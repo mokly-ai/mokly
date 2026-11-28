@@ -190,7 +190,7 @@ const CANVAS_ROUTE_SHEETS = [
  * from every design view; the component design sheets and the library sheet
  * from no screen; the preview, mini-screen, and Canvas sheets from every
  * Canvas screen; and the other sheets of the Canvas route from the Canvas
- * screens only. The library pages and their 75 saved variants link every
+ * screens only. The library pages and their 76 saved variants link every
  * listed sheet apart from the Canvas route's own sheets.
  */
 export function scopeViolations(catalogue: ServedCatalogue): string[] {
@@ -222,7 +222,7 @@ export function scopeViolations(catalogue: ServedCatalogue): string[] {
     ],
     [CANVAS_ROUTE_SHEETS, canvas],
   ];
-  const violations = variants === 75 ? [] : [`${variants} saved variants`];
+  const violations = variants === 76 ? [] : [`${variants} saved variants`];
   for (const [sheets, expected] of scopes)
     for (const sheet of sheets) {
       const actual = [...(linked.get(sheet) ?? [])];

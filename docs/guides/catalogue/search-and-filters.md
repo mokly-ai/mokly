@@ -9,7 +9,8 @@ order: 2
 
 Type in the search field to narrow the navigation tree. An entry matches when
 the text you type appears, ignoring letter case, in its path, its title, one of
-its tags, or the title of a folder that contains it. A folder hidden by its
+its tags, the name of the Storybook story that its page renders, or the title
+of a folder that contains it. A folder hidden by its
 folder record stays out of the results. The
 [navigation reference](/docs/reference/navigation/) links to the complete rule.
 

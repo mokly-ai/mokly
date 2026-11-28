@@ -39,7 +39,7 @@ A root selects authored files and determines their path prefix.
 | `files`       | Select files with globs relative to `dir`. This field requires `dir`. |
 | `path`        | Add a prefix to the derived catalogue paths.                          |
 | `transparent` | Remove named directories from derived paths.                          |
-| `storybook`   | Select a config-relative Storybook folder.                            |
+| `storybook`   | Set a config-relative Storybook folder and an optional published URL. |
 
 The default root is `specs`. Default patterns include mockup modules,
 Storybook stories, HTML screens, HTML components, HTML pages, YAML use cases,
@@ -51,8 +51,13 @@ Mokly rejects a file that matches more than one configured root. Keep product
 helpers outside the entry patterns unless they export a definition. Imported
 helpers remain watched and protected source inputs.
 
-For the `storybook` forms and preview file order, see
+Set `storybook` to a folder path or an object. The object requires `config`
+and accepts an optional `url` for the published Storybook. For folder setup
+and preview file order, see
 [Choose a Storybook folder](/docs/authoring/storybook/#choose-a-storybook-folder).
+
+For URL setup and link behavior, see
+[Link to your published Storybook](/docs/authoring/storybook/#link-to-your-published-storybook).
 
 ### Read stories from `main.*`
 
@@ -68,7 +73,7 @@ Set `storybook` and omit `dir` to use the `stories` list in the folder's
 Mokly uses Storybook's loader to run `main.*` in Node before discovery.
 Its imports resolve as in your Storybook, so `moduleResolution` settings do
 not apply to them.
-Only roots without `dir` need Node at this step.
+Only roots without `dir` use `main.*` to select source files.
 
 In `stories`, a string gives a path or glob relative to the Storybook folder.
 An object gives a `directory` relative to that folder and can include a

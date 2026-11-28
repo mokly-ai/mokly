@@ -2048,6 +2048,39 @@ These calls are mine, made on 2026-11-28 in track G, on the branch
   title is already its story name, so the rule adds matches only for the
   parent. Reason: one rule for every row is simpler than a rule for the
   parent alone.
+- G8. The protocol index, `docs/protocol/README.md`, does not list
+  `docs/protocol/mokly-storybook-links.md`. `docs/protocol/mokly-storybook.md`
+  links it. Reason: the index has 250 lines, its cap, and it already lists
+  neither the setup page nor the failures page, which the same parent page
+  links.
+- G9. When a root with `dir` gives `url` and its `main.*` is missing, or
+  Storybook's loader fails on it, the root's files take their ids from the
+  meta `id` or the meta `title` alone, with no error and no warning. A file
+  without either has no link, as G3 says. The existing framework lookup
+  still fails `bundle` with `bundle-failed` when a render needs the
+  framework. Reason: G3 already gives a file without a matching entry no
+  link, and a link must not stop a build.
+- G10. `docs/protocol/mokly-shell-design.md` names the Story and Storybook
+  rows in its ordered Details list in Milestone 28, together with the UI.
+  Reason: the links page and the component design page already give the
+  place of the rows, and the shell page then needs no status line.
+- G11. Made in Milestone 28. One `@mokly/ui` component, `ExternalLink`, draws
+  every link that leaves the catalogue: its words, the external-link icon of
+  the package icon set, and the fixed hidden label "(opens in a new tab)".
+  With an address, it opens a new tab with `rel="noreferrer"`. Without one,
+  it is the picture that the design mockups draw. Reason: decision 27 named
+  one package component as the wider fix, so later external links look and
+  read the same.
+- G12. Made in Milestone 28. The design library holds the link as
+  `controls/external-link` with one saved variant, `storybook`. The
+  `StorybookLink` part of the Storybook mockups renders that library
+  component, and the screenshots before and after match. Reason: `AGENTS.md`
+  builds mockups from the shared components, and the mockups keep their
+  look.
+- G13. Made in Milestone 28. The shell leaves out the Storybook row when the
+  entry's own Changes result is ready and says added. Reason: decision 23
+  names the entries that Changes reports as added, and the status label beside
+  the title can come from another source.
 
 ## Tracks
 
@@ -4115,8 +4148,9 @@ Track G. The protocol states the link rules of decision 15.
 - [x] Update `docs/protocol/mokly-component-design.md` with the Storybook
       link of Milestone 1.
       Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
-- [ ] Add the status lines, and run `npm run format:check` and
+- [x] Add the status lines, and run `npm run format:check` and
       `npm test -- tests/markdown_links.test.ts`.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 
 ## Milestone 27: Storybook story links
 
@@ -4144,16 +4178,20 @@ Tags: ui
 
 Depends on: 27
 
-- [ ] Add the link to `@mokly/ui` as the mockup shows, and render it from
+- [x] Add the link to `@mokly/ui` as the mockup shows, and render it from
       the viewer container for entries with a Storybook URL.
-- [ ] Render the Story row in Details, and match the story name in search,
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Render the Story row in Details, and match the story name in search,
       as design call 30 says and the mockups show.
-- [ ] Render the package component in the design library, as `AGENTS.md`
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Render the package component in the design library, as `AGENTS.md`
       requires. Give it a form without an address there, as the mockups draw
       it, because a design link opens a design entry and the design library
       checks reject an external address.
-- [ ] Add tests under `packages/ui/tests` and `packages/viewer/tests`, and a
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Add tests under `packages/ui/tests` and `packages/viewer/tests`, and a
       browser spec.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 
 ## Milestone 29: Storybook links verification, review, and pull request
 
@@ -4191,8 +4229,9 @@ the answer to decision 18, and the `sb.mock()` warning of decision 12.
 - [ ] Decide whether the default `.storybook` folder in the source root turns
       on Storybook's setup under the Vite adapter, or only a root's
       `storybook` field does. Track D raised this question on 2026-11-23.
-- [ ] Add the status lines, and run `npm run format:check` and
+- [x] Add the status lines, and run `npm run format:check` and
       `npm test -- tests/markdown_links.test.ts`.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 
 ## Milestone 31: Imported assets on the Vite adapter
 
@@ -4291,8 +4330,9 @@ answers to decisions 19 and 21.
 - [ ] Add the warning for numbered uses to
       `docs/protocol/mokly-build-warnings.md`, and the naming props field to
       `docs/protocol/mokly-configuration.md`.
-- [ ] Add the status lines, and run `npm run format:check` and
+- [x] Add the status lines, and run `npm run format:check` and
       `npm test -- tests/markdown_links.test.ts`.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 
 ## Milestone 35: Story component usage
 

@@ -1,7 +1,5 @@
 # Folders
 
-Status: Search does not match story names yet. The [Storybook link milestone](../../plans/storybook-support.md#milestone-28-the-storybook-link-in-the-shell) adds the match.
-
 ## Folder Record
 
 A folder record describes exactly one folder, keyed by its path:

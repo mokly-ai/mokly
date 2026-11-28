@@ -56,6 +56,7 @@ function navigationFields(entry: ShellCatalogueRoutedEntry) {
     previousPath: entry.previousPath,
     tags: entry.tags,
     ...("variantOf" in entry ? { variantOf: entry.variantOf } : {}),
+    ...(entry.kind === "component" ? { story: entry.story?.name } : {}),
   };
 }
 

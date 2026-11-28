@@ -1,7 +1,5 @@
 # Storybook Links
 
-Status: The shell shows no Story or Storybook row yet, and search does not match the story name. The [Storybook link milestone](../../plans/storybook-support.md#milestone-28-the-storybook-link-in-the-shell) adds the rows and the search match.
-
 This page continues the [Storybook stories contract](./mokly-storybook.md). It
 defines how each page of a stories entry links the same story in the
 published Storybook of its root. The published Storybook is the Storybook

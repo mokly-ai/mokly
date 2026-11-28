@@ -1,7 +1,5 @@
 # Component Explorer Design
 
-Status: The shell shows no Story or Storybook row yet. The [Storybook link milestone](../../plans/storybook-support.md#milestone-28-the-storybook-link-in-the-shell) adds the rows.
-
 ## Owning Catalogue
 
 The [component design inventory](./mokly-component-design-inventory.md) lists
