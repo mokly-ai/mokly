@@ -23,7 +23,8 @@ pub(crate) trait Swap: Send + Sync {
 pub(crate) struct SwapFile<'a> {
     /// Identifies the build attempt in a warning.
     pub(crate) request: &'a BuildRequest,
-    /// Dispatches setup commands with the install step budget.
+    /// Runs each swap command as an install process with the install idle
+    /// budget and the attempt deadline.
     pub(crate) process: &'a dyn ProcessDriver,
 }
 
@@ -51,6 +52,12 @@ impl Swap for SwapFile<'_> {
                     exit_code = ?result.exit_code,
                     "build swap setup failed. The build continues without swap"
                 );
+                self.process
+                    .run(
+                        BuildStep::Install,
+                        Command::new("sudo", args(&["-n", "rm", "-f", SWAP_PATH]), "/"),
+                    )
+                    .await?;
                 return Ok(());
             }
         }

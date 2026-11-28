@@ -136,6 +136,14 @@ pub(super) fn swap() -> Vec<Call> {
         Call::new(step, "sudo", &["-n", "swapon", "/swapfile"], "/"),
     ]
 }
+pub(super) fn swap_cleanup() -> Call {
+    Call::new(
+        BuildStep::Install,
+        "sudo",
+        &["-n", "rm", "-f", "/swapfile"],
+        "/",
+    )
+}
 pub(super) fn locks() -> Call {
     Call::new(
         BuildStep::Install,

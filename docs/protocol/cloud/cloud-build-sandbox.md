@@ -77,19 +77,34 @@ E2B kernel does not include it. The
 [template contract](./cloud-build-template.md#workload-user-and-environment)
 defines what a template needs for swap.
 
-A swap command that exits nonzero, or reports no exit status, ends the swap
-setup. The later swap commands do not run. The build continues without swap,
-so a failed swap command never fails the build. The runner logs one warning.
-The warning holds only the build ID, the attempt operation ID, the name of the
-swap command, such as `swapon`, and its exit status. It holds no token and no
-provider text. The build log gets no other line for the failure, because the
-`exit` line of the command already shows it and
+A swap command fails when it exits nonzero or reports no exit status. A failed
+swap command ends the swap setup. The later swap commands do not run. The
+runner logs one warning. The warning holds only the build ID, the attempt
+operation ID, the name of the swap command, such as `swapon`, and its exit
+status. It holds no token and no provider text.
+
+After a failed swap command, the runner runs the swap cleanup
+`sudo -n rm -f /swapfile`, with the cwd `/`. The cleanup runs at no other time.
+It frees the disk space of a partial or inactive swap file. It is an `install`
+process with the environment, the budgets and the `system` lines of a swap
+command. Like a swap command, it fails when it exits nonzero or reports no exit
+status. A failed cleanup adds no warning and does not fail the build.
+
+After the cleanup, the build continues. So a failed swap command never fails
+the build. The build then has no swap, unless `swapon` turned swap on but
+reported no exit status. The kernel refuses to delete an active swap file, so
+the cleanup cannot remove that swap.
+
+The runner adds no line about the failure to the build log, other than the
+`system` lines of the swap commands and the cleanup. The `exit` line of the
+failed command already shows the failure, and
 [product copy](./product-copy.md#minimum-necessary-copy) does not narrate
 fallback behaviour.
 
-Every other outcome of a swap command ends the attempt, as for any other
-process: a timeout is `TimedOut`, an overflow is `OutputOverflow`, and a
-transport, backpressure or sink failure is `Infrastructure`. The
+Every other outcome of a swap command or of the cleanup ends the attempt, as
+for any other process: a timeout is `TimedOut`, an overflow is
+`OutputOverflow`, and a transport, backpressure or sink failure is
+`Infrastructure`. The
 [lifecycle](./cloud-build-lifecycle.md#claims-leases-and-retries) retries an
 `Infrastructure` outcome in a fresh sandbox.
 
@@ -151,5 +166,6 @@ backpressure; and display quoting. Chunk regressions prove progress through
 invalid UTF-8 runs longer than 64 KiB, complete final draining and the chunk
 size cap. Swap tests prove that the swap commands run after `install` starts
 and before the lockfile probe, that a failed swap command logs its warning and
-the build continues, and that a transport failure of a swap command ends the
+is followed by the swap cleanup, that the build continues even when the
+cleanup fails, and that a transport failure of a swap command ends the
 attempt.

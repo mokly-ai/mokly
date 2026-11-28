@@ -12,7 +12,7 @@ use crate::command::REPO;
 
 use super::fixtures::request;
 use super::logging::Warnings;
-use super::script::{Call, checkout, events, fallback, local_test, locks, swap};
+use super::script::{Call, checkout, events, fallback, local_test, locks, swap, swap_cleanup};
 use super::support::Harness;
 
 #[derive(Debug, PartialEq, Eq)]
@@ -90,13 +90,14 @@ async fn swap_turns_on_after_the_install_step_starts_and_before_the_lockfile_pro
 
 #[tokio::test]
 async fn a_failed_swap_command_warns_and_the_build_continues_without_swap() {
-    for (case, failed_index, command, exit_code, process_events) in [
+    for (case, failed_index, command, exit_code, process_events, cleanup) in [
         (
             "fallocate exits 1",
             0,
             "fallocate",
             "Some(1)",
             events(1, "", "fallocate could not allocate the swap file\n"),
+            swap_cleanup(),
         ),
         (
             "swapon has no exit status",
@@ -110,6 +111,7 @@ async fn a_failed_swap_command_warns_and_the_build_continues_without_swap() {
                 },
                 ProcessStreamEvent::Outcome(ProcessStreamOutcome::Completed),
             ],
+            swap_cleanup().exit(1),
         ),
     ] {
         let mut swap_calls = swap();
@@ -117,7 +119,7 @@ async fn a_failed_swap_command_warns_and_the_build_continues_without_swap() {
         swap_calls[failed_index].events = process_events;
         let mut calls = checkout();
         calls.extend(swap_calls);
-        calls.extend([locks(), local_test(REPO), fallback()]);
+        calls.extend([cleanup, locks(), local_test(REPO), fallback()]);
 
         let harness = Harness::new(request(), calls);
         let warnings = Warnings::default();

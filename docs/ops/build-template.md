@@ -52,9 +52,8 @@ build adds systemd, sudo, openssh-server, chrony and its other agent packages
 to any Debian image, so the base needs nothing else. That sudo lets the
 workload user run `sudo -n` without a password. Every release must keep this
 right, because the runner uses `sudo -n` to turn on
-[swap](../protocol/cloud/cloud-build-sandbox.md#swap) in each build. A failed
-swap command does not fail the build. It shows in the `exit` line after that
-command in the install output, and in a worker warning.
+[swap](../protocol/cloud/cloud-build-sandbox.md#swap) in each build. The
+linked section says what a build does when its swap setup fails.
 
 The image must keep glibc 2.28 or newer, because the pinned CLI's native
 binary has no musl build and no JavaScript fallback.
