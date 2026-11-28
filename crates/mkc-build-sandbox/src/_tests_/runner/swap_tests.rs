@@ -89,7 +89,7 @@ async fn swap_turns_on_after_the_install_step_starts_and_before_the_lockfile_pro
 }
 
 #[tokio::test]
-async fn a_failed_swap_command_warns_and_the_build_continues_without_swap() {
+async fn a_failed_swap_command_warns_cleans_up_and_the_build_completes() {
     for (case, failed_index, command, exit_code, process_events, cleanup) in [
         (
             "fallocate exits 1",
@@ -134,13 +134,36 @@ async fn a_failed_swap_command_warns_and_the_build_continues_without_swap() {
 
 #[tokio::test]
 async fn a_swap_command_transport_failure_ends_the_attempt() {
-    let mut calls = checkout();
     let mut fallocate = swap().remove(0);
     fallocate.error = Some(Error::internal_message("swap transport failed"));
-    calls.push(fallocate);
-    let outcome = Harness::new(request(), calls).run().await;
-    assert!(
-        matches!(outcome, BuildOutcome::Infrastructure(_)),
-        "expected infrastructure failure, got {outcome:?}"
-    );
+    let mut cleanup = swap_cleanup();
+    cleanup.error = Some(Error::internal_message("swap cleanup transport failed"));
+
+    let request = request();
+    let cleanup_case = "swap cleanup transport failure";
+    let cleanup_warnings = Warnings::default();
+    for (case, swap_calls, warnings) in [
+        (
+            "fallocate transport failure",
+            vec![fallocate],
+            Warnings::default(),
+        ),
+        (
+            cleanup_case,
+            vec![swap().remove(0).exit(1), cleanup],
+            cleanup_warnings.clone(),
+        ),
+    ] {
+        let mut calls = checkout();
+        calls.extend(swap_calls);
+        let outcome = Harness::new(request.clone(), calls)
+            .run()
+            .with_subscriber(warnings)
+            .await;
+        assert!(
+            matches!(outcome, BuildOutcome::Infrastructure(_)),
+            "expected infrastructure failure for {case}, got {outcome:?}"
+        );
+    }
+    cleanup_warnings.assert_swap_failure(&request, cleanup_case, "fallocate", "Some(1)");
 }

@@ -29,5 +29,6 @@
 - **Related:**
   - `plans/follow-ups/dogfood-catalogue-not-published-from-ci.md`: the dogfood publication that this check would prove.
   - `plans/follow-ups/runner-reports-missing-native-package-as-old-mokly.md`: same probe, same misleading copy.
+  - `plans/follow-ups/process-driver-owns-attempt-ending-outcomes.md`: option B here falls back when the repository's CLI cannot start, so the `--version` probe becomes a call site that ignores a nonzero exit. That item makes the process driver end the attempt on each attempt-ending error at such a call site.
 - **Recommendation:** C now, then A or B with the dogfood task. C stops a red check that no branch can fix, at no risk.
 - **Action:** ask the user, because A changes every developer install and B changes runner behaviour for every customer.

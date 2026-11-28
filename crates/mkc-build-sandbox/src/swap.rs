@@ -50,7 +50,7 @@ impl Swap for SwapFile<'_> {
                     attempt_operation_id = %self.request.attempt_operation_id,
                     command = %command,
                     exit_code = ?result.exit_code,
-                    "build swap setup failed. The build continues without swap"
+                    "build swap command failed"
                 );
                 self.process
                     .run(

@@ -167,5 +167,5 @@ invalid UTF-8 runs longer than 64 KiB, complete final draining and the chunk
 size cap. Swap tests prove that the swap commands run after `install` starts
 and before the lockfile probe, that a failed swap command logs its warning and
 is followed by the swap cleanup, that the build continues even when the
-cleanup fails, and that a transport failure of a swap command ends the
-attempt.
+cleanup fails, and that a transport failure of a swap command or of the
+cleanup ends the attempt.

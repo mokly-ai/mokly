@@ -7,8 +7,8 @@ this crate at the composition root to construct a `dyn BuildRunner`.
 
 - Create or recover one bounded sandbox and destroy it after the attempt.
 - Check out the exact head, install tracked dependencies, and run the public CLI.
-- Turn on a 4 GiB swap file at the start of install, and continue without swap
-  when a swap command exits nonzero.
+- Turn on a 4 GiB swap file at the start of install, and run the swap cleanup
+  after a failed swap command.
 - Stream redacted output without waiting for the log sink on the reading task.
 
 ## What This Crate Does
@@ -40,7 +40,9 @@ Dirty files fail publish with `git-uncommitted`.
 Install starts with four `sudo -n` commands that turn on a 4 GiB swap file,
 before the lockfile probe. A swap command that exits nonzero or reports no exit
 status ends the swap setup with one warning. The runner then runs the swap
-cleanup `sudo -n rm -f /swapfile`, and the build continues.
+cleanup `sudo -n rm -f /swapfile`. The
+[swap rule](../../docs/protocol/cloud/cloud-build-sandbox.md#swap) says when
+the build continues.
 
 Each stream has a 64 MiB cap. Redaction retains possible split-token prefixes.
 Chunks end at newlines or the 64 KiB limit. A limit cut moves back at most
