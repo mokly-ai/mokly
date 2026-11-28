@@ -352,6 +352,10 @@ screens API and GitHub check rendering share these two read slots. A caller
 waits for a free slot, and its slot stays taken until it drops the parsed
 index.
 
+Screen page replies are not yet inside the worst case above, as the
+[screen page memory item](../../plans/follow-ups/screen-page-memory-bound.md)
+records.
+
 The API Deployment and the preview-seed job set `MALLOC_ARENA_MAX=2`, which
 limits glibc to two allocator arenas. Freed parse memory then stays in arenas
 that later reads reuse. On 2026-11-28, eight parallel stored-index reads left
