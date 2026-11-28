@@ -98,23 +98,25 @@ merged Milestone 1a, pull request #508 finished track B, pull request #509
 applied the asset follow-up answers, pull request #511 finished track D, and
 pull request #524 finished track F. On 2026-11-27 pull request #596, the
 source package override, merged into `main`, and this branch merged `main`
-again. Pull request #597 applied answer B of track D decision 6. Tracks E
-and I run on their own branches. This section
+again. Pull request #597 applied answer B of track D decision 6. On
+2026-11-28 pull request #613 finished track E. Track I runs on its own
+branch. Tracks G and H can start, because the tracks and decisions that they
+wait for are done. This section
 tells the next agent what is done, what waits for the user, and how to
 continue.
 
-| Track                    | Pull request                 | Done                | Open                                                                                  |
-| ------------------------ | ---------------------------- | ------------------- | ------------------------------------------------------------------------------------- |
-| A. Mockups               | #339 and #506, merged        | Milestones 1 and 1a | None                                                                                  |
-| B. Story reading         | #492 and #508, merged        | Milestones 2 to 8   | None                                                                                  |
-| C. Imported assets       | #453, merged                 | Milestones 9 to 12  | None                                                                                  |
-| D. Vite adapter          | #493, #511, and #597, merged | Milestones 13 to 17 | Two follow-up items of #597 that wait for the user                                    |
-| J. Spike for decision 18 | #349, merged                 | Milestone 37        | None                                                                                  |
-| E. Storybook folders     | Not yet                      | In progress         | Milestones 18 to 22                                                                   |
-| F. Failed stories        | #524, merged                 | Milestones 23 to 25 | Two follow-up items that wait for the user                                            |
-| I. Story component usage | Not yet                      | In progress         | Milestones 34 to 36                                                                   |
-| G and H                  | None                         | Nothing             | Milestones 26 to 33. The [Tracks](#tracks) table gives the order in which they start. |
-| All                      | None                         | Nothing             | Milestone 38, which ends with the pull request into `main`                            |
+| Track                    | Pull request                 | Done                | Open                                                       |
+| ------------------------ | ---------------------------- | ------------------- | ---------------------------------------------------------- |
+| A. Mockups               | #339 and #506, merged        | Milestones 1 and 1a | None                                                       |
+| B. Story reading         | #492 and #508, merged        | Milestones 2 to 8   | None                                                       |
+| C. Imported assets       | #453, merged                 | Milestones 9 to 12  | None                                                       |
+| D. Vite adapter          | #493, #511, and #597, merged | Milestones 13 to 17 | Two follow-up items of #597 that wait for the user         |
+| J. Spike for decision 18 | #349, merged                 | Milestone 37        | None                                                       |
+| E. Storybook folders     | #613, merged                 | Milestones 18 to 22 | Three follow-up items of #613 that wait for the user       |
+| F. Failed stories        | #524, merged                 | Milestones 23 to 25 | Two follow-up items that wait for the user                 |
+| I. Story component usage | Not yet                      | In progress         | Milestones 34 to 36                                        |
+| G and H                  | None                         | Nothing             | Milestones 26 to 33. Both can start.                       |
+| All                      | None                         | Nothing             | Milestone 38, which ends with the pull request into `main` |
 
 ### Answers of 2026-11-25
 
@@ -153,11 +155,13 @@ A branch from this branch applies each answer and deletes the file.
 
 ### Decisions that wait for the user
 
-No decision waits for the user. On 2026-11-28 the user answered track E
-decision 1 with F, and track I decision 3 with a spike of its option J, with
-option I as the fallback. Track I decisions 4 to 9 closed with that answer,
-because it no longer takes option H. Each track records its answers in the
-plan of its branch. On
+Track I decisions 10 and 11 wait for the user. They are in the plan on the
+track I branch, and they block the rest of Milestone 35. On 2026-11-28 the
+user answered track E decision 1 with F, and track I decision 3 with a spike
+of its option J, with option I as the fallback. The spike showed that J works
+in the form of its check's variant `b`, so J applies, as the user's rule
+says. Track I decisions 4 to 9 closed with that answer, because it no longer
+takes option H. Each track records its answers in the plan of its branch. On
 2026-11-27 the user chose B of
 [decision 18e](#18e-several-folders-one-graph-for-each-folder), a folder
 graph for each Storybook folder, with E of 18e-1, D of 18e-2, D of 18e-3, A of
@@ -172,6 +176,17 @@ hard to change later. The file holds the full item and its options.
 
 - [route-naming-strategy-review.md](follow-ups/route-naming-strategy-review.md):
   how Mokly names delivered stylesheets and assets in the long term.
+
+The review of pull request #613, track E, found these problems. Each file
+holds the full item and its recommended option. They block no milestone.
+
+- [dot-route-loses-extension.md](follow-ups/dot-route-loses-extension.md):
+  the `dot-` route of a file whose whole name is an extension, such as
+  `.css`, loses its file type.
+- [storybook-main-read-coverage.md](follow-ups/storybook-main-read-coverage.md):
+  which reads of `main.*` Mokly watches.
+- [peer-lookup-candidate-evidence.md](follow-ups/peer-lookup-candidate-evidence.md):
+  a Serve edit compile can keep a peer package that a new install supersedes.
 
 The review of track B found these problems outside its scope. Each file
 holds the full item and its recommended option. They block no milestone.
