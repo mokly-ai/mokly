@@ -94,6 +94,11 @@ test("a refused private catalogue leaves a retry or a covered comparison", async
     await expect(
       page.getByRole("heading", { name: blockedTitle, exact: true }),
     ).toBeVisible();
+    // The overlay offers no action, also beside its card.
+    const overlay = page.locator('[data-mokly-slot="stageOverlay"]');
+    await expect(overlay).toBeVisible();
+    await expect(overlay.getByRole("button")).toHaveCount(0);
+    await expect(overlay.getByRole("link")).toHaveCount(0);
   });
 });
 
