@@ -1,6 +1,6 @@
 # Vite Adapter Folder Graphs
 
-Status: The rules of this page are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them. The rule for the stylesheet of the catalogue renderer in several graphs is not written yet. The [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes it.
+Status: The rules of this page are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them. The rule of the workspace package aliases waits for decision 18e-6, and the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes its answer. The rule for a stylesheet that the documents of several graphs link waits for decision 18e-7, and the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes its answer. The setup of a stylesheet that no graph imports also waits for that decision.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md) and
 the [Storybook setup rules](./mokly-vite-adapter-storybook.md). It defines the
@@ -194,9 +194,11 @@ because the stories of a folder then lose their own aliases.
   [recipe size rule](./mokly-sidecar-recipes.md#compiled-recipe).
 - A shared file that needs an alias that only the setup of another folder has
   fails in a graph without that alias. It fails in the same way in the
-  Storybook of the folder of that graph. The
-  [package aliases](#workspace-package-aliases) cover the files of a
-  workspace package.
+  Storybook of the folder of that graph. For the files of a workspace package
+  that a Storybook folder owns, the
+  [package aliases](#workspace-package-aliases) add the aliases of that
+  folder. The files of a package that no Storybook folder owns use only the
+  aliases of the graph that loads them.
 - The process shares one spy registry, under the
   [mock rules](./mokly-vite-adapter-storybook.md#mocks), and one active
   `beforeAll` setup, under the

@@ -166,9 +166,10 @@
   cause. For option E of decision 18, the wider fix was B.
 - **Previous examples:** None found.
 - **Related:**
-  - A decision on the split that the owner aliases of answer B of decision
-    18e-5 can bring back inside one graph waits for the user. The track H
-    orchestrator of the Storybook support plan brings it to the user. The
+  - Decision 18e-6 of the Storybook support plan, "Owner aliases split one
+    module inside a graph", waits for the user. It decides the split that the
+    owner aliases of answer B of decision 18e-5 can bring back inside one
+    graph. The track H orchestrator of that plan brings it to the user. The
     **Wider fix** and the **Recommendation** of this item depend on its
     answer.
   - `plans/follow-ups/suspense-hides-mokly-render-errors.md`: the same code

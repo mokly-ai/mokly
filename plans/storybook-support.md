@@ -1311,6 +1311,220 @@ Milestone 32 apply these calls.
   Reason: a package's source that shares an alias key, such as `@/`, with the
   importing folder must not resolve to the importing folder's file.
 
+#### 18e-6. Owner aliases split one module inside a graph
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium.
+- **Source:** Review: the fresh check of the follow-up item
+  `vite-setups-split-module-identity.md`, on 2026-11-28. The orchestrator traced
+  it through the rules, and the options check of 2026-11-28 confirmed it. No
+  code runs it yet, because folder graphs are not built.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-vite-adapter-folder-graphs.md`, "Workspace
+  Package Aliases". The answer to decision 18e-5 above.
+- **Terms:**
+  - **Owner aliases:** the `resolve.alias` entries of the Storybook folder that
+    owns a workspace package. Answer B of 18e-5 applies them first to each
+    importer inside that package, in every folder graph.
+- **Background:**
+  - Under answer B of 18e, each Storybook folder has its own folder graph, and
+    one render uses one graph.
+  - Answer B of 18e-5 gives an importer inside a workspace package its owner's
+    aliases in every graph. The reason: a source that shares an alias key, such
+    as `@/`, must not resolve to a file of the importing folder.
+  - The spike of 2026-11-19 had this layout: the `ui` folder aliased the name of
+    a shared package to another file of that package. That file created a React
+    context.
+  - A more common layout splits in the same way: a `viteFinal` alias from a
+    module name to a mock file inside `ui`.
+- **Problem:** In the `app` graph, the `ui` component gets the `ui` alias and
+  loads the other file. The `app` component gets the package entry. So one
+  render loads two files for one package name, and the `ui` component reads the
+  default value. No error names it, because the split error of 18e-3 covers only
+  two graphs.
+- **Impact if no action:** A story or a screen renders a wrong value with no
+  message. Neither Storybook shows it: in `app`'s own Storybook every module
+  uses `app`'s setup.
+- **Root question:** Under folder graphs, how does a package's source keep its
+  own path aliases, such as `@/`, while one render gets one file for each
+  package name? The options check of 2026-11-28 wrote this question, because the
+  split depends on what a specifier means, not on where the alias target is.
+- **Options:**
+  - **A.** Keep answer B of 18e-5. The guide states the limit. Effort: Small.
+  - **B.** Apply an owner alias only when its target lies inside the owning
+    package, such as `@/` to `packages/ui/src`. An alias to another package or
+    to a shared file uses the importing graph's resolution. A mock alias to a
+    file inside the owning package still splits, and an alias into a sibling's
+    source then fails again. Effort: Small.
+  - **C.** Apply an owner alias only when the importing graph has an alias with
+    the same key. Otherwise the importing graph's resolution applies. It covers
+    the `@/` case only. Effort: Small.
+  - **D.** Answer A of 18e-5: the importing graph's aliases alone. A package
+    source that needs its own path alias fails. When both folders alias `@/` and
+    the importing folder has a file at that path, the source loads that file
+    with no message. Effort: Small.
+  - **E.** B, and the split error of 18e-3 also names a split of one specifier
+    inside one graph when a wrapper or a link fails. A context split makes no
+    lookup fail, so this case still has no message. Effort: Medium.
+  - **F.** An owner alias applies only to a specifier whose package the importer
+    cannot find by package lookup, such as `@/Button`. A specifier that names an
+    installed or workspace package, such as `@spike/shared` or `lodash`, uses
+    the importing graph's resolution, wherever the alias target is. The package
+    directories that the check reads become lookup inputs. An owner alias of a
+    real package name then has no effect, and a deep import into a sibling's
+    source by that name can fail. A `viteFinal` alias with a package-local key
+    still reaches the owner's files in other graphs. Effort: Medium. Added by
+    the options check of 2026-11-28.
+  - **G.** For an importer inside a workspace package outside the parent of the
+    graph's folder, Mokly first applies the `paths` of the importer's nearest
+    `tsconfig.json` or `jsconfig.json`, as the esbuild path does. No owner
+    `resolve.alias` applies, so no `viteFinal` mock reaches another folder, and
+    a shared package with no folder keeps its `@/`. A path alias that exists
+    only in a Vite setup is lost. It changes the rule that the tsconfig `paths`
+    rule does not apply under the adapter. Effort: Large. Added by the options
+    check of 2026-11-28.
+  - **H.** The owner aliases come from the owner's app setup, the Vite config of
+    the folder's parent, not from its merged Storybook setup. So `viteFinal`
+    mock aliases stay in the owner's own graph. It adds one config load for each
+    owner folder, a path alias that only `viteFinal` adds is lost, and an app
+    alias of a package name still splits. It can combine with B or F. Effort:
+    Medium. Added by the options check of 2026-11-28.
+- **Left out:** A warning when one graph resolves one specifier to two files: F
+  removes every split that owner aliases cause, so F is better on every point.
+  The owner's whole setup for the files of the package: 18e-5 rejected it,
+  because plugins can conflict, and its package-name aliases still split. The
+  build file of an owned package: it breaks answer B of track D decision 6,
+  because a base without the Git-ignored build has no render. The importing
+  graph's resolution first, with the owner alias only when it fails: the
+  importing folder's `@/` would then catch the package's `@/` imports, which the
+  reason of 18e-5 B rejects. The owner's file for every importer of the graph:
+  the importing folder's own stories would then differ from their own Storybook.
+- **Wider fix:** F, changed from B by the options check of 2026-11-28. It
+  decides by whether the specifier names a package, so no owner alias can give a
+  package two files in one graph.
+- **Previous examples:** Item 32, the split across setups. 18e-3, the split
+  across graphs.
+- **Related:** It changes the answer of 18e-5. It changes the follow-up item
+  `vite-setups-split-module-identity.md`. It blocks only the workspace package
+  alias part of the folder graph work in Milestone 32.
+- **Recommendation:** F, changed from B by the options check of 2026-11-28. It
+  keeps the reason of 18e-5 B for path aliases such as `@/`, removes the split
+  for every package-name alias, also a mock file inside the owning package, and
+  keeps an alias into a sibling's source. G best keeps Storybook-only aliases
+  out of other folders, at a Large cost.
+- **Action:** ask the user, because the recommended option narrows the user's
+  answer B to 18e-5 of 2026-11-27.
+- **Answer:** waits for the user.
+
+#### 18e-7. Shared stylesheets when several graphs link them
+
+- **Severity:** High, changed from Medium by the options check of 2026-11-28,
+  because A and D can give wrong output and the item blocks the stylesheet work
+  of Milestone 32. **Effort:** Medium.
+- **Source:** Implementation: the Milestone 30 docs of track H, on 2026-11-28.
+  The options check of the same day widened it.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-vite-adapter-folder-graphs.md`, "The Graph
+  Of Each File". `docs/protocol/mokly-rendering.md`, the stylesheet list of a
+  document. Design calls 15 and H7 in `plans/storybook-support.md`.
+  `crates/mokly-render/src/bundle_styles.rs:101-130`, one renderer closure for
+  each bundle.
+- **Terms:**
+  - **Catalogue renderer:** the one module that the `renderer` configuration
+    field names. It wraps every React screen and component render with the
+    product's providers.
+  - **Renderer stylesheet:** the stylesheet that Mokly delivers for the CSS that
+    the renderer imports. It has one route. Today every screen, component, and
+    story document links it, as design call 15 says.
+- **Background:**
+  - Under answer B of 18e, the renderer runs once in each graph that renders a
+    screen or a component, so each screen gets its providers. A graph that
+    renders only stories runs no renderer.
+  - Each graph transforms the stylesheets that its modules import with its own
+    setup. Tailwind's Vite plugin and Vite's PostCSS config search both start at
+    the setup's Vite root, the parent of the Storybook folder. So one stylesheet
+    often gives a different result in each graph.
+  - The renderer's imports also resolve in each graph, so per-folder aliases can
+    give the renderer other files.
+  - Design call H7 gives a configured or declared stylesheet, which no graph
+    imports, one setup from the rules of answer D of 18c. The documents of
+    several graphs can link it.
+  - The route rules give each stylesheet path one route. The user asked for a
+    re-review of the route strategy in
+    `plans/follow-ups/route-naming-strategy-review.md`.
+- **Problem:** A stylesheet that the documents of several graphs link has one
+  route but can have a different result in each graph. No rule says which result
+  each document links, and which renderer files the preview and entry
+  stylesheets of each graph drop.
+- **Impact if no action:** Milestone 32 cannot build the shared stylesheets for
+  several folders. With one result for every graph, the views of the other
+  graphs miss the Tailwind utilities of their own folder.
+- **Root question:** With several Storybook folders, how does each screen,
+  component, and story document get each shared stylesheet, the renderer's and
+  each configured or declared one, once, in a build that fits its own render?
+  The options check of 2026-11-28 wrote this question, because the first
+  question followed only where the renderer runs.
+- **Options:**
+  - **A.** The first folder's graph, under answer B of 18a, gives the renderer
+    CSS to every document. H7 stays for the other stylesheets. Effort: Small.
+  - **B.** A renderer stylesheet for each graph, at its own route, and each
+    document links the stylesheet of its own graph. A graph that renders only
+    stories also compiles the renderer, only for its CSS, and that compile can
+    fail. This changes the route rules. Effort: Medium.
+  - **C.** `bundle` fails when the graphs give different renderer CSS. This adds
+    a new case of a build error, and with Tailwind's source detection it fails
+    almost every Tailwind catalogue with two folders. Effort: Small.
+  - **D.** The renderer's CSS is transformed once, with the setup that H7 gives
+    a stylesheet that no graph imports, and every document links it. This adds
+    an exception to the rule that each graph transforms the stylesheets that its
+    modules import. Effort: Medium.
+  - **E.** D for screens and components. Under folder graphs, a story document
+    links no renderer stylesheet, as in its own Storybook. It changes design
+    call 15 and the rendering page's stylesheet list under folder graphs.
+    Effort: Medium. Added by the options check of 2026-11-28.
+  - **F.** B for screens and components, and the story rule of E. Only a graph
+    that renders a screen or a component builds a renderer stylesheet. The first
+    such graph, in configuration order, keeps today's route. A route that names
+    the graph appears only when two graphs render screens or components. It
+    changes the route rules and design call 15. H7 stays for the other
+    stylesheets. Effort: Medium. Added by the options check of 2026-11-28.
+  - **G.** An optional field gives a Storybook folder its own renderer module,
+    which can re-export the catalogue renderer. Its stylesheet delivers at its
+    own module route under today's route rules. A folder without the field
+    follows A or D. It adds a configuration field, and it changes the rule that
+    the catalogue has one renderer module. Effort: Large. Brought back by the
+    options check of 2026-11-28.
+  - **H.** B for every stylesheet that the documents of several graphs link: the
+    renderer's, and each configured or declared stylesheet. Each builds once in
+    each graph whose documents link it, at a route that names the graph, and
+    each document links the build of its own graph. It replaces H7 for these
+    stylesheets, and it adds routes and bytes when the builds are equal. Effort:
+    Large. Added by the options check of 2026-11-28.
+- **Left out:** The renderer's CSS inside the preview or entry stylesheet of
+  each document, with no renderer link: the rendering page requires a separate
+  renderer link before the preview and the entry. A warning in place of the
+  failure of C: it would fire in almost every Tailwind catalogue with two
+  folders. One route for all graphs whose builds are equal: a detail of the
+  route form of B and F, and it makes a route depend on the CSS. The app setup
+  of the configuration directory as the one setup: it often lacks the folders'
+  plugins, as option A of 18a states. One stylesheet merged from the builds of
+  all graphs: it needs the text matching that track D decision 1 left out.
+- **Wider fix:** H, changed from B by the options check of 2026-11-28. B works
+  only because it knows that the shared stylesheet is the renderer's. A
+  configured or declared stylesheet has the same problem, and H covers it.
+- **Previous examples:** None found.
+- **Related:** It reopens design call H7, whose single setup is option A for the
+  other stylesheets. The route strategy re-review,
+  `plans/follow-ups/route-naming-strategy-review.md`, because B, F, and H add
+  routes. 18e-6 changes the same folder graph rules.
+- **Recommendation:** F, changed from D by the options check of 2026-11-28. Each
+  screen and component then gets the renderer CSS of its own graph, and each
+  story renders without it, as in its own Storybook. D rests on a premise that
+  fails for common Tailwind and PostCSS setups. H best protects the catalogue,
+  at a Large cost.
+- **Action:** ask the user, because the recommended option changes a route rule
+  and design call 15, and no option is clearly best.
+- **Answer:** waits for the user.
+
 ### 19. Ids of story component uses
 
 - **Severity:** Medium. **Effort:** Medium.
@@ -4169,11 +4383,13 @@ answer B of decision 18e, and the `sb.mock()` warning of decision 12.
       effects run once in each graph, each shared module compiles once in
       each graph, and the compiled recipe holds one copy for each graph.
       State the requirements, not the servers or the transport. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [ ] Bring decision 18e-7 to the user: which renderer stylesheet each
-      React view links when several folder graphs transform the stylesheets
-      of the catalogue renderer differently. Write its answer into
-      `docs/protocol/mokly-vite-adapter-folder-graphs.md`, and remove the
-      sentence of its status line that names this rule.
+- [ ] Bring decisions 18e-6 and 18e-7 to the user. Decision 18e-6 asks how
+      a workspace package's source keeps its own path aliases while one
+      render gets one file for each package name. Decision 18e-7 asks how
+      each screen, component, and story document gets each shared stylesheet
+      when several folder graphs transform it differently. Write their
+      answers into `docs/protocol/mokly-vite-adapter-folder-graphs.md`, and
+      remove the sentences of its status line that name these rules.
 - [x] Update `docs/protocol/mokly-configuration.md` for the folder graphs of
       answer B of decision 18e: the Storybook folder of a root selects the
       graph of the root's files, under the first rule of answer D of decision
@@ -4240,6 +4456,8 @@ changes only its own lines of this plan.
   parent holds it, then the fallback of answer B of decision 18a. Reason:
   "What B changes" of decision 18e removed those rules only for JavaScript,
   so the user's answer D of decision 18c still applies to these files.
+  Decision 18e-7 reopened this call on 2026-11-28, and its rule applies only
+  under the options of 18e-7 that keep it.
 - H8. Made on 2026-11-28 for answer B of decision 18e. With several setups,
   the setup of the first root, in configuration order, that names a
   Storybook folder selects the one React runtime. The `react` and `react-dom`
@@ -4296,7 +4514,12 @@ Depends on: 30
       decision 18c and answer A of decision 18e-4, with answer B of decision
       18a for a file that no rule assigns. For an importer inside a workspace
       package, apply the `resolve.alias` entries of the Storybook folder that
-      owns the package first, as answer B of decision 18e-5 says.
+      owns the package first, as answer B of decision 18e-5 says, under the
+      answer to decision 18e-6.
+- [ ] Build the shared stylesheets of several graphs under the answer to
+      decision 18e-7: the renderer stylesheet, each configured and declared
+      stylesheet, and the renderer files that the preview and entry
+      stylesheets of each graph drop.
 - [ ] Add the bridge, one shared module with a clear interface. It covers
       every registry lookup: the wrapper, the deferred links, the use
       references, the render-time links, and story components with their
@@ -4350,8 +4573,9 @@ Depends on: 30
       wrapper, a link, and a story component use across graphs, also through
       a member path. The errors of answer D of decision 18e-3 name both
       files and both folders. A root that names no folder runs in the first
-      folder's graph. The owner aliases of answer B of decision 18e-5 apply.
-      The one active `beforeAll` setup switches between the two previews, as
+      folder's graph. The owner aliases apply under the answer to decision
+      18e-6. Each document links the shared stylesheets that the answer to
+      decision 18e-7 gives it. The one active `beforeAll` setup switches between the two previews, as
       design call S4 says. The module graph lists the imports that plugins
       add. A Serve edit of a shared file, a replay, and Changes work, also
       with a base side that reads the working installation.
