@@ -46,9 +46,33 @@ fn files(count: usize, segments: usize) -> ArchiveFiles {
 
 #[test]
 fn adversarial_allocations_and_retention_are_bounded() {
+    structured_version_allocations();
     ignored_changes_allocations();
     path_allocations();
     json_allocations();
+}
+
+fn structured_version_allocations() {
+    let numbers = "1,".repeat(99_999);
+    let document = format!(r#"{{"schemaVersion":[{numbers}1],"files":[]}}"#);
+    let region = Region::new(GLOBAL);
+    let result = Inventory::parse(document.as_bytes(), Limits::default());
+    let stats = region.change();
+    assert!(
+        matches!(
+            result,
+            Err(Error::UnsupportedVersion {
+                artifact: ArtifactKind::Inventory,
+                version: None,
+            })
+        ),
+        "{result:?}"
+    );
+    assert!(stats.bytes_allocated < 64 * 1024, "{stats:?}");
+    println!(
+        "100,000 numbers in schemaVersion: {} allocated bytes",
+        stats.bytes_allocated
+    );
 }
 
 fn ignored_changes_allocations() {

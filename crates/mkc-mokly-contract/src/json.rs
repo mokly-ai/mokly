@@ -5,11 +5,10 @@
 //! deserializer's type check.
 //! `json_guard` owns the budgets and the duplicate-key check before typed decoding.
 
-use std::result;
+use std::{fmt, result};
 
 use serde::Deserialize;
-use serde::de::Deserializer;
-use serde_json::Value;
+use serde::de::{Deserializer, IgnoredAny, MapAccess, SeqAccess, Visitor};
 
 use crate::error::{Rejection, Result, invalid};
 use crate::json_guard;
@@ -19,7 +18,7 @@ use crate::json_objects::deserializer::ObjectDeserializer;
 #[serde(rename_all = "camelCase")]
 struct RawVersion {
     #[serde(default, deserialize_with = "optional")]
-    schema_version: Option<Value>,
+    schema_version: Option<VersionValue>,
 }
 
 /// A document's schema version, classified before its body is typed.
@@ -36,22 +35,66 @@ pub(crate) enum SchemaVersion {
 pub(crate) fn schema_version(bytes: &[u8], expected: u64) -> Result<SchemaVersion> {
     Ok(match decode::<RawVersion>(bytes)?.schema_version {
         None => SchemaVersion::Missing,
-        Some(value) => match integer(&value) {
-            Some(version) if version == expected => SchemaVersion::Supported,
-            version => SchemaVersion::Unsupported(version),
-        },
+        Some(VersionValue(version)) if version == Some(expected) => SchemaVersion::Supported,
+        Some(VersionValue(version)) => SchemaVersion::Unsupported(version),
     })
 }
 
-fn integer(value: &Value) -> Option<u64> {
-    value.as_u64().or_else(|| {
-        value
-            .as_f64()
-            .filter(|number| {
-                number.fract() == 0.0 && (0.0..=9_007_199_254_740_991.0).contains(number)
-            })
-            .map(|number| number as u64)
-    })
+/// Keep only a present value's integer diagnostic.
+struct VersionValue(Option<u64>);
+
+impl<'de> Deserialize<'de> for VersionValue {
+    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> result::Result<Self, D::Error> {
+        deserializer.deserialize_any(VersionVisitor)
+    }
+}
+
+struct VersionVisitor;
+
+impl<'de> Visitor<'de> for VersionVisitor {
+    type Value = VersionValue;
+
+    fn expecting(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("a JSON version value")
+    }
+
+    fn visit_u64<E>(self, value: u64) -> result::Result<VersionValue, E> {
+        Ok(VersionValue(Some(value)))
+    }
+
+    fn visit_i64<E>(self, value: i64) -> result::Result<VersionValue, E> {
+        Ok(VersionValue(u64::try_from(value).ok()))
+    }
+
+    fn visit_f64<E>(self, value: f64) -> result::Result<VersionValue, E> {
+        let integer = value.fract() == 0.0 && (0.0..=9_007_199_254_740_991.0).contains(&value);
+        Ok(VersionValue(integer.then_some(value as u64)))
+    }
+
+    fn visit_unit<E>(self) -> result::Result<VersionValue, E> {
+        Ok(VersionValue(None))
+    }
+
+    fn visit_bool<E>(self, _: bool) -> result::Result<VersionValue, E> {
+        Ok(VersionValue(None))
+    }
+
+    fn visit_str<E>(self, _: &str) -> result::Result<VersionValue, E> {
+        Ok(VersionValue(None))
+    }
+
+    fn visit_seq<A: SeqAccess<'de>>(
+        self,
+        mut sequence: A,
+    ) -> result::Result<VersionValue, A::Error> {
+        while sequence.next_element::<IgnoredAny>()?.is_some() {}
+        Ok(VersionValue(None))
+    }
+
+    fn visit_map<A: MapAccess<'de>>(self, mut map: A) -> result::Result<VersionValue, A::Error> {
+        while map.next_entry::<IgnoredAny, IgnoredAny>()?.is_some() {}
+        Ok(VersionValue(None))
+    }
 }
 
 pub(crate) fn decode<'de, T: Deserialize<'de>>(bytes: &'de [u8]) -> Result<T> {

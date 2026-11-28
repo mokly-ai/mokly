@@ -274,7 +274,7 @@ preview-seed exchanges.
 - [upload_authorization.rs](./src/upload_authorization.rs) and [build_upload.rs](./src/build_upload.rs) — `Credential`, which selects a project token (`mkc_`) or a build grant (`mkb_`) by its prefix and keeps only its digest, `UploadPolicy`, the per-transaction authorization both share, and `BuildAuthorization`, the live build-grant check, upload scoping and atomic ready consumption.
 - [envelope.rs](./src/envelope.rs) — canonical repository identity and config-path authorization across Git hosts, and the retention of a rejected plan's identity.
 - [error.rs](./src/error.rs) — `Error`, the typed outcomes the API maps to HTTP, and `DurabilityFailure`, the internal invariant failures.
-- [screens.rs](./src/screens.rs) — `screens::current`, the projection of current screens and view pairs from index screen records.
+- [screens.rs](./src/screens.rs) — `screens::current` projects each current screen with its distinct view pairs for the viewer and upload completion.
 - [locations.rs](./src/locations.rs) — `Locations`, the canonical catalogue and viewer URLs, and `branch_alias`, the DNS-safe branch identity.
 - [access.rs](./src/access.rs) — `CatalogueAccess`, one-use grants and signed-cookie authorization.
 - [check_worker.rs](./src/check_worker.rs) and [check_summary.rs](./src/check_summary.rs) — `ChecksWorker`, the durable GitHub check delivery, and the Changes counting and summary text.

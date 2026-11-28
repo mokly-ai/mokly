@@ -1,9 +1,10 @@
 //! Limit the accepted catalogue indexes that readers can hold in this process.
 
-use std::future::Future;
+use std::future::{Future, poll_fn};
 use std::pin::pin;
 use std::result;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::task::{Context, Poll, Wake, Waker};
 use std::thread::{self, Thread};
 
@@ -54,6 +55,7 @@ pub trait StoredIndexReader: Send + Sync {
 pub struct BoundedStoredIndexReader {
     files: Arc<dyn FileStore>,
     slots: Arc<Semaphore>,
+    waiting: AtomicUsize,
 }
 
 impl BoundedStoredIndexReader {
@@ -62,16 +64,24 @@ impl BoundedStoredIndexReader {
         Self {
             files,
             slots: Arc::new(Semaphore::new(2)),
+            waiting: AtomicUsize::new(0),
         }
     }
 
     async fn load_when_ready(&self, key: &BlobKey) -> Result<Option<LoadedIndex>> {
-        let permit = self
-            .slots
-            .clone()
-            .acquire_owned()
+        let permit = {
+            let mut acquire = pin!(self.slots.clone().acquire_owned());
+            let mut waiter = None;
+            poll_fn(|context| {
+                let slot = acquire.as_mut().poll(context);
+                if slot.is_pending() {
+                    waiter.get_or_insert_with(|| WaitingReader::new(&self.waiting));
+                }
+                slot
+            })
             .await
-            .context("wait for a stored catalogue index slot")?;
+        }
+        .context("wait for a stored catalogue index slot")?;
         let Some(bytes) = self
             .files
             .get(key)
@@ -116,11 +126,27 @@ struct BlockingReader(Thread);
 
 impl Wake for BlockingReader {
     fn wake(self: Arc<Self>) {
-        self.0.unpark();
+        self.wake_by_ref();
     }
 
     fn wake_by_ref(self: &Arc<Self>) {
         self.0.unpark();
+    }
+}
+
+/// Count a registered slot wait until acquisition or cancellation.
+struct WaitingReader<'a>(&'a AtomicUsize);
+
+impl<'a> WaitingReader<'a> {
+    fn new(waiting: &'a AtomicUsize) -> Self {
+        waiting.fetch_add(1, Ordering::Release);
+        Self(waiting)
+    }
+}
+
+impl Drop for WaitingReader<'_> {
+    fn drop(&mut self) {
+        self.0.fetch_sub(1, Ordering::Release);
     }
 }
 

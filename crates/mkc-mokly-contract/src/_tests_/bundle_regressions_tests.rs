@@ -41,3 +41,19 @@ fn declared_bytes_and_decompressed_plan_bytes_have_separate_quotas() {
         })
     ));
 }
+
+#[test]
+fn accepts_the_full_marker_with_nested_paths_and_large_declared_bytes() {
+    let digest = "a".repeat(64);
+    let entries: Vec<_> = (0..59_995)
+        .map(|number| {
+            json!({
+                "path": format!("view/{number}/index.html"),
+                "sha256": digest,
+                "size": 10_000
+            })
+        })
+        .collect();
+    let count = validate(plan(&entries)).map(|bundle| bundle.inventory().files.len());
+    assert!(matches!(count, Ok(59_999)), "{count:?}");
+}

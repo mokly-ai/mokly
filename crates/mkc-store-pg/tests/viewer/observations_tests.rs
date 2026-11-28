@@ -3,7 +3,7 @@
 use chrono::{Duration, Utc};
 use mkc_store_interface::publication::PublicationState;
 use mkc_store_interface::publication_changes::{Changes, Counts};
-use mkc_store_interface::publication_screens::{Scheme, ScreenView, Selection, Viewport};
+use mkc_store_interface::publication_screens::{Scheme, ScreenViews, Selection, Viewport};
 
 use super::support::run;
 
@@ -63,21 +63,17 @@ fn screen_selection_uses_one_current_view_and_accepts_long_paths() {
         q.insert_publication_screen_views(
             row.id,
             &[
-                ScreenView {
-                    screen_path: long_path.parse().unwrap(),
-                    viewport: Viewport::Desktop,
-                    scheme: Scheme::Light,
-                },
-                ScreenView {
-                    screen_path: "Product/Start_1".parse().unwrap(),
-                    viewport: Viewport::Desktop,
-                    scheme: Scheme::Light,
-                },
-                ScreenView {
-                    screen_path: "Product/Start_1".parse().unwrap(),
-                    viewport: Viewport::Mobile,
-                    scheme: Scheme::Dark,
-                },
+                ScreenViews::new(
+                    long_path.parse().unwrap(),
+                    [(Viewport::Desktop, Scheme::Light)],
+                ),
+                ScreenViews::new(
+                    "Product/Start_1".parse().unwrap(),
+                    [
+                        (Viewport::Desktop, Scheme::Light),
+                        (Viewport::Mobile, Scheme::Dark),
+                    ],
+                ),
             ],
         )?;
         assert!(q.ready_publication(row.id, Changes::Available(Counts::default()))?);

@@ -166,7 +166,7 @@ a failing decoder.
 - [index_records.rs](./src/index_records.rs) and [index_values.rs](./src/index_values.rs) — the validated record, count, screen and view-axis types for publication consumers.
 - [index_validation.rs](./src/index_validation.rs) and [index_projection.rs](./src/index_projection.rs) — the documented read-field checks and the ordered publication facts.
 - [json_guard.rs](./src/json_guard.rs) — the streaming JSON preflight that bounds nodes, retained key digests and depth (`JSON_DEPTH`, 256 levels) and rejects duplicate keys before typed decoding.
-- [json.rs](./src/json.rs) — the strict typed decoding helpers and the version probe shared by the three artifacts.
+- [json.rs](./src/json.rs) — the strict typed decoding helpers and the shared version probe that keeps only an integer diagnostic.
 - [limits.rs](./src/limits.rs) — `Quotas` and `Limits::lowered`, the clamped receiver quotas.
 - [error.rs](./src/error.rs) — `Error`, `Rejection`, `Limit` and `ArtifactKind`, the typed rejections and their HTTP statuses.
 - [tests/dogfood.rs](./tests/dogfood.rs), [tests/compatibility](./tests/compatibility) and [tests/memory.rs](./tests/memory.rs) — the frozen-fixture, moves, index corpus and allocation tests.
