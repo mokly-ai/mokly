@@ -4,6 +4,7 @@ import type { InlineConfig, Plugin, UserConfig } from "vite";
 
 import type { ViteSetupInputs } from "../generated/sidecar/ViteSetupInputs.js";
 
+import { moklyViteAssetPlugin } from "./vite-assets.js";
 import { recordViteConfigResolution } from "./vite-config-resolution.js";
 import { loadViteConfig } from "./vite-config.js";
 import { configureViteCss, hookViteCss } from "./vite-css-hooks.js";
@@ -58,6 +59,7 @@ export async function viteSetup(
         [
           pluginReports.resolvePlugin(current),
           first,
+          moklyViteAssetPlugin(current),
           moklyVitePlugin(current, css),
         ],
         lookup,

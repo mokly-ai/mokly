@@ -5,6 +5,7 @@ import type { ViteFetchResult } from "../generated/sidecar/ViteFetchResult.js";
 import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
 
 import type { ModulePaths } from "./module-paths.js";
+import { viteAssetFile } from "./vite-assets.js";
 import type { ViteFetch } from "./vite-fetch.js";
 import { fetchKey, viteFile, viteImporter } from "./vite-urls.js";
 
@@ -76,11 +77,14 @@ export function viteGraph(
     if (rootEdges.has(id)) entryNames.set(id, name);
     const edges = (children.get(id) ?? []).flatMap((child) => flatten(child));
     const prior = modules.get(name);
+    const importedAsset =
+      prior?.importedAsset || ("code" in result && viteAssetFile(id) === file);
     physical.set(name, file);
     modules.set(name, {
       path: name,
       digest: createHash("sha256").update(files.get(file)!).digest("hex"),
       imports: [...new Set([...(prior?.imports ?? []), ...edges])],
+      ...(importedAsset && { importedAsset: true }),
     });
   }
   const entryModules = new Map<string, string>();
