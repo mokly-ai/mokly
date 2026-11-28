@@ -1,10 +1,11 @@
 # Vite Adapter
 
-Status: Storybook's merged setup and the optional file are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
+Status: Storybook's merged setup, the optional file, and the setups of several Storybook folders are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
 
 This page extends the [sidecar bundling contract](./mokly-sidecar.md#bundling)
 and the [module source rules](./mokly-sidecar-modules.md). It defines the Vite
-adapter for a catalogue with one Storybook folder or none.
+adapter. The [Storybook setup rules](./mokly-vite-adapter-storybook.md) and the
+[folder graph rules](./mokly-vite-adapter-folder-graphs.md) continue it.
 
 ## Boundary
 
@@ -57,19 +58,20 @@ rejected, because it adds a new error.
 
 ## The Setup
 
-One setup per side compiles every entry module, stories file, renderer, and
-selected preview file of each [Storybook folder](./mokly-storybook.md#storybook-folders) used by the stories.
-With a Storybook folder, every JavaScript entry uses Storybook's merged Vite setup.
+With one [Storybook folder](./mokly-storybook.md#storybook-folders) or none, one setup per side
+compiles every entry module, stories file, renderer, and selected preview file.
+With a Storybook folder, every JavaScript entry uses [Storybook's merged Vite setup](./mokly-vite-adapter-storybook.md#storybooks-merged-setup).
+When the roots name several folders, each folder has its own setup under the [folder graph rules](./mokly-vite-adapter-folder-graphs.md), which also say which setup selects React.
 
 Without a Storybook folder, Mokly loads the app setup for every JavaScript
 entry. The setup uses the first config in the configuration directory in Vite's
 file name order. Vite's defaults apply when there is no file. Mokly loads the
 same ES module and CommonJS config files as Vite's default loader.
 
-Decision: one setup compiles every JavaScript entry, and a Storybook folder
-selects Storybook's merged setup. Stories then match Storybook, and each module
-loads once. Rejected: the app setup for every catalogue, a setup file that the
-project writes, and two setups.
+Decision: with one Storybook folder or none, one setup compiles every
+JavaScript entry, and a Storybook folder selects Storybook's merged setup.
+Stories then match Storybook, and each module loads once. Rejected: the app
+setup for every catalogue, a setup file that the project writes, and two setups.
 
 Mokly loads the setup with Vite's command `serve` and Vite's mode
 `development`, for every Mokly command and on both sides. The Vite root is the
@@ -81,15 +83,9 @@ then render differently.
 
 ### The Optional File
 
-`vite.config` names the optional file. Its default export comes from
-`defineMoklyVite` of `@mokly/mokly/vite`. The default export receives the
-loaders `app()` and `storybook()`, which load the app setup and Storybook's
-merged setup. Each loader loads its setup only when the default export calls
-it. The default export returns the one setup that Mokly uses for a catalogue
-with one Storybook folder or none.
-
-Decision: the optional file lets a project avoid a broken Storybook release.
-Storybook's merged setup without the optional file was rejected.
+`vite.config` names the optional file. Mokly calls its default export once for
+each setup, and the default export returns the setup that Mokly uses, under the
+[optional file rules](./mokly-vite-adapter-storybook.md#the-optional-file).
 
 ## The Vite Server
 
@@ -101,21 +97,22 @@ these rules:
 - Mokly's use of Vite writes no file, also no temporary config bundle and no
   cache directory.
 - Modules run in Vite's server environment, with the resolve options of that
-  environment and Vite's server conditions.
+  environment and Vite's server conditions, and with the conditions that
+  [Storybook's setup](./mokly-vite-adapter-storybook.md#storybooks-merged-setup) adds.
 
-Each sidecar process runs one Vite server for its source root. The plugins of
-the setup keep the consumer build's trust, as consumer PostCSS does under the
-[sidecar security rules](./mokly-sidecar.md#security).
+Each sidecar process runs one Vite server for each setup of its source root.
+The plugins of each setup keep the consumer build's trust, as consumer PostCSS
+does under the [sidecar security rules](./mokly-sidecar.md#security).
 
 ## Mokly's Plugin
 
 Mokly adds its own plugins to every Vite setup. These plugins handle the
 items below. Each item keeps its rule from the esbuild path, except the class
-map of a CSS Module. Mokly's plugins handle each import in this list before
-every plugin of the setup:
+map of a CSS Module and the choice of an asset import. Mokly's plugins handle
+each import in this list before every plugin of the setup:
 
-- the virtual entry, which exports every entry module, stories file, the
-  renderer, and the selected preview file of each Storybook folder, under the
+- the virtual entry, which exports every entry module, stories file, renderer,
+  and selected preview file that its module graph runs, under the
   [module source rules](./mokly-sidecar-modules.md#authoring-and-evaluation);
 - the attributed authoring facade for repository-owned importers of
   `@mokly/mokly`, and the unattributed API for installed packages, under the
@@ -125,6 +122,8 @@ every plugin of the setup:
   map of the
   [Vite adapter stylesheet rules](./mokly-vite-adapter-styles.md#css-modules),
   and enter the module graph as stylesheets;
+- JavaScript asset imports, which give the asset tokens of the
+  [asset import rules](./mokly-imported-assets.md#imported-types);
 - React, React DOM, and the JSX development shim, under the
   [bundling rules](./mokly-sidecar.md#bundling);
 - confinement and logical names, under the
@@ -163,15 +162,16 @@ Vite config file or the config import that failed. No Vite diagnostic or
 ## Evaluation And One React Runtime
 
 The [sidecar bundling rules](./mokly-sidecar.md#bundling) say which code
-`bundle` runs. `describe` evaluates the virtual entry through Vite's module
-runner, after `cssModules` installed the class maps. Each module of a
-generation evaluates once. React and React DOM resolve from the side's
-configuration directory through the same lookup as any other import, so a
-setup alias of `react` or `react-dom` selects the side's one React runtime.
-Every module that Vite runs, every dependency that Node loads for it, the JSX
-development shim, and the render use that runtime. Decision: a setup alias
-selects React. Forcing the default React and ignoring the alias was rejected,
-because the esbuild path also lets the side's aliases select React.
+`bundle` runs. `describe` evaluates the virtual entry of each module graph
+through Vite's module runner, after `cssModules` installed the class maps.
+Each module evaluates once in each module graph that loads it. With one setup,
+React and React DOM resolve from the side's configuration directory through
+the same lookup as any other import, so a setup alias of `react` or
+`react-dom` selects the side's one React runtime. Every module that Vite runs,
+every dependency that Node loads for it, the JSX development shim, and the
+render use that runtime. Decision: a setup alias selects React. Forcing the
+default React and ignoring the alias was rejected, because the esbuild path
+also lets the side's aliases select React.
 
 ## Recipes And Reuse
 
@@ -235,8 +235,9 @@ the setup transforms each local stylesheet.
 
 ## Related Docs
 
-- [Vite adapter inputs](./mokly-vite-adapter-inputs.md)
-- [Vite adapter stylesheets](./mokly-vite-adapter-styles.md)
+- [Vite adapter inputs](./mokly-vite-adapter-inputs.md) and [stylesheets](./mokly-vite-adapter-styles.md)
+- [Vite adapter Storybook setup](./mokly-vite-adapter-storybook.md) and [folder graphs](./mokly-vite-adapter-folder-graphs.md)
+- [JavaScript asset imports](./mokly-imported-assets.md)
 - [Render sidecar](./mokly-sidecar.md) and
   [sidecar module sources](./mokly-sidecar-modules.md)
 - [Compiled recipes and release](./mokly-sidecar-recipes.md)

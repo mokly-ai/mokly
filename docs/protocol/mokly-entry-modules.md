@@ -1,5 +1,7 @@
 # Entry Modules
 
+Status: The clause that a split between folder graphs adds to the `unknown-link-definition` text is not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds it.
+
 ## Export Collection
 
 An entry module is a JavaScript or TypeScript file that a root matches and
@@ -179,7 +181,11 @@ A location is the repository-relative module path followed by
 ` export <name>`. Every code is a `build-invalid` failure. A definition
 reference is the imported value itself; a hand-written string that imitates
 one is a path and follows the path grammar. Diagnostics for unexported
-definitions name the title and the defining module.
+definitions name the title and the defining module. Under the Vite adapter, a
+[split between folder graphs](./mokly-vite-adapter-folder-graphs.md#splits-between-graphs)
+adds the clause
+`; the import {specifier} gives {file} in the Storybook folder {folder} and {other file} in {other folder}`
+to the end of the `unknown-link-definition` text.
 
 `invalid-definition` is reported only for an export whose value carries a
 Mokly brand but fails validation; unbranded exports are ignored silently. Slug

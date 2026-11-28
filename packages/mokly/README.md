@@ -116,11 +116,15 @@ catalogue of HTML files without a renderer, a PostCSS module, or a local
 stylesheet under the Vite adapter starts no sidecar.
 
 The sidecar turns supported image, font, and media imports into closed
-`mokly-asset:[logical/path]` tokens. A `json`, `text`, or `bytes` import
-attribute wins over other loaders. CSS imports stay on the stylesheet route.
-A consumer `file` loader also delivers the default asset types and `.txt`.
-Without a loader or import attribute, `.txt` imports give the file's text.
-The sidecar marks each asset load with `importedAsset` in its module record
+`mokly-asset:[logical/path]` tokens. CSS imports stay on the stylesheet route.
+On the esbuild path, a `json`, `text`, or `bytes` import attribute wins over
+other loaders, and a consumer `file` loader also delivers the default asset
+types and `.txt`. Without a loader or import attribute, `.txt` imports give
+the file's text. Under the Vite adapter, an asset import gives a token only
+without a query or with the `url` and `no-inline` flags, and the Vite setup
+handles every other query and every import attribute, as the
+[asset import contract](../../docs/protocol/mokly-imported-assets.md#imported-types)
+says. The sidecar marks each asset load with `importedAsset` in its module record
 and uses the original bytes for its digest. The core delivers these files
 under the shared generated asset routes.
 

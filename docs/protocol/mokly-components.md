@@ -1,5 +1,7 @@
 # Registered Components
 
+Status: The clause that a split between folder graphs adds to the unexported component message is not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds it.
+
 ## Product Contract
 
 A registered component owns a catalogue page, optional variant entries, and
@@ -149,8 +151,12 @@ The exact message is
 `{module} export {name} ({viewport}, {colorScheme}): unexported component {title} from {definedIn}`.
 The prefix identifies the invoking entry. The defining module can be an
 imported helper. If its module is outside the owned repository sources,
-`{definedIn}` is `unknown module`. Mokly never registers an unreachable
-component page.
+`{definedIn}` is `unknown module`. Under the Vite adapter, a
+[split between folder graphs](./mokly-vite-adapter-folder-graphs.md#splits-between-graphs)
+adds the clause
+`; the import {specifier} gives {file} in the Storybook folder {folder} and {other file} in {other folder}`
+to the end of the message. Mokly never registers an unreachable component
+page.
 
 ## Instances And Ownership
 

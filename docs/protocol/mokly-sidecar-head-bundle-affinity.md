@@ -14,5 +14,6 @@ processes keep an idle compiler in memory. Rejected: the queue order, because
 bundles then rotate across processes. Rejected: one remembered process,
 because after a busy fallback it no longer prefers the older compiler.
 
-Decision: a head `transformViteCss` call reuses the Vite server of the last
-compiler. Rejected: the queue order, which can lead to a second Vite server.
+Decision: a head `transformViteCss` call reuses the Vite servers of the last
+compiler. Rejected: the queue order, which can lead to a second Vite server for
+one setup.

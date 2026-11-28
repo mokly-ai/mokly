@@ -1,6 +1,6 @@
 # Mokly Configuration Contract
 
-Status: The `vite.config` field is not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds it.
+Status: The `vite.config` field and the setup of each root's Storybook folder are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
 
 This page defines the fields, path resolution, and validation of the
 [package contract](./mokly-package.md).
@@ -182,9 +182,10 @@ The [root field contract](./mokly-root-discovery.md#root-fields) defines
 `dir`, `files`, `path`, `transparent`, `storybook`, and their defaults.
 A root needs `dir` unless it names a Storybook folder and takes its
 [directories from `main.*`](./mokly-root-discovery.md#roots-from-main).
+Under the Vite adapter, the Storybook folder of a root selects the [setup of its files](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file),
+which the [optional file](./mokly-vite-adapter-storybook.md#the-optional-file) can change for each folder.
 The [root discovery contract](./mokly-root-discovery.md#traversal-and-ownership)
-defines traversal, folder-record ownership, filesystem races, and the source
-inventory.
+defines traversal, folder-record ownership, filesystem races, and the source inventory.
 
 Every matched file belongs to exactly one root. The
 [root discovery contract](./mokly-root-discovery.md) defines overlap

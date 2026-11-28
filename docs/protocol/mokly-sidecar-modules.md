@@ -1,5 +1,7 @@
 # Sidecar Module Sources
 
+Status: The virtual entry of each folder graph is not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds it.
+
 This page expands the [sidecar bundling contract](./mokly-sidecar.md#bundling).
 The source root and dependency roots identify one comparison side. All roots
 are resolved to real filesystem paths before identity and confinement checks.
@@ -127,10 +129,12 @@ JavaScript import of a package CSS file, and a stylesheet `@import` of a
 package CSS file. It also covers missing build targets for modules that Node
 loads for the Vite config.
 
-Each bundle starts from a virtual entry. The virtual entry imports each
-configured entry module, stories file, and renderer, and the selected preview
-file of each [Storybook folder](./mokly-storybook.md#storybook-folders) of the
-stories files, and each import loads that file. TypeScript `paths` never apply
+Each bundle starts from a virtual entry, or from one virtual entry for each
+[folder graph](./mokly-vite-adapter-folder-graphs.md) of the Vite adapter. A
+virtual entry imports each configured entry module, stories file, and
+renderer of its graph, and the selected preview file of each
+[Storybook folder](./mokly-storybook.md#storybook-folders) of those stories
+files, and each import loads that file. TypeScript `paths` never apply
 to these imports, in any attempt of a compile.
 Decision: the imports of the virtual entry never follow `paths`, also when a
 `paths` key matches the path of a configured file. Imports that follow `paths`

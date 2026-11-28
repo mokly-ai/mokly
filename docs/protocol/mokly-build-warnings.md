@@ -1,5 +1,7 @@
 # Build Warnings
 
+Status: The `storybook-mock-without-vite` warning is not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds it.
+
 ## Scope
 
 A build warning is a non-fatal diagnostic raised while a catalogue is
@@ -62,6 +64,7 @@ order, the operating system, or the absolute checkout path.
 | `props-unsafe-integer`           | An unsafe integer in props, schema keywords, or authored control metadata ([entry props](./mokly-entry-props.md#schema-inference))                                                                                                                  |
 | `props-control-bounds`           | A saved prop or story arg outside its editing bounds ([component controls](./mokly-component-controls.md))                                                                                                                                          |
 | `story-render-failed`            | A saved view whose story could not render ([Storybook story failures](./mokly-storybook-failures.md#the-warning))                                                                                                                                   |
+| `storybook-mock-without-vite`    | A selected preview file whose `sb.mock()` calls have no effect, because the Vite adapter is off ([Vite adapter Storybook setup](./mokly-vite-adapter-storybook.md#mocks-without-the-adapter))                                                       |
 | `storybook-parameter-ignored`    | A malformed value of a story's `mokly` parameter that Mokly ignores ([Storybook stories](./mokly-storybook-setup.md#globals-for-views))                                                                                                             |
 | `stylesheet-extglob`             | A configuration stylesheet matcher with unsupported extglob syntax ([configuration](./mokly-configuration.md#shape))                                                                                                                                |
 | `stylesheet-owner`               | A renderer `resources` seed that names a stylesheet ([rendering](./mokly-rendering.md#renderer-module))                                                                                                                                             |

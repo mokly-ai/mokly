@@ -1,5 +1,7 @@
 # Vite Adapter Stylesheets
 
+Status: The setup of a stylesheet when the roots name several Storybook folders is not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds it.
+
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines how the setup of the adapter transforms stylesheets.
 
@@ -10,7 +12,9 @@ configured `postcss` module. The transform applies the preprocessor of the
 stylesheet's language and the PostCSS config that Vite loads. It also applies
 the `css` options of the setup and the stylesheet transforms of its plugins,
 such as Tailwind's Vite plugin. Mokly requests each stylesheet through the
-setup as an inline module.
+setup as an inline module. When the roots name several Storybook folders, the
+[folder graph rules](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file)
+choose the setup of each stylesheet.
 
 Under the adapter, Vite's stylesheet languages are stylesheets: `.css`,
 `.scss`, `.sass`, `.less`, `.styl`, `.stylus`, `.pcss`, `.postcss`, and

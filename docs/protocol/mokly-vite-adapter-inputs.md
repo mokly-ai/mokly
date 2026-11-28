@@ -1,6 +1,6 @@
 # Vite Adapter Inputs
 
-Status: The optional file is not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds it.
+Status: The optional file and the inputs of Storybook's setup are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines the inputs of a Vite compile, how Serve rebuilds, and the setup of the
@@ -10,9 +10,15 @@ base side.
 
 These files are inputs of a Vite compile, present or absent:
 
-- the Vite config file, the optional file, and the files that they import;
+- the Vite config file of each setup, the optional file, and the files that
+  they import;
 - the env files that Vite reads: `.env`, `.env.local`, `.env.development`, and
   `.env.development.local` in Vite's `envDir`;
+- for each Storybook folder whose
+  [Storybook setup](./mokly-vite-adapter-storybook.md#storybooks-merged-setup)
+  Mokly loads: the `main.*` file and its other candidate names, the files that
+  `main.*` imports, the preset modules that Storybook's preset loader loads,
+  and the `.env` files that Storybook's env loader can read;
 - the PostCSS config candidates of Vite's own lookup: each file name that the
   lookup accepts, such as `postcss.config.js` and `package.json`, in each
   directory that the lookup can reach;
@@ -28,14 +34,23 @@ A change to one of them causes a rebuild, reloads the setup, and moves every
 file that starts or stops matching a `rebuild` rule is also a change. In
 Serve, Mokly prepares again before publication when a rule match stops being
 a source, module, or stylesheet input. Mokly's watcher drives rebuilds. Each
-change that makes the setup transform again in the same process first reaches
-the `watchChange` hooks and the watcher listeners of its plugins, once. A
-`bundle` request never uses a transform of older bytes than the bytes that the
-graph reports.
+change that makes a setup transform again in the same process first reaches
+the `watchChange` hooks and the watcher listeners of the plugins of each
+setup, once. A `bundle` request never uses a transform of older bytes than the
+bytes that the graph reports.
 
-The `bundle` and `transformViteCss` requests of a side use the same setup while
-these inputs stay unchanged. A change to the entry files, to the stories files,
-or to the Storybook folder of a stories file does not reload the setup.
+In Serve, a change to an input of Storybook's setup, such as `main.*` or a
+preset module, replaces the sidecar process before the setup loads again. A
+change to another input keeps the process. Decision: a new process loads
+Storybook's setup again, because Storybook's preset loader keeps each preset
+module that it loaded, so a second load in one process gives the old setup.
+A reload in the same process was rejected for that reason.
+
+The `bundle` and `transformViteCss` requests of a side use the same setups
+while these inputs stay unchanged. A change to the entry files or to the
+stories files does not reload a setup. When the Storybook folder of a stories
+file changes, the file compiles with the setup that the
+[setup rules](./mokly-vite-adapter.md#the-setup) give its new folder.
 
 Each setup uses one snapshot of the bytes or absence of each dotenv candidate.
 The config record includes the file selection probes and the bytes consumed
@@ -82,16 +97,17 @@ setup keep the consumer build's trust, as PostCSS plugins do.
 ## The Base Side
 
 The base side compiles JavaScript and transforms stylesheets with the base
-commit's setup in its extraction. That setup comes from the base
-configuration's own `vite` field, optional file, and Vite config file, all
-from the base commit. The `rebuild` rules of the base configuration match
-files of the base commit. `vite` resolves through the base side's selected
+commit's setups in its extraction. Each setup comes from the base
+configuration's own `vite` field, optional file, Vite config files, and
+Storybook folders, all from the base commit. The `rebuild` rules of the base
+configuration match files of the base commit. `vite` resolves through the base side's selected
 installation, under the [dependency tiers](./mokly-comparison.md#sides). The
 imports of installed packages in the setup and every bare import of a base
 module resolve the same way.
 
-An env candidate keeps its own logical path. The base resolves committed
-symbolic links at any component of that path, including `envDir`. Both sides
+An env candidate keeps its own logical path. Each `.env` file that
+Storybook's env loader can read is an env candidate too. The base resolves
+committed symbolic links at any component of that path, including `envDir`. Both sides
 can read a target outside the repository. The base applies the following
 precedence rules to the final target.
 
@@ -100,7 +116,8 @@ precedence rules to the final target.
   holds is absent, because the branch adds it.
 - Each other file comes from the working tree, present or absent.
 
-Vite merges and expands the values of these files the same way on both sides.
+Vite and Storybook's env loader merge and expand the values of these files the
+same way on both sides.
 The working-tree reads used by the base setup take part in the
 [freshness checks](./mokly-base-preparation.md#freshness-checks) before it
 reuses a kept base. An env read outside the configured `envDir` contributes
@@ -119,6 +136,7 @@ sides, because Serve then ignores values that `vite dev` uses.
 
 - [Vite adapter](./mokly-vite-adapter.md) and
   [Vite adapter stylesheets](./mokly-vite-adapter-styles.md)
+- [Vite adapter Storybook setup](./mokly-vite-adapter-storybook.md)
 - [Watched catalogue development](./mokly-watch.md)
 - [Render sidecar](./mokly-sidecar.md)
 - [Tree comparison and changes](./mokly-comparison.md)
