@@ -15,7 +15,7 @@
   - The API process runs the build worker. A deploy or a restart stops the process. Today a running attempt then loses its worker.
   - A new lease lasts two minutes. When the lease expires, recovery treats the lost attempt as an infrastructure failure and counts it against the build's retry budget.
   - The requeue then waits a backoff of 60 to 480 seconds, and the fifth lost attempt fails the build.
-  - `docs/protocol/cloud/cloud-build-lifecycle.md:87-97` and `:140-144` state this counting rule.
+  - `docs/protocol/cloud/cloud-build-lifecycle.md:87-97` and `:146-150` state this counting rule.
   - The code registers Ctrl-C only, and the API pod has a 30-second termination grace period.
   - The review of `ea1ea2a8` reported this, and the user moved it to post-merge follow-up.
 - **Problem:** A routine restart uses up an attempt that the build did not fail, and the build waits for the lease to expire.
@@ -24,7 +24,7 @@
 - **Options:**
   - **A.** Change nothing. Lease recovery handles the attempt later. Effort: Small.
   - **B.** On shutdown, stop claiming builds, end the running attempts, and requeue them without counting the attempt. Effort: Medium.
-- **Left out:** Wait for running attempts to finish before shutdown. A build can run up to its 30-minute budget, longer than a rollout waits.
+- **Left out:** Wait for running attempts to finish before shutdown. An attempt can run up to its 30-minute budget, longer than a rollout waits.
 - **Wider fix:** None found.
 - **Previous examples:** None found.
 - **Recommendation:** B. The review recommended it, and the user chose to fix it after the merge.

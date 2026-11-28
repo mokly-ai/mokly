@@ -99,10 +99,10 @@ inserts the attempt's upload grant, and bumps the check outbox. The upload
 token is generated before the transaction; only its digest is stored.
 
 Decision: each attempt has thirty minutes (the user's choice, 2026-11-28).
-Rejected: sixty minutes. A main-branch build of a large catalogue took eight
-to eleven minutes. One pull-request build of the same catalogue took
-fifty-six minutes on four vCPU, so a large pull-request build can still reach
-the deadline.
+Rejected: sixty minutes. A main-branch build of a large catalogue took eight to
+eleven minutes on the candidate build templates. One pull-request build of it
+took fifty-six minutes locally on four vCPU, so a large pull-request build can
+still reach the deadline.
 
 After the claim commits, the worker mints the attempt's Contents-read
 installation token. A GitHub 403 or 404 there means the installation no
