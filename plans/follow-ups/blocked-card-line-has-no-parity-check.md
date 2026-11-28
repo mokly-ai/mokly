@@ -1,0 +1,33 @@
+# Blocked card line has no parity check
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-11-28, from the report of the branch `calummoore/embedded-access-blocked-stage-words-qxdt`, which gave the app's blocked card its words.
+- **Location:** `docs/mockups/src/_tests_/app-sentences.ts`, `docs/mockups/src/_tests_/app-parity-sentences.test.ts:29-33`, the app card `AccessBlocked` in `packages/app/src/viewer/stage.tsx:238-246` (line text at `:242`), and the mockup card `StageAccessBlocked` in `docs/mockups/src/screens/product/viewer/stage-access.tsx:50-58`.
+- **Reason:** The declaration mechanism compares a sentence only when every page of a screen draws it, and the fix of that rule reaches other screens beyond the branch that found the gap.
+
+- **Source:** Implementation.
+- **Category:** Test.
+- **Terms:**
+  - **Mockup parity tests:** the `app-parity*.test.ts` files under `docs/mockups/src/_tests_/`. They compare the words that a cloud mockup draws with the words that the app source writes.
+  - **Blocked card:** the final message that the app shows when no access route works in this browser. Its title is **This publication can’t open in this browser**, and its line is "Open it in Chrome, Edge or Firefox on a computer." The user chose these words on 2026-11-27.
+- **Background:**
+  - The parity tests compare buttons, segmented options, pending labels, and state titles by default (`docs/mockups/src/_tests_/app-parity-reads.ts:40-48`). A sentence beside a title is compared only when `app-sentences.ts` declares it for its screen. `docs/protocol/cloud/product-mockups.md:84-98` says the check covers "not every line of copy".
+  - `app-parity-sentences.test.ts:29-33` requires a declared sentence on every page of its screen.
+  - The screen `product/viewer/standalone/catalogue` has three pages: default, loading and error (`docs/mockups/src/_tests_/situations/viewer-stage.ts:118-124`). Only the default page draws the blocked card. The loading page draws `StageOpening` and the error page draws `StageAccessRefused` (`docs/mockups/src/screens/product/viewer/standalone-screen.tsx:167-197`).
+  - The comparison screen `product/viewer/standalone/catalogue/comparison` has one page, and today it draws the same card through `ComparisonOverlay`. Milestones 9a and 9b of `plans/private-catalogue-embedded-access.md` give that overlay its own card.
+  - The app spec `packages/app/src/_tests_/viewer/access.spec.ts:30-34` checks the app's line exactly.
+- **Problem:** No parity test holds the mockup's line of the blocked card to the app's line: a declaration on its screen fails, because two of the three pages do not draw it.
+- **Impact if no action:** A change of the mockup's line, or a joint change of the app and its spec, passes every check, and the mockup and the app can show different advice to a blocked reader.
+- **Root question:** How do the app and the mockup keep the same line on the blocked card?
+- **Options:**
+  - **A.** Let a sentence declaration in `app-sentences.ts` name the pages that draw it, and declare the line for the default page of `product/viewer/standalone/catalogue`. Update `product-mockups.md`, which speaks of "a page" that declares its sentences. Risk: other screens then can declare per page too, which widens the mechanism. Effort: Small.
+  - **B.** Declare the line on the comparison screen, whose single page draws the card today. This works only until Milestone 9a replaces the overlay's card. Effort: Small.
+- **Left out:** A rule that compares every sentence of every card, because `product-mockups.md` keeps the check to sentences whose parity matters.
+- **Wider fix:** The open item `plans/follow-ups/parity-skips-pane-facts-and-links.md` holds the wider fix for sentences and facts that the parity tests skip.
+- **Previous examples:** `plans/follow-ups/workspace-pane-mockup-lacks-role.md`, `plans/follow-ups/access-drawing-shows-grantee-addresses.md`, and `plans/follow-ups/access-pane-section-title-mismatch.md`.
+- **Related:**
+  - `plans/follow-ups/parity-skips-pane-facts-and-links.md`, shared wider fix.
+  - `plans/follow-ups/private-comparison-overlay-blocks-current.md`, same code: the comparison overlay reuses the blocked card until Milestones 9a and 9b, so option B ends with them.
+- **Recommendation:** A. It holds the line on the page that draws it, and it lasts after the overlay gets its own card.
+- **Action:** fix after merge, apply A, because it changes the declaration mechanism for every screen.

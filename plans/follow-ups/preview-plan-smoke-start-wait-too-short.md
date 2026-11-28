@@ -1,9 +1,9 @@
 # Preview plan smoke start wait too short
 
-- **Severity:** Medium. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-25, seen in a local `cloud-rust` suite run on the branch `calummoore/builds-log-why-an-attempt-ends-as-9iep`.
-- **Location:** `scripts/cloud/smoke_support.py:30-66`, `crates/mkc-api/tests/preview_plan_tests.rs:15-35`, `crates/mkc-api/tests/support/python.rs:35`.
+- **Location:** `scripts/cloud/smoke_support.py:30-66`, `crates/mkc-api/tests/preview_plan_tests.rs:15-35`, `crates/mkc-api/tests/support/python.rs:35`, and `crates/mkc-api/tests/github/replica.rs:59` and `:72`.
 - **Reason:** The branch does not touch the API start or the smoke scripts.
 
 - **Terms:**
@@ -15,14 +15,20 @@
   - It failed again on 2026-11-26 in a complete `cargo xtask check` run on the branch `calummoore/preview-password-sign-in-jofl`, together with `api_admits_only_configured_origins_and_selects_each_request_cookie` in `crates/mkc-api/tests/desktop_origin_tests.rs`, which uses the same `Api` helper and stopped with the same `Timed out waiting for address:`. Both passed alone right after, in 8.9 and 19.5 seconds, with `cargo nextest run --locked -p mkc-api --test desktop_origin_tests --test preview_plan_tests`.
   - On 2026-11-26, `CI=1 cargo nextest run --locked -p mkc-api --no-fail-fast` failed the same way on `origin/main` (commit at that date) and on the branch: `api_admits_only_configured_origins_and_selects_each_request_cookie`, `running_api_assigns_preview_workspace_plans` and `running_api_completes_the_platform_lifecycle` (`crates/mkc-api/tests/smoke_tests.rs`) each timed out after about 15 seconds waiting for `address`, with no API output; the other 320 tests passed on `main`. On that machine the failure is repeatable whenever the crate's tests run in parallel, not only in the complete gate.
   - The suite runs many test binaries in parallel. The suspected source is a slow API start, such as migrations on a fresh schema, under that load.
+  - On 2026-11-28, on the branches `calummoore/private-catalogue-embedded-access-lm7q` and `calummoore/embedded-access-blocked-stage-words-qxdt`, on 4-core machines under load, the same wait failed for six process tests: `api_admits_only_configured_origins_and_selects_each_request_cookie`, `running_api_completes_the_platform_lifecycle`, `running_api_assigns_preview_workspace_plans`, `running_api_reads_the_published_contract_fixture`, and, through the same helper, `published_package_and_fixture_reach_isolated_catalogue_hosts` and `catalogue_headers_and_grant_check_follow_the_desktop_flag` in `mkc-catalogue-server`. A seventh, `two_api_replicas_keep_the_newer_build_when_a_provider_read_is_delayed` (`crates/mkc-api/tests/github/build_api/stored_head_tests.rs:20`), failed with "replica did not start" at its own 15-second start wait (`crates/mkc-api/tests/github/replica.rs:59`, message at `:72`). That replica runs on the parent's already migrated schema, and its binary runs in the serial group `mkc-api-database-scenarios` (`.config/nextest.toml:28`, `:34-36`), so migrations do not explain it. Its suspected source is a slow process start on a loaded machine.
+  - On one of those machines, under load, a hand-started API on a fresh schema took 26 seconds to print its `address` line, and about 6 seconds on an already migrated schema. On the other machine, the start on a fresh schema took 17.4 seconds. So under load, a fresh schema alone can push the start past the 15-second wait.
+  - Parallel starts are slow because each fresh schema runs every migration, and `DieselMigrations.migrate` takes the Postgres advisory lock `739217004` (`crates/mkc-db/src/migration.rs:46-54`), so parallel processes migrate one at a time. Both servers migrate before they log `address` (`crates/mkc-api/src/application.rs:125-128`, `crates/mkc-catalogue-server/src/application.rs:55-57`).
+  - With two test threads (`cargo nextest run --locked -p "mkc-*" --test-threads 2`), all cloud Rust tests passed. CI's Rust checks passed on the same commits.
 - **Problem:** The test fails when the machine is busy, with a message that hides the timeout.
 - **Impact if no action:** A loaded local or CI run of the `cloud-rust` suite can fail without a defect.
 - **Root question:** What signal should the smoke wait for, so that a slow start does not fail it?
 - **Options:**
   - **A.** Wait for the `address` line until the API process exits or a much longer bound passes, and print the timeout in the Rust assertion. Effort: Small.
   - **B.** Prepare the schema before the API starts, so that the start does no migration work. Effort: Medium.
+  - **C.** Put the process smoke tests in a serial nextest test group, as `.config/nextest.toml:28` already does for two binaries. It removes the parallel load on their starts, but it does not help the replica, which already runs serially. Effort: Small.
 - **Left out:** A retry of the test, because a retry hides the cause.
-- **Wider fix:** None found.
+- **Wider fix:** B, because a schema that is migrated once removes the migration cost of every process start. It is option B of `plans/follow-ups/cloud-database-tests-migrate-every-scratch-schema.md`.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/cloud-database-tests-migrate-every-scratch-schema.md`, same cause: each fresh schema runs every migration behind one lock. The user chose to change nothing there on 2026-11-26, for CI speed only; this item shows that the same cost now also fails tests.
 - **Recommendation:** A. The process exit is an explicit signal, and the message then names the cause.
 - **Action:** fix after merge, apply A, because the problem is outside the scope of the branch. Reproduce the slow start under load first, as the `deterministic-tests` rules ask.
