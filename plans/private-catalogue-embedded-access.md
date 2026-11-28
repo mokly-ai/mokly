@@ -169,8 +169,8 @@ The user answered D1 to D7 with "1 = A, 2 = A, 3 = B, 4 = A, 5 = A, 6 = A,
   `plans/follow-ups/private-comparison-overlay-blocks-current.md`, and the
   recommendation is B: a card of its own with the title **Comparisons aren’t
   available for private publications** and the text "Choose another screen to
-  keep browsing." D8 blocks the last TODO of Milestone 4 and the overlay part
-  of Milestone 9.
+  keep browsing." D8 blocks the last TODO of Milestone 4 and Milestones 9a
+  and 9b.
 - **D9. Which frames get the bearer, and how renewal reaches them.** Open
   since 2026-11-28, from findings 2, 7 and 8 of the review of the Milestone 7
   branch. The adapter sends each renewal to every ready frame, including
@@ -514,6 +514,37 @@ Depends on: 4, 8
       at desktop and mobile widths.
       Branch: `calummoore/embedded-access-blocked-stage-words-qxdt`.
       Screenshots: `.context/private-catalogue-embedded-access/m9/`.
+
+## Milestone 9a: Mockup of the comparison overlay words
+
+Tags: mockup
+
+Depends on: 9, and the answer to D8
+
+Milestone 9 left the comparison overlay on the shared blocked card, because
+its own words wait for D8.
+
+- [ ] Give `ComparisonOverlay` in
+      `docs/mockups/src/screens/product/viewer/published-slots.tsx` the card
+      that D8 chooses, and check its words against
+      `docs/protocol/cloud/product-copy.md`.
+- [ ] Run the cloud mockup check that `docs/mockups/README.md` gives, and
+      look at the comparison screen at desktop and mobile widths.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      mockup shows. This also closes the last TODO of Milestone 4.
+
+## Milestone 9b: Comparison overlay words in the app
+
+Tags: ui
+
+Depends on: 9a
+
+- [ ] Give `comparisonOverlay` in `packages/app/src/viewer/published.web.tsx`
+      the card of Milestone 9a, so it no longer reuses `AccessBlocked`.
+- [ ] Update the comparison step of `packages/app/src/_tests_/viewer/access.spec.ts`
+      for the new title, keep its check of no button or link in the overlay
+      slot, and remove the status line of `docs/protocol/cloud/viewer.md` that
+      links this milestone.
 
 ## Milestone 10: End-to-end proof
 

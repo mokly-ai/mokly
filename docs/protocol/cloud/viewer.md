@@ -1,5 +1,7 @@
 # Publication Viewer
 
+Status: The comparison overlay of a private publication still shows the blocked stage's card, not the message that comparisons of private publications are unavailable. The [comparison overlay milestone](../../../plans/private-catalogue-embedded-access.md#milestone-9b-comparison-overlay-words-in-the-app) adds it.
+
 The viewer is the application: once signed in with a project, the user is
 always inside it, and one viewer serves standalone browsing and pull request
 links. The app hosts the workspace `@mokly/viewer` and fills its slots with
