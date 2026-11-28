@@ -4489,15 +4489,15 @@ Depends on: 30
       check that each folder gets its own merged setup. When it fails, give
       decision 18e back to the user with the evidence, because the folder
       graphs of its answer B then need a process for each folder.
-- [ ] Load Storybook's merged setup with its preset loader, with
+- [x] Load Storybook's merged setup with its preset loader, with
       `viteCorePlugins` and `viteFinal`, for each Storybook folder, as
       decision 17 says, also for the default `.storybook` folder, as design
       call H1 says. A folder whose setup does not load fails as design call
-      H2 says. With one folder, that setup compiles every JavaScript entry.
-- [ ] Load the base commit's Storybook setups for the base side, so that
-      both sides compile with their own setups.
-- [ ] Remove Storybook's browser-only plugins, as design call 20 says.
-- [ ] Add the optional file and `@mokly/mokly/vite`, as design call 22 says.
+      H2 says. With one folder, that setup compiles every JavaScript entry. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Load the base commit's Storybook setups for the base side, so that
+      both sides compile with their own setups. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Remove Storybook's browser-only plugins, as design call 20 says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Add the optional file and `@mokly/mokly/vite`, as design call 22 says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [ ] Install the mocker global of design call 24, with one mocker and one
       spy registry for each sidecar process, as design call S3 says. State in
       `docs/guides/authoring/storybook.md` that `clearAllMocks()` clears the
@@ -4537,24 +4537,24 @@ Depends on: 30
       returns; and the files that plugins register for it as inputs. Store
       each graph's answers in the compiled recipe at bundle time, also the
       list of Node built-in modules.
-- [ ] Give the server environment the resolve conditions of design call J1.
+- [x] Give the server environment the resolve conditions of design call J1. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [ ] Compile in Vite each installed package that a preview mocks, as design
       call J2 says. Apply each mock of an installed package to the file that
       the server resolves for the mocked name, with `extractMockCalls`,
       `findMockRedirect`, and `getAutomockCode` from
       `storybook/internal/mocking-utils`, as answer E of decision 18e-1 says.
-- [ ] Give each folder the `STORYBOOK_*` values that the answer to decision
-      18d chooses.
-- [ ] Keep the named `STORYBOOK_*` defines of Storybook's env plugin, and
+- [x] Give each folder the `STORYBOOK_*` values that the answer to decision
+      18d chooses. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Keep the named `STORYBOOK_*` defines of Storybook's env plugin, and
       remove its define of the whole `import.meta.env` object for the server
-      environment, as design call S1 says.
-- [ ] In Serve, start a new sidecar process when a loaded Storybook setup
+      environment, as design call S1 says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] In Serve, start a new sidecar process when a loaded Storybook setup
       file, such as `main.*` or a preset module, changes, as design call S2
-      says.
+      says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [ ] Add the `storybook-mock-without-vite` warning, as design call 23 says.
-- [ ] Test the supported Storybook range in CI with a `react-vite` fixture
+- [x] Test the supported Storybook range in CI with a `react-vite` fixture
       and a `nextjs-vite` fixture. Add the development packages under the
-      dependency rules.
+      dependency rules. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [ ] Test that `__mocks__` redirects, automocks, and spies of `sb.mock()`
       render, also for a package whose Node entry differs from its browser
       entry, that a `viteFinal` plugin applies to stories and mockups, that
@@ -4582,9 +4582,9 @@ Depends on: 30
 - [ ] Record the startup time and the memory of two Storybook folders
       against one, with Storybook's preset loader, under
       `.context/storybook-support/`.
-- [ ] Make the `.env` files that Storybook's setup reads inputs of a Vite
+- [x] Make the `.env` files that Storybook's setup reads inputs of a Vite
       compile, as the env files of the project's own Vite setup already are.
-      Track D raised this on 2026-11-23.
+      Track D raised this on 2026-11-23. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [ ] Update `docs/guides/authoring/vite.md` and
       `docs/guides/authoring/storybook.md`.
 
