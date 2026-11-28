@@ -59,23 +59,30 @@ fn screen_selection_uses_one_current_view_and_accepts_long_paths() {
         metadata.base_ref = Some("main".into());
         metadata.base_sha = Some("f".repeat(40));
         let long_path = "a".repeat(2048);
+        let mut screens = vec![
+            ScreenViews::new(
+                long_path.parse().unwrap(),
+                [(Viewport::Desktop, Scheme::Light)],
+            ),
+            ScreenViews::new(
+                "Product/Start_1".parse().unwrap(),
+                [
+                    (Viewport::Desktop, Scheme::Light),
+                    (Viewport::Mobile, Scheme::Dark),
+                ],
+            ),
+        ];
+        let pairs = [
+            (Viewport::Desktop, Scheme::Light),
+            (Viewport::Desktop, Scheme::Dark),
+            (Viewport::Mobile, Scheme::Light),
+            (Viewport::Mobile, Scheme::Dark),
+        ];
+        screens.extend((0..4_096).map(|number| {
+            ScreenViews::new(format!("Group/Screen_{number}").parse().unwrap(), pairs)
+        }));
         q.insert_publication(&row)?;
-        q.insert_publication_screen_views(
-            row.id,
-            &[
-                ScreenViews::new(
-                    long_path.parse().unwrap(),
-                    [(Viewport::Desktop, Scheme::Light)],
-                ),
-                ScreenViews::new(
-                    "Product/Start_1".parse().unwrap(),
-                    [
-                        (Viewport::Desktop, Scheme::Light),
-                        (Viewport::Mobile, Scheme::Dark),
-                    ],
-                ),
-            ],
-        )?;
+        q.insert_publication_screen_views(row.id, &screens)?;
         assert!(q.ready_publication(row.id, Changes::Available(Counts::default()))?);
         for (screen, viewport, scheme, expected) in [
             (long_path.as_str(), None, None, true),
@@ -105,6 +112,19 @@ fn screen_selection_uses_one_current_view_and_accepts_long_paths() {
                 expected
             );
             assert!(!q.publication_screen_selection(fixture.other.0.into(), &selection)?);
+        }
+        for screen in ["Group/Screen_0", "Group/Screen_4095"] {
+            for (viewport, scheme) in pairs {
+                let selection = Selection {
+                    screen_path: screen.parse().unwrap(),
+                    viewport: Some(viewport),
+                    scheme: Some(scheme),
+                };
+                assert!(
+                    q.publication_screen_selection(row.id, &selection)?,
+                    "{screen} is missing its {viewport:?} {scheme:?} view"
+                );
+            }
         }
         Ok(())
     });

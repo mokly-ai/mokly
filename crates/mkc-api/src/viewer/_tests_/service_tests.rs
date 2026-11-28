@@ -15,7 +15,6 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::payload::Payload;
 use crate::platform::error::Error;
-use crate::viewer::artifacts::StoredArtifacts;
 use crate::viewer::input::{Action, Query, Read};
 use crate::viewer::service::{Viewer, ViewerService};
 
@@ -40,7 +39,7 @@ fn denial_rolls_back_and_never_reads_publication_metadata() {
                 })
                 .once(),
         )),
-        artifacts: Arc::new(Unimock::new(())),
+        indexes: Arc::new(Unimock::new(())),
         locations: locations(),
     };
     let action = Action {
@@ -84,7 +83,7 @@ fn current_only_screen_metadata_is_explicitly_unavailable_until_upstream_release
                     }))
                     .once(),
             )),
-            artifacts: Arc::new(Unimock::new(())),
+            indexes: Arc::new(Unimock::new(())),
             locations: locations(),
         };
         let action = Action {
@@ -109,7 +108,7 @@ fn current_only_screen_metadata_is_explicitly_unavailable_until_upstream_release
 
 #[test]
 fn artifact_reads_recheck_retention_before_returning_screens() {
-    for (expired, missing_bytes) in [(false, false), (true, false), (true, true), (false, true)] {
+    let read = |expired: bool, bytes: Option<&[u8]>| {
         let store = Unimock::new((
             StoreMock::read
                 .next_call(matching!(_))
@@ -157,31 +156,37 @@ fn artifact_reads_recheck_retention_before_returning_screens() {
         ));
         let files = Arc::new(Unimock::new(
             FileStoreMock::get
-                .some_call(matching!((key) if *key == &file().key))
-                .returns(Ok((!missing_bytes).then(|| INDEX_BYTES.to_vec()))),
+                .next_call(matching!((key) if *key == &file().key))
+                .returns(Ok(bytes.map(<[u8]>::to_vec))),
         ));
         let service = ViewerService {
             store: Arc::new(store),
-            artifacts: Arc::new(StoredArtifacts {
-                files: Arc::new(BoundedStoredIndexReader::new(files)),
-            }),
+            indexes: Arc::new(BoundedStoredIndexReader::new(files)),
             locations: locations(),
         };
         let action = Action {
             project: PROJECT,
             read: Read::Screens(PUBLICATION),
         };
-        let result = service.execute(None, action, Query::parse(action, "limit=1").unwrap());
-        if expired {
-            assert!(matches!(result, Err(Error::NotFound)));
-        } else if missing_bytes {
-            assert!(matches!(result, Err(Error::Internal(_))));
-        } else {
-            let Payload::Screens(page) = result.unwrap().payload else {
-                panic!("screens response");
-            };
-            assert_eq!(page.items.len(), 1);
-            assert!(page.next_cursor.is_some());
-        }
+        service.execute(None, action, Query::parse(action, "limit=1").unwrap())
+    };
+    let Payload::Screens(page) = read(false, Some(INDEX_BYTES)).unwrap().payload else {
+        panic!("screens response");
+    };
+    assert_eq!(page.items.len(), 1);
+    assert!(page.next_cursor.is_some());
+    assert!(matches!(
+        read(true, Some(INDEX_BYTES)),
+        Err(Error::NotFound)
+    ));
+    for (case, bytes) in [("missing", None), ("corrupt", Some(b"{}".as_slice()))] {
+        assert!(
+            matches!(read(false, bytes), Err(Error::Internal(_))),
+            "retained publication with {case} index"
+        );
+        assert!(
+            matches!(read(true, bytes), Err(Error::NotFound)),
+            "expired publication with {case} index"
+        );
     }
 }

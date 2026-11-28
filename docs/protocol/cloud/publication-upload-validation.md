@@ -43,9 +43,10 @@ a pull-request build of 26,070 files and 2,580 MB. The declared-size quota is
 separate from the decompressed plan limit, because the plan archive holds only
 its three artifacts and the other declared files arrive as blobs. The prefix
 quota leaves room for 60,000 files and their directories. The node quota
-covers a 64 MiB index at the node density of real catalogues and bounds the
-memory of one parse. The 256-level depth limit is chosen so that the complete
-64-level tagged component-prop codec fits.
+covers a 64 MiB index at the node density of real catalogues. It bounds the
+work and the record count of one parse, and the byte quota of each artifact
+bounds the size of its strings. The 256-level depth limit is chosen so that
+the complete 64-level tagged component-prop codec fits.
 
 Decision: the ownership marker and catalogue index quotas equal the 64 MiB
 regular-file limit. A higher quota was rejected, because the CLI, the

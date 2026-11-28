@@ -4,7 +4,7 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-28, from the branch `calummoore/build-capacity-raise-upload-limits-aern`, which raised the upload limits.
 - **Location:**
-  - The screens API: `crates/mkc-api/src/viewer/service.rs:93-107` and `:143-156`, `crates/mkc-api/src/viewer/artifacts.rs:19-26`, `crates/mkc-api/src/viewer/input.rs:87` and `crates/mkc-api/src/pagination.rs:58`.
+  - The screens API: `crates/mkc-api/src/viewer/service.rs:92-110`, `crates/mkc-api/src/viewer/input.rs:87` and `crates/mkc-api/src/pagination.rs:58`.
   - The read slots: `crates/mkc-publications/src/stored_index.rs:54-69`.
   - The stored screen views: `crates/mkc-publications/src/screen_observation.rs:9-30`, `crates/mkc-publications/src/reservation/finish.rs:46` and `:140`, `crates/mkc-db/migrations/202609162000_publications/up.sql:63-70`, `crates/mkc-db/migrations/202610081500_screen_paths/up.sql:1` and `crates/mkc-db/migrations/202611021200_publication_base_comparison/up.sql:9-20`.
   - The app: `packages/app/src/data/publications.ts:41`, `:52` and `:177-189`.
@@ -21,14 +21,14 @@
   - **Screen views:** the `publication_screen_views` rows of a publication with a comparison, one for each current screen path with each viewport and colour scheme.
 - **Background:**
   - `GET /v1/projects/{projectId}/publications/{publicationId}/screens` lists the current screens of a publication with a comparison. A page holds 50 screens by default and 100 at most, in `crates/mkc-api/src/viewer/input.rs:87` and `crates/mkc-api/src/pagination.rs:58`.
-  - For each page, `ViewerService::index` at `crates/mkc-api/src/viewer/service.rs:143-156` loads and parses the whole stored index through `StoredArtifacts::index` in `crates/mkc-api/src/viewer/artifacts.rs:19-26`. Then lines 93-107 project all screens, drop the ones up to the cursor and cut one page.
+  - For each page, the Screens arm of `ViewerService::execute` at `crates/mkc-api/src/viewer/service.rs:92-110` loads and parses the whole stored index through the shared `StoredIndexReader`, at lines 95-99. Then lines 100-109 project all screens, drop the ones up to the cursor and cut one page.
   - Since 2026-11-28, `BoundedStoredIndexReader` in `crates/mkc-publications/src/stored_index.rs:54-69` gives each API process two read slots. The last upload request, GitHub check rendering and the screens API share them.
   - The Share panel of the app reads this list through `listScreens` in `packages/app/src/data/publications.ts:177-189`. It sends no `limit`, so the API default of 50 applies. It follows up to 20 pages, under `defaultPageSize` at line 41 and `referencePageLimit` at line 52. So one open of the Share panel for 957 screens reads the stored index 20 times.
   - The ready transaction already stores the screen views of a publication with a comparison. `crates/mkc-publications/src/screen_observation.rs:9-30` builds them, and `crates/mkc-publications/src/reservation/finish.rs:46` and `:140` write them.
   - `crates/mkc-db/migrations/202609162000_publications/up.sql:63-70` creates the table, and `crates/mkc-db/migrations/202610081500_screen_paths/up.sql:1` renames its `screen_id` column to `screen_path`. The table has no title column, so the list cannot come from it today.
   - The trigger in `crates/mkc-db/migrations/202611021200_publication_base_comparison/up.sql:9-20` refuses screen views for a publication without a comparison.
   - The protocol pages name the source of the list. `docs/protocol/cloud/viewer-read-model.md:202-207` says that the projection reads the stored catalogue index. Lines 228-229 and 240-241 say that only `listScreens` reads it, and lines 241-244 require a reauthorization after that read. `docs/protocol/cloud/publication-review.md:90-91` says that the list reads the stored index with the same projection and the same bounds as admission.
-  - `docs/ops/environment.md:327-362` puts the worst case of the API at about 1.4 GiB of its 1.5 GiB memory limit.
+  - The section "API Upload Memory Sizing" of `docs/ops/environment.md` gives a sizing estimate of about 1.4 GiB under the 1.5 GiB API limit, from measured workloads. It is not a bound: some accepted index shapes and screen replies pass it.
 - **Problem:**
   - On 2026-11-28 a release API stored a copy of the 46.5 MiB index of `Firna-AI/conductive`, marked as a comparison. One reader listed its 957 screens in 10 pages of 100 in 3.8 s. The Share panel asks for 20 pages of 50, about twice that work.
   - With the two read slots, 8 parallel readers of 10 pages took 15.3 s, and the API peaked at 220 MiB. The slots bound that memory, but each reader waits for them.
@@ -36,7 +36,7 @@
 - **Root question:** How does the screens API answer each page without parsing the whole stored index again?
 - **Options:**
   - **A.** Keep it. Effort: Small.
-  - **B.** Cache the parsed screen list for each immutable index key, under a byte budget. The first read of each publication in each process still parses the index. The budget must fit in the about 100 MiB that the API worst case leaves under its limit. Effort: Medium.
+  - **B.** Cache the parsed screen list for each immutable index key, under a byte budget. The first read of each publication in each process still parses the index. The budget must fit in the headroom under the 1.5 GiB limit, which the sizing estimate puts at about 100 MiB and no bound guarantees. Effort: Medium.
   - **C.** Store the title of each current screen in the ready transaction, and serve the screens API from the database. Effort: Medium.
     - A migration adds the title to the stored screens. A publication that became ready before the migration has no stored titles, so the list keeps the index read for it.
     - The list keeps every field, its order, its bounds and its availability. The protocol lines above name the stored index only as the source, so they change without a new requirement.
@@ -55,5 +55,6 @@
   - `plans/follow-ups/screen-page-memory-bound.md`: the same code, and the options interact. If option C here lands, the stored titles still need a bound, which its options D and E give.
   - `plans/follow-ups/contract-view-pairs-type.md`: the same code. Its option B makes the contract keep each view pair once, so `screens::current` and the stored screen views here no longer remove repeats themselves.
   - `plans/follow-ups/stored-index-blocking-adapter.md`: the same code. Option C here removes the screens API as a caller of the stored-index `load` that that item changes.
+  - `plans/follow-ups/index-parse-copies-titles.md`: the same sizing. Each page here is one stored-index read of the parse shapes of that item, which option C here removes from the request path.
 - **Recommendation:** C. It removes the index read from the request path.
 - **Action:** fix after merge, apply C, because it needs a migration, and a single reader still gets the full list in an estimated 8 s.

@@ -249,3 +249,6 @@
   - [contract-view-pairs-type.md](./contract-view-pairs-type.md) shares a
     rule: the core reader of this task refuses repeated view pairs, which is
     option C of that item.
+  - [index-parse-copies-titles.md](./index-parse-copies-titles.md) shares
+    the parser: the second index parse that this task adds must fit the
+    memory bound that that item chooses.

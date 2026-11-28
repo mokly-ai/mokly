@@ -2,9 +2,9 @@
 
 use std::sync::Arc;
 
-use mkc_domain::ids::{PublicationId, UserId};
+use mkc_domain::ids::UserId;
 use mkc_publications::locations::Locations;
-use mkc_publications::stored_index::LoadedIndex;
+use mkc_publications::stored_index::StoredIndexReader;
 use mkc_store_interface::publication::PublicationState;
 use mkc_store_interface::store::Store;
 use mkc_store_interface::viewer::PublicationKey;
@@ -13,11 +13,10 @@ use crate::payload::{Page, Payload, Reply};
 use crate::platform::error::{Error, ErrorResultExt, Result};
 use crate::platform::project_access::{ProjectAccess, ProjectReader};
 
-use super::artifacts::Artifacts;
 use super::cursor::{self, Key};
 use super::input::{Action, Query, Read};
 use super::projection;
-use super::snapshot::{ReadSnapshot, Retained, Rows, SnapshotReader};
+use super::snapshot::{ReadSnapshot, Rows, SnapshotReader};
 
 #[unimock::unimock(api = [ViewerMock])]
 pub(crate) trait Viewer: Send + Sync {
@@ -26,7 +25,7 @@ pub(crate) trait Viewer: Send + Sync {
 
 pub(crate) struct ViewerService {
     pub(crate) store: Arc<dyn Store>,
-    pub(crate) artifacts: Arc<dyn Artifacts>,
+    pub(crate) indexes: Arc<dyn StoredIndexReader>,
     pub(crate) locations: Locations,
 }
 
@@ -91,9 +90,13 @@ impl Viewer for ViewerService {
                         Payload::Publication(projection::publication(&row.context, &self.locations))
                     }
                     Read::Screens(_) => {
+                        let file = row.comparison.as_ref().ok_or(Error::OperationUnavailable)?;
+                        checked.push(row.context.publication.id);
                         let index = self
-                            .index(&row, &mut checked)?
-                            .ok_or(Error::OperationUnavailable)?;
+                            .indexes
+                            .load(&file.key)
+                            .context("read accepted catalogue index")?
+                            .ok_or_else(|| Error::internal(MissingArtifact))?;
                         let mut screens = projection::screens(index.index());
                         if let Some(Key::Screen(after)) = &query.after {
                             screens.retain(|screen| &screen.path > after);
@@ -139,19 +142,6 @@ impl Viewer for ViewerService {
     }
 }
 
-impl ViewerService {
-    fn index(
-        &self,
-        row: &Retained,
-        checked: &mut Vec<PublicationId>,
-    ) -> Result<Option<LoadedIndex>> {
-        match &row.comparison {
-            Some(file) => {
-                checked.push(row.context.publication.id);
-                let index = self.artifacts.index(file)?;
-                Ok(Some(index))
-            }
-            None => Ok(None),
-        }
-    }
-}
+#[derive(Debug, thiserror::Error)]
+#[error("[mkc-api/viewer] accepted catalogue index bytes are missing")]
+struct MissingArtifact;

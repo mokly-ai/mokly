@@ -149,9 +149,10 @@ API jobs and the migration init container use `api.jobResources`, with a 1 GiB
 memory limit.
 Raw Blob buffers remain charged through storage writes. Gzip Blob requests
 charge both encoded and decoded sizes until the encoded body is decoded, then
-keep the decoded reservation through storage. The remaining headroom covers
-compressed requests, validation/index metadata, provider responses, database
-clients and runtime overhead. The catalogue's 1 GiB limit pairs with the 128
+keep the decoded reservation through storage. The remaining headroom is a
+sizing estimate from measured workloads, not a bound, for compressed requests,
+index parsing, provider responses, database clients and runtime overhead.
+The catalogue's 1 GiB limit pairs with the 128
 MiB cache budget, leaving 896 MiB for streams, compression and runtime
 overhead. See [Environment](../../../docs/ops/environment.md#runtime-settings)
 for the complete sizing contract.

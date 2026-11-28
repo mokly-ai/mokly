@@ -218,6 +218,7 @@ rendered setting cannot go undocumented.
 | `MKC_STRIPE_API_ORIGIN`                                            | `local-only`                                                       | Local billing tests; defaults to Stripe's origin and the chart never sets it                                                                  |
 | `MKC_GITHUB_API_ORIGIN`, `MKC_GITHUB_WEB_ORIGIN`                   | `local-only`                                                       | Local development only; both together point the App at the recorded GitHub                                                                    |
 | `MKC_INGEST_WORKERS`                                               | `env:api@all`                                                      | Publication writes; integer default 8, chart range 1–32                                                                                       |
+| `MALLOC_ARENA_MAX`                                                 | `env:api@all`                                                      | Limits glibc to two allocator arenas in the API Deployment and preview-seed job                                                               |
 | `MKC_UPLOAD_MEMORY_BYTES`                                          | `env:api@all`                                                      | Process-wide upload bodies; positive integer bytes, default 536870912                                                                         |
 | `MKC_UPLOAD_BLOB_GZIP`                                             | `env:api@all`                                                      | Plan gzip Blob advertisement; strict boolean, default false                                                                                   |
 | `MKC_CATALOGUE_HOT_CACHE_BYTES`                                    | `env:catalogue@all`                                                | Verified-object LRU; nonnegative integer bytes, default 134217728, 0 disables                                                                 |
@@ -326,12 +327,30 @@ release has one reviewable source for each number.
 
 ### API Upload Memory Sizing
 
-The API Deployment has a 1.5 GiB (`1536Mi`) memory limit. API jobs, the
-preview-seed job included, keep a 1 GiB limit. The default 512 MiB upload
-budget covers retained decompressed file allocations across both admitted
-requests, including every shared writer and GCS request-body clone.
-The rest of the limit is headroom for the memory outside that budget. The
-worst case, measured on 2026-11-28, is about 1.4 GiB:
+These API limits are enforced:
+
+- The API Deployment has a 1.5 GiB (`1536Mi`) memory limit. API jobs, the
+  preview-seed job included, keep a 1 GiB limit.
+- The
+  [upload quotas](../protocol/cloud/publication-upload-validation.md#plan-archive-and-limits)
+  cap each plan request at 100 MiB compressed and 512 MiB decompressed, and
+  each file, the marker and the index included, at 64 MiB.
+- The process admits at most two plan requests at a time.
+- The default 512 MiB upload budget covers retained decompressed file
+  allocations across both admitted requests, including every shared writer and
+  GCS request-body clone. File bodies are not copied for parallel puts.
+  Capacity exhaustion returns retryable `upload-unavailable` immediately
+  instead of borrowing from the rest of the limit.
+- The process holds at most two parsed stored indexes at a time. Completion,
+  the screens API and GitHub check rendering share these two read slots. A
+  caller waits for a free slot, and its slot stays taken until it drops the
+  parsed index.
+
+The memory of each parse is not enforced. The table is a sizing estimate of
+about 1.4 GiB from the workloads measured on 2026-11-28: the real index and
+marker of `Firna-AI/conductive`, an index of 381,290 small screens with
+disabled Changes at the node quota, which took about 81 MiB of parsing, and a
+marker of 59,999 entries with 900-byte paths, which took about 70 MiB.
 
 | Memory use                                                                    | Size          |
 | ----------------------------------------------------------------------------- | ------------- |
@@ -343,16 +362,15 @@ worst case, measured on 2026-11-28, is about 1.4 GiB:
 
 The runtime row includes the bounded channels and gzip buffers, up to sixteen
 concurrent 64 KiB GCS response bodies at the default eight workers per
-admitted upload, database clients and the async runtime. File bodies are not
-copied for parallel puts. Capacity exhaustion returns retryable
-`upload-unavailable` immediately instead of borrowing from that headroom.
+admitted upload, database clients and the async runtime.
 
-The process holds at most two parsed stored indexes at a time. Completion, the
-screens API and GitHub check rendering share these two read slots. A caller
-waits for a free slot, and its slot stays taken until it drops the parsed
-index.
+Accepted index shapes can pass the parse estimate, as the
+[index parse item](../../plans/follow-ups/index-parse-copies-titles.md)
+records: a screen title of tens of MiB, whose parse holds two copies of it,
+many small screens that count toward the Changes totals at the node quota, and
+screens with long paths.
 
-Screen page replies are not yet inside the worst case above, as the
+Screen page replies are not yet inside the estimate above, as the
 [screen page memory item](../../plans/follow-ups/screen-page-memory-bound.md)
 records.
 

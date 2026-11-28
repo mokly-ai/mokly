@@ -60,5 +60,6 @@
   - `plans/follow-ups/receiver-read-model-validation.md`: the same code. It changes the index parser in `crates/mkc-mokly-contract/src/index.rs:28-43`, which option C also changes.
   - `plans/follow-ups/screens-api-reparses-index.md`: the same cause. The size of the index that Mokly Cloud stores sets the parse cost of each page of the screens API, and option C here cuts most of it.
   - `plans/follow-ups/screen-page-memory-bound.md`: the same cause. Option B here doubles the title that one screen page can carry, which that item bounds.
+  - `plans/follow-ups/index-parse-copies-titles.md`: the same cause. Option B here doubles every parse shape that that item records.
 - **Recommendation:** C. It makes the index smaller for every reader, the browser included, while B only moves the ceiling and doubles the memory that one blob can take.
 - **Action:** ask the user, because C changes the index format and B changes the 64 MiB file requirement, and no option is clearly best.

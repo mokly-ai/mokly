@@ -14,12 +14,11 @@ use mkc_store_interface::store::{Decision, StoreMock, Transaction};
 use mkc_store_interface::viewer::ViewerReadsMock;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::viewer::artifacts::StoredArtifacts;
 use crate::viewer::input::{Action, Query, Read};
 use crate::viewer::service::{Viewer, ViewerService};
 
 use super::support::{
-    PROJECT, PUBLICATION, file, locations, project, viewer_publication, workspace,
+    INDEX_BYTES, PROJECT, PUBLICATION, file, locations, project, viewer_publication, workspace,
 };
 
 #[test]
@@ -40,10 +39,7 @@ fn history_and_publication_never_read_files_or_recheck_each_row() {
                     .each_call(matching!(_))
                     .answers_arc(Arc::new(move |_, _| {
                         calls.fetch_add(1, Ordering::SeqCst);
-                        Ok(Some(
-                            include_bytes!("../../../../mkc-mokly-contract/fixtures/index-v9.json")
-                                .to_vec(),
-                        ))
+                        Ok(Some(INDEX_BYTES.to_vec()))
                     }))
                     .at_least_times(0),
             )
@@ -95,9 +91,7 @@ fn history_and_publication_never_read_files_or_recheck_each_row() {
                         Ok(())
                     })),
             )),
-            artifacts: Arc::new(StoredArtifacts {
-                files: Arc::new(BoundedStoredIndexReader::new(Arc::new(files))),
-            }),
+            indexes: Arc::new(BoundedStoredIndexReader::new(Arc::new(files))),
             locations: locations(),
         };
         let action = Action {

@@ -49,5 +49,6 @@
   - `plans/follow-ups/write-failure-rule-matches-shapes.md`: the same kind of fix. It shows that a shape rule needs a new case for each way around it, so the rule of option C must also match imports and aliases.
   - `plans/follow-ups/integration-tests-need-gnu-timeout.md`: the same files. One of its options also adds a rule under `rules/rust` with its test under `rules/_tests_`.
   - `plans/follow-ups/python-code-has-no-unused-import-lint.md`: the same files. Its option B adds a rule directory to `sgconfig.yml` and widens the ast-grep scan in `xtask/src/check/commands.rs`.
+  - `plans/follow-ups/index-parse-copies-titles.md`: the same class. Its index parses copy strings beyond the parse estimate of the API, a memory cost that the node bound of the JSON preflight does not see either.
 - **Recommendation:** C. It stops each new buffered decode at the gate, before a review or a memory test has to find it.
 - **Action:** ask the user, because option C adds a new lint, which the always-on rules leave to the user.

@@ -4,8 +4,8 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-28, from the branch `calummoore/build-capacity-raise-upload-limits-aern`, round 1 review, the wider fix of finding 5, "Waiting-reader test skips the actual wake".
 - **Location:**
-  - The reader: `crates/mkc-publications/src/stored_index.rs:55-69`, `:71-107`, `:110-122`, `:124-135` and `:137-151`, and its test at `crates/mkc-publications/src/_tests_/stored_index_tests.rs:43`.
-  - The callers of `load`: `crates/mkc-publications/src/completion.rs:131`, `crates/mkc-publications/src/check_delivery.rs:107` and `crates/mkc-api/src/viewer/artifacts.rs:22`, with their reader fields at `crates/mkc-publications/src/ingest.rs:159`, `crates/mkc-publications/src/check_worker.rs:32` and `crates/mkc-api/src/viewer/artifacts.rs:16`.
+  - The reader: `crates/mkc-publications/src/stored_index.rs:55-69`, `:71-107`, `:110-122`, `:124-135` and `:137-151`, and its test `a_waiting_public_load_wakes_when_an_index_drops` at `crates/mkc-publications/src/_tests_/stored_index_tests.rs:20`, with its helper `load_fill` at line 55.
+  - The callers of `load`: `crates/mkc-publications/src/completion.rs:131`, `crates/mkc-publications/src/check_delivery.rs:107` and `crates/mkc-api/src/viewer/service.rs:95-99`, with their reader fields at `crates/mkc-publications/src/ingest.rs:159`, `crates/mkc-publications/src/check_worker.rs:32` and `crates/mkc-api/src/viewer/service.rs:28`.
   - The synchronous command: `crates/mkc-api/src/cli.rs:100-124` and `:129-138`, and `crates/mkc-api/src/preview_seed/upload.rs:87`.
   - The dependencies: `crates/mkc-publications/Cargo.toml` and `Cargo.lock`.
 - **Reason:** The fix adds a dependency or replaces the slot primitive, and the test of the public `load` call already proves the current loop.
@@ -21,10 +21,10 @@
   - The reader holds a Tokio `Semaphore` with two permits and a count of waiting callers, in `crates/mkc-publications/src/stored_index.rs:55-69`.
   - `load_when_ready` at lines 71-107 is an async function. It awaits a permit, counts the caller as waiting while the permit is pending, and then reads and parses the index.
   - Its callers run on a blocking worker, so `load` at lines 110-122 polls that future by hand. It builds a waker, `BlockingReader` at lines 124-135, that unparks the calling thread, and it loops on `thread::park()` until the future is ready. `WaitingReader` at lines 137-151 keeps the count of waiting callers.
-  - Three callers use `load`: completion at `crates/mkc-publications/src/completion.rs:131`, check rendering at `crates/mkc-publications/src/check_delivery.rs:107`, and the screens API at `crates/mkc-api/src/viewer/artifacts.rs:22`.
+  - Three callers use `load`: completion at `crates/mkc-publications/src/completion.rs:131`, check rendering at `crates/mkc-publications/src/check_delivery.rs:107`, and the screens API, whose Screens arm in `crates/mkc-api/src/viewer/service.rs` calls the shared `StoredIndexReader` at lines 95-99.
   - The preview-seed command also calls `load`, because it completes its upload through `self.ingest.complete` at `crates/mkc-api/src/preview_seed/upload.rs:87`. It runs without a Tokio runtime: `Command::PreviewSeed` at `crates/mkc-api/src/cli.rs:100-124` calls `seed.run` on the main thread, and only `Command::Serve` at lines 129-138 builds a runtime. Plain unit tests have no runtime either.
   - `Cargo.lock` holds Tokio 1.53.3, and no `futures-executor` or `pollster`.
-  - Commit `4c94c4d61` added `a_waiting_public_load_wakes_when_an_index_drops` at `crates/mkc-publications/src/_tests_/stored_index_tests.rs:43`. It holds two indexes, starts a third `load` on another thread, waits for the waiting count, drops one index and receives the third result, each wait with a deadline of 10 seconds. It fails when the waker does not unpark the thread.
+  - `a_waiting_public_load_wakes_when_an_index_drops` at `crates/mkc-publications/src/_tests_/stored_index_tests.rs:20` is the one unit test of the reader. It loads two indexes on worker threads through `load_fill` at line 55, starts a third `load` on another thread, waits for the waiting count, drops one index and receives the third result, each wait with a deadline of 10 seconds. It fails when the waker does not unpark the thread.
 - **Problem:** The reader carries a small hand-written executor: a waker and a `thread::park` loop. A later change to it can leave a waiting caller parked after a slot returns, and only one test guards it.
 - **Impact if no action:** A regression in the wake loop can block completions, screen pages or check deliveries after a slot is free. The test above catches the known failure, but each change of the loop needs the same care.
 - **Root question:** How does a synchronous caller wait for a read slot without a wake loop that the repository maintains?
@@ -41,5 +41,6 @@
   - `plans/follow-ups/screens-api-reparses-index.md`: the same code. Its option C serves the screens list from the database, which removes the screens API as a caller of `load`.
   - `plans/follow-ups/rust-tests-have-no-hang-guard.md`: the same kind of wait. Its option C forbids `tokio::runtime::Handle::block_on`, which this item leaves out for the same reason.
   - `plans/follow-ups/api-operations-share-one-blocking-pool.md`: the same pool. A caller that waits for a read slot holds a blocking worker, and option D here waits without one.
+  - `plans/follow-ups/index-parse-copies-titles.md`: the same code. Its option E charges the parse that `load_when_ready` runs, where option D here moves the slot wait.
 - **Recommendation:** B. It deletes the hand-written waker and loop at the smallest cost, and the test of the public `load` call stays as it is.
 - **Action:** fix after merge, apply B, because it adds a dependency to `crates/mkc-publications/Cargo.toml` and `Cargo.lock`, outside the files that the branch that found it changes, and the test of the public `load` call already covers the current loop.

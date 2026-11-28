@@ -24,7 +24,6 @@ use tokio::sync::Semaphore;
 use crate::error::{ApiErrorResultExt, Result};
 use crate::publishing_storage::{StorageFactory, SystemStorageFactory};
 use crate::upload::{StreamingUpload, UploadHandler};
-use crate::viewer::artifacts::StoredArtifacts;
 use crate::viewer::service::{Viewer, ViewerService};
 
 pub(crate) struct Publishing {
@@ -84,9 +83,7 @@ impl PublishingFactory for SystemPublishingFactory {
         };
         let viewer: Arc<dyn Viewer> = Arc::new(ViewerService {
             store,
-            artifacts: Arc::new(StoredArtifacts {
-                files: indexes.clone(),
-            }),
+            indexes: indexes.clone(),
             locations: locations.clone(),
         });
         let access: Arc<dyn CatalogueAccess> = Arc::new(CatalogueAccessService {

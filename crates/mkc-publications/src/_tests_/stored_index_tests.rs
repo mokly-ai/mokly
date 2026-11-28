@@ -2,11 +2,8 @@
 
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
-use std::future::Future;
-use std::pin::pin;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, mpsc};
-use std::task::{Context, Poll, Waker};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -15,38 +12,17 @@ use mkc_file_store_interface::store::FileStoreMock;
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
-use crate::stored_index::{BoundedStoredIndexReader, StoredIndexReader};
+use crate::stored_index::{BoundedStoredIndexReader, LoadedIndex, StoredIndexReader};
 
-#[test]
-fn a_third_read_waits_until_one_parsed_index_is_dropped() {
-    let (reader, key, loads) = reader_fixture();
-    let first = reader.load(&key).unwrap().unwrap();
-    let mut third = pin!(reader.load_when_ready(&key));
-    let mut context = Context::from_waker(Waker::noop());
-    {
-        let second = reader.load(&key).unwrap().unwrap();
-        assert!(
-            third.as_mut().poll(&mut context).is_pending(),
-            "the third read finished with both parsed indexes alive"
-        );
-        assert_eq!(loads.load(Ordering::Relaxed), 2);
-        assert_eq!(second.index().current_screens().len(), 2);
-    }
-    assert!(
-        matches!(third.poll(&mut context), Poll::Ready(Ok(Some(index))) if index.index().current_screens().len() == 2)
-    );
-    assert_eq!(loads.load(Ordering::Relaxed), 3);
-    assert_eq!(first.index().current_screens().len(), 2);
-}
+const DEADLINE: Duration = Duration::from_secs(10);
 
 #[test]
 fn a_waiting_public_load_wakes_when_an_index_drops() {
-    const DEADLINE: Duration = Duration::from_secs(10);
     let (reader, key, loads) = reader_fixture();
     let reader = Arc::new(reader);
-    let first = reader.load(&key).unwrap().unwrap();
+    let first = load_fill(&reader, &key, "first stored-index fill did not finish");
     let (done, worker) = {
-        let second = reader.load(&key).unwrap().unwrap();
+        let second = load_fill(&reader, &key, "second stored-index fill did not finish");
         let (send, done) = mpsc::channel();
         let caller = reader.clone();
         let worker = thread::spawn(move || send.send(caller.load(&key)).is_ok());
@@ -74,6 +50,19 @@ fn a_waiting_public_load_wakes_when_an_index_drops() {
     assert_eq!(loads.load(Ordering::Relaxed), 3);
     assert_eq!(first.index().current_screens().len(), 2);
     assert!(worker.join().unwrap());
+}
+
+fn load_fill(reader: &Arc<BoundedStoredIndexReader>, key: &BlobKey, failure: &str) -> LoadedIndex {
+    let (send, done) = mpsc::channel();
+    let reader = reader.clone();
+    let key = key.clone();
+    thread::spawn(move || {
+        let _ = send.send(reader.load(&key));
+    });
+    done.recv_timeout(DEADLINE)
+        .expect(failure)
+        .unwrap()
+        .unwrap()
 }
 
 fn reader_fixture() -> (BoundedStoredIndexReader, BlobKey, Arc<AtomicUsize>) {
