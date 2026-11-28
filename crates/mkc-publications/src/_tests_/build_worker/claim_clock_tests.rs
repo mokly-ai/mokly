@@ -1,5 +1,5 @@
 //! Claim lock waits and transaction retries refresh times while identities stay fixed,
-//! and the runner receives the deadline of the started attempt.
+//! and the runner receives the deadline of the started attempt after time passes.
 
 use std::sync::{Arc, Mutex};
 
@@ -12,6 +12,7 @@ use mkc_github_interface::credentials::{Secret, TokensMock};
 use mkc_store_interface::build::BuildsMock;
 use mkc_store_interface::build_grant::BuildUploadGrantsMock;
 use mkc_store_interface::build_state::BuildState;
+use mkc_store_interface::publication::{PublicationFailure, PublicationsMock};
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
@@ -21,7 +22,7 @@ use crate::build_worker::service::{
 use crate::tests::build_fixtures::*;
 use crate::transaction::TransactionsMock;
 
-use super::support::{clock, expiration, start_queries, worker};
+use super::support::{clock, start_queries};
 
 #[test]
 fn attempt_times_follow_claim_locks_and_refresh_on_retry_without_new_secrets() {
@@ -112,6 +113,8 @@ fn attempt_times_follow_claim_locks_and_refresh_on_retry_without_new_secrets() {
 
 #[tokio::test]
 async fn runner_receives_the_deadline_of_the_started_attempt() {
+    let current = Arc::new(Mutex::new(now()));
+    let runtime_time = current.clone();
     let mut published = build(BuildState::Running);
     published.publication_id = Some(Uuid::from_u128(99).into());
     let queries = Unimock::new((
@@ -125,7 +128,9 @@ async fn runner_receives_the_deadline_of_the_started_attempt() {
         BuildsMock::build
             .some_call(matching!(_, _))
             .returns(Ok(Some(published))),
-        expiration(),
+        PublicationsMock::fail_build_uploads
+            .some_call(matching!(&BUILD, _, PublicationFailure::Expired, _))
+            .returns(Ok(0)),
         BuildsMock::finish_build
             .some_call(matching!(_, _, _))
             .answers(&|_, _, _, value| {
@@ -146,9 +151,29 @@ async fn runner_receives_the_deadline_of_the_started_attempt() {
             })
         },
     ));
-    let worker = worker(queries, Arc::new(credentials), Arc::new(runner), clock(), 4);
+    let runtime = Unimock::new((
+        RuntimeMock::now
+            .each_call(matching!())
+            .answers_arc(Arc::new(move |_| *runtime_time.lock().unwrap())),
+        RuntimeMock::id.each_call(matching!()).returns(LEASE),
+        RuntimeMock::secret
+            .each_call(matching!())
+            .answers(&|_| Ok("a".repeat(64))),
+    ));
+    let factory: &dyn BuildWorkerFactory = &DatabaseBuildWorkerFactory {
+        transactions: transactions(queries),
+        runtime: Arc::new(runtime),
+        credentials: Arc::new(credentials),
+        runner: Arc::new(runner),
+        clock: clock(),
+    };
+    let worker = factory.create(BuildWorkerConfig {
+        api_origin: "https://api.example.com".into(),
+        per_process: 4,
+    });
     let BuildClaim::Attempt(attempt) = worker.claim().unwrap() else {
         panic!("attempt required");
     };
+    *current.lock().unwrap() = now() + Duration::minutes(5);
     worker.execute(*attempt).await.unwrap();
 }
