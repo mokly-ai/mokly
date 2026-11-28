@@ -10,8 +10,10 @@ use mkc_build_interface::outcome::{BuildBudget, BuildOutcome, BuildStep};
 use sandbox_interface::{ProcessStreamEvent, ProcessStreamOutcome};
 use unimock::{MockFn, Unimock, matching};
 
+use crate::command::REPO;
+
 use super::fixtures::{INSTALLATION, UPLOAD, request};
-use super::script::{checkout, complete, events};
+use super::script::{checkout, complete, events, fallback, local_test, locks, swap};
 use super::support::Harness;
 
 #[tokio::test]
@@ -185,11 +187,21 @@ async fn reads_all_ready_events_before_the_sink_runs() {
 
 #[tokio::test]
 async fn absolute_budget_decreases_across_checkout_install_and_publish() {
-    let mut calls = complete();
+    let mut calls = checkout();
+    let install_start = calls.len();
+    calls.extend([locks(), local_test(REPO), fallback()]);
     for (index, call) in calls.iter_mut().enumerate() {
         call.budget = 900 - index as u64 * 100;
         call.advance = 100;
     }
+    let swap_budget = calls[install_start].budget;
+    calls.splice(
+        install_start..install_start,
+        swap().into_iter().map(|mut call| {
+            call.budget = swap_budget;
+            call
+        }),
+    );
     assert!(matches!(
         Harness::new(request(), calls).run().await,
         BuildOutcome::Completed

@@ -122,6 +122,20 @@ pub(super) fn checkout_end() -> Call {
         REPO,
     )
 }
+pub(super) fn swap() -> Vec<Call> {
+    let step = BuildStep::Install;
+    vec![
+        Call::new(
+            step,
+            "sudo",
+            &["-n", "fallocate", "-l", "4GiB", "/swapfile"],
+            "/",
+        ),
+        Call::new(step, "sudo", &["-n", "chmod", "600", "/swapfile"], "/"),
+        Call::new(step, "sudo", &["-n", "mkswap", "/swapfile"], "/"),
+        Call::new(step, "sudo", &["-n", "swapon", "/swapfile"], "/"),
+    ]
+}
 pub(super) fn locks() -> Call {
     Call::new(
         BuildStep::Install,
@@ -171,6 +185,7 @@ pub(super) fn fallback_for(config: &str, base: Option<&str>) -> Call {
 }
 pub(super) fn complete() -> Vec<Call> {
     let mut calls = checkout();
+    calls.extend(swap());
     calls.extend([locks(), local_test(REPO), fallback()]);
     calls
 }

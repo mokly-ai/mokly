@@ -30,5 +30,6 @@
 - **Left out:** Forward raw standard error without a bound or cleaning: E is better on every point.
 - **Wider fix:** D. It does not need to know each check, so a new or renamed check keeps its reason.
 - **Previous examples:** `plans/follow-ups/smoke-refusal-failures-hide-cli-output.md` records the same problem in the publication smoke check.
+- **Related:** `plans/follow-ups/build-template-probe-checks-swap.md` proposes a new swap check in the same script. With this item's option B, that check also needs its own driver change. With D, its message shows without one.
 - **Recommendation:** D. It shows the reason of every current and future check from one run with the script's own tested messages.
 - **Action:** fix after merge, apply D, because the fix changes the Rust probe driver outside the change that found it.
