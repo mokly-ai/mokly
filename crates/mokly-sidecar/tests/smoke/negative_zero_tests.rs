@@ -32,6 +32,7 @@ fn negative_zero_survives_definitions_and_render_requests() {
                 renderer: None,
                 stories_files: Vec::new(),
                 instance_name_props: None,
+                storybook_folders: Default::default(),
                 module_resolution: ModuleResolution {
                     package_roots: vec![
                         PathBuf::from(env!("CARGO_MANIFEST_DIR"))

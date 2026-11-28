@@ -26,13 +26,17 @@ entryFiles: Array<string>,
  */
 renderer: string | null,
 /**
- * Storybook files.
+ * Repository-relative stories files in compile order.
  */
 storiesFiles: Array<string>,
 /**
  * Authored story use naming props. Omission selects the default order.
  */
 instanceNameProps?: Array<string>,
+/**
+ * Stories file to the repository-relative POSIX folder on this side. Missing entries use `.storybook`.
+ */
+storybookFolders?: { [key in string]: string },
 /**
  * Consumer resolution policy.
  */

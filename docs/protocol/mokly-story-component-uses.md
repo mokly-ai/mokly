@@ -34,6 +34,15 @@ instance region would hide the component's own render edits from Changes.
 
 ## Compiled JSX Only
 
+Mokly compiles the JSX of each repository module in development mode on both
+compile paths. So each element reaches the
+[JSX development shim](./mokly-sidecar.md#bundling) with its invocation
+source. The shim records each use with its invocation source, and it gives
+the invocation source and the `key` of an element to a `defineComponent`
+wrapper under the [instance contract](./mokly-instances.md#optional-invocation-source).
+Production JSX that a project's Vite plugin still emits for a repository
+module reaches the same shim without invocation sources.
+
 An element from a `createElement` call is not a use, and neither is JSX that
 an installed package ships compiled. An element whose `key` follows a spread,
 such as `<Card {...item} key={item.id} />`, is not a use either, because the

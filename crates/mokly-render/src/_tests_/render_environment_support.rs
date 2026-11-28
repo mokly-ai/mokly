@@ -61,6 +61,7 @@ pub(super) fn params(source_root: &str) -> Bundle {
         renderer: Some("renderer.tsx".into()),
         stories_files: Vec::new(),
         instance_name_props: None,
+        storybook_folders: Default::default(),
         module_resolution: ModuleResolution {
             dependency_root: Some(physical("/work/repo")),
             package_roots: vec![physical("/work/repo")],
@@ -82,6 +83,7 @@ pub(super) fn params_at(root: &str) -> Bundle {
         renderer: Some("renderer.tsx".into()),
         stories_files: Vec::new(),
         instance_name_props: None,
+        storybook_folders: Default::default(),
         module_resolution: ModuleResolution {
             dependency_root: Some(root.clone()),
             package_roots: vec![format!("{root}/examples/basic"), root.clone()],
@@ -118,6 +120,8 @@ pub(super) fn result(dependency_root: &str, react: &str) -> results::Bundle {
             css_modules: Vec::new(),
             sources: BTreeMap::new(),
             peers: BTreeMap::from([("react".to_owned(), Some(physical(react)))]),
+            storybook_react: Default::default(),
+            storybook_previews: Default::default(),
             inputs: BTreeMap::new(),
             metadata_inputs: BTreeMap::from([("package.json".to_owned(), Some("root".to_owned()))]),
             input_directories: BTreeMap::new(),
@@ -141,6 +145,7 @@ pub(super) fn cache_params(root: &str, namespace: &str) -> Bundle {
         renderer: Some("renderer.tsx".into()),
         stories_files: Vec::new(),
         instance_name_props: None,
+        storybook_folders: Default::default(),
         module_resolution: ModuleResolution {
             dependency_root: Some(dependency_root.clone()),
             package_roots: vec![format!("{dependency_root}/node_modules")],

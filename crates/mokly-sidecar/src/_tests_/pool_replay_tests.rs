@@ -80,6 +80,7 @@ fn seed(worker: Unimock, loaded: bool) -> Pool {
                 renderer: None,
                 stories_files: Vec::new(),
                 instance_name_props: None,
+                storybook_folders: Default::default(),
                 module_resolution: ModuleResolution::default(),
                 source_root: "/repo".into(),
                 configuration_directory: ".".into(),

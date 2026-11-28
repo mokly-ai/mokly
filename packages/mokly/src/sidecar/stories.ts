@@ -13,11 +13,11 @@ export function describeStoryFile(
   generation: Generation,
   file: string,
   module: Record<string, unknown>,
-  preview: BundleExports["preview"],
+  previews: BundleExports["previews"],
   result: Definitions,
   cache: ExportNameCache,
 ): void {
-  const read = readStories(generation, file, module, preview, cache);
+  const read = readStories(generation, file, module, previews, cache);
   const handle = `${file}#default`;
   const stories = read.stories.map((entry) => {
     const excludedProps: string[] = [];
@@ -42,6 +42,7 @@ export function describeStoryFile(
         id,
         name: title,
         componentHandle: handle,
+        folder: read.folder,
         compose,
         beforeAll: read.beforeAll,
         dataKeys: Object.keys(props),

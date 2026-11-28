@@ -67,6 +67,7 @@ pub(crate) fn params(config: &ResolvedConfig, files: &[SourceFile], side: &SideI
             .map(|file| file.path.clone())
             .collect(),
         instance_name_props: config.input.instance_name_props.clone(),
+        storybook_folders: config.storybook_folders(files),
         renderer: config.renderer(),
         module_resolution: side.module_resolution.clone(),
         source_root: side.source_root.to_string_lossy().into_owned(),

@@ -32,6 +32,7 @@ pub(super) fn bundle(root: &str) -> Bundle {
         renderer: None,
         stories_files: vec![],
         instance_name_props: None,
+        storybook_folders: Default::default(),
         module_resolution: Default::default(),
         source_root: root.into(),
         configuration_directory: ".".into(),
