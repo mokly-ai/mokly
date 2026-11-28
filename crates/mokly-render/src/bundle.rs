@@ -87,7 +87,7 @@ pub(crate) fn describe(
     let compiler = attempt.compiler;
     let context = attempt.context;
     let story_previews = |selected, modules| {
-        bundle_attempt::story_previews(selected, modules, &params.storybook_folders)
+        bundle_attempt::story_previews(selected, modules, params.storybook_folders.files())
     };
     let mut prepared_maps = None;
     if let Some(previous) = candidates.first() {

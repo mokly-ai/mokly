@@ -2007,6 +2007,48 @@ These calls are mine, made on 2026-11-25 in track F, on the branch
   such as the links of React's minified errors carry the message.
   Replacing each URL with `…` was rejected for that reason.
 
+### Track G design calls
+
+These calls are mine, made on 2026-11-28 in track G, on the branch
+`calummoore/storybook-track-g-storybook-links-gkdf`.
+
+- G1. The object form of the root `storybook` field gets an optional `url`,
+  and `config` stays required. `url` is an absolute `http:` or `https:` URL
+  without a query, a fragment, or user info. Any other value fails with
+  `config-invalid` that names `roots[<index>].storybook.url`. Reason: today
+  every `url` fails as an unknown field, so the rule accepts new values and
+  rejects none that passes today. An address with another scheme, such as
+  `javascript:`, would be unsafe in a link. An optional `config` would give
+  the object form a second meaning for roots without `dir`.
+- G2. The story URL is the configured URL, with a `/` added to its path when
+  the path does not end with one, then `?path=/story/` and the story id.
+  Reason: this is the address of a story in Storybook's own manager, and the
+  configured path, such as `/storybook/`, stays.
+- G3. The story id is the id that Storybook's index gives the story. It comes
+  from the meta `id`, else the meta `title`, else the auto title of the first
+  `stories` entry of the root's `main.*` that matches the file, and from the
+  export name, through Storybook's own helpers. A stories file that has no
+  title and that no entry matches has no story id. Its pages then have no
+  Storybook link, and Mokly gives no warning. Reason: a guessed id opens a
+  missing story, and a warning would fail `--strict`.
+- G4. For the auto title of G3, Mokly reads `main.*` of a root that sets
+  `url`, also when the root has `dir`. Reason: Milestone 27 takes the auto
+  title from the `main.*` entry. A root without `url` needs no story id, so
+  it reads nothing new.
+- G5. Each component entry of a stories file, the parent and each variant,
+  carries one read-model field: the name of the story that the page renders,
+  and the story URL when one exists. Other entries do not carry the field.
+  A removed entry shows neither the Story row nor the Storybook row. Reason:
+  design call 30 asks for one field, and the base side's story can be gone
+  from the published Storybook too.
+- G6. `url` is not a render input. A change of `url` changes the read model
+  only, and no document, view, or comparison. Reason: the link does not
+  change what a story renders.
+- G7. Search matches the story name of every entry that has one. A variant's
+  title is already its story name, so the rule adds matches only for the
+  parent. Reason: one rule for every row is simpler than a rule for the
+  parent alone.
+
 ## Tracks
 
 Each track runs in its own workspace, on its own branch from this branch, as
@@ -4060,13 +4102,19 @@ Depends on: 1, 22, and the answers to decisions 23 and 27
 
 Track G. The protocol states the link rules of decision 15.
 
-- [ ] Add the Storybook link rule to `docs/protocol/mokly-storybook.md`.
-- [ ] State there the answers to decisions 23 and 27, and the Story row of
+- [x] Add the Storybook link rule to a new page,
+      `docs/protocol/mokly-storybook-links.md`, which
+      `docs/protocol/mokly-storybook.md` links.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] State there the answers to decisions 23 and 27, and the Story row of
       design call 30.
-- [ ] Add the story name of design call 30 to the search rule in
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Add the story name of design call 30 to the search rule in
       `docs/protocol/mokly-folders.md`.
-- [ ] Update `docs/protocol/mokly-component-design.md` with the Storybook
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Update `docs/protocol/mokly-component-design.md` with the Storybook
       link of Milestone 1.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 - [ ] Add the status lines, and run `npm run format:check` and
       `npm test -- tests/markdown_links.test.ts`.
 
@@ -4077,14 +4125,18 @@ Depends on: 26
 Each story page knows its story in the published Storybook, as decision 15
 says.
 
-- [ ] Derive each story's Storybook id from its meta title, or from the auto
+- [x] Derive each story's Storybook id from its meta title, or from the auto
       title of its `main.*` entry, with Storybook's own helpers.
-- [ ] Add the story URL to the catalogue read model when the root's
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Add the story URL to the catalogue read model when the root's
       `storybook.url` is set, with generated shared types.
-- [ ] Add the name of the story that each page of a stories entry renders to
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Add the name of the story that each page of a stories entry renders to
       the read model, with generated shared types, as design call 30 says.
-- [ ] Test the ids of titled and untitled files, and the story names of a
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Test the ids of titled and untitled files, and the story names of a
       parent page and of a variant.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 
 ## Milestone 28: The Storybook link in the shell
 

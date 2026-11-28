@@ -1,5 +1,7 @@
 # Folders
 
+Status: Search does not match story names yet. The [Storybook link milestone](../../plans/storybook-support.md#milestone-28-the-storybook-link-in-the-shell) adds the match.
+
 ## Folder Record
 
 A folder record describes exactly one folder, keyed by its path:
@@ -105,13 +107,19 @@ This section owns search matching for every row kind. Split the query on
 whitespace. Nonempty `tag:<tag>` terms are case-insensitive exact matches to
 the entry's own tags; deduplicate them. Rejoin other terms with one space.
 That complete free-text phrase must be a case-insensitive substring of at least
-one field: the entry path, its authored title, an entry tag, or a resolved title
-of any folder at or above its path. Empty free text matches every row; every
-tag term and the phrase must match. Display labels such as `Overview` and
-`· Removed` never supply search text. A matching folder title therefore keeps
-its entries, variants and own page. A hidden folder still hides its rows in
-All and search. Search composes with Changes without changing its membership.
-Removed entries carry the base side's folder titles as display text.
+one field: the entry path, its authored title, its
+[story name](./mokly-storybook-links.md#the-story-field) when it has one, an
+entry tag, or a resolved title of any folder at or above its path. Empty free
+text matches every row; every tag term and the phrase must match. Display
+labels such as `Overview` and `· Removed` never supply search text. A matching
+folder title therefore keeps its entries, variants and own page. A hidden
+folder still hides its rows in All and search. Search composes with Changes
+without changing its membership. Removed entries carry the base side's folder
+titles as display text.
+
+Decision: search matches the story name of every entry that has one, so a
+reader finds the page of a story by its Storybook name. A match for parent
+pages alone was rejected, because one rule for every row is simpler.
 
 ## Order
 

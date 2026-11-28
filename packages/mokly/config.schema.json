@@ -42,6 +42,11 @@
                 "type": "string",
                 "minLength": 1,
                 "pattern": "\\S"
+              },
+              "url": {
+                "type": "string",
+                "format": "uri",
+                "pattern": "^[Hh][Tt][Tt][Pp][Ss]?://[^/?#@\\s\\\\\\u0000-\\u001f\\u007f]+(?:/[^?#\\s\\\\\\u0000-\\u001f\\u007f]*)?$"
               }
             }
           },

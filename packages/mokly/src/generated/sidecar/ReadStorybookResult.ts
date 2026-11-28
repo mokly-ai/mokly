@@ -10,10 +10,6 @@ export type ReadStorybookResult = {
  */
 main: string,
 /**
- * Entries in authored order.
- */
-entries: Array<StorybookEntry>,
-/**
  * Distinct whole-file digests under repository-relative paths.
  */
 inputs: Array<PostcssRead>,
@@ -24,4 +20,20 @@ absentInputs: Array<string>,
 /**
  * Installation directories used by the loader, relative to the dependency root.
  */
-dependencyDirectories: Array<string>, };
+dependencyDirectories: Array<string>,
+/**
+ * Normalized stories entries for root discovery and story titles.
+ */
+entries: Array<StorybookEntry>,
+/**
+ * Project framework for portable renderer lookup.
+ */
+framework?: string,
+/**
+ * Loader failure to report if rendering needs the project's framework.
+ */
+loaderError?: string,
+/**
+ * Physical paths and all digests or absences observed by this read.
+ */
+observedInputs: { [key in string]: Array<string | null> }, };

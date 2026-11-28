@@ -3,9 +3,7 @@
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::diagnostic::{Code, Issue};
 use mokly_catalogue::error::{CatalogueError, InternalError, Result};
-use mokly_catalogue::storybook_roots::{
-    self, StorybookEntry, StorybookInputs, StorybookReader, StorybookStories,
-};
+use mokly_catalogue::storybook_roots::{self, StorybookInputs, StorybookReader, StorybookStories};
 use mokly_sidecar::methods::Call;
 use mokly_sidecar::postcss_evidence::Read;
 use mokly_sidecar::storybook::{ReadStorybookParams, ReadStorybookReply};
@@ -23,7 +21,12 @@ impl Runtime {
 }
 
 impl StorybookReader for Runtime {
-    fn read(&self, config: &ResolvedConfig, folder: &str) -> Result<StorybookStories> {
+    fn read(
+        &self,
+        config: &ResolvedConfig,
+        folder: &str,
+        required: bool,
+    ) -> Result<StorybookStories> {
         let side = side::inputs(config, self.base.as_ref(), 0);
         let params = ReadStorybookParams {
             source_root: side.source_root.to_string_lossy().into_owned(),
@@ -35,6 +38,7 @@ impl StorybookReader for Runtime {
                 .collect(),
             module_resolution: side.module_resolution,
             folder: folder.into(),
+            optional: !required,
         };
         let result = match self.pool.request(Call::ReadStorybook(params)) {
             Ok(MethodResult::Storybook(ReadStorybookReply::Loaded(result))) => result,
@@ -71,14 +75,7 @@ impl StorybookReader for Runtime {
         }
         Ok(StorybookStories {
             main: result.main,
-            entries: result
-                .entries
-                .into_iter()
-                .map(|entry| StorybookEntry {
-                    directory: entry.directory,
-                    files: entry.files,
-                })
-                .collect(),
+            loaded: result.loaded,
             inputs: StorybookInputs {
                 versions,
                 absent: result.absent_inputs.into_iter().collect(),

@@ -6,7 +6,8 @@ import type * as Csf from "storybook/internal/csf";
 import type { BundleExports, Generation } from "./bundle.js";
 import type { ExportNameCache } from "./export-name-cache.js";
 import { orderedExports } from "./export-order.js";
-import { storybookFolder } from "./storybook-folders.js";
+import { storybookTitle, storyIds } from "./story-ids.js";
+import { storybookFolder, storybookMain } from "./storybook-folders.js";
 
 export type PortableStory = ReturnType<typeof Storybook.composeStory>;
 
@@ -36,6 +37,7 @@ interface RenderComposition {
 
 interface ReadStory {
   exportName: string;
+  storybookId: string | undefined;
   title: string;
   tags: string[];
   story: PortableStory;
@@ -66,6 +68,14 @@ export function readStories(
   const csf = require("storybook/internal/csf") as typeof Csf;
   const factory = Object.values(module).find(csf.isStory);
   const meta = record(module.default ?? factory?.meta.input);
+  const storyId = storyIds(
+    csf,
+    require,
+    { path: file, source: generation.sources.get(file) ?? "" },
+    storybookMain(generation.params, folder),
+    meta,
+    factory !== undefined,
+  );
   const factoryPreview = factory?.meta.preview;
   const previewModule = record(
     previews && Object.hasOwn(previews, folder) ? previews[folder] : undefined,
@@ -143,6 +153,7 @@ export function readStories(
       const input = record(authored);
       return {
         exportName,
+        storybookId: storyId(exportName, input),
         title:
           (typeof authored !== "function" && typeof input.name === "string"
             ? input.name
@@ -257,10 +268,7 @@ function entryTitle(
 ): string {
   const component = record(meta.component);
   return (
-    (typeof meta.title === "string" &&
-    !(factory && meta.title === "ComposedStory")
-      ? meta.title.split("/").at(-1)
-      : undefined) ??
+    storybookTitle(meta, factory)?.split("/").at(-1) ??
     (typeof component.displayName === "string"
       ? component.displayName
       : undefined) ??

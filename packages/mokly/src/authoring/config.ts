@@ -1,6 +1,6 @@
 import type { ColorScheme } from "./types.js";
 
-type StorybookFolder = string | { config: string };
+type StorybookFolder = string | { config: string; url?: string };
 
 export type RootConfig = {
   path?: string;

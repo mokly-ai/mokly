@@ -243,6 +243,7 @@ fn visual_content(
             element,
             slots,
             supplied_slots,
+            story: None,
         }
     } else {
         EntryContent::Screen {

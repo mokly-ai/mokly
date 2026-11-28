@@ -16,6 +16,7 @@ use crate::input::ParsedEntry;
 use crate::preparation::{Builder, PreparedCatalogue};
 use crate::prepare_entry;
 use crate::provided_entries;
+use crate::storybook_links;
 use crate::yaml::Document;
 use crate::yaml_positions::Positions;
 
@@ -144,6 +145,11 @@ impl Builder {
                             prepared,
                             &mut result.entries,
                             &definition.rendering,
+                        );
+                        storybook_links::attach(
+                            &mut result.entries,
+                            &definition.stories,
+                            config.roots[file.root_index].input.storybook_url(),
                         );
                         if let Some(validator) = result.validator {
                             let validator = Arc::new(validator);

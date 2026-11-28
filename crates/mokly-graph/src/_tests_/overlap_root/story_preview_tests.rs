@@ -41,6 +41,7 @@ pub(super) fn story_catalogue() -> PreparedCatalogue {
         element: None,
         slots: vec![],
         supplied_slots: vec![],
+        story: None,
     };
     catalogue.prop_validators.insert(
         "caller".into(),

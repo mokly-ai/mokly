@@ -77,6 +77,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `beforeEach` hooks of the project, the meta, and the story, so that each
   returned cleanup goes to the cleanup list of that render. It also adds a first
   project loader that gives the render the context that `load()` prepares.
+- [`src/sidecar/story-ids.ts`](./story-ids.ts) derives published IDs from
+  the story annotations and normalized `main.*` entries.
 - [`src/sidecar/stories.ts`](./stories.ts) holds `describeStoryFile`,
   which collects one stories file. It makes the first included story the
   parent and the other stories its variants. It records each story's data
@@ -131,13 +133,14 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `loadStorybook` from its peer lookup with the `main.*` cache of the call.
   The Vite compile calls it after `ViteContext` opens the setup. The reuse
   probe and the Vite stylesheet transform do not call it. For each folder,
-  `storybookFrameworks` finds `main.*` in Storybook's order and reads its
-  `framework` with Storybook's own loader from the project's `storybook`
-  package. Then it resolves `@storybook/react` from the framework package. A
+  `storybookFrameworks` uses the framework from the earlier `main.*` read
+  when available. Otherwise it finds and loads `main.*` in Storybook's order.
+  Then it resolves `@storybook/react` from the framework package. A
   framework named by an absolute directory resolves through its
   `package.json`. When a step finds no file or package, it throws the error
   that the lookup of `@storybook/react` from the configuration directory gave.
-  The loader runs in a worker thread from
+  [`src/sidecar/load-storybook-main.ts`](./load-storybook-main.ts) runs the
+  project's Storybook loader in a worker thread from
   [`src/sidecar/storybook-main-worker.ts`](./storybook-main-worker.ts), so
   that the TypeScript loader that Storybook registers and the module cache of
   `main.*` stay local to one read, also across edits in Serve. The worker
@@ -155,9 +158,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   discovery. It finds the `main.*` of one folder and resolves the `storybook`
   package from the configuration directory, else from the parent of the
   folder. The worker passes each `stories` entry to Storybook's
-  `normalizeStoriesEntry`. The result keeps the entries in order and the
-  dependency directories that the read used. It keeps all observed digests
-  of repository files outside `node_modules` and the absent candidates.
+  `normalizeStoriesEntry`. The result keeps the ordered entries, title
+  prefixes, path matchers, and framework for story ID and renderer lookup.
+  It reports the dependency directories, file digests, and absent candidates.
 - [`src/sidecar/storybook-inputs.ts`](./storybook-inputs.ts) holds
   `recordStorybookInputs`, which `bundleRecipe` and `viteMetadata` call. It
   records the fallback's reads and the direct lookup's `package.json`

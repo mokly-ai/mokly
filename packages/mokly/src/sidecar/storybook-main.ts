@@ -1,24 +1,23 @@
-import { createHash } from "node:crypto";
-import fs from "node:fs/promises";
 import { createRequire, findPackageJSON } from "node:module";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { Worker } from "node:worker_threads";
 
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import type { ReadStorybookParams } from "../generated/sidecar/ReadStorybookParams.js";
 import type { ReadStorybookReply } from "../generated/sidecar/ReadStorybookReply.js";
-import type { ReadStorybookResult } from "../generated/sidecar/ReadStorybookResult.js";
 
 import { detail } from "./errors.js";
 import { fileDigest } from "./file-digests.js";
 import { dependencyDirectory } from "./importer-resolution.js";
+import { loadMain } from "./load-storybook-main.js";
+import type { MainResult, MainSide } from "./load-storybook-main.js";
 import { ModulePaths } from "./module-paths.js";
-import { inside, logical } from "./path-scope.js";
+import { logical } from "./path-scope.js";
 import {
   regularFile,
   storybookCandidates,
   storybookFolders,
+  storybookMain,
 } from "./storybook-folders.js";
 import {
   discoveryInputs,
@@ -28,25 +27,6 @@ import {
 import type { StorybookInputs } from "./storybook-inputs.js";
 import { viteMissingImport } from "./vite-lookup-paths.js";
 import { ViteLookup } from "./vite-resolution.js";
-
-// The workspace devDependency pins the Storybook versions used by the tests.
-const testedRange = "^10.6.2";
-
-export type MainSide = Omit<ReadStorybookParams, "folder">;
-
-export interface MainRequest {
-  common: string;
-  base: string;
-  side: MainSide;
-  stories: boolean;
-}
-
-export interface MainResult {
-  framework?: string;
-  entries?: ReadStorybookResult["entries"];
-  error?: string;
-  inputs: StorybookInputs;
-}
 
 type Lookup = (name: string, directory: string) => Promise<string | Error>;
 export type StorybookMainCache = Map<string, Promise<MainResult>>;
@@ -59,12 +39,36 @@ export async function readStorybook(
   const directory = path.resolve(paths.sourceRoot, params.folder);
   const reads: StorybookInputs = new Map();
   const main = await findMain(paths.sourceRoot, params.folder, reads);
-  if (!main)
-    return {
-      mainError: `${path.posix.join(params.folder, "main.*")}: no main file found`,
-    };
+  const name = main
+    ? logical(paths.sourceRoot, main)
+    : path.posix.join(params.folder, "main.*");
+  const result: MainResult = main
+    ? await readProjectMain(params, paths, main, directory)
+    : { storiesError: `${name}: no main file found`, inputs: new Map() };
+  const failure = result.error ?? result.storiesError;
+  if (failure !== undefined && !params.optional) return { mainError: failure };
+  mergeStorybookInputs(reads, result.inputs);
+  if (main && !reads.has(main))
+    observeStorybookInput(reads, main, await fileDigest(main));
+  return {
+    main: name,
+    entries: result.entries ?? [],
+    ...(result.framework !== undefined && { framework: result.framework }),
+    ...(result.error !== undefined && { loaderError: result.error }),
+    observedInputs: Object.fromEntries(
+      [...reads].map(([file, versions]) => [file, [...versions]]),
+    ),
+    ...discoveryInputs(paths, reads),
+    dependencyDirectories: dependencyDirectories(paths, result.inputs),
+  };
+}
 
-  const name = logical(paths.sourceRoot, main);
+async function readProjectMain(
+  params: ReadStorybookParams,
+  paths: ModulePaths,
+  main: string,
+  directory: string,
+): Promise<MainResult> {
   const config = path.resolve(paths.sourceRoot, params.configurationDirectory);
   const lookup = new ViteLookup(paths, config);
   const resolve = (from: string) =>
@@ -85,23 +89,18 @@ export async function readStorybook(
       manifest = resolve(path.dirname(directory));
     }
   } catch (error) {
-    return { mainError: `${name}: ${detail(error)}` };
+    return {
+      storiesError: `${logical(paths.sourceRoot, main)}: ${detail(error)}`,
+      inputs: new Map(),
+    };
   }
-  const result = await loadMain(
+  return loadMain(
     main,
     directory,
     manifest,
     { ...params, sourceRoot: paths.sourceRoot },
     true,
   );
-  if (result.error !== undefined) return { mainError: result.error };
-  mergeStorybookInputs(reads, result.inputs);
-  return {
-    main: name,
-    entries: result.entries ?? [],
-    ...discoveryInputs(paths, reads),
-    dependencyDirectories: dependencyDirectories(paths, result.inputs),
-  };
 }
 
 /** Resolve the portable renderer through each folder's framework when needed. */
@@ -119,25 +118,32 @@ export async function storybookFrameworks(
   const directories = new Set<string>();
   for (const folder of storybookFolders(params)) {
     const absolute = path.resolve(paths.sourceRoot, folder);
-    const main = await findMain(paths.sourceRoot, folder, inputs);
-    if (!main) throw missing;
-    const specifier = "storybook/package.json";
-    let manifest = await lookup(specifier, directory);
-    if (manifest instanceof Error)
-      manifest = await lookup(specifier, path.dirname(absolute));
-    if (manifest instanceof Error) throw missing;
-    let loaded = cache.get(main);
-    if (!loaded) {
-      loaded = loadMain(
-        main,
-        absolute,
-        manifest,
-        { ...side, sourceRoot: paths.sourceRoot },
-        false,
-      );
-      cache.set(main, loaded);
-    }
-    const result = await loaded;
+    const preloaded = storybookMain(params, folder);
+    const result: MainResult = preloaded
+      ? {
+          ...(preloaded.framework !== undefined && {
+            framework: preloaded.framework,
+          }),
+          ...(preloaded.loaderError !== undefined && {
+            error: preloaded.loaderError,
+          }),
+          inputs: new Map(
+            Object.entries(preloaded.observedInputs).map(([file, versions]) => [
+              file,
+              new Set(versions),
+            ]),
+          ),
+        }
+      : await frameworkMain(
+          paths,
+          folder,
+          directory,
+          lookup,
+          cache,
+          missing,
+          side,
+          inputs,
+        );
     if (result.error !== undefined) throw new Error(result.error);
     mergeStorybookInputs(inputs, result.inputs);
     for (const dependency of dependencyDirectories(paths, result.inputs))
@@ -167,6 +173,38 @@ export async function storybookFrameworks(
   };
 }
 
+async function frameworkMain(
+  paths: ModulePaths,
+  folder: string,
+  directory: string,
+  lookup: Lookup,
+  cache: StorybookMainCache,
+  missing: Error,
+  side: MainSide,
+  inputs: StorybookInputs,
+): Promise<MainResult> {
+  const absolute = path.resolve(paths.sourceRoot, folder);
+  const main = await findMain(paths.sourceRoot, folder, inputs);
+  if (!main) throw missing;
+  let loaded = cache.get(main);
+  if (!loaded) {
+    const specifier = "storybook/package.json";
+    let manifest = await lookup(specifier, directory);
+    if (manifest instanceof Error)
+      manifest = await lookup(specifier, path.dirname(absolute));
+    if (manifest instanceof Error) throw missing;
+    loaded = loadMain(
+      main,
+      absolute,
+      manifest,
+      { ...side, sourceRoot: paths.sourceRoot },
+      false,
+    );
+    cache.set(main, loaded);
+  }
+  return loaded;
+}
+
 function dependencyDirectories(paths: ModulePaths, inputs: StorybookInputs) {
   const root = paths.dependencyRoot ?? paths.sourceRoot;
   const directories = new Set<string>();
@@ -194,57 +232,6 @@ async function findMain(root: string, folder: string, inputs: StorybookInputs) {
   return main;
 }
 
-async function loadMain(
-  file: string,
-  directory: string,
-  manifest: string,
-  {
-    sourceRoot: root,
-    configurationDirectory,
-    repositoryRoots,
-    moduleResolution,
-  }: MainSide,
-  stories: boolean,
-): Promise<MainResult> {
-  let version = "unknown";
-  const failure = (error: unknown) =>
-    `${logical(root, file)}: Storybook ${version} (tested ${testedRange}): ${detail(error)}`;
-  let bytes: Buffer;
-  let common: string;
-  try {
-    bytes = await fs.readFile(manifest);
-    const json: unknown = JSON.parse(bytes.toString());
-    if (isRecord(json) && typeof json.version === "string")
-      version = json.version;
-    common = createRequire(manifest).resolve("storybook/internal/common");
-    if (!inside(root, await fs.realpath(file)))
-      throw new Error("source is outside sourceRoot");
-  } catch (error) {
-    return { error: failure(error), inputs: new Map() };
-  }
-  const result = await runMain({
-    common,
-    base: path.join(directory, "main"),
-    side: {
-      sourceRoot: root,
-      configurationDirectory,
-      repositoryRoots,
-      moduleResolution,
-    },
-    stories,
-  }).catch((error: unknown) => {
-    throw new Error(failure(error), { cause: error });
-  });
-  if (result.error !== undefined)
-    return { error: failure(result.error), inputs: new Map() };
-  observeStorybookInput(
-    result.inputs,
-    manifest,
-    createHash("sha256").update(bytes).digest("hex"),
-  );
-  return result;
-}
-
 async function resolveReact(
   paths: ModulePaths,
   framework: string,
@@ -255,35 +242,4 @@ async function resolveReact(
   } catch (error) {
     if (!viteMissingImport(error)) throw error;
   }
-}
-
-async function runMain(request: MainRequest): Promise<MainResult> {
-  // Storybook registers an async TypeScript loader. Keep that loader and the
-  // config's module cache local to this read, even across edits in Serve.
-  const extension = path.extname(new URL(import.meta.url).pathname);
-  const worker = new Worker(
-    new URL(`./storybook-main-worker${extension}`, import.meta.url),
-    {
-      workerData: request,
-      stdout: true,
-      stderr: true,
-    },
-  );
-  worker.stdout.resume();
-  worker.stderr.resume();
-  try {
-    return await new Promise<MainResult>((resolve, reject) => {
-      worker.once("message", resolve);
-      worker.once("error", reject);
-      worker.once("exit", (code) =>
-        reject(new Error(`Storybook loader exited with code ${code}`)),
-      );
-    });
-  } finally {
-    await worker.terminate();
-  }
-}
-
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null;
 }

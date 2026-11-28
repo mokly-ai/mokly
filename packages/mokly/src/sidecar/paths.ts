@@ -11,12 +11,13 @@ import {
   resolveImport,
   sideRequire,
 } from "./importer-resolution.js";
+import type { MainSide } from "./load-storybook-main.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside } from "./path-scope.js";
 import { directStorybookInputs } from "./storybook-inputs.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import { storybookFrameworks } from "./storybook-main.js";
-import type { MainSide, StorybookMainCache } from "./storybook-main.js";
+import type { StorybookMainCache } from "./storybook-main.js";
 
 export interface ConsumerRequire extends NodeJS.Require {
   peerPlugin: Plugin;

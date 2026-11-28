@@ -11,7 +11,9 @@ use unimock::{MockFn, Unimock, matching};
 use crate::config_types::{Config, ResolvedConfig, ResolvedRoot, RootConfig};
 use crate::discovery::{Discoverer, Discovery};
 use crate::error::CatalogueError;
-use crate::storybook_roots::{self, StorybookEntry, StorybookReaderMock, StorybookStories};
+use crate::storybook_roots::{
+    self, StorybookEntry, StorybookMain, StorybookReaderMock, StorybookStories,
+};
 
 fn config() -> ResolvedConfig {
     ResolvedConfig {
@@ -179,12 +181,16 @@ fn an_escaping_story_names_the_configured_root_and_stories_entry() {
             .some_call(matching!(_))
             .returns(Ok(StorybookStories {
                 main: ".storybook/main.ts".into(),
-                entries: ["other.stories.tsx", "home.stories.tsx"]
-                    .map(|files| StorybookEntry {
-                        directory: "specs".into(),
-                        files: files.into(),
-                    })
-                    .into(),
+                loaded: StorybookMain {
+                    entries: ["other.stories.tsx", "home.stories.tsx"]
+                        .map(|files| StorybookEntry {
+                            directory: "specs".into(),
+                            files: files.into(),
+                            ..Default::default()
+                        })
+                        .into(),
+                    ..Default::default()
+                },
                 inputs: Default::default(),
             })),
     );
