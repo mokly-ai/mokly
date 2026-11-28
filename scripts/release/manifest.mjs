@@ -226,6 +226,7 @@ function validateCliOrNative(metadata, name) {
   assert.equal(metadata.types, "./dist/index.d.ts");
   assert.deepEqual(metadata.exports, {
     ".": entry("index"),
+    "./vite": entry("vite"),
     "./package.json": "./package.json",
   });
   assert.deepEqual(metadata.peerDependencies, { ...PEERS, vite: "^8.0.0" });

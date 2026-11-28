@@ -75,7 +75,10 @@
     "@mokly/ui": "0.21.0",
     "@mokly/viewer": "0.21.0",
     "@playwright/test": "^1.61.1",
+    "@storybook/builder-vite": "10.6.2",
+    "@storybook/nextjs-vite": "10.6.2",
     "@storybook/react": "^10.6.2",
+    "@storybook/react-vite": "10.6.2",
     "@tailwindcss/postcss": "^4.3.3",
     "@tailwindcss/vite": "^4.3.3",
     "@testing-library/dom": "^10.4.2",
@@ -133,6 +136,9 @@
   "overrides": {
     "@google-automations/git-file-utils": {
       "minimatch": "11.0.3"
+    },
+    "@joshwooding/vite-plugin-react-docgen-typescript": {
+      "glob": "14.0.2"
     },
     "@typescript-eslint/typescript-estree": {
       "minimatch": "11.0.3"

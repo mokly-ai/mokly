@@ -82,20 +82,24 @@ impl StorybookConfig {
     }
 }
 
-/// The opt-in Vite adapter switch or its currently empty options.
+/// The opt-in Vite adapter switch or its options.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(untagged)]
 pub enum ViteConfig {
     /// Explicitly enable or disable the adapter.
     Flag(bool),
-    /// Enable the adapter with its default setup.
+    /// Enable the adapter with an optional setup file.
     Options(ViteOptions),
 }
 
-/// Reserved adapter options, with no authored fields yet.
+/// Options for the enabled Vite adapter.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
-pub struct ViteOptions {}
+pub struct ViteOptions {
+    /// Configuration-relative path to the optional Vite setup file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub config: Option<String>,
+}
 
 fn vite_disabled(value: &Option<ViteConfig>) -> bool {
     matches!(value, None | Some(ViteConfig::Flag(false)))
@@ -261,6 +265,9 @@ pub struct ResolvedModules {
     pub renderer: Option<String>,
     /// PostCSS module's repository-relative POSIX identity.
     pub postcss: Option<String>,
+    /// Optional Vite setup file's repository-relative POSIX identity.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub vite_config: Option<String>,
     /// Working override map attached when the base configuration loads.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub working_source_packages: Option<SourcePackages>,

@@ -1,0 +1,105 @@
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+import type * as ViteBuilder from "@storybook/builder-vite";
+import type * as Channels from "storybook/internal/channels";
+import type * as Common from "storybook/internal/common";
+import type { Options, PresetConfig } from "storybook/internal/types";
+
+import { isRecord } from "./storybook-main.js";
+import { viteConfigSpecifier } from "./vite-config-resolution.js";
+
+const builderName = "@storybook/builder-vite";
+
+export type StorybookCommon = typeof Common;
+
+export function storybookResolve(name: string, configDir: string): string {
+  if (name.startsWith("file:")) return name;
+  if (path.isAbsolute(name)) return pathToFileURL(name).href;
+  const parent = pathToFileURL(path.join(configDir, "package.json"));
+  return import.meta.resolve(viteConfigSpecifier(name, parent.href));
+}
+
+export function storybookFramework(config: unknown): string | undefined {
+  const framework = isRecord(config) ? config.framework : undefined;
+  const name = isRecord(framework) ? framework.name : framework;
+  return typeof name === "string" ? name : undefined;
+}
+
+export async function storybookPresets(
+  loader: StorybookCommon,
+  manifest: string,
+  configDir: string,
+  framework: string | undefined,
+  moklyStorybookEnv: Record<string, string>,
+) {
+  const directory = path.dirname(fileURLToPath(manifest));
+  const channels: typeof Channels = await import(
+    storybookResolve("storybook/internal/channels", directory)
+  );
+  const override = fileURLToPath(
+    storybookResolve(
+      "storybook/internal/core-server/presets/common-override-preset",
+      directory,
+    ),
+  );
+  const options = {
+    configDir,
+    configType: "DEVELOPMENT",
+    channel: new channels.Channel({}),
+    disableTelemetry: true,
+  } satisfies Omit<Options, "presets">;
+  const frameworkPresets = framework
+    ? [fileURLToPath(storybookResolve(`${framework}/preset`, configDir))]
+    : [];
+  const bootstrap = await loader.loadAllPresets({
+    ...options,
+    corePresets: frameworkPresets,
+    overridePresets: [override],
+    isCritical: true,
+  });
+  const core = await bootstrap.apply("core", {});
+  const builder =
+    typeof core.builder === "string" ? core.builder : core.builder?.name;
+  if (
+    !builder ||
+    !(builder === builderName || builder.includes(`${builderName}/`))
+  )
+    throw new Error("The framework must use Storybook's Vite builder.");
+  const viteBuilder: typeof ViteBuilder = await import(
+    storybookResolve(builder, configDir)
+  );
+  const renderer =
+    core.renderer && loader.resolveAddonName(configDir, core.renderer, options);
+  const corePresets: PresetConfig[] = [
+    path.join(directory, "dist/core-server/presets/common-preset.js"),
+    ...viteBuilder.corePresets.map((file) =>
+      file.startsWith("file:") ? fileURLToPath(file) : file,
+    ),
+    ...(renderer ? [renderer] : core.renderer ? [core.renderer] : []),
+    ...frameworkPresets,
+    {
+      name: fileURLToPath(
+        new URL(
+          `./storybook-vite-env-preset${path.extname(fileURLToPath(import.meta.url))}`,
+          import.meta.url,
+        ),
+      ),
+      options: { moklyStorybookEnv },
+    },
+  ];
+  const presets = await loader.loadAllPresets({
+    ...options,
+    corePresets,
+    overridePresets: [override],
+    isCritical: true,
+  });
+  return {
+    options: {
+      ...options,
+      presets,
+      features: await presets.apply("features", {}),
+    },
+    viteBuilder,
+  };
+}

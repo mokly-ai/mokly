@@ -63,7 +63,8 @@ export class ViteCompiler {
           paths,
           entry.contents,
         );
-        await require.loadStorybook(new Map(), params);
+        const main = new Map(setup.main);
+        await require.loadStorybook(main, params);
         const imports = new Map<string, string[]>();
         const fetch = createViteFetch(
           setup.server,

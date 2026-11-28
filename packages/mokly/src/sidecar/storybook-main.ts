@@ -30,7 +30,7 @@ import { viteMissingImport } from "./vite-lookup-paths.js";
 import { ViteLookup } from "./vite-resolution.js";
 
 // The workspace devDependency pins the Storybook versions used by the tests.
-const testedRange = "^10.6.2";
+export const testedStorybookRange = "^10.6.2";
 
 export type MainSide = Omit<ReadStorybookParams, "folder">;
 
@@ -208,7 +208,7 @@ async function loadMain(
 ): Promise<MainResult> {
   let version = "unknown";
   const failure = (error: unknown) =>
-    `${logical(root, file)}: Storybook ${version} (tested ${testedRange}): ${detail(error)}`;
+    `${logical(root, file)}: Storybook ${version} (tested ${testedStorybookRange}): ${detail(error)}`;
   let bytes: Buffer;
   let common: string;
   try {

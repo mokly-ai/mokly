@@ -19,6 +19,7 @@ export const main = `${folder}/main.ts`;
 export const module = `${folder}/framework.ts`;
 export const selection = `${folder}/selection.txt`;
 export const file = `${ui}/story.stories.tsx`;
+export const appSetup = "tools/portable.vite.mts";
 
 interface FrameworkProject {
   root: string;
@@ -58,6 +59,14 @@ export async function frameworkProject(
   }
   await write(path.join(root, "package.json"), '{"type":"module"}');
   await fs.mkdir(path.join(root, "tools"));
+  if (vite)
+    await write(
+      path.join(root, appSetup),
+      `
+      import { defineMoklyVite } from '@mokly/mokly/vite';
+      export default defineMoklyVite(({ app }) => app());
+    `,
+    );
   await write(
     path.join(root, file),
     `export default { render: (_args, {globals}) => <output>{globals.label}</output> }; export const Primary = {};`,
@@ -87,6 +96,9 @@ export default name === "fixture-framework" ? { name } : name;
       entryFiles: [],
       storiesFiles: [file],
       storybookFolders: { [file]: folder },
+      ...(vite && {
+        viteInputs: { rebuildFiles: [], config: appSetup },
+      }),
     }),
     folder,
     uiLibraries,

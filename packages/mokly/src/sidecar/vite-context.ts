@@ -17,6 +17,7 @@ import {
 import type { ViteSnapshot } from "./vite-invalidation.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteInputs } from "./vite-plugin.js";
+import { viteStorybookFolder } from "./vite-project-config.js";
 import { captureReactPeers } from "./vite-react-peers.js";
 import { ViteLookup } from "./vite-resolution.js";
 import { setupSnapshot } from "./vite-setup-snapshot.js";
@@ -63,6 +64,7 @@ export class ViteContext {
       paths.sourceRoot,
       params.configurationDirectory,
     );
+    const folder = await viteStorybookFolder(params);
     const input: ViteInputs = {
       params,
       paths,
@@ -92,8 +94,11 @@ export class ViteContext {
       configurationDirectory: true,
       repositoryRoots: true,
     } satisfies Record<keyof BundleParams, boolean>;
-    const { rebuildFiles: _rebuildFiles, ...setupInputs } =
-      params.viteInputs ?? {};
+    const {
+      rebuildFiles: _rebuildFiles,
+      storybookFolders: _folders,
+      ...setupInputs
+    } = params.viteInputs ?? {};
     const values: Record<string, unknown> = {
       ...params,
       sourceRoot: paths.sourceRoot,
@@ -109,6 +114,7 @@ export class ViteContext {
       ),
       paths.dependencyRoots,
       paths.dependencyRoot,
+      folder,
       Object.entries(require.snapshot()).sort(([left], [right]) =>
         left < right ? -1 : left > right ? 1 : 0,
       ),
@@ -145,6 +151,7 @@ export class ViteContext {
       const setup = await viteSetup(
         vite,
         directory,
+        folder,
         () => this.input!,
         input.lookup,
         this.css,

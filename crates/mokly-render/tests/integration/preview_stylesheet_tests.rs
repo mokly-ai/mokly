@@ -88,6 +88,12 @@ fn package_root_preview(vite: bool) {
         ),
     );
     fixture.write("packages/ui/package.json", r#"{"name":"fixture-ui"}"#);
+    if vite {
+        fixture.write(
+            &format!("{FOLDER}/main.mjs"),
+            include_str!("../../../../tests/fixtures/render-keys/.storybook/main.mjs"),
+        );
+    }
     let preview = format!("{FOLDER}/preview.ts");
     fixture.write(
         &preview,

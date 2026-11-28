@@ -3,7 +3,10 @@ import path from "node:path";
 
 import type { ConfigEnv, UserConfig } from "vite";
 
+import type { MoklyViteLoaders } from "../vite.js";
+
 import { missingFile } from "./file-digests.js";
+import { confinedFile } from "./paths.js";
 import { bundleViteConfig } from "./vite-config-bundle.js";
 import { viteConfigError } from "./vite-config-errors.js";
 import { viteFailure } from "./vite-errors.js";
@@ -21,6 +24,7 @@ export async function loadViteConfig(
   directory: string,
   lookup: ViteLookup,
   reads: ConfigReads,
+  named?: string,
 ) {
   const environment: ConfigEnv = {
     command: "serve",
@@ -28,21 +32,53 @@ export async function loadViteConfig(
     isSsrBuild: false,
     isPreview: false,
   };
-  const file = await configFile(directory, reads.probes);
+  const file = named ?? (await configFile(directory, reads));
   if (!file) return null;
+  return loadConfig(vite, directory, file, lookup, reads, environment);
+}
+
+export async function loadOptionalViteConfig(
+  vite: Awaited<ReturnType<typeof loadVite>>["api"],
+  directory: string,
+  file: string,
+  lookup: ViteLookup,
+  reads: ConfigReads,
+  loaders: MoklyViteLoaders,
+): Promise<UserConfig> {
+  return loadConfig(vite, directory, file, lookup, reads, loaders);
+}
+
+async function loadConfig(
+  vite: Awaited<ReturnType<typeof loadVite>>["api"],
+  directory: string,
+  file: string,
+  lookup: ViteLookup,
+  reads: ConfigReads,
+  argument: ConfigEnv | MoklyViteLoaders,
+) {
   let locate = (error: unknown) => viteConfigError(error, file);
   try {
+    const optional = "app" in argument;
+    const selected = optional
+      ? await confinedFile(lookup.paths.sourceRoot, file)
+      : file;
+    reads.record(file);
     const loaded = await bundleViteConfig(
       vite,
       directory,
-      file,
+      selected,
       lookup,
       (file, digest) => reads.record(file, digest),
+      optional,
     );
     locate = loaded.locate;
     const exported = loaded.exported;
+    if (optional && typeof exported !== "function")
+      throw new Error(
+        "Export a function with defineMoklyVite from @mokly/mokly/vite.",
+      );
     const config: unknown = await (typeof exported === "function"
-      ? exported(environment)
+      ? exported(argument)
       : exported);
     if (!isConfig(config))
       throw new Error("config must export or return an object.");
@@ -56,14 +92,12 @@ function isConfig(value: unknown): value is UserConfig {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-async function configFile(
-  directory: string,
-  probes: Map<string, boolean>,
-): Promise<string | undefined> {
+async function configFile(directory: string, reads: ConfigReads) {
+  for (const name of viteConfigFiles) reads.record(path.join(directory, name));
   for (const name of viteConfigFiles) {
     const file = path.join(directory, name);
     const present = await configPresent(file);
-    probes.set(file, present);
+    reads.probes.set(file, present);
     if (present) return file;
   }
 }

@@ -6,7 +6,6 @@ import type { ViteSetupInputs } from "../generated/sidecar/ViteSetupInputs.js";
 
 import { moklyViteAssetPlugin } from "./vite-assets.js";
 import { recordViteConfigResolution } from "./vite-config-resolution.js";
-import { loadViteConfig } from "./vite-config.js";
 import { configureViteCss, hookViteCss } from "./vite-css-hooks.js";
 import type { ViteCssTransform } from "./vite-css-transform.js";
 import type { loadVite } from "./vite-peers.js";
@@ -14,6 +13,7 @@ import { VitePluginReports } from "./vite-plugin-inputs.js";
 import { moklyViteFirstPlugin, moklyVitePlugin } from "./vite-plugin.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { VitePostcssLookup } from "./vite-postcss-lookup.js";
+import { loadViteProjectConfig } from "./vite-project-config.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import { ConfigReads } from "./vite-setup-input.js";
 import {
@@ -33,6 +33,7 @@ const mode = "development";
 export async function viteSetup(
   vite: Awaited<ReturnType<typeof loadVite>>["api"],
   directory: string,
+  folder: string | undefined,
   current: () => ViteInputs,
   lookup: ViteLookup,
   css: ViteCssTransform,
@@ -56,6 +57,8 @@ export async function viteSetup(
       loadSetup(
         vite,
         directory,
+        folder,
+        inputs?.config,
         [
           pluginReports.resolvePlugin(current),
           first,
@@ -94,6 +97,8 @@ export async function viteSetup(
 async function loadSetup(
   vite: Awaited<ReturnType<typeof loadVite>>["api"],
   directory: string,
+  folder: string | undefined,
+  optional: string | undefined,
   plugins: Plugin[],
   lookup: ViteLookup,
   css: ViteCssTransform,
@@ -102,12 +107,19 @@ async function loadSetup(
   rebuild: string[],
   configuration: ConfigReads,
 ) {
-  const config =
-    (await loadViteConfig(vite, directory, lookup, configuration)) ?? {};
+  const { config, root, main } = await loadViteProjectConfig(
+    vite,
+    directory,
+    folder,
+    optional,
+    lookup,
+    configuration,
+    env,
+  );
   const inline: InlineConfig = {
     ...config,
     configFile: false,
-    root: config.root ? path.resolve(directory, config.root) : directory,
+    root: config.root ? path.resolve(root, config.root) : root,
     mode,
     logLevel: "silent",
     appType: "custom",
@@ -148,12 +160,15 @@ async function loadSetup(
   const files: SetupFiles = {
     configuration,
     lookupDirectories: new Set(paths.lookupDirectories),
-    envFiles: envFiles(server.config.mode, server.config.envDir),
+    envFiles: [
+      ...envFiles(server.config.mode, server.config.envDir),
+      ...env.storybookInputs,
+    ],
     env,
     rebuild,
     postcss,
   };
-  return { server, files };
+  return { server, files, main };
 }
 
 /** Config and environment hooks run after app plugins can add optimizer entries. */

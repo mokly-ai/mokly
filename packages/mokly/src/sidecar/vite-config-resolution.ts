@@ -7,12 +7,29 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { missingFile } from "./file-digests.js";
 import { bareSpecifier } from "./specifier.js";
+import { withNativePackagePaths } from "./storybook-vite-files.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import type { ConfigReads } from "./vite-setup-input.js";
 
 interface Scope {
   lookup: ViteLookup;
   reads?: ConfigReads;
+  storybook?: boolean;
+}
+
+/** Include installed preset modules in a Storybook setup's input record. */
+export async function recordStorybookSetup<T>(
+  lookup: ViteLookup,
+  reads: ConfigReads,
+  run: () => Promise<T>,
+): Promise<T> {
+  installHooks();
+  const scope: Scope = { lookup, reads, storybook: true };
+  try {
+    return await active.run(scope, run);
+  } finally {
+    delete scope.reads;
+  }
 }
 
 const active = new AsyncLocalStorage<Scope>();
@@ -92,13 +109,18 @@ const resolveConfigModule: ResolveHookSync = (
   )
     return nextResolve(specifier, context);
   const importer = fileURLToPath(context.parentURL);
-  if (!scope.reads && !scope.lookup.paths.repositoryOwned(importer))
+  if (
+    (!scope.reads || scope.storybook) &&
+    !scope.lookup.paths.repositoryOwned(importer)
+  )
     return nextResolve(specifier, context);
-  const url = scope.lookup.sync(specifier, importer, (source, parentURL) =>
-    active.exit(() =>
-      Array.from(context.conditions).includes("require")
-        ? pathToFileURL(createRequire(parentURL).resolve(source)).href
-        : nextResolve(source, { ...context, parentURL }).url,
+  const url = withNativePackagePaths(() =>
+    scope.lookup.sync(specifier, importer, (source, parentURL) =>
+      active.exit(() =>
+        Array.from(context.conditions).includes("require")
+          ? pathToFileURL(createRequire(parentURL).resolve(source)).href
+          : nextResolve(source, { ...context, parentURL }).url,
+      ),
     ),
   );
   return { url, shortCircuit: true };
@@ -108,7 +130,12 @@ function recordLocalModule(url: string): void {
   const scope = active.getStore();
   if (!scope?.reads || !url.startsWith("file:")) return;
   const file = fileURLToPath(url);
-  if (!scope.lookup.paths.repositoryOwned(file)) return;
+  const { paths } = scope.lookup;
+  if (
+    !paths.repositoryOwned(file) &&
+    !(scope.storybook && paths.dependencyDirectory(file))
+  )
+    return;
 
   let digest: string | undefined;
   try {

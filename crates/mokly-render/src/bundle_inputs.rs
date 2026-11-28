@@ -1,5 +1,6 @@
 //! Stable bundle settings exclude authored HTML membership.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use mokly_catalogue::config_types::ResolvedConfig;
@@ -31,12 +32,19 @@ pub(crate) fn vite_setup(
         .vite_base_env
         .as_ref()
         .map(|env| env.transport.clone());
-    (!rebuild_files.is_empty() || base_env.is_some()).then(|| {
-        Arc::new(ViteSetupInputs {
-            rebuild_files,
-            base_env,
-        })
-    })
+    let storybook_folders = config
+        .roots
+        .iter()
+        .map(|root| root.storybook.as_str().to_owned())
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    Some(Arc::new(ViteSetupInputs {
+        rebuild_files,
+        storybook_folders,
+        config: config.modules.vite_config.clone(),
+        base_env,
+    }))
 }
 
 impl Runtime {

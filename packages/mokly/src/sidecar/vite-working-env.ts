@@ -35,6 +35,7 @@ interface Observation extends EnvSelection {
 const active = new AsyncLocalStorage<ViteEnv>();
 const stat = fs.statSync;
 const read = fs.readFileSync;
+const exists = fs.existsSync;
 let installed = false;
 
 /** Serve one snapshot per dotenv candidate to the config and Vite's env loader. */
@@ -42,6 +43,8 @@ export class ViteEnv {
   private readonly base: BaseEnv | undefined;
   private readonly names: Set<string>;
   private readonly observations = new Map<string, Observation>();
+  readonly storybookInputs = new Set<string>();
+  private storybookNames: Set<string> | undefined;
   private reading = false;
 
   constructor(
@@ -63,16 +66,35 @@ export class ViteEnv {
     }
   }
 
-  observation(request: unknown): Observation | undefined {
+  async storybook<T>(directory: string, mode: string, run: () => Promise<T>) {
+    this.storybookNames = new Set(
+      envFiles(process.env.NODE_ENV || "production", ""),
+    );
+    for (const file of envFiles(mode, directory))
+      this.storybookInputs.add(file);
+    try {
+      return await run();
+    } finally {
+      this.storybookNames = undefined;
+    }
+  }
+
+  observation(request: unknown, existsProbe = false): Observation | undefined {
     if (!this.reading) return;
     const candidate = filename(request);
+    const name = candidate && path.basename(candidate);
     if (
       !candidate ||
-      !this.names.has(path.basename(candidate)) ||
+      !name ||
+      !(
+        this.storybookNames?.has(name) ||
+        ((this.storybookNames || !existsProbe) && this.names.has(name))
+      ) ||
       (!inside(this.paths.sourceRoot, candidate) &&
         !this.paths.dependencyDirectory(candidate))
     )
       return;
+    if (this.storybookNames) this.storybookInputs.add(candidate);
     const prior = this.observations.get(candidate);
     if (prior) return prior;
     const selected = this.select(candidate);
@@ -139,6 +161,10 @@ export class ViteEnv {
 function installHooks(): void {
   if (installed) return;
   installed = true;
+  fs.existsSync = (file) => {
+    const observation = active.getStore()?.observation(file, true);
+    return observation ? observation.stat !== undefined : exists(file);
+  };
   Object.defineProperty(fs, "statSync", {
     value: (...args: unknown[]): unknown => {
       const observation = active.getStore()?.observation(args[0]);

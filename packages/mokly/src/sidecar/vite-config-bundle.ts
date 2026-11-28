@@ -24,6 +24,7 @@ export async function bundleViteConfig(
   file: string,
   lookup: ViteLookup,
   record: (file: string, digest: string) => void,
+  optional = false,
 ) {
   const config = await vite.resolveConfig(
     {
@@ -54,6 +55,7 @@ export async function bundleViteConfig(
   await environment.init();
   const format = (await externalType(file)) === "module" ? "esm" : "cjs";
   const runtime = new URL("./vite-config-context.js", import.meta.url).href;
+  const optionalApi = fileURLToPath(new URL("../vite.js", import.meta.url));
   let compiled;
   try {
     compiled = await build({
@@ -80,6 +82,15 @@ export async function bundleViteConfig(
               path: runtime,
               external: true,
             }));
+            if (optional)
+              builder.onResolve({ filter: /^@mokly\/mokly\/vite$/ }, () => ({
+                path: optionalApi,
+                namespace: "mokly-vite-api",
+              }));
+            builder.onLoad(
+              { filter: /.*/, namespace: "mokly-vite-api" },
+              (args) => viteConfigSource(args.path, () => {}, format),
+            );
             const resolve = async (args: OnResolveArgs) => {
               if (args.kind === "entry-point" || args.pluginData === "resolved")
                 return;
