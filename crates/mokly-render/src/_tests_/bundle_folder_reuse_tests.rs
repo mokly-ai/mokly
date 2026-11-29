@@ -74,6 +74,7 @@ fn folder_file_changes_reject_a_retained_marked_generation() {
             persistence_identity: None,
             repository: "/repo".into(),
             settings,
+            storybook_main_key: None,
             lease: Arc::new(BundleLease {
                 id: "retained".into(),
                 epoch: 1,

@@ -18,6 +18,7 @@
     "controls/tag-picker": ["all", "selected", "empty"],
     "controls/tag-chip": ["default", "selected", "inactive"],
     "controls/change-status": ["unmodified", "added", "changed", "removed"],
+    "controls/external-link": ["storybook"],
     "inspector/metadata-row": ["text", "code", "linked", "tags"],
     "inspector/prop-field": [
       "text",

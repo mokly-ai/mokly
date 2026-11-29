@@ -49,7 +49,7 @@ pub(crate) fn attempt(
     let resolution = resolution(side);
     let mut settings = format!(
         "{:?}:{:?}:{:?}:{:?}:{resolution:?}:{:?}:{:?}",
-        config.input,
+        config.render_key_settings(),
         (&config.modules.renderer, &config.modules.postcss),
         config.postcss().map(|_| &side.source_root),
         side.module_resolution,

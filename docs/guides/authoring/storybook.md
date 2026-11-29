@@ -129,6 +129,53 @@ A CSS Module counts as delivered only when the earlier bundle scopes it under
 the same path.
 See [Imported styles in Vite](/docs/authoring/vite/#imported-styles).
 
+## Link to your published Storybook
+
+Add `url` to the root's `storybook` object to link to your published
+Storybook. Keep the `config` path in the object.
+
+```json
+{
+  "roots": [
+    {
+      "dir": "specs",
+      "storybook": {
+        "config": ".storybook",
+        "url": "https://storybook.example.com/ui"
+      }
+    }
+  ]
+}
+```
+
+Use an absolute `http:` or `https:` URL without a query, a fragment, or user
+info. Mokly reports an invalid URL as `config-invalid` and names
+`roots[<index>].storybook.url`.
+
+The **Story** row in Details shows the story name on the parent page and
+each variant. The parent page shows the first included story, such as
+`Default` in the button example. Search by story name to find the page,
+even if you leave `url` out.
+
+When the root has a `url` and the story has a Storybook ID, the **Storybook**
+row follows. Select **Open in Storybook** to open the same story in a new tab.
+Mokly adds a trailing slash to the URL if needed, then appends `?path=/story/`
+and the ID. With no title prefix, the `Disabled button` story above opens at
+`https://storybook.example.com/ui/?path=/story/controls-button--disabled`.
+
+Mokly follows Storybook's ID rules. It uses the first available value from
+the meta `id`, the meta `title`, and Storybook's auto title. The first
+matching `stories` item in the root's `main.*` gives the auto title from the
+file path and adds any `titlePrefix` to either title. If the file has no
+meta `id`, no meta `title`, and no matching `stories` item, Mokly leaves out
+the link without a warning.
+
+Mokly hides the link when Changes marks a page as added. The published
+Storybook may not have that story yet. A changed page keeps its link.
+A removed entry shows neither row.
+
+Changing `url` updates the links without rendering the stories again.
+
 ## Story formats
 
 Mokly reads three forms of Storybook's Component Story Format, or CSF:

@@ -263,24 +263,6 @@
   font-size: 13px;
 }
 
-/* The Storybook link in Details: its icon after its words says that it
-   opens in a new tab, and a label that only assistive technology reads says
-   so too. */
-.cv-external-link {
-  align-items: center;
-  display: inline-flex;
-  gap: 4px;
-}
-
-.cv-visually-hidden {
-  clip-path: inset(50%);
-  height: 1px;
-  overflow: hidden;
-  position: absolute;
-  white-space: nowrap;
-  width: 1px;
-}
-
 /* The Menu's frames join the frames that the compact picker swaps in
    place: its own example's and Expanded's. Disabled shares the Action's
    frame ids, whose rules show it. */

@@ -10,6 +10,10 @@ export type Story = {
  */
 id: string,
 /**
+ * Published Storybook ID, when it can be derived.
+ */
+storybookId?: string,
+/**
  * Display title.
  */
 title: string,

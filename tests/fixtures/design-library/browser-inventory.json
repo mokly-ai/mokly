@@ -910,6 +910,17 @@
   },
   {
     "kind": "component",
+    "path": "design/library/controls/external-link",
+    "colorSchemes": ["light"]
+  },
+  {
+    "kind": "component",
+    "path": "design/library/controls/external-link/storybook",
+    "colorSchemes": ["light"],
+    "variantOf": "design/library/controls/external-link"
+  },
+  {
+    "kind": "component",
     "path": "design/library/controls/tag-chip",
     "colorSchemes": ["light"]
   },

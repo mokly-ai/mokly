@@ -8,9 +8,9 @@ import type { AcceptedPlugin } from "postcss";
 import type { InlineConfig } from "vite";
 
 import { missingFile } from "./file-digests.js";
+import { isRecord } from "./load-storybook-main.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside } from "./path-scope.js";
-import { isRecord } from "./storybook-main.js";
 import { bundleViteConfig } from "./vite-config-bundle.js";
 import type { loadVite } from "./vite-peers.js";
 import { postcssCandidates } from "./vite-postcss-lookup.js";

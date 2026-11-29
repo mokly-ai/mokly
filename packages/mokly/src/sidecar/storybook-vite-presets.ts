@@ -7,7 +7,7 @@ import type * as Common from "storybook/internal/common";
 import type { Options, PresetConfig } from "storybook/internal/types";
 import type { InlineConfig } from "vite";
 
-import { isRecord } from "./storybook-main.js";
+import { isRecord } from "./load-storybook-main.js";
 import type { InlinePostcss } from "./storybook-vite-postcss.js";
 import { viteConfigSpecifier } from "./vite-config-resolution.js";
 

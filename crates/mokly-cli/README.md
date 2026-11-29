@@ -526,6 +526,7 @@ changed.
   capture workers. Its `AttemptLookup` pins the merge base of the reference
   read of the same attempt, so a classification resolves no base reference
   again. Its `Source::comparison_attempt` begins one fenced reuse attempt.
+  `Source::comparison_fence` includes the resolved render settings.
   [`src/serve_changes_classification.rs`](./src/serve_changes_classification.rs)
   defines `Source::classify_native`, which composes each classification with
   its `ServeBase` provider, its cancellations, and `AdoptingBase`.
@@ -543,7 +544,7 @@ changed.
   `BaseLifetime` and `PreparingBase`, the cancellation of fresh base work that
   detaches at the keep.
 - [`src/serve_base_key.rs`](./src/serve_base_key.rs) defines `BaseKey`: the
-  merge-base commit, a digest of the adopted configuration with its file,
+  merge-base commit, a digest of the adopted render settings with their file,
   repository root, roots, authored inputs, and the digests of its local
   Storybook configuration inputs, and the effective install-scripts setting.
 - [`src/serve_eager.rs`](./src/serve_eager.rs) defines `EagerStarts`, the

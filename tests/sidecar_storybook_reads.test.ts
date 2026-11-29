@@ -222,9 +222,20 @@ test("base Storybook main resolves an alias key from the owning package installa
     },
   });
   assert.ok("entries" in reply, JSON.stringify(reply));
-  assert.deepEqual(reply.entries, [
-    { directory: "./packages/ui/stories", files: "native.stories.tsx" },
-  ]);
+  assert.deepEqual(
+    reply.entries.map(({ directory, files, titlePrefix }) => ({
+      directory,
+      files,
+      titlePrefix,
+    })),
+    [
+      {
+        directory: "./packages/ui/stories",
+        files: "native.stories.tsx",
+        titlePrefix: "",
+      },
+    ],
+  );
   await sidecar.call("shutdown");
 });
 

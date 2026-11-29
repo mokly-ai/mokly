@@ -38,6 +38,22 @@ impl Evidence {
             }
             absent.insert(path);
         }
+        for name in inputs.unreadable {
+            let path = config.repo_root.join(name);
+            let target = match captured.project(&path) {
+                Ok(Some(node))
+                    if node.kind == FileKind::File
+                        && node.identity.starts_with(&config.repo_root) =>
+                {
+                    node.identity
+                }
+                Err(_) => path.clone(),
+                _ => return Err(Error::InputsChanged { path }),
+            };
+            if captured.digest(&target).is_ok() {
+                return Err(Error::InputsChanged { path });
+            }
+        }
         for (name, versions) in inputs.versions.inputs {
             let path = config.repo_root.join(name);
             if !captured.project(&path).is_ok_and(|node| {

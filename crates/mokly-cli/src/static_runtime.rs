@@ -220,8 +220,18 @@ fn expand(
             .filter(|root| root.from_storybook_main())
             .flat_map(|root| [root.directory.clone(), root.identity.clone()])
             .collect();
+        let protected = config
+            .authored_inputs
+            .iter()
+            .cloned()
+            .chain(
+                config
+                    .storybook_read_paths()
+                    .map(|path| config.repo_root.join(path)),
+            )
+            .collect();
         transaction
-            .protect_roots(roots, config.authored_inputs.clone())
+            .protect_roots(roots, protected)
             .map_err(|source| BuildError::Static { source })?;
     }
     Ok(config)

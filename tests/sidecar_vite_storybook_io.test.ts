@@ -4,6 +4,7 @@ import { once } from "node:events";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
 import { createServer } from "node:http";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -11,6 +12,7 @@ import test from "node:test";
 import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
 import type { ReadStorybookReply } from "../packages/mokly/src/generated/sidecar/ReadStorybookReply.js";
 import type { ViteCssResult } from "../packages/mokly/src/generated/sidecar/ViteCssResult.js";
+import { storyIds } from "../packages/mokly/src/sidecar/story-ids.js";
 
 import {
   mockPreview,
@@ -237,11 +239,55 @@ test("reading Storybook main leaves the fixture and a package-free working direc
     moduleResolution: bundleParams().moduleResolution,
   });
   assert.ok("entries" in reply, JSON.stringify(reply));
-  assert.deepEqual(reply.entries, [
-    { directory: "./specs", files: "*.stories.tsx" },
-  ]);
+  assert.equal(reply.entries.length, 1);
+  const [entry] = reply.entries;
+  assert.ok(entry);
+  const { matchSource, matchFlags, ...selection } = entry;
+  assert.deepEqual(selection, {
+    directory: "./specs",
+    files: "*.stories.tsx",
+    titlePrefix: "",
+  });
+  assert.equal(
+    new RegExp(matchSource, matchFlags).test("./specs/card.stories.tsx"),
+    true,
+  );
   await sidecar.call("shutdown");
 
   assert.deepEqual(await viteFiles(cwd), []);
   assert.deepEqual(await viteFiles(root), before);
+});
+
+test("indexing a published story ID leaves the Storybook cache directory empty", async (context) => {
+  const cache = await fs.mkdtemp(path.join(os.tmpdir(), "mokly-story-ids-"));
+  context.after(() => fs.rm(cache, { recursive: true, force: true }));
+  const previous = process.env.CACHE_DIR;
+  context.after(() => {
+    if (previous === undefined) delete process.env.CACHE_DIR;
+    else process.env.CACHE_DIR = previous;
+  });
+  process.env.CACHE_DIR = cache;
+
+  const ids = storyIds(
+    createRequire(import.meta.url),
+    {
+      path: "specs/card.stories.tsx",
+      source: "export default {}; export const Primary = {};",
+    },
+    {
+      entries: [
+        {
+          directory: "./specs",
+          files: "*.stories.tsx",
+          titlePrefix: "Examples",
+          matchSource: "^\\./specs/.*\\.stories\\.tsx$",
+          matchFlags: "",
+        },
+      ],
+      observedInputs: {},
+    },
+  );
+
+  assert.deepEqual([...ids], [["Primary", "examples-card--primary"]]);
+  assert.deepEqual(await fs.readdir(cache), []);
 });

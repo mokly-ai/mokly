@@ -9,6 +9,8 @@ import type * as StorybookCommon from "storybook/internal/common";
 
 import { detail } from "./errors.js";
 import { missingFile } from "./file-digests.js";
+import { isRecord } from "./load-storybook-main.js";
+import type { MainRequest, MainResult } from "./load-storybook-main.js";
 import { ModulePaths } from "./module-paths.js";
 import { readEvidence } from "./postcss-evidence.js";
 import { fileIdentity } from "./postcss-file-identity.js";
@@ -18,8 +20,7 @@ import { resolutionMetadata } from "./postcss-resolution-evidence.js";
 import { observeStorybookInput } from "./storybook-inputs.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import { withStorybookIo } from "./storybook-load.js";
-import { isRecord } from "./storybook-main.js";
-import type { MainRequest, MainResult } from "./storybook-main.js";
+import { readMainCandidate } from "./storybook-main-candidate.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
 import { ViteLookup } from "./vite-resolution.js";
 
@@ -88,44 +89,74 @@ async function read(
     }
   });
   observeFileReads();
+  let result: Omit<MainResult, "inputs">;
+  let unreadableMain: string | undefined;
   try {
     const loader: typeof StorybookCommon = await import(
       pathToFileURL(common).href
     );
     const main = loader.getInterpretedFile(base);
-    if (main) record(main);
+    if (main) {
+      const candidate = await readMainCandidate(main, moduleDigest);
+      if (candidate.kind === "unreadable") {
+        unreadableMain = main;
+        throw candidate.error;
+      }
+      observeStorybookInput(
+        inputs,
+        main,
+        candidate.kind === "readable" ? candidate.digest : null,
+      );
+    }
     const config: unknown = await loader.serverRequire(base);
     const framework = isRecord(config) ? config.framework : undefined;
     const name = isRecord(framework) ? framework.name : framework;
     const entries = stories
-      ? normalizeEntries(
-          loader,
-          isRecord(config) ? config.stories : undefined,
-          path.dirname(base),
-          paths.sourceRoot,
-        )
-      : undefined;
-    for (const observed of readEvidence([]).reads) {
-      if (observed.kind === "whole-file")
-        recordRead(
-          observed.path,
-          observed.digest,
-          observed.identity?.canonical,
-        );
-    }
-    return {
+      ? readStories(loader, config, path.dirname(base), paths.sourceRoot)
+      : {};
+    result = {
       ...(typeof name === "string" ? { framework: name } : {}),
-      ...(entries && { entries }),
-      inputs: new Map(
-        [...inputs].sort(([left], [right]) =>
-          left < right ? -1 : left > right ? 1 : 0,
-        ),
+      ...entries,
+    };
+  } catch (error) {
+    result = {
+      error: detail(error),
+      ...(unreadableMain !== undefined && { unreadableMain }),
+    };
+  } finally {
+    hooks.deregister();
+  }
+  for (const observed of readEvidence([]).reads) {
+    if (observed.kind === "whole-file")
+      recordRead(observed.path, observed.digest, observed.identity?.canonical);
+  }
+  return {
+    ...result,
+    inputs: new Map(
+      [...inputs].sort(([left], [right]) =>
+        left < right ? -1 : left > right ? 1 : 0,
+      ),
+    ),
+  };
+}
+
+function readStories(
+  loader: typeof StorybookCommon,
+  config: unknown,
+  configDir: string,
+  workingDir: string,
+): Pick<MainResult, "entries" | "storiesError"> {
+  try {
+    return {
+      entries: normalizeEntries(
+        loader,
+        isRecord(config) ? config.stories : undefined,
+        configDir,
+        workingDir,
       ),
     };
   } catch (error) {
-    return { error: detail(error), inputs: new Map() };
-  } finally {
-    hooks.deregister();
+    return { storiesError: detail(error) };
   }
 }
 
@@ -139,18 +170,29 @@ function normalizeEntries(
   return Array.from(stories, (value: unknown, index) => {
     try {
       const entry = typeof value === "string" ? value : readEntry(value);
-      const { directory, files } = loader.normalizeStoriesEntry(entry, {
-        configDir,
-        workingDir,
-      });
-      return { directory, files };
+      const { directory, files, titlePrefix, importPathMatcher } =
+        loader.normalizeStoriesEntry(entry, {
+          configDir,
+          workingDir,
+        });
+      return {
+        directory,
+        files,
+        titlePrefix,
+        matchSource: importPathMatcher.source,
+        matchFlags: importPathMatcher.flags,
+      };
     } catch (error) {
       throw new Error(`stories[${index}]: ${detail(error)}`, { cause: error });
     }
   });
 }
 
-function readEntry(entry: unknown): { directory: string; files?: string } {
+function readEntry(entry: unknown): {
+  directory: string;
+  files?: string;
+  titlePrefix?: string;
+} {
   if (!isRecord(entry) || typeof entry.directory !== "string")
     throw new Error("expected a string or an object with a directory");
   if (entry.files !== undefined && typeof entry.files !== "string")
@@ -158,6 +200,9 @@ function readEntry(entry: unknown): { directory: string; files?: string } {
   return {
     directory: entry.directory,
     ...(entry.files !== undefined && { files: entry.files }),
+    ...(typeof entry.titlePrefix === "string" && {
+      titlePrefix: entry.titlePrefix,
+    }),
   };
 }
 

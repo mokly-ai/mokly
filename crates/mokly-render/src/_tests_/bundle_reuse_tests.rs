@@ -240,6 +240,7 @@ fn edit_reuse_keeps_stamps_and_capture_priority_while_full_reuse_rejects_omissio
             Arc::new(BundleState {
                 repository: "/repo".into(),
                 settings: settings.clone(),
+                storybook_main_key: None,
                 lease: Arc::new(BundleLease {
                     id: id.into(),
                     epoch: 1,

@@ -5,11 +5,11 @@ import { fileURLToPath } from "node:url";
 import type { PluginOption, UserConfig } from "vite";
 
 import { detail } from "./errors.js";
+import { isRecord, testedStorybookRange } from "./load-storybook-main.js";
+import type { MainResult } from "./load-storybook-main.js";
 import { confinedFile } from "./paths.js";
 import { storybookCandidates } from "./storybook-folders.js";
 import { withStorybookIo } from "./storybook-load.js";
-import { isRecord, testedStorybookRange } from "./storybook-main.js";
-import type { MainResult } from "./storybook-main.js";
 import { withStorybookFiles } from "./storybook-vite-files.js";
 import {
   storybookMockPluginNames,

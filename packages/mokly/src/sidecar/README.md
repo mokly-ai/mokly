@@ -79,6 +79,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `beforeEach` hooks of the project, the meta, and the story, so that each
   returned cleanup goes to the cleanup list of that render. It also adds a first
   project loader that gives the render the context that `load()` prepares.
+- [`src/sidecar/story-ids.ts`](./story-ids.ts) caches published IDs from
+  Storybook's source indexer and the first matching `main.*` entry.
 - [`src/sidecar/stories.ts`](./stories.ts) holds `describeStoryFile`,
   which collects one stories file. It makes the first included story the
   parent and the other stories its variants. It records each story's data
@@ -116,6 +118,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `storybookFolder`, which gives the Storybook folder of a stories file from
   the `storybookFolders` bundle param, with `.storybook` for a file without
   one, and `storybookFolders`, the sorted folders of the stories files.
+  `storybookFolderMap` reads the folder assignments from `StorybookFolders`.
+  `storybookMain` reads the preloaded entries that `describe` uses for story IDs.
   `storybookCandidates` gives the `main` or `preview` file names of a folder in
   Storybook's extension order. `probePreviews` makes the original preview
   selection of each folder before the compile: the first candidate that is a
@@ -132,14 +136,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   directory does not resolve `@storybook/react`. The esbuild compile calls
   `loadStorybook` from its peer lookup with the `main.*` cache of the call.
   The Vite compile calls it after `ViteContext` opens the setup. The reuse
-  probe and the Vite stylesheet transform do not call it. For each folder,
-  `storybookFrameworks` finds `main.*` in Storybook's order and reads its
-  `framework` with Storybook's own loader from the project's `storybook`
-  package. Then it resolves `@storybook/react` from the framework package. A
+  probe and the Vite stylesheet transform do not call it. The compile loads
+  the selected `main.*` for each folder and reads its `framework` setting.
+  Only that load supplies input evidence for the framework lookup. It skips
+  the `stories` setting, which the discovery or link read uses.
+  Then it resolves `@storybook/react` from the framework package. A
   framework named by an absolute directory resolves through its
   `package.json`. When a step finds no file or package, it throws the error
   that the lookup of `@storybook/react` from the configuration directory gave.
-  The loader runs in a worker thread from
+  [`src/sidecar/load-storybook-main.ts`](./load-storybook-main.ts) runs the
+  project's Storybook loader in a worker thread from
   [`src/sidecar/storybook-main-worker.ts`](./storybook-main-worker.ts), so
   that the TypeScript loader that Storybook registers and the module cache of
   `main.*` stay local to one read, also across edits in Serve. The worker
@@ -157,9 +163,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   discovery. It finds the `main.*` of one folder and resolves the `storybook`
   package from the configuration directory, else from the parent of the
   folder. The worker passes each `stories` entry to Storybook's
-  `normalizeStoriesEntry`. The result keeps the entries in order and the
-  dependency directories that the read used. It keeps all observed digests
-  of repository files outside `node_modules` and the absent candidates.
+  `normalizeStoriesEntry`. The result keeps the ordered entries, title
+  prefixes, and path matchers for discovery and story IDs.
+  It reports dependency directories, file digests, and absent and unreadable
+  candidates. [`src/sidecar/storybook-main-candidate.ts`](./storybook-main-candidate.ts)
+  reads each candidate and records whether it is readable, absent, or unreadable.
 - [`src/sidecar/storybook-inputs.ts`](./storybook-inputs.ts) holds
   `recordStorybookInputs`, which `bundleRecipe` and `viteMetadata` call. It
   records the fallback's reads and the direct lookup's `package.json`

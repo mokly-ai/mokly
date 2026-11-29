@@ -118,9 +118,24 @@
 - **Previous examples:** The user's answer of 2026-11-25 for the files that the
   Vite setup reads outside the module graph. The section "Incomplete
   Coverage" of `docs/protocol/mokly-sidecar-postcss.md`.
-- **Related:** `plans/follow-ups/storybook-stories-function-not-read.md`: the
-  same read records. A preset load reads more files, and the coverage rule of
-  this item applies to those reads too.
+- **Related:**
+  - `plans/follow-ups/storybook-stories-function-not-read.md`: the same read
+    records. A preset load reads more files, and the coverage rule of this
+    item applies to those reads too.
+  - `plans/follow-ups/storybook-main-exit-loses-inputs.md`: the same read
+    records. That item makes each observed read reach the parent of the
+    worker on every outcome, also a worker exit before its reply. This item
+    decides which reads Mokly promises to track. Neither waits for the
+    other.
+  - `plans/follow-ups/optional-main-read-contradicts-protocol.md`: the same
+    configuration input rules. Its option B moves the rule that the Location
+    of this item names to `docs/protocol/mokly-storybook.md`. It also widens
+    "a root without `dir`" to each root that reads `main.*` before
+    discovery. Option B of this item then applies to those roots too.
+  - `plans/follow-ups/unused-main-candidate-fails-reads.md`: the same input
+    rule of the section "Roots From `main.*`". Its option D removes the
+    candidate names after the selected `main.*` from that rule, and this item
+    decides which reads of the load Mokly tracks. They do not conflict.
 - **Recommendation:** B. It makes the protocol true, and it gives the project a
   route that matches the route of the Vite setup.
 - **Action:** ask the user, because B narrows the promise of

@@ -1,9 +1,15 @@
-//! Bundle requests name the renderer by its normalized repository path.
+//! Bundle settings use resolved renderer and Storybook paths.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use mokly_catalogue::config_types::{Config, ResolvedConfig, ResolvedModules};
+use mokly_catalogue::storybook_roots::StorybookMain;
 use mokly_sidecar::methods::ModuleResolution;
+use mokly_sidecar::storybook::StorybookFolders;
+use unimock::Unimock;
 
-use crate::bundle_inputs::params;
+use crate::bundle_inputs::{cache_key, params};
 use crate::side::SideInputs;
 
 fn side() -> SideInputs {
@@ -63,4 +69,27 @@ fn the_bundle_request_uses_the_resolved_renderer_identity() {
             "{renderer}"
         );
     }
+}
+
+#[test]
+fn the_bundle_settings_key_stays_equal_when_main_data_is_preloaded() {
+    let config = ResolvedConfig {
+        input: Config::default(),
+        file: "/repo/mokly.config.json".into(),
+        repo_root: "/repo".into(),
+        modules: ResolvedModules::default(),
+        authored_inputs: Vec::new(),
+        roots: Vec::new(),
+    };
+    let side = side();
+    let tree = Unimock::new(());
+    let mut bundle = params(&config, &[], &side);
+    let files = BTreeMap::from([("specs/button.stories.ts".into(), ".storybook".into())]);
+    bundle.storybook_folders = StorybookFolders::Files(files.clone());
+    let before = cache_key(&config, &bundle, &side, &tree).unwrap();
+    bundle.storybook_folders = StorybookFolders::new(
+        files,
+        BTreeMap::from([(".storybook".into(), Arc::new(StorybookMain::default()))]),
+    );
+    assert_eq!(cache_key(&config, &bundle, &side, &tree).unwrap(), before);
 }

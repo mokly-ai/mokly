@@ -1,7 +1,5 @@
 # Component Explorer Design
 
-Status: The shell shows no Story or Storybook row yet. The [Storybook link milestone](../../plans/storybook-support.md#milestone-28-the-storybook-link-in-the-shell) adds the rows.
-
 ## Owning Catalogue
 
 The [component design inventory](./mokly-component-design-inventory.md) lists
@@ -217,16 +215,18 @@ Details of a stories entry name the story that the page renders in a Story
 row, directly below Source. On the Menu's own page,
 `design/canvas/stories/storybook`, the row reads `Collapsed`. That page is
 unmodified, but its set shows the changed Expanded row, so its panel has
-Changes. When the
-configuration gives the URL of the published Storybook, as on the stories
-branch, a Storybook row follows the Story row. Its link, `Open in Storybook`,
-opens the same story there in a new tab, so the reader keeps their place and
-their prop edits. An external-link icon follows the text, and a screen-reader
-label adds `(opens in a new tab)`.
+Changes. When the page has a
+[story URL](./mokly-storybook-links.md#story-urls), a Storybook row follows
+the Story row. The configuration of the stories branch gives the URL of the
+published Storybook, so each story page there has a story URL. The row's
+link, `Open in Storybook`, opens the same story in the published Storybook, in
+a new tab, so the reader keeps their place and their prop edits. An
+external-link icon follows the text, and a screen-reader label adds
+`(opens in a new tab)`.
 
 The page of an added story has no Storybook row, because the published
 Storybook does not hold that story yet. So
 `design/canvas/stories/storybook/added`, the added Disabled from the Changes
 filter, shows a Story row and no Storybook row. A changed story, such as
 Expanded, keeps its link. In a build without Changes, and while Changes is
-not ready, every story page shows its link.
+not ready, every page with a story URL shows its link.

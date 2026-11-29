@@ -175,6 +175,10 @@ pub struct Definition {
 pub struct Story {
     /// File and export name.
     pub id: String,
+    /// Published Storybook ID, when it can be derived.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub storybook_id: Option<String>,
     /// Display title.
     pub title: String,
     /// Data args of this composed story.

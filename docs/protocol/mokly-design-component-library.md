@@ -31,6 +31,7 @@ setting, as the `auto-appearance` sample does.
 | controls / tag-picker         | `all`, `selected`, `empty`                                                                                                                    |
 | controls / tag-chip           | `default`, `selected`, `inactive`                                                                                                             |
 | controls / change-status      | `unmodified`, `added`, `changed`, `removed`                                                                                                   |
+| controls / external-link      | `storybook`                                                                                                                                   |
 | inspector / metadata-row      | `text`, `code`, `linked`, `tags`                                                                                                              |
 | inspector / prop-field        | `text`, `boolean`, `invalid-number`, `select`, `optional-unset`                                                                               |
 | preview / empty-state         | `home`, `missing-route`, `no-changes`                                                                                                         |
@@ -130,6 +131,9 @@ below use text, boolean, number and primitive enum selections only.
    the catalogue's single appearance setting, and the [standalone appearance
    control](./mokly-viewer-appearance-standalone.md#choosing-a-value) says
    which previews follow it. It does not fabricate a native open list.
+10. **External link:** label. Control: label. It renders the package link
+    that leaves the catalogue in its form without an address, because a design
+    link opens a design entry. It opens nothing and adds no keyboard stop.
 
 Screens map their scenario data to these semantic fields. No component takes
 an uncontrolled catch-all object, a per-screen CSS string, or a function prop.

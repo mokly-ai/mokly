@@ -4,9 +4,9 @@ import path from "node:path";
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import { missingFile } from "./file-digests.js";
+import type { MainResult } from "./load-storybook-main.js";
 import { inside, logical } from "./path-scope.js";
 import { storybookFolders } from "./storybook-folders.js";
-import type { MainResult } from "./storybook-main.js";
 import { loadStorybookVite } from "./storybook-vite.js";
 import { loadOptionalViteConfig, loadViteConfig } from "./vite-config.js";
 import type { loadVite } from "./vite-peers.js";
