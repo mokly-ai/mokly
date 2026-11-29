@@ -150,6 +150,10 @@
   - `plans/follow-ups/vite-lazy-css-order.md`: under C here, each captured
     target of a computed import is a dynamic edge, and its option B must give
     that edge the dynamic kind.
+  - `plans/follow-ups/vite-failed-dynamic-imports.md`: the same code. Its
+    option B records the failed fetch of a dynamic import in the compiled
+    recipe, and a replay then throws the recorded error. The missing-fetch
+    message of B and D here stays for an import with no record.
 - **Recommendation:** D, not the review's B. D keeps the boundary text and
   the replay message of B. It also names each unanalyzed import with its line
   at compile time, also when the import runs only in a later render.

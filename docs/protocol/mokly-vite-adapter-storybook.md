@@ -131,6 +131,12 @@ Automocks and spies work in Node, as in Storybook's browser runtime. A sidecar
 keeps one spy registry for its process. So `clearAllMocks()` of
 `storybook/test` clears the spies of every folder.
 
+Storybook's automock transform cannot transform every module. An example is a
+module with an `export *` declaration. A module that Storybook cannot automock
+runs without a mock, as in the folder's own Storybook, and no spy records its
+calls. A `__mocks__` file of such a module works, because it replaces the
+module.
+
 Decision: Storybook's own mock rules apply, so stories render with the mocks
 of their own Storybook. A Mokly copy of `sb.mock()` was rejected. Decision:
 one spy registry serves every folder of a process. A registry for each folder

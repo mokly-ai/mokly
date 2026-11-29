@@ -205,6 +205,10 @@
   - `plans/follow-ups/vite-setup-config-directory-listing.md`: F runs the
     setup check of that item. Fix that item before F, or an unrelated new
     file in the configuration directory stops the build.
+  - `plans/follow-ups/vite-plugin-read-sources.md`: the same plugin reports.
+    This item checks the bytes of a reported file before a static build
+    installs. That item decides whether a file that a plugin reads during a
+    JavaScript transform stays private.
 - **Recommendation:** D. One conversion of the record that both compile
   results already carry gives the JavaScript path the coverage of the
   stylesheet path, with no wire change. It includes the files that plugins

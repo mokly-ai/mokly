@@ -113,8 +113,10 @@
     `globalWindow: false` and Node targets, as it already does under Vitest
     with a Node environment. Its env plugin defines `process.browser` as
     `false` there. Mokly then needs no knowledge of the plugin's options. It
-    waits for a Storybook release and for a new Storybook range that Mokly
-    tests, now `^10.6.2`. A or B applies until then. Effort: Large.
+    waits for a Storybook release with that change, and for Mokly's tests to
+    cover that release. Today the tests run only Storybook 10.6.2, as
+    `plans/follow-ups/vite-version-range-ci.md` records. A or B applies until
+    then. Effort: Large.
 - **Left out:**
   - Set `VITEST` to `"true"` while the plugin loads, so that it takes its
     Vitest server path: the plugin then also drops its React aliases, at
@@ -141,6 +143,9 @@
     since 2026-11-29. It decides how `next/font` works under the adapter.
     Its option G also contributes a server form to this plugin, so one
     contribution can carry G and option C of this item.
+  - `plans/follow-ups/vite-version-range-ci.md`: work that waits for the
+    answer. Option C here needs Mokly's tests to cover a new Storybook
+    release, and that item decides how the tests cover a Storybook release.
 - **Recommendation:** A. At Small effort, it gives Next.js modules the server
   values of `typeof window` and `process.browser`, which every other compile
   path of Mokly already gives. C best protects the codebase, but it waits

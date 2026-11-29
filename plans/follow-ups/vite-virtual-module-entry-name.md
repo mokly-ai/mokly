@@ -138,9 +138,6 @@
   `c35afa6fe`. `plans/follow-ups/vite-setup-error-location.md` records the
   same class for setup errors.
 - **Related:**
-  - `plans/follow-ups/vite-setups-split-module-identity.md`: a split also
-    happens for a virtual module id, so the names that its option E adds
-    follow the answer of this item.
   - `plans/follow-ups/vite-replay-computed-imports.md`: the same message.
     Its option B makes the missing-fetch error of a replay name the authored
     caller, and that error gives "entry module" for an importer without a
@@ -158,6 +155,16 @@
   - Track H decision 1: most of its options remove the `next/font`
     evaluation failure. Its option A keeps it, and this item then decides
     how that failure reads.
+  - `plans/follow-ups/vite-failed-dynamic-imports.md`: the same messages.
+    Its option B records the fetch-failure message of
+    `packages/mokly/src/sidecar/vite-fetch.ts:129` in the compiled recipe,
+    and it throws that message when evaluation needs the module. So the
+    recorded text follows the answer of this item.
+  - `plans/follow-ups/nextjs-vite-config-root.md`: the same plugin package,
+    `vite-plugin-storybook-nextjs`. That item changes the directory from
+    which the plugin reads its Next.js project, also for local fonts. Its
+    font paths show only after the `next/font` failure that this item names
+    goes, under the answer to track H decision 1.
 - **Recommendation:** B, changed from A by the update of 2026-11-29. Both
   error paths already know the importer, so B leads the author to the file
   to change at Small effort. It keeps the rule against virtual ids in

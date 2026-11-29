@@ -92,7 +92,7 @@ renders a story, Storybook writes no files, such as its cache in
 With the Vite adapter, Mokly starts with the app's Vite config and adds
 Storybook's Vite plugins. It runs Storybook's `viteFinal` hooks, including the
 hook in `main.*` if you set one. Use a Storybook framework that builds with
-Vite, such as `@storybook/react-vite`. Mokly tests against Storybook 10.6 and later 10.x releases.
+Vite, such as `@storybook/react-vite`. Mokly's tests use one Storybook 10.6 release.
 See [Enable the adapter](/docs/authoring/vite/#enable-the-adapter).
 
 With one Storybook folder, this setup compiles every JavaScript entry in the
@@ -404,6 +404,10 @@ it. For this example, use `src/__mocks__/analytics.ts`. Without a replacement
 file, `sb.mock()` uses an automock. Use `{ spy: true }` to keep the original
 behavior and record calls. `clearAllMocks()` from `storybook/test` clears the
 spies of every folder in the same render process.
+
+Storybook cannot automock every module. For example, it cannot automock a
+module that uses `export *`. Such a module runs without a mock, and no spy
+records its calls. Use a replacement file in `__mocks__` for such a module.
 
 For an installed package, pass its name to `sb.mock()`. The mock targets the
 file Vite resolves for the server. Put a replacement for `my-package` in

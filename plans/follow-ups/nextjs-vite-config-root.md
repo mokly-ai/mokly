@@ -6,18 +6,27 @@
   `calummoore/storybook-track-h-storybook-setup-on-mc34`, track H of the
   Storybook support plan: the options check of
   [track H decision 1](../storybook-support.md#track-h-decision-1-nextfont-in-nextjs-code-under-vite)
-  listed it outside the scope of that decision.
+  listed it outside the scope of that decision. Updated the same day for
+  finding 205 of round 1 of the implementation review of that branch, whose
+  fix names the directory that option B uses.
 - **Location:**
   - `node_modules/@storybook/nextjs-vite/dist/preset.js:2011-2013`, version
     10.6.2, where the preset gives the plugins their `dir`.
   - `node_modules/vite-plugin-storybook-nextjs/dist/index.js`, version
     10.6.2: line 812 defaults `dir` to `process.cwd()`, and line 269 reads
     `process.cwd()` for local fonts.
-  - `packages/mokly/src/sidecar/storybook-vite-presets.ts:116`,
-    `frameworkPreset`, which already wraps the preset's `viteFinal`. Option
-    B changes it.
-  - `packages/mokly/src/sidecar/README.md:869-873`, which describes
-    `frameworkPreset`.
+  - `packages/mokly/src/sidecar/storybook-vite-presets.ts:116` at commit
+    `3d4b495db`, `frameworkPreset`, which wraps the preset's `viteFinal`. The
+    fix of a nested Next.js preset on the branch
+    `calummoore/storybook-track-h-storybook-setup-on-mc34` moves this code to
+    `withNextPostcss` in
+    `packages/mokly/src/sidecar/storybook-vite-adapters.ts`. Option B changes
+    the code that then holds it.
+  - `packages/mokly/src/sidecar/README.md:877-880` at commit `3d4b495db`,
+    which describes `frameworkPreset`.
+  - `loadStorybookVite` in `packages/mokly/src/sidecar/storybook-vite.ts`,
+    the Storybook load, which names the folder's Storybook working directory.
+    Option B uses that value.
   - `tests/fixtures/storybook_vite.ts:23`, the Storybook folder
     `packages/ui/.storybook` of the `nextjs-vite` render test at
     `tests/sidecar_vite_storybook.test.ts:156-167`.
@@ -76,11 +85,29 @@
     read-only probe of Next's SWC font transform on 2026-11-29 showed it in
     the import query, as `"path":"app/fonts.js"`. So today, with `dir` equal
     to `process.cwd()`, each `next/font/local` path is right. Each change of
-    `dir` alone makes it wrong. Today the `document` failure of track H
-    decision 1 hides these paths.
-  - `frameworkPreset` hides `root` and the PostCSS search path from the
-    preset's `viteFinal`, and it adds them back after (lines 132 and 143). So
-    the preset repairs no PostCSS file on disk.
+    `dir` alone makes it wrong.
+  - Today no render reaches these paths. The virtual font module that the
+    plugin serves for `next/font` calls `document.getElementById`
+    (`dist/index.js:239`), and Node has no `document`. A story that imports a
+    Google font fails with `document is not defined`. Track H decision 1 of
+    the Storybook support plan decides how `next/font` works under the
+    adapter.
+  - At commit `3d4b495db`, `frameworkPreset` hides `root` and the PostCSS
+    search path from the preset's `viteFinal`, and it adds them back after
+    (lines 132 and 143 of `storybook-vite-presets.ts`). So the preset repairs
+    no PostCSS file on disk. `withNextPostcss` keeps this behaviour after the
+    move.
+  - Storybook resolves a relative `viteConfigPath` builder option against
+    `process.cwd()`, the directory where Storybook starts. Its type says so
+    at `node_modules/@storybook/builder-vite/dist/index.d.ts:14`, and Vite
+    resolves the path at `node_modules/vite/dist/node/chunks/node.js:37967`.
+    On 2026-11-29 the
+    review of the branch `calummoore/storybook-track-h-storybook-setup-on-mc34`
+    found that Mokly resolved it against the source root. The fix of that
+    branch resolves it against the folder's parent.
+  - That fix names the folder's parent once, in the Storybook load
+    `loadStorybookVite`, as the folder's Storybook working directory: the
+    directory that stands in for Storybook's `process.cwd()` in Mokly.
 - **Problem:** For a Storybook folder whose parent is not the source root,
   such as `apps/web/.storybook`, the plugins read the Next.js config, the env
   files, and the jsconfig of the source root, not of `apps/web`. The
@@ -100,12 +127,15 @@
     need. The option also makes `dir` differ from `process.cwd()`, so the
     `next/font/local` paths become wrong. Effort: Small.
   - **B.** When `main.*` gives no `nextConfigPath`, Mokly gives the plugins
-    the folder's parent as `dir`. `frameworkPreset` passes the preset's
-    `viteFinal` framework options whose `nextConfigPath` names a file in the
-    folder's parent. The preset reads only the directory of that path. A test
-    beside the `nextjs-vite` render test adds a Next.js config and an env
-    file in a package folder, and the README text of `frameworkPreset`
-    changes. Cost: it relies on that private detail of the preset. It also
+    the folder's Storybook working directory, the folder's parent, as `dir`.
+    It takes the value that `loadStorybookVite` names for a relative
+    `viteConfigPath`, so every relative Storybook input that Mokly sets uses
+    one directory. The code that hides `root` from the preset's `viteFinal`
+    passes that hook framework options whose `nextConfigPath` names a file in
+    the folder's parent. The preset reads only the directory of that path. A
+    test beside the `nextjs-vite` render test adds a Next.js config and an
+    env file in a package folder, and the README text of that code changes.
+    Cost: it relies on that private detail of the preset. It also
     makes the `next/font/local` paths wrong, so the branch that makes
     `next/font` work builds those paths from `dir`. Effort: Small.
   - **C.** Mokly contributes a change to `@storybook/nextjs-vite` and
@@ -113,10 +143,11 @@
     their directory from the `root` that their own `config` hooks get, which
     Storybook sets to the folder's parent. They use it for each file that
     they read, also for local fonts. The preset's `viteFinal` cannot read
-    that root, because `frameworkPreset` hides it there. Mokly then needs no
-    private detail. It waits for a Storybook release and for a new Storybook
-    range that Mokly tests, now `^10.6.2`. A or B applies until then. Effort:
-    Large.
+    that root, because Mokly hides it there. Mokly then needs no private
+    detail. It waits for a Storybook release with that change, and for
+    Mokly's tests to cover that release. Today the tests run only Storybook
+    10.6.2, as `plans/follow-ups/vite-version-range-ci.md` records. A or B
+    applies until then. Effort: Large.
 - **Left out:**
   - Load the setup of each folder, or run each of its plugin hooks, with the
     folder's parent as the working directory, also through a replaced
@@ -147,6 +178,18 @@
     plugin. After A or B, each of them must build the local font paths from
     `dir`, not from `process.cwd()`. B does not wait for that answer,
     because `next/font` fails today for every `dir`.
+  - `plans/follow-ups/vite-version-range-ci.md`: work that waits for the
+    answer. Option C here needs Mokly's tests to cover a new Storybook
+    release, and that item decides how the tests cover a Storybook release.
+  - `plans/follow-ups/vite-virtual-module-entry-name.md`: the same plugin
+    package. That item decides how the `next/font` failure in the virtual
+    font module of the plugin reads, and track H decision 1 decides whether
+    the failure stays. The local font paths of this item show only after
+    that failure goes.
+  - `plans/follow-ups/vite-config-entry-confinement.md`: a weak link. Its
+    check of a config entry runs on the file that a relative
+    `viteConfigPath` names after the same resolution against the folder's
+    parent. The two fixes share no code.
 - **Recommendation:** B. At Small effort, the plugins read the project of the
   folder's parent, which the protocol already names as the root of the
   setup, and no project changes its `main.*`. C best protects the codebase,

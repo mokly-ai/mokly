@@ -143,9 +143,12 @@ Apply each answer in the milestone that waits for it.
 The user also answered these follow-up items. Each file records its answer.
 A branch from this branch applies each answer and deletes the file.
 
-- [vite-setups-split-module-identity.md](follow-ups/vite-setups-split-module-identity.md):
-  B. Milestone 32 applies it, because the code with several setups does not
-  exist yet.
+- `vite-setups-split-module-identity.md`: B. Under folder graphs, answer D of
+  [decision 18e-3](#18e-3-item-32s-warning-under-folder-graphs) replaced that
+  answer on 2026-11-27, and Milestone 32 applies it. The open part, a split
+  inside one graph, moved to
+  [decision 18e-6](#18e-6-owner-aliases-split-one-module-inside-a-graph). The
+  track H branch deleted the file.
 - `imported-asset-base-url.md` A, `asset-content-type-rule.md` E,
   `css-extensionless-asset.md` A, `css-import-type-attribute.md` A,
   `data-url-loader-hint.md` B, and `asset-reference-positions.md` F: pull
@@ -1422,9 +1425,10 @@ Milestone 32 apply these calls.
   package two files in one graph.
 - **Previous examples:** Item 32, the split across setups. 18e-3, the split
   across graphs.
-- **Related:** It changes the answer of 18e-5. It changes the follow-up item
-  `vite-setups-split-module-identity.md`. It blocks only the workspace package
-  alias part of the folder graph work in Milestone 32.
+- **Related:** It changes the answer of 18e-5. It can change answer D of
+  18e-3, because its option E adds a split inside one graph to the split
+  clause of that answer. It blocks only the workspace package alias part of
+  the folder graph work in Milestone 32.
 - **Recommendation:** F, changed from B by the options check of 2026-11-28. It
   keeps the reason of 18e-5 B for path aliases such as `@/`, removes the split
   for every package-name alias, also a mock file inside the owning package, and
@@ -4763,9 +4767,14 @@ Depends on: 30
       file, such as `main.*` or a preset module, changes, as design call S2
       says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Add the `storybook-mock-without-vite` warning, as design call 23 says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [x] Test the supported Storybook range in CI with a `react-vite` fixture
+- [x] Test a story render with a `react-vite` fixture and a `nextjs-vite`
+      fixture, on the Storybook release that the lockfile installs. Add the
+      development packages under the dependency rules. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [ ] Test the supported Storybook range in CI with a `react-vite` fixture
       and a `nextjs-vite` fixture. Add the development packages under the
-      dependency rules. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+      dependency rules. This TODO waits for the user's answer to
+      [vite-version-range-ci.md](follow-ups/vite-version-range-ci.md), which
+      chooses the range tests for Vite and for Storybook.
 - [x] Test that `__mocks__` redirects, automocks, and spies of `sb.mock()`
       render, also for a package whose Node entry differs from its browser
       entry, that a `viteFinal` plugin applies to stories and mockups, that

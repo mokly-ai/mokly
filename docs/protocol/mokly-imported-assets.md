@@ -36,6 +36,10 @@ rule that applies wins:
 5. An import of any other file fails the bundle with `bundle-failed`, under
    the [bundling rules](./mokly-sidecar.md#bundling).
 
+Decision: on the esbuild path, the import attribute wins over every loader, as
+in esbuild. Rejected: a configured loader first, because an import then gets
+another value than in the product's own esbuild build.
+
 A `.css` or `.module.css` import is the exception to these rules. It stays a
 stylesheet import under the
 [imported stylesheet contract](./mokly-imported-styles.md), also with an import
@@ -54,10 +58,6 @@ and a direct import of that file gives an asset token. Decision: under the
 adapter, the setup chooses the value of each import, as the project's own
 build does. Rejected: the esbuild order under the adapter, and imports of
 public files, because Vite documents that JavaScript does not import them.
-
-Decision: the import attribute wins over every loader, as in esbuild.
-Rejected: a configured loader first, because an import then gets another value
-than in the product's own esbuild build.
 
 A consumer `file` loader gives an asset import for a file with an asset type
 or the extension `.txt`. For every other file, the `file` loader fails the
