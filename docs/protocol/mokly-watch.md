@@ -85,7 +85,10 @@ inputs changes, and only then:
 - the `main.*` file of a Storybook folder, its other candidate names, and the
   files that it loads, when Mokly reads `main.*` to resolve `@storybook/react`
   under the [Storybook folder rules](./mokly-storybook.md#storybook-folders).
-  These move every key.
+  These move every key;
+- under Storybook's merged setup, the mode, automock or spy, of each `sb.mock()`
+  call whose mocked module the setup compiles without a `__mocks__` file. It is
+  an input of the setup, so it moves the key of every entry that it compiles.
 
 With several Vite
 [folder graphs](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file),

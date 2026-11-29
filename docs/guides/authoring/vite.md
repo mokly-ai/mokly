@@ -210,7 +210,8 @@ Link to the module's delivered stylesheet or keep a separate public copy.
 
 ## Development changes
 
-Mokly loads Vite config files in memory.
+Mokly writes no file into the project when it loads and runs the Vite setup,
+including Storybook's merged setup.
 Vite runs without a dev server, hot reload, or dependency pre-bundling.
 Mokly's Serve command serves the catalogue and watches its inputs.
 

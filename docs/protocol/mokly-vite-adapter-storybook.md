@@ -3,8 +3,9 @@
 Status: When the roots name several Storybook folders, the rule that Mokly calls the optional file only once for each folder is not available yet. The stylesheets of the renderer and the configured and declared stylesheets still use a setup without a folder, which calls the optional file once more. Their setup waits for decision 18e-7, and the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes its answer.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
-defines Storybook's setup under the adapter, the optional file, and the mocks
-of `sb.mock()`. The [folder graph rules](./mokly-vite-adapter-folder-graphs.md)
+defines Storybook's setup under the adapter, the optional file, the mocks of
+`sb.mock()`, and the file writes and the telemetry of Storybook in the sidecar.
+The [folder graph rules](./mokly-vite-adapter-folder-graphs.md)
 define a catalogue whose roots name several
 [Storybook folders](./mokly-storybook.md#storybook-folders).
 
@@ -197,6 +198,22 @@ Decision: Mokly finds the calls without running the preview file, because the
 preview file does not run before the bundle. A Mokly copy of `sb.mock()` on
 the esbuild path was rejected, because Storybook's own plugins give
 `sb.mock()` under the adapter.
+
+## Writes And Telemetry
+
+Mokly's use of Storybook writes no file, as the
+[sidecar rules](./mokly-sidecar-modules.md#authoring-and-evaluation) require.
+This rule covers the load of Storybook's merged setup and its presets, the
+[mocks](#mocks), and, also when the adapter is off, the load of Storybook's
+portable stories and each read of `main.*`. So the sidecar creates no
+Storybook cache folder, and the Storybook framework of a folder changes no
+file of the project, such as a lockfile or a PostCSS config file.
+
+Storybook's telemetry is off in the sidecar, also when the environment or
+`main.*` turns telemetry on, and when a preset sends a telemetry event. So the
+sidecar sends no Storybook telemetry. Mokly changes no value of `process.env`
+to turn telemetry off, so the presets and the stories read the values that the
+process got, such as `STORYBOOK_DISABLE_TELEMETRY`.
 
 ## Related Docs
 

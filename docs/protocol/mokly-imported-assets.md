@@ -1,7 +1,5 @@
 # JavaScript Asset Imports
 
-Status: Under the Vite adapter, the asset token and delivery rules of this page are not available yet. The [Vite asset milestone](../../plans/storybook-support.md#milestone-31-imported-assets-on-the-vite-adapter) adds them.
-
 This page defines the files that JavaScript imports as assets, such as
 `import logo from "./logo.png"`. Such an import gives an asset token. Each
 composed document gets the URL of the delivered file in place of the token.

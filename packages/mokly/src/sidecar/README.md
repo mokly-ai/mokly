@@ -167,6 +167,18 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   root or a selected dependency directory also become metadata inputs.
   Complete reuse evidence adds each file as an identity input. Conflicting
   observations of a file make the compilation ineligible for reuse.
+- [`src/sidecar/storybook-load.ts`](./storybook-load.ts) holds
+  `withStorybookIo`, the shared guard that every load of Storybook's modules
+  goes through. `Session` runs each request inside it, and `readStories`,
+  `loadStorybookVite`, and the `main.*` worker also call it. Its first call in
+  a thread installs a Node resolve hook and wraps the `mkdir`, `rm`, and
+  `writeFile` calls of `fs` and `fs.promises`. The wrapped calls drop each
+  write under a `node_modules/.cache/storybook` folder or under the
+  `storybook` folder of `CACHE_DIR`, so Storybook's file system cache writes
+  no file. The hook gives each import of Storybook's telemetry module an
+  adapter that turns telemetry off and makes `telemetry` do nothing, and it
+  applies `resolveStorybookNextIo`. The guard changes no environment value, so
+  presets and stories read the environment of the process.
 
 ### esbuild Compilation and Reuse
 
@@ -854,7 +866,18 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the builder's core presets, the renderer, the framework, and Mokly's env
   preset as core presets. Storybook then loads `main.*`, with its addons and
   its presets, and its override preset. `storybookResolve` resolves
-  Storybook's modules from the folder.
+  Storybook's modules from the folder. For `@storybook/nextjs-vite`,
+  `frameworkPreset` wraps the `viteFinal` hook of the framework preset. The
+  hook then gets no Vite root and no PostCSS config path, so it repairs no
+  PostCSS file on disk, and the setup keeps the root and the `css` options
+  that it had.
+- [`storybook-vite-next-io.ts`](./storybook-vite-next-io.ts) holds
+  `resolveStorybookNextIo`, the part of the `withStorybookIo` resolve hook for
+  `@storybook/nextjs-vite`. When `vite-plugin-storybook-nextjs` imports Next's
+  SWC bindings, the hook gives an adapter in their place, whose `transform`
+  keeps the cache of SWC plugins in memory. The imports of Next's SWC
+  download, its lockfile patch, and its SWC failure event from the bindings
+  give functions that do nothing.
 - [`storybook-vite-plugins.ts`](./storybook-vite-plugins.ts) names the
   browser-only plugins that Mokly removes in `storybookBrowserPlugins`.
   `storybookEnvPlugin` keeps only the named `import.meta.env.STORYBOOK_*`
@@ -878,8 +901,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`storybook-vite-mocks.ts`](./storybook-vite-mocks.ts) holds
   `storybookMockPlugins`, which builds the server mock plugins under the names
   of Storybook's `storybook:mock-loader` and `storybook:mock-loader-preview`
-  plugins. It turns Storybook's telemetry off, because `extractMockCalls`
-  reports to it. Before each graph compile walks the graph, `compileViteGraph`
+  plugins. Before each graph compile walks the graph, `compileViteGraph`
   calls `prepareStorybookMocks`. This function extracts the `sb.mock()` calls
   of the folder's selected preview file with `storybookMockCalls` from
   [`storybook-vite-mock-calls.ts`](./storybook-vite-mock-calls.ts), which runs
@@ -946,12 +968,15 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar/registry-bridge.ts`](./registry-bridge.ts) holds
   `RegistryBridge`, which every registry lookup of a generation uses. `index`
   keys each value that the declaring exports of one graph reach through own
-  data properties, at most three deep, in sorted order. `get` matches a value
-  by object inside its graph, and by key across graphs. A definition prefers
-  the key from the module that defines it. `componentKeys` gives the keys of a
-  story component and of its `memo` and `forwardRef` inner types.
-  `styleAdapters` keeps the style libraries of each graph, and `split` gives
-  the clause that names a split between two graphs.
+  data properties, at most three deep. It keeps the first path in sorted order
+  for each declaring module, so a value can have several keys.
+  `componentKeys` gives the keys of a value and of its `memo` and
+  `forwardRef` inner types. `register` stores a registration under each of
+  these keys. `get` matches a value by object inside its graph, and across
+  graphs by any of these keys that a registration holds. `key` picks one key
+  for the split clause, and a definition prefers the key from the module that
+  defines it. `styleAdapters` keeps the style libraries of each graph, and
+  `split` gives the clause that names a split between two graphs.
   [`src/sidecar/render-session.ts`](./render-session.ts) holds `renderScope`,
   which gives a render the runtime, the exports, and the bridge lookups of the
   graph of its entry.

@@ -82,6 +82,11 @@ extension order. It checks `.js`, `.ts`, `.jsx`, `.tsx`, `.mjs`, `.mts`,
 To select files from Storybook's `stories` list, see
 [Read stories from `main.*`](/docs/authoring/config/#read-stories-from-main).
 
+Mokly turns off Storybook's telemetry, even if `main.*` or an environment
+variable turns it on. When Mokly reads `main.*`, loads Storybook's setup, or
+renders a story, Storybook writes no files, such as its cache in
+`node_modules/.cache`.
+
 ### Use the Storybook Vite setup
 
 With the Vite adapter, Mokly starts with the app's Vite config and adds

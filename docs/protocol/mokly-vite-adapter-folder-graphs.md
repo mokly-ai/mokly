@@ -1,6 +1,6 @@
 # Vite Adapter Folder Graphs
 
-Status: Mokly does not tie the `component` of a stories meta to its entry yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds that lookup, with the key that this page defines. The rule of the workspace package aliases waits for decision 18e-6, and the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes its answer. The rule for a stylesheet that the documents of several graphs link waits for decision 18e-7, and the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes its answer. The setup of a stylesheet that no graph imports also waits for that decision.
+Status: Mokly does not tie the `component` of a stories meta to its entry yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds that lookup, with the keys that this page defines. The rule of the workspace package aliases waits for decision 18e-6, and the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes its answer. The rule for a stylesheet that the documents of several graphs link waits for decision 18e-7, and the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes its answer. The setup of a stylesheet that no graph imports also waits for that decision.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md) and
 the [Storybook setup rules](./mokly-vite-adapter-storybook.md). It defines the
@@ -114,8 +114,8 @@ setup.
 
 A registered value is a definition that Mokly registers, or the `component`
 of a stories meta. Each copy of a registered value, in each graph that loads
-its module, matches the same catalogue entry. A value matches its entry by its
-key: its declaring module, its export name, and its member path.
+its module, matches the same catalogue entry. A value matches its entry by a
+key: a declaring module, an export name, and a member path.
 
 - The declaring module is the module whose own code binds the export. A file
   that only re-exports the value is not its declaring module.
@@ -123,11 +123,11 @@ key: its declaring module, its export name, and its member path.
   the value, at most three, such as `Close` for `Icons.Close`, or
   `meta.input.component` for the CSF Factories story `Primary`. Mokly reads
   no getter to find it.
-- When two paths lead to one value, the first path in sorted order is the
-  key. The order compares the declaring modules, then the export names, and
-  then the member names, each in lexical order.
+- A value can have several keys, for example when two declaring modules
+  export it. A copy matches its entry when any of its keys is also a key of
+  the copy that Mokly registered.
 
-Each lookup that ties a value to its entry uses the key: the `Component`
+Each lookup that ties a value to its entry uses these keys: the `Component`
 wrapper of a registered component, each definition reference in metadata or
 in a link, at describe time and at render time, and the `component` of a
 stories meta, also inside `memo` and `forwardRef`. Each render uses the copy
@@ -139,17 +139,19 @@ A value has no key when no export leads to it through own data properties,
 for example a value from a cache or from a call at render time. Such a value
 matches its entry only in the graph that registered it. Two files that one
 import gives in two graphs are two modules, so their values are two
-components with two keys.
+components with different keys.
 
-Decision: the key ties the copies of one value in every graph, so a wrapper,
-a link, or a story component of another folder keeps its entry. Rejected: a
-match by object, which fails across graphs, a match by title, because two
-values can share a title, a key from the first module that exports a value,
-because an import cycle then gives two keys, and an authoring field for an
-explicit identity. Decision: a member path has at most three properties,
-which is the smallest depth that reaches the `component` of a meta in every
-story form that Mokly reads. One or two properties were rejected, because
-they miss the `component` of a CSF Factories meta.
+Decision: the keys tie the copies of one value in every graph, so a wrapper,
+a link, or a story component of another folder keeps its entry. Any key that
+two copies share ties them, because a declaring module that only some graphs
+load can come first in sorted order, and a match through only the first key
+then fails. Rejected: a match by object, which fails across graphs, a match by
+title, because two values can share a title, a key from the first module that
+exports a value, because an import cycle then gives two keys, and an authoring
+field for an explicit identity. Decision: a member path has at most three
+properties, which is the smallest depth that reaches the `component` of a meta
+in every story form that Mokly reads. One or two properties were rejected,
+because they miss the `component` of a CSF Factories meta.
 
 ## Splits Between Graphs
 
