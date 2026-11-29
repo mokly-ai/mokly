@@ -30,6 +30,7 @@ use mokly_source_interface::tree::SourceTree;
 use mokly_static::assembly::CatalogueAssembler;
 use mokly_static::filesystem::{Files, SystemFiles};
 use mokly_static::fingerprint::CapturedTree;
+use mokly_static::modules::preview_calls_mock;
 use mokly_static::transaction::{OutputTransactions, Transaction, Transactions};
 
 #[cfg(debug_assertions)]
@@ -167,11 +168,12 @@ fn prepare(
         cancellation: context.cancellation.clone(),
         graphs: services.runtime.clone(),
         config: Arc::new(LoadedConfig(config.clone())),
-        catalogue: Arc::new(Builder {
+        catalogue: Builder {
             tree: tree.clone(),
             discovery: Arc::new(Discoverer { tree: tree.clone() }),
             definitions: services.runtime,
-        }),
+        }
+        .with_preview_mock_scan(preview_calls_mock),
     });
     #[cfg(debug_assertions)]
     let render = test_faults::render(render);

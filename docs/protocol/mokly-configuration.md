@@ -1,7 +1,5 @@
 # Mokly Configuration Contract
 
-Status: The `vite.config` field is not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds it.
-
 This page defines the fields, path resolution, and validation of the
 [package contract](./mokly-package.md).
 
@@ -125,15 +123,19 @@ naming the setting and the path:
   inside the real `repoRoot`, including paths with `..` segments. Under Vite,
   `postcss` needs only the lexical check.
 - a named Storybook folder that is not an existing directory, naming
-  `roots[<index>].storybook`, as for `dir`, and a `storybook.url` that is not an
-  absolute `http:` or `https:` URL without a query, a fragment, or user info.
+  `roots[<index>].storybook`, as for `dir`;
+- a `storybook.url` that is not an absolute `http:` or `https:` URL without
+  a query, a fragment, or user info;
+- a `renderer` or `vite.config` path that is not an existing regular file;
 - duplicate stylesheet `match` values and duplicate watch paths;
 - a `$`-prefixed stylesheet string other than `$componentStylesheets`, or that
   token in a scheme-specific list or more than once;
 - a watch path that cannot be classified safely;
 - a `moduleResolution` value outside the
-  [module resolution rules](./mokly-configuration-module-resolution.md#module-resolution), including an invalid
-  [source package](./mokly-configuration-module-resolution.md#source-packages) entry.
+  [rules](./mokly-configuration-module-resolution.md#module-resolution),
+  including an invalid
+  [source package](./mokly-configuration-module-resolution.md#source-packages)
+  entry.
 
 Path traversal uses one limit for every field. A second limit at the lexical
 path of `repoRoot` was rejected, because a directory could then pass for one
@@ -184,9 +186,10 @@ The [root field contract](./mokly-root-discovery.md#root-fields) defines
 `dir`, `files`, `path`, `transparent`, `storybook`, and their defaults.
 A root needs `dir` unless it names a Storybook folder and takes its
 [directories from `main.*`](./mokly-root-discovery.md#roots-from-main).
+Under the Vite adapter, the Storybook folder of a root selects the [setup of its files](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file),
+which the [optional file](./mokly-vite-adapter-storybook.md#the-optional-file) can change for each folder.
 The [root discovery contract](./mokly-root-discovery.md#traversal-and-ownership)
-defines traversal, folder-record ownership, filesystem races, and the source
-inventory.
+defines traversal, folder-record ownership, filesystem races, and the source inventory.
 
 Every matched file belongs to exactly one root. The
 [root discovery contract](./mokly-root-discovery.md) defines overlap

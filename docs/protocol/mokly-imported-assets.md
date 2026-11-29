@@ -1,14 +1,11 @@
 # JavaScript Asset Imports
 
-Status: Under the Vite adapter, the asset token and delivery rules of this page are not available yet. The [Vite asset milestone](../../plans/storybook-support.md#milestone-31-imported-assets-on-the-vite-adapter) adds them.
-
 This page defines the files that JavaScript imports as assets, such as
 `import logo from "./logo.png"`. Such an import gives an asset token. Each
 composed document gets the URL of the delivered file in place of the token.
 The delivered file uses the routes and the delivery of
 [stylesheet assets](./mokly-imported-styles-assets.md). The page also gives
-the order in which an import attribute and the loaders choose the value of
-each JavaScript import.
+the rules that choose the value of each JavaScript import.
 
 Decision: Mokly delivers each imported asset as a file, and it gives each
 document its own URL to that file. This reuses the delivery of stylesheet
@@ -22,9 +19,9 @@ scope.
 A file has an asset type when its name ends with an extension of the
 [stylesheet asset table](./mokly-imported-styles-assets.md#assets-links-and-delivery)
 or of the table below. The match of an extension is case-sensitive, as for
-stylesheet assets. The file of an asset import is an imported asset. These
-rules choose the value of a JavaScript import. The first rule that applies
-wins:
+stylesheet assets. The file of an asset import is an imported asset. On the
+esbuild path, these rules choose the value of a JavaScript import. The first
+rule that applies wins:
 
 1. An import attribute `type` of `json`, `text`, or `bytes`, such as
    `with { type: "bytes" }`, gives the parsed JSON, the text, or the bytes of
@@ -39,17 +36,28 @@ wins:
 5. An import of any other file fails the bundle with `bundle-failed`, under
    the [bundling rules](./mokly-sidecar.md#bundling).
 
+Decision: on the esbuild path, the import attribute wins over every loader, as
+in esbuild. Rejected: a configured loader first, because an import then gets
+another value than in the product's own esbuild build.
+
 A `.css` or `.module.css` import is the exception to these rules. It stays a
 stylesheet import under the
 [imported stylesheet contract](./mokly-imported-styles.md), also with an import
 attribute. That contract also gives its loader rules.
 
-Under the [Vite adapter](./mokly-vite-adapter.md#moklys-plugin), the setup,
-not these rules, chooses the value of each import that is not a stylesheet.
-
-Decision: the import attribute wins over every loader, as in esbuild.
-Rejected: a configured loader first, because an import then gets another value
-than in the product's own esbuild build.
+Under the [Vite adapter](./mokly-vite-adapter.md#moklys-plugin), an import of a
+file with an asset type gives an asset token when it has no query, or only the
+`url` and `no-inline` flags. Mokly then delivers the file as a file, also
+below the automatic inline limit of the setup. The setup chooses the value of
+each other import that is not a stylesheet, such as `?raw`, `?inline`, or a
+query of a setup plugin. An import attribute keeps Vite's handling, so Vite 8
+drops `with { type: "text" }`, and the import gives an asset token. A root
+path import of a file in Vite's `publicDir`, such as `"/logo.svg"`, fails closed
+under the [confinement rules](./mokly-sidecar-modules.md#source-and-dependency-files),
+and a direct import of that file gives an asset token. Decision: under the
+adapter, the setup chooses the value of each import, as the project's own
+build does. Rejected: the esbuild order under the adapter, and imports of
+public files, because Vite documents that JavaScript does not import them.
 
 A consumer `file` loader gives an asset import for a file with an asset type
 or the extension `.txt`. For every other file, the `file` loader fails the
@@ -102,7 +110,8 @@ Code puts the token where the output needs the URL of the asset, for example
 in the `src` of an `img`. Code can append a `?query` or a `#fragment` to the
 token. A token is not a URL that a browser can load. Code that needs the bytes
 of the file during a render uses a consumer `binary` or `text` loader, or an
-import attribute. Records that carry a prop value, such as
+import attribute, on the esbuild path. Under the Vite adapter, it uses a query
+that the setup handles, such as `?raw`. Records that carry a prop value, such as
 [usage records](./mokly-component-usage-records.md) and
 [component props](./mokly-component-props.md#canonical-wire-props), keep the
 token.

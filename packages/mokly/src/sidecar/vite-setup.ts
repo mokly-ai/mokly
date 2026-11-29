@@ -4,8 +4,8 @@ import type { InlineConfig, Plugin, UserConfig } from "vite";
 
 import type { ViteSetupInputs } from "../generated/sidecar/ViteSetupInputs.js";
 
+import { moklyViteAssetPlugin } from "./vite-assets.js";
 import { recordViteConfigResolution } from "./vite-config-resolution.js";
-import { loadViteConfig } from "./vite-config.js";
 import { configureViteCss, hookViteCss } from "./vite-css-hooks.js";
 import type { ViteCssTransform } from "./vite-css-transform.js";
 import type { loadVite } from "./vite-peers.js";
@@ -13,7 +13,9 @@ import { VitePluginReports } from "./vite-plugin-inputs.js";
 import { moklyViteFirstPlugin, moklyVitePlugin } from "./vite-plugin.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { VitePostcssLookup } from "./vite-postcss-lookup.js";
+import { loadViteProjectConfig } from "./vite-project-config.js";
 import type { ViteLookup } from "./vite-resolution.js";
+import { viteSetupEnvironment } from "./vite-setup-environment.js";
 import { ConfigReads } from "./vite-setup-input.js";
 import {
   rebuildInputs,
@@ -26,24 +28,29 @@ import type { SetupFiles } from "./vite-setup-snapshot.js";
 import { ViteWatchEvents } from "./vite-watch-events.js";
 import { envFiles, ViteEnv } from "./vite-working-env.js";
 
-const mode = "development";
+const { mode, command } = viteSetupEnvironment;
 
 /** Load the app setup without writing a config bundle or starting a watcher. */
 export async function viteSetup(
   vite: Awaited<ReturnType<typeof loadVite>>["api"],
   directory: string,
+  folder: string | undefined,
   current: () => ViteInputs,
   lookup: ViteLookup,
   css: ViteCssTransform,
   inputs: ViteSetupInputs | undefined,
   diagnostic: (line: string) => void,
-  configuration = new ConfigReads(),
+  previous?: Pick<SetupFiles, "configuration" | "env">,
 ) {
   const paths = lookup.paths;
   const rebuild = inputs?.rebuildFiles ?? [];
   const watched = await rebuildInputs(rebuild, paths);
   const postcss = new VitePostcssLookup(paths, diagnostic);
   const env = new ViteEnv(inputs?.baseEnv, paths, mode);
+  // Cached config and preset modules can omit reads when only CSS changes.
+  const configuration = previous?.configuration ?? new ConfigReads();
+  for (const file of previous?.env.storybookInputs ?? [])
+    env.storybookInputs.add(file);
   const pluginReports = new VitePluginReports();
   const watchEvents = new ViteWatchEvents(vite.normalizePath);
   const first = {
@@ -55,9 +62,12 @@ export async function viteSetup(
       loadSetup(
         vite,
         directory,
+        folder,
+        inputs?.config,
         [
           pluginReports.resolvePlugin(current),
           first,
+          moklyViteAssetPlugin(current),
           moklyVitePlugin(current, css),
         ],
         lookup,
@@ -92,6 +102,8 @@ export async function viteSetup(
 async function loadSetup(
   vite: Awaited<ReturnType<typeof loadVite>>["api"],
   directory: string,
+  folder: string | undefined,
+  optional: string | undefined,
   plugins: Plugin[],
   lookup: ViteLookup,
   css: ViteCssTransform,
@@ -100,12 +112,19 @@ async function loadSetup(
   rebuild: string[],
   configuration: ConfigReads,
 ) {
-  const config =
-    (await loadViteConfig(vite, directory, lookup, configuration)) ?? {};
+  const { config, root, main } = await loadViteProjectConfig(
+    vite,
+    directory,
+    folder,
+    optional,
+    lookup,
+    configuration,
+    env,
+  );
   const inline: InlineConfig = {
     ...config,
     configFile: false,
-    root: config.root ? path.resolve(directory, config.root) : directory,
+    root: config.root ? path.resolve(root, config.root) : root,
     mode,
     logLevel: "silent",
     appType: "custom",
@@ -115,6 +134,7 @@ async function loadSetup(
       watch: null,
       hmr: false,
       ws: false,
+      preTransformRequests: false,
     },
     plugins: [
       ...plugins,
@@ -126,9 +146,9 @@ async function loadSetup(
   const server = await postcss.run(async () => {
     const resolved = await vite.resolveConfig(
       inline,
-      "serve",
+      command,
       mode,
-      "development",
+      mode,
       false,
       (config) => {
         if (config.oxc && typeof config.oxc.jsx === "object")
@@ -148,12 +168,15 @@ async function loadSetup(
   const files: SetupFiles = {
     configuration,
     lookupDirectories: new Set(paths.lookupDirectories),
-    envFiles: envFiles(server.config.mode, server.config.envDir),
+    envFiles: [
+      ...envFiles(server.config.mode, server.config.envDir),
+      ...env.storybookInputs,
+    ],
     env,
     rebuild,
     postcss,
   };
-  return { server, files };
+  return { server, files, main };
 }
 
 /** Config and environment hooks run after app plugins can add optimizer entries. */
@@ -177,11 +200,13 @@ function noOptimizer(): Plugin {
         watch: null,
         hmr: false,
         ws: false,
+        preTransformRequests: false,
       };
       config.appType = "custom";
     },
     configEnvironment(_name, config) {
       clear(config);
+      config.dev = { ...config.dev, preTransformRequests: false };
     },
   };
 }

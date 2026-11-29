@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
 
+import { reactViteMain } from "./fixtures/storybook_vite.js";
 import {
   component,
   generated,
@@ -51,6 +52,8 @@ for (const vite of [false, true]) {
         '@import "./renderer-tokens.css"; .renderer {display: block}',
       "renderer-tokens.css": ".renderer-tokens {color: blue}",
       "site.css": ".site {color: navy}",
+      "packages/ui/.storybook/main.ts": reactViteMain,
+      ".storybook/main.ts": reactViteMain,
       "packages/ui/.storybook/preview.tsx": `
 import "./theme.css";
 import "../../../renderer-tokens.css";

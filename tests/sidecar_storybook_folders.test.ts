@@ -15,6 +15,7 @@ import { ModulePaths } from "../packages/mokly/src/sidecar/module-paths.js";
 import { planNative } from "../packages/mokly/src/sidecar/native-plan.js";
 import { PlanLookup } from "../packages/mokly/src/sidecar/resolution-plan.js";
 
+import { reactViteMain } from "./fixtures/storybook_vite.js";
 import { consumer } from "./helpers/mokly_serve.js";
 import { nativeRoot, write } from "./helpers/native_resolution.js";
 import {
@@ -52,6 +53,8 @@ for (const adapter of ["esbuild", "Vite"]) {
       }),
       [uiStory]: story,
       [defaultStory]: story,
+      [`${folder}/main.ts`]: reactViteMain,
+      ".storybook/main.ts": reactViteMain,
       [`${folder}/preview.js`]: preview("package preview"),
       [`${folder}/preview.tsx`]: preview("lower priority preview"),
       ".storybook/preview.ts": preview("repository preview"),
@@ -284,17 +287,4 @@ test("native and planned resolution keep the preview's require-call edge", async
     plan: observed,
   });
   assert.ok(full.result.modules.some((module) => module.path === file));
-});
-
-test("Vite reports its bundle error for the first preview even when a later preview compiles", async (context) => {
-  const root = await consumer(context, {
-    [defaultStory]: story,
-    ".storybook/preview.mtsx":
-      'const value: string = "unsupported"; export default { initialGlobals: { place: value } };',
-    ".storybook/preview.cts": "export default {};",
-  });
-  await assert.rejects(bundleStories(context, root, { vite: true }), {
-    code: "bundle-failed",
-    message: /preview\.mtsx: vite: Parse failure/,
-  });
 });

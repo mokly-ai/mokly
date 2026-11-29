@@ -28,6 +28,19 @@ const active = new AsyncLocalStorage<VitePostcssLookup>();
 const require = createRequire(import.meta.url);
 let installed = false;
 
+/** List PostCSS candidates in Vite's search order. */
+export function* postcssCandidates(
+  directory: string,
+  stop: string,
+): Iterable<string> {
+  for (;;) {
+    for (const place of searchPlaces) yield path.join(directory, place);
+    const parent = path.dirname(directory);
+    if (directory === stop || directory === parent) return;
+    directory = parent;
+  }
+}
+
 /** Keep the native PostCSS loader inside the side and refresh its config modules. */
 export class VitePostcssLookup {
   readonly token = randomUUID();
@@ -51,17 +64,12 @@ export class VitePostcssLookup {
       Object.prototype.toString.call(postcss) === "[object Object]"
     )
       return;
-    let directory = path.resolve(
+    const directory = path.resolve(
       typeof postcss === "string" ? postcss : config.root,
     );
     const stop = path.resolve(vite.searchForWorkspaceRoot(config.root));
-    for (;;) {
-      for (const place of searchPlaces)
-        this.candidates.add(path.join(directory, place));
-      const parent = path.dirname(directory);
-      if (directory === stop || directory === parent) break;
-      directory = parent;
-    }
+    for (const file of postcssCandidates(directory, stop))
+      this.candidates.add(file);
     this.initial = this.snapshot();
   }
 

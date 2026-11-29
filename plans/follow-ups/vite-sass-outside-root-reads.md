@@ -161,6 +161,11 @@
   - `plans/follow-ups/vite-css-url-resolution.md`: the same resolver override
     in `configureViteCss`. Keep D here and the URL change of that item on the
     one `ViteLookup`.
+  - `plans/follow-ups/storybook-preset-outside-roots.md`: the same class,
+    under the same section "Inputs And Serve": Mokly drops a setup read
+    outside the selected roots. Its recommended option C admits such reads,
+    the opposite direction to D and E here. The link is weak, because the
+    code differs.
 - **Recommendation:** E, not the review's A. E closes the gap for each
   preprocessor at Small effort, with no new Sass hook. A is Large, covers Sass
   only, and leaves Less include paths and each Stylus import open. If the

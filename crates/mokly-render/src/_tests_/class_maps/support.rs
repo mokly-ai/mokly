@@ -29,6 +29,7 @@ pub(super) fn roots(count: usize) -> Vec<StylesheetRoot> {
             path: format!("r{index}.css"),
             stylesheets: vec![format!("r{index}.css")],
             excluded: BTreeSet::new(),
+            vite_folder: None,
             local_css: false,
         })
         .collect()

@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { resolveInstanceId } from "../authoring/instance-names.js";
-import type { RenderSession } from "../authoring/runtime.js";
+import type { AuthoringRuntime, RenderSession } from "../authoring/runtime.js";
 import { slotRegion, supplierStyleOwner } from "../authoring/supplied-slots.js";
 import {
   instancePlacement,
@@ -27,14 +27,19 @@ export interface PreparedStoryUse {
   finish(output: ReactNode): ReactNode;
 }
 
+export interface StoryUseScope {
+  runtime: AuthoringRuntime;
+  folder: string;
+}
+
 export function prepareStoryUse(
   generation: Generation,
+  { runtime, folder }: StoryUseScope,
   input: Props,
   use: Invocation,
   instrumented: (type: object) => boolean,
   create: CreateSuppliedElement,
 ): PreparedStoryUse {
-  const { runtime } = generation;
   const React = runtime.react;
   const { [storyInvocation]: _invocation, ...clean } = input;
   const session = React.use(runtime.contexts.session);
@@ -48,6 +53,7 @@ export function prepareStoryUse(
   const component =
     generation.bindings &&
     generation.storyComponents.entry(
+      folder,
       use.type,
       generation.bindings,
       session.storyComponentHandle,

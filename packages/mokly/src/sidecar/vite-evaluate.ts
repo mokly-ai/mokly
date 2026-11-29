@@ -6,21 +6,26 @@ import type * as ViteRunner from "vite/module-runner";
 import { reviewMaterialKey } from "../authoring/data.js";
 import { createAuthoring } from "../authoring/definitions.js";
 import { AuthoringRuntime } from "../authoring/runtime.js";
+import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
+import type { ViteRendererState } from "../generated/sidecar/ViteRendererState.js";
 
 import type { BundleExports } from "./bundle-exports.js";
 import type { Generation } from "./bundle.js";
 import { cssModulePrefix } from "./css-modules.js";
 import { SidecarError, detail } from "./errors.js";
 import { inside, logical } from "./path-scope.js";
+import type { DeclaringExports } from "./registry-paths.js";
 import { StoryUses } from "./story-use.js";
 import { viteEvaluationFailure } from "./vite-errors.js";
 import { retainViteNodeInputs } from "./vite-node-peers.js";
+import { replayViteRenderer } from "./vite-renderer.js";
 import { candidateLocation } from "./vite-setup-input.js";
 import {
   fetchKey,
   viteEntry,
   viteFile,
   viteId,
+  viteModuleName,
   viteName,
 } from "./vite-urls.js";
 
@@ -55,6 +60,71 @@ async function replay(
       throw new Error("module is outside sourceRoot");
     },
   };
+  let runner: typeof ViteRunner;
+  try {
+    const runnerPath = generation.require.resolve("vite/module-runner");
+    runner = await import(pathToFileURL(runnerPath).href);
+  } catch (error) {
+    throw viteEvaluationFailure(error, names, recipe.version);
+  }
+  let react: typeof React | undefined;
+  try {
+    react = generation.require("react");
+  } catch {
+    /* Page-only consumers need no React. */
+  }
+  generation.runtime = new AuthoringRuntime(react);
+  const graphs = recipe.folderGraphs ?? [];
+  if (!graphs.length) {
+    generation.exports = await replayGraph(
+      generation,
+      recipe,
+      runner,
+      names,
+      generation.runtime,
+      "",
+    );
+    return;
+  }
+  const entries: BundleExports["entries"] = {};
+  const stories: BundleExports["stories"] = {};
+  const previews: NonNullable<BundleExports["previews"]> = {};
+  for (const graph of graphs) {
+    const runtime = new AuthoringRuntime(react);
+    const exports = await replayGraph(
+      generation,
+      {
+        ...recipe,
+        modules: graph.fetches,
+        declaredExports: graph.declaredExports,
+      },
+      runner,
+      names,
+      runtime,
+      graph.folder,
+      graph.renderer,
+    );
+    generation.registrations.imports(
+      graph.folder,
+      graph.importResolutions ?? [],
+    );
+    generation.graphs.set(graph.folder, { runtime, exports });
+    Object.assign(entries, exports.entries);
+    Object.assign(stories, exports.stories);
+    Object.assign(previews, exports.previews);
+  }
+  generation.exports = { entries, stories, previews };
+}
+
+async function replayGraph(
+  generation: Generation,
+  recipe: ViteRecipe,
+  vite: typeof ViteRunner,
+  names: { name(file: string): string },
+  authoring: AuthoringRuntime,
+  folder: string,
+  rendererState?: ViteRendererState,
+): Promise<BundleExports> {
   const origins = new WeakMap<object, string>();
   const atModule = (error: unknown, id: string): unknown => {
     if (error instanceof SidecarError || viteId(id) === viteEntry) return error;
@@ -67,28 +137,26 @@ async function replay(
     return failure;
   };
   try {
-    const runnerPath = generation.require.resolve("vite/module-runner");
     const {
       ESModulesEvaluator,
       ModuleRunner,
       ssrExportAllKey,
       ssrExportNameKey,
-    }: typeof ViteRunner = await import(pathToFileURL(runnerPath).href);
-    let react: typeof React | undefined;
-    try {
-      react = generation.require("react");
-    } catch {
-      /* Page-only consumers need no React. */
-    }
-    generation.runtime = new AuthoringRuntime(react);
-    const styleAdapters: NonNullable<BundleExports["styleAdapters"]> = {};
+      ssrModuleExportsKey,
+    } = vite;
+    const styleAdapters = generation.registrations.styleAdapters(folder);
+    const maps =
+      generation.viteGraphMaps?.[folder]?.classMaps ?? generation.maps;
+    const namedExports =
+      generation.viteGraphMaps?.[folder]?.namedExports ??
+      generation.viteNamedExports;
     const runtime = {
-      authoring: (source?: string) => ({
-        ...createAuthoring(generation.runtime, source),
+      authoring: (source?: string, definingModule?: string) => ({
+        ...createAuthoring(authoring, source, definingModule),
         reviewMaterialKey,
       }),
-      css: (file: string) => generation.maps![file],
-      storyUses: new StoryUses(generation),
+      css: (file: string) => maps![file],
+      storyUses: new StoryUses(generation, { runtime: authoring, folder }),
       style: (name: keyof typeof styleAdapters, adapter: unknown) => {
         styleAdapters[name] = adapter;
       },
@@ -96,11 +164,14 @@ async function replay(
     const classes = new Map<string, Record<string, string>>();
     const cssNamespaces = new Map<unknown, Record<string, string>>();
     for (const file of generation.cssModules) {
-      const bindings = generation.viteNamedExports?.[file] ?? {};
+      const bindings = namedExports?.[file] ?? {};
       classes.set(generation.runtimeKey + cssModulePrefix + file, bindings);
       cssNamespaces.set(bindings, bindings);
     }
     const base = new ESModulesEvaluator();
+    const namespaces = new Map<string, DeclaringExports>();
+    const declaredExports = recipe.declaredExports ?? {};
+    generation.registrations.useModules(folder, namespaces);
     const evaluator: ViteRunner.ModuleEvaluator = {
       startOffset: base.startOffset,
       async runInlinedModule(context, code, module) {
@@ -113,7 +184,13 @@ async function replay(
             context[ssrExportNameKey](name, () => value);
         };
         try {
-          return await base.runInlinedModule(context, code);
+          await base.runInlinedModule(context, code);
+          const namesOfExports = declaredExports[module.id];
+          if (namesOfExports)
+            namespaces.set(viteModuleName(names, module.id), {
+              namespace: context[ssrModuleExportsKey],
+              names: namesOfExports,
+            });
         } catch (error) {
           throw atModule(error, module.id);
         }
@@ -152,7 +229,8 @@ async function replay(
                 "bundle-failed",
                 "Vite replay: unknown invocation",
               );
-            if (invocation.name === "getBuiltins") return { result: [] };
+            if (invocation.name === "getBuiltins")
+              return { result: recipe.builtins ?? [] };
             const args = "data" in invocation ? invocation.data : undefined;
             if (
               invocation.name !== "fetchModule" ||
@@ -184,7 +262,8 @@ async function replay(
       evaluator,
     );
     const exports = await runner.import<BundleExports>(recipe.entry);
-    generation.exports = { ...exports, styleAdapters };
+    const renderer = await replayViteRenderer(exports, rendererState);
+    return { ...exports, ...(renderer && { renderer }) };
   } catch (error) {
     throw viteEvaluationFailure(
       error,

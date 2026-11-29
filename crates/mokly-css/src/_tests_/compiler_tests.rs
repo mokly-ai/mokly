@@ -20,6 +20,7 @@ fn root() -> StylesheetRoot {
         path: "css/base.css".into(),
         stylesheets: vec!["css/base.css".into()],
         excluded: BTreeSet::new(),
+        vite_folder: None,
         local_css: true,
     }
 }

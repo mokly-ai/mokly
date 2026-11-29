@@ -9,6 +9,11 @@ interface StoryComponentEntry {
   contentSlots: boolean;
 }
 
+interface ComponentTypes {
+  byType: Map<object, string[]>;
+  byInner: Map<object, string[]>;
+}
+
 function identity(value: unknown): value is object {
   return (
     typeof value === "function" ||
@@ -44,33 +49,46 @@ export function storyComponentType(value: unknown): value is object {
 }
 
 export class StoryComponents {
-  private readonly byType = new Map<object, string[]>();
-  private readonly byInner = new Map<object, string[]>();
+  private readonly graphs = new Map<string, ComponentTypes>();
   private readonly withoutSlots = new Set<string>();
 
-  register(type: unknown, handle: string, contentSlots: boolean): void {
+  register(
+    folder: string,
+    type: unknown,
+    handle: string,
+    contentSlots: boolean,
+  ): void {
     if (!storyComponentType(type)) return;
-    append(this.byType, type, handle);
+    let types = this.graphs.get(folder);
+    if (!types) {
+      types = { byType: new Map(), byInner: new Map() };
+      this.graphs.set(folder, types);
+    }
+    append(types.byType, type, handle);
     const inner = innerType(type);
-    if (inner) append(this.byInner, inner, handle);
+    if (inner) append(types.byInner, inner, handle);
     if (!contentSlots) this.withoutSlots.add(handle);
   }
 
-  handles(type: object): string[] {
+  handles(folder: string, type: object): string[] {
+    const types = this.graphs.get(folder);
+    if (!types) return [];
+    const { byType, byInner } = types;
     const inner = innerType(type);
     return [
-      ...(this.byType.get(type) ?? []),
-      ...(this.byInner.get(type) ?? []),
-      ...(inner ? (this.byType.get(inner) ?? []) : []),
+      ...(byType.get(type) ?? []),
+      ...(byInner.get(type) ?? []),
+      ...(inner ? (byType.get(inner) ?? []) : []),
     ];
   }
 
   entry(
+    folder: string,
     type: object,
     entries: Record<string, EntryBinding>,
     ownHandle: string | undefined,
   ): StoryComponentEntry | undefined {
-    const handles = this.handles(type);
+    const handles = this.handles(folder, type);
     if (ownHandle && handles.includes(ownHandle)) return;
     let selected: StoryComponentEntry | undefined;
     for (const handle of handles) {

@@ -33,7 +33,10 @@ export class ViteLookup {
     importer?: string,
   ) => Promise<string | undefined> = async () => undefined;
   private module: ViteResolve = async () => null;
+  private inline: ViteResolve = async () => null;
   private fetch: DevEnvironment["fetchModule"] | undefined;
+  mockPackages: ReadonlySet<string> = new Set();
+  mockFiles: ReadonlySet<string> = new Set();
 
   constructor(
     public paths: ModulePaths,
@@ -59,11 +62,23 @@ export class ViteLookup {
     this.alias = (source, importer) =>
       alias(environment, source, importer, true);
     this.module = viteContainerResolver(environment);
+    const inline = vite.createIdResolver(config, {
+      external: [],
+      noExternal: true,
+    });
+    this.inline = async ({ source, candidate }) => {
+      const id = await inline(environment, source, candidate);
+      return id ? { id, external: false } : null;
+    };
     this.fetch = environment.fetchModule.bind(environment);
   }
 
-  resolve(source: string, importer?: string): Promise<ViteResolution | null> {
-    return this.resolveWith(source, importer, this.module);
+  resolve(
+    source: string,
+    importer?: string,
+    inline?: boolean,
+  ): Promise<ViteResolution | null> {
+    return this.resolveWith(source, importer, this.module, inline);
   }
 
   resolveFromHook(
@@ -78,11 +93,17 @@ export class ViteLookup {
     source: string,
     importer: string | undefined,
     dispatch: ViteResolve,
+    inline = this.mockPackages.has(source),
   ): Promise<ViteResolution | null> {
     const target = await this.aliased(source, importer);
     const candidates = this.importers(target, importer);
     for (const [index, candidate] of candidates.entries()) {
-      let resolved = await dispatch({ source, target, candidate, importer });
+      const request = { source, target, candidate, importer };
+      let resolved = await dispatch(request);
+      if (inline && resolved?.external)
+        resolved = viteFile(resolved.id)
+          ? { ...resolved, external: false }
+          : ((await this.inline(request)) ?? resolved);
       if (resolved?.external && !viteFile(resolved.id)) {
         const physical = await this.nodeEntry(source, importer);
         if (!physical) continue;
@@ -107,6 +128,8 @@ export class ViteLookup {
             ...resolved,
             id: confined + (resolved.id.match(/[?#].*$/)?.[0] ?? ""),
           };
+        if (resolved.external && this.mockFiles.has(confined))
+          resolved = { ...resolved, external: false };
       }
       return { resolved, importer: candidate, source: target };
     }

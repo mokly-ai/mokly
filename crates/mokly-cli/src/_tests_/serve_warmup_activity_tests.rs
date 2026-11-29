@@ -158,6 +158,7 @@ fn a_real_shared_warmup_call_retains_writer_activity_without_admitting_the_store
     head.request(Call::CssModules(CssModules {
         generation: "g".into(),
         named_exports: None,
+        folder_graphs: Default::default(),
         class_maps: BTreeMap::new(),
     }))
     .unwrap();

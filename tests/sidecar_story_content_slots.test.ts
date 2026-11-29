@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { reactViteMain } from "./fixtures/storybook_vite.js";
 import {
   storyUseFixture,
   withoutUsageMarkers,
@@ -66,6 +67,7 @@ for (const vite of [false, true]) {
     const disabled = await storyUseFixture(context, {
       ...files,
       ...metas(true),
+      ...(vite && { ".storybook/main.ts": reactViteMain }),
     });
     const plain = await disabled.compile(vite, false);
     const recorded = await disabled.compile(vite);

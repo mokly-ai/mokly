@@ -20,6 +20,7 @@ use mokly_model::material::digest;
 use mokly_sidecar::bindings::{Bindings, EntryBinding};
 use mokly_sidecar::methods::Call;
 
+use crate::bundle_style_roots::{ModuleRoots, prepare_roots};
 use crate::error::{RenderError, Result};
 use crate::fragments::Fragments;
 use crate::imported_assets;
@@ -218,10 +219,11 @@ impl JavaScriptGraph {
                 &generation.modules,
                 &config.storybook_folders(&catalogue.inventory.files),
             );
-            let stylesheet_roots = bundle_styles::prepare_roots(
+            let stylesheet_roots = prepare_roots(
                 compiler,
-                bundle_styles::ModuleRoots {
+                ModuleRoots {
                     modules: &generation.modules,
+                    graphs: &generation.folder_graphs,
                     renderer: renderer.as_deref(),
                     entries: &modules,
                     previews: &story_previews,

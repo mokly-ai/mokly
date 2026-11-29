@@ -205,6 +205,13 @@
   - `plans/follow-ups/vite-setup-config-directory-listing.md`: F runs the
     setup check of that item. Fix that item before F, or an unrelated new
     file in the configuration directory stops the build.
+  - `plans/follow-ups/vite-plugin-read-sources.md`: the same plugin reports.
+    This item checks the bytes of a reported file before a static build
+    installs. That item decides whether a file that a plugin reads during a
+    JavaScript transform stays private.
+  - `plans/follow-ups/storybook-preset-outside-roots.md`: work that waits for
+    the answer. If that item admits setup files that Node loads from outside
+    the roots, the rule here must say whether they take part.
 - **Recommendation:** D. One conversion of the record that both compile
   results already carry gives the JavaScript path the coverage of the
   stylesheet path, with no wire change. It includes the files that plugins

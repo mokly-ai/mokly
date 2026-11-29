@@ -14,6 +14,7 @@ import {
 import {
   prepareStoryUse,
   type PreparedStoryUse,
+  type StoryUseScope,
 } from "./story-use-instance.js";
 import {
   invocation,
@@ -43,7 +44,10 @@ export class StoryUses {
   private readonly classes = new WeakMap<object, PreparedStoryUse>();
   private factory?: CreateElement;
 
-  constructor(private readonly generation: Generation) {}
+  constructor(
+    private readonly generation: Generation,
+    private readonly scope: StoryUseScope,
+  ) {}
 
   private jsx(): CreateElement {
     return (this.factory ??= this.generation.require("react/jsx-runtime").jsx);
@@ -124,7 +128,7 @@ export class StoryUses {
     const carried = invocation(props);
     const retained =
       carried?.type === type && carried.slots.length ? carried : undefined;
-    const known = this.generation.storyComponents.handles(type).length > 0;
+    const known = this.hasStory(type);
     if (this.generation.definitions && !known && !retained)
       return create(type, props, key);
     const explicitRef = props && Object.hasOwn(props, "ref");
@@ -149,7 +153,7 @@ export class StoryUses {
       const prepared = this.prepare(input, use);
       return withAuthoringErrors(() =>
         prepared.finish(
-          this.generation.runtime.react.cloneElement(element, prepared.props),
+          this.scope.runtime.react.cloneElement(element, prepared.props),
         ),
       );
     }, type);
@@ -167,7 +171,7 @@ export class StoryUses {
     if (constructor) return Reflect.construct(original, input, constructor);
     const use = this.forBody(self, input[0], input[1]);
     if (!use) return Reflect.apply(original, receiver, input);
-    const React = this.generation.runtime.react;
+    const React = this.scope.runtime.react;
     const state = React.useRef<PreparedStoryUse | null>(null);
     const prepared = (state.current ??= this.prepare(input[0], use));
     input[0] = prepared.props;
@@ -207,7 +211,7 @@ export class StoryUses {
     this.refs.record(
       element.props,
       use,
-      this.generation.runtime.currentSession(),
+      this.scope.runtime.currentSession(),
       replaces,
     );
   }
@@ -223,22 +227,29 @@ export class StoryUses {
       use = this.refs.match(
         props,
         ref,
-        this.generation.runtime.currentSession(),
-        (type) => this.generation.storyComponents.handles(type).length > 0,
+        this.scope.runtime.currentSession(),
+        (type) => this.hasStory(type),
       );
     if (
       use &&
       this.bodies.matches(use.type, self) &&
-      (use.slots.length ||
-        this.generation.storyComponents.handles(use.type).length)
+      (use.slots.length || this.hasStory(use.type))
     )
       return use;
+  }
+
+  private hasStory(type: object): boolean {
+    return (
+      this.generation.storyComponents.handles(this.scope.folder, type).length >
+      0
+    );
   }
 
   private prepare(props: unknown, use: Invocation): PreparedStoryUse {
     return withAuthoringErrors(() =>
       prepareStoryUse(
         this.generation,
+        this.scope,
         props as Props,
         use,
         (type) => this.bodies.instrumented(type),

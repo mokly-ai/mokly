@@ -55,24 +55,27 @@ does.
 
 Mokly finds the `main.*` file of a Storybook folder as Storybook does. It reads
 the file with Storybook's own loader from the project's installed `storybook`
-package. Mokly reads two fields of it: `stories` and `framework`. A root that
-names a Storybook folder and has no `dir` takes its directories from
-`stories`, under the
-[roots from `main.*` rules](./mokly-root-discovery.md#roots-from-main).
+package. For root discovery and for the `@storybook/react` lookup below, Mokly
+reads two fields of it: `stories` and `framework`. A root that names a
+Storybook folder and has no `dir` takes its directories from `stories`, under
+the [roots from `main.*` rules](./mokly-root-discovery.md#roots-from-main).
+Under the [Vite adapter](./mokly-vite-adapter.md), Mokly also loads `main.*`
+with Storybook's preset loader, to build the
+[Storybook setup](./mokly-vite-adapter-storybook.md#storybooks-merged-setup) of
+the folder. That setup compiles JavaScript and transforms stylesheets.
 
 `@storybook/react` resolves from the configuration directory first. When it
 does not resolve there, it resolves through the framework package that
-`main.*` of the story's Storybook folder names. Decision: projects that
-install only a framework package, such as `@storybook/react-vite`, work
-without a direct `@storybook/react` dependency. A required direct dependency
-was rejected.
+`main.*` of the story's Storybook folder names. For a root with `dir`, this
+lookup reads `main.*` only when the configuration directory does not resolve
+`@storybook/react`. Decision: projects that install only a framework package,
+such as `@storybook/react-vite`, work without a direct `@storybook/react`
+dependency. A required direct dependency was rejected.
 
-For a root with `dir`, Mokly reads `main.*` only when the configuration
-directory does not resolve `@storybook/react`, or when the root gives `url`.
 For a root with `url`, the `stories` entries of `main.*` give the titles of
-the [Storybook ids](./mokly-storybook-links.md#storybook-ids). Decision: Mokly
-reads `main.*` for Storybook ids only for a root with `url`, because a root
-without `url` needs no Storybook id.
+the [Storybook ids](./mokly-storybook-links.md#storybook-ids). This applies
+also to a root with `dir`. Decision: Mokly reads `main.*` for Storybook ids
+only for a root with `url`, because a root without `url` needs no Storybook id.
 
 `main.*` can name the framework package by its name or by the absolute path of
 its directory. Its imports resolve as Node resolves them, from the side's
@@ -85,7 +88,7 @@ dependency directories that this read used in its
 Only a compile reads `main.*` for this lookup. It reads each `main.*` at most
 once, also when the Vite setup reloads. A reuse check and a
 [Vite stylesheet transform](./mokly-vite-adapter-styles.md#stylesheet-transforms)
-do not read it.
+do not read it for this lookup.
 
 When Storybook's loader fails on a `main.*` file during `bundle`, `bundle`
 fails with `bundle-failed`. Its message names the file, the installed
@@ -145,9 +148,8 @@ that a control unsets then keeps the story's value. Inheritance from a parent
 with only the args that every story shares was rejected, and so was one schema
 for each story, because some args then have no control.
 
-The [story component use rules](./mokly-story-component-uses.md) define how a
-screen, a component, or a story of another entry that renders the meta's
-`component` records an instance of this entry.
+Under the [story component use rules](./mokly-story-component-uses.md), each
+other render of the meta's `component` records an instance of this entry.
 
 ## Args And Props
 

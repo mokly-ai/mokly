@@ -6,6 +6,7 @@ import test from "node:test";
 import type { Definitions } from "../packages/mokly/src/generated/sidecar/Definitions.js";
 import type { RenderResult } from "../packages/mokly/src/generated/sidecar/RenderResult.js";
 
+import { reactViteMain } from "./fixtures/storybook_vite.js";
 import { reviewFixture, reviewPage } from "./fixtures/vite_review.js";
 import { installBindings } from "./helpers/sidecar.js";
 
@@ -36,6 +37,7 @@ test("Vite's virtual entry keeps configured files and preview ahead of absolute 
   fixture.params.renderer = "renderer.ts";
   await fixture.write(entry, reviewPage('"configured"'));
   await fixture.write(stories, 'export default { title: "Proof" };');
+  await fixture.write(".storybook/main.mjs", reactViteMain);
   await fixture.write(
     preview,
     'export default { globals: { mode: "preview" } };',

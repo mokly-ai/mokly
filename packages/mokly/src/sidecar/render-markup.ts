@@ -8,6 +8,7 @@ import type { Generation } from "./bundle.js";
 import { componentOutput } from "./component-output.js";
 import { HtmlInput } from "./html_input.js";
 import { finishMarkup } from "./markup.js";
+import type { RenderScope } from "./render-session.js";
 import { collectStyles } from "./styles.js";
 
 interface MarkupOptions {
@@ -23,6 +24,7 @@ interface MarkupOptions {
 export function renderMarkup(
   generation: Generation,
   session: RenderSession,
+  scope: RenderScope,
   node: ReactNode,
   {
     componentOwner,
@@ -31,15 +33,16 @@ export function renderMarkup(
     render = (renderToStaticMarkup, root) => renderToStaticMarkup(root),
   }: MarkupOptions = {},
 ): RenderResult {
-  const React = generation.runtime.react;
+  const { runtime } = scope;
+  const React = runtime.react;
   const rooted = React.createElement(
-    generation.runtime.contexts.session.Provider,
+    runtime.contexts.session.Provider,
     { value: session },
     React.createElement(
-      generation.runtime.contexts.owner.Provider,
+      runtime.contexts.owner.Provider,
       { value: { kind: "entry", seen: new Set<string>() } },
       React.createElement(
-        generation.runtime.contexts.ignore.Provider,
+        runtime.contexts.ignore.Provider,
         { value: ignoreEnabled },
         node,
       ),
@@ -50,15 +53,15 @@ export function renderMarkup(
   ) as typeof ReactDOMServer;
   const collected = collectStyles(
     generation,
+    scope,
     (root) => render(server.renderToStaticMarkup, root),
     rooted,
     componentOwner,
   );
   if (componentOwner !== undefined && !session.componentOutput)
     collected.input = new HtmlInput(
-      server.renderToStaticMarkup(
-        componentOutput(generation.runtime, session, null),
-      ) + collected.input.html,
+      server.renderToStaticMarkup(componentOutput(runtime, session, null)) +
+        collected.input.html,
     );
   const result = finishMarkup(
     collected.input,

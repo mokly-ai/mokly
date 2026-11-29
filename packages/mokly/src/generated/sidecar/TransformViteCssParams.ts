@@ -9,6 +9,10 @@ export type TransformViteCssParams = {
  */
 setup: BundleParams,
 /**
+ * Folder graph of an imported stylesheet, when selected by a JavaScript root.
+ */
+storybookFolder?: string,
+/**
  * Logical source name used for attribution.
  */
 stylesheet: string,

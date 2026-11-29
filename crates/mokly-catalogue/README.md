@@ -307,7 +307,12 @@ The property test of the source maps over the vendored HTML corpus lives in
   and places folder records after all walks of a configured root.
 - [`src/preparation.rs`](./src/preparation.rs) defines `CatalogueBuilder` and
   `Builder`, which prepare one validated `PreparedCatalogue` per pass, with
-  its shared `prop_validators`.
+  its shared `prop_validators`. `Builder::with_preview_mock_scan` takes a scan
+  that tells whether a preview file's text calls `sb.mock()`, such as
+  `preview_calls_mock` of `mokly-static`. When the Vite adapter is off, the
+  builder that it returns scans the selected preview file of the Storybook
+  folder of each root with stories. Each preview file that calls `sb.mock()`
+  gives one `storybook-mock-without-vite` warning.
 - [`src/prepare_entry.rs`](./src/prepare_entry.rs) prepares parent and
   variant props. Inference and validation use the same
   [complete props](../../docs/protocol/mokly-entry-props.md#one-model) of the

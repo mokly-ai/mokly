@@ -172,6 +172,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
         path: "renderer.tsx".into(),
         stylesheets: vec!["main.css".into()],
         excluded: BTreeSet::new(),
+        vite_folder: None,
         local_css: false,
     };
     let before = lease.compiler.bundle(&root).unwrap();

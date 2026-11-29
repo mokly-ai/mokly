@@ -84,6 +84,7 @@ export function describeStoryFile(
   );
   if (!first) return;
   generation.storyComponents.register(
+    generation.entryGraphs.get(file) ?? "",
     read.component,
     handle,
     first.contentSlots,

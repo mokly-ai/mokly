@@ -9,6 +9,18 @@ export type ViteSetupInputs = {
  */
 rebuildFiles: Array<string>,
 /**
+ * Repository-relative Storybook folders in root configuration order.
+ */
+storybookFolders?: Array<string>,
+/**
+ * JavaScript entry files and the Storybook folders of their discovered roots.
+ */
+entryFolders?: { [key in string]: string },
+/**
+ * Optional setup file relative to this side's source root.
+ */
+config?: string,
+/**
  * Working dotenv candidates available to a historical setup.
  */
 baseEnv?: ViteBaseEnv, };

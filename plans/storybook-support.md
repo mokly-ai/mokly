@@ -100,23 +100,23 @@ pull request #524 finished track F. On 2026-11-27 pull request #596, the
 source package override, merged into `main`, and this branch merged `main`
 again. Pull request #597 applied answer B of track D decision 6. On
 2026-11-28 pull request #613 finished track E, and on 2026-11-29 pull
-request #617 finished track G. Tracks H and I run on their own branches.
-This section tells the next agent what is done, what waits for the user, and
-how to continue.
+requests #617 and #618 finished tracks G and H. Track I runs on its own
+branch. This section tells the next agent what is done, what waits for the
+user, and how to continue.
 
-| Track                    | Pull request                 | Done                | Open                                                       |
-| ------------------------ | ---------------------------- | ------------------- | ---------------------------------------------------------- |
-| A. Mockups               | #339 and #506, merged        | Milestones 1 and 1a | None                                                       |
-| B. Story reading         | #492 and #508, merged        | Milestones 2 to 8   | None                                                       |
-| C. Imported assets       | #453, merged                 | Milestones 9 to 12  | None                                                       |
-| D. Vite adapter          | #493, #511, and #597, merged | Milestones 13 to 17 | Two follow-up items of #597 that wait for the user         |
-| J. Spike for decision 18 | #349, merged                 | Milestone 37        | None                                                       |
-| E. Storybook folders     | #613, merged                 | Milestones 18 to 22 | Three follow-up items of #613 that wait for the user       |
-| F. Failed stories        | #524, merged                 | Milestones 23 to 25 | Two follow-up items that wait for the user                 |
-| G. Storybook links       | #617, merged                 | Milestones 26 to 29 | Six follow-up items of #617 that wait for the user         |
-| H. Setup on Vite         | Not yet                      | In progress         | Milestones 30 to 33                                        |
-| I. Story component usage | Not yet                      | In progress         | Milestones 34 to 36                                        |
-| All                      | None                         | Nothing             | Milestone 38, which ends with the pull request into `main` |
+| Track                    | Pull request                 | Done                                      | Open                                                                                                  |
+| ------------------------ | ---------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| A. Mockups               | #339 and #506, merged        | Milestones 1 and 1a                       | None                                                                                                  |
+| B. Story reading         | #492 and #508, merged        | Milestones 2 to 8                         | None                                                                                                  |
+| C. Imported assets       | #453, merged                 | Milestones 9 to 12                        | None                                                                                                  |
+| D. Vite adapter          | #493, #511, and #597, merged | Milestones 13 to 17                       | Two follow-up items of #597 that wait for the user                                                    |
+| J. Spike for decision 18 | #349, merged                 | Milestone 37                              | None                                                                                                  |
+| E. Storybook folders     | #613, merged                 | Milestones 18 to 22                       | Three follow-up items of #613 that wait for the user                                                  |
+| F. Failed stories        | #524, merged                 | Milestones 23 to 25                       | Two follow-up items that wait for the user                                                            |
+| G. Storybook links       | #617, merged                 | Milestones 26 to 29                       | Six follow-up items of #617 that wait for the user                                                    |
+| H. Setup on Vite         | #618, merged                 | Milestones 30, 31, and 33, and most of 32 | Three parts of Milestone 32 that wait for the user, and the move of track I's lookups onto the bridge |
+| I. Story component usage | Not yet                      | In progress                               | Milestones 34 to 36                                                                                   |
+| All                      | None                         | Nothing                                   | Milestone 38, which ends with the pull request into `main`                                            |
 
 ### Answers of 2026-11-25
 
@@ -143,9 +143,12 @@ Apply each answer in the milestone that waits for it.
 The user also answered these follow-up items. Each file records its answer.
 A branch from this branch applies each answer and deletes the file.
 
-- [vite-setups-split-module-identity.md](follow-ups/vite-setups-split-module-identity.md):
-  B. Milestone 32 applies it, because the code with several setups does not
-  exist yet.
+- `vite-setups-split-module-identity.md`: B. Under folder graphs, answer D of
+  [decision 18e-3](#18e-3-item-32s-warning-under-folder-graphs) replaced that
+  answer on 2026-11-27, and Milestone 32 applies it. The open part, a split
+  inside one graph, moved to
+  [decision 18e-6](#18e-6-owner-aliases-split-one-module-inside-a-graph). The
+  track H branch deleted the file.
 - `imported-asset-base-url.md` A, `asset-content-type-rule.md` E,
   `css-extensionless-asset.md` A, `css-import-type-attribute.md` A,
   `data-url-loader-hint.md` B, and `asset-reference-positions.md` F: pull
@@ -156,9 +159,12 @@ A branch from this branch applies each answer and deletes the file.
 ### Decisions that wait for the user
 
 Track I decisions 10 and 11 wait for the user. They are in the plan on the
-track I branch, and they block the rest of Milestone 35. Track H decisions
-18e-6 and 18e-7 wait for the user too. They are in the plan on the track H
-branch, and they block two parts of Milestone 32. On 2026-11-28 the
+track I branch, and they block the rest of Milestone 35.
+[Decision 18e-6](#18e-6-owner-aliases-split-one-module-inside-a-graph) and
+[decision 18e-7](#18e-7-shared-stylesheets-when-several-graphs-link-them)
+wait for the user too, and they block two parts of Milestone 32.
+[Track H decision 1](#track-h-decision-1-nextfont-in-nextjs-code-under-vite)
+waits for the user: `next/font` fails under the adapter. On 2026-11-28 the
 user answered track E decision 1 with F, and track I decision 3 with a spike
 of its option J, with option I as the fallback. The spike showed that J works
 in the form of its check's variant `b`, so J applies, as the user's rule
@@ -167,8 +173,8 @@ takes option H. Each track records its answers in the plan of its branch. On
 2026-11-27 the user chose B of
 [decision 18e](#18e-several-folders-one-graph-for-each-folder), a folder
 graph for each Storybook folder, with E of 18e-1, D of 18e-2, D of 18e-3, A of
-18e-4, and B of 18e-5. Decision 18b closed with that answer. Track H applies
-"What B changes" of 18e when it starts.
+18e-4, and B of 18e-5. Decision 18b closed with that answer, and pull
+request #618 applied them.
 
 ### Follow-up items that wait for the user
 
@@ -178,6 +184,23 @@ hard to change later. The file holds the full item and its options.
 
 - [route-naming-strategy-review.md](follow-ups/route-naming-strategy-review.md):
   how Mokly names delivered stylesheets and assets in the long term.
+
+The review of pull request #618, track H, found these problems. Each file
+holds the full item and its recommended option. The last item blocks the
+range TODO of Milestone 32. The others block no milestone.
+
+- [nextjs-vite-global-window.md](follow-ups/nextjs-vite-global-window.md):
+  a `typeof window` guard in Next.js code takes its browser path in Node.
+- [storybook-preset-outside-roots.md](follow-ups/storybook-preset-outside-roots.md):
+  Serve misses an edit of a preset outside the source and dependency roots.
+- [vite-failed-dynamic-imports.md](follow-ups/vite-failed-dynamic-imports.md):
+  a module that only a dynamic import reaches fails the bundle.
+- [vite-server-close-failures.md](follow-ups/vite-server-close-failures.md):
+  one failed Vite server close skips the other closes.
+- [storybook-automock-failure-diagnostic.md](follow-ups/storybook-automock-failure-diagnostic.md):
+  a failed automock gives the author no message.
+- [vite-version-range-ci.md](follow-ups/vite-version-range-ci.md): CI tests
+  only one Vite release and one Storybook release of the named ranges.
 
 The review of pull request #617, track G, found these problems. Each file
 holds the full item and its recommended option. The first item blocks three
@@ -441,6 +464,9 @@ and 19, added options E and F to each, and raised decisions 20, 21, and 22.
   Milestone 32: the presets of two folders must load in one process, and
   Storybook's env preset is process-wide. Design call 18 gives the rules,
   and decisions 18a to 18d settle the open questions.
+- **Changed on 2026-11-28:** for the user's answer of 2026-11-27, answer B of
+  [decision 18e](#18e-several-folders-one-graph-for-each-folder) replaced
+  option E.
 
 ### 18a. Files that no Storybook folder owns
 
@@ -516,6 +542,11 @@ and 19, added options E and F to each, and raised decisions 20, 21, and 22.
 - **Answer:** B, chosen by the user on 2026-11-25. A file that no Storybook
   folder owns compiles with the setup of the first root, in configuration order,
   that names a Storybook folder.
+- **Changed on 2026-11-28:** for the user's answer B of decision 18e of
+  2026-11-27, B no longer chooses the setup of shared files, because each
+  folder graph compiles every module that its entries import. B still chooses
+  the setup of a file that no other rule assigns. Decision 18e-4 settles which
+  graph runs the entries of a root that names no Storybook folder.
 
 ### 18b. Mocks of modules that another setup owns
 
@@ -658,6 +689,14 @@ and 19, added options E and F to each, and raised decisions 20, 21, and 22.
   a root match takes the Storybook folder of that root, when the root names
   one. For the other files inside root directories, the deepest root
   decides. Every other file keeps the location rule of option E.
+- **Changed on 2026-11-28:** for the user's answer B of decision 18e of
+  2026-11-27, the first rule of D stays: a file that a root's globs match runs
+  in that root's folder graph. The other rules no longer choose a JavaScript
+  setup, because each folder graph compiles every module that its entries
+  import. The spike did not test whether they still choose the setup of a
+  configured stylesheet that no graph imports, so that point stayed open.
+  Design call H7 of Milestone 30 settled it on 2026-11-28: they still choose
+  the setup of such a stylesheet.
 
 ### 18d. Storybook env values of several folders in one process
 
@@ -730,6 +769,9 @@ and 19, added options E and F to each, and raised decisions 20, 21, and 22.
   a Mokly preset after the core presets replaces the core `STORYBOOK_*`
   values with the values that Vite loads from the folder's parent, and Mokly
   restores the process environment after the presets of each folder load.
+- **Changed on 2026-11-28:** for the user's answer B of decision 18e of
+  2026-11-27, D stays, and its values reach every module of a folder's
+  stories.
 
 ### 18e. Several folders: one graph for each folder
 
@@ -938,8 +980,9 @@ and 19, added options E and F to each, and raised decisions 20, 21, and 22.
   - The env preset, the `beforeAll` hooks, Storybook's mocker global, and its
     spy registry clash in the same way under E. Only a shared module's global
     side effect is new under B: it ran once in each graph.
-- **What B changes:** the user has not chosen B, so none of these changes
-  applies yet.
+- **What B changes:** the user chose B on 2026-11-27, and track H applied
+  these changes to this plan on 2026-11-28. Milestone 32 has a TODO for the
+  last item, because Milestone 14 is complete and track I owns Milestone 35.
   - 18a B no longer chooses the setup of shared files. Decision 18e-4 settles
     which graph runs the entries of a root that names no Storybook folder.
   - 18b closes with no option, because each preview's mocks reach every
@@ -975,8 +1018,8 @@ and 19, added options E and F to each, and raised decisions 20, 21, and 22.
 
 Design calls of the spike. These calls are the orchestrator's, made on
 2026-11-27 from the spike. Milestone 32 applies them under every option of
-this decision. They stay in this section until the user answers it, so that
-the milestones do not change before the answer.
+this decision. The user answered this decision on 2026-11-27, and the TODOs of
+Milestone 32 apply these calls.
 
 - S1. Under the adapter, Mokly keeps the named `STORYBOOK_*` defines of
   Storybook's env plugin and removes its define of the whole
@@ -1309,6 +1352,225 @@ the milestones do not change before the answer.
   folder's aliases stay for its own files. The owner's plugins stay out.
   Reason: a package's source that shares an alias key, such as `@/`, with the
   importing folder must not resolve to the importing folder's file.
+
+#### 18e-6. Owner aliases split one module inside a graph
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium.
+- **Source:** Review: the fresh check of the follow-up item
+  `vite-setups-split-module-identity.md`, on 2026-11-28. The orchestrator traced
+  it through the rules, and the options check of 2026-11-28 confirmed it. No
+  code runs it yet, because folder graphs are not built.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-vite-adapter-folder-graphs.md`, "Workspace
+  Package Aliases". The answer to decision 18e-5 above.
+- **Terms:**
+  - **Owner aliases:** the `resolve.alias` entries of the Storybook folder that
+    owns a workspace package. Answer B of 18e-5 applies them first to each
+    importer inside that package, in every folder graph.
+- **Background:**
+  - Under answer B of 18e, each Storybook folder has its own folder graph, and
+    one render uses one graph.
+  - Answer B of 18e-5 gives an importer inside a workspace package its owner's
+    aliases in every graph. The reason: a source that shares an alias key, such
+    as `@/`, must not resolve to a file of the importing folder.
+  - The spike of 2026-11-19 had this layout: the `ui` folder aliased the name of
+    a shared package to another file of that package. That file created a React
+    context.
+  - A more common layout splits in the same way: a `viteFinal` alias from a
+    module name to a mock file inside `ui`.
+- **Problem:** In the `app` graph, the `ui` component gets the `ui` alias and
+  loads the other file. The `app` component gets the package entry. So one
+  render loads two files for one package name, and the `ui` component reads the
+  default value. No error names it, because the split error of 18e-3 covers only
+  two graphs.
+- **Impact if no action:** A story or a screen renders a wrong value with no
+  message. Neither Storybook shows it: in `app`'s own Storybook every module
+  uses `app`'s setup.
+- **Root question:** Under folder graphs, how does a package's source keep its
+  own path aliases, such as `@/`, while one render gets one file for each
+  package name? The options check of 2026-11-28 wrote this question, because the
+  split depends on what a specifier means, not on where the alias target is.
+- **Options:**
+  - **A.** Keep answer B of 18e-5. The guide states the limit. Effort: Small.
+  - **B.** Apply an owner alias only when its target lies inside the owning
+    package, such as `@/` to `packages/ui/src`. An alias to another package or
+    to a shared file uses the importing graph's resolution. A mock alias to a
+    file inside the owning package still splits, and an alias into a sibling's
+    source then fails again. Effort: Small.
+  - **C.** Apply an owner alias only when the importing graph has an alias with
+    the same key. Otherwise the importing graph's resolution applies. It covers
+    the `@/` case only. Effort: Small.
+  - **D.** Answer A of 18e-5: the importing graph's aliases alone. A package
+    source that needs its own path alias fails. When both folders alias `@/` and
+    the importing folder has a file at that path, the source loads that file
+    with no message. Effort: Small.
+  - **E.** B, and the split error of 18e-3 also names a split of one specifier
+    inside one graph when a wrapper or a link fails. A context split makes no
+    lookup fail, so this case still has no message. Effort: Medium.
+  - **F.** An owner alias applies only to a specifier whose package the importer
+    cannot find by package lookup, such as `@/Button`. A specifier that names an
+    installed or workspace package, such as `@spike/shared` or `lodash`, uses
+    the importing graph's resolution, wherever the alias target is. The package
+    directories that the check reads become lookup inputs. An owner alias of a
+    real package name then has no effect, and a deep import into a sibling's
+    source by that name can fail. A `viteFinal` alias with a package-local key
+    still reaches the owner's files in other graphs. Effort: Medium. Added by
+    the options check of 2026-11-28.
+  - **G.** For an importer inside a workspace package outside the parent of the
+    graph's folder, Mokly first applies the `paths` of the importer's nearest
+    `tsconfig.json` or `jsconfig.json`, as the esbuild path does. No owner
+    `resolve.alias` applies, so no `viteFinal` mock reaches another folder, and
+    a shared package with no folder keeps its `@/`. A path alias that exists
+    only in a Vite setup is lost. It changes the rule that the tsconfig `paths`
+    rule does not apply under the adapter. Effort: Large. Added by the options
+    check of 2026-11-28.
+  - **H.** The owner aliases come from the owner's app setup, the Vite config of
+    the folder's parent, not from its merged Storybook setup. So `viteFinal`
+    mock aliases stay in the owner's own graph. It adds one config load for each
+    owner folder, a path alias that only `viteFinal` adds is lost, and an app
+    alias of a package name still splits. It can combine with B or F. Effort:
+    Medium. Added by the options check of 2026-11-28.
+- **Left out:** A warning when one graph resolves one specifier to two files: F
+  removes every split that owner aliases cause, so F is better on every point.
+  The owner's whole setup for the files of the package: 18e-5 rejected it,
+  because plugins can conflict, and its package-name aliases still split. The
+  build file of an owned package: it breaks answer B of track D decision 6,
+  because a base without the Git-ignored build has no render. The importing
+  graph's resolution first, with the owner alias only when it fails: the
+  importing folder's `@/` would then catch the package's `@/` imports, which the
+  reason of 18e-5 B rejects. The owner's file for every importer of the graph:
+  the importing folder's own stories would then differ from their own Storybook.
+- **Wider fix:** F, changed from B by the options check of 2026-11-28. It
+  decides by whether the specifier names a package, so no owner alias can give a
+  package two files in one graph.
+- **Previous examples:** Item 32, the split across setups. 18e-3, the split
+  across graphs.
+- **Related:** It changes the answer of 18e-5. It can change answer D of
+  18e-3, because its option E adds a split inside one graph to the split
+  clause of that answer. It blocks only the workspace package alias part of
+  the folder graph work in Milestone 32.
+- **Recommendation:** F, changed from B by the options check of 2026-11-28. It
+  keeps the reason of 18e-5 B for path aliases such as `@/`, removes the split
+  for every package-name alias, also a mock file inside the owning package, and
+  keeps an alias into a sibling's source. G best keeps Storybook-only aliases
+  out of other folders, at a Large cost.
+- **Action:** ask the user, because the recommended option narrows the user's
+  answer B to 18e-5 of 2026-11-27.
+- **Answer:** waits for the user.
+
+#### 18e-7. Shared stylesheets when several graphs link them
+
+- **Severity:** High, changed from Medium by the options check of 2026-11-28,
+  because A and D can give wrong output and the item blocks the stylesheet work
+  of Milestone 32. **Effort:** Medium.
+- **Source:** Implementation: the Milestone 30 docs of track H, on 2026-11-28.
+  The options check of the same day widened it.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-vite-adapter-folder-graphs.md`, "The Graph
+  Of Each File". `docs/protocol/mokly-rendering.md`, the stylesheet list of a
+  document. Design calls 15 and H7 in `plans/storybook-support.md`.
+  `crates/mokly-render/src/bundle_styles.rs:101-130`, one renderer closure for
+  each bundle.
+- **Terms:**
+  - **Catalogue renderer:** the one module that the `renderer` configuration
+    field names. It wraps every React screen and component render with the
+    product's providers.
+  - **Renderer stylesheet:** the stylesheet that Mokly delivers for the CSS that
+    the renderer imports. It has one route. Today every screen, component, and
+    story document links it, as design call 15 says.
+- **Background:**
+  - Under answer B of 18e, the renderer runs once in each graph that renders a
+    screen or a component, so each screen gets its providers. A graph that
+    renders only stories runs no renderer.
+  - Each graph transforms the stylesheets that its modules import with its own
+    setup. Tailwind's Vite plugin and Vite's PostCSS config search both start at
+    the setup's Vite root, the parent of the Storybook folder. So one stylesheet
+    often gives a different result in each graph.
+  - The renderer's imports also resolve in each graph, so per-folder aliases can
+    give the renderer other files.
+  - Design call H7 gives a configured or declared stylesheet, which no graph
+    imports, one setup from the rules of answer D of 18c. The documents of
+    several graphs can link it.
+  - The route rules give each stylesheet path one route. The user asked for a
+    re-review of the route strategy in
+    `plans/follow-ups/route-naming-strategy-review.md`.
+  - Today, with several folders, the code transforms these stylesheets once,
+    with the app setup of the configuration directory, the path that existed
+    before folder graphs. So an optional file that always returns
+    `storybook()` makes these transforms fail until this decision is built.
+- **Problem:** A stylesheet that the documents of several graphs link has one
+  route but can have a different result in each graph. No rule says which result
+  each document links, and which renderer files the preview and entry
+  stylesheets of each graph drop.
+- **Impact if no action:** Milestone 32 cannot build the shared stylesheets for
+  several folders. With one result for every graph, the views of the other
+  graphs miss the Tailwind utilities of their own folder.
+- **Root question:** With several Storybook folders, how does each screen,
+  component, and story document get each shared stylesheet, the renderer's and
+  each configured or declared one, once, in a build that fits its own render?
+  The options check of 2026-11-28 wrote this question, because the first
+  question followed only where the renderer runs.
+- **Options:**
+  - **A.** The first folder's graph, under answer B of 18a, gives the renderer
+    CSS to every document. H7 stays for the other stylesheets. Effort: Small.
+  - **B.** A renderer stylesheet for each graph, at its own route, and each
+    document links the stylesheet of its own graph. A graph that renders only
+    stories also compiles the renderer, only for its CSS, and that compile can
+    fail. This changes the route rules. Effort: Medium.
+  - **C.** `bundle` fails when the graphs give different renderer CSS. This adds
+    a new case of a build error, and with Tailwind's source detection it fails
+    almost every Tailwind catalogue with two folders. Effort: Small.
+  - **D.** The renderer's CSS is transformed once, with the setup that H7 gives
+    a stylesheet that no graph imports, and every document links it. This adds
+    an exception to the rule that each graph transforms the stylesheets that its
+    modules import. Effort: Medium.
+  - **E.** D for screens and components. Under folder graphs, a story document
+    links no renderer stylesheet, as in its own Storybook. It changes design
+    call 15 and the rendering page's stylesheet list under folder graphs.
+    Effort: Medium. Added by the options check of 2026-11-28.
+  - **F.** B for screens and components, and the story rule of E. Only a graph
+    that renders a screen or a component builds a renderer stylesheet. The first
+    such graph, in configuration order, keeps today's route. A route that names
+    the graph appears only when two graphs render screens or components. It
+    changes the route rules and design call 15. H7 stays for the other
+    stylesheets. Effort: Medium. Added by the options check of 2026-11-28.
+  - **G.** An optional field gives a Storybook folder its own renderer module,
+    which can re-export the catalogue renderer. Its stylesheet delivers at its
+    own module route under today's route rules. A folder without the field
+    follows A or D. It adds a configuration field, and it changes the rule that
+    the catalogue has one renderer module. Effort: Large. Brought back by the
+    options check of 2026-11-28.
+  - **H.** B for every stylesheet that the documents of several graphs link: the
+    renderer's, and each configured or declared stylesheet. Each builds once in
+    each graph whose documents link it, at a route that names the graph, and
+    each document links the build of its own graph. It replaces H7 for these
+    stylesheets, and it adds routes and bytes when the builds are equal. Effort:
+    Large. Added by the options check of 2026-11-28.
+- **Left out:** The renderer's CSS inside the preview or entry stylesheet of
+  each document, with no renderer link: the rendering page requires a separate
+  renderer link before the preview and the entry. A warning in place of the
+  failure of C: it would fire in almost every Tailwind catalogue with two
+  folders. One route for all graphs whose builds are equal: a detail of the
+  route form of B and F, and it makes a route depend on the CSS. The app setup
+  of the configuration directory as the one setup: it often lacks the folders'
+  plugins, as option A of 18a states. One stylesheet merged from the builds of
+  all graphs: it needs the text matching that track D decision 1 left out.
+- **Wider fix:** H, changed from B by the options check of 2026-11-28. B works
+  only because it knows that the shared stylesheet is the renderer's. A
+  configured or declared stylesheet has the same problem, and H covers it.
+- **Previous examples:** None found.
+- **Related:** It reopens design call H7, whose single setup is option A for the
+  other stylesheets. The route strategy re-review,
+  `plans/follow-ups/route-naming-strategy-review.md`, because B, F, and H add
+  routes. 18e-6 changes the same folder graph rules.
+- **Recommendation:** F, changed from D by the options check of 2026-11-28. Each
+  screen and component then gets the renderer CSS of its own graph, and each
+  story renders without it, as in its own Storybook. D rests on a premise that
+  fails for common Tailwind and PostCSS setups. H best protects the catalogue,
+  at a Large cost.
+- **Action:** ask the user, because the recommended option changes a route rule
+  and design call 15, and no option is clearly best.
+- **Answer:** waits for the user.
 
 ### 19. Ids of story component uses
 
@@ -1818,33 +2080,32 @@ These calls are mine, made on 2026-11-06 unless a call gives another date.
 17. A top-level `vite` field turns the adapter on. Its optional `config`
     names the optional `mokly.vite.config.ts`. Reason: the adapter is opt-in,
     and current catalogues keep esbuild.
-18. Changed on 2026-11-19, after the spike of Milestone 37. Each sidecar
-    process runs one Vite server for each setup of its source root, from
-    the side's own installation, with no HTTP server, watcher, hot module
-    replacement, or pre-transform requests. A catalogue with one Storybook
-    folder or none has one setup. When roots name several folders, each
-    folder gets a server rooted at its parent. A root without the
-    `storybook` field names the `.storybook` folder of the source root when
-    that folder exists, as design call 12 says. A file belongs to the
-    deepest folder whose parent directory holds its real path, as option E
-    says, unless decision 18c or 18a gives it another setup. A file inside a
-    selected dependency root takes its owner from that root's path relative
-    to the source root, so both sides give it one owner. An id with a query
-    belongs to its file. An id that is not a file is a virtual module of the
-    server that resolved it. The setup that owns a package decides, for
-    every importer, whether Vite compiles it or Node loads it. One module
-    runner from the same installation evaluates every module once. An
-    import resolves in the server that compiled its importer, and the module
-    compiles in the server that owns it. Before the runner caches an
-    import, Mokly turns its specifier into a URL that no other module
-    shares. Mokly's watcher sends each changed file to every server, which
+18. Changed on 2026-11-28, for the user's answer B of decision 18e of
+    2026-11-27, and on 2026-11-19, after the spike of Milestone 37. Each
+    sidecar process runs one Vite server for each setup of its source root,
+    from the side's own installation, with no HTTP server, watcher, hot
+    module replacement, or pre-transform requests. A catalogue with one
+    Storybook folder or none has one setup. When roots name several folders,
+    each folder gets a folder graph: one Vite server rooted at the folder's
+    parent and one module runner, from the same installation. A root without
+    the `storybook` field names the `.storybook` folder of the source root
+    when that folder exists, as design call 12 says. The first rule of
+    answer D of decision 18c and answer A of decision 18e-4 choose the graph
+    of each entry. Each import resolves and compiles in the graph of its
+    importer, with that graph's setup, so each module has one identity in
+    each graph that loads it. The setup of each graph decides whether Vite
+    compiles a package or Node loads it, and design call J2 compiles each
+    mocked package in Vite. An id with a query belongs to its file. An id
+    that is not a file is a virtual module of the server that resolved it.
+    Mokly's watcher still sends each changed file to every server, which
     invalidates it and passes the change to its plugins. Reason: a sidecar
-    process serves one source root, and the spike kept each package's setup
-    and each module's identity this way. A transport that only routed
-    requests let the URLs of two servers collide in the runner's cache.
-    Invalidation in the owner alone missed a file that a plugin of another
-    server read. The first version named one server for each folder without
-    these rules.
+    process serves one source root, and the spike of 2026-11-27 compiled
+    every module of each folder's stories with that folder's setup and mocks
+    this way. Invalidation in one server alone missed a file that a plugin of
+    another server read. Before 2026-11-28, each file compiled once in the
+    server of its owner folder, and one module runner ran every module once
+    with unique URLs. The first version named one server for each folder
+    without these rules.
 19. Mokly resolves `vite` from the project. A missing `vite` fails `bundle`
     with `bundle-failed`, as decision 22 chose. Reason: Mokly ships no
     private runtime.
@@ -1862,7 +2123,11 @@ These calls are mine, made on 2026-11-06 unless a call gives another date.
     setup. Each loader runs only when called, and each call returns one
     setup. Reason: a project can avoid a broken Storybook release in each
     folder, and a catalogue with one folder keeps one call. The first
-    version left the shape for several folders to the spike.
+    version left the shape for several folders to the spike. Changed on
+    2026-11-28, for the user's answer B of decision 18e of 2026-11-27: Mokly
+    still calls the default export once for each setup, and the setup that a
+    call returns compiles every module of its folder's entries, also a module
+    that the entries of another folder import too.
 23. A static scan of the preview file finds `sb.mock()` calls for the
     `storybook-mock-without-vite` warning. Reason: the preview file does not
     run before the bundle.
@@ -4226,116 +4491,357 @@ Depends on: 26, 27, 28
 
 ## Milestone 30: Storybook setup on Vite documentation
 
-Depends on: 12, 17, 22, 37, and the answers to decisions 18a to 18d
+Depends on: 12, 17, 22, 37, and the answers to decisions 18a to 18d and 18e
 
 Track H. The protocol states the Storybook setup rules of decision 17, with
-the answer to decision 18, and the `sb.mock()` warning of decision 12.
+answer B of decision 18e, and the `sb.mock()` warning of decision 12.
 
-- [ ] Add the Storybook setup rules to `docs/protocol/mokly-vite-adapter.md`,
-      or to a new linked page when that page would pass 250 lines. For
-      several Storybook folders, state option E of decision 18 as design
-      call 18 found it: each file compiles once, with the setup that owns it
-      under the answers to decisions 18a and 18c. Each module keeps one
-      identity and one place in the module graph, with the aliases,
-      plugins, env values, and mocks of the setup that owns it, also when a
-      story of another folder imports it. Identity holds for each resolved
-      file. Add the answers to decisions 18b and 18d and the rules of design
-      calls J1 and J2. State the requirements, not the servers or the
-      transport.
-- [ ] Update `docs/protocol/mokly-configuration.md` for option E of
-      decision 18, the answers to decisions 18a and 18c, and the optional
-      file of design call 22.
-- [ ] Update `docs/protocol/mokly-build-warnings.md` with
-      `storybook-mock-without-vite`, and with the warning of decision 18b
-      when its answer adds one.
-- [ ] Decide whether the default `.storybook` folder in the source root turns
+- [x] Add the Storybook setup rules to new pages that
+      `docs/protocol/mokly-vite-adapter.md` links, because that page would
+      pass 250 lines: `docs/protocol/mokly-vite-adapter-storybook.md` and,
+      for several Storybook folders,
+      `docs/protocol/mokly-vite-adapter-folder-graphs.md`. State Storybook's
+      merged setup of each Storybook
+      folder, as decision 17 and design calls 20, H1, and H2 say, with design
+      calls J1 and S1 and the `STORYBOOK_*` values of answer D of decision
+      18d. State the optional file of design call 22. State the mock rules:
+      the mocker global of design call 24, design calls J2 and S3, answer E
+      of decision 18e-1, `__mocks__` redirects, and the limit of a CommonJS
+      package. For several Storybook folders, state the folder graphs of
+      answer B of decision 18e in place of one identity and one place in one
+      module graph: each folder graph compiles every module that its entries
+      import with its own setup, and a module that two graphs load compiles
+      and runs once in each. State the graph of each entry under the first
+      rule of answer D of decision 18c and answer A of decision 18e-4, with
+      answer B of decision 18a for a file that no rule assigns. State that
+      the catalogue renderer evaluates in each graph that renders React, and
+      that every graph uses one `react` and `react-dom`. State the bridge,
+      whose key is the declaring module, the export, and the member path of
+      answer D of decision 18e-2, with its limits. State the errors of answer
+      D of decision 18e-3, the owner aliases of answer B of decision 18e-5,
+      and design call S4. State the limits: a module's process-wide side
+      effects run once in each graph, each shared module compiles once in
+      each graph, and the compiled recipe holds one copy for each graph.
+      State the requirements, not the servers or the transport. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [ ] Bring decisions 18e-6 and 18e-7 to the user. Decision 18e-6 asks how
+      a workspace package's source keeps its own path aliases while one
+      render gets one file for each package name. Decision 18e-7 asks how
+      each screen, component, and story document gets each shared stylesheet
+      when several folder graphs transform it differently. Write their
+      answers into `docs/protocol/mokly-vite-adapter-folder-graphs.md`, and
+      remove the sentences of its status line that name these rules.
+- [ ] Bring track H decision 1 to the user, and write its answer into
+      `docs/protocol/mokly-vite-adapter-storybook.md`.
+- [x] Update `docs/protocol/mokly-configuration.md` for the folder graphs of
+      answer B of decision 18e: the Storybook folder of a root selects the
+      graph of the root's files, under the first rule of answer D of decision
+      18c and answer A of decision 18e-4, and the optional file of design
+      call 22 runs once for each setup. Link the new page in place of long
+      text. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Update `docs/protocol/mokly-build-warnings.md` with
+      `storybook-mock-without-vite`, as decision 12 and design call 23 say.
+      Answer D of decision 18e-3 adds no warning. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Decide whether the default `.storybook` folder in the source root turns
       on Storybook's setup under the Vite adapter, or only a root's
       `storybook` field does. Track D raised this question on 2026-11-23.
-- [ ] Add the status lines, and run `npm run format:check` and
-      `npm test -- tests/markdown_links.test.ts`.
+      Design call H1 settles it. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Add the status lines, and run `npm run format:check` and
+      `npm test -- tests/markdown_links.test.ts`. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+
+Design calls of track H. H1, H2, and H4 to H9 are the calls of the track H
+orchestrator, made on 2026-11-28. H3 is the call of the track H documentation
+workspace, made on 2026-11-28. They stay in this milestone so that the track
+changes only its own lines of this plan.
+
+- H1. The default `.storybook` folder in the source root turns on Storybook's
+  merged setup under the Vite adapter, as a root's `storybook` field does. A
+  project that wants the app setup returns `app()` from the optional file.
+  Reason: decision 17 selects Storybook's merged setup for a catalogue with a
+  Storybook folder. Design call 12 and the
+  [Storybook folder rules](../docs/protocol/mokly-storybook.md#storybook-folders)
+  make `.storybook` the folder of a root without the field, and the stories
+  of such a root already get that folder's preview. So the rules in force
+  settle the question that track D raised on 2026-11-23.
+- H2. A Storybook folder whose Storybook setup Mokly cannot load, for example
+  because its framework does not use Storybook's Vite builder, fails `bundle`
+  with `bundle-failed`. This follows design call 13 and the rule in force
+  that a failure to load the setup fails the bundle, under
+  [Loading Vite](../docs/protocol/mokly-vite-adapter.md#loading-vite). The
+  message names the folder and says that the optional file can return
+  `app()`. Reason: no new error, and the message names the way out.
+- H3. The `storybook-mock-without-vite` warning is a configuration warning.
+  When the Vite adapter is off, each selected preview file that calls
+  `sb.mock()` gives one,
+  with the message
+  `preview file {preview} calls sb.mock(), which has no effect without the Vite adapter. Turn on the Vite adapter, or remove the sb.mock() calls.`
+  `{preview}` is the JSON-quoted repository-relative path of the preview
+  file. Reason: a preview file is not a catalogue entry, and one warning for
+  each preview file names the file to change, without a warning for each
+  story.
+- H4. Made on 2026-11-28 for Milestone 31. Under the adapter, an import
+  attribute on an asset import keeps Vite's handling. So Vite 8 drops
+  `with { type: "text" }`, and the import gives an asset token. Reason: under
+  the adapter, the project's setup chooses the value of each import, and
+  decision 17 follows the project's own build.
+- H5. Made on 2026-11-28 for Milestone 31. An import of a file in Vite's
+  `publicDir` by its root path, such as `"/logo.svg"`, keeps failing with the
+  existing confinement error. A direct import of the file gives a token.
+  Reason: decision 6 leaves Storybook static folders out of scope, and Vite
+  documents that JavaScript does not import public files.
+- H6. Made on 2026-11-28 for answer D of decision 18e-2. The member path of a
+  bridge key has a depth of at most three properties. Reason: it is the
+  smallest depth that reaches the `component` of a meta in every story form
+  that Mokly reads, such as `Primary.meta.input.component` in CSF Factories.
+- H7. Made on 2026-11-28 for the open point of decision 18c. A stylesheet
+  that no graph imports, such as a configured or declared stylesheet, takes
+  its setup from the other rules of answer D of decision 18c: the deepest
+  root directory that holds it, then the deepest Storybook folder whose
+  parent holds it, then the fallback of answer B of decision 18a. Reason:
+  "What B changes" of decision 18e removed those rules only for JavaScript,
+  so the user's answer D of decision 18c still applies to these files.
+  Decision 18e-7 reopened this call on 2026-11-28, and its rule applies only
+  under the options of 18e-7 that keep it.
+- H8. Made on 2026-11-28 for answer B of decision 18e. With several setups,
+  the setup of the first root, in configuration order, that names a
+  Storybook folder selects the one React runtime. The `react` and `react-dom`
+  aliases of the other setups have no effect. Reason: answer B of decision
+  18e requires one React, a React without setup aliases changes a decision
+  in force, a failure for different aliases adds a build error, and answers
+  B of decision 18a and A of decision 18e-4 already take the first folder.
+- H9. Made on 2026-11-28 for answer D of decision 18e-3. The clause that a
+  split adds to the two errors is
+  `; the import {specifier} gives {file} in the Storybook folder {folder} and {other file} in {other folder}`,
+  with JSON-quoted repository-relative paths. Reason: answer D of decision
+  18e-3 settles what the message names, and the decision test does not hold
+  for the words.
+- H10. Made on 2026-11-28 for design call 22. Unless a setup sets a root, the
+  Vite root of a setup with a Storybook folder is the parent of that folder,
+  also for the `app()` setup, and the configuration directory without a
+  folder. Reason: decision 17 roots Storybook's merged setup at the folder's
+  parent, as Storybook does, and `app()` loads the Vite config of that
+  parent, which expects its own directory as root. The rule of track D named
+  only the configuration directory, because its setup had no folder.
+- H11. Made on 2026-11-29 for answer E of decision 18e-1 and design call J2.
+  A mock does not reach an import of the mocked module inside an installed
+  package that Node loads, because no Vite plugin sees that import. The
+  Storybook setup page states this limit, and names `ssr.noExternal` of the
+  optional file as the way to compile such a package in Vite. Reason: the
+  user's answer to decision 18e-1 left out a package that Node loads, for this
+  reason, and compiling every importer in Vite would fail each CommonJS
+  importer.
+- H12. Made on 2026-11-29 for decision 12. When the optional file returns
+  `app()`, the setup has no mock plugins, so `sb.mock()` calls have no effect,
+  and Mokly gives no warning. The Storybook setup page states it. Reason:
+  decision 12 gives the warning only when the Vite adapter is off, and a
+  warning under the adapter would be a new warning that fails `--strict`.
+- H13. Made on 2026-11-29 for design call D6 and the inputs of Storybook's
+  setup. The mode of each `sb.mock()` call without a `__mocks__` file, an
+  automock or a spy, is an input of its graph's setup, so a change of mode
+  moves the render key of every entry of that graph. Reason: the mock calls of
+  the preview configure Storybook's mock plugin, and each input of a setup
+  moves the keys of the entries that the setup compiles. A screen does not
+  hold the preview in its closure, so without this rule Serve shows a stale
+  screen.
+- H14. Made on 2026-11-29 for answer D of decision 18e-2. A registered value
+  matches its entry when any of its declaring paths matches a registered
+  path, in place of only the first path in sorted order. Reason: a declaring
+  module that only some graphs load can sort first, and the copies of one
+  value then get two keys. The user's answer chose the declaring module, the
+  export, and the member path, and the sorted tie-break was one sentence of
+  the option's text. Matching any path is the structural fix, and it covers
+  story components too.
+- H15. Made on 2026-11-29 for decision 17 and the rule that the sidecar
+  performs no file writes. Vite's PostCSS loader rejects a plugin name in the
+  `plugins` array of a PostCSS config, with
+  `Invalid PostCSS Plugin found at: plugins[0]`. On that error, the preset of
+  `@storybook/nextjs-vite` rewrites `plugins: ["@tailwindcss/postcss"]` in the
+  config file as `plugins: { "@tailwindcss/postcss": {} }`. Under that
+  framework, Mokly repeats this repair in memory. Vite gets the repaired config
+  as an inline `css.postcss`, and the config file stays a compile input.
+  Reason: decision 17 wants stories to compile as in their own Storybook, and
+  the sidecar performs no file writes. So the preset's own repair, which writes
+  the file, cannot run.
+- H16. Made on 2026-11-29 for answer D of decision 18e-2. A copy of a
+  definition in another graph matches its entry only when both copies also
+  have the same defining module. This adds a condition to the key match of
+  H14. The defining module is the module whose code creates the definition.
+  Story components keep the any-key match of H14. Reason: a third module that
+  both graphs load can export both values of a split under one key. Under the
+  folder graph rules, the two files of a split give two components. So one
+  shared key must not tie their values.
+- H17. Made on 2026-11-29 for finding 102 of the track H review and design
+  call H14. When the keys of a copy match several registrations, the
+  registration whose present keys reach only the requested value wins, and
+  otherwise the first match in the sorted order of answer D of decision
+  18e-2. Reason: one export can lead to a different definition in each
+  graph, and the first match then gave the other definition's entry.
+
+#### Track H decision 1: `next/font` in Next.js code under Vite
+
+- **Severity:** High. **Likelihood:** Common. **Effort:** Medium, the grade of E.
+- **Source:** Implementation: the no-write fix of track H, on 2026-11-29.
+- **Category:** Product bug.
+- **Location:** `packages/mokly/src/sidecar/storybook-vite-next-io.ts`. The font module that `vite-plugin-storybook-nextjs` generates. `docs/protocol/mokly-vite-adapter-storybook.md`, "Storybook's Merged Setup".
+- **Terms:**
+  - **`next/font/google`:** the Next.js font loader. Under `@storybook/nextjs-vite`, its Vite plugin fetches the font's CSS from Google Fonts and generates a font module for the browser.
+  - **`NEXT_FONT_GOOGLE_MOCKED_RESPONSES`:** a Next.js environment variable that names a local file of font responses, so that the loader needs no network.
+- **Background:**
+  - The sidecar performs no file writes. No protocol page forbids a network request, and the sidecar runs consumer code with the consumer build's trust. Decision 17 says that stories compile as in their own Storybook.
+  - A trace of 2026-11-29 showed the current code: a module that imports a Google font compiles, the plugin makes one HTTPS request for the font CSS, and it keeps the CSS in memory with no file write.
+  - Then the generated font module runs in Node and reads `document`, which Node does not have. So `describe` fails with `bundle-failed virtual module: document is not defined`, and the whole build stops.
+  - A first version of the no-write fix blocked the fetch. The orchestrator removed that block, so the fetch works as in the folder's own Storybook.
+  - The options check of 2026-11-29 found, by reading the plugin, that `next/font/local` fails in the same way: one plugin hook gives both loaders a module that writes style elements into `document.head`. Its CSS also names each font file as `url(/@fs/{absolute path})`, which Mokly's URL rules reject.
+  - A Mokly Cloud publication blocks font files from other origins: its catalogue policy has `font-src 'self'`.
+- **Problem:** Under the Vite adapter, a Next.js project whose stories or screens import a font through `next/font` cannot build. Its own Storybook renders the font.
+- **Impact if no action:** A common Next.js setup fails every `build`, Serve, and Changes run under the adapter, and the message does not say why.
+- **Root question:** How does a story or screen that uses `next/font`, Google or local, show its Storybook font in each Mokly document, with no file write in the sidecar? The options check of 2026-11-29 wrote this question, because `next/font/local` fails through the same module.
+- **Options:**
+  - **A.** Keep the failure. The guide states that `next/font` does not work under the adapter, and names a way out, such as an alias in the optional file. A probe must confirm each way out first: `sb.mock()` of `next/font/google` probably has no effect, because the plugin rewrites the import before resolution. Effort: Small.
+  - **B.** Mokly gives the generated font module a server form. It exports the same font object, such as `className` and `style`, and Mokly delivers the fetched CSS as a stylesheet of the importing module. The font then renders as in Storybook. The fetch needs the network at each compile, and the output changes when Google's CSS changes. Effort: Medium.
+  - **C.** B, but the CSS comes only from `NEXT_FONT_GOOGLE_MOCKED_RESPONSES`. Without it, the build fails with a clear message that names the variable. Builds are offline and stable, and each project must give the responses. Next.js calls the variable a test hook, and loads its file outside the compile, so Serve misses its edits. Effort: Medium.
+  - **D.** B, and a fetch within a time and byte limit. A failed fetch gives the fallback font with a warning that `--strict` counts. Next's fetch already stops each try after 3 seconds. Effort: Large.
+  - **E.** B, but the server form gives the font CSS to style collection, not to a stylesheet. The sidecar knows a `next/font` registry, as it knows Emotion. The filter for persistent registries keeps the class rules that a render uses and each `@font-face` rule that they name, and the CSS goes into the document head, where Storybook's plugin also puts it. For `next/font/local`, the server form imports each font file as an asset, and the core already replaces asset tokens in collected styles. A font that a render uses only through `font.style` matches no class, so the match rule needs care. It still reads the plugin's private module. Effort: Medium. Added by the options check of 2026-11-29.
+  - **F.** E, and the server form also fetches each font file that the Google CSS names and delivers it as a Mokly asset, as Next's own loader self-hosts them. Only F shows a Google font on Mokly Cloud and offline. Each compile also fetches the font files, and an asset with no repository path needs new token, route, and source rules. Effort: Large. Added by the options check of 2026-11-29.
+  - **G.** Mokly contributes a server form to `vite-plugin-storybook-nextjs`, so that in Vite's server environment the font module imports its CSS as a stylesheet module and does not use `document`. Mokly then needs no knowledge of `next/font`. It waits for a Storybook release and a new tested range, and A applies until then. Effort: Large. Added by the options check of 2026-11-29.
+  - **H.** The server form of B exports the same font object and drops the CSS. The build passes, the document shows the fallback font, and a warning that `--strict` counts names the font. The plugin's fetch still runs, so an offline compile still fails. Effort: Medium. Added by the options check of 2026-11-29.
+  - **I.** B or E, and the core keeps each fetched font response in its cache directory, beside its bundle and render caches, so later compiles on one machine work offline and give the same bytes. It adds a cache kind, a sidecar request, and an expiry rule, and a new CI runner still fetches. Effort: Large. Added by the options check of 2026-11-29.
+- **Left out:** A cache in the sidecar: it writes files, which the sidecar rules forbid. I keeps a cache in the core instead. A copy of Google's font CSS in Mokly: it goes stale and misses fonts. A global DOM emulator: decision 1 rejected it, and a global `document` would also send libraries such as Emotion down their browser path in every render. A Mokly Cloud policy that allows Google's font origin: it breaks the rule that blocks external network calls from a catalogue. `data:` URLs for the font files: the same policy blocks them. A failed view for each story that imports a font: it shows no font, and an evaluation failure keeps `bundle-failed`.
+- **Wider fix:** G, changed from B by the options check of 2026-11-29. B, E, and H must know the plugin's private module, and G removes the browser-only output where it starts.
+- **Previous examples:** Design call 26, identical bytes for identical inputs. The no-write fix of track H, commit `4bc761f94`.
+- **Related:** The `nextjs-vite` range fixture of Milestone 32, which does not import a Google font.
+- **Recommendation:** E, changed from B by the options check of 2026-11-29. It shows the fonts of both loaders with rules in force, style collection and asset tokens in collected styles, while B needs a kind of stylesheet with no file. Choose F when a Mokly Cloud publication must show Google fonts. G best protects the codebase.
+- **Action:** ask the user, because E lets a compile depend on the network, C and H add a failure or a warning, and no option is clearly best.
+- **Answer:** waits for the user.
 
 ## Milestone 31: Imported assets on the Vite adapter
 
 Depends on: 12, 17
 
-- [ ] Turn Vite's asset URLs into Mokly asset tokens, so that the delivery
-      of Milestone 10 applies.
-- [ ] Test an imported image under the adapter.
+- [x] Turn Vite's asset URLs into Mokly asset tokens, so that the delivery
+      of Milestone 10 applies. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Test an imported image under the adapter. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 
 ## Milestone 32: Storybook's setup on the Vite adapter
 
 Depends on: 30
 
-- [ ] Before the other TODOs of this milestone, load the presets of two
+- [x] Before the other TODOs of this milestone, load the presets of two
       Storybook folders in one process with Storybook's preset loader, and
       check that each folder gets its own merged setup. When it fails, give
-      decision 18 back to the user with the evidence, because option E then
-      needs a process for each folder.
-- [ ] Load Storybook's merged setup with its preset loader, with
+      decision 18e back to the user with the evidence, because the folder
+      graphs of its answer B then need a process for each folder. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Load Storybook's merged setup with its preset loader, with
       `viteCorePlugins` and `viteFinal`, for each Storybook folder, as
-      decision 17 says. With one folder, that setup compiles every
-      JavaScript entry.
-- [ ] Load the base commit's Storybook setups for the base side, so that
-      both sides compile with their own setups.
-- [ ] Remove Storybook's browser-only plugins, as design call 20 says.
-- [ ] Add the optional file and `@mokly/mokly/vite`, as design call 22 says.
-- [ ] Install the mocker global of design call 24.
-- [ ] Apply option E of decision 18, as design call 18 says: one Vite server
-      for each Storybook folder, the owners of decisions 18a and 18c, and one
-      module runner whose evaluator gives each import a URL that is unique
-      across servers. Keep pre-transform requests off in every server. Send
-      every `react` and `react-dom` import of every server, also inside
-      externalized packages, to the one React runtime of Milestone 14. Send
-      each watched change to every server. No configuration field changes.
-- [ ] Read the module graph across servers: each module's imports in order
-      from its transformed code, after every plugin of its setup; its
-      consumed bytes from the code that its load step returns; and the files
-      that plugins register for it as inputs. Store every transport answer
-      in the compiled recipe at bundle time, also the list of Node built-in
-      modules.
-- [ ] Give the server environment the resolve conditions of design call J1.
-- [ ] Compile in Vite each installed package that a preview mocks, as design
-      call J2 says. Apply the answer to decision 18b to the mocks of modules
-      that another setup owns.
-- [ ] Give each folder the `STORYBOOK_*` values that the answer to decision
-      18d chooses.
-- [ ] Add the `storybook-mock-without-vite` warning, as design call 23 says.
+      decision 17 says, also for the default `.storybook` folder, as design
+      call H1 says. A folder whose setup does not load fails as design call
+      H2 says. With one folder, that setup compiles every JavaScript entry. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Load the base commit's Storybook setups for the base side, so that
+      both sides compile with their own setups. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Remove Storybook's browser-only plugins, as design call 20 says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Add the optional file and `@mokly/mokly/vite`, as design call 22 says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Install the mocker global of design call 24, with one mocker and one
+      spy registry for each sidecar process, as design call S3 says. State in
+      `docs/guides/authoring/storybook.md` that `clearAllMocks()` clears the
+      spies of every folder. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Apply answer B of decision 18e, as design call 18 says: one Vite server
+      and one module runner for each folder graph, with no transport between
+      servers and no URLs that are unique across servers. Keep pre-transform
+      requests off in every server. One React serves every graph: send every
+      `react` and `react-dom` import of every graph, also inside externalized
+      packages, to the one React runtime of Milestone 14. Run the catalogue
+      renderer in each graph that renders React. Send each watched change to
+      every server. No configuration field changes. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [ ] Run each entry in its graph under the first rule of answer D of
+      decision 18c and answer A of decision 18e-4, with answer B of decision
+      18a for a file that no rule assigns. For an importer inside a workspace
+      package, apply the `resolve.alias` entries of the Storybook folder that
+      owns the package first, as answer B of decision 18e-5 says, under the
+      answer to decision 18e-6.
+- [ ] Build the shared stylesheets of several graphs under the answer to
+      decision 18e-7: the renderer stylesheet, each configured and declared
+      stylesheet, and the renderer files that the preview and entry
+      stylesheets of each graph drop.
+- [x] Add the bridge, one shared module with a clear interface. It covers
+      every registry lookup: the wrapper, the deferred links, the use
+      references, the render-time links, and story components with their
+      `memo` and `forwardRef` inner types. It also covers the style adapters
+      of each graph. Its key is the declaring module, the export, and the
+      member path of answer D of decision 18e-2. When a wrapper or a link
+      fails after a split, name both files and both folders in the existing
+      error, as answer D of decision 18e-3 says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [ ] After track I merges into this branch, move the story component
+      lookups of Milestone 35 onto the bridge. Track I's branch has not
+      merged yet.
+- [x] Record each graph's own module fetches and its own module graph: each
+      module's imports in order from its transformed code, after every plugin
+      of its setup; its consumed bytes from the code that its load step
+      returns; and the files that plugins register for it as inputs. Store
+      each graph's answers in the compiled recipe at bundle time, also the
+      list of Node built-in modules. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Give the server environment the resolve conditions of design call J1. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Compile in Vite each installed package that a preview mocks, as design
+      call J2 says. Apply each mock of an installed package to the file that
+      the server resolves for the mocked name, with `extractMockCalls`,
+      `findMockRedirect`, and `getAutomockCode` from
+      `storybook/internal/mocking-utils`, as answer E of decision 18e-1 says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Give each folder the `STORYBOOK_*` values that the answer to decision
+      18d chooses. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Keep the named `STORYBOOK_*` defines of Storybook's env plugin, and
+      remove its define of the whole `import.meta.env` object for the server
+      environment, as design call S1 says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] In Serve, start a new sidecar process when a loaded Storybook setup
+      file, such as `main.*` or a preset module, changes, as design call S2
+      says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Add the `storybook-mock-without-vite` warning, as design call 23 says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Test a story render with a `react-vite` fixture and a `nextjs-vite`
+      fixture, on the Storybook release that the lockfile installs. Add the
+      development packages under the dependency rules. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [ ] Test the supported Storybook range in CI with a `react-vite` fixture
       and a `nextjs-vite` fixture. Add the development packages under the
-      dependency rules.
-- [ ] Test that `__mocks__` redirects, automocks, and spies of `sb.mock()`
+      dependency rules. This TODO waits for the user's answer to
+      [vite-version-range-ci.md](follow-ups/vite-version-range-ci.md), which
+      chooses the range tests for Vite and for Storybook.
+- [x] Test that `__mocks__` redirects, automocks, and spies of `sb.mock()`
       render, also for a package whose Node entry differs from its browser
       entry, that a `viteFinal` plugin applies to stories and mockups, that
       the optional file removes a plugin, and that Changes compiles both
-      sides with their own Storybook setup. Storybook resolves the target
-      of a package mock with browser conditions, so record that limit when
-      the mock misses the Node entry.
+      sides with their own Storybook setup. Under answer E of decision
+      18e-1, test the package shapes `node` before `storybook`, separate
+      `node` and `browser` builds, and a `storybook` build that differs from
+      the `browser` build. Test that an automock and a spy of a CommonJS
+      package fail, and that its `__mocks__` redirect works. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [ ] Test a catalogue with two Storybook folders whose setups differ in an
       alias, a plugin, an env value, and a mock, with a module that both
       import, a folder inside another folder's parent, and a root whose
-      folder lies elsewhere. Each file compiles with the setup that owns it,
-      the shared module evaluates once, and files and virtual modules whose
-      URLs collide across servers reach the right module. The module graph
-      lists the imports that plugins add. A Serve edit of a file that a
-      plugin of another server reads, a replay, and Changes work, also with
-      a base side that reads the working installation.
-- [ ] Record the startup time and the memory of two Storybook folders
+      folder lies elsewhere. Each file compiles in each graph that loads it,
+      with that graph's setup. A shared module runs once in each graph. A
+      mock never reaches the stories of another folder. The bridge matches a
+      wrapper, a link, and a story component use across graphs, also through
+      a member path. The errors of answer D of decision 18e-3 name both
+      files and both folders. A root that names no folder runs in the first
+      folder's graph. The owner aliases apply under the answer to decision
+      18e-6. Each document links the shared stylesheets that the answer to
+      decision 18e-7 gives it. The one active `beforeAll` setup switches between the two previews, as
+      design call S4 says. The module graph lists the imports that plugins
+      add. A Serve edit of a shared file, a replay, and Changes work, also
+      with a base side that reads the working installation.
+- [x] Record the startup time and the memory of two Storybook folders
       against one, with Storybook's preset loader, under
-      `.context/storybook-support/`.
-- [ ] Make the `.env` files that Storybook's setup reads inputs of a Vite
+      `.context/storybook-support/`. Evidence: `.context/storybook-support/track-h/cost/REPORT.md`. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Make the `.env` files that Storybook's setup reads inputs of a Vite
       compile, as the env files of the project's own Vite setup already are.
-      Track D raised this on 2026-11-23.
-- [ ] Update `docs/guides/authoring/vite.md` and
-      `docs/guides/authoring/storybook.md`.
+      Track D raised this on 2026-11-23. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Update `docs/guides/authoring/vite.md` and
+      `docs/guides/authoring/storybook.md`. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 
 ## Milestone 33: Storybook setup on Vite verification, review, and pull request
 
 Depends on: 30, 31, 32
 
-- [ ] Remove each status line whose page this track completes.
-- [ ] Run the targeted tests and `cargo xtask check`.
-- [ ] Commit, push, review against this branch, give the findings to the
-      user, apply the fix rule, and open a pull request into this branch.
+- [x] Remove each status line whose page this track completes. The status lines that stay name only the rules of the open decisions 18e-6 and 18e-7 and track I's lookups. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Run the targeted tests and `cargo xtask check`. 20 of 21 suites passed; cloud-rust failed in two `mkc-api` smoke tests whose binary this branch does not change, as pull request #618 records. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Commit, push, review against this branch, give the findings to the
+      user, apply the fix rule, and open a pull request into this branch. Pull request #618. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 
 ## Milestone 34: Story component usage documentation
 

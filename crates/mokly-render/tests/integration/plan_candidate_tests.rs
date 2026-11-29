@@ -2,6 +2,7 @@
 
 use std::fs;
 
+use super::plan_capture::InitialCapture;
 use super::plan_support::Fixture;
 use super::support::link_directory;
 
@@ -92,6 +93,17 @@ fn selectable_and_hidden_preferred_candidates_reject_plans_and_match_native_resu
             fixture.write("choice/second/index.js", "export const value='second';");
         }
         fixture.prepare();
+        assert_eq!(
+            fixture.initial_capture(),
+            Some(InitialCapture {
+                complete: true,
+                durable: true,
+                uncaptured: None,
+                plan: true,
+                toolchain: true,
+            }),
+            "initial capture {name}"
+        );
         fixture.edit();
         fixture.write(target, "export const value='preferred';");
         fixture.write(

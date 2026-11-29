@@ -77,6 +77,7 @@ fn fixture() -> (State, Slot) {
         CssModules {
             generation: "g".into(),
             named_exports: None,
+            folder_graphs: Default::default(),
             class_maps: BTreeMap::from([(
                 "entry.module.css".into(),
                 BTreeMap::from([("class".into(), "scoped".into())]),

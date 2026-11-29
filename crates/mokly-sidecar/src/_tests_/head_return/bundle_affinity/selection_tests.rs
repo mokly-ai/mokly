@@ -21,6 +21,7 @@ fn head_bundles_prefer_the_newest_idle_compiler() {
 fn head_vite_stylesheets_prefer_the_newest_idle_compiler() {
     let harness = three();
     let call = Call::TransformViteCss(TransformViteCss {
+        storybook_folder: None,
         setup: Bundle {
             vite: true,
             vite_inputs: None,

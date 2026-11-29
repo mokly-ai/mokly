@@ -3,6 +3,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
+use mokly_catalogue::render_sources::JavaScriptGeneration;
+
 use crate::key::NodeKey;
 use crate::render_closure::{Parts, closure};
 use crate::render_exporters;
@@ -36,6 +38,9 @@ pub(crate) fn build(
     workers: Option<&dyn RenderWorkers>,
     mode: Mode<'_>,
 ) -> serde_json::Result<Built> {
+    if !inputs.generation.folder_graphs.is_empty() {
+        return build_folders(inputs, workers);
+    }
     let graph = &inputs.generation.modules;
     let prepared = Prepared::new(inputs)?;
     let common = CommonParts::new(&prepared, graph);
@@ -87,6 +92,49 @@ pub(crate) fn build(
     Ok(Built {
         modules,
         reuse: Some(Box::new(OnceLock::from(Some(facts)))),
+    })
+}
+
+fn build_folders(
+    inputs: &RenderInputs<'_>,
+    workers: Option<&dyn RenderWorkers>,
+) -> serde_json::Result<Built> {
+    let shared = inputs.generation;
+    let mut modules = BTreeMap::new();
+    for graph in shared.folder_graphs.iter() {
+        let generation = JavaScriptGeneration {
+            environment: format!(
+                "{}:{}:{}",
+                shared.environment, graph.folder, graph.setup_digest
+            ),
+            modules: graph.modules.clone(),
+            module_digests: graph.module_digests.clone(),
+            resolution_digests: graph.resolution_digests.clone(),
+            class_map_digests: graph.class_map_digests.clone(),
+            preview_stylesheet_digests: graph.preview_stylesheet_digests.clone(),
+            storybook_previews: shared.storybook_previews.clone(),
+            runtime_packages: shared.runtime_packages.clone(),
+            unattributed: shared.unattributed.clone(),
+            ..Default::default()
+        };
+        let scoped = RenderInputs {
+            generation: &generation,
+            renderer: inputs.renderer.filter(|_| graph.renderer),
+            bindings: inputs.bindings,
+            entries: inputs.entries,
+            storybook_folders: inputs.storybook_folders,
+            declarations: inputs.declarations,
+        };
+        let keys = build(&scoped, workers, Mode::Full)?;
+        modules.extend(
+            keys.modules
+                .into_iter()
+                .filter(|(path, _)| graph.roots.contains(path)),
+        );
+    }
+    Ok(Built {
+        modules,
+        reuse: None,
     })
 }
 

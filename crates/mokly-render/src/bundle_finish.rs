@@ -39,6 +39,7 @@ pub(crate) fn finish(
             class_maps_digest: bundle.class_maps_digest.clone(),
             css_context: lease.side.context.clone(),
             modules: bundle.modules.clone(),
+            folder_graphs: bundle.folder_graphs.clone(),
             package_imports: bundle.package_imports.clone(),
             module_digests: bundle.module_digests.clone(),
             imported_assets: bundle.imported_assets.clone(),
@@ -53,6 +54,7 @@ pub(crate) fn finish(
                 .stamp
                 .files
                 .keys()
+                .chain(bundle.stamp.storybook_setups.keys())
                 .filter_map(|path| {
                     path.strip_prefix(&bundle.repository)
                         .ok()

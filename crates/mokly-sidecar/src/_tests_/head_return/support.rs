@@ -172,6 +172,7 @@ pub(super) fn install(pool: &dyn SidecarPool, generation: &str) {
     pool.request(Call::CssModules(CssModules {
         generation: generation.into(),
         named_exports: None,
+        folder_graphs: Default::default(),
         class_maps: Default::default(),
     }))
     .unwrap();

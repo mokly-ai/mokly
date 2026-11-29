@@ -1,6 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import type { RenderResult } from "../packages/mokly/src/generated/sidecar/RenderResult.js";
+
+import {
+  app,
+  appStory,
+  central,
+  folderGraphSidecar,
+  uiStory,
+} from "./fixtures/storybook_folder_graphs.js";
+import { installBindings } from "./helpers/sidecar.js";
 import {
   storyMetas,
   storyUseFixture,
@@ -120,3 +130,71 @@ for (const vite of [false, true]) {
     });
   });
 }
+
+test("Vite folder graphs record local story uses, refs, slots, and body style owners", async (context) => {
+  const story = `import { Badge } from '../../../shared/badge';
+    export default { component: Badge }; export const Primary = {};`;
+  const screen = `import { createRef } from 'react';
+    import { defineScreen } from '@mokly/mokly';
+    import { Badge } from '../../../shared/badge';
+    export default defineScreen({ title: 'Badge', description: '', relatedDocs: [],
+      render: () => <Badge ref={createRef()}><b>Child</b></Badge> });`;
+  const first = "packages/app/specs/badge.mockup.tsx";
+  const second = "packages/ui/specs/badge.mockup.tsx";
+  const fixture = await folderGraphSidecar(context, {
+    [appStory]: story,
+    [uiStory]: story,
+    [first]: screen,
+    [second]: screen,
+    "shared/badge.tsx": `import { forwardRef } from 'react';
+      import styled from 'styled-components';
+      const Styled = styled.p\`color: rgb(31, 47, 63);\`;
+      export const Badge = forwardRef(function Badge({ children }, ref) {
+        return Styled.render({ children }, ref);
+      });`,
+  });
+  const { generation } = await fixture.compile({
+    ...fixture.params,
+    entryFiles: [first, second],
+    viteInputs: {
+      ...fixture.params.viteInputs!,
+      entryFolders: { [first]: app, [second]: central },
+    },
+  });
+  const { sidecar } = fixture.worker;
+  await sidecar.call("cssModules", { generation, classMaps: {} });
+  const bindings = await installBindings(sidecar, generation);
+  for (const [file, componentPath] of [
+    [first, "app"],
+    [second, "ui"],
+  ] as const) {
+    const handle = `${file}#default`;
+    const result = await sidecar.call<RenderResult>("renderScreen", {
+      generation,
+      handle,
+      entry: bindings[handle],
+      props: {},
+      viewport: "mobile",
+      colorScheme: "light",
+    });
+    assert.match(
+      withoutUsageMarkers(result.html),
+      /<p[^>]*><b>Child<\/b><\/p>/,
+    );
+    assert.deepEqual(
+      result.instances.map(({ id, componentPath }) => [id, componentPath]),
+      [[componentPath, componentPath]],
+    );
+    assert.deepEqual(
+      result.slots.map(({ name, regionIds }) => [name, regionIds.length]),
+      [["children-0", 1]],
+    );
+    assert.deepEqual(
+      result.styles
+        .flatMap(({ attribution }) => attribution ?? [])
+        .filter(({ css }) => css.includes("rgb(31, 47, 63)"))
+        .map(({ owners }) => owners),
+      [[componentPath]],
+    );
+  }
+});

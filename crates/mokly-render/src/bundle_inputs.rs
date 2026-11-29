@@ -1,5 +1,6 @@
 //! Stable bundle settings exclude authored HTML membership.
 
+use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use mokly_catalogue::config_types::ResolvedConfig;
@@ -32,12 +33,20 @@ pub(crate) fn vite_setup(
         .vite_base_env
         .as_ref()
         .map(|env| env.transport.clone());
-    (!rebuild_files.is_empty() || base_env.is_some()).then(|| {
-        Arc::new(ViteSetupInputs {
-            rebuild_files,
-            base_env,
-        })
-    })
+    let mut seen = BTreeSet::new();
+    let storybook_folders = config
+        .roots
+        .iter()
+        .map(|root| root.storybook.as_str().to_owned())
+        .filter(|folder| seen.insert(folder.clone()))
+        .collect();
+    Some(Arc::new(ViteSetupInputs {
+        rebuild_files,
+        storybook_folders,
+        entry_folders: Default::default(),
+        config: config.modules.vite_config.clone(),
+        base_env,
+    }))
 }
 
 impl Runtime {
@@ -53,9 +62,24 @@ impl Runtime {
 }
 
 pub(crate) fn params(config: &ResolvedConfig, files: &[SourceFile], side: &SideInputs) -> Bundle {
+    let mut vite_inputs = side.vite_inputs.clone();
+    if let Some(inputs) = &mut vite_inputs
+        && !files.is_empty()
+    {
+        Arc::make_mut(inputs).entry_folders = files
+            .iter()
+            .filter(|file| file.kind == SourceKind::Module)
+            .map(|file| {
+                (
+                    file.path.clone(),
+                    config.roots[file.root_index].storybook.as_str().to_owned(),
+                )
+            })
+            .collect();
+    }
     Bundle {
         vite: config.vite(),
-        vite_inputs: side.vite_inputs.clone(),
+        vite_inputs,
         evaluation: None,
         entry_files: files
             .iter()

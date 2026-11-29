@@ -18,6 +18,7 @@ export const virtualEntry = "mokly-entry";
 export async function entryModule(
   params: BundleParams,
   capturedPreviews?: PreviewProbe,
+  deferRenderer = false,
 ) {
   const files = [
     ...params.entryFiles,
@@ -32,10 +33,14 @@ export async function entryModule(
     );
   const previewProbe = capturedPreviews ?? (await probePreviews(params));
   const previews = new Map(previewModules(previewProbe.selections));
-  const imports = files.map(
-    (file, index) =>
-      `import * as m${index} from ${JSON.stringify(path.resolve(params.sourceRoot, file))};`,
-  );
+  const renderer =
+    deferRenderer && params.renderer
+      ? path.resolve(params.sourceRoot, params.renderer)
+      : undefined;
+  const imports = (renderer ? files.slice(0, -1) : files).map((file, index) => {
+    const specifier = JSON.stringify(path.resolve(params.sourceRoot, file));
+    return `import * as m${index} from ${specifier};`;
+  });
   if (previews.size) {
     const bindings: string[] = [];
     for (const [folder, file] of previews) {
@@ -56,7 +61,17 @@ export async function entryModule(
   imports.push(
     `export const stories = {${params.storiesFiles.map((file, index) => `${JSON.stringify(logical(params.sourceRoot, path.resolve(params.sourceRoot, file)))}:m${index + params.entryFiles.length}`).join(",")}};`,
   );
-  if (params.renderer)
+  if (params.renderer && !deferRenderer)
     imports.push(`export const renderer = m${files.length - 1};`);
-  return { contents: imports.join("\n"), inputPaths, previews, previewProbe };
+  if (renderer)
+    imports.push(
+      `export const loadRenderer = () => import(${JSON.stringify(renderer)});`,
+    );
+  return {
+    contents: imports.join("\n"),
+    inputPaths,
+    previews,
+    previewProbe,
+    renderer,
+  };
 }

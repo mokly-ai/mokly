@@ -9,7 +9,7 @@ import {
   metadataPath,
 } from "./resolution-inputs.js";
 import { INSTALLED_INPUT_PREFIX } from "./source-dependencies.js";
-import { configPresent, viteConfigFiles } from "./vite-config.js";
+import { configPresent } from "./vite-config.js";
 import type { VitePostcssLookup } from "./vite-postcss-lookup.js";
 import { setupCandidate, setupChanged } from "./vite-setup-input.js";
 import type { ConfigReads, SetupInput } from "./vite-setup-input.js";
@@ -32,10 +32,7 @@ export async function setupSnapshot(
   paths: ModulePaths,
 ) {
   const configuration = await confinedInputs(
-    [
-      ...viteConfigFiles.map((file) => path.join(directory, file)),
-      ...files.configuration.files.keys(),
-    ],
+    [...files.configuration.files.keys()],
     paths,
   );
   const probes = new Map(

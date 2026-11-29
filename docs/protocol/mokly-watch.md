@@ -85,7 +85,17 @@ inputs changes, and only then:
 - the `main.*` file of a Storybook folder, its other candidate names, and the
   files that it loads, when Mokly reads `main.*` to resolve `@storybook/react`
   under the [Storybook folder rules](./mokly-storybook.md#storybook-folders).
-  These move every key.
+  These move every key;
+- under Storybook's merged setup, the mode, automock or spy, of each `sb.mock()`
+  call whose mocked module the setup compiles without a `__mocks__` file. It is
+  an input of the setup, so it moves the key of every entry that it compiles.
+
+With several Vite
+[folder graphs](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file),
+the closure and the class maps of an entry module or a stories file are those
+of its own graph, and the
+[setup inputs](./mokly-vite-adapter-inputs.md#inputs-and-serve) of that graph
+move its key.
 
 When the module graph does not name the configured renderer, every entry
 module uses the whole bundle as its key. A stories file also uses the whole

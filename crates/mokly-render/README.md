@@ -110,6 +110,9 @@ consumed-module directories. A stamp for a framework fallback also includes
 the direct Storybook renderer lookup's manifest candidates. Each absent preview
 candidate must stay absent and the selected candidate must resolve to the same real file,
 and it reads the digest of the selected preview through that file.
+A Vite stamp also includes the directory that each candidate Storybook folder
+selected, or its absence, and that selection must stay the same. The
+JavaScript watch list of Serve names each candidate folder.
 Bundle reuse also reads the captured reuse evidence of the compiled recipe
 again through the injected `PhysicalInputs` reader, outside the side tree. A
 read error rejects reuse, also for a recorded absence. Incomplete evidence
@@ -481,11 +484,24 @@ view after the edit and counts real process starts and hello calls.
   `@storybook/react` reports.
 - [`src/bundle_styles.rs`](./src/bundle_styles.rs) prepares the CSS Modules
   class maps of a bundle before `describe`. Under the Vite adapter, it also
-  adds the reported inputs of the Vite transforms to the render keys.
-  `prepare_roots` excludes from each later root the stylesheets that the
-  renderer or the selected preview already delivers. It counts a CSS Module
-  as delivered only when that earlier bundle has a class map for its path.
+  adds the reported inputs of the Vite transforms to the render keys. With
+  several Storybook folders, `BundleStyles` keeps the class maps, the named
+  bindings, and the inputs of each folder graph apart, and `folder_maps` gives
+  them to `cssModules`.
   `local_input_digest` covers the configured and declared stylesheet roots.
+- [`src/bundle_style_roots.rs`](./src/bundle_style_roots.rs) holds
+  `prepare_roots`, which excludes from each later root the stylesheets that
+  the renderer or the selected preview already delivers. It counts a CSS
+  Module as delivered only when that earlier bundle has a class map for its
+  path. With several folder graphs, it reads the preview and entry roots from
+  the module graph of their own graph and gives each root its folder. The
+  renderer roots keep one transform without a folder.
+- [`src/vite_folder_graphs.rs`](./src/vite_folder_graphs.rs) turns the folder
+  graphs of a Vite result into the `JavaScriptFolderGraph` render inputs of
+  `mokly-catalogue`. Each Vite folder graph gives its entries their import
+  closure, stylesheet order, CSS Module bindings, and render input keys.
+  `include_styles` adds the stylesheet inputs and the class map digests of
+  each folder.
 - [`src/bundle_attempt.rs`](./src/bundle_attempt.rs) sends each core `bundle`
   request with the `capture` mode of the runtime and its optional
   `PostcssPreparation` in its `catalogue.bundle` span, gives each result's
@@ -495,10 +511,10 @@ view after the edit and counts real process starts and hello calls.
   the record of the request's resolution settings, and it sends the plan when
   the check passes. It offers each `Full` result with a plan and a toolchain
   identity to `Records`. Its `stamp` records the original preview selection
-  of each folder. `selected_previews` and `story_previews` use the compiler's
-  graph name for render keys, class maps, stylesheet roots, and stylesheet
-  links. A selected preview without a graph name gives its stories the
-  whole-bundle render key.
+  of each folder, and the `storybookSetups` probes of a Vite recipe.
+  `selected_previews` and `story_previews` use the compiler's graph name for
+  render keys, class maps, stylesheet roots, and stylesheet links. A selected
+  preview without a graph name gives its stories the whole-bundle render key.
 - [`src/leases.rs`](./src/leases.rs) defines the graph-owned leases.
   `ContextLease::prepare` reserves the one preparation of the PostCSS context
   of an attempt. `ContextLease::begin_use` marks each real stylesheet request,
@@ -562,14 +578,17 @@ view after the edit and counts real process starts and hello calls.
   PostCSS, it uses `PostCss::for_root`, whose nested-import check reads
   through that root's tree and resolver. The root still shares the PostCSS
   state of its attempt. `ViteRootCompiler` works the same way, but it bundles
-  the root through `mokly_css::vite::bundle` with its `Transform`.
+  the root through `mokly_css::vite::bundle` with the `Transform` of the
+  root's folder graph, or of the side for a root without a folder.
 - [`src/vite_base_env.rs`](./src/vite_base_env.rs) passes dotenv selection to
   the base setup. It validates the recorded physical read paths for bundle
   and stylesheet reuse and retains the working reads for base freshness.
 - [`src/vite_stylesheets.rs`](./src/vite_stylesheets.rs) defines
   `ViteStylesheets`, the `mokly_css::vite::Transform` of one side. It sends a
   `transformViteCss` request with the side's bundle settings and the selected
-  physical file. It caches each result and its dotenv inputs by stylesheet path.
+  physical file. `for_folder` gives the transform of one folder graph, and an
+  imported stylesheet request then names the folder of its JavaScript root.
+  It caches each result and its dotenv inputs by folder and stylesheet path.
 - [`src/stylesheet_capture.rs`](./src/stylesheet_capture.rs) defines
   `RecordingTree`, the source tree of one compilation, which keeps each read
   digest and projection. It also defines `Capture`, the stamp entries and the
@@ -585,7 +604,8 @@ view after the edit and counts real process starts and hello calls.
   watch mapping, that method returns no paths.
 - [`src/input_stamp.rs`](./src/input_stamp.rs) defines `InputStamp`, the
   recorded input results that `InputStamp::matches` checks again before a
-  record is reused.
+  record is reused. It checks a preview selection as a file and a Storybook
+  folder selection as a directory.
 
 ### Related Docs
 

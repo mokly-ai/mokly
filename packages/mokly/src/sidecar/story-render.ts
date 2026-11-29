@@ -16,6 +16,7 @@ import type { Generation } from "./bundle.js";
 import { SidecarError } from "./errors.js";
 import { renderMarkup } from "./render-markup.js";
 import { withRenderSession } from "./render-session.js";
+import type { RenderScope } from "./render-session.js";
 import { readStoryParameters } from "./story-parameters.js";
 import type { StoredStory } from "./story-reader.js";
 import { storyReason } from "./story-reason.js";
@@ -39,12 +40,18 @@ export function renderStory(
     generation,
     params.storyId,
     params,
-    async (session) => {
+    async (session, scope) => {
       const stored = generation.stories.get(params.storyId)!;
       const { id: storyId, name } = stored;
       session.storyComponentHandle = stored.componentHandle;
       try {
-        return await renderStoredStory(generation, stored, params, session);
+        return await renderStoredStory(
+          generation,
+          stored,
+          params,
+          session,
+          scope,
+        );
       } catch (error) {
         if (!(error instanceof StoryWorkError)) throw error;
         const cause: unknown = error.cause;
@@ -70,6 +77,7 @@ async function renderStoredStory(
   stored: StoredStory,
   params: RenderStoryParams,
   session: RenderSession,
+  scope: RenderScope,
 ): Promise<RenderResult> {
   const cleanups: CleanupCallback[] = [];
   let renderFailed = false;
@@ -78,7 +86,8 @@ async function renderStoredStory(
     return renderMarkup(
       generation,
       session,
-      generation.runtime.react.createElement(Story),
+      scope,
+      scope.runtime.react.createElement(Story),
       {
         render(renderToStaticMarkup, node) {
           try {

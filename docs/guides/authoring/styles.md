@@ -96,7 +96,7 @@ for fixes.
 
 ## Import images, fonts, and media
 
-This asset delivery applies when you do not use the Vite adapter.
+This asset delivery works with or without the [Vite adapter](/docs/authoring/vite/).
 Import an image, font, or media file from your component.
 Use the imported value in `src`, `srcset`, `poster`, `href`, or a `style` `url()`.
 Mokly delivers the file.

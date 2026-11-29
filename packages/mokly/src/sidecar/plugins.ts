@@ -111,7 +111,9 @@ export function consumerPlugins(
         // the unattributed API.
         build.onResolve({ filter: /^@mokly\/mokly$/ }, async (args) => {
           return {
-            path: await authoringModulePath(root, args.importer, paths),
+            path: JSON.stringify(
+              await authoringModulePath(root, args.importer, paths),
+            ),
             namespace: "mokly-authoring",
           };
         });

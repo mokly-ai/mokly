@@ -10,6 +10,7 @@ import { emotionOwners } from "./emotion-ownership.js";
 import type { EmotionCache } from "./emotion-ownership.js";
 import { HtmlInput } from "./html_input.js";
 import { registryIndexOf } from "./registry-index.js";
+import type { RenderScope } from "./render-session.js";
 import type { InlineAttribution } from "./style-ownership.js";
 import { styledOwners } from "./styled-ownership.js";
 import type { StyledAdapter } from "./styled-ownership.js";
@@ -19,7 +20,8 @@ import type { StyledAdapter } from "./styled-ownership.js";
  * The registry index of the generation filters the persistent registry.
  */
 export function collectStyles(
-  generation: Pick<Generation, "runtime" | "require" | "exports">,
+  generation: Pick<Generation, "require" | "registrations">,
+  { runtime, folder }: RenderScope,
   render: (node: ReactNode) => string,
   node: ReactNode,
   entryOwner?: string,
@@ -29,7 +31,7 @@ export function collectStyles(
   inlineAttribution: InlineAttribution;
 } {
   const styles: CollectedStyle[] = [];
-  const React = generation.runtime.react;
+  const React = runtime.react;
   const bodyOwners = new AsyncLocalStorage<{ owner: string | undefined }>();
   const currentOwner = (fallback: string | undefined) => {
     const scope = bodyOwners.getStore();
@@ -49,14 +51,13 @@ export function collectStyles(
       throw error;
     }
   };
-  const styled = generation.exports?.styleAdapters?.styled as
-    StyledAdapter | undefined;
+  const adapters = generation.registrations.styleAdapters(folder);
+  const styled = adapters.styled as StyledAdapter | undefined;
   const sheet = styled ? new styled.ServerStyleSheet() : undefined;
   const styledCapture = sheet
     ? styledOwners(sheet.instance, entryOwner, currentOwner)
     : undefined;
-  const native = generation.exports?.styleAdapters
-    ?.native as ReturnType<NodeJS.Require>;
+  const native = adapters.native as ReturnType<NodeJS.Require>;
   if (native)
     native.AppRegistry.registerComponent(
       "__mokly_sidecar_styles__",
@@ -68,7 +69,7 @@ export function collectStyles(
     ).getStyleElement().props.dangerouslySetInnerHTML.__html ?? "";
   try {
     if (sheet) node = sheet.collectStyles(node);
-    const emotion = generation.exports?.styleAdapters?.emotion as
+    const emotion = adapters.emotion as
       | {
           CacheProvider: React.ElementType;
           __unsafe_useEmotionCache(): EmotionCache | null;
@@ -133,7 +134,7 @@ export function collectStyles(
         React.createElement(Scope, { owner, children }),
     };
     node = React.createElement(
-      generation.runtime.contexts.styles.Provider,
+      runtime.contexts.styles.Provider,
       { value: capture },
       node,
     );
@@ -158,7 +159,10 @@ export function collectStyles(
           });
       }
     }
-    const registry = registryIndexOf(generation).styles(nativeSheet(), input);
+    const registry = registryIndexOf(folder ? adapters : generation).styles(
+      nativeSheet(),
+      input,
+    );
     if (registry) styles.push({ css: registry, owners: [] });
     const emotionInline = emotionCapture?.inlineAttribution();
     const styledInline = styledCapture?.inlineAttribution();

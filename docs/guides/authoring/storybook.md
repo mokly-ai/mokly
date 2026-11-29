@@ -82,6 +82,34 @@ extension order. It checks `.js`, `.ts`, `.jsx`, `.tsx`, `.mjs`, `.mts`,
 To select files from Storybook's `stories` list, see
 [Read stories from `main.*`](/docs/authoring/config/#read-stories-from-main).
 
+Mokly turns off Storybook's telemetry, even if `main.*` or an environment
+variable turns it on. When Mokly reads `main.*`, loads Storybook's setup, or
+renders a story, Storybook writes no files, such as its cache in
+`node_modules/.cache`.
+
+### Use the Storybook Vite setup
+
+With the Vite adapter, Mokly starts with the app's Vite config and adds
+Storybook's Vite plugins. It runs Storybook's `viteFinal` hooks, including the
+hook in `main.*` if you set one. Use a Storybook framework that builds with
+Vite, such as `@storybook/react-vite`. Mokly's tests use one Storybook 10.6 release.
+See [Enable the adapter](/docs/authoring/vite/#enable-the-adapter).
+
+With one Storybook folder, this setup compiles every JavaScript entry in the
+catalogue. The default `.storybook` folder counts. If Mokly cannot load a
+folder's setup, the build fails and names the folder. To use the app's Vite
+setup, return `app()` from the [optional setup file](/docs/authoring/vite/#choose-a-setup-file).
+
+With several Storybook folders, each folder compiles its stories and their
+imports with its own aliases, plugins, environment values, and preview mocks.
+A root without a folder uses the setup and mocks of the first root with a
+folder, in `roots` order.
+
+Set `STORYBOOK_*` values in `.env` files in the folder's parent directory.
+For example, `packages/ui/.storybook` uses `packages/ui/.env`.
+An `env` preset in `main.*` or an addon can add values.
+Read a value by name, such as `import.meta.env.STORYBOOK_API_URL`.
+
 ### Style stories from the preview
 
 Add a CSS import such as `import "./theme.css"` to the selected preview file.
@@ -454,6 +482,47 @@ that need the same folder and generation's setup. Mokly runs no `play`
 function or `afterEach` hook.
 
 Loaders and hooks run in Node during the static render.
+
+## Mocks
+
+Use `sb.mock()` in `preview.*` to mock an import with Storybook's merged Vite
+setup. A mock applies to modules that Vite compiles with that setup,
+including modules that mockups import.
+
+```ts
+// .storybook/preview.ts
+import { sb } from "storybook/test";
+
+sb.mock(import("../src/analytics.ts"), { spy: true });
+```
+
+To replace a local module, put a file with the same name in `__mocks__` beside
+it. For this example, use `src/__mocks__/analytics.ts`. Without a replacement
+file, `sb.mock()` uses an automock. Use `{ spy: true }` to keep the original
+behavior and record calls. `clearAllMocks()` from `storybook/test` clears the
+spies of every folder in the same render process.
+
+Storybook cannot automock every module. For example, it cannot automock a
+module that uses `export *`. Such a module runs without a mock, and no spy
+records its calls. Use a replacement file in `__mocks__` for such a module.
+
+For an installed package, pass its name to `sb.mock()`. The mock targets the
+file Vite resolves for the server. Put a replacement for `my-package` in
+`__mocks__/my-package.js` in the Vite root. Use a replacement file for a
+CommonJS package. An automock or spy on a CommonJS package fails with
+`bundle-failed`.
+
+A mock cannot reach an import inside a package that Node loads directly.
+Add the package that imports the mocked module to `ssr.noExternal` in the
+[optional setup file](/docs/authoring/vite/#choose-a-setup-file) so Vite
+compiles it.
+
+Serve picks up new and edited replacement files for registered mocks.
+
+If the optional setup file returns `app()`, Mokly ignores the folder's mocks
+without a warning. If the adapter is off, Mokly gives a
+`storybook-mock-without-vite` warning for each selected preview that calls
+`sb.mock()`. A build or publish with `--strict` fails on this warning.
 
 ## When a story cannot render
 

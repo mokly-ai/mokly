@@ -29,5 +29,6 @@
 - **Left out:** Transforming every package in the runner: Vite's runner cannot run CommonJS.
 - **Wider fix:** C. One rule then decides each import, as Vite decides it.
 - **Previous examples:** The branch's review round 2 found that Mokly gave Node the transform entry of React Native Web instead of its external entry.
+- **Related:** `plans/follow-ups/vite-recipe-shared-module-copies.md`: a weak link, the same code in `packages/mokly/src/sidecar/vite-fetch.ts`. B and C here send more imports through the runner of Vite, so more fetch records of the compiled recipe hold code. That item stores the code of each module once in each graph.
 - **Recommendation:** C. It removes the copy of Vite's rule instead of patching each difference.
 - **Action:** fix after merge, apply C, because the remaining cases need rare setups, and the change is Large.

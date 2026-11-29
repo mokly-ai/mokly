@@ -105,6 +105,7 @@ fn a_late_old_epoch_release_preserves_the_same_ids_new_lifetime() {
     pool.request(Call::CssModules(CssModules {
         generation: "g".into(),
         named_exports: None,
+        folder_graphs: Default::default(),
         class_maps: BTreeMap::new(),
     }))
     .unwrap();

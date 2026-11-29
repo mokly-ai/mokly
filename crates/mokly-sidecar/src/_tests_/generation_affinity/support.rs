@@ -44,6 +44,7 @@ pub(super) fn maps() -> CssModules {
     CssModules {
         generation: "g".into(),
         named_exports: None,
+        folder_graphs: Default::default(),
         class_maps: BTreeMap::new(),
     }
 }
