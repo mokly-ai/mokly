@@ -658,36 +658,52 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `ViteRecipe` with incomplete reuse evidence that holds only the link targets
   of the preview probe. It runs the `@storybook/react` framework fallback
   only after `ViteContext` admits the setup, so a request that needs a fresh
-  worker stops before it loads `main.*`.
+  worker stops before it loads `main.*`. It gives the fallback the `main.*`
+  results that Storybook's setup loaded, so the fallback reuses them.
   [`vite-context.ts`](./vite-context.ts) defines `ViteContext`, which keeps one
   Vite server for the JavaScript and stylesheet requests of a side. Its setup
   key takes only the bundle params that `open` classifies as setup inputs, so
   a change to the entry files, the stories files, or their Storybook folders
-  keeps the server. The classification names every `BundleParams` field, so
+  keeps the server. The key also holds the Storybook folder that
+  `viteStorybookFolder` selects, so a change of the selected folder changes
+  the setup. The classification names every `BundleParams` field, so
   the type check fails until a new field is classified. It sends
   `fresh-worker-required` when a setup reload needs empty Node module caches.
   A stylesheet dependency edit can replace the server in the same process.
   Before replacement, the old server receives the detected file changes.
-  [`vite-setup.ts`](./vite-setup.ts) loads `vite.config.*` and starts Vite without
-  HTTP, file watching, hot reload, or dependency pre-bundling.
+  [`vite-setup.ts`](./vite-setup.ts) gets the config of the setup from
+  `loadViteProjectConfig` and starts Vite without HTTP, file watching, hot
+  reload, or dependency pre-bundling. Unless the config sets a root, its Vite
+  root is the parent of the selected Storybook folder, else the configuration
+  directory. It adds the `.env` files of Storybook's setup to the env inputs.
   [`vite-setup-snapshot.ts`](./vite-setup-snapshot.ts) checks setup observations
   and derives the setup identity from logical names and digests.
   [`vite-setup-input.ts`](./vite-setup-input.ts) digests a candidate, present or absent.
   [`vite-postcss-lookup.ts`](./vite-postcss-lookup.ts) tracks the candidates of
   Vite's PostCSS config lookup inside the side's roots.
   [`vite-working-env.ts`](./vite-working-env.ts) serves one dotenv byte snapshot
-  per candidate during setup. [`vite-base-env.ts`](./vite-base-env.ts) selects
+  per candidate during setup. Its `ViteEnv.storybook` also serves these
+  snapshots while the presets of a folder load, and it records the `.env`
+  files that Storybook's setup can read.
+  [`vite-base-env.ts`](./vite-base-env.ts) selects
   its historical or working file and resolves committed links.
 - [`vite-config.ts`](./vite-config.ts) loads the app's config in memory on both
   sides with Vite's default loader semantics. A function export receives `serve`
-  and `development`. [`vite-config-bundle.ts`](./vite-config-bundle.ts) uses
+  and `development`. `loadOptionalViteConfig` loads the optional file the same
+  way, inside the source root, and calls its default export, which must be a
+  function, with a `MoklyViteLoaders` object.
+  [`vite-config-bundle.ts`](./vite-config-bundle.ts) uses
   esbuild for the config and local imports without writing a file. It runs the
   result as ESM or CommonJS by config type. Installed packages stay external and
-  resolve through `ViteLookup`. [`vite-config-resolution.ts`](./vite-config-resolution.ts)
+  resolve through `ViteLookup`. For the optional file, `@mokly/mokly/vite`
+  resolves to this package's own `vite.js`.
+  [`vite-config-resolution.ts`](./vite-config-resolution.ts)
   routes native config imports through that lookup. Its resolve hook records
   each local file that Node resolves during setup, with the digest of the file
-  bytes at that moment. It adds no `load` hook, because a process-wide `load`
-  hook breaks some CommonJS imports on Node 22.
+  bytes at that moment. Under `recordStorybookSetup`, it also records each
+  module that Node resolves in a dependency directory, such as a preset
+  module. It adds no `load` hook, because a process-wide `load` hook breaks
+  some CommonJS imports on Node 22.
   [`vite-config-source.ts`](./vite-config-source.ts) records the bytes of each
   bundled file and sets each script's values for `__dirname`, `__filename`, and
   `import.meta`.
@@ -769,6 +785,56 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   failure has a line and a column in a file inside the side's source root, it
   names that file with the line and the column. A location in a virtual module
   or outside the source root gives only the requested stylesheet path.
+
+### Storybook's Vite Setup
+
+- [`vite-project-config.ts`](./vite-project-config.ts) chooses the config of
+  a side's setup. `viteStorybookFolder` gives the one existing Storybook
+  folder of the configured roots, the default `.storybook` included, and
+  `undefined` when none or several exist. `loadViteProjectConfig` gives the
+  merged Storybook setup of that folder, or the app config of the
+  configuration directory without a folder. With an optional file, it gives
+  the result of the file's default export, which it calls with
+  `storybookFolder` and the lazy `app()` and `storybook()` loaders. `app()`
+  loads the app config of the folder's parent, or of the configuration
+  directory without a folder. `storybook()` throws without a folder.
+- [`storybook-vite.ts`](./storybook-vite.ts) holds `loadStorybookVite`, which
+  builds the merged setup of one folder as Storybook's Vite builder does. It
+  finds `main.*` with Storybook's loader from the `storybook` package that the
+  folder resolves. The setup starts from the app config of the folder's parent,
+  or from the file that the `viteConfigPath` builder option names. It adds the
+  `viteCorePlugins` presets and runs each `viteFinal` hook. Then it removes
+  the browser-only plugins and adds the server conditions. It restores
+  `process.env` after the presets load. Each failure is `bundle-failed` that
+  names the folder, the Storybook version, the tested range, and `app()`.
+- [`storybook-vite-presets.ts`](./storybook-vite-presets.ts) holds
+  `storybookPresets`, which runs Storybook's `loadAllPresets` twice. The first
+  pass loads the framework preset to find the builder, which must be
+  `@storybook/builder-vite`. The second pass gives Storybook's common preset,
+  the builder's core presets, the renderer, the framework, and Mokly's env
+  preset as core presets. Storybook then loads `main.*`, with its addons and
+  its presets, and its override preset. `storybookResolve` resolves
+  Storybook's modules from the folder.
+- [`storybook-vite-plugins.ts`](./storybook-vite-plugins.ts) names the
+  browser-only plugins that Mokly removes in `storybookBrowserPlugins`.
+  `storybookEnvPlugin` keeps only the named `import.meta.env.STORYBOOK_*`
+  defines of Storybook's env plugin for the server, and it gives the whole
+  define only to the client environment. `storybookServerConditions` adds
+  `storybook`, `stories`, and `test` to the resolve conditions of the server
+  environment.
+- [`storybook-vite-env-preset.ts`](./storybook-vite-env-preset.ts) is the
+  `env` preset that Mokly adds as the last core preset. It replaces the
+  `STORYBOOK_*` values of the earlier presets with the values that Vite loads
+  from the folder's parent. The `env` presets of the addons and of `main.*`
+  then add their values.
+- [`storybook-vite-files.ts`](./storybook-vite-files.ts) holds
+  `withStorybookFiles`, which wraps Node's synchronous `fs` calls while the
+  presets of a folder load. It sends each probe and read of a `node_modules`
+  path in the source root to the side's selected installation, so Storybook's
+  addon lookup finds the same packages as native imports. It records the
+  digest of each repository or dependency file that the load reads, except
+  `.env` files, as a setup input. `withNativePackagePaths` turns that redirect
+  off for a native import.
 
 ### Vite Stylesheets
 

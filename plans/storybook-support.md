@@ -4471,6 +4471,13 @@ changes only its own lines of this plan.
   with JSON-quoted repository-relative paths. Reason: answer D of decision
   18e-3 settles what the message names, and the decision test does not hold
   for the words.
+- H10. Made on 2026-11-28 for design call 22. Unless a setup sets a root, the
+  Vite root of a setup with a Storybook folder is the parent of that folder,
+  also for the `app()` setup, and the configuration directory without a
+  folder. Reason: decision 17 roots Storybook's merged setup at the folder's
+  parent, as Storybook does, and `app()` loads the Vite config of that
+  parent, which expects its own directory as root. The rule of track D named
+  only the configuration directory, because its setup had no folder.
 
 ## Milestone 31: Imported assets on the Vite adapter
 

@@ -28,7 +28,11 @@ enabled when you install. React and React DOM 19 or newer are optional peer
 dependencies. Install them only when screens or components are written in
 React. A catalogue of HTML files needs neither package. Vite 8 is also an
 optional peer dependency. Install it only for the
-[Vite adapter](../../docs/guides/authoring/vite.md).
+[Vite adapter](../../docs/guides/authoring/vite.md). Under the adapter, a
+single Storybook folder, named by a root or the default `.storybook` folder,
+gives the Vite setup of the stories and the mockups. That folder then needs a
+Storybook framework that builds with Vite, such as `@storybook/react-vite`,
+unless an optional setup file selects the app setup.
 
 ## Configure
 
@@ -53,6 +57,13 @@ Mokly reads the `specs` directory beside the file. `$schema` gives your editor
 validation and completion from the schema that this package ships. The
 [configuration guide](../../docs/guides/authoring/config.md) describes every
 field.
+
+Under the Vite adapter, `vite.config` can name an optional setup file. Its
+default export comes from `defineMoklyVite` of the `@mokly/mokly/vite` entry
+point. It returns the setup to use, for example the app setup from `app()` or
+the Storybook setup from `storybook()`. The
+[optional file rules](../../docs/protocol/mokly-vite-adapter-storybook.md#the-optional-file)
+give the details.
 
 ## Add a Screen
 
@@ -111,7 +122,10 @@ documents, assembles every document, serves the catalogue, and writes the
 static site. JavaScript runs only in the render sidecar. The sidecar bundles
 your entry modules and your renderer module with your module resolution and
 your own React. It also runs your PostCSS module on local stylesheets. Under
-the Vite adapter, it transforms them through your Vite setup instead. A
+the Vite adapter, it compiles JavaScript and transforms local stylesheets
+through your Vite setup instead. With a single Storybook folder, that setup is
+the folder's merged Storybook setup, also for mockups. Without a folder, it is
+your app's Vite config. The optional setup file can select either setup. A
 catalogue of HTML files without a renderer, a PostCSS module, or a local
 stylesheet under the Vite adapter starts no sidecar.
 
@@ -194,6 +208,9 @@ the packed contents of the package.
 - [`src/execution.mjs`](./src/execution.mjs) holds `executeNative`, which runs
   the binary with inherited standard streams and handles interrupt signals.
 - [`src/index.ts`](./src/index.ts) is the public authoring API.
+- [`src/vite.ts`](./src/vite.ts) is the `@mokly/mokly/vite` entry point. It
+  holds `defineMoklyVite` and the `MoklyViteLoaders` type of the optional Vite
+  setup file.
 - [`src/authoring/definitions.ts`](./src/authoring/definitions.ts) holds the
   `define*` helpers that turn authored input into catalogue definitions.
 - [`config.schema.json`](./config.schema.json) is the configuration schema,

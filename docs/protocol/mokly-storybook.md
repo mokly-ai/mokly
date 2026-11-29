@@ -51,15 +51,19 @@ does.
 
 Mokly finds the `main.*` file of a Storybook folder as Storybook does. It reads
 the file with Storybook's own loader from the project's installed `storybook`
-package. Mokly reads two fields of it: `stories` and `framework`. A root that
-names a Storybook folder and has no `dir` takes its directories from
-`stories`, under the
-[roots from `main.*` rules](./mokly-root-discovery.md#roots-from-main).
+package. For root discovery and for the `@storybook/react` lookup below, Mokly
+reads two fields of it: `stories` and `framework`. A root that names a
+Storybook folder and has no `dir` takes its directories from `stories`, under
+the [roots from `main.*` rules](./mokly-root-discovery.md#roots-from-main).
+Under the [Vite adapter](./mokly-vite-adapter.md), Mokly also loads `main.*`
+with Storybook's preset loader, to build the
+[Storybook setup](./mokly-vite-adapter-storybook.md#storybooks-merged-setup) of
+the folder. That setup compiles JavaScript and transforms stylesheets.
 
 `@storybook/react` resolves from the configuration directory first. When it
 does not resolve there, it resolves through the framework package that
-`main.*` of the story's Storybook folder names. For a root with `dir`, Mokly
-reads `main.*` only when the configuration directory does not resolve
+`main.*` of the story's Storybook folder names. For a root with `dir`, this
+lookup reads `main.*` only when the configuration directory does not resolve
 `@storybook/react`. Decision: projects that install only a framework package,
 such as `@storybook/react-vite`, work without a direct `@storybook/react`
 dependency. A required direct dependency was rejected.
@@ -75,7 +79,7 @@ dependency directories that this read used in its
 Only a compile reads `main.*` for this lookup. It reads each `main.*` at most
 once, also when the Vite setup reloads. A reuse check and a
 [Vite stylesheet transform](./mokly-vite-adapter-styles.md#stylesheet-transforms)
-do not read it.
+do not read it for this lookup.
 
 When Storybook's loader fails on a `main.*` file during `bundle`, `bundle`
 fails with `bundle-failed`. Its message names the file, the installed

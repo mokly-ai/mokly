@@ -1,6 +1,6 @@
 # Vite Adapter Inputs
 
-Status: The optional file and the inputs of Storybook's setup are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
+Status: The rules of this page for the setups of several Storybook folders are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines the inputs of a Vite compile, how Serve rebuilds, and the setup of the
@@ -39,12 +39,13 @@ the `watchChange` hooks and the watcher listeners of the plugins of each
 setup, once. A `bundle` request never uses a transform of older bytes than the
 bytes that the graph reports.
 
-In Serve, a change to an input of Storybook's setup, such as `main.*` or a
-preset module, replaces the sidecar process before the setup loads again. A
-change to another input keeps the process. Decision: a new process loads
-Storybook's setup again, because Storybook's preset loader keeps each preset
-module that it loaded, so a second load in one process gives the old setup.
-A reload in the same process was rejected for that reason.
+In Serve, a change to an input that reloads a setup, such as `main.*`, a
+preset module, a Vite config file, or an env file, replaces the sidecar process
+before the setup loads again. A change to a file that only a stylesheet
+transform reads keeps the process. Decision: a new process loads the setup
+again, because Storybook's preset loader and Node keep each module that they
+loaded, so a second load in one process gives the old setup. A reload in the
+same process was rejected for that reason.
 
 The `bundle` and `transformViteCss` requests of a side use the same setups
 while these inputs stay unchanged. A change to the entry files or to the

@@ -1,6 +1,6 @@
 # Mokly Configuration Contract
 
-Status: The `vite.config` field and the setup of each root's Storybook folder are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
+Status: Under the Vite adapter, the setups of several Storybook folders are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
 
 This page defines the fields, path resolution, and validation of the
 [package contract](./mokly-package.md).
@@ -125,13 +125,13 @@ naming the setting and the path:
   `postcss` needs only the lexical check.
 - a named Storybook folder that is not an existing directory, naming
   `roots[<index>].storybook`, as for `dir`.
+- a `renderer` or `vite.config` path that is not an existing regular file;
 - duplicate stylesheet `match` values and duplicate watch paths;
 - a `$`-prefixed stylesheet string other than `$componentStylesheets`, or that
   token in a scheme-specific list or more than once;
 - a watch path that cannot be classified safely;
-- a `moduleResolution` value outside the
-  [module resolution rules](#module-resolution) below, including an invalid
-  [source package](#source-packages) entry.
+- a `moduleResolution` value outside the [rules below](#module-resolution),
+  including an invalid [source package](#source-packages) entry.
 
 Path traversal uses one limit for every field. A second limit at the lexical
 path of `repoRoot` was rejected, because a directory could then pass for one

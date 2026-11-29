@@ -1,6 +1,6 @@
 # Vite Adapter
 
-Status: Storybook's merged setup, the optional file, and the setups of several Storybook folders are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
+Status: The setups of several Storybook folders are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
 
 This page extends the [sidecar bundling contract](./mokly-sidecar.md#bundling)
 and the [module source rules](./mokly-sidecar-modules.md). It defines the Vite
@@ -11,10 +11,9 @@ adapter. The [Storybook setup rules](./mokly-vite-adapter-storybook.md) and the
 
 The Vite adapter is a second compile path of the `bundle` request. The esbuild
 path is the default. When the adapter is off, the esbuild path applies, and no
-rule of this page applies. When the adapter is on, Mokly compiles
-JavaScript and transforms stylesheets through the project's own Vite setup.
-The setup is the Vite configuration that Mokly uses for one side of a
-comparison.
+rule of this page applies. When the adapter is on, Mokly compiles JavaScript
+and transforms stylesheets through the project's own Vite setup. The setup is
+the Vite configuration that Mokly uses for one side of a comparison.
 
 Decision: an optional adapter compiles JavaScript and transforms stylesheets
 through the project's Vite setup. Vite is Storybook's default builder, and the
@@ -74,9 +73,10 @@ Stories then match Storybook, and each module loads once. Rejected: the app
 setup for every catalogue, a setup file that the project writes, and two setups.
 
 Mokly loads the setup with Vite's command `serve` and Vite's mode
-`development`, for every Mokly command and on both sides. The Vite root is the
-configuration directory, unless the setup sets a root. Decision: one command
-and one mode give one render behaviour for Serve, `build`, and both sides. The
+`development`, for every Mokly command and on both sides. Unless the setup
+sets a root, the Vite root is the parent of the setup's Storybook folder, or
+the configuration directory without a folder. Decision: one command and one
+mode give one render behaviour for Serve, `build`, and both sides. The
 development JSX runtime also gives invocation source. A Vite command and mode
 that follow the Mokly command were rejected, because Serve and `build` could
 then render differently.

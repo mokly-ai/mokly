@@ -1,6 +1,6 @@
 # Vite Adapter Storybook Setup
 
-Status: The rules of this page are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
+Status: The mocks of `sb.mock()`, the `storybook-mock-without-vite` warning, and the setups of several Storybook folders are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines Storybook's setup under the adapter, the optional file, and the mocks
@@ -13,10 +13,12 @@ define a catalogue whose roots name several
 Under the adapter, each Storybook folder of the roots has Storybook's merged
 Vite setup. Mokly loads it with Storybook's own preset loader, from the
 presets that the folder's `main.*` gives: its framework, its addons, and its
-own presets. The setup holds the plugins of the `viteCorePlugins` presets.
-Then each `viteFinal` hook of the presets changes the setup, in Storybook's
-order. The Vite root of the setup is the parent of the folder, as in the
-folder's own Storybook. The presets get the configuration type
+own presets. As in Storybook's Vite builder, the setup starts from the Vite
+config of the folder's parent, or from the file that the `viteConfigPath`
+builder option names, and it adds the plugins of the `viteCorePlugins`
+presets. Then each `viteFinal` hook of the presets changes the setup, in
+Storybook's order. The Vite root of the setup is the parent of the folder, as
+in the folder's own Storybook. The presets get the configuration type
 `DEVELOPMENT`, which matches the command and the mode of the
 [setup rules](./mokly-vite-adapter.md#the-setup). The
 [input rules](./mokly-vite-adapter-inputs.md#inputs-and-serve) name the
@@ -40,8 +42,8 @@ When Mokly cannot load the Storybook setup of a folder, `bundle` fails with
 does not use Storybook's Vite builder. The message names the folder and says
 that the optional file can return `app()`. When Storybook's preset loader
 fails, the message also names the installed Storybook version and the tested
-Storybook range. Decision: such a folder fails under the rule in force, and
-the message names the way out. A new error was rejected.
+Storybook range, `^10.6.2`. Decision: such a folder fails under the rule in
+force, and the message names the way out. A new error was rejected.
 
 Mokly removes Storybook's browser-only plugins from the setup, such as the
 plugins of Storybook's browser entry, docgen, globals, and build statistics.
@@ -89,12 +91,15 @@ extra quotes.
 `vite.config` names the optional file. Its default export comes from
 `defineMoklyVite` of `@mokly/mokly/vite`. Mokly calls the default export once
 for each setup: once for a catalogue with one Storybook folder or none, and
-once for each Storybook folder when the roots name several. Each call gets the
-Storybook folder of the setup, or none, and these loaders:
+once for each Storybook folder when the roots name several. Each call gets one
+object with these fields:
 
+- `storybookFolder` is the absolute path of the setup's Storybook folder in the
+  source root of the side, or `undefined` without a folder.
 - `app()` loads the app setup: the Vite config of the folder's parent, or of
   the configuration directory without a folder.
-- `storybook()` loads the merged Storybook setup of the folder.
+- `storybook()` loads the merged Storybook setup of the folder. Without a
+  folder, it fails, and `bundle` fails with `bundle-failed`.
 
 Each loader loads its setup only when the default export calls it. Each call
 returns one setup. That setup compiles every module that its entries import,
