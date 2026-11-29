@@ -4428,7 +4428,8 @@ changes only its own lines of this plan.
   message names the folder and says that the optional file can return
   `app()`. Reason: no new error, and the message names the way out.
 - H3. The `storybook-mock-without-vite` warning is a configuration warning.
-  Each selected preview file whose `sb.mock()` calls have no effect gives one,
+  When the Vite adapter is off, each selected preview file that calls
+  `sb.mock()` gives one,
   with the message
   `preview file {preview} calls sb.mock(), which has no effect without the Vite adapter. Turn on the Vite adapter, or remove the sb.mock() calls.`
   `{preview}` is the JSON-quoted repository-relative path of the preview
@@ -4478,6 +4479,19 @@ changes only its own lines of this plan.
   parent, as Storybook does, and `app()` loads the Vite config of that
   parent, which expects its own directory as root. The rule of track D named
   only the configuration directory, because its setup had no folder.
+- H11. Made on 2026-11-29 for answer E of decision 18e-1 and design call J2.
+  A mock does not reach an import of the mocked module inside an installed
+  package that Node loads, because no Vite plugin sees that import. The
+  Storybook setup page states this limit, and names `ssr.noExternal` of the
+  optional file as the way to compile such a package in Vite. Reason: the
+  user's answer to decision 18e-1 left out a package that Node loads, for this
+  reason, and compiling every importer in Vite would fail each CommonJS
+  importer.
+- H12. Made on 2026-11-29 for decision 12. When the optional file returns
+  `app()`, the setup has no mock plugins, so `sb.mock()` calls have no effect,
+  and Mokly gives no warning. The Storybook setup page states it. Reason:
+  decision 12 gives the warning only when the Vite adapter is off, and a
+  warning under the adapter would be a new warning that fails `--strict`.
 
 ## Milestone 31: Imported assets on the Vite adapter
 
