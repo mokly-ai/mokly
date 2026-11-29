@@ -4394,6 +4394,8 @@ answer B of decision 18e, and the `sb.mock()` warning of decision 12.
       when several folder graphs transform it differently. Write their
       answers into `docs/protocol/mokly-vite-adapter-folder-graphs.md`, and
       remove the sentences of its status line that name these rules.
+- [ ] Bring track H decision 1 to the user, and write its answer into
+      `docs/protocol/mokly-vite-adapter-storybook.md`.
 - [x] Update `docs/protocol/mokly-configuration.md` for the folder graphs of
       answer B of decision 18e: the Storybook folder of a root selects the
       graph of the root's files, under the first rule of answer D of decision
@@ -4512,6 +4514,62 @@ changes only its own lines of this plan.
   export, and the member path, and the sorted tie-break was one sentence of
   the option's text. Matching any path is the structural fix, and it covers
   story components too.
+- H15. Made on 2026-11-29 for decision 17 and the rule that the sidecar
+  performs no file writes. Vite's PostCSS loader rejects a plugin name in the
+  `plugins` array of a PostCSS config, with
+  `Invalid PostCSS Plugin found at: plugins[0]`. On that error, the preset of
+  `@storybook/nextjs-vite` rewrites `plugins: ["@tailwindcss/postcss"]` in the
+  config file as `plugins: { "@tailwindcss/postcss": {} }`. Under that
+  framework, Mokly repeats this repair in memory. Vite gets the repaired config
+  as an inline `css.postcss`, and the config file stays a compile input.
+  Reason: decision 17 wants stories to compile as in their own Storybook, and
+  the sidecar performs no file writes. So the preset's own repair, which writes
+  the file, cannot run.
+- H16. Made on 2026-11-29 for answer D of decision 18e-2. A copy of a
+  definition in another graph matches its entry only when both copies also
+  have the same defining module. This adds a condition to the key match of
+  H14. The defining module is the module whose code creates the definition.
+  Story components keep the any-key match of H14. Reason: a third module that
+  both graphs load can export both values of a split under one key. Under the
+  folder graph rules, the two files of a split give two components. So one
+  shared key must not tie their values.
+
+#### Track H decision 1: `next/font` in Next.js code under Vite
+
+- **Severity:** High. **Likelihood:** Common. **Effort:** Medium, the grade of E.
+- **Source:** Implementation: the no-write fix of track H, on 2026-11-29.
+- **Category:** Product bug.
+- **Location:** `packages/mokly/src/sidecar/storybook-vite-next-io.ts`. The font module that `vite-plugin-storybook-nextjs` generates. `docs/protocol/mokly-vite-adapter-storybook.md`, "Storybook's Merged Setup".
+- **Terms:**
+  - **`next/font/google`:** the Next.js font loader. Under `@storybook/nextjs-vite`, its Vite plugin fetches the font's CSS from Google Fonts and generates a font module for the browser.
+  - **`NEXT_FONT_GOOGLE_MOCKED_RESPONSES`:** a Next.js environment variable that names a local file of font responses, so that the loader needs no network.
+- **Background:**
+  - The sidecar performs no file writes. No protocol page forbids a network request, and the sidecar runs consumer code with the consumer build's trust. Decision 17 says that stories compile as in their own Storybook.
+  - A trace of 2026-11-29 showed the current code: a module that imports a Google font compiles, the plugin makes one HTTPS request for the font CSS, and it keeps the CSS in memory with no file write.
+  - Then the generated font module runs in Node and reads `document`, which Node does not have. So `describe` fails with `bundle-failed virtual module: document is not defined`, and the whole build stops.
+  - A first version of the no-write fix blocked the fetch. The orchestrator removed that block, so the fetch works as in the folder's own Storybook.
+  - The options check of 2026-11-29 found, by reading the plugin, that `next/font/local` fails in the same way: one plugin hook gives both loaders a module that writes style elements into `document.head`. Its CSS also names each font file as `url(/@fs/{absolute path})`, which Mokly's URL rules reject.
+  - A Mokly Cloud publication blocks font files from other origins: its catalogue policy has `font-src 'self'`.
+- **Problem:** Under the Vite adapter, a Next.js project whose stories or screens import a font through `next/font` cannot build. Its own Storybook renders the font.
+- **Impact if no action:** A common Next.js setup fails every `build`, Serve, and Changes run under the adapter, and the message does not say why.
+- **Root question:** How does a story or screen that uses `next/font`, Google or local, show its Storybook font in each Mokly document, with no file write in the sidecar? The options check of 2026-11-29 wrote this question, because `next/font/local` fails through the same module.
+- **Options:**
+  - **A.** Keep the failure. The guide states that `next/font` does not work under the adapter, and names a way out, such as an alias in the optional file. A probe must confirm each way out first: `sb.mock()` of `next/font/google` probably has no effect, because the plugin rewrites the import before resolution. Effort: Small.
+  - **B.** Mokly gives the generated font module a server form. It exports the same font object, such as `className` and `style`, and Mokly delivers the fetched CSS as a stylesheet of the importing module. The font then renders as in Storybook. The fetch needs the network at each compile, and the output changes when Google's CSS changes. Effort: Medium.
+  - **C.** B, but the CSS comes only from `NEXT_FONT_GOOGLE_MOCKED_RESPONSES`. Without it, the build fails with a clear message that names the variable. Builds are offline and stable, and each project must give the responses. Next.js calls the variable a test hook, and loads its file outside the compile, so Serve misses its edits. Effort: Medium.
+  - **D.** B, and a fetch within a time and byte limit. A failed fetch gives the fallback font with a warning that `--strict` counts. Next's fetch already stops each try after 3 seconds. Effort: Large.
+  - **E.** B, but the server form gives the font CSS to style collection, not to a stylesheet. The sidecar knows a `next/font` registry, as it knows Emotion. The filter for persistent registries keeps the class rules that a render uses and each `@font-face` rule that they name, and the CSS goes into the document head, where Storybook's plugin also puts it. For `next/font/local`, the server form imports each font file as an asset, and the core already replaces asset tokens in collected styles. A font that a render uses only through `font.style` matches no class, so the match rule needs care. It still reads the plugin's private module. Effort: Medium. Added by the options check of 2026-11-29.
+  - **F.** E, and the server form also fetches each font file that the Google CSS names and delivers it as a Mokly asset, as Next's own loader self-hosts them. Only F shows a Google font on Mokly Cloud and offline. Each compile also fetches the font files, and an asset with no repository path needs new token, route, and source rules. Effort: Large. Added by the options check of 2026-11-29.
+  - **G.** Mokly contributes a server form to `vite-plugin-storybook-nextjs`, so that in Vite's server environment the font module imports its CSS as a stylesheet module and does not use `document`. Mokly then needs no knowledge of `next/font`. It waits for a Storybook release and a new tested range, and A applies until then. Effort: Large. Added by the options check of 2026-11-29.
+  - **H.** The server form of B exports the same font object and drops the CSS. The build passes, the document shows the fallback font, and a warning that `--strict` counts names the font. The plugin's fetch still runs, so an offline compile still fails. Effort: Medium. Added by the options check of 2026-11-29.
+  - **I.** B or E, and the core keeps each fetched font response in its cache directory, beside its bundle and render caches, so later compiles on one machine work offline and give the same bytes. It adds a cache kind, a sidecar request, and an expiry rule, and a new CI runner still fetches. Effort: Large. Added by the options check of 2026-11-29.
+- **Left out:** A cache in the sidecar: it writes files, which the sidecar rules forbid. I keeps a cache in the core instead. A copy of Google's font CSS in Mokly: it goes stale and misses fonts. A global DOM emulator: decision 1 rejected it, and a global `document` would also send libraries such as Emotion down their browser path in every render. A Mokly Cloud policy that allows Google's font origin: it breaks the rule that blocks external network calls from a catalogue. `data:` URLs for the font files: the same policy blocks them. A failed view for each story that imports a font: it shows no font, and an evaluation failure keeps `bundle-failed`.
+- **Wider fix:** G, changed from B by the options check of 2026-11-29. B, E, and H must know the plugin's private module, and G removes the browser-only output where it starts.
+- **Previous examples:** Design call 26, identical bytes for identical inputs. The no-write fix of track H, commit `4bc761f94`.
+- **Related:** The `nextjs-vite` range fixture of Milestone 32, which does not import a Google font.
+- **Recommendation:** E, changed from B by the options check of 2026-11-29. It shows the fonts of both loaders with rules in force, style collection and asset tokens in collected styles, while B needs a kind of stylesheet with no file. Choose F when a Mokly Cloud publication must show Google fonts. G best protects the codebase.
+- **Action:** ask the user, because E lets a compile depend on the network, C and H add a failure or a warning, and no option is clearly best.
+- **Answer:** waits for the user.
 
 ## Milestone 31: Imported assets on the Vite adapter
 
@@ -4539,10 +4597,10 @@ Depends on: 30
       both sides compile with their own setups. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Remove Storybook's browser-only plugins, as design call 20 says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Add the optional file and `@mokly/mokly/vite`, as design call 22 says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [ ] Install the mocker global of design call 24, with one mocker and one
+- [x] Install the mocker global of design call 24, with one mocker and one
       spy registry for each sidecar process, as design call S3 says. State in
       `docs/guides/authoring/storybook.md` that `clearAllMocks()` clears the
-      spies of every folder.
+      spies of every folder. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Apply answer B of decision 18e, as design call 18 says: one Vite server
       and one module runner for each folder graph, with no transport between
       servers and no URLs that are unique across servers. Keep pre-transform
@@ -4626,8 +4684,8 @@ Depends on: 30
 - [x] Make the `.env` files that Storybook's setup reads inputs of a Vite
       compile, as the env files of the project's own Vite setup already are.
       Track D raised this on 2026-11-23. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [ ] Update `docs/guides/authoring/vite.md` and
-      `docs/guides/authoring/storybook.md`.
+- [x] Update `docs/guides/authoring/vite.md` and
+      `docs/guides/authoring/storybook.md`. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 
 ## Milestone 33: Storybook setup on Vite verification, review, and pull request
 

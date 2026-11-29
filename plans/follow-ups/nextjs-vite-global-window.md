@@ -1,0 +1,150 @@
+# Next.js `typeof window` guards take the browser path
+
+- **Severity:** High. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-11-29, from the branch
+  `calummoore/storybook-track-h-storybook-setup-on-mc34`, track H of the
+  Storybook support plan: the options check of
+  [track H decision 1](../storybook-support.md#track-h-decision-1-nextfont-in-nextjs-code-under-vite)
+  listed it outside the scope of that decision.
+- **Location:**
+  - `node_modules/vite-plugin-storybook-nextjs/dist/index.js`, version
+    10.6.2: line 582 sets `isServerEnvironment`, line 492 passes
+    `globalWindow`, line 447 turns it into `typeofs.window`, and line 78
+    gives Next's `getDefineEnv` the setting `isClient: true`.
+  - `packages/mokly/src/sidecar/storybook-vite-next-io.ts:54-72`,
+    `swcAdapter`, where option A changes the SWC options.
+  - `packages/mokly/src/sidecar/storybook-vite-plugins.ts:19-54`,
+    `storybookEnvPlugin`, which
+    `packages/mokly/src/sidecar/storybook-vite.ts:143` applies to each plugin
+    of Storybook's setup. Option A adds a wrapper of the same kind there.
+  - `tests/sidecar_vite_storybook.test.ts:156-167`, the render test of the
+    `nextjs-vite` framework, beside which option A adds its test.
+  - `packages/mokly/src/sidecar/README.md:874-887`, which describes the SWC
+    adapter and `storybookEnvPlugin`.
+  - `docs/protocol/mokly-vite-adapter-storybook.md`, section "Storybook's
+    Merged Setup", where option A adds its rule.
+  - `docs/guides/authoring/storybook.md`, section "Use the Storybook Vite
+    setup", where option B states the limit.
+- **Reason:** Option A changes how Storybook's merged setup compiles the
+  project's own modules, so it waits for a user decision.
+
+- **Source:** Review: the options check of track H decision 1, on 2026-11-29.
+- **Category:** Product bug.
+- **Terms:**
+  - **Vite adapter:** the optional compile path that compiles a catalogue's
+    JavaScript through the project's own Vite setup, before Mokly renders it
+    to HTML in Node.
+  - **Storybook's merged setup:** the Vite setup that Storybook's preset
+    loader builds for one Storybook folder, with the plugins of its
+    framework.
+  - **`vite-plugin-storybook-nextjs`:** the Vite plugins of the Storybook
+    framework `@storybook/nextjs-vite`, which compile Next.js code with
+    Next's SWC compiler and bring features such as `next/font`.
+  - **SWC adapter:** the module that `swcAdapter` builds in place of the SWC
+    module that this plugin imports from `next/dist/build/swc/index.js`.
+  - **Optional file:** the file that the `vite.config` field of the
+    configuration names, whose default export can change Storybook's setup
+    for Mokly.
+- **Background:**
+  - Decision 1 of the Storybook support plan, which the user answered on
+    2026-11-06, keeps the server render. Mokly renders each story and screen
+    to static HTML in Node, with no DOM emulator.
+  - Decision 17 of the same plan, which the user answered on 2026-11-06,
+    loads Storybook's merged setup for every JavaScript entry of a catalogue
+    with a Storybook folder. So stories compile as in their own Storybook.
+  - Mokly already changes that setup for the Node render. Design call 20 of
+    2026-11-06 removes Storybook's browser-only plugins. Design call S1 of
+    2026-11-27 removes the define of the whole `import.meta.env` object of
+    Storybook's env plugin for Vite's server environment. The Storybook setup
+    page states both changes.
+  - The plugin compiles each project module outside `node_modules` with SWC
+    (`dist/index.js:598`). It passes `globalWindow: !isServerEnvironment`
+    (line 492). `isServerEnvironment` is `false` unless `process.env.VITEST`
+    is `"true"` when the plugin loads (line 582, and `isVitestEnv` in
+    `dist/_node-chunks/chunk-XHWJRXAB.js:15`).
+  - The plugin's own copy of Next's `getBaseSWCOptions` (line 402) then sets
+    `jsc.transform.optimizer.globals.typeofs.window` to `"object"` (line
+    447). Next's client compiler does the same, in
+    `node_modules/next/dist/build/swc/options.js:123`. Next's server compiler
+    sets `"undefined"`.
+  - The env plugin of the same package, `vite-plugin-storybook-nextjs-env`
+    (line 67), calls Next's `getDefineEnv` with `isClient: true` (line 78).
+    So Vite defines `process.browser` as `true`
+    (`node_modules/next/dist/build/define-env.js:131`).
+  - The plugin also keeps other client settings: the browser targets (line
+    533), `isServerCompiler: false` (line 545), and
+    `process.env.NEXT_RUNTIME` as `''` (`define-env.js:79`).
+  - Mokly's own compile code never replaces `typeof window`. So with Mokly's
+    default compile, which uses esbuild, and under a `@storybook/react-vite`
+    setup, a render reads the value of Node, `"undefined"`.
+- **Problem:** Under `@storybook/nextjs-vite`, a `typeof window` guard in the
+  project's own code takes its browser path in Mokly's Node render. A
+  read-only probe on 2026-11-29 compiled
+  `typeof window === "undefined" ? "server" : "browser"` with Next's SWC
+  binding and `typeofs.window: "object"`, and got
+  `"object" === "undefined" ? "server" : "browser"`. With `"undefined"`, it
+  got `"undefined" === "undefined" ? "server" : "browser"`.
+- **Impact if no action:** A story or screen whose guard protects
+  browser-only code, such as a call of `window.matchMedia`, fails its render
+  in Mokly. The same code renders in its own Storybook, in Next's server
+  render, and on every other compile path of Mokly.
+- **Root question:** How do the browser guards of Next.js code work in
+  Mokly's Node render?
+- **Options:**
+  - **A.** Under the adapter, Mokly gives Next.js modules the server values
+    of the two browser checks. The SWC adapter sets `typeofs.window` to
+    `"undefined"`, as Next's server compiler does. A wrapper of
+    `vite-plugin-storybook-nextjs-env`, applied where `storybookEnvPlugin`
+    is applied, defines `process.browser` as `false` for the server
+    environment. The other client settings stay. A test renders a
+    `nextjs-vite` story with a guard. The sidecar README and the Storybook
+    setup page state the rule. Cost: Mokly depends on the private shape of
+    the plugin's SWC options. A guard whose browser branch works in Node now
+    renders its server branch, unlike in Storybook. Effort: Small.
+  - **B.** Keep the browser compile. The Storybook guide states that under
+    `@storybook/nextjs-vite`, a `typeof window` check in the project's own
+    code is always true in Mokly's render. So browser-only code belongs in
+    `useEffect`, which a server render does not run. Cost: code that works in
+    its own Storybook and in Next's server render still fails in Mokly.
+    Effort: Small.
+  - **C.** Mokly contributes a server mode to `vite-plugin-storybook-nextjs`.
+    In Vite's server environment, the plugin compiles with
+    `globalWindow: false` and Node targets, as it already does under Vitest
+    with a Node environment. Its env plugin defines `process.browser` as
+    `false` there. Mokly then needs no knowledge of the plugin's options. It
+    waits for a Storybook release and for a new Storybook range that Mokly
+    tests, now `^10.6.2`. A or B applies until then. Effort: Large.
+- **Left out:**
+  - Set `VITEST` to `"true"` while the plugin loads, so that it takes its
+    Vitest server path: the plugin then also drops its React aliases, at
+    line 830, and gives Node versions of its Next.js mocks
+    (`chunk-XHWJRXAB.js:16-18` and `:89-92`). So more of the compile differs
+    from the folder's own Storybook than with A.
+  - A global `window` or a DOM emulator in the render: decision 1 rejected a
+    DOM emulator on 2026-11-06. A global `window` also sends libraries such
+    as Emotion down their browser path in every render.
+  - Remove the plugin's SWC plugin in the optional file: Next's own SWC
+    transforms, such as the `next/font` loaders, then do not run.
+- **Wider fix:** C. It removes the browser compile where it starts, for every
+  user of the plugin, and Mokly then needs no private detail. A is the
+  structural fix inside Mokly.
+- **Previous examples:** Design call 20, in `storybookBrowserPlugins` at
+  `packages/mokly/src/sidecar/storybook-vite-plugins.ts:5-16`. Design call
+  S1, in `storybookEnvPlugin` at lines 19 to 54 of the same file. Track H
+  decision 1: the font module of the same plugin reads `document` in Node.
+- **Related:**
+  - `plans/follow-ups/nextjs-vite-config-root.md`: the same plugin package.
+    Its option C and option C of this item can be one contribution to
+    `vite-plugin-storybook-nextjs`.
+  - Track H decision 1 of the Storybook support plan waits for the user
+    since 2026-11-29. It decides how `next/font` works under the adapter.
+    Its option G also contributes a server form to this plugin, so one
+    contribution can carry G and option C of this item.
+- **Recommendation:** A. At Small effort, it gives Next.js modules the server
+  values of `typeof window` and `process.browser`, which every other compile
+  path of Mokly already gives. C best protects the codebase, but it waits
+  for a release of another project, so a Mokly branch cannot apply it alone.
+- **Action:** ask the user, because A compiles the project's modules
+  differently from their own Storybook, which decision 17 requires, and no
+  user decision covers that change.
