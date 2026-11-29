@@ -14,6 +14,7 @@ import type { Bundled } from "./bundle.js";
 import { bundleResult, restore } from "./compiled.js";
 import { namePreviews } from "./storybook-folders.js";
 import { storybookInputsAgree } from "./storybook-inputs.js";
+import { prepareStorybookMocks } from "./storybook-vite-mocks.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
 import { ViteContext, viteModulePaths } from "./vite-context.js";
 import {
@@ -65,6 +66,13 @@ export class ViteCompiler {
         );
         const main = new Map(setup.main);
         await require.loadStorybook(main, params);
+        await withViteConfigResolution(input.lookup, () =>
+          prepareStorybookMocks(
+            setup.server.environments.ssr!,
+            input,
+            entry.previewProbe,
+          ),
+        );
         const imports = new Map<string, string[]>();
         const fetch = createViteFetch(
           setup.server,

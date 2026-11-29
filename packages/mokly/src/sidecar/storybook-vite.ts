@@ -11,6 +11,10 @@ import { isRecord, testedStorybookRange } from "./storybook-main.js";
 import type { MainResult } from "./storybook-main.js";
 import { withStorybookFiles } from "./storybook-vite-files.js";
 import {
+  storybookMockPluginNames,
+  storybookMockPlugins,
+} from "./storybook-vite-mocks.js";
+import {
   storybookBrowserPlugins,
   storybookEnvPlugin,
   storybookServerConditions,
@@ -93,6 +97,11 @@ export async function loadStorybookVite(
               viteConfigPath && path.resolve(viteConfigPath),
             )) ?? {};
           const core = await options.presets.apply("core", {}, options);
+          const corePlugins = await options.presets.apply<PluginOption[]>(
+            "viteCorePlugins",
+            [],
+            options,
+          );
           const config: UserConfig = vite.mergeConfig(app, {
             configFile: false,
             root: directory,
@@ -104,11 +113,13 @@ export async function loadStorybookVite(
               fs: { strict: true },
             },
             build: { target: build?.target },
-            plugins: await options.presets.apply<PluginOption[]>(
-              "viteCorePlugins",
-              [],
-              options,
-            ),
+            plugins: [
+              ...(await viteBuilder.withoutVitePlugins(
+                corePlugins,
+                storybookMockPluginNames,
+              )),
+              ...(await storybookMockPlugins(manifest, folder)),
+            ],
           });
           const merged = await options.presets.apply(
             "viteFinal",

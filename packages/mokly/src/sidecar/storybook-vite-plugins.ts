@@ -13,8 +13,6 @@ export const storybookBrowserPlugins = [
   "storybook:rollup-plugin-webpack-stats",
   "storybook:optimize-deps-plugin",
   "vite:storybook-inject-mocker-runtime",
-  "storybook:mock-loader",
-  "storybook:mock-loader-preview",
 ];
 
 /** Vite still provides the server env object and its built-in values. */

@@ -133,7 +133,7 @@ export async function resolveViteLibrary(
 }
 
 async function resolveViteModule(
-  { params, paths, external: native }: ViteInputs,
+  { params, paths, lookup, external: native }: ViteInputs,
   source: string,
   importer: string | undefined,
   resolve: ViteLookup["resolve"],
@@ -153,6 +153,7 @@ async function resolveViteModule(
   if (viteStylesheet(confined))
     return { ...resolved, external: false, id: viteCss(confined) };
   const external =
+    !lookup.mockFiles.has(confined) &&
     !paths.repositoryOwned(confined) &&
     (await native(resolution.source, importer));
   return {
