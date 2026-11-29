@@ -12,6 +12,9 @@ These files are inputs of a Vite compile, present or absent:
   they import;
 - the env files that Vite reads: `.env`, `.env.local`, `.env.development`, and
   `.env.development.local` in Vite's `envDir`;
+- each candidate Storybook folder of the roots, also the default `.storybook`
+  folder when it is absent: the directory that the candidate selects, or its
+  absence, and the `main.*` candidate names of an absent folder;
 - for each Storybook folder whose
   [Storybook setup](./mokly-vite-adapter-storybook.md#storybooks-merged-setup)
   Mokly loads: the `main.*` file and its other candidate names, the files that

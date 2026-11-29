@@ -648,17 +648,25 @@ spawn the built sidecar and render a component, screen, story, and page. The
   `ReuseEvidence` can carry the `UncapturedEvidence` marker of a deliberate
   Serve edit omission. Its `captured`, `serve_edit`, and `reusable` methods
   decide which candidates a call admits. A Vite compilation keeps its
-  `ViteRecipe` in `CompiledGeneration::vite`: the Vite version, the entry URL,
-  and one `ViteModuleFetch` for each module fetch. Each `ViteFetchResult` is
-  transformed code or an external module with its `ViteExternalType`. The
-  recipe also keeps the Node built-ins of the side and, for one graph, the
-  declaring exports of its modules. With several Storybook folders, its
-  `folder_graphs` hold one `ViteFolderGraph` of
+  `ViteRecipe` in `CompiledGeneration::vite`. The private
+  [`src/vite_recipe.rs`](./src/vite_recipe.rs) defines it, and
+  `compiled` re-exports it with its fetch types. The recipe holds the Vite
+  version, the entry URL, and one `ViteModuleFetch` for each module fetch.
+  Each `ViteFetchResult` is transformed code or an external module with its
+  `ViteExternalType`. The recipe also keeps the Node built-ins of the side,
+  the `storybook_setups` probes, and, for one graph, the declaring exports of
+  its modules. Each probe gives the directory that a candidate Storybook
+  folder selects, or `None` when the folder is absent. With several Storybook
+  folders, its `folder_graphs` hold one `ViteFolderGraph` of
   [`src/vite_folder_graph.rs`](./src/vite_folder_graph.rs) for each folder:
-  its entry modules and stories files, its renderer flag, its fetches, its
-  declaring exports, its resolved specifiers, its module graph, its setup
-  digest, and its metadata inputs. A replay restores each graph from these
-  fetches.
+  its entry modules and stories files, its renderer flag, its optional
+  `ViteRendererCapture`, its fetches, its declaring exports, its
+  `ViteImportResolution` records, its module graph, its setup digest, and its
+  metadata inputs. A `ViteRendererCapture` holds the fetches and the
+  declaring exports of the renderer, or the compile failure that a graph that
+  needs the renderer reports. A `ViteImportResolution` holds an importer, its
+  written specifier, the module that the specifier selects, and the file of
+  that module. A replay restores each graph from these fetches.
 - [`src/bundle_params.rs`](./src/bundle_params.rs) defines `Bundle`, the
   settings of one bundle, which the generated types name `BundleParams`. Under
   the Vite adapter, its `ViteSetupInputs` carry the files of `rebuild` watch

@@ -4649,6 +4649,12 @@ changes only its own lines of this plan.
   both graphs load can export both values of a split under one key. Under the
   folder graph rules, the two files of a split give two components. So one
   shared key must not tie their values.
+- H17. Made on 2026-11-29 for finding 102 of the track H review and design
+  call H14. When the keys of a copy match several registrations, the
+  registration whose present keys reach only the requested value wins, and
+  otherwise the first match in the sorted order of answer D of decision
+  18e-2. Reason: one export can lead to a different definition in each
+  graph, and the first match then gave the other definition's entry.
 
 #### Track H decision 1: `next/font` in Next.js code under Vite
 

@@ -191,6 +191,11 @@
     the diagnostic of A. A must name the config file itself.
   - `plans/follow-ups/base-link-target-batch-reads.md`: its option C changes
     the same base selection, so that option waits for this answer.
+  - `plans/follow-ups/storybook-preset-outside-roots.md`: the same cause, for
+    the preset modules and `main.*` imports of Storybook's setup. Its option C
+    names an outside file by its real path, which conflicts with the naming
+    rule of D here. One answer of the user should choose the naming rule of
+    both items. Its option D waits for the answer here.
 - **Recommendation:** D. It adds the base rule and the watch rule that C
   leaves open. Without the base rule, a config that computes `envDir` from
   `__dirname` reads an absent directory in Mokly's cache on the base side,

@@ -19,9 +19,10 @@ config of the folder's parent, or from the file that the `viteConfigPath`
 builder option names, and it adds the plugins of the `viteCorePlugins`
 presets. Then each `viteFinal` hook of the presets changes the setup, in
 Storybook's order. The Vite root of the setup is the parent of the folder, as
-in the folder's own Storybook. The presets get the configuration type
-`DEVELOPMENT`, which matches the command and the mode of the
-[setup rules](./mokly-vite-adapter.md#the-setup). The
+in the folder's own Storybook. A relative `viteConfigPath` also resolves from
+that parent, where the folder's own Storybook starts by default. The presets
+get the configuration type `DEVELOPMENT`, which matches the command and the
+mode of the [setup rules](./mokly-vite-adapter.md#the-setup). The
 [input rules](./mokly-vite-adapter-inputs.md#inputs-and-serve) name the
 inputs of this setup.
 
@@ -64,16 +65,20 @@ Storybook:
 
 - The values of a folder are the `STORYBOOK_*` values that Vite loads for the
   folder's parent, as for a Vite build of that directory.
-- An `env` preset of `main.*` or of an addon adds its values to them.
-- The values that Storybook's core presets read for the source root do not
-  apply.
+- They replace only the `STORYBOOK_*` values that Storybook's common preset
+  reads for the source root.
+- Each other `env` preset, such as one of `main.*`, an addon, or the
+  framework, then sets its values in Storybook's preset order.
 - After the presets of a folder load, the process environment is the same as
   before.
 
 A read of one `import.meta.env.STORYBOOK_{name}` value gives the value of the
 folder. Each other read of `import.meta.env`, also a read of the whole object,
 gives the value that Vite gives for the setup of the folder, such as its
-`VITE_*` values and `MODE`.
+`VITE_*` values and `MODE`. Under `@storybook/nextjs-vite`, Next.js loads
+dotenv files for the setup of each folder. The Next.js config of the setup
+reads these values. The env values that the framework defines for the stories
+of the folder hold them too, and no values of another folder.
 
 Decision: each folder gets the values that its own Storybook reads when it
 runs from its package, and the `env` presets keep their values. Rejected: one
@@ -123,7 +128,11 @@ JavaScript entry. A mock reaches no stories of another folder, under the
 rules find the calls and give the mock of each module:
 
 - A `__mocks__` file that Storybook's rules find for the mocked module
-  replaces that module.
+  replaces that module. As in Storybook, the real path of the resolved file
+  selects where the rules look. For a file in a `node_modules` folder, they
+  look in the `__mocks__` folder of the Vite root under the package name. For
+  each other file, and for an absolute specifier, they look in the
+  `__mocks__` folder beside the file.
 - Without such a file, an automock replaces each export, or a spy wraps each
   export when the call asks for spies.
 
@@ -214,13 +223,15 @@ This rule covers the load of Storybook's merged setup and its presets, the
 portable stories and each read of `main.*`. So the sidecar creates no
 Storybook cache folder, and the Storybook framework of a folder changes no
 file of the project, such as a lockfile or a PostCSS config file. When the
-`@storybook/nextjs-vite` framework would repair a PostCSS config whose
+preset of `@storybook/nextjs-vite` would repair a PostCSS config whose
 `plugins` field lists plugin names, Mokly makes the same repair in memory and
-gives the repaired config to Vite. The config file and its imports stay
-compile inputs.
+gives the repaired config to Vite. This holds wherever that preset enters the
+setup, also as a preset of another framework. The config file and its imports
+stay compile inputs.
 
 Storybook's telemetry is off in the sidecar, also when the environment or
-`main.*` turns telemetry on, and when a preset sends a telemetry event. So the
+`main.*` turns telemetry on, and when a preset sends a telemetry event. This
+holds also for a forced event from an ES module or a CommonJS preset. So the
 sidecar sends no Storybook telemetry. Mokly changes no value of `process.env`
 to turn telemetry off, so the presets and the stories read the values that the
 process got, such as `STORYBOOK_DISABLE_TELEMETRY`.

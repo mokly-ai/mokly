@@ -44,7 +44,10 @@ copy of each module that is equal in every graph were rejected too.
   other file that no rule of this page gives a setup takes the last step.
 - The selected preview file of a folder runs in the graph of that folder.
 - The catalogue renderer runs once in each graph that renders a React screen
-  or component. Each such render uses the renderer of its own graph.
+  or component. Each such render uses the renderer of its own graph. A graph
+  needs the renderer only when an entry of the graph exports a screen or a
+  component. When the renderer fails to compile in a graph, the evaluation of
+  that graph fails with `bundle-failed` only if the graph needs the renderer.
 - Every graph uses the one React runtime of the side: one `react` and one
   `react-dom`. The setup of the first root, in configuration order, that
   names a Storybook folder selects it. The `react` and `react-dom` aliases of
@@ -118,7 +121,13 @@ its module, matches the same catalogue entry. A value matches its entry by a
 key: a declaring module, an export name, and a member path.
 
 - The declaring module is the module whose own code binds the export. A file
-  that only re-exports the value is not its declaring module.
+  that only re-exports the value is not its declaring module. The defining
+  module of a definition is the module whose code creates the definition.
+- A file that Vite evaluates with a query, such as `?compact`, is another
+  module than the same file without the query. Each such variant is its own
+  declaring and defining module, so its values have their own keys. Its
+  definitions keep the file as their source path, and the
+  [module graph](./mokly-vite-adapter.md#module-graph) counts the file.
 - The member path lists the own data properties that lead from the export to
   the value, at most three, such as `Close` for `Icons.Close`, or
   `meta.input.component` for the CSF Factories story `Primary`. Mokly reads
@@ -128,12 +137,20 @@ key: a declaring module, an export name, and a member path.
   the copy that Mokly registered. A copy of a definition also needs the same
   defining module as the registered copy, so the two files of a split stay
   two components, also when a third module exports both under one key.
+- When the keys of a copy match several registered values, the copy takes the
+  only one whose keys lead to no other value in the graph of the copy. When
+  no value or more than one value passes this test, the copy takes the first
+  match: a match of the value itself before a match of its inner `memo` or
+  `forwardRef` type, then the first key in sorted order.
 
 Each lookup that ties a value to its entry uses these keys: the `Component`
 wrapper of a registered component, each definition reference in metadata or
 in a link, at describe time and at render time, and the `component` of a
-stories meta, also inside `memo` and `forwardRef`. Each render uses the copy
-of its own graph, as each Storybook does. The
+stories meta, also inside `memo` and `forwardRef`. A lookup reads the exports
+that the graph of the copy has at the time of the lookup. So a key also counts
+when a story loader first imports its declaring module, or when later code
+adds the own data property that the key names. Each render uses the copy of
+its own graph, as each Storybook does. The
 [style collection](./mokly-sidecar.md#style-collection) of a render reads the
 style libraries of its own graph.
 
@@ -150,23 +167,28 @@ load can come first in sorted order, and a match through only the first key
 then fails. Rejected: a match by object, which fails across graphs, a match by
 title, because two values can share a title, a key from the first module that
 exports a value, because an import cycle then gives two keys, and an authoring
-field for an explicit identity. Decision: a member path has at most three
+field for an explicit identity. Decision: a registered value whose keys lead
+to no other value wins over the first match. The first match alone was
+rejected, because one export can lead to another definition in each graph and
+so tie a copy to the wrong entry. Decision: a member path has at most three
 properties, which is the smallest depth that reaches the `component` of a meta
 in every story form that Mokly reads. One or two properties were rejected,
 because they miss the `component` of a CSF Factories meta.
 
 ## Splits Between Graphs
 
-A split is one import specifier that resolves to different files in two
-graphs. A split gives no warning. These errors can come from a split:
+A split is one import request that resolves to different files in two
+graphs. Two imports are one request when they have the same written specifier
+and, for a relative specifier, importers in the same directory. A split gives
+no warning. These errors can come from a split:
 
 - The `Component` wrapper of a registered component fails as an
   [unexported component](./mokly-components.md#registry).
 - A link to a definition fails with
   [`unknown-link-definition`](./mokly-entry-modules.md#diagnostics).
 
-When one of these errors occurs, and a specifier that reaches the file of the
-failing value resolves in another graph to the file that declares the
+When one of these errors occurs, and an import request that reaches the file
+of the failing value resolves in another graph to the file that declares the
 registered definition, the message of the error also names both files and
 both folders. The error keeps its code, and its message ends with this
 clause:

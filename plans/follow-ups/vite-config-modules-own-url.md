@@ -148,6 +148,10 @@
     option D checks the location of each config entry inside
     `bundleViteConfig`, before esbuild reads the file. D here must keep that
     check in its resolve or load hook.
+  - `plans/follow-ups/storybook-preset-outside-roots.md`: the same code. Its
+    option C changes `recordLocalModule`, which the resolve hook in
+    `packages/mokly/src/sidecar/vite-config-resolution.ts` calls. The resolve
+    hook of D here must keep that record.
 - **Recommendation:** D. Node then binds every `import.meta` value and every
   import of a config module to its own file, so no value needs a hand copy.
 - **Action:** fix after merge, apply D, because D replaces the config loader

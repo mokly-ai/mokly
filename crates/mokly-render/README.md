@@ -110,6 +110,9 @@ consumed-module directories. A stamp for a framework fallback also includes
 the direct Storybook renderer lookup's manifest candidates. Each absent preview
 candidate must stay absent and the selected candidate must resolve to the same real file,
 and it reads the digest of the selected preview through that file.
+A Vite stamp also includes the directory that each candidate Storybook folder
+selected, or its absence, and that selection must stay the same. The
+JavaScript watch list of Serve names each candidate folder.
 Bundle reuse also reads the captured reuse evidence of the compiled recipe
 again through the injected `PhysicalInputs` reader, outside the side tree. A
 read error rejects reuse, also for a recorded absence. Incomplete evidence
@@ -508,10 +511,10 @@ view after the edit and counts real process starts and hello calls.
   the record of the request's resolution settings, and it sends the plan when
   the check passes. It offers each `Full` result with a plan and a toolchain
   identity to `Records`. Its `stamp` records the original preview selection
-  of each folder. `selected_previews` and `story_previews` use the compiler's
-  graph name for render keys, class maps, stylesheet roots, and stylesheet
-  links. A selected preview without a graph name gives its stories the
-  whole-bundle render key.
+  of each folder, and the `storybookSetups` probes of a Vite recipe.
+  `selected_previews` and `story_previews` use the compiler's graph name for
+  render keys, class maps, stylesheet roots, and stylesheet links. A selected
+  preview without a graph name gives its stories the whole-bundle render key.
 - [`src/leases.rs`](./src/leases.rs) defines the graph-owned leases.
   `ContextLease::prepare` reserves the one preparation of the PostCSS context
   of an attempt. `ContextLease::begin_use` marks each real stylesheet request,
@@ -601,7 +604,8 @@ view after the edit and counts real process starts and hello calls.
   watch mapping, that method returns no paths.
 - [`src/input_stamp.rs`](./src/input_stamp.rs) defines `InputStamp`, the
   recorded input results that `InputStamp::matches` checks again before a
-  record is reused.
+  record is reused. It checks a preview selection as a file and a Storybook
+  folder selection as a directory.
 
 ### Related Docs
 

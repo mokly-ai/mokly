@@ -23,7 +23,8 @@
     `packages/mokly/src/sidecar/storybook-vite-adapters.ts`. Option B changes
     the code that then holds it.
   - `packages/mokly/src/sidecar/README.md:877-880` at commit `3d4b495db`,
-    which describes `frameworkPreset`.
+    which describes `frameworkPreset`. The same README now describes
+    `withNextPostcss` in its entry for `storybook-vite-adapters.ts`.
   - `loadStorybookVite` in `packages/mokly/src/sidecar/storybook-vite.ts`,
     the Storybook load, which names the folder's Storybook working directory.
     Option B uses that value.
@@ -55,7 +56,7 @@
 - **Background:**
   - Under the Vite adapter, Mokly loads Storybook's merged setup for each
     Storybook folder. Unless the setup sets a root, its Vite root is the
-    parent of the folder (`docs/protocol/mokly-vite-adapter.md:74-76`). The
+    parent of the folder (`docs/protocol/mokly-vite-adapter.md:75-77`). The
     Storybook setup page says that this is as in the folder's own Storybook
     (`docs/protocol/mokly-vite-adapter-storybook.md:21-22`).
   - Storybook does the same. Its Vite builder sets `root` to the parent of
@@ -166,7 +167,7 @@
   Storybook folder to the parent of that folder. That rule also holds for
   `app()`, the setup that loads the Vite config of that parent. Before it,
   the root was the configuration directory. The rule is at
-  `docs/protocol/mokly-vite-adapter.md:74-76`.
+  `docs/protocol/mokly-vite-adapter.md:75-77`.
 - **Related:**
   - `plans/follow-ups/nextjs-vite-global-window.md`: the same plugin package.
     Its option C and option C of this item can be one contribution to

@@ -175,6 +175,13 @@
     the same resolution of a relative `viteConfigPath` against the parent of
     the Storybook folder, in `loadStorybookVite`. The two fixes share no
     code.
+  - `plans/follow-ups/storybook-preset-outside-roots.md`: the same code,
+    `metadataPath` and `ModulePaths.name`. That item decides how Mokly treats
+    a preset module or a `main.*` import that Node loads from outside the
+    allowed roots. Its option A is the check of the presets that "Left out"
+    here names as a new rejection, and its option C uses the absolute input
+    name that "Left out" here rejects. Whichever fix lands second keeps the
+    rule of the first.
 - **Recommendation:** D. Every config entry goes through the bundler, so no
   caller can skip the check, and the check reuses the rule and the mapping
   of the setup snapshot.

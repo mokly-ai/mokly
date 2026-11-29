@@ -70,14 +70,14 @@ JavaScript entry, and a Storybook folder selects Storybook's merged setup.
 Stories then match Storybook, and each module loads once. Rejected: the app
 setup for every catalogue, a setup file that the project writes, and two setups.
 
-Mokly loads the setup with Vite's command `serve` and Vite's mode
-`development`, for every Mokly command and on both sides. Unless the setup
-sets a root, the Vite root is the parent of the setup's Storybook folder, or
-the configuration directory without a folder. Decision: one command and one
-mode give one render behaviour for Serve, `build`, and both sides. The
-development JSX runtime also gives invocation source. A Vite command and mode
-that follow the Mokly command were rejected, because Serve and `build` could
-then render differently.
+Mokly loads the setup with Vite's command `serve` and Vite's mode `development`,
+for every Mokly command and on both sides. While a setup loads, `NODE_ENV` is
+`development` unless the process sets it. Unless the setup sets a root, the Vite
+root is the parent of the setup's Storybook folder, or the configuration
+directory without a folder. Decision: one command and one mode give one render
+behaviour for Serve, `build`, and both sides. The development JSX runtime also
+gives invocation source. A Vite command and mode that follow the Mokly command
+were rejected, because Serve and `build` could then render differently.
 
 ### The Optional File
 
