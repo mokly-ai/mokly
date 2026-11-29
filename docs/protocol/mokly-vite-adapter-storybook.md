@@ -112,12 +112,12 @@ merged setup without the optional file was rejected.
 ## Mocks
 
 Under Storybook's setup, the `sb.mock()` calls of a folder's preview file
-apply as in the folder's own Storybook. A mock reaches every module that the
-stories of the folder import, also a shared file and an installed package.
-With one Storybook folder, one [setup](./mokly-vite-adapter.md#the-setup)
-compiles every JavaScript entry. So a mock also reaches every module that a
-screen or another JavaScript entry imports. A mock reaches no stories of
-another folder, under the
+apply as in the folder's own Storybook. A mock reaches every module that Vite
+compiles for the stories of the folder, also a shared file and an installed
+package that Vite compiles. With one Storybook folder, one
+[setup](./mokly-vite-adapter.md#the-setup) compiles every JavaScript entry. So
+a mock also reaches every module that Vite compiles for a screen or another
+JavaScript entry. A mock reaches no stories of another folder, under the
 [folder graph rules](./mokly-vite-adapter-folder-graphs.md). Storybook's own
 rules find the calls and give the mock of each module:
 
@@ -160,6 +160,21 @@ each tested package shape, and the server keeps the file that Node can run.
 Rejected: a rule that both resolutions give one file, a warning when they
 differ, the browser file for each mocked package, which can fail in Node, and
 a choice for each package.
+
+No plugin of the setup sees an import inside an installed package that Node
+loads. So a mock does not reach an import of the mocked module inside such a
+package. A project can compile such a package in Vite with `ssr.noExternal` in
+the [optional file](#the-optional-file). Decision: the project chooses the
+packages that compile in Vite, because a Vite compile of each importer of a
+mocked module fails for a CommonJS importer.
+
+When the optional file returns `app()` for a Storybook folder, the setup has
+no mock plugins. So the `sb.mock()` calls of the folder's preview file have no
+effect, and Mokly gives no warning. The
+[`storybook-mock-without-vite`](#mocks-without-the-adapter) warning applies
+only when the Vite adapter is off. Decision: an `app()` setup gives no warning
+for the calls, because a new warning under the adapter fails a `--strict`
+build.
 
 ### Mocks Without The Adapter
 
