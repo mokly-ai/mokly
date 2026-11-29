@@ -4197,8 +4197,10 @@ Depends on: 27
 
 Depends on: 26, 27, 28
 
-- [ ] Remove each status line whose page this track completes.
-- [ ] Run the targeted tests and `cargo xtask check`.
+- [x] Remove each status line whose page this track completes.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Run the targeted tests and `cargo xtask check`.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 - [ ] Commit, push, review against this branch, give the findings to the
       user, apply the fix rule, and open a pull request into this branch.
 
@@ -4311,8 +4313,10 @@ Depends on: 30
 
 Depends on: 30, 31, 32
 
-- [ ] Remove each status line whose page this track completes.
-- [ ] Run the targeted tests and `cargo xtask check`.
+- [x] Remove each status line whose page this track completes.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Run the targeted tests and `cargo xtask check`.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 - [ ] Commit, push, review against this branch, give the findings to the
       user, apply the fix rule, and open a pull request into this branch.
 
@@ -4361,8 +4365,10 @@ Screens that render a story component record its use, as decision 13 says.
 
 Depends on: 34, 35
 
-- [ ] Remove each status line whose page this track completes.
-- [ ] Run the targeted tests and `cargo xtask check`.
+- [x] Remove each status line whose page this track completes.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Run the targeted tests and `cargo xtask check`.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 - [ ] Commit, push, review against this branch, give the findings to the
       user, apply the fix rule, and open a pull request into this branch.
 
