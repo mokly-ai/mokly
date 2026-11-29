@@ -7,6 +7,7 @@ import type { PluginOption, UserConfig } from "vite";
 import { detail } from "./errors.js";
 import { confinedFile } from "./paths.js";
 import { storybookCandidates } from "./storybook-folders.js";
+import { withStorybookIo } from "./storybook-load.js";
 import { isRecord, testedStorybookRange } from "./storybook-main.js";
 import type { MainResult } from "./storybook-main.js";
 import { withStorybookFiles } from "./storybook-vite-files.js";
@@ -60,11 +61,14 @@ export async function loadStorybookVite(
           );
           if (isRecord(json) && typeof json.version === "string")
             version = json.version;
-          const loader: StorybookCommon = await import(
-            storybookResolve(
-              "storybook/internal/common",
-              path.dirname(fileURLToPath(manifest)),
-            )
+          const loader: StorybookCommon = await withStorybookIo(
+            () =>
+              import(
+                storybookResolve(
+                  "storybook/internal/common",
+                  path.dirname(fileURLToPath(manifest)),
+                )
+              ),
           );
           for (const candidate of storybookCandidates("", "main")) {
             const file = path.join(folder, candidate);

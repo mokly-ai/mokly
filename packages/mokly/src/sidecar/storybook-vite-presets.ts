@@ -5,6 +5,7 @@ import type * as ViteBuilder from "@storybook/builder-vite";
 import type * as Channels from "storybook/internal/channels";
 import type * as Common from "storybook/internal/common";
 import type { Options, PresetConfig } from "storybook/internal/types";
+import type { InlineConfig } from "vite";
 
 import { isRecord } from "./storybook-main.js";
 import { viteConfigSpecifier } from "./vite-config-resolution.js";
@@ -50,7 +51,12 @@ export async function storybookPresets(
     disableTelemetry: true,
   } satisfies Omit<Options, "presets">;
   const frameworkPresets = framework
-    ? [fileURLToPath(storybookResolve(`${framework}/preset`, configDir))]
+    ? [
+        await frameworkPreset(
+          loader,
+          fileURLToPath(storybookResolve(`${framework}/preset`, configDir)),
+        ),
+      ]
     : [];
   const bootstrap = await loader.loadAllPresets({
     ...options,
@@ -102,4 +108,43 @@ export async function storybookPresets(
     },
     viteBuilder,
   };
+}
+
+async function frameworkPreset(
+  loader: StorybookCommon,
+  file: string,
+): Promise<PresetConfig> {
+  const next = path.join("node_modules", "@storybook", "nextjs-vite");
+  if (!file.includes(`${path.sep}${next}${path.sep}`)) return file;
+  const preset: unknown = await loader.importModule(file);
+  if (!hasViteFinal(preset)) return file;
+  const adapted = {
+    ...preset,
+    name: file,
+    type: "virtual",
+    async viteFinal(config: InlineConfig, options: Options) {
+      // The Next.js preset repairs PostCSS files on disk. Vite loads them itself.
+      const { root, css, ...rest } = config;
+      const { postcss, ...cssOptions } = css ?? {};
+      const merged = await preset.viteFinal(
+        {
+          ...rest,
+          ...(css && { css: typeof postcss === "string" ? cssOptions : css }),
+        },
+        options,
+      );
+      return {
+        ...merged,
+        ...(root !== undefined && { root }),
+        ...(css && { css }),
+      };
+    },
+  };
+  return adapted;
+}
+
+function hasViteFinal(
+  preset: unknown,
+): preset is Record<string, unknown> & { viteFinal: ViteBuilder.ViteFinal } {
+  return isRecord(preset) && typeof preset.viteFinal === "function";
 }

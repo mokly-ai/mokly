@@ -35,14 +35,14 @@ export function viteExternalResolver(
       ? undefined
       : vite.createFilter(undefined, options.noExternal, { resolve: false });
   return async (source: string, importer: string | undefined) => {
+    // Vite's transformed imports also reach this resolver as filenames.
+    const parts = viteFile(source)?.split(/[/\\]node_modules[/\\]/);
+    const installed = parts && parts.length > 1 ? parts.at(-1) : undefined;
+    const name = packageName(installed?.replaceAll("\\", "/") ?? source);
     const explicit =
       options.external !== true &&
-      (options.external.includes(source) ||
-        options.external.includes(packageName(source)));
-    if (
-      !explicit &&
-      (options.noExternal === true || (filter && !filter(packageName(source))))
-    )
+      (options.external.includes(source) || options.external.includes(name));
+    if (!explicit && (options.noExternal === true || (filter && !filter(name))))
       return;
     if (/[?#]/.test(source)) return;
     const result = await lookup.nodeEntry(source, importer);

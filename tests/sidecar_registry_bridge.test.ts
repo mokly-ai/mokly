@@ -5,7 +5,7 @@ import { forwardRef, memo } from "react";
 
 import { RegistryBridge } from "../packages/mokly/src/sidecar/registry-bridge.js";
 
-test("matches graph copies through the first declaring export and own data properties", () => {
+test("matches graph copies through declaring exports and own data properties", () => {
   const bridge = new RegistryBridge();
   const left = { name: "left" };
   const right = { name: "right" };
@@ -75,4 +75,19 @@ test("finds the story component inside memo and forwardRef and keeps adapters gr
   ]);
   assert.equal(bridge.styleAdapters("app").native, appAdapter);
   assert.equal(bridge.styleAdapters("ui").native, uiAdapter);
+});
+
+test("matches a story component by a shared declaring path inside React wrappers", () => {
+  const bridge = new RegistryBridge();
+  const central = () => null;
+  const app = () => null;
+  const registration = { handle: "button.mockup.ts#default", path: "button" };
+  bridge.index("central", [
+    { module: "a-central.ts", values: { Button: central } },
+    { module: "z-shared.ts", values: { Button: central } },
+  ]);
+  bridge.index("app", [{ module: "z-shared.ts", values: { Button: app } }]);
+  bridge.register(central, registration, "central");
+
+  assert.equal(bridge.get(memo(forwardRef(app)), "app"), registration);
 });

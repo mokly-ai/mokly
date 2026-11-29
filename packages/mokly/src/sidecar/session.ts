@@ -22,6 +22,7 @@ import { checkRecipeSize } from "./recipe-size.js";
 import { renderScope, renderSession } from "./render-session.js";
 import { render } from "./render.js";
 import { renderStory } from "./story-render.js";
+import { withStorybookIo } from "./storybook-load.js";
 import { readStorybook } from "./storybook-main.js";
 import { ViteCompiler } from "./vite-compiler.js";
 import { evaluateVite } from "./vite-evaluate.js";
@@ -57,7 +58,9 @@ export class Session {
         "generation" in request.params
           ? this.generations.get(request.params.generation)
           : undefined;
-      return await withViteNodePeers(generation, () => this.dispatch(request));
+      return await withStorybookIo(() =>
+        withViteNodePeers(generation, () => this.dispatch(request)),
+      );
     } catch (error) {
       if (error instanceof SidecarError) throw error;
       const rendering = request.method.startsWith("render");

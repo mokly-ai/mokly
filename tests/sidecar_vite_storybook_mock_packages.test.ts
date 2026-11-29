@@ -4,9 +4,11 @@ import test from "node:test";
 import {
   dependencyFiles,
   mockPreview,
+  mockSession,
   preview,
 } from "./fixtures/storybook_mocks.js";
 import {
+  configFile,
   folder,
   reactViteMain,
   renderStory,
@@ -124,3 +126,44 @@ test("a Storybook manual mock replaces a CommonJS package", async (context) => {
     "<output>mock CommonJS</output>",
   );
 });
+
+const importer = "fixture-session-reader";
+for (const [noExternal, expected] of [
+  [false, "node|mock session"],
+  [true, "mock session|mock session"],
+] as const) {
+  test(`a package loaded by ${noExternal ? "Vite with ssr.noExternal sees" : "Node bypasses"} a Storybook mock`, async (context) => {
+    const fixture = await storySidecar(context, {
+      ...dependencyFiles(name, { exports: "./node.mjs" }, esmFiles),
+      ...dependencyFiles(
+        importer,
+        { exports: "./index.mjs" },
+        {
+          "index.mjs": `import { session } from '${name}'; export const readSession = () => session();`,
+        },
+      ),
+      [`packages/ui/__mocks__/${name}.js`]: mockSession,
+      [preview]: mockPreview(`sb.mock('${name}');`),
+      [story]: storySource(
+        `readSession() + '|' + session()`,
+        `import { readSession } from '${importer}'; import { session } from '${name}';`,
+      ),
+      ...(noExternal && {
+        [configFile]: `import { defineMoklyVite } from '@mokly/mokly/vite';
+          export default defineMoklyVite(async ({ storybook }) => {
+            const config = await storybook();
+            return { ...config, ssr: { ...config.ssr, noExternal: ['${importer}'] } };
+          });`,
+      }),
+    });
+    const result = await fixture.compile(
+      noExternal
+        ? { viteInputs: { rebuildFiles: [], config: configFile } }
+        : {},
+    );
+    assert.equal(
+      await renderStory(fixture.worker.sidecar, result),
+      `<output>${expected}</output>`,
+    );
+  });
+}

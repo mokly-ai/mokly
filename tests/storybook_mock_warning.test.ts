@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
+
+import { currentDocumentPath } from "../packages/model/src/catalogue/delivery_paths.js";
 
 import {
   mockPreview,
@@ -8,7 +11,13 @@ import {
   realModule,
   realSession,
 } from "./fixtures/storybook_mocks.js";
-import { folder, story, storyProject } from "./fixtures/storybook_vite.js";
+import {
+  configFile,
+  folder,
+  story,
+  storyProject,
+  storySource,
+} from "./fixtures/storybook_vite.js";
 import { command } from "./helpers/static_publication.js";
 
 const config = "tools/mokly.config.json";
@@ -99,3 +108,39 @@ for (const { scenario, vite, source, strict, code, warning } of [
     );
   });
 }
+
+test("an optional app() setup renders the real module and gives no mock warning in a strict build", async (context) => {
+  const root = await storyProject(context, {
+    "mokly.config.json": JSON.stringify({
+      vite: { config: configFile },
+      roots: [{ dir: path.posix.dirname(story), storybook: folder }],
+    }),
+    [configFile]: `import { defineMoklyVite } from '@mokly/mokly/vite';
+      export default defineMoklyVite(({ app }) => app());`,
+    [preview]: mockPreview("sb.mock(import('../session.ts'));"),
+    [realModule]: realSession,
+    [story]: storySource(
+      "String(session())",
+      "import { session } from '../session';",
+    ),
+  });
+  const output = ".context/site";
+  const build = await command(
+    root,
+    "build",
+    ["--no-changes", "--strict", `--out=${output}`],
+    "plain",
+    {},
+    context.signal,
+  ).result;
+  assert.equal(build.code, 0, build.stderr);
+  assert.doesNotMatch(
+    build.stderr,
+    /\[mokly\/warning\]|storybook-mock-without-vite/,
+  );
+  const document = await fs.readFile(
+    path.join(root, output, currentDocumentPath("card/index.mobile.html")),
+    "utf8",
+  );
+  assert.ok(document.includes("<output>real session</output>"), document);
+});

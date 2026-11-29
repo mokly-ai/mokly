@@ -87,7 +87,7 @@ export class RegistryBridge {
     this.keys.set(graph, keys);
   }
 
-  /** Return the first reachable declaring export for an object or function. */
+  /** Pick a declaring export for split diagnostics, preferring the definition's source. */
   key(graph: string, value: unknown): ValueKey | undefined {
     if (!objectValue(value)) return;
     const candidates = this.keys.get(graph)?.get(value);
@@ -95,7 +95,7 @@ export class RegistryBridge {
     return candidates?.find((key) => key.module === source) ?? candidates?.[0];
   }
 
-  /** Return the first path per declaring module for each React wrapper and inner type. */
+  /** Return the first path per declaring module for a value and its inner React types. */
   componentKeys(graph: string, value: unknown): ValueKey[] {
     const keys: ValueKey[] = [];
     const seen = new Set<object>();
@@ -121,10 +121,10 @@ export class RegistryBridge {
     let local = this.local.get(graph);
     if (!local) this.local.set(graph, (local = new WeakMap()));
     local.set(value, registration);
-    const key = this.key(graph, value);
-    if (key) this.shared.set(keyText(key), registration);
+    for (const key of this.componentKeys(graph, value))
+      this.shared.set(keyText(key), registration);
     this.registrations.add(registration);
-    const module = key?.module ?? source;
+    const module = this.key(graph, value)?.module ?? source;
     if (module) {
       let declaring = this.declaring.get(graph);
       if (!declaring) this.declaring.set(graph, (declaring = new Set()));
@@ -132,13 +132,15 @@ export class RegistryBridge {
     }
   }
 
-  /** Use object identity within the graph and a declaring key across graphs. */
+  /** Use object identity within the graph and any matching path across graphs. */
   get(value: unknown, graph = ""): Registration | undefined {
     if (!objectValue(value)) return;
     const local = this.local.get(graph)?.get(value);
     if (local) return local;
-    const key = this.key(graph, value);
-    return key && this.shared.get(keyText(key));
+    for (const key of this.componentKeys(graph, value)) {
+      const registration = this.shared.get(keyText(key));
+      if (registration) return registration;
+    }
   }
 
   /** Iterate registered bindings once when the core installs their paths. */

@@ -1,7 +1,6 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import type * as StorybookTelemetry from "storybook/internal/telemetry";
 import type { DevEnvironment, Plugin } from "vite";
 
 import { logical } from "./path-scope.js";
@@ -34,10 +33,6 @@ export async function storybookMockPlugins(manifest: string, folder: string) {
     directory,
   );
   const utils: StorybookMockingUtils = await import(utilsUrl);
-  const telemetry: typeof StorybookTelemetry = await import(
-    storybookResolve("storybook/internal/telemetry", directory)
-  );
-  await telemetry.setTelemetryEnabled(false);
   return new StorybookMocks(manifest, folder, utils).plugins();
 }
 
