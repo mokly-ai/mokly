@@ -4201,8 +4201,9 @@ Depends on: 26, 27, 28
       Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 - [x] Run the targeted tests and `cargo xtask check`.
       Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
-- [ ] Commit, push, review against this branch, give the findings to the
+- [x] Commit, push, review against this branch, give the findings to the
       user, apply the fix rule, and open a pull request into this branch.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 
 ## Milestone 30: Storybook setup on Vite documentation
 
