@@ -3102,6 +3102,7 @@ dependencies = [
  "thiserror",
  "tracing",
  "unimock",
+ "url",
  "windows-sys 0.61.2",
  "yaml-rust2",
 ]

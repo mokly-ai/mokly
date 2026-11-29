@@ -140,6 +140,8 @@ exercise retained recovery bytes through debug-only fault adapters.
   detail files to the shared `Inventory`.
 - [`src/fingerprint.rs`](./src/fingerprint.rs) defines `CapturedTree`, which
   records selected input digests and checks them before installation.
+- [`src/fingerprint_evidence.rs`](./src/fingerprint_evidence.rs) verifies
+  observed Storybook reads and captures unreadable main candidates for recheck.
 - [`src/frame_probe.rs`](./src/frame_probe.rs) provides `inject`, which writes
   the frame probe metadata and script into a document head.
 - [`src/modules.rs`](./src/modules.rs) provides `validate`, which checks

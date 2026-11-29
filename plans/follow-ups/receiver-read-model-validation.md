@@ -240,3 +240,9 @@
     Blobs again against each new index.
   - [cloud-removed-detail-source.md](./cloud-removed-detail-source.md) checks
     the same embedded viewer upgrade for removed entries.
+  - [index-readers-accept-any-story-url.md](./index-readers-accept-any-story-url.md)
+    asks whether the core readers reject a `story.url` that is not a web
+    address. This task carries that rule to Mokly Cloud uploads.
+  - [index-readers-accept-misplaced-story.md](./index-readers-accept-misplaced-story.md)
+    asks whether the core readers reject a `story` field outside a current
+    component record. This task carries that rule to Mokly Cloud uploads.

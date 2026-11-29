@@ -58,6 +58,7 @@ pub mod review;
 pub mod review_affected;
 pub mod snapshot;
 pub mod snapshot_records;
+pub mod storybook;
 
 #[cfg(test)]
 #[path = "_tests_/author_checks_tests.rs"]

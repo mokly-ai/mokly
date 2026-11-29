@@ -184,6 +184,11 @@
     the PostCSS module, one resolved form. That fix removed the renderer
     trigger of this fallback. It covers neither the linked preview nor the
     folder in the fallback key, so this item stays open.
+  - `plans/follow-ups/optional-main-read-contradicts-protocol.md`: the same
+    whole-bundle key. A link-only read of `main.*` adds its loaded main files
+    to the evaluation digest. So adding `url` to a root moves the generation
+    id and the whole-bundle key. The content key of A here must leave those
+    files out.
 - **Recommendation:** A, with the three conditions. It is the only Medium
   option that removes the folder from the fallback key for every trigger. B
   is wider but Large, and C leaves any later unnamed case folder-dependent.

@@ -139,6 +139,7 @@ pub(super) fn prepared(body: &str) -> PreparedCatalogue {
     ]);
     let definition = ProvidedDefinition {
         rendering: Default::default(),
+        stories: Default::default(),
         exporting_file: "specs/shared.mockup.tsx".into(),
         source: SourceLocation {
             path: "specs/shared.mockup.tsx".into(),

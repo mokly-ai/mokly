@@ -69,6 +69,14 @@
   - `plans/follow-ups/storybook-main-read-coverage.md`: the same read
     records. A preset load reads more files, and the coverage rule of that
     item applies to those reads too.
+  - `plans/follow-ups/storybook-main-exit-loses-inputs.md`: the same worker
+    file. Its option C makes the parent of the worker own each read record.
+    The preset load of B must then send its reads to the parent too.
+  - `plans/follow-ups/optional-main-read-contradicts-protocol.md`: the same
+    page. Its option B moves the rules of `main.*` reads from the section
+    "Roots From `main.*`" of `docs/protocol/mokly-root-discovery.md` to
+    `docs/protocol/mokly-storybook.md`. The Location and the Done when of
+    this item must then follow the moved rule and status line.
 - **Recommendation:** B. It meets decision 20 and design call 13, and it
   gives the same list as Storybook.
 - **Action:** fix after merge, apply B, because the form is rare and the

@@ -23,8 +23,8 @@ following contract:
 - `roots`: the directories Mokly scans for HTML screens, components, pages,
   use cases, Markdown documents, entry modules, and stories files, each with
   optional file globs, a path prefix, transparent directory names, and a
-  [Storybook folder](./mokly-storybook.md#storybook-folders), defaulting to
-  one `specs` root;
+  [Storybook folder](./mokly-storybook.md#storybook-folders) with the optional
+  URL of its published Storybook, defaulting to one `specs` root;
 - `repoRoot`: the repository root, defaulting to the config file's directory;
 - `colorSchemes`: a light-only or light-and-dark rendering set;
 - `renderer`: the optional module that wraps React screen and component
@@ -81,7 +81,7 @@ matches the paths of modules and their stylesheets in the sidecar graph.
 `roots[].files` globs are relative to their root. `watch.rules[].paths` are
 repository-relative POSIX globs. A stylesheet `match` applies to catalogue
 entry routes of the form `path/index.html`. For the origin of
-`moduleResolution.sourcePackages` folders, see [Source Packages](#source-packages).
+`moduleResolution.sourcePackages` folders, see [Source Packages](./mokly-configuration-module-resolution.md#source-packages).
 
 Globs are case-sensitive POSIX globs:
 `*` does not cross `/`, and `**` can cross directories. Stylesheet matchers
@@ -125,14 +125,15 @@ naming the setting and the path:
   inside the real `repoRoot`, including paths with `..` segments. Under Vite,
   `postcss` needs only the lexical check.
 - a named Storybook folder that is not an existing directory, naming
-  `roots[<index>].storybook`, as for `dir`.
+  `roots[<index>].storybook`, as for `dir`, and a `storybook.url` that is not an
+  absolute `http:` or `https:` URL without a query, a fragment, or user info.
 - duplicate stylesheet `match` values and duplicate watch paths;
 - a `$`-prefixed stylesheet string other than `$componentStylesheets`, or that
   token in a scheme-specific list or more than once;
 - a watch path that cannot be classified safely;
 - a `moduleResolution` value outside the
-  [module resolution rules](#module-resolution) below, including an invalid
-  [source package](#source-packages) entry.
+  [module resolution rules](./mokly-configuration-module-resolution.md#module-resolution), including an invalid
+  [source package](./mokly-configuration-module-resolution.md#source-packages) entry.
 
 Path traversal uses one limit for every field. A second limit at the lexical
 path of `repoRoot` was rejected, because a directory could then pass for one
@@ -199,52 +200,5 @@ the loader boundary; public files use the
 
 ## Module Resolution
 
-`moduleResolution` has no defaults beyond esbuild's platform behaviour in the
-[sidecar](./mokly-sidecar.md#bundling) and the default delivery of
-[JavaScript asset imports](./mokly-imported-assets.md#imported-types). Package roots must be in-repository
-directories containing `package.json`; their `node_modules` directories
-supplement consumer lookup. Alias keys and targets accept bare package
-specifiers only. JavaScript and CSS apply one longest-key alias substitution.
-Alias targets resolve from the
-configuration directory through Node's ancestor lookup, then the configured
-package roots.
-Conditions, package fields, and extensions are ordered,
-deduplicated lists: duplicate values are removed and the first occurrence
-keeps its position. Loader keys are extensions and values are supported JavaScript-safe
-esbuild loader names. The `css` loader is rejected for every extension because
-it would emit an undelivered sibling stylesheet. React and React DOM resolve
-from the consumer through the sidecar's bundle, so these options cannot
-introduce a second React runtime. For the base side of a comparison the
-settings name the ancestor and explicit `node_modules` directories that the
-[dependency tiers](./mokly-comparison.md#sides) chose. Each importer starts at its
-matching directory, including outside-configuration and nested workspace imports.
-Configuration ancestors and explicit package roots provide fallback lookup.
-An unmappable lookup or a used directory missing from the base installation produces a `base-dependencies` warning naming its directory.
-
-Mokly applies the
-[workspace package source rule](./mokly-comparison-packages.md#workspace-package-sources)
-automatically after module lookup, on both compile paths. On the esbuild
-path, for JavaScript targets, the rule keeps the `resolveExtensions` order
-and tries only extensions with a script suffix.
-
-The [Vite adapter](./mokly-vite-adapter.md#replaced-settings) names the
-settings of this section that the project's Vite setup replaces.
-
-### Source Packages
-
-`sourcePackages` adds layouts to the
-[layout order](./mokly-comparison-packages.md#layout-order) of the workspace
-package source rule.
-Each key is a bare package name, such as `@acme/ui`. Each entry is `false`,
-which ends the layout order with the original target, or a map from build
-folder to source folder, such as `{ "esm": "source", "cjs": "source" }`.
-Folders are POSIX paths relative to the package root, such as `esm` or
-`dist/esm`. Mokly reads `./esm` and `esm/` as `esm`. A source folder can be
-`.`, for sources at the package root. Validation rejects a key that is not a
-bare package name, an empty map, and a build folder `.`, which would hold
-every file of the package. It also rejects a folder that is empty or
-absolute, or that has a `..` or `node_modules` segment. It also rejects an
-entry that names one build folder twice after normalization, such as `esm`
-and `./esm`. One pair with role names, such as
-`{ "dist": "esm", "src": "source" }`, was rejected, because it cannot state a
-second build folder.
+The [module resolution contract](./mokly-configuration-module-resolution.md)
+defines `moduleResolution`, its source packages included.

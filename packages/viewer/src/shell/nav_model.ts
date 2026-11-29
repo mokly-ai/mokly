@@ -152,6 +152,7 @@ export function navLeafVisible(
         path: leaf.entryId,
         title: leaf.title,
         ...(leaf.tags ? { tags: leaf.tags } : {}),
+        ...(leaf.story ? { story: leaf.story } : {}),
       },
       leaf.folderTitles ?? [],
     ),

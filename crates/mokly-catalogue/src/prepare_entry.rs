@@ -236,7 +236,7 @@ fn visual_content(
     supplied_slots: Vec<String>,
     address: Option<String>,
     use_case_paths: Vec<String>,
-    story: bool,
+    from_stories: bool,
 ) -> EntryContent {
     if kind == EntryKind::Component {
         EntryContent::Component {
@@ -244,7 +244,8 @@ fn visual_content(
             element: input.element.clone(),
             slots: input.slots.clone(),
             supplied_slots,
-            story,
+            from_stories,
+            story: None,
         }
     } else {
         EntryContent::Screen {

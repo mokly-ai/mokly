@@ -56,8 +56,8 @@ pub(crate) fn records(fragment: &Fragment, catalogue: &PreparedCatalogue) -> Res
             entry.metadata.path == instance.component_id && entry.metadata.variant_of.is_none()
         });
         let story = component.and_then(|component| {
-            if let EntryContent::Component { story, .. } = &component.content {
-                Some(*story)
+            if let EntryContent::Component { from_stories, .. } = &component.content {
+                Some(*from_stories)
             } else {
                 None
             }

@@ -2,9 +2,9 @@
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
-- **Added:** 2026-11-17, from branch `calummoore/preview-cannot-be-loaded-fov6`, the wider fix of review finding 1.
-- **Location:** `tests/fixtures/design/expectations.json`, `tests/fixtures/design-library/browser-inventory.json`, `tests/helpers/design_catalogue_checks.ts` (the saved-variant count in `scopeViolations`), and `crates/mokly-cli/tests/design_support/scopes.rs:48-54` (the saved-variant count in `check`).
-- **Reason:** The direct fix, four edited lists, unblocked the branch, and this change touches shared test helpers that every later library change uses.
+- **Added:** 2026-11-17, from branch `calummoore/preview-cannot-be-loaded-fov6`, the wider fix of review finding 1. On 2026-11-28 the branch `calummoore/storybook-track-g-storybook-links-gkdf`, review round 1, finding 52, removed both fixed counts of saved variants. The browser inventory part stays open.
+- **Location:** `tests/fixtures/design/expectations.json`, the `sharedComponents` map. `tests/fixtures/design-library/browser-inventory.json`, its library entries, which `tests/browser/design_catalogue.ts:13` reads as `designCases`. `tests/helpers/design_expectations.ts:113`, `DUAL_SCHEME`, which gives the color schemes of each entry.
+- **Reason:** The change touches the shared browser setup of every design spec, beyond the count fix of the branch that removed the counts.
 
 - **Source:** Review.
 - **Category:** Test.
@@ -12,16 +12,29 @@
   - **Library variant:** a saved sample of a shared design component, such as `design/library/canvas/canvas-frame/mobile-dark`, defined in `examples/basic/specs/design/library`.
   - **Design catalogue checks:** the Node and browser tests that compare the served design catalogue with fixed inventories, in `tests/design_catalogue.test.ts` and `tests/browser/design_catalogue.ts`.
 - **Background:**
-  - Four places list the library variants: the `sharedComponents` map in `tests/fixtures/design/expectations.json`, the library entries of `tests/fixtures/design-library/browser-inventory.json` with their `colorSchemes`, a fixed count in `scopeViolations` of `tests/helpers/design_catalogue_checks.ts`, and a fixed count in `check` of `crates/mokly-cli/tests/design_support/scopes.rs`. Both counts are 75.
-  - The fixed inventory itself is intended. `tests/browser/design_catalogue.ts` says that runtime validation prevents an untested new design.
-- **Problem:** Each new library variant needs the same edit in four places. A missed place fails the gate. When the browser inventory misses a variant, the shared `beforeAll` of the design specs fails, and more than 500 browser specs fail with it.
-- **Impact if no action:** Each library change costs four edits and risks a gate failure that hides its cause behind hundreds of failed specs.
+  - Two places list the library variants:
+    - The `sharedComponents` map in `tests/fixtures/design/expectations.json` gives the saved variants of each of the 21 library components, 76 in all.
+    - The library entries of `tests/fixtures/design-library/browser-inventory.json` give each library component and variant with its `colorSchemes` and `variantOf`. The file holds 211 records, and 97 of them are library entries.
+  - The Node check `libraryViolations` in `tests/helpers/design_catalogue_checks.ts` compares the saved variants of each library parent with `sharedComponents`.
+  - Before 2026-11-28, two fixed counts also listed the variants: one in `scopeViolations` of `tests/helpers/design_catalogue_checks.ts`, and one in `check` of `crates/mokly-cli/tests/design_support/scopes.rs`. The External link sample made the Node count 76, and the Rust count stayed 75. So the nightly Design Attribution Matrix failed before its change scenarios.
+  - On 2026-11-28 the branch `calummoore/storybook-track-g-storybook-links-gkdf` removed both counts:
+    - `check` in `scopes.rs` now compares the saved variant paths of the catalogue with `approved_variants`. That function reads the paths of `sharedComponents` with `include_str!`.
+    - The Node count is gone with no replacement, because `libraryViolations` already covers it.
+  - `designCatalogue` in `tests/browser/design_catalogue.ts` compares the served design entries with the browser inventory, in the shared `beforeAll` of each design spec. The fixed inventory itself is intended: the file says that runtime validation prevents an untested new design.
+  - `DUAL_SCHEME` decides which entries render in both schemes. Among the library entries, only those under `design/library/chrome/appearance-selector` and `design/library/chrome/top-bar` do.
+- **Problem:** Each new library variant still needs the same edit in `sharedComponents` and in the browser inventory. When the browser inventory misses a variant, the shared `beforeAll` of the design specs fails, and every design spec fails with it. When this item was written on 2026-11-17, that was more than 500 browser specs.
+- **Impact if no action:** Each library change costs two edits, and a missed browser edit hides its cause behind hundreds of failed specs.
 - **Root question:** How do the catalogue checks learn about a library variant from one fixed list?
-- **Options:**
-  - **A.** Derive only the count in `scopeViolations` from the `sharedComponents` map. Effort: Small.
-  - **B.** Keep one list in `expectations.json`. Derive the library entries of the browser inventory and both counts from it. Effort: Medium.
-- **Left out:** Read the inventory from the served catalogue. It removes the check that a new design gets a test. Fewer than three approaches exist, because the choice is how many of the four places derive from the one list.
-- **Wider fix:** B.
-- **Previous examples:** Commits `9f68de169` and `8c2bbff2c` edited the same duplicate lists.
-- **Recommendation:** B. One list removes every duplicate edit.
-- **Action:** fix after merge, apply B, because it changes shared test helpers outside the change that found it.
+- **Options:** The letters follow the earlier options of this item. Since 2026-11-28 only the browser inventory copies `sharedComponents`.
+  - **B.** Keep one list in `expectations.json`. Derive the library entries of the browser inventory from `sharedComponents`, with the color schemes that `DUAL_SCHEME` gives. Effort: Medium.
+  - **C.** Apply option D of `plans/follow-ups/design-screen-lists-single-source.md`: one committed list of every design entry, which the Node, browser, and Rust checks read. It also covers the design screens. Effort: Medium.
+- **Left out:**
+  - A, which derived only the Node count from `sharedComponents`. The count is gone, so A has nothing left to do.
+  - Read the inventory from the served catalogue. It removes the check that a new design gets a test.
+- **Wider fix:** B. The browser inventory then reads the list that the Node and Rust checks read, so no library variant needs a second edit.
+- **Previous examples:** Commits `9f68de169` and `8c2bbff2c` edited the same duplicate lists. Commit `a1206fc1f` of 2026-11-23 updated the Rust count, and the External link sample of 2026-11-28 left it stale again.
+- **Related:**
+  - `plans/follow-ups/design-screen-lists-single-source.md`: the same browser inventory and a shared fix. Its option D derives the whole browser inventory from one list of design entries, which is C here. Give the two changes one design.
+  - `plans/follow-ups/storybook-row-rule-single-source.md`: its option B adds a library component with a saved variant, which needs the two edits of this item.
+- **Recommendation:** B. One list removes the last duplicate edit of a library variant. C does the same and also covers the design screens, at the cost of one list of every entry.
+- **Action:** fix after merge, apply B, because it changes the shared browser setup outside the change that found it.

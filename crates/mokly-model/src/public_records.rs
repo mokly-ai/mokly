@@ -82,6 +82,17 @@ pub enum CatalogueComponentKind {
     Value,
 }
 
+/// The story rendered by one component page.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
+pub struct CatalogueStory {
+    /// Display name in Storybook.
+    pub name: String,
+    /// Address in the published Storybook, when available.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub url: Option<String>,
+}
+
 /// Public component entry.
 #[derive(Clone, Debug, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -105,7 +116,11 @@ pub struct CatalogueComponent {
     /// Whether this component entry comes from a stories file.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     #[ts(optional, as = "Option<bool>")]
-    pub story: bool,
+    pub from_stories: bool,
+    /// The story shown on this page, for entries from stories files.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub story: Option<CatalogueStory>,
     /// Component comparison eligibility.
     pub comparison: ComparisonSelection,
 }

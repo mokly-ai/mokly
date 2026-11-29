@@ -32,6 +32,10 @@ folder. Decision: a root names its Storybook folder, so a monorepo keeps the
 preview of each package's own Storybook. `mokly init --storybook` was rejected,
 and so was composition with the framework package and its preview annotations.
 
+The object form can also give `url`, the address of the root's published
+Storybook, under the
+[Storybook link rules](./mokly-storybook-links.md#the-storybook-url).
+
 The preview file of a Storybook folder is the first file of `preview` with
 one of these extensions that exists in the folder, in this order: `.js`, `.ts`,
 `.jsx`, `.tsx`, `.mjs`, `.mts`, `.mtsx`, `.cjs`, `.cts`, and `.ctsx`. This is
@@ -58,11 +62,17 @@ names a Storybook folder and has no `dir` takes its directories from
 
 `@storybook/react` resolves from the configuration directory first. When it
 does not resolve there, it resolves through the framework package that
-`main.*` of the story's Storybook folder names. For a root with `dir`, Mokly
-reads `main.*` only when the configuration directory does not resolve
-`@storybook/react`. Decision: projects that install only a framework package,
-such as `@storybook/react-vite`, work without a direct `@storybook/react`
-dependency. A required direct dependency was rejected.
+`main.*` of the story's Storybook folder names. Decision: projects that
+install only a framework package, such as `@storybook/react-vite`, work
+without a direct `@storybook/react` dependency. A required direct dependency
+was rejected.
+
+For a root with `dir`, Mokly reads `main.*` only when the configuration
+directory does not resolve `@storybook/react`, or when the root gives `url`.
+For a root with `url`, the `stories` entries of `main.*` give the titles of
+the [Storybook ids](./mokly-storybook-links.md#storybook-ids). Decision: Mokly
+reads `main.*` for Storybook ids only for a root with `url`, because a root
+without `url` needs no Storybook id.
 
 `main.*` can name the framework package by its name or by the absolute path of
 its directory. Its imports resolve as Node resolves them, from the side's
@@ -215,10 +225,19 @@ when a story cannot render. They define the failed view, its
 `story-render-failed` warning, its error document, and the reason that both
 give.
 
+## Storybook Links
+
+The [Storybook link rules](./mokly-storybook-links.md) define how each page of
+a stories entry links the same story in the published Storybook of its root.
+They define the Storybook URL of a root, the Storybook id and the story URL of
+each story, the `story` field of the read model, and the Story and Storybook
+rows of Details.
+
 ## Related Docs
 
 - [Storybook story setup](./mokly-storybook-setup.md)
 - [Storybook story failures](./mokly-storybook-failures.md)
+- [Storybook links](./mokly-storybook-links.md)
 - [Root discovery](./mokly-root-discovery.md) and
   [configuration](./mokly-configuration.md)
 - [Render sidecar](./mokly-sidecar.md)

@@ -159,6 +159,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
                 runtime.dependency_tree.as_ref(),
             )
             .unwrap(),
+            storybook_main_key: None,
             lease: Arc::new(BundleLease {
                 id: "old".into(),
                 epoch: 1,

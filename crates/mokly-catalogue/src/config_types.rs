@@ -74,13 +74,16 @@ pub enum StorybookConfig {
     Options {
         /// Folder path relative to the configuration file.
         config: String,
+        /// Published Storybook base URL.
+        #[serde(skip_serializing_if = "Option::is_none")]
+        url: Option<String>,
     },
 }
 
 impl StorybookConfig {
     pub(crate) fn folder(&self) -> &str {
         match self {
-            Self::Folder(folder) | Self::Options { config: folder } => folder,
+            Self::Folder(folder) | Self::Options { config: folder, .. } => folder,
         }
     }
 }

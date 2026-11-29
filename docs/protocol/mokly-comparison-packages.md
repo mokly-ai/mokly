@@ -98,7 +98,7 @@ recovery when the setup selects no file, because it copies Vite's export rules.
 
 The working configuration is the `mokly.config.json` of the working tree,
 and the base configuration is the same file in the base commit. An entry of
-[`moduleResolution.sourcePackages`](./mokly-configuration.md#source-packages)
+[`moduleResolution.sourcePackages`](./mokly-configuration-module-resolution.md#source-packages)
 applies to the package whose `package.json` `name` equals its key. A side
 that holds no such package outside `node_modules` ignores the entry and gives
 no warning. Decision: a key is a package name. A folder key was rejected,

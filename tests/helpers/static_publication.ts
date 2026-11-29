@@ -104,7 +104,23 @@ function commandEnvironment(mode: string, extra: NodeJS.ProcessEnv) {
   };
 }
 
-/** Register the process group before starting the shim and drain before return. */
+/**
+ * The drain of a registered command failed, or the cleanup of its failed
+ * registration did. Its processes can then still run, so its files stay for
+ * diagnosis. The cause is the error of the drain or of the cleanup.
+ */
+export class CommandDrainError extends Error {
+  constructor(cause: unknown) {
+    super("The processes of the registered command did not drain", { cause });
+    this.name = "CommandDrainError";
+  }
+}
+
+/**
+ * Register the process group before starting the shim and drain before
+ * return. A failed drain rejects the result with `CommandDrainError`, and a
+ * failed registration whose cleanup also failed rejects with it too.
+ */
 export async function registeredCommand(
   root: string,
   verb: "build" | "publish",
@@ -116,10 +132,19 @@ export async function registeredCommand(
     [path.join(workspace, "packages/mokly/bin/mokly.mjs"), verb, ...args],
     root,
     commandEnvironment(mode, extra),
-  );
+  ).catch((error: unknown) => {
+    // `commandProcess` gives an `AggregateError` only for a failed cleanup.
+    throw error instanceof AggregateError
+      ? new CommandDrainError(error)
+      : error;
+  });
   let drained = false;
   const running = captureCommand(managed.child, undefined, async () => {
-    await managed.drain();
+    try {
+      await managed.drain();
+    } catch (error) {
+      throw new CommandDrainError(error);
+    }
     drained = true;
   });
   try {

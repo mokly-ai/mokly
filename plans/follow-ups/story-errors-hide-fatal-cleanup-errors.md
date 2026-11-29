@@ -120,9 +120,14 @@
   - Section "Shared Render Runtime" of
     `docs/protocol/mokly-base-preparation.md:106` gives a fatal failure inside
     a grouped attempt priority over recoverable historical validation.
-- **Related:** `plans/follow-ups/suspense-hides-mokly-render-errors.md`, a
-  shared wider fix: option D here also records a fatal error that React drops
-  inside a Suspense boundary. Neither fix waits for the other.
+- **Related:**
+  - `plans/follow-ups/suspense-hides-mokly-render-errors.md`, a shared wider
+    fix: option D here also records a fatal error that React drops inside a
+    Suspense boundary. Neither fix waits for the other.
+  - `plans/follow-ups/factory-default-meta-loses-title.md`: the same
+    `beforeEach` cleanups. It notes, not checked, that a factories file with
+    `export default meta` may give its meta's `beforeEach` no cleanup of
+    Mokly. Neither fix waits for the other.
 - **Recommendation:** B. It keeps the fatal result and the order of the
   ordinary errors, and the mark of Mokly's own errors gives it its test. D
   best protects the codebase, because it also covers errors that Storybook,

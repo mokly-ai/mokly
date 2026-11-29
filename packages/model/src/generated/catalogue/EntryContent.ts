@@ -37,7 +37,7 @@ suppliedSlots: Array<string>,
 /**
  * Whether this component entry comes from a stories file.
  */
-story?: boolean, } | { "kind": "page" } | { "kind": "document",
+fromStories?: boolean, } | { "kind": "page" } | { "kind": "document",
 /**
  * Effective document schemes.
  */

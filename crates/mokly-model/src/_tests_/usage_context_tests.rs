@@ -128,7 +128,7 @@ fn story_uses_keep_the_path_segment_and_verify_props_without_the_story_schema() 
         })
     ));
 
-    components[0].story = true;
+    components[0].from_stories = true;
     components[0].entry.path = "components/Action_Button".into();
     let CatalogueUsage::Ready {
         instances, ranges, ..
@@ -212,9 +212,9 @@ fn implicit_slots_require_a_story_component() {
         owner: ComponentInputOwner::Entry,
         source_slot_key: None,
     });
-    components[0].story = true;
+    components[0].from_stories = true;
     assert!(validate(&usage, EntryKind::Screen, &components).is_ok());
-    components[0].story = false;
+    components[0].from_stories = false;
     assert!(matches!(
         validate(&usage, EntryKind::Screen, &components),
         Err(crate::readers::ReadError::Contract {

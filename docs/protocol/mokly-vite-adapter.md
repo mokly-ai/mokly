@@ -200,7 +200,7 @@ does not apply. Decision: the setup replaces these settings, so Mokly keeps no
 copy of the project's setup. `packageRoots` still names the dependency roots.
 On both sides, the `node_modules` directories of the package roots supplement
 the setup's lookup as the last fallback, as on the
-[esbuild path](./mokly-configuration.md#module-resolution).
+[esbuild path](./mokly-configuration-module-resolution.md#module-resolution).
 The [workspace package source rule](./mokly-comparison-packages.md#workspace-package-sources)
 and `sourcePackages` still apply after the setup selects a file.
 

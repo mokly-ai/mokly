@@ -93,6 +93,10 @@ retention disabled.
   holds metadata for one opaque asset import.
 - [`src/key.rs`](./src/key.rs) provides `key` and `NodeKind`, the
   content-addressed node keys.
+- [`src/config_key.rs`](./src/config_key.rs) and
+  [`src/session_proof.rs`](./src/session_proof.rs) use the resolved render
+  settings for the configuration key and comparison policy identity.
+  The configuration key uses the resolved Storybook root directories and globs.
 - [`src/cache.rs`](./src/cache.rs) defines `RenderCache`, `MemoryCache`,
   `Artifact`, and `CacheStats`, the render cache with its full and compact
   tiers.

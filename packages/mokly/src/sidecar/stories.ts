@@ -31,7 +31,16 @@ export function describeStoryFile(
   });
   const dataKeys = new Set(stories.flatMap(({ props }) => Object.keys(props)));
   const [first, ...variants] = stories.map(
-    ({ exportName, title, tags, story, compose, props, excludedProps }) => {
+    ({
+      exportName,
+      storybookId,
+      title,
+      tags,
+      story,
+      compose,
+      props,
+      excludedProps,
+    }) => {
       const id = `${file}#${exportName}`;
       const argTypes = Object.fromEntries(
         Object.entries(story.argTypes)
@@ -48,7 +57,13 @@ export function describeStoryFile(
         dataKeys: Object.keys(props),
       };
       generation.stories.set(id, stored);
-      result.stories.push({ id, title, props, argTypes });
+      result.stories.push({
+        id,
+        title,
+        props,
+        argTypes,
+        ...(storybookId !== undefined && { storybookId }),
+      });
       const { contentSlots, ignoredParameters } = readStoryParameters(
         story.parameters.mokly,
       );

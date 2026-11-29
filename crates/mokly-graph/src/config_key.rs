@@ -7,7 +7,7 @@ use serde_json::json;
 use crate::key::{NodeKey, NodeKind, data_key};
 
 pub(crate) fn resolved(config: &ResolvedConfig, version: &str) -> NodeKey {
-    let mut input = config.input.clone();
+    let mut input = config.render_key_settings();
     input.repo_root = Some(".".into());
     input.renderer = config.renderer();
     input.postcss = config.postcss();
@@ -27,15 +27,13 @@ pub(crate) fn resolved(config: &ResolvedConfig, version: &str) -> NodeKey {
             identity
         })
         .collect();
+    let discovery = config.storybook_discovery_inputs();
     let inputs: Vec<_> = config
         .authored_inputs
         .iter()
         .map(|path| relative(path, &config.repo_root))
+        .filter(|path| !discovery.contains_key(path.as_str()))
         .collect();
-    let mut data = json!({"config":settings,"file":relative(&config.file,&config.repo_root),"roots":roots,"inputs":inputs,"version":version});
-    let storybook = config.storybook_inputs();
-    if !storybook.is_empty() {
-        data["storybookInputs"] = json!(storybook);
-    }
+    let data = json!({"config":settings,"file":relative(&config.file,&config.repo_root),"roots":roots,"inputs":inputs,"version":version});
     data_key(NodeKind::Config, data)
 }

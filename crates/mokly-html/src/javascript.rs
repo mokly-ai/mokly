@@ -124,7 +124,10 @@ impl Engine<'_> {
                             entry.metadata.path == instance.component_id
                                 && matches!(
                                     entry.content,
-                                    EntryContent::Component { story: true, .. }
+                                    EntryContent::Component {
+                                        from_stories: true,
+                                        ..
+                                    }
                                 )
                         });
                         let hint = if story { "key" } else { "moklyInstance" };

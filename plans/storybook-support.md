@@ -99,11 +99,10 @@ applied the asset follow-up answers, pull request #511 finished track D, and
 pull request #524 finished track F. On 2026-11-27 pull request #596, the
 source package override, merged into `main`, and this branch merged `main`
 again. Pull request #597 applied answer B of track D decision 6. On
-2026-11-28 pull request #613 finished track E. Track I runs on its own
-branch. Tracks G and H can start, because the tracks and decisions that they
-wait for are done. This section
-tells the next agent what is done, what waits for the user, and how to
-continue.
+2026-11-28 pull request #613 finished track E, and on 2026-11-29 pull
+request #617 finished track G. Tracks H and I run on their own branches.
+This section tells the next agent what is done, what waits for the user, and
+how to continue.
 
 | Track                    | Pull request                 | Done                | Open                                                       |
 | ------------------------ | ---------------------------- | ------------------- | ---------------------------------------------------------- |
@@ -114,8 +113,9 @@ continue.
 | J. Spike for decision 18 | #349, merged                 | Milestone 37        | None                                                       |
 | E. Storybook folders     | #613, merged                 | Milestones 18 to 22 | Three follow-up items of #613 that wait for the user       |
 | F. Failed stories        | #524, merged                 | Milestones 23 to 25 | Two follow-up items that wait for the user                 |
+| G. Storybook links       | #617, merged                 | Milestones 26 to 29 | Six follow-up items of #617 that wait for the user         |
+| H. Setup on Vite         | Not yet                      | In progress         | Milestones 30 to 33                                        |
 | I. Story component usage | Not yet                      | In progress         | Milestones 34 to 36                                        |
-| G and H                  | None                         | Nothing             | Milestones 26 to 33. Both can start.                       |
 | All                      | None                         | Nothing             | Milestone 38, which ends with the pull request into `main` |
 
 ### Answers of 2026-11-25
@@ -156,7 +156,9 @@ A branch from this branch applies each answer and deletes the file.
 ### Decisions that wait for the user
 
 Track I decisions 10 and 11 wait for the user. They are in the plan on the
-track I branch, and they block the rest of Milestone 35. On 2026-11-28 the
+track I branch, and they block the rest of Milestone 35. Track H decisions
+18e-6 and 18e-7 wait for the user too. They are in the plan on the track H
+branch, and they block two parts of Milestone 32. On 2026-11-28 the
 user answered track E decision 1 with F, and track I decision 3 with a spike
 of its option J, with option I as the fallback. The spike showed that J works
 in the form of its check's variant `b`, so J applies, as the user's rule
@@ -176,6 +178,23 @@ hard to change later. The file holds the full item and its options.
 
 - [route-naming-strategy-review.md](follow-ups/route-naming-strategy-review.md):
   how Mokly names delivered stylesheets and assets in the long term.
+
+The review of pull request #617, track G, found these problems. Each file
+holds the full item and its recommended option. The first item blocks three
+fixes of track G. The others block no milestone.
+
+- [optional-main-read-contradicts-protocol.md](follow-ups/optional-main-read-contradicts-protocol.md):
+  when Mokly reads `main.*` for the links of a root with `dir`.
+- [unused-main-candidate-fails-reads.md](follow-ups/unused-main-candidate-fails-reads.md):
+  a `main.*` file that Storybook does not load can fail two reads.
+- [index-readers-accept-misplaced-story.md](follow-ups/index-readers-accept-misplaced-story.md):
+  the index readers accept a `story` field where the format forbids one.
+- [index-readers-accept-any-story-url.md](follow-ups/index-readers-accept-any-story-url.md):
+  the index readers accept any string as a story URL.
+- [canvas-glyphs-lack-shape-test.md](follow-ups/canvas-glyphs-lack-shape-test.md):
+  no test catches a blank Canvas glyph.
+- [design-views-draw-unregistered-links.md](follow-ups/design-views-draw-unregistered-links.md):
+  the design checks miss a view that draws the package link directly.
 
 The review of pull request #613, track E, found these problems. Each file
 holds the full item and its recommended option. They block no milestone.
@@ -2006,6 +2025,81 @@ These calls are mine, made on 2026-11-25 in track F, on the branch
   the path after an `@fs` route or an empty URL authority. Reason: links
   such as the links of React's minified errors carry the message.
   Replacing each URL with `…` was rejected for that reason.
+
+### Track G design calls
+
+These calls are mine, made on 2026-11-28 in track G, on the branch
+`calummoore/storybook-track-g-storybook-links-gkdf`.
+
+- G1. The object form of the root `storybook` field gets an optional `url`,
+  and `config` stays required. `url` is an absolute `http:` or `https:` URL
+  without a query, a fragment, or user info. Any other value fails with
+  `config-invalid` that names `roots[<index>].storybook.url`. Reason: today
+  every `url` fails as an unknown field, so the rule accepts new values and
+  rejects none that passes today. An address with another scheme, such as
+  `javascript:`, would be unsafe in a link. An optional `config` would give
+  the object form a second meaning for roots without `dir`.
+- G2. The story URL is the configured URL, with a `/` added to its path when
+  the path does not end with one, then `?path=/story/` and the story id.
+  Reason: this is the address of a story in Storybook's own manager, and the
+  configured path, such as `/storybook/`, stays.
+- G3. The story id is the id that Storybook's index gives the story. It comes
+  from the meta `id`, else the meta `title`, else the auto title of the first
+  `stories` entry of the root's `main.*` that matches the file, and from the
+  export name, through Storybook's own helpers. A stories file that has no
+  title and that no entry matches has no story id. Its pages then have no
+  Storybook link, and Mokly gives no warning. Reason: a guessed id opens a
+  missing story, and a warning would fail `--strict`.
+- G4. For the auto title of G3, Mokly reads `main.*` of a root that sets
+  `url`, also when the root has `dir`. Reason: Milestone 27 takes the auto
+  title from the `main.*` entry. A root without `url` needs no story id, so
+  it reads nothing new.
+- G5. Each component entry of a stories file, the parent and each variant,
+  carries one read-model field: the name of the story that the page renders,
+  and the story URL when one exists. Other entries do not carry the field.
+  A removed entry shows neither the Story row nor the Storybook row. Reason:
+  design call 30 asks for one field, and the base side's story can be gone
+  from the published Storybook too.
+- G6. `url` is not a render input. A change of `url` changes the read model
+  only, and no document, view, or comparison. Reason: the link does not
+  change what a story renders.
+- G7. Search matches the story name of every entry that has one. A variant's
+  title is already its story name, so the rule adds matches only for the
+  parent. Reason: one rule for every row is simpler than a rule for the
+  parent alone.
+- G8. The protocol index, `docs/protocol/README.md`, does not list
+  `docs/protocol/mokly-storybook-links.md`. `docs/protocol/mokly-storybook.md`
+  links it. Reason: the index has 250 lines, its cap, and it already lists
+  neither the setup page nor the failures page, which the same parent page
+  links.
+- G9. When a root with `dir` gives `url` and its `main.*` is missing, or
+  Storybook's loader fails on it, the root's files take their ids from the
+  meta `id` or the meta `title` alone, with no error and no warning. A file
+  without either has no link, as G3 says. The existing framework lookup
+  still fails `bundle` with `bundle-failed` when a render needs the
+  framework. Reason: G3 already gives a file without a matching entry no
+  link, and a link must not stop a build.
+- G10. `docs/protocol/mokly-shell-design.md` names the Story and Storybook
+  rows in its ordered Details list in Milestone 28, together with the UI.
+  Reason: the links page and the component design page already give the
+  place of the rows, and the shell page then needs no status line.
+- G11. Made in Milestone 28. One `@mokly/ui` component, `ExternalLink`, draws
+  every link that leaves the catalogue: its words, the external-link icon of
+  the package icon set, and the fixed hidden label "(opens in a new tab)".
+  With an address, it opens a new tab with `rel="noreferrer"`. Without one,
+  it is the picture that the design mockups draw. Reason: decision 27 named
+  one package component as the wider fix, so later external links look and
+  read the same.
+- G12. Made in Milestone 28. The design library holds the link as
+  `controls/external-link` with one saved variant, `storybook`. The
+  `StorybookLink` part of the Storybook mockups renders that library
+  component, and the screenshots before and after match. Reason: `AGENTS.md`
+  builds mockups from the shared components, and the mockups keep their
+  look.
+- G13. Made in Milestone 28. The shell leaves out the Storybook row when the
+  entry's own Changes result is ready and says added. Reason: decision 23
+  names the entries that Changes reports as added, and the status label beside
+  the title can come from another source.
 
 ## Tracks
 
@@ -4060,15 +4154,22 @@ Depends on: 1, 22, and the answers to decisions 23 and 27
 
 Track G. The protocol states the link rules of decision 15.
 
-- [ ] Add the Storybook link rule to `docs/protocol/mokly-storybook.md`.
-- [ ] State there the answers to decisions 23 and 27, and the Story row of
+- [x] Add the Storybook link rule to a new page,
+      `docs/protocol/mokly-storybook-links.md`, which
+      `docs/protocol/mokly-storybook.md` links.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] State there the answers to decisions 23 and 27, and the Story row of
       design call 30.
-- [ ] Add the story name of design call 30 to the search rule in
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Add the story name of design call 30 to the search rule in
       `docs/protocol/mokly-folders.md`.
-- [ ] Update `docs/protocol/mokly-component-design.md` with the Storybook
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Update `docs/protocol/mokly-component-design.md` with the Storybook
       link of Milestone 1.
-- [ ] Add the status lines, and run `npm run format:check` and
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Add the status lines, and run `npm run format:check` and
       `npm test -- tests/markdown_links.test.ts`.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 
 ## Milestone 27: Storybook story links
 
@@ -4077,14 +4178,18 @@ Depends on: 26
 Each story page knows its story in the published Storybook, as decision 15
 says.
 
-- [ ] Derive each story's Storybook id from its meta title, or from the auto
+- [x] Derive each story's Storybook id from its meta title, or from the auto
       title of its `main.*` entry, with Storybook's own helpers.
-- [ ] Add the story URL to the catalogue read model when the root's
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Add the story URL to the catalogue read model when the root's
       `storybook.url` is set, with generated shared types.
-- [ ] Add the name of the story that each page of a stories entry renders to
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Add the name of the story that each page of a stories entry renders to
       the read model, with generated shared types, as design call 30 says.
-- [ ] Test the ids of titled and untitled files, and the story names of a
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Test the ids of titled and untitled files, and the story names of a
       parent page and of a variant.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 
 ## Milestone 28: The Storybook link in the shell
 
@@ -4092,25 +4197,32 @@ Tags: ui
 
 Depends on: 27
 
-- [ ] Add the link to `@mokly/ui` as the mockup shows, and render it from
+- [x] Add the link to `@mokly/ui` as the mockup shows, and render it from
       the viewer container for entries with a Storybook URL.
-- [ ] Render the Story row in Details, and match the story name in search,
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Render the Story row in Details, and match the story name in search,
       as design call 30 says and the mockups show.
-- [ ] Render the package component in the design library, as `AGENTS.md`
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Render the package component in the design library, as `AGENTS.md`
       requires. Give it a form without an address there, as the mockups draw
       it, because a design link opens a design entry and the design library
       checks reject an external address.
-- [ ] Add tests under `packages/ui/tests` and `packages/viewer/tests`, and a
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Add tests under `packages/ui/tests` and `packages/viewer/tests`, and a
       browser spec.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 
 ## Milestone 29: Storybook links verification, review, and pull request
 
 Depends on: 26, 27, 28
 
-- [ ] Remove each status line whose page this track completes.
-- [ ] Run the targeted tests and `cargo xtask check`.
-- [ ] Commit, push, review against this branch, give the findings to the
+- [x] Remove each status line whose page this track completes.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Run the targeted tests and `cargo xtask check`.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Commit, push, review against this branch, give the findings to the
       user, apply the fix rule, and open a pull request into this branch.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 
 ## Milestone 30: Storybook setup on Vite documentation
 
@@ -4139,8 +4251,9 @@ the answer to decision 18, and the `sb.mock()` warning of decision 12.
 - [ ] Decide whether the default `.storybook` folder in the source root turns
       on Storybook's setup under the Vite adapter, or only a root's
       `storybook` field does. Track D raised this question on 2026-11-23.
-- [ ] Add the status lines, and run `npm run format:check` and
+- [x] Add the status lines, and run `npm run format:check` and
       `npm test -- tests/markdown_links.test.ts`.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 
 ## Milestone 31: Imported assets on the Vite adapter
 
@@ -4220,8 +4333,10 @@ Depends on: 30
 
 Depends on: 30, 31, 32
 
-- [ ] Remove each status line whose page this track completes.
-- [ ] Run the targeted tests and `cargo xtask check`.
+- [x] Remove each status line whose page this track completes.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [x] Run the targeted tests and `cargo xtask check`.
+      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 - [ ] Commit, push, review against this branch, give the findings to the
       user, apply the fix rule, and open a pull request into this branch.
 
@@ -5180,6 +5295,10 @@ Depends on: 34, 35
 - [ ] Run the targeted tests and `cargo xtask check`.
 - [ ] Commit, push, review against this branch, give the findings to the
       user, apply the fix rule, and open a pull request into this branch.
+
+The merge justifications of this branch are in
+`.context/storybook-support/track-i/merge-justifications.md` in the track I
+workspace. The pull request description copies them.
 
 ## Milestone 37: Spike for several Storybook folders
 

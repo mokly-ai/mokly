@@ -671,7 +671,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
 - [`src/storybook.rs`](./src/storybook.rs) defines `ReadStorybookParams` and
   `ReadStorybookResult`, the params and the result of a `readStorybook` call,
   which reads the `stories` entries of one folder before discovery. The reply
-  keeps each observed whole-file digest and lists the absent candidates.
+  keeps each observed whole-file digest and lists absent and unreadable
+  candidates. `StorybookFolders` carries the bundle's folder assignments and
+  any main data that discovery already loaded.
   `PreviewSelection` keeps the selected candidate and absent candidates.
   `PreviewModule` gives the selected candidate's real file and graph name.
   `CompiledGeneration::storybook_previews` keeps one selection

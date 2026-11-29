@@ -168,12 +168,18 @@
   - Commit `54e0a948e` linked the dock's Inspect of the three story Inspect
     states to their own artboards. The branch removed those links on
     2026-11-25.
-- **Related:** [canvas-phone-sheet-explicit.md](canvas-phone-sheet-explicit.md)
-  holds B as its option F, in the same shell code. B and D conflict. D draws
-  the dock's links of a desktop render as pictures, and B makes them open
-  documents that show the sheet. If B lands first, its branch also closes
-  this item. If D lands first, the branch of B restores the desktop links
-  that D removes.
+- **Related:**
+  - [canvas-phone-sheet-explicit.md](canvas-phone-sheet-explicit.md) holds B
+    as its option F, in the same shell code. B and D conflict. D draws the
+    dock's links of a desktop render as pictures, and B makes them open
+    documents that show the sheet. If B lands first, its branch also closes
+    this item. If D lands first, the branch of B restores the desktop links
+    that D removes.
+  - [design-stop-check-skips-focusable-anchors.md](design-stop-check-skips-focusable-anchors.md):
+    the same rule of `docs/protocol/mokly-design-links.md`. That item makes
+    the keyboard-stop check find an anchor without `href` that a `tabindex`
+    makes focusable. It then checks the pictures that D draws. They do not
+    conflict.
 - **Recommendation:** D. One default of the shell removes every misleading
   dock link, and it changes no requirement. B best serves a reader of a
   narrow desktop document, but it needs the user's decision.

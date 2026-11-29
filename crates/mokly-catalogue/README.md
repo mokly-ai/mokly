@@ -71,7 +71,7 @@ When `mokly-cli` loads the base configuration of a comparison, it keeps the
 working entries beside it in `ResolvedModules.working_source_packages`.
 `mokly-render` then passes the entries of each render in the
 [layout order](../../docs/protocol/mokly-comparison-packages.md#layout-order).
-The [source package rules](../../docs/protocol/mokly-configuration.md#source-packages)
+The [source package rules](../../docs/protocol/mokly-configuration-module-resolution.md#source-packages)
 own the accepted values.
 
 `WorkingTree` is the working-tree `SourceTree` adapter. It uses the shared
@@ -91,8 +91,8 @@ A root that names a Storybook folder and has no `dir` needs its `main.*`
 before discovery. `storybook_roots::expand` replaces each such root with one
 root for each `stories` entry, in order. It reads the entries through the
 injected `StorybookReader`, which `mokly-render` implements with a sidecar
-call. It returns at once when no root needs it, so other catalogues start no
-Node before discovery. The shared glob compiler handles Storybook's `(a|b)`,
+call. Roots with `storybook.url` also use it for story IDs. Each folder shares
+one read in the pass. The shared glob compiler handles Storybook's `(a|b)`,
 `@(a|b)`, and `?(a|b)` alternatives. It checks path safety without expanding
 combinations of alternatives. Each expanded root keeps the index of its
 configured root. The overlap error and
@@ -106,11 +106,11 @@ holds the record and that owns a story kept below the record's directory.
 If no such entry exists, it uses the deepest entry directory that holds the
 record.
 
-Expansion adds the local files that each `main.*` read to the authored inputs,
+Expansion adds the local files read during root discovery to the authored inputs,
 under the reported path
 and under the in-repository path that the source tree projects it to, and
 `ResolvedConfig::storybook_inputs` gives every observed version and absence
-of each input. `Discoverer` rejects
+from all loaded folders. `Discoverer` rejects
 a root that still needs its `main.*`. The
 [roots from `main.*` rules](../../docs/protocol/mokly-root-discovery.md#roots-from-main)
 own this behaviour.
@@ -294,6 +294,10 @@ The property test of the source maps over the vendored HTML corpus lives in
   `main.*`, and `expand`, which replaces each root without `dir` with the
   roots of those entries. `expand` registers each input that the read
   reports, and also the projected in-repository path of each present input.
+- [`src/storybook_links.rs`](./src/storybook_links.rs) validates the
+  published Storybook URL and prepares each story page's catalogue metadata.
+  `ResolvedConfig::render_key_settings` and `ResolvedRoot::render_key_settings`
+  project each root's effective Storybook folder for render and comparison keys.
 - [`src/globs.rs`](./src/globs.rs) compiles shared discovery and watch patterns,
   including Storybook alternatives.
 - [`src/discovery.rs`](./src/discovery.rs) defines `Discovery` and

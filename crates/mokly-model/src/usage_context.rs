@@ -72,7 +72,7 @@ pub fn validate_with(
         if material::props_key(&props) != instance.props_key {
             return Err(invalid(ContractViolation::UsageKey));
         }
-        if !component.story {
+        if !component.from_stories {
             schemas.validate(&instance.component_id, &props)?;
         }
         if instance.source.as_ref().is_some_and(|source| {

@@ -263,6 +263,12 @@
     and D fill the entry and stories lists of the `transformViteCss` call,
     which carries the bundle settings that I here changes. Give the two
     changes one design.
+  - `plans/follow-ups/config-keys-hash-written-values.md`: the same key code
+    and a shared wider fix. Its option D builds one configuration identity
+    for every key site from an exhaustive destructuring of `Config` and
+    `RootConfig`. F here builds the active settings of each compiler in the
+    same way. Give the two changes one design, so that the identity holds
+    the active settings of F.
 - **Recommendation:** E, with the two conditions of the wider fix. It keeps
   every replaced setting out of the compiler inputs at one place, and it
   keeps the warning on the authored field. Choose F, the typed form, when

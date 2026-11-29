@@ -30,7 +30,7 @@ wins:
    `with { type: "bytes" }`, gives the parsed JSON, the text, or the bytes of
    the file.
 2. A consumer `moduleResolution.loaders` entry applies, under the
-   [module resolution rules](./mokly-configuration.md#module-resolution). Its
+   [module resolution rules](./mokly-configuration-module-resolution.md#module-resolution). Its
    key is the longest configured key that ends the file name, as in esbuild.
    A `file` loader follows the `file` rules below.
 3. Mokly's own loaders read JavaScript, TypeScript, JSON, and CSS. A `.txt`
