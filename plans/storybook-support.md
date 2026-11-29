@@ -1451,6 +1451,10 @@ Milestone 32 apply these calls.
   - The route rules give each stylesheet path one route. The user asked for a
     re-review of the route strategy in
     `plans/follow-ups/route-naming-strategy-review.md`.
+  - Today, with several folders, the code transforms these stylesheets once,
+    with the app setup of the configuration directory, the path that existed
+    before folder graphs. So an optional file that always returns
+    `storybook()` makes these transforms fail until this decision is built.
 - **Problem:** A stylesheet that the documents of several graphs link has one
   route but can have a different result in each graph. No rule says which result
   each document links, and which renderer files the preview and entry
@@ -4492,6 +4496,22 @@ changes only its own lines of this plan.
   and Mokly gives no warning. The Storybook setup page states it. Reason:
   decision 12 gives the warning only when the Vite adapter is off, and a
   warning under the adapter would be a new warning that fails `--strict`.
+- H13. Made on 2026-11-29 for design call D6 and the inputs of Storybook's
+  setup. The mode of each `sb.mock()` call without a `__mocks__` file, an
+  automock or a spy, is an input of its graph's setup, so a change of mode
+  moves the render key of every entry of that graph. Reason: the mock calls of
+  the preview configure Storybook's mock plugin, and each input of a setup
+  moves the keys of the entries that the setup compiles. A screen does not
+  hold the preview in its closure, so without this rule Serve shows a stale
+  screen.
+- H14. Made on 2026-11-29 for answer D of decision 18e-2. A registered value
+  matches its entry when any of its declaring paths matches a registered
+  path, in place of only the first path in sorted order. Reason: a declaring
+  module that only some graphs load can sort first, and the copies of one
+  value then get two keys. The user's answer chose the declaring module, the
+  export, and the member path, and the sorted tie-break was one sentence of
+  the option's text. Matching any path is the structural fix, and it covers
+  story components too.
 
 ## Milestone 31: Imported assets on the Vite adapter
 
