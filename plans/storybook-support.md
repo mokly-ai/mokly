@@ -99,11 +99,10 @@ applied the asset follow-up answers, pull request #511 finished track D, and
 pull request #524 finished track F. On 2026-11-27 pull request #596, the
 source package override, merged into `main`, and this branch merged `main`
 again. Pull request #597 applied answer B of track D decision 6. On
-2026-11-28 pull request #613 finished track E. Track I runs on its own
-branch. Tracks G and H can start, because the tracks and decisions that they
-wait for are done. This section
-tells the next agent what is done, what waits for the user, and how to
-continue.
+2026-11-28 pull request #613 finished track E, and on 2026-11-29 pull
+request #617 finished track G. Tracks H and I run on their own branches.
+This section tells the next agent what is done, what waits for the user, and
+how to continue.
 
 | Track                    | Pull request                 | Done                | Open                                                       |
 | ------------------------ | ---------------------------- | ------------------- | ---------------------------------------------------------- |
@@ -114,8 +113,9 @@ continue.
 | J. Spike for decision 18 | #349, merged                 | Milestone 37        | None                                                       |
 | E. Storybook folders     | #613, merged                 | Milestones 18 to 22 | Three follow-up items of #613 that wait for the user       |
 | F. Failed stories        | #524, merged                 | Milestones 23 to 25 | Two follow-up items that wait for the user                 |
+| G. Storybook links       | #617, merged                 | Milestones 26 to 29 | Six follow-up items of #617 that wait for the user         |
+| H. Setup on Vite         | Not yet                      | In progress         | Milestones 30 to 33                                        |
 | I. Story component usage | Not yet                      | In progress         | Milestones 34 to 36                                        |
-| G and H                  | None                         | Nothing             | Milestones 26 to 33. Both can start.                       |
 | All                      | None                         | Nothing             | Milestone 38, which ends with the pull request into `main` |
 
 ### Answers of 2026-11-25
@@ -156,7 +156,9 @@ A branch from this branch applies each answer and deletes the file.
 ### Decisions that wait for the user
 
 Track I decisions 10 and 11 wait for the user. They are in the plan on the
-track I branch, and they block the rest of Milestone 35. On 2026-11-28 the
+track I branch, and they block the rest of Milestone 35. Track H decisions
+18e-6 and 18e-7 wait for the user too. They are in the plan on the track H
+branch, and they block two parts of Milestone 32. On 2026-11-28 the
 user answered track E decision 1 with F, and track I decision 3 with a spike
 of its option J, with option I as the fallback. The spike showed that J works
 in the form of its check's variant `b`, so J applies, as the user's rule
@@ -176,6 +178,23 @@ hard to change later. The file holds the full item and its options.
 
 - [route-naming-strategy-review.md](follow-ups/route-naming-strategy-review.md):
   how Mokly names delivered stylesheets and assets in the long term.
+
+The review of pull request #617, track G, found these problems. Each file
+holds the full item and its recommended option. The first item blocks three
+fixes of track G. The others block no milestone.
+
+- [optional-main-read-contradicts-protocol.md](follow-ups/optional-main-read-contradicts-protocol.md):
+  when Mokly reads `main.*` for the links of a root with `dir`.
+- [unused-main-candidate-fails-reads.md](follow-ups/unused-main-candidate-fails-reads.md):
+  a `main.*` file that Storybook does not load can fail two reads.
+- [index-readers-accept-misplaced-story.md](follow-ups/index-readers-accept-misplaced-story.md):
+  the index readers accept a `story` field where the format forbids one.
+- [index-readers-accept-any-story-url.md](follow-ups/index-readers-accept-any-story-url.md):
+  the index readers accept any string as a story URL.
+- [canvas-glyphs-lack-shape-test.md](follow-ups/canvas-glyphs-lack-shape-test.md):
+  no test catches a blank Canvas glyph.
+- [design-views-draw-unregistered-links.md](follow-ups/design-views-draw-unregistered-links.md):
+  the design checks miss a view that draws the package link directly.
 
 The review of pull request #613, track E, found these problems. Each file
 holds the full item and its recommended option. They block no milestone.
