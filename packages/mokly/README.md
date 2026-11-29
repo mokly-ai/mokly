@@ -28,11 +28,11 @@ enabled when you install. React and React DOM 19 or newer are optional peer
 dependencies. Install them only when screens or components are written in
 React. A catalogue of HTML files needs neither package. Vite 8 is also an
 optional peer dependency. Install it only for the
-[Vite adapter](../../docs/guides/authoring/vite.md). Under the adapter, a
-single Storybook folder, named by a root or the default `.storybook` folder,
-gives the Vite setup of the stories and the mockups. That folder then needs a
-Storybook framework that builds with Vite, such as `@storybook/react-vite`,
-unless an optional setup file selects the app setup.
+[Vite adapter](../../docs/guides/authoring/vite.md). Under the adapter, each
+Storybook folder, named by a root or the default `.storybook` folder, gives
+the Vite setup of the stories and the mockups of its roots. Each such folder
+then needs a Storybook framework that builds with Vite, such as
+`@storybook/react-vite`, unless an optional setup file selects the app setup.
 
 ## Configure
 
@@ -125,12 +125,18 @@ your own React. It also runs your PostCSS module on local stylesheets. Under
 the Vite adapter, it compiles JavaScript and transforms local stylesheets
 through your Vite setup instead. With a single Storybook folder, that setup is
 the folder's merged Storybook setup, also for mockups. Without a folder, it is
-your app's Vite config. The optional setup file can select either setup. A
-catalogue of HTML files without a renderer, a PostCSS module, or a local
-stylesheet under the Vite adapter starts no sidecar.
+your app's Vite config. With several Storybook folders, the JavaScript of each
+root compiles with the merged setup of its root's folder. A root without a
+folder uses the folder of the first root, in configuration order, that names
+one. That first folder's setup also selects React for every folder. The
+optional setup file can select either setup for each folder. A catalogue of
+HTML files without a renderer, a PostCSS module, or a local stylesheet under
+the Vite adapter starts no sidecar.
 
-The merged Storybook setup applies the `sb.mock()` calls of the folder's
-preview file to the stories and to the mockups that import a mocked module.
+Each merged Storybook setup applies the `sb.mock()` calls of its folder's
+preview file to the stories and to the mockups that import a mocked module
+and compile with that setup. A mock does not reach the stories of another
+folder.
 Without the Vite adapter, these calls have no effect, and Mokly gives one
 `storybook-mock-without-vite` warning for each preview file with a call. The
 [mock rules](../../docs/protocol/mokly-vite-adapter-storybook.md#mocks) give

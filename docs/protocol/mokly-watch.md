@@ -87,6 +87,13 @@ inputs changes, and only then:
   under the [Storybook folder rules](./mokly-storybook.md#storybook-folders).
   These move every key.
 
+With several Vite
+[folder graphs](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file),
+the closure and the class maps of an entry module or a stories file are those
+of its own graph, and the
+[setup inputs](./mokly-vite-adapter-inputs.md#inputs-and-serve) of that graph
+move its key.
+
 When the module graph does not name the configured renderer, every entry
 module uses the whole bundle as its key. A stories file also uses the whole
 bundle when its folder has a preview and the

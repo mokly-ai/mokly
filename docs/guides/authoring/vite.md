@@ -23,8 +23,8 @@ Add `vite` to `mokly.config.json`:
 }
 ```
 
-`"vite": {}` also enables the adapter. The object must be empty.
-An object with any fields fails the configuration check.
+`"vite": {}` also enables the adapter. Use `vite.config` to name an
+[optional setup file](/docs/authoring/vite/#choose-a-setup-file).
 Set `"vite": false` or omit the field to use Mokly's default compiler.
 
 Start the catalogue:
@@ -35,9 +35,18 @@ npx --no-install mokly serve
 
 ## Use the project setup
 
-Mokly loads the first `vite.config.*` file that Vite finds beside
-`mokly.config.json`. Vite's file names and search order apply.
-Without a config file, Vite's defaults apply.
+Without a Storybook folder, the default setup comes from the first
+`vite.config.*` file that Vite finds beside `mokly.config.json`.
+Vite's defaults apply if there is no Vite config file.
+
+With one Storybook folder, the default is Storybook's merged Vite setup.
+It compiles every JavaScript entry, including mockups. The default
+`.storybook` folder counts.
+See [Use the Storybook Vite setup](/docs/authoring/storybook/#use-the-storybook-vite-setup).
+
+With several Storybook folders, each root uses its folder's setup to compile
+its JavaScript entries and their imports. A root without a folder uses the
+setup and preview mocks of the first root with a folder, in `roots` order.
 
 The setup uses command `serve` and mode `development` for every Mokly
 command, including Serve and `build`.
@@ -46,15 +55,68 @@ Aliases, plugins, and `import.meta.env` values from `.env` files apply to
 mockups, components, the renderer, and stories.
 Queries such as `?raw` work as in `vite dev`.
 SVGR's `?react` imports use the project's SVGR plugin.
-A `react` or `react-dom` alias in `resolve.alias` selects the React
-installation that every module, dependency, and render uses.
-Without a matching alias, React and React DOM come from the project.
+
+Mokly uses one `react` and one `react-dom` installation across the catalogue.
+With several folders, the setup of the first root with a Storybook folder
+selects both installations. To select a different installation, add a
+`react` or `react-dom` alias to `resolve.alias` in the selected setup.
+Without a matching alias, Mokly uses the project's installation.
+
+Under Storybook's merged setup, the file that Vite resolves for the server
+is the target of an [installed package mock](/docs/authoring/storybook/#mocks).
 
 In Changes, the base side reads Git-tracked env files from the base commit.
 Both sides share local values from untracked env files in the working tree,
 such as a Git-ignored `.env.local`. A new env file you add to Git supplies
 values only to the working-tree side. Changes can show the effect of those
 values.
+
+## Choose a setup file
+
+Set `vite.config` to a file path relative to `mokly.config.json`.
+
+```json
+{
+  "vite": { "config": "mokly.vite.config.ts" }
+}
+```
+
+In that file, pass a setup function to `defineMoklyVite` from
+`@mokly/mokly/vite`. Export the result as the default export.
+Mokly calls the function once for each setup.
+The `storybookFolder` value is the folder's absolute path when a folder
+exists and `undefined` otherwise.
+
+Return `app()` to use the app's Vite config. Mokly looks in the Storybook
+folder's parent directory when there is a folder. Otherwise, Mokly looks
+beside `mokly.config.json`.
+
+```ts
+import { defineMoklyVite } from "@mokly/mokly/vite";
+
+export default defineMoklyVite(({ app }) => app());
+```
+
+Use `storybook()` to load the merged setup when there is a Storybook folder.
+For example, remove a top-level Vite plugin named `browser-only-plugin`.
+
+```ts
+import { defineMoklyVite } from "@mokly/mokly/vite";
+
+export default defineMoklyVite(async ({ storybook }) => {
+  const setup = await storybook();
+  return {
+    ...setup,
+    plugins: setup.plugins?.filter(
+      (plugin) =>
+        !(plugin && "name" in plugin && plugin.name === "browser-only-plugin"),
+    ),
+  };
+});
+```
+
+Each side of Changes reads `vite.config` and the setup file from its own
+source tree.
 
 ## Module settings
 
@@ -148,13 +210,14 @@ Link to the module's delivered stylesheet or keep a separate public copy.
 
 ## Development changes
 
-Mokly writes no file into the project when it loads and runs the Vite setup.
+Mokly loads Vite config files in memory.
 Vite runs without a dev server, hot reload, or dependency pre-bundling.
 Mokly's Serve command serves the catalogue and watches its inputs.
 
-Serve reloads the Vite setup when the Vite config file, a file it imports, or
-an env file changes. Serve also reloads when you add, change, or remove a
-PostCSS config file that Vite looks up.
+Serve reloads the Vite setup when a Vite config file, the optional setup file,
+a file either one imports, or an env file changes. It also reloads after edits
+to Storybook's `main.*` file or a loaded preset. Serve reloads when you add,
+change, or remove a PostCSS config file that Vite looks up.
 
 Serve renders again when a file that the stylesheet transform reports as a
 dependency changes. This includes files that `composes` uses.

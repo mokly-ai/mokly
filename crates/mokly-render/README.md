@@ -476,11 +476,24 @@ view after the edit and counts real process starts and hello calls.
   `@storybook/react` reports.
 - [`src/bundle_styles.rs`](./src/bundle_styles.rs) prepares the CSS Modules
   class maps of a bundle before `describe`. Under the Vite adapter, it also
-  adds the reported inputs of the Vite transforms to the render keys.
-  `prepare_roots` excludes from each later root the stylesheets that the
-  renderer or the selected preview already delivers. It counts a CSS Module
-  as delivered only when that earlier bundle has a class map for its path.
+  adds the reported inputs of the Vite transforms to the render keys. With
+  several Storybook folders, `BundleStyles` keeps the class maps, the named
+  bindings, and the inputs of each folder graph apart, and `folder_maps` gives
+  them to `cssModules`.
   `local_input_digest` covers the configured and declared stylesheet roots.
+- [`src/bundle_style_roots.rs`](./src/bundle_style_roots.rs) holds
+  `prepare_roots`, which excludes from each later root the stylesheets that
+  the renderer or the selected preview already delivers. It counts a CSS
+  Module as delivered only when that earlier bundle has a class map for its
+  path. With several folder graphs, it reads the preview and entry roots from
+  the module graph of their own graph and gives each root its folder. The
+  renderer roots keep one transform without a folder.
+- [`src/vite_folder_graphs.rs`](./src/vite_folder_graphs.rs) turns the folder
+  graphs of a Vite result into the `JavaScriptFolderGraph` render inputs of
+  `mokly-catalogue`. Each Vite folder graph gives its entries their import
+  closure, stylesheet order, CSS Module bindings, and render input keys.
+  `include_styles` adds the stylesheet inputs and the class map digests of
+  each folder.
 - [`src/bundle_attempt.rs`](./src/bundle_attempt.rs) sends each core `bundle`
   request with the `capture` mode of the runtime and its optional
   `PostcssPreparation` in its `catalogue.bundle` span, gives each result's
@@ -557,14 +570,17 @@ view after the edit and counts real process starts and hello calls.
   PostCSS, it uses `PostCss::for_root`, whose nested-import check reads
   through that root's tree and resolver. The root still shares the PostCSS
   state of its attempt. `ViteRootCompiler` works the same way, but it bundles
-  the root through `mokly_css::vite::bundle` with its `Transform`.
+  the root through `mokly_css::vite::bundle` with the `Transform` of the
+  root's folder graph, or of the side for a root without a folder.
 - [`src/vite_base_env.rs`](./src/vite_base_env.rs) passes dotenv selection to
   the base setup. It validates the recorded physical read paths for bundle
   and stylesheet reuse and retains the working reads for base freshness.
 - [`src/vite_stylesheets.rs`](./src/vite_stylesheets.rs) defines
   `ViteStylesheets`, the `mokly_css::vite::Transform` of one side. It sends a
   `transformViteCss` request with the side's bundle settings and the selected
-  physical file. It caches each result and its dotenv inputs by stylesheet path.
+  physical file. `for_folder` gives the transform of one folder graph, and an
+  imported stylesheet request then names the folder of its JavaScript root.
+  It caches each result and its dotenv inputs by folder and stylesheet path.
 - [`src/stylesheet_capture.rs`](./src/stylesheet_capture.rs) defines
   `RecordingTree`, the source tree of one compilation, which keeps each read
   digest and projection. It also defines `Capture`, the stamp entries and the

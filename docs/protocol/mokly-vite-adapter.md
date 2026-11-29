@@ -1,7 +1,5 @@
 # Vite Adapter
 
-Status: The setups of several Storybook folders are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
-
 This page extends the [sidecar bundling contract](./mokly-sidecar.md#bundling)
 and the [module source rules](./mokly-sidecar-modules.md). It defines the Vite
 adapter. The [Storybook setup rules](./mokly-vite-adapter-storybook.md) and the
@@ -60,7 +58,7 @@ rejected, because it adds a new error.
 With one [Storybook folder](./mokly-storybook.md#storybook-folders) or none, one setup per side
 compiles every entry module, stories file, renderer, and selected preview file.
 With a Storybook folder, every JavaScript entry uses [Storybook's merged Vite setup](./mokly-vite-adapter-storybook.md#storybooks-merged-setup).
-When the roots name several folders, each folder has its own setup under the [folder graph rules](./mokly-vite-adapter-folder-graphs.md), which also say which setup selects React.
+When the roots name several folders, each folder has its own setup under the [folder graph rules](./mokly-vite-adapter-folder-graphs.md).
 
 Without a Storybook folder, Mokly loads the app setup for every JavaScript
 entry. The setup uses the first config in the configuration directory in Vite's
@@ -93,7 +91,7 @@ Mokly runs every setup, also a setup that the optional file returns, under
 these rules:
 
 - Vite runs with no HTTP server, no hot module replacement, no file watcher,
-  and no dependency pre-bundling.
+  no dependency pre-bundling, and no pre-transform requests.
 - Mokly's use of Vite writes no file, also no temporary config bundle and no
   cache directory.
 - Modules run in Vite's server environment, with the resolve options of that
@@ -167,11 +165,13 @@ through Vite's module runner, after `cssModules` installed the class maps.
 Each module evaluates once in each module graph that loads it. With one setup,
 React and React DOM resolve from the side's configuration directory through
 the same lookup as any other import, so a setup alias of `react` or
-`react-dom` selects the side's one React runtime. Every module that Vite runs,
-every dependency that Node loads for it, the JSX development shim, and the
-render use that runtime. Decision: a setup alias selects React. Forcing the
-default React and ignoring the alias was rejected, because the esbuild path
-also lets the side's aliases select React.
+`react-dom` selects the side's one React runtime. With several setups, one
+setup selects it for every graph, under the
+[folder graph rules](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file).
+Every module that Vite runs, every dependency that Node loads for it, the JSX
+development shim, and the render use that runtime. Decision: a setup alias
+selects React. Forcing the default React and ignoring the alias was rejected,
+because the esbuild path also lets the side's aliases select React.
 
 ## Recipes And Reuse
 

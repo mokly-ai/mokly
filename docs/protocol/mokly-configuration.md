@@ -1,7 +1,5 @@
 # Mokly Configuration Contract
 
-Status: Under the Vite adapter, the setups of several Storybook folders are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
-
 This page defines the fields, path resolution, and validation of the
 [package contract](./mokly-package.md).
 

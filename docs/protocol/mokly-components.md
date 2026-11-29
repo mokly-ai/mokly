@@ -1,7 +1,5 @@
 # Registered Components
 
-Status: The clause that a split between folder graphs adds to the unexported component message is not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds it.
-
 ## Product Contract
 
 A registered component owns a catalogue page, optional variant entries, and

@@ -1,7 +1,5 @@
 # Entry Modules
 
-Status: The clause that a split between folder graphs adds to the `unknown-link-definition` text is not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds it.
-
 ## Export Collection
 
 An entry module is a JavaScript or TypeScript file that a root matches and

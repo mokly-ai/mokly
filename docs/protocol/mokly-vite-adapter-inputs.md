@@ -1,7 +1,5 @@
 # Vite Adapter Inputs
 
-Status: The rules of this page for the setups of several Storybook folders are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
-
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines the inputs of a Vite compile, how Serve rebuilds, and the setup of the
 base side.
@@ -19,8 +17,8 @@ These files are inputs of a Vite compile, present or absent:
   Mokly loads: the `main.*` file and its other candidate names, the files that
   `main.*` imports, the preset modules that Storybook's preset loader loads,
   and the `.env` files that Storybook's env loader can read;
-- each `__mocks__` file that replaces a mocked module under the
-  [mock rules](./mokly-vite-adapter-storybook.md#mocks);
+- each `__mocks__` file that Storybook's rules can find for a mocked module
+  under the [mock rules](./mokly-vite-adapter-storybook.md#mocks);
 - the PostCSS config candidates of Vite's own lookup: each file name that the
   lookup accepts, such as `postcss.config.js` and `package.json`, in each
   directory that the lookup can reach;
@@ -31,8 +29,9 @@ These files are inputs of a Vite compile, present or absent:
   `this.addWatchFile` while Vite transforms a module, also when an import
   makes the file a module of the graph.
 
-A change to one of them causes a rebuild, reloads the setup, and moves every
-[render input key](./mokly-watch.md#invalidation-through-the-render-graph). A
+A change to one of them causes a rebuild, reloads the setup, and moves the
+[render input key](./mokly-watch.md#invalidation-through-the-render-graph) of
+every entry that the setup compiles. A
 file that starts or stops matching a `rebuild` rule is also a change. In
 Serve, Mokly prepares again before publication when a rule match stops being
 a source, module, or stylesheet input. Mokly's watcher drives rebuilds. Each

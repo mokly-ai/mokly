@@ -650,24 +650,37 @@ spawn the built sidecar and render a component, screen, story, and page. The
   decide which candidates a call admits. A Vite compilation keeps its
   `ViteRecipe` in `CompiledGeneration::vite`: the Vite version, the entry URL,
   and one `ViteModuleFetch` for each module fetch. Each `ViteFetchResult` is
-  transformed code or an external module with its `ViteExternalType`.
+  transformed code or an external module with its `ViteExternalType`. The
+  recipe also keeps the Node built-ins of the side and, for one graph, the
+  declaring exports of its modules. With several Storybook folders, its
+  `folder_graphs` hold one `ViteFolderGraph` of
+  [`src/vite_folder_graph.rs`](./src/vite_folder_graph.rs) for each folder:
+  its entry modules and stories files, its renderer flag, its fetches, its
+  declaring exports, its resolved specifiers, its module graph, its setup
+  digest, and its metadata inputs. A replay restores each graph from these
+  fetches.
 - [`src/bundle_params.rs`](./src/bundle_params.rs) defines `Bundle`, the
   settings of one bundle, which the generated types name `BundleParams`. Under
   the Vite adapter, its `ViteSetupInputs` carry the files of `rebuild` watch
-  rules. For the base, `ViteBaseEnv` also carries the working-tree root, index
-  membership, and the pinned tree entries for dotenv selection.
+  rules, the Storybook folders in root configuration order, and the folder of
+  the root of each discovered JavaScript entry. For the base, `ViteBaseEnv`
+  also carries the working-tree root, index membership, and the pinned tree
+  entries for dotenv selection.
 - [`src/vite_env.rs`](./src/vite_env.rs) defines `ViteEnvInput`, the shared
   bundle and stylesheet record for a logical dotenv name, its consumed digest,
   and its physical read route.
 - [`src/vite_css.rs`](./src/vite_css.rs) defines `TransformViteCss`, the
   params of a `transformViteCss` call: the side's `Bundle` settings without
-  entries, the logical stylesheet path, and the selected physical file. Its
-  result is `results::ViteCss`: the CSS, the class map of a CSS Module, and
-  the digests of the inputs. The generated types name them
+  entries, the logical stylesheet path, and the selected physical file. For a
+  stylesheet that JavaScript imports, it also names the Storybook folder of
+  its graph. Its result is `results::ViteCss`: the CSS, the class map of a CSS
+  Module, and the digests of the inputs. The generated types name them
   `TransformViteCssParams` and `ViteCssResult`. The `imported_by` field,
   `ViteCssResult.importedBy` on the wire, maps each input that the stylesheet
   resolver resolved without a plugin report to the logical path of its direct
-  importer.
+  importer. `ViteCssModuleMaps` holds the class maps and the named bindings of
+  one graph, and the `folder_graphs` of `CssModules` install them for each
+  folder.
 - [`src/storybook.rs`](./src/storybook.rs) defines `ReadStorybookParams` and
   `ReadStorybookResult`, the params and the result of a `readStorybook` call,
   which reads the `stories` entries of one folder before discovery. The reply

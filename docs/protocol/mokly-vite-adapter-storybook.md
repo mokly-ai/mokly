@@ -1,6 +1,6 @@
 # Vite Adapter Storybook Setup
 
-Status: The rules of this page for several Storybook folders are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
+Status: When the roots name several Storybook folders, the rule that Mokly calls the optional file only once for each folder is not available yet. The stylesheets of the renderer and the configured and declared stylesheets still use a setup without a folder, which calls the optional file once more. Their setup waits for decision 18e-7, and the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes its answer.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines Storybook's setup under the adapter, the optional file, and the mocks

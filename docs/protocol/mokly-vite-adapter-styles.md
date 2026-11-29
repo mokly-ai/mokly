@@ -1,6 +1,6 @@
 # Vite Adapter Stylesheets
 
-Status: The setup of a stylesheet when the roots name several Storybook folders is not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds it.
+Status: When the roots name several Storybook folders, the setup of a stylesheet of the renderer, and of a configured or declared stylesheet, is not available yet. It waits for decision 18e-7, and the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes its answer.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines how the setup of the adapter transforms stylesheets.
