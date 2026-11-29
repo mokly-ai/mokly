@@ -48,16 +48,24 @@ fn every_artifact_reports_unsupported_versions_as_426() {
 
 #[test]
 fn every_present_wrong_version_keeps_its_artifact_kind() {
-    for value in [
-        "1",
-        "4",
-        "5",
-        "99",
-        "null",
-        "true",
-        "\"current\"",
-        "[]",
-        "{}",
+    for (value, expected_version) in [
+        ("1", Some(1)),
+        ("4", Some(4)),
+        ("5", Some(5)),
+        ("99", Some(99)),
+        ("7.0", Some(7)),
+        ("7e0", Some(7)),
+        ("18446744073709551615", Some(18_446_744_073_709_551_615)),
+        ("9007199254740992.0", None),
+        ("-1", None),
+        ("4.5", None),
+        ("null", None),
+        ("true", None),
+        ("\"current\"", None),
+        ("\"3\"", None),
+        ("[]", None),
+        ("{}", None),
+        (r#"{"$serde_json::private::RawValue":"7"}"#, None),
     ] {
         let bytes = format!("{{\"schemaVersion\":{value},\"futureBody\":null}}");
         for (error, expected) in [
@@ -75,7 +83,11 @@ fn every_present_wrong_version_keeps_its_artifact_kind() {
             ),
         ] {
             assert!(
-                matches!(error, Error::UnsupportedVersion { artifact, .. } if artifact == expected),
+                matches!(
+                    error,
+                    Error::UnsupportedVersion { artifact, version }
+                        if artifact == expected && version == expected_version
+                ),
                 "{value}: {error:?}"
             );
             assert_eq!(error.status_code(), 426);

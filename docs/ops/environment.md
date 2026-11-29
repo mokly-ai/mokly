@@ -218,6 +218,7 @@ rendered setting cannot go undocumented.
 | `MKC_STRIPE_API_ORIGIN`                                            | `local-only`                                                       | Local billing tests; defaults to Stripe's origin and the chart never sets it                                                                  |
 | `MKC_GITHUB_API_ORIGIN`, `MKC_GITHUB_WEB_ORIGIN`                   | `local-only`                                                       | Local development only; both together point the App at the recorded GitHub                                                                    |
 | `MKC_INGEST_WORKERS`                                               | `env:api@all`                                                      | Publication writes; integer default 8, chart range 1–32                                                                                       |
+| `MALLOC_ARENA_MAX`                                                 | `env:api@all`                                                      | Limits glibc to two allocator arenas in the API Deployment and preview-seed job                                                               |
 | `MKC_UPLOAD_MEMORY_BYTES`                                          | `env:api@all`                                                      | Process-wide upload bodies; positive integer bytes, default 536870912                                                                         |
 | `MKC_UPLOAD_BLOB_GZIP`                                             | `env:api@all`                                                      | Plan gzip Blob advertisement; strict boolean, default false                                                                                   |
 | `MKC_CATALOGUE_HOT_CACHE_BYTES`                                    | `env:catalogue@all`                                                | Verified-object LRU; nonnegative integer bytes, default 134217728, 0 disables                                                                 |
@@ -326,20 +327,61 @@ release has one reviewable source for each number.
 
 ### API Upload Memory Sizing
 
-The API workload has a 1 GiB memory limit. The default 512 MiB upload budget
-covers retained decompressed file allocations across both admitted requests,
-including every shared writer and GCS request-body clone. It leaves 512 MiB of
-headroom for the two compressed request bodies (each capped at 100 MiB), their
-bounded channels and gzip buffers, at most 20,000 path/index records and typed
-artifact data, up to sixteen concurrent 64 KiB GCS response bodies at the
-default eight workers per admitted upload, database clients, the async runtime
-and the process baseline. File bodies are not copied for parallel puts.
-Capacity exhaustion returns retryable
-`upload-unavailable` immediately instead of borrowing from that headroom.
+These API limits are enforced:
+
+- The API Deployment has a 1.5 GiB (`1536Mi`) memory limit. API jobs, the
+  preview-seed job included, keep a 1 GiB limit.
+- The
+  [upload quotas](../protocol/cloud/publication-upload-validation.md#plan-archive-and-limits)
+  cap each plan request at 100 MiB compressed and 512 MiB decompressed, and
+  each file, the marker and the index included, at 64 MiB.
+- The process admits at most two plan requests at a time.
+- The default 512 MiB upload budget covers retained decompressed file
+  allocations across both admitted requests, including every shared writer and
+  GCS request-body clone. File bodies are not copied for parallel puts.
+  Capacity exhaustion returns retryable `upload-unavailable` immediately
+  instead of borrowing from the rest of the limit.
+- The process holds at most two parsed stored indexes at a time. Completion,
+  the screens API and GitHub check rendering share these two read slots. A
+  caller waits for a free slot, and its slot stays taken until it drops the
+  parsed index.
+
+The memory of each parse is not enforced. The table is a sizing estimate of
+about 1.4 GiB from the workloads measured on 2026-11-28: the real index and
+marker of `Firna-AI/conductive`, an index of 381,290 small screens with
+disabled Changes at the node quota, which took about 81 MiB of parsing, and a
+marker of 59,999 entries with 900-byte paths, which took about 70 MiB.
+
+| Memory use                                                                    | Size          |
+| ----------------------------------------------------------------------------- | ------------- |
+| Upload budget                                                                 | 512 MiB       |
+| Marker and index parsing of the two admitted plans                            | About 300 MiB |
+| Two stored-index reads, each with 64 MiB of bytes and about 81 MiB of parsing | About 290 MiB |
+| Two compressed plan bodies, each capped at 100 MiB                            | Up to 200 MiB |
+| Runtime and process baseline                                                  | About 100 MiB |
+
+The runtime row includes the bounded channels and gzip buffers, up to sixteen
+concurrent 64 KiB GCS response bodies at the default eight workers per
+admitted upload, database clients and the async runtime.
+
+Accepted index shapes can pass the parse estimate, as the
+[index parse item](../../plans/follow-ups/index-parse-copies-titles.md)
+records: a screen title of tens of MiB, whose parse holds two copies of it,
+many small screens that count toward the Changes totals at the node quota, and
+screens with long paths.
+
+Screen page replies are not yet inside the estimate above, as the
+[screen page memory item](../../plans/follow-ups/screen-page-memory-bound.md)
+records.
+
+The API Deployment and the preview-seed job set `MALLOC_ARENA_MAX=2`, which
+limits glibc to two allocator arenas. Freed parse memory then stays in arenas
+that later reads reuse. On 2026-11-28, eight parallel stored-index reads left
+631 MiB resident after they ended without this limit, and 166 MiB with it.
 
 ### Catalogue Memory Sizing
 
-The catalogue workload also has a 1 GiB memory limit. Its default 128 MiB hot
+The catalogue workload has a 1 GiB memory limit. Its default 128 MiB hot
 cache budget covers retained entries, fills and evicted objects still held by
 responses, leaving 896 MiB for concurrent uncached streams, compression,
 database clients, the async runtime and the process baseline. Set
