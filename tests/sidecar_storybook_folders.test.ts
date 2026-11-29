@@ -15,6 +15,7 @@ import { ModulePaths } from "../packages/mokly/src/sidecar/module-paths.js";
 import { planNative } from "../packages/mokly/src/sidecar/native-plan.js";
 import { PlanLookup } from "../packages/mokly/src/sidecar/resolution-plan.js";
 
+import { reactViteMain } from "./fixtures/storybook_vite.js";
 import { consumer } from "./helpers/mokly_serve.js";
 import { nativeRoot, write } from "./helpers/native_resolution.js";
 import {
@@ -52,6 +53,8 @@ for (const adapter of ["esbuild", "Vite"]) {
       }),
       [uiStory]: story,
       [defaultStory]: story,
+      [`${folder}/main.ts`]: reactViteMain,
+      ".storybook/main.ts": reactViteMain,
       [`${folder}/preview.js`]: preview("package preview"),
       [`${folder}/preview.tsx`]: preview("lower priority preview"),
       ".storybook/preview.ts": preview("repository preview"),

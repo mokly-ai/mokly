@@ -114,9 +114,8 @@ pub(crate) struct ViteRootCompiler {
 
 impl RootCompiler for ViteRootCompiler {
     fn compile(&self, root: &StylesheetRoot) -> Result<Compilation> {
-        let mut compilation = self
-            .base
-            .compile_with(root, Some(self.transform.as_ref()))?;
+        let transform = self.transform.for_folder(&root.vite_folder);
+        let mut compilation = self.base.compile_with(root, Some(&transform))?;
         compilation.capture.stamp.vite_env = self.transform.env_inputs(root);
         Ok(compilation)
     }

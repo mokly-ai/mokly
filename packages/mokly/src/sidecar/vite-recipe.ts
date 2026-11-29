@@ -1,0 +1,153 @@
+import { createHash } from "node:crypto";
+import { builtinModules } from "node:module";
+
+import type { BundleCapture } from "../generated/sidecar/BundleCapture.js";
+import type { BundleParams } from "../generated/sidecar/BundleParams.js";
+import type { CompiledGeneration } from "../generated/sidecar/CompiledGeneration.js";
+import type { Module } from "../generated/sidecar/Module.js";
+import type { ViteFolderGraph } from "../generated/sidecar/ViteFolderGraph.js";
+
+import type { ConsumerRequire } from "./paths.js";
+import type { PreviewProbe } from "./storybook-folders.js";
+import { storybookInputsAgree } from "./storybook-inputs.js";
+import type { OpenViteGraph } from "./vite-contexts.js";
+import type { viteEntries } from "./vite-entries.js";
+import type { GraphCompile } from "./vite-graph-compile.js";
+
+export interface CompiledViteGraph {
+  plan: Awaited<ReturnType<typeof viteEntries>>["graphs"][number];
+  open: OpenViteGraph;
+  compile: GraphCompile;
+}
+
+/** Keep per-graph render edges and the combined inventory that drives watching. */
+export function viteRecipe(
+  params: BundleParams,
+  graphs: CompiledViteGraph[],
+  probe: PreviewProbe,
+  require: ConsumerRequire,
+  capture: BundleCapture,
+  toolchain: string | undefined,
+) {
+  const first = graphs[0]!;
+  const { input } = first.open;
+  const { paths, runtimeKey } = input;
+  const previews = {
+    ...probe.selections,
+    ...Object.assign({}, ...graphs.map(({ compile }) => compile.previews)),
+  };
+  const storybook = require.storybook();
+  const mergeMetadata = (field: keyof GraphCompile["metadata"]) =>
+    Object.assign({}, ...graphs.map(({ compile }) => compile.metadata[field]));
+  const inputs = mergeMetadata("inputs");
+  const metadataInputs = mergeMetadata("metadataInputs");
+  const modules = graphInventory(graphs);
+  const folderGraphs: ViteFolderGraph[] | undefined =
+    graphs.length > 1
+      ? graphs.map(({ plan, compile }) => ({
+          folder: plan.folder!,
+          roots: plan.roots,
+          renderer: plan.renderer,
+          fetches: compile.recipe.modules,
+          declaredExports: compile.declaredExports,
+          resolvedImports: compile.resolvedImports,
+          moduleGraph: compile.modules,
+          setupDigest: compile.setupDigest,
+          metadataInputs: compile.metadata.metadataInputs,
+        }))
+      : undefined;
+  const compiled: CompiledGeneration = {
+    code: "",
+    vite: {
+      entry: first.compile.recipe.entry,
+      version: first.compile.recipe.version,
+      modules: folderGraphs ? [] : first.compile.recipe.modules,
+      ...(folderGraphs
+        ? { folderGraphs }
+        : {
+            declaredExports: first.compile.declaredExports,
+            setupDigest: first.compile.setupDigest,
+          }),
+      envInputs: graphs.flatMap(({ compile }) => compile.setup.envInputs),
+      builtins: [
+        ...new Set(
+          builtinModules.flatMap((name) => [
+            name,
+            name.startsWith("node:") ? name : `node:${name}`,
+          ]),
+        ),
+      ],
+    },
+    identity: createHash("sha256")
+      .update(
+        JSON.stringify([
+          params,
+          modules,
+          metadataInputs,
+          ...Object.entries(previews),
+          storybook?.peers,
+          toolchain,
+          runtimeKey,
+        ]),
+      )
+      .digest("hex"),
+    runtimeKey,
+    toolchain: toolchain ?? "",
+    reuseEvidence: {
+      complete: false,
+      durable: false,
+      inputs: probe.links,
+      ...(toolchain &&
+      storybookInputsAgree(storybook?.inputs) &&
+      capture === "serveEdit"
+        ? { uncaptured: "serveEdit" as const }
+        : {}),
+    },
+    dependencyRoots: paths.dependencyRoots,
+    cssModules: [
+      ...new Set(graphs.flatMap(({ open }) => [...open.input.cssModules])),
+    ],
+    sources: Object.assign({}, ...graphs.map(({ compile }) => compile.sources)),
+    peers: { ...require.snapshot(), ...input.peers },
+    ...(storybook && { storybookReact: storybook.peers }),
+    ...(Object.keys(previews).length && { storybookPreviews: previews }),
+    unmappedDependencyDirectories: [
+      ...new Set([
+        ...graphs.flatMap(({ compile }) => [...compile.unmapped]),
+        ...(storybook?.dependencyDirectories ?? []),
+      ]),
+    ].sort(),
+    inputDirectories: mergeMetadata("inputDirectories"),
+    metadataDirectories: mergeMetadata("metadataDirectories"),
+    inputs,
+    metadataInputs,
+  };
+  return { compiled, modules };
+}
+
+function graphInventory(graphs: CompiledViteGraph[]): Module[] {
+  if (graphs.length === 1) return graphs[0]!.compile.modules;
+  const modules = new Map<string, Module>();
+  for (const { compile } of graphs) {
+    for (const module of compile.modules) {
+      const previous = modules.get(module.path);
+      if (previous && previous.digest !== module.digest)
+        throw new Error(`${module.path} changed during Vite compilation`);
+      modules.set(
+        module.path,
+        previous
+          ? {
+              ...previous,
+              imports: [...new Set([...previous.imports, ...module.imports])],
+              ...((previous.importedAsset || module.importedAsset) && {
+                importedAsset: true,
+              }),
+            }
+          : module,
+      );
+    }
+  }
+  return [...modules.values()].sort((a, b) =>
+    a.path < b.path ? -1 : a.path > b.path ? 1 : 0,
+  );
+}

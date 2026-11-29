@@ -142,6 +142,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
                     path: "theme.module.css".into(),
                     stylesheets: vec!["theme.module.css".into()],
                     excluded: Default::default(),
+                    vite_folder: None,
                     local_css: true,
                 })
                 .unwrap();
@@ -167,6 +168,7 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
             class_maps_digest: "previous maps".into(),
             definitions: definitions(),
             modules: BTreeMap::from([("renderer.ts".into(), vec!["theme.module.css".into()])]),
+            folder_graphs: Default::default(),
             module_digests: BTreeMap::new(),
             imported_assets: Default::default(),
             render: render_environment::RenderEnvironment::default(),

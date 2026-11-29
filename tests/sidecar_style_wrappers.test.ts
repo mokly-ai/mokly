@@ -30,7 +30,8 @@ test("style subpaths capture the nested package registry with or without a root 
     generation.maps = {};
     const result = evaluate(generation);
     assert.equal(
-      (result.styleAdapters!.native as { registry: string }).registry,
+      (generation.registrations.styleAdapters().native as { registry: string })
+        .registry,
       "nested",
     );
     const page = definitionData(
@@ -49,7 +50,8 @@ test("jsxImportSource captures the Emotion registry beside its JSX runtime", asy
   generation.maps = {};
   const result = evaluate(generation);
   assert.equal(
-    (result.styleAdapters!.emotion as { registry: string }).registry,
+    (generation.registrations.styleAdapters().emotion as { registry: string })
+      .registry,
     "nested emotion",
   );
   const page = definitionData(

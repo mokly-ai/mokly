@@ -1,45 +1,48 @@
-import { createHash } from "node:crypto";
 import path from "node:path";
 
 import type { build } from "esbuild";
 
 import type { BundleCapture } from "../generated/sidecar/BundleCapture.js";
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
-import type { CompiledGeneration } from "../generated/sidecar/CompiledGeneration.js";
 import type { TransformViteCssParams } from "../generated/sidecar/TransformViteCssParams.js";
 import type { ViteCssResult } from "../generated/sidecar/ViteCssResult.js";
 
-import { entryModule } from "./bundle-entry.js";
 import type { Bundled } from "./bundle.js";
 import { bundleResult, restore } from "./compiled.js";
-import { namePreviews } from "./storybook-folders.js";
-import { storybookInputsAgree } from "./storybook-inputs.js";
-import { prepareStorybookMocks } from "./storybook-vite-mocks.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
-import { ViteContext, viteModulePaths } from "./vite-context.js";
+import { viteModulePaths } from "./vite-context.js";
+import { ViteContexts } from "./vite-contexts.js";
+import { viteEntries } from "./vite-entries.js";
 import {
   FreshViteWorker,
   viteFailure,
   viteStylesheetFailure,
 } from "./vite-errors.js";
-import { createViteFetch } from "./vite-fetch.js";
-import { viteGraph, walkVite } from "./vite-graph.js";
-import { verifyViteInputs } from "./vite-inputs.js";
-import { snapshotViteInputs } from "./vite-invalidation.js";
-import { viteMetadata } from "./vite-metadata.js";
+import { compileViteGraph } from "./vite-graph-compile.js";
 import { loadVite, withVitePeers } from "./vite-peers.js";
+import { viteStorybookFolders } from "./vite-project-config.js";
+import { viteRecipe } from "./vite-recipe.js";
+import type { CompiledViteGraph } from "./vite-recipe.js";
 import { verifySetup } from "./vite-setup-snapshot.js";
-import { excludeRebuildFiles } from "./vite-setup.js";
 import { viteToolchain } from "./vite-toolchain.js";
-import { viteEntry, viteUrl } from "./vite-urls.js";
 
-/** One app server belongs to this process and root; recipes outlive that server. */
+/** Each Storybook folder has its own server. Recipes outlive those servers. */
 export class ViteCompiler {
-  private readonly context: ViteContext;
+  private readonly contexts: ViteContexts;
+  private selectedFolders: string | undefined;
 
-  /** `diagnostic` sends one sidecar diagnostic event, such as a skipped plugin report. */
+  /** Send sidecar diagnostics, such as a skipped plugin report. */
   constructor(diagnostic: (line: string) => void) {
-    this.context = new ViteContext(diagnostic);
+    this.contexts = new ViteContexts(diagnostic);
+  }
+
+  private async folders(params: BundleParams): Promise<string[]> {
+    const folders = await viteStorybookFolders(params);
+    const selected = JSON.stringify(folders);
+    if (this.selectedFolders !== undefined && selected !== this.selectedFolders)
+      throw new FreshViteWorker();
+    this.selectedFolders = selected;
+    return folders;
   }
 
   async bundle(
@@ -55,114 +58,43 @@ export class ViteCompiler {
       return await withVitePeers(peerParams, compile, async (require) => {
         const vite = await loadVite(require);
         version = vite.api.version;
-        const entry = await entryModule(params);
-        for (const file of entry.previews.values()) paths.addConfigured(file);
-        const { setup, input, directory } = await this.context.open(
+        const { graphs, probe } = await viteEntries(
+          params,
+          await this.folders(params),
+        );
+        const opened = await this.contexts.open(
           vite.api,
           require,
           params,
-          paths,
-          entry.contents,
+          graphs.map(({ folder, entry }) => ({
+            folder,
+            entry: entry.contents,
+          })),
         );
-        const main = new Map(setup.main);
+        const main = new Map(
+          [...opened.values()].flatMap(({ setup }) => [...setup.main]),
+        );
         await require.loadStorybook(main, params);
-        await withViteConfigResolution(input.lookup, () =>
-          prepareStorybookMocks(
-            setup.server.environments.ssr!,
-            input,
-            entry.previewProbe,
-          ),
-        );
-        const imports = new Map<string, string[]>();
-        const fetch = createViteFetch(
-          setup.server,
-          input,
-          imports,
-          version,
-          setup.pluginReports,
-          setup.snapshot?.files,
-        );
-        const { recipe, children } = await withViteConfigResolution(
-          input.lookup,
-          () => walkVite(viteUrl(viteEntry), fetch, imports, vite.api.version),
-        );
-        const { modules, physical, entryModules } = viteGraph(
-          recipe,
-          children,
-          paths,
-          input.files,
-          input.entryImports,
-        );
-        const previews = namePreviews(
-          paths.sourceRoot,
-          entry.previewProbe,
-          entryModules,
-        );
-        await verifyViteInputs(input);
-        await verifySetup(setup, directory, paths);
-        excludeRebuildFiles(setup, new Set(physical.keys()));
-        const graphFiles = new Set(physical.values());
-        const storybook = require.storybook();
-        const metadata = await viteMetadata(
-          input,
-          setup.state,
-          graphFiles,
-          storybook?.inputs,
-          entry.previewProbe,
-        );
-        setup.snapshot = await snapshotViteInputs(input, metadata, setup.state);
+        const compiledGraphs: CompiledViteGraph[] = [];
+        for (const plan of graphs) {
+          const open = opened.get(plan.folder)!;
+          const compile = await compileViteGraph(
+            open,
+            plan.entry,
+            version,
+            require.storybook()?.inputs,
+          );
+          compiledGraphs.push({ plan, open, compile });
+        }
         const toolchain = await viteToolchain(version, vite.root);
-        const compiled: CompiledGeneration = {
-          code: "",
-          vite: {
-            ...recipe,
-            setupDigest: setup.state.digest,
-            envInputs: setup.state.envInputs,
-          },
-          identity: createHash("sha256")
-            .update(
-              JSON.stringify([
-                params,
-                modules,
-                metadata.metadataInputs,
-                ...Object.entries(previews),
-                storybook?.peers,
-                toolchain,
-                input.runtimeKey,
-              ]),
-            )
-            .digest("hex"),
-          runtimeKey: input.runtimeKey,
-          toolchain: toolchain ?? "",
-          reuseEvidence: {
-            complete: false,
-            durable: false,
-            inputs: entry.previewProbe.links,
-            ...(toolchain &&
-            storybookInputsAgree(storybook?.inputs) &&
-            capture === "serveEdit"
-              ? { uncaptured: "serveEdit" as const }
-              : {}),
-          },
-          dependencyRoots: paths.dependencyRoots,
-          cssModules: [...input.cssModules],
-          sources: Object.fromEntries(
-            [...entry.inputPaths].map(([name, file]) => [
-              name,
-              Buffer.from(input.files.get(file) ?? []).toString("utf8"),
-            ]),
-          ),
-          peers: { ...require.snapshot(), ...input.peers },
-          ...(storybook && { storybookReact: storybook.peers }),
-          ...(Object.keys(previews).length && { storybookPreviews: previews }),
-          unmappedDependencyDirectories: [
-            ...new Set([
-              ...paths.dependencyUsage.unmapped,
-              ...(storybook?.dependencyDirectories ?? []),
-            ]),
-          ].sort(),
-          ...metadata,
-        };
+        const { compiled, modules } = viteRecipe(
+          params,
+          compiledGraphs,
+          probe,
+          require,
+          capture,
+          toolchain,
+        );
         const generation = restore(params, compiled, modules);
         return { generation, result: bundleResult(generation) };
       });
@@ -189,23 +121,20 @@ export class ViteCompiler {
         const vite = await loadVite(require);
         if (!vite.api.isCSSRequest(request.stylesheet))
           throw new Error("Vite reads only a lowercase stylesheet suffix");
-        const { setup, input, directory } = await this.context.open(
-          vite.api,
-          require,
-          params,
-          paths,
-        );
+        const folders = await this.folders(params);
+        const folder =
+          request.storybookFolder ??
+          (folders.length === 1 ? folders[0] : undefined);
+        const opened = await this.contexts.open(vite.api, require, params, [
+          { folder },
+        ]);
+        const { setup, input, directory } = opened.get(folder)!;
+        const { css } = this.contexts.context(folder);
         const { result, snapshot } = await withViteConfigResolution(
           input.lookup,
-          () =>
-            this.context.css.run(
-              setup,
-              input,
-              request.stylesheet,
-              request.file,
-            ),
+          () => css.run(setup, input, request.stylesheet, request.file),
         );
-        await verifySetup(setup, directory, paths);
+        await verifySetup(setup, directory, input.paths);
         setup.stylesheets.set(request.file, snapshot);
         return result;
       });
@@ -217,6 +146,6 @@ export class ViteCompiler {
   }
 
   async dispose(): Promise<void> {
-    await this.context.dispose();
+    await this.contexts.dispose();
   }
 }

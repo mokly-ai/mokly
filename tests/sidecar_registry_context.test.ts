@@ -9,12 +9,15 @@ import { renderToStaticMarkup } from "react-dom/server";
 import * as styled from "styled-components";
 
 import { AuthoringRuntime } from "../packages/mokly/src/authoring/runtime.js";
+import { RegistryBridge } from "../packages/mokly/src/sidecar/registry-bridge.js";
 import { collectStyles } from "../packages/mokly/src/sidecar/styles.js";
 
 const runtime = new AuthoringRuntime(React);
+const registrations = new RegistryBridge();
+Object.assign(registrations.styleAdapters(), { emotion, styled });
 const generation = {
   runtime,
-  exports: { entries: {}, stories: {}, styleAdapters: { emotion, styled } },
+  registrations,
   require: createRequire(import.meta.url),
 };
 function Owner({

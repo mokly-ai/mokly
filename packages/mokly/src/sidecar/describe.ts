@@ -6,10 +6,11 @@ import type { Generation } from "./bundle.js";
 import { containsDefinition } from "./definition-arrays.js";
 import { validateFields } from "./definition-fields.js";
 import { serialize } from "./describe-records.js";
-import { SidecarError, detail } from "./errors.js";
+import { SidecarError, detail, handleLocation } from "./errors.js";
 import { evaluate } from "./evaluate.js";
 import { ExportNameCache } from "./export-name-cache.js";
 import { orderedExports } from "./export-order.js";
+import { unknownLinkDefinition } from "./render-session.js";
 import { describeStoryFile } from "./stories.js";
 
 /** One bounded cache of parsed export names lasts for the sidecar process. */
@@ -60,11 +61,11 @@ export async function describe(
       module: string;
       exportName: string;
     }[] = [];
-    const seen = new Map<object, string>();
     for (const [module, values] of Object.entries(exports.entries).sort(
       ([a], [b]) => (a < b ? -1 : 1),
     )) {
       withSource(module, () => {
+        const folder = generation.entryGraphs.get(module) ?? "";
         let count = 0;
         for (const [exportName, value] of orderedExports(
           generation.sources.get(module) ?? "",
@@ -98,8 +99,9 @@ export async function describe(
             continue;
           }
           count += 1;
-          if (seen.has(value as object)) {
-            const previous = seen.get(value as object)!;
+          const registered = generation.registrations.get(value, folder);
+          if (registered) {
+            const previous = handleLocation(registered.handle);
             if (!previous.startsWith(`${module} export `))
               result.diagnostics.push({
                 code: "duplicate-export",
@@ -115,10 +117,14 @@ export async function describe(
               });
             continue;
           }
-          seen.set(value as object, location);
           const handle = `${module}#${exportName}`;
           generation.handles.set(handle, value as object);
-          generation.registrations.set(value as object, { handle });
+          generation.registrations.register(
+            value as object,
+            { handle },
+            folder,
+            data.source,
+          );
           collected.push({ value: value as object, data, module, exportName });
         }
         if (!count)
@@ -149,6 +155,7 @@ export async function describe(
             generation,
             value,
             data,
+            generation.entryGraphs.get(module) ?? "",
             diagnostics.length > 0,
           );
           result[groups[data.kind as keyof typeof groups]].push(record);
@@ -165,21 +172,30 @@ export async function describe(
         }
       });
     }
-    for (const deferred of generation.runtime.links.values()) {
-      withSource(deferred.source, () => {
-        if (
-          typeof deferred.target !== "object" ||
-          !deferred.target ||
-          generation.registrations.has(deferred.target)
-        )
-          return;
-        const target = definitionData(deferred.target);
-        result.diagnostics.push({
-          code: "unknown-link-definition",
-          module: deferred.source ?? "unknown module",
-          message: `${deferred.source ?? "unknown module"}: referenced definition ${target?.input.title ?? "unknown"} from ${target?.source ?? "unknown module"} is not exported by an entry module`,
+    for (const [folder, graph] of generation.graphs.size
+      ? generation.graphs
+      : [["", generation] as const]) {
+      for (const deferred of graph.runtime.links.values()) {
+        withSource(deferred.source, () => {
+          if (
+            typeof deferred.target !== "object" ||
+            !deferred.target ||
+            generation.registrations.get(deferred.target, folder)
+          )
+            return;
+          const module = deferred.source ?? "unknown module";
+          result.diagnostics.push({
+            code: "unknown-link-definition",
+            module,
+            message: unknownLinkDefinition(
+              generation,
+              folder,
+              deferred.target,
+              module,
+            ).message,
+          });
         });
-      });
+      }
     }
     for (const [file, module] of Object.entries(exports.stories)) {
       withSource(file, () =>

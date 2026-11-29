@@ -28,7 +28,7 @@ pub(crate) struct ViteStylesheets {
     tree: Arc<dyn SourceTree>,
     side: SideInputs,
     setup: Bundle,
-    transformed: Mutex<BTreeMap<String, Transformed>>,
+    transformed: Mutex<BTreeMap<Option<String>, BTreeMap<String, Transformed>>>,
 }
 
 struct Transformed {
@@ -57,24 +57,38 @@ impl ViteStylesheets {
         root.stylesheets
             .iter()
             .filter(|path| !root.excluded.contains(*path))
-            .filter_map(|path| transformed.get(path))
+            .filter_map(|path| transformed.get(&root.vite_folder)?.get(path))
             .flat_map(|result| result.env.iter().cloned())
             .collect()
     }
+
+    pub(crate) fn for_folder<'a>(&'a self, folder: &'a Option<String>) -> FolderStylesheets<'a> {
+        FolderStylesheets {
+            stylesheets: self,
+            folder,
+        }
+    }
 }
 
-impl Transform for ViteStylesheets {
+pub(crate) struct FolderStylesheets<'a> {
+    stylesheets: &'a ViteStylesheets,
+    folder: &'a Option<String>,
+}
+
+impl Transform for FolderStylesheets<'_> {
     fn stylesheet(&self, path: &str) -> Result<Arc<Stylesheet>> {
-        let mut transformed = self
+        let input = self.stylesheets;
+        let mut transformed = input
             .transformed
             .lock()
             .unwrap_or_else(|error| error.into_inner());
+        let transformed = transformed.entry(self.folder.clone()).or_default();
         if let Some(result) = transformed.get(path) {
             return Ok(result.stylesheet.clone());
         }
-        let file = match self
+        let file = match input
             .side
-            .physical_source(path, self.tree.as_ref(), &self.root)
+            .physical_source(path, input.tree.as_ref(), &input.root)
         {
             Ok(file) => file,
             Err(source) => {
@@ -85,11 +99,12 @@ impl Transform for ViteStylesheets {
             }
         };
         let request = Call::TransformViteCss(TransformViteCss {
-            setup: self.setup.clone(),
+            setup: input.setup.clone(),
+            storybook_folder: self.folder.clone(),
             stylesheet: path.into(),
             file: file.to_string_lossy().into_owned(),
         });
-        let result = match self.pool.request(request) {
+        let result = match input.pool.request(request) {
             Ok(MethodResult::ViteCss(result)) => result,
             Ok(_) => return Err(protocol_error()),
             Err(source) => {
@@ -104,7 +119,7 @@ impl Transform for ViteStylesheets {
             }
         };
         for path in result.dependencies.keys() {
-            self.usage.record(&self.side.dependency_aliases, path);
+            input.usage.record(&input.side.dependency_aliases, path);
         }
         let stylesheet = Arc::new(Stylesheet {
             text: result.text,

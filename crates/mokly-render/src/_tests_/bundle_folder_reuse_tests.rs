@@ -82,6 +82,7 @@ fn folder_file_changes_reject_a_retained_marked_generation() {
             class_maps_digest: digest(b"{}"),
             definitions: definitions(),
             modules: BTreeMap::from([("entry.ts".into(), vec![])]),
+            folder_graphs: Default::default(),
             module_digests: BTreeMap::new(),
             imported_assets: Default::default(),
             render: render_environment::RenderEnvironment::default(),

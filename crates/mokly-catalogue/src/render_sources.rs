@@ -35,6 +35,8 @@ pub struct JavaScriptGeneration {
     pub imported_assets: BTreeSet<String>,
     /// Logical module paths and ordered imports, including dependencies.
     pub modules: BTreeMap<String, Vec<String>>,
+    /// Per-folder module and stylesheet inputs when Vite compiles several folders.
+    pub folder_graphs: Arc<[JavaScriptFolderGraph]>,
     /// Module targets reached by a bundled package-name import.
     pub package_imports: BTreeSet<String>,
     /// Digest of the bundle settings without the source root, the selected dependency
@@ -53,6 +55,29 @@ pub struct JavaScriptGeneration {
     /// Handles of the definitions that the unattributed API made, whose declaring module
     /// the sidecar does not report.
     pub unattributed: BTreeSet<String>,
+}
+
+/// Private render inputs of the Vite folder that owns a set of entries.
+#[derive(Clone, Debug)]
+pub struct JavaScriptFolderGraph {
+    /// Repository-relative Storybook folder.
+    pub folder: String,
+    /// Discovered JavaScript entry and stories modules of this graph.
+    pub roots: BTreeSet<String>,
+    /// A renderer is available to this graph's React entries.
+    pub renderer: bool,
+    /// Logical modules and their ordered imports in this graph.
+    pub modules: BTreeMap<String, Vec<String>>,
+    /// Consumed bytes of those modules.
+    pub module_digests: BTreeMap<String, Option<String>>,
+    /// Logical render inputs of the graph and its imported stylesheets.
+    pub resolution_digests: BTreeMap<String, String>,
+    /// CSS Module binding digest by stylesheet.
+    pub class_map_digests: BTreeMap<String, String>,
+    /// Transformed stylesheet input digest by preview module.
+    pub preview_stylesheet_digests: BTreeMap<String, String>,
+    /// Digest of the Vite setup of this graph.
+    pub setup_digest: String,
 }
 
 /// A JavaScript definition's rendering operation.

@@ -51,10 +51,14 @@ pub struct Bundle {
 pub struct ViteSetupInputs {
     /// Repository files named by rebuild rules, in path order.
     pub rebuild_files: Vec<String>,
-    /// Repository-relative Storybook folders of the configured roots.
+    /// Repository-relative Storybook folders in root configuration order.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     #[ts(optional, as = "Option<Vec<String>>")]
     pub storybook_folders: Vec<String>,
+    /// JavaScript entry files and the Storybook folders of their discovered roots.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, String>>")]
+    pub entry_folders: BTreeMap<String, String>,
     /// Optional setup file relative to this side's source root.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

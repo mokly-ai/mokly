@@ -58,8 +58,8 @@ export interface PreviewProbe {
 export async function probePreviews(
   params: BundleParams,
   capture?: PhysicalInputs,
+  folders = storybookFolders(params),
 ): Promise<PreviewProbe> {
-  const folders = storybookFolders(params);
   const physical =
     capture ?? (folders.length ? new PhysicalInputs() : undefined);
   const selections = new Map<string, Previews[string]>();

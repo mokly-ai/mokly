@@ -10,6 +10,7 @@ import { bareSpecifier } from "./specifier.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import { storybookMockCalls } from "./storybook-vite-mock-calls.js";
 import type { StorybookMockingUtils } from "./storybook-vite-mock-calls.js";
+import { recordMockLookup } from "./storybook-vite-mock-inputs.js";
 import {
   storybookMockRuntime,
   storybookMockRuntimeSource,
@@ -60,7 +61,7 @@ class StorybookMocks {
     environment: DevEnvironment,
     input: ViteInputs,
     probe: PreviewProbe,
-  ): Promise<void> {
+  ): Promise<ReadonlyMap<string, MockTarget>> {
     const sourceRoot = input.paths.sourceRoot;
     const selected =
       probe.selections[logical(sourceRoot, this.folder)]?.selected;
@@ -89,6 +90,13 @@ class StorybookMocks {
           file,
           installed ? specifier : null,
         );
+        await recordMockLookup(
+          input,
+          root,
+          file,
+          installed ? specifier : null,
+          redirect,
+        );
         targets.set(file, { spy, redirect });
         if (installed) packages.add(specifier);
       }
@@ -109,6 +117,7 @@ class StorybookMocks {
       const file = await external(source, importer);
       if (file && !targets.has(file)) return file;
     };
+    return targets;
   }
 
   plugins(): Plugin[] {
@@ -189,10 +198,10 @@ export async function prepareStorybookMocks(
   environment: DevEnvironment,
   input: ViteInputs,
   probe: PreviewProbe,
-): Promise<void> {
+) {
   const api: unknown = environment.plugins.find(
     ({ name }) => name === loaderName,
   )?.api;
   if (api instanceof StorybookMocks)
-    await api.prepare(environment, input, probe);
+    return api.prepare(environment, input, probe);
 }

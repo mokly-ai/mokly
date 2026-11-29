@@ -13,6 +13,8 @@ use crate::error::Result;
 pub struct StylesheetRoot {
     /// Repository-relative module or CSS path.
     pub path: String,
+    /// Vite folder that owns the JavaScript import of this stylesheet root.
+    pub vite_folder: Option<String>,
     /// Direct CSS inputs in first-reachability order.
     pub stylesheets: Vec<String>,
     /// Renderer-owned files pruned at every import depth.

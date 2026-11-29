@@ -4,7 +4,7 @@ import path from "node:path";
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import { missingFile } from "./file-digests.js";
-import { inside } from "./path-scope.js";
+import { inside, logical } from "./path-scope.js";
 import { storybookFolders } from "./storybook-folders.js";
 import type { MainResult } from "./storybook-main.js";
 import { loadStorybookVite } from "./storybook-vite.js";
@@ -14,8 +14,8 @@ import type { ViteLookup } from "./vite-resolution.js";
 import type { ConfigReads } from "./vite-setup-input.js";
 import type { ViteEnv } from "./vite-working-env.js";
 
-/** Find the catalogue's one selected setup folder, including the default. */
-export async function viteStorybookFolder(params: BundleParams) {
+/** Find setup folders in root configuration order, including the default. */
+export async function viteStorybookFolders(params: BundleParams) {
   const names = params.viteInputs?.storybookFolders ?? storybookFolders(params);
   const candidates = new Set(names.length ? names : [".storybook"]);
   const found: string[] = [];
@@ -25,12 +25,12 @@ export async function viteStorybookFolder(params: BundleParams) {
       if (!(await fs.stat(folder)).isDirectory()) continue;
       if (!inside(params.sourceRoot, await fs.realpath(folder)))
         throw new Error(`Storybook folder ${name} is outside sourceRoot`);
-      found.push(folder);
+      found.push(logical(params.sourceRoot, folder));
     } catch (error) {
       if (!missingFile(error)) throw error;
     }
   }
-  return found.length === 1 ? found[0] : undefined;
+  return found;
 }
 
 export async function loadViteProjectConfig(

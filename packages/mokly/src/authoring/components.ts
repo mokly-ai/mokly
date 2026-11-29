@@ -26,7 +26,7 @@ export function componentWrapper(definition: object, data: DefinitionData) {
       const registered = session.registrations.get(definition);
       if (!registered)
         throw new Error(
-          `unexported component ${data.input.title} from ${data.source ?? "unknown module"}`,
+          `unexported component ${data.input.title} from ${data.source ?? "unknown module"}${session.registrations.split(definition, data.source)}`,
         );
       if (!registered.path)
         throw new Error(

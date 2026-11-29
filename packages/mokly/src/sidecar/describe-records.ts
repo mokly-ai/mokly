@@ -1,5 +1,4 @@
 import { copyData } from "../authoring/data.js";
-import { definitionData } from "../authoring/runtime.js";
 import type { DefinitionData } from "../authoring/runtime.js";
 import type { Definition } from "../generated/sidecar/Definition.js";
 import type { EntryReference } from "../generated/sidecar/EntryReference.js";
@@ -7,24 +6,19 @@ import type { Variant } from "../generated/sidecar/Variant.js";
 
 import type { Generation } from "./bundle.js";
 import { dataProps, metadataFields } from "./definition-fields.js";
-import { SidecarError, handleLocation } from "./errors.js";
+import { handleLocation } from "./errors.js";
+import { unknownLinkDefinition } from "./render-session.js";
 
 function reference(
   generation: Generation,
   value: unknown,
   location: string,
+  folder: string,
 ): EntryReference {
   if (typeof value === "string") return value;
-  const registered =
-    value && typeof value === "object"
-      ? generation.registrations.get(value)
-      : undefined;
+  const registered = generation.registrations.get(value, folder);
   if (!registered) {
-    const data = definitionData(value);
-    throw new SidecarError(
-      "unknown-link-definition",
-      `${location}: referenced definition ${data?.input.title ?? "unknown"} from ${data?.source ?? "unknown module"} is not exported by an entry module`,
-    );
+    throw unknownLinkDefinition(generation, folder, value, location);
   }
   return { handle: registered.handle };
 }
@@ -33,11 +27,12 @@ export function serialize(
   generation: Generation,
   value: object,
   data: DefinitionData,
+  folder: string,
   invalidMetadata = false,
 ): Definition {
   const input = data.input;
   const record: Definition = {
-    handle: generation.registrations.get(value)!.handle,
+    handle: generation.registrations.get(value, folder)!.handle,
     relatedDocs: [],
     tags: [],
     props: {},
@@ -65,7 +60,7 @@ export function serialize(
         record.excludedProps,
       ) as Definition["props"]);
   record.useCasePaths = ((input.useCasePaths ?? []) as unknown[]).map((item) =>
-    reference(generation, item, handleLocation(record.handle)),
+    reference(generation, item, handleLocation(record.handle), folder),
   );
   record.steps = ((input.steps ?? []) as Record<string, unknown>[]).map(
     (step) => ({
@@ -73,6 +68,7 @@ export function serialize(
         generation,
         step.screenPath,
         handleLocation(record.handle),
+        folder,
       ),
       ...(step.title !== undefined ? { title: step.title as string } : {}),
       ...(step.description !== undefined
@@ -112,7 +108,7 @@ export function serialize(
       } as Variant;
       if (useCasePaths)
         output.useCasePaths = useCasePaths.map((item: unknown) =>
-          reference(generation, item, handleLocation(record.handle)),
+          reference(generation, item, handleLocation(record.handle), folder),
         );
       for (const [name, node] of Object.entries(slots ?? {})) {
         const handle = `${record.handle}:slot:${index}:${name}`;

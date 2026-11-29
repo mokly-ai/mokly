@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import path from "node:path";
 
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
@@ -17,12 +16,12 @@ import {
 import type { ViteSnapshot } from "./vite-invalidation.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteInputs } from "./vite-plugin.js";
-import { viteStorybookFolder } from "./vite-project-config.js";
-import { captureReactPeers } from "./vite-react-peers.js";
+import { captureReactPeers, type VitePeers } from "./vite-react-peers.js";
 import { ViteLookup } from "./vite-resolution.js";
 import { setupSnapshot } from "./vite-setup-snapshot.js";
 import { viteSetup } from "./vite-setup.js";
 import { ViteStyles } from "./vite-styles.js";
+import type { ViteWatchEvent } from "./vite-watch-events.js";
 
 interface Setup extends Awaited<ReturnType<typeof viteSetup>> {
   key: string;
@@ -31,7 +30,10 @@ interface Setup extends Awaited<ReturnType<typeof viteSetup>> {
   lookup: ViteLookup;
   stylesheets: Map<string, ViteStylesheetSnapshot>;
   observed: Map<string, string | null>;
+  resolutions: ViteInputs["resolutions"];
 }
+
+export type ViteChanges = Awaited<ReturnType<typeof changedViteInputs>>;
 
 export function viteModulePaths(params: BundleParams): Promise<ModulePaths> {
   return ModulePaths.create({
@@ -51,24 +53,45 @@ export class ViteContext {
   private input: ViteInputs | undefined;
   private setupStarted = false;
 
-  constructor(private readonly diagnostic: (line: string) => void) {}
+  constructor(
+    readonly folder: string | undefined,
+    private readonly diagnostic: (line: string) => void,
+  ) {}
+
+  changes(): Promise<ViteChanges> {
+    return changedViteInputs(
+      this.setup?.snapshot,
+      this.setup?.stylesheets.values() ?? [],
+      this.setup?.observed ?? new Map(),
+    );
+  }
 
   async open(
     vite: Awaited<ReturnType<typeof loadVite>>["api"],
     require: ConsumerRequire,
     params: BundleParams,
     paths: ModulePaths,
-    entry?: string,
+    options: {
+      entry: string | undefined;
+      peers: VitePeers | undefined;
+      runtimeKey: string;
+      changed: ViteChanges;
+      events: ReadonlyMap<string, ViteWatchEvent>;
+    },
   ) {
+    const { entry, changed, events } = options;
     const directory = path.resolve(
       paths.sourceRoot,
       params.configurationDirectory,
     );
-    const folder = await viteStorybookFolder(params);
+    const folder =
+      this.folder === undefined
+        ? undefined
+        : path.resolve(paths.sourceRoot, this.folder);
     const input: ViteInputs = {
       params,
       paths,
-      runtimeKey: `mokly:runtime:${randomBytes(24).toString("hex")}`,
+      runtimeKey: options.runtimeKey,
       entry: entry ?? "",
       entryImports: new Map(),
       files: new Map(),
@@ -79,6 +102,7 @@ export class ViteContext {
       external: async () => undefined,
       lookup: new ViteLookup(paths, directory),
       peers: {},
+      resolutions: new Map(),
     };
     this.input = input;
     const setupFields = {
@@ -97,6 +121,7 @@ export class ViteContext {
     const {
       rebuildFiles: _rebuildFiles,
       storybookFolders: _folders,
+      entryFolders: _entryFolders,
       ...setupInputs
     } = params.viteInputs ?? {};
     const values: Record<string, unknown> = {
@@ -127,11 +152,6 @@ export class ViteContext {
     for (const name of ownedRebuildFiles)
       if (!requestedNames.has(name)) ownedRebuildFiles.delete(name);
     const rebuild = requested.filter((name) => !ownedRebuildFiles.has(name));
-    const changed = await changedViteInputs(
-      previous?.snapshot,
-      previous?.stylesheets.values() ?? [],
-      previous?.observed ?? new Map(),
-    );
     const reloadSetup =
       !previous ||
       changed.metadata ||
@@ -141,13 +161,12 @@ export class ViteContext {
     if (this.setupStarted && reloadSetup) throw new FreshViteWorker();
     if (previous) {
       await withViteConfigResolution(previous.lookup, () =>
-        previous.watchEvents.dispatch(previous.server, changed.events),
+        previous.watchEvents.dispatch(previous.server, events),
       );
       if (changed.stylesheetDependenciesChanged) await this.dispose();
     }
     if (!this.setup) {
       this.setupStarted = true;
-      // Node can reuse config helpers without running either module hook.
       const setup = await viteSetup(
         vite,
         directory,
@@ -157,7 +176,7 @@ export class ViteContext {
         this.css,
         { ...params.viteInputs, rebuildFiles: rebuild },
         this.diagnostic,
-        previous?.files.configuration,
+        previous?.files,
       );
       this.setup = {
         ...setup,
@@ -167,26 +186,31 @@ export class ViteContext {
         lookup: input.lookup,
         stylesheets: new Map(),
         observed: new Map(),
+        resolutions: input.resolutions,
       };
     }
     const setup = this.setup;
     input.styles = setup.styles;
+    input.resolutions = setup.resolutions;
     input.lookup = setup.lookup;
     input.lookup.updatePaths(paths);
     input.lookup.bind(vite, setup.server.environments.ssr!);
     if (entry !== undefined) {
       input.external = viteExternalResolver(vite, setup.server, input.lookup);
-      input.peers = await captureReactPeers(input.lookup);
+      input.peers = options.peers ?? (await captureReactPeers(input.lookup));
     }
     if (setup === previous) {
       for (const [file, digest] of changed.files)
         setup.observed.set(file, digest);
-      if (entry !== undefined || changed.files.size || changed.directories.size)
-        invalidateViteModules(setup.server, setup.snapshot, changed);
+      if (entry !== undefined || events.size || changed.directories.size) {
+        if (changed.directories.size) input.resolutions.clear();
+        for (const file of events.keys()) input.resolutions.delete(file);
+        invalidateViteModules(setup.server, setup.snapshot, changed, events);
+      }
       for (const [directory, names] of changed.directories)
         setup.snapshot?.directories.set(directory, names);
     } else if (entry !== undefined) {
-      invalidateViteModules(setup.server, undefined, changed);
+      invalidateViteModules(setup.server, undefined, changed, events);
     }
     if (entry !== undefined) {
       for (const [file, bytes] of setup.snapshot?.files ?? [])

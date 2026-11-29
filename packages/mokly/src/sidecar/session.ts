@@ -19,7 +19,7 @@ import { unmeasured } from "./measurements.js";
 import type { Measurements } from "./measurements.js";
 import { PostcssWorkers } from "./postcss.js";
 import { checkRecipeSize } from "./recipe-size.js";
-import { renderSession } from "./render-session.js";
+import { renderScope, renderSession } from "./render-session.js";
 import { render } from "./render.js";
 import { renderStory } from "./story-render.js";
 import { readStorybook } from "./storybook-main.js";
@@ -171,6 +171,7 @@ export class Session {
           ]),
         );
         generation.viteNamedExports = request.params.namedExports;
+        generation.viteGraphMaps = request.params.folderGraphs;
         return null;
       }
       case "bindings": {
@@ -210,6 +211,7 @@ export class Session {
           generation.handles.get(request.params.handle),
         )!;
         try {
+          const scope = renderScope(generation, request.params.handle);
           const session = renderSession(
             generation,
             {
@@ -217,8 +219,9 @@ export class Session {
               colorScheme: "light",
             },
             handleLocation(request.params.handle),
+            scope,
           );
-          const html = generation.runtime.withSession(session, () =>
+          const html = scope.runtime.withSession(session, () =>
             (data.input.render as () => unknown)(),
           );
           if (typeof html !== "string") {

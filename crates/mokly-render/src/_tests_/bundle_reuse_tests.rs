@@ -249,6 +249,7 @@ fn edit_reuse_keeps_stamps_and_capture_priority_while_full_reuse_rejects_omissio
                 definitions: definitions(),
                 modules: BTreeMap::from([("entry.ts".into(), vec![])]),
                 package_imports: Default::default(),
+                folder_graphs: Default::default(),
                 module_digests: BTreeMap::new(),
                 imported_assets: Default::default(),
                 render: render_environment::RenderEnvironment::default(),

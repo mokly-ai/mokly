@@ -10,6 +10,7 @@ use crate::methods::{Bundle, BundleCapture};
 use crate::results::Module;
 use crate::storybook::PreviewSelection;
 use crate::vite_env::ViteEnvInput;
+use crate::vite_folder_graph::ViteFolderGraph;
 
 /// One physical filesystem observation used only to validate compilation reuse.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
@@ -185,6 +186,26 @@ pub struct ViteRecipe {
     pub entry: String,
     /// Each fetch indexed by the requested URL and importer.
     pub modules: Vec<ViteModuleFetch>,
+    /// Declaring exports of each transformed module in a single-graph recipe.
+    #[serde(
+        rename = "declaredExports",
+        default,
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    #[ts(optional, as = "Option<BTreeMap<String, Vec<String>>>")]
+    pub declared_exports: BTreeMap<String, Vec<String>>,
+    /// Built-in module identifiers of the compile runtime.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub builtins: Vec<String>,
+    /// Replay records and module graphs when several Storybook folders compile.
+    #[serde(
+        rename = "folderGraphs",
+        default,
+        skip_serializing_if = "Vec::is_empty"
+    )]
+    #[ts(optional, as = "Option<Vec<ViteFolderGraph>>")]
+    pub folder_graphs: Vec<ViteFolderGraph>,
 }
 
 /// One response to Vite's module-runner fetch protocol.

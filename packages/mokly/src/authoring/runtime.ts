@@ -39,7 +39,10 @@ export interface RenderSession {
   inputOrders: Map<string, Map<string, number>>;
   instances: InstanceDraft[];
   slots: SlotDraft[];
-  registrations: Map<object, Registration>;
+  registrations: {
+    get(value: object): Registration | undefined;
+    split(value: object, source?: string): string;
+  };
   markers: Map<string, string>;
   placeholders: Set<string>;
   boundary: (comment: string) => React.ReactNode;

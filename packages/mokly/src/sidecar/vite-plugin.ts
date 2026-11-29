@@ -6,6 +6,7 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import { cssModulePrefix } from "./css-modules.js";
 import type { ModulePaths } from "./module-paths.js";
+import { inside } from "./path-scope.js";
 import {
   authoringModulePath,
   authoringModuleSource,
@@ -45,6 +46,7 @@ export interface ViteInputs {
   styles: ViteStyles;
   lookup: ViteLookup;
   peers: VitePeers;
+  resolutions: Map<string, Map<string, string>>;
   external: (
     source: string,
     importer: string | undefined,
@@ -133,7 +135,7 @@ export async function resolveViteLibrary(
 }
 
 async function resolveViteModule(
-  { params, paths, lookup, external: native }: ViteInputs,
+  { params, paths, lookup, external: native, resolutions }: ViteInputs,
   source: string,
   importer: string | undefined,
   resolve: ViteLookup["resolve"],
@@ -143,6 +145,16 @@ async function resolveViteModule(
   const { resolved } = resolution;
   const confined = viteFile(resolved.id);
   if (!confined) return resolved;
+  const authoredBy = importer && viteFile(importer);
+  if (
+    authoredBy &&
+    !source.includes("\0") &&
+    !(path.isAbsolute(source) && inside(paths.sourceRoot, source))
+  ) {
+    let imports = resolutions.get(authoredBy);
+    if (!imports) resolutions.set(authoredBy, (imports = new Map()));
+    imports.set(source, confined);
+  }
   await paths.dependencyUsage.resolved(
     resolution.source,
     importer

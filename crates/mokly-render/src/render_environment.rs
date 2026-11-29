@@ -130,15 +130,7 @@ pub(crate) fn derive(
                 .map(|digest| (name.into(), digest.clone()))
         }));
     }
-    let mut class_map_digests = BTreeMap::new();
-    for (path, map) in maps {
-        let bytes = match named_exports.get(path) {
-            Some(named) => serde_json::to_vec(&(map, named)),
-            None => serde_json::to_vec(map),
-        }
-        .expect("CSS Module bindings contain only strings and string keys");
-        class_map_digests.insert(path.clone(), digest(&bytes));
-    }
+    let class_map_digests = class_digests(maps, named_exports);
     let setup_digest = compiled
         .vite
         .as_ref()
@@ -156,6 +148,22 @@ pub(crate) fn derive(
         class_map_digests,
         runtime_packages: compiled.peers.keys().map(|peer| package(peer)).collect(),
     }
+}
+
+pub(crate) fn class_digests(
+    maps: &ClassMaps,
+    named_exports: &ClassMaps,
+) -> BTreeMap<String, String> {
+    maps.iter()
+        .map(|(path, map)| {
+            let bytes = match named_exports.get(path) {
+                Some(named) => serde_json::to_vec(&(map, named)),
+                None => serde_json::to_vec(map),
+            }
+            .expect("CSS Module bindings contain only strings and string keys");
+            (path.clone(), digest(&bytes))
+        })
+        .collect()
 }
 
 fn settings(params: &Bundle, result: &results::Bundle, paths: &mut PathMapper<'_>) -> Settings {
@@ -218,7 +226,7 @@ fn package(specifier: &str) -> String {
 /// Keep present resolution files under the names that both sides give them.
 ///
 /// Omit a folder's candidates when its selected preview has a module closure.
-fn resolution(
+pub(crate) fn resolution(
     inputs: &BTreeMap<String, Option<String>>,
     modules: &[results::Module],
     previews: &BTreeMap<String, Option<String>>,

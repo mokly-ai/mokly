@@ -39,13 +39,17 @@ export async function viteSetup(
   css: ViteCssTransform,
   inputs: ViteSetupInputs | undefined,
   diagnostic: (line: string) => void,
-  configuration = new ConfigReads(),
+  previous?: Pick<SetupFiles, "configuration" | "env">,
 ) {
   const paths = lookup.paths;
   const rebuild = inputs?.rebuildFiles ?? [];
   const watched = await rebuildInputs(rebuild, paths);
   const postcss = new VitePostcssLookup(paths, diagnostic);
   const env = new ViteEnv(inputs?.baseEnv, paths, mode);
+  // Cached config and preset modules can omit reads when only CSS changes.
+  const configuration = previous?.configuration ?? new ConfigReads();
+  for (const file of previous?.env.storybookInputs ?? [])
+    env.storybookInputs.add(file);
   const pluginReports = new VitePluginReports();
   const watchEvents = new ViteWatchEvents(vite.normalizePath);
   const first = {
@@ -129,6 +133,7 @@ async function loadSetup(
       watch: null,
       hmr: false,
       ws: false,
+      preTransformRequests: false,
     },
     plugins: [
       ...plugins,
@@ -192,11 +197,13 @@ function noOptimizer(): Plugin {
         watch: null,
         hmr: false,
         ws: false,
+        preTransformRequests: false,
       };
       config.appType = "custom";
     },
     configEnvironment(_name, config) {
       clear(config);
+      config.dev = { ...config.dev, preTransformRequests: false };
     },
   };
 }
