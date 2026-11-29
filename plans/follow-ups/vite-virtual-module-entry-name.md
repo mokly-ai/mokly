@@ -165,6 +165,10 @@
     which the plugin reads its Next.js project, also for local fonts. Its
     font paths show only after the `next/font` failure that this item names
     goes, under the answer to track H decision 1.
+  - `plans/follow-ups/vite-recipe-shared-module-copies.md`: a weak link, the
+    same replay code in `packages/mokly/src/sidecar/vite-evaluate.ts`. That
+    item changes the replay map beside the missing-fetch message that this
+    item changes. Neither fix changes the other.
 - **Recommendation:** B, changed from A by the update of 2026-11-29. Both
   error paths already know the importer, so B leads the author to the file
   to change at Small effort. It keeps the rule against virtual ids in

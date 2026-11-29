@@ -47,6 +47,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   disposes of it at `shutdown`.
   It sends `vite` bundles and `transformViteCss` requests to `ViteCompiler`,
   and awaits `evaluateVite` before describing or rendering a Vite generation.
+  It runs each Vite request inside `withViteRequestEnvironment`: a `bundle`
+  request with `vite`, a `transformViteCss` request, a `restoreGeneration`
+  request of a Vite recipe, and each request on a Vite generation. So each
+  Vite request defaults `NODE_ENV` to `development`, also after a recipe
+  restore, and an inherited value takes precedence.
 - [`src/sidecar/transport.ts`](./transport.ts) splits and decodes
   the binary's typed requests and limits the size of each response. Its
   `encodeResponse` encodes each response with `jsonText` from
@@ -712,17 +717,18 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the folder of its discovered root, and a stories file goes to its Storybook
   folder. A file whose folder does not exist goes to the first folder. Each
   virtual entry then holds only the preview of its own folder. With several
-  folders, no virtual entry imports the renderer. `entryModule` gives the
-  renderer path of each graph with entry modules instead.
+  folders, each folder graph with a renderer defers its import from the
+  virtual entry: `entryModule` exports `loadRenderer`, which imports the
+  renderer, for each graph with entry modules. A graph without entry modules
+  has no renderer.
   [`vite-graph-compile.ts`](./vite-graph-compile.ts) holds `compileViteGraph`,
   which walks one graph and returns its fetches, its module graph, its
   metadata, its declaring exports, and its `ViteImportResolution` records:
   each importer, its written specifier, the module that the specifier selects
-  with its query variant, and the file of that module. For a graph with a
-  renderer path, it walks the renderer apart into a `ViteRendererCapture`: the
-  fetches and the declaring exports of the renderer, or its `bundle-failed`
-  message. It adds the file that supplies the code of a mocked module to the
-  consumed files. Its setup digest adds the automock or spy mode of each
+  with its query variant, and the file of that module. It also returns the
+  `ViteRendererState` that `walkVite` gives for the deferred renderer import
+  of the graph. It adds the file that supplies the code of a mocked module to
+  the consumed files. Its setup digest adds the automock or spy mode of each
   module of the graph that a mock replaces without a `__mocks__` file.
   [`vite-contexts.ts`](./vite-contexts.ts) holds `ViteContexts`, the contexts
   of one side by folder. Its `open` collects the changes of every context,
@@ -745,13 +751,13 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   reload, dependency pre-bundling, or pre-transform requests. Unless the
   config sets a root, its Vite root is the parent of its Storybook folder,
   else the configuration directory. It adds the `.env` files of Storybook's
-  setup to the env inputs. It loads the setup inside
-  `withViteSetupEnvironment` of
-  [`vite-setup-environment.ts`](./vite-setup-environment.ts), which sets
-  `NODE_ENV` to `development` when the process has no value, and removes that
-  value again after the load. `viteSetupEnvironment` there holds the command
-  and the mode of every setup, and `restoreEnvironment` puts back a saved
-  `process.env`.
+  setup to the env inputs.
+  [`vite-setup-environment.ts`](./vite-setup-environment.ts) holds
+  `withViteRequestEnvironment`, which sets `NODE_ENV` to `development` for
+  one Vite request when the process has no value, and removes that value
+  again after the request. An inherited value takes precedence.
+  `viteSetupEnvironment` there holds the command and the mode of every setup,
+  and `restoreEnvironment` puts back a saved `process.env`.
   [`vite-setup-snapshot.ts`](./vite-setup-snapshot.ts) checks setup observations
   and derives the setup identity from logical names and digests.
   [`vite-setup-input.ts`](./vite-setup-input.ts) digests a candidate, present or absent.
@@ -821,12 +827,16 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   copy that resolves. It checks the external resolver first and keeps the
   [CommonJS default import rules](../../../../docs/protocol/mokly-sidecar-modules.md#authoring-and-evaluation).
 - [`vite-graph.ts`](./vite-graph.ts) records every fetch from the virtual entry
-  of a graph before evaluation and builds its module graph. A module whose
-  code a `__mocks__` file supplies imports that file in the module graph, with
-  the digest of its bytes.
+  of a graph before evaluation and builds its module graph. `walkVite`
+  records one fetch for each URL and importer. It walks the deferred renderer
+  import of a folder graph after the other imports, and it keeps the fetches
+  and the edges of that branch only when the renderer compiles. Its
+  `ViteRendererState` is absent, ready, or failed with the `bundle-failed`
+  message. A module whose code a `__mocks__` file supplies imports that file
+  in the module graph, with the digest of its bytes.
   [`vite-recipe.ts`](./vite-recipe.ts) holds `viteRecipe`, which builds the
   compiled recipe. With several folders, the recipe keeps the fetches, the
-  declaring exports, the import resolutions, the renderer capture, the module
+  declaring exports, the import resolutions, the renderer state, the module
   graph, and the setup digest of each graph. The bundle result keeps the union
   of the module graphs, which drives watching. Every recipe keeps one list of
   Node built-ins for the side, and the `storybookSetups` probes. The `main.*`
@@ -880,8 +890,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   variant. So a lookup also sees a module that a story loader imports later.
   `replayViteRenderer` of [`vite-renderer.ts`](./vite-renderer.ts) loads the
   renderer of a graph only when its entries hold a screen or a component. For
-  such a graph, it throws the `bundle-failed` error of a failed renderer
-  capture. [`vite-urls.ts`](./vite-urls.ts) converts URLs, IDs, query
+  such a graph, it throws the `bundle-failed` message of a failed renderer
+  state, and it loads a ready renderer through the `loadRenderer` import of
+  the virtual entry. [`vite-urls.ts`](./vite-urls.ts) converts URLs, IDs, query
   variants, and virtual names to files and logical names. `viteModuleName`
   keeps the query variant of a module on its logical name.
   [`vite-errors.ts`](./vite-errors.ts) reports transform and resolve failures

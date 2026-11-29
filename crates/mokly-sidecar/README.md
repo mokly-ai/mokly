@@ -659,14 +659,15 @@ spawn the built sidecar and render a component, screen, story, and page. The
   folder selects, or `None` when the folder is absent. With several Storybook
   folders, its `folder_graphs` hold one `ViteFolderGraph` of
   [`src/vite_folder_graph.rs`](./src/vite_folder_graph.rs) for each folder:
-  its entry modules and stories files, its renderer flag, its optional
-  `ViteRendererCapture`, its fetches, its declaring exports, its
-  `ViteImportResolution` records, its module graph, its setup digest, and its
-  metadata inputs. A `ViteRendererCapture` holds the fetches and the
-  declaring exports of the renderer, or the compile failure that a graph that
-  needs the renderer reports. A `ViteImportResolution` holds an importer, its
-  written specifier, the module that the specifier selects, and the file of
-  that module. A replay restores each graph from these fetches.
+  its entry modules and stories files, its `ViteRendererState`, its fetches,
+  its declaring exports, its `ViteImportResolution` records, its module graph,
+  its setup digest, and its metadata inputs. The renderer state is absent,
+  ready, or failed with its diagnostic. When it is ready, the fetches of the
+  graph hold the renderer and its imports. Replay loads a ready renderer
+  through the virtual entry when the graph needs it. A `ViteImportResolution`
+  holds an importer, its written specifier, the module that the specifier
+  selects, and the file of that module. A replay restores each graph from
+  these fetches.
 - [`src/bundle_params.rs`](./src/bundle_params.rs) defines `Bundle`, the
   settings of one bundle, which the generated types name `BundleParams`. Under
   the Vite adapter, its `ViteSetupInputs` carry the files of `rebuild` watch

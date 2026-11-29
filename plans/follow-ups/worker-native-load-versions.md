@@ -146,6 +146,11 @@
   - `plans/follow-ups/installed-module-watch-paths.md`: a child that only
     Node loads gets no record and no Serve watch until this item lands. Its
     Vite regression imports the edited child directly for that reason.
+  - `plans/follow-ups/vite-recipe-shared-module-copies.md`: a weak link, the
+    same code in `packages/mokly/src/sidecar/vite-fetch.ts` and
+    `vite-evaluate.ts`. C here compiles changed dependencies through Vite, so
+    more fetch records of the compiled recipe hold code. That item stores the
+    code of each module once in each graph.
 - **Recommendation:** G. One record of what Node actually loaded protects
   every native load path of a worker, during the setup and the evaluation.
 - **Action:** fix after merge, apply G, because G reaches every native load

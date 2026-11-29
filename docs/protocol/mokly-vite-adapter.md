@@ -70,14 +70,14 @@ JavaScript entry, and a Storybook folder selects Storybook's merged setup.
 Stories then match Storybook, and each module loads once. Rejected: the app
 setup for every catalogue, a setup file that the project writes, and two setups.
 
-Mokly loads the setup with Vite's command `serve` and Vite's mode `development`,
-for every Mokly command and on both sides. While a setup loads, `NODE_ENV` is
-`development` unless the process sets it. Unless the setup sets a root, the Vite
-root is the parent of the setup's Storybook folder, or the configuration
-directory without a folder. Decision: one command and one mode give one render
-behaviour for Serve, `build`, and both sides. The development JSX runtime also
-gives invocation source. A Vite command and mode that follow the Mokly command
-were rejected, because Serve and `build` could then render differently.
+Mokly loads the setup with Vite's command `serve` and Vite's mode `development`.
+Unless the process sets `NODE_ENV`, it is `development` for each setup load,
+transform, evaluation, and render, also after a restore. The esbuild path keeps
+the inherited value. Unless the setup sets a root, the Vite root is the parent
+of the setup's Storybook folder, or the configuration directory without a
+folder. Decision: one command and one mode give one render behaviour for Serve,
+`build`, and both sides. The development JSX runtime also gives invocation
+source. A Vite command and mode that follow the Mokly command were rejected.
 
 ### The Optional File
 
@@ -109,9 +109,9 @@ items below. Each item keeps its rule from the esbuild path, except the class
 map of a CSS Module and the choice of an asset import. Mokly's plugins handle
 each import in this list before every plugin of the setup:
 
-- the virtual entry, which exports every entry module, stories file, renderer,
-  and selected preview file that its module graph runs, under the
-  [module source rules](./mokly-sidecar-modules.md#authoring-and-evaluation);
+- the virtual entry, which exports every entry module, stories file, and
+  selected preview file of its graph, and the renderer, deferred in a folder
+  graph, under the [module source rules](./mokly-sidecar-modules.md#authoring-and-evaluation);
 - the attributed authoring facade for repository-owned importers of
   `@mokly/mokly`, and the unattributed API for installed packages, under the
   same rules;

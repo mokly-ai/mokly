@@ -70,12 +70,15 @@
     pages and stories failed when its setup could not compile the renderer,
     or a provider that the renderer imports. An example is a renderer that
     needs an alias that only another folder's setup has.
-  - That branch applied a direct fix. With several Storybook folders, the
-    virtual entry of a graph no longer imports the renderer. The compile
-    captures the renderer with its whole import tree apart from the entry
-    graph, and it records a failure of that capture. Evaluation throws the
-    recorded failure only when the evaluated exports of the graph need the
-    renderer.
+  - That branch applied a direct fix in commit `bc8205768`. Commit
+    `1532fd291`, from round 2 of the same review, changed its form. With
+    several Storybook folders, the virtual entry of a graph defers the
+    renderer import. The one walk of the graph walks that import after the
+    other imports, and it keeps the records of that branch only when the
+    renderer compiles, at `vite-graph.ts:53-72` at commit `1532fd291`.
+    Otherwise the graph records a failed renderer state with its message.
+    Evaluation throws that message only when the evaluated exports of the
+    graph need the renderer.
   - An authored dynamic import has the same shape. A shared module can
     import a module dynamically that compiles in one folder graph and fails
     in another, while no render of the second graph calls the import.
@@ -106,8 +109,8 @@
       fails `bundle`.
     - The walk must keep the kind of each import, because
       `vite-fetch.ts:109-112` keeps static and dynamic imports in one list.
-    - The separate renderer capture of the direct fix is then one case of
-      this rule, so B can replace it.
+    - The renderer branch of the direct fix is then one case of this rule,
+      so B can extend it to each dynamic import.
     - The section "Loading Vite" of `docs/protocol/mokly-vite-adapter.md`
       states the exception.
     - Cost: an authored dynamic import that no render calls no longer fails
@@ -145,6 +148,11 @@
     fetch-failure message in the compiled recipe and throws it when
     evaluation needs the module, so the recorded text follows the answer of
     that item.
+  - `plans/follow-ups/vite-recipe-shared-module-copies.md`: the same code.
+    That item changes the fetch records of the compiled recipe and the
+    replay map, so that each graph holds the code of a module once. B here
+    adds failure records to the same records, so one change of the record
+    types can serve both.
 - **Recommendation:** B. A failure that no render meets changes no output,
   and a render that calls the import still fails with the recorded error. So
   a graph builds when it does not use the module.
