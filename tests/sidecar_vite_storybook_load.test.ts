@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 
 import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
+import type { PageResult } from "../packages/mokly/src/generated/sidecar/PageResult.js";
 import type { ViteCssResult } from "../packages/mokly/src/generated/sidecar/ViteCssResult.js";
 
 import {
@@ -155,28 +156,75 @@ test("the common env preset keeps framework addon values, including a folder dot
   );
 });
 
-test("Storybook main and Next.js config use development when NODE_ENV is unset", async (context) => {
+test("Vite keeps the Node environment through transforms, evaluation and rendering after restore", async (context) => {
+  const liveMode = "String(process.env[['NODE', 'ENV'].join('_')])";
+  const page = "mode.mockup.ts";
   const root = await storyProject(context, {
     [`${folder}/main.ts`]: `const mode = process.env.NODE_ENV;
       export default { framework: '@storybook/nextjs-vite',
-        viteFinal: (config) => ({ ...config, define: { ...config.define, __MAIN_MODE__: JSON.stringify(String(mode)) } }) };`,
+        viteFinal: (config) => ({ ...config,
+          define: { ...config.define, __MAIN_MODE__: JSON.stringify(String(mode)) },
+          plugins: [...config.plugins, { name: 'fixture-node-mode', transform(code, id) {
+            if (id.endsWith('.stories.tsx'))
+              return code.replaceAll('__TRANSFORM_MODE__', JSON.stringify(String(process.env.NODE_ENV)));
+          } }],
+        }) };`,
     "next.config.mjs": `export default (phase) => ({ env: { MOKLY_NEXT_PHASE: phase } });`,
     [story]: storySource(
-      `[__MAIN_MODE__, process.env.MOKLY_NEXT_PHASE, import.meta.env.MODE].join('|')`,
+      `[__MAIN_MODE__, process.env.MOKLY_NEXT_PHASE, import.meta.env.MODE,
+        __TRANSFORM_MODE__, evaluationMode, ${liveMode}].join('|')`,
+      `const evaluationMode = ${liveMode};`,
     ),
+    [page]: `import { definePage } from '@mokly/mokly';
+      export default definePage({ title: 'Mode', description: '', relatedDocs: [],
+        render: () => '<p>' + ${liveMode} + '</p>' });`,
   });
+  const params = paramsFor(root);
   for (const [NODE_ENV, phase] of [
     [undefined, "phase-development-server"],
     ["test", "phase-test"],
   ]) {
-    const sidecar = startSidecar(context, root, { ...process.env, NODE_ENV });
+    const env = { ...process.env, NODE_ENV };
+    const sidecar = startSidecar(context, root, env);
     await sidecar.call("hello");
-    const result = await sidecar.call<BundleResult>("bundle", paramsFor(root));
-    assert.equal(
-      await renderStory(sidecar, result),
-      `<output>${NODE_ENV ?? "development"}|${phase}|development</output>`,
-    );
+    const result = await sidecar.call<BundleResult>("bundle", params);
+    const fresh = await renderStory(sidecar, result);
     await sidecar.call("shutdown");
+
+    const restored = startSidecar(context, root, env);
+    await restored.call("hello");
+    const { generation, compiled, modules } = result;
+    await restored.call("restoreGeneration", {
+      generation,
+      params,
+      compiled,
+      modules,
+    });
+    const replayed = await renderStory(restored, result);
+    const esbuild = await restored.call<BundleResult>("bundle", {
+      ...params,
+      vite: false,
+      entryFiles: [page],
+      storiesFiles: [],
+      storybookFolders: {},
+    });
+    await installBindings(restored, esbuild.generation);
+    const plain = await restored.call<PageResult>("renderPage", {
+      generation: esbuild.generation,
+      handle: `${page}#default`,
+    });
+    await restored.call("shutdown");
+
+    const mode = NODE_ENV ?? "development";
+    const expected = `<output>${mode}|${phase}|development|${mode}|${mode}|${mode}</output>`;
+    assert.deepEqual(
+      { fresh, restored: replayed, esbuild: plain.html },
+      {
+        fresh: expected,
+        restored: expected,
+        esbuild: `<p>${NODE_ENV}</p>`,
+      },
+    );
   }
 });
 

@@ -1,17 +1,14 @@
 import { definitionData } from "../authoring/runtime.js";
-import type { ViteRendererCapture } from "../generated/sidecar/ViteRendererCapture.js";
+import type { ViteRendererState } from "../generated/sidecar/ViteRendererState.js";
 
 import type { BundleExports } from "./bundle.js";
 import { SidecarError } from "./errors.js";
 
 export async function replayViteRenderer(
   exports: BundleExports,
-  capture: ViteRendererCapture | undefined,
-  load: (
-    capture: Extract<ViteRendererCapture, { status: "ready" }>,
-  ) => Promise<BundleExports["renderer"]>,
+  renderer: ViteRendererState | undefined,
 ): Promise<BundleExports["renderer"]> {
-  if (!(capture || exports.loadRenderer)) return exports.renderer;
+  if (!renderer || renderer.status === "absent") return exports.renderer;
   const needsRenderer = Object.values(exports.entries).some((module) =>
     Object.values(module).some((value) => {
       const kind = definitionData(value)?.kind;
@@ -19,7 +16,7 @@ export async function replayViteRenderer(
     }),
   );
   if (!needsRenderer) return exports.renderer;
-  if (capture?.status === "failed")
-    throw new SidecarError("bundle-failed", capture.message);
-  return capture ? load(capture) : exports.loadRenderer?.();
+  if (renderer.status === "failed")
+    throw new SidecarError("bundle-failed", renderer.message);
+  return exports.loadRenderer!();
 }

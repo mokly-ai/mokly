@@ -15,10 +15,7 @@ import type { ViteInputs } from "./vite-plugin.js";
 import { VitePostcssLookup } from "./vite-postcss-lookup.js";
 import { loadViteProjectConfig } from "./vite-project-config.js";
 import type { ViteLookup } from "./vite-resolution.js";
-import {
-  viteSetupEnvironment,
-  withViteSetupEnvironment,
-} from "./vite-setup-environment.js";
+import { viteSetupEnvironment } from "./vite-setup-environment.js";
 import { ConfigReads } from "./vite-setup-input.js";
 import {
   rebuildInputs,
@@ -60,27 +57,25 @@ export async function viteSetup(
     ...moklyViteFirstPlugin(current, pluginReports, css),
     configureServer: watchEvents.capture,
   };
-  const setup = await withViteSetupEnvironment(() =>
-    env.run(() =>
-      recordViteConfigResolution(lookup, configuration, () =>
-        loadSetup(
-          vite,
-          directory,
-          folder,
-          inputs?.config,
-          [
-            pluginReports.resolvePlugin(current),
-            first,
-            moklyViteAssetPlugin(current),
-            moklyVitePlugin(current, css),
-          ],
-          lookup,
-          css,
-          postcss,
-          env,
-          rebuild,
-          configuration,
-        ),
+  const setup = await env.run(() =>
+    recordViteConfigResolution(lookup, configuration, () =>
+      loadSetup(
+        vite,
+        directory,
+        folder,
+        inputs?.config,
+        [
+          pluginReports.resolvePlugin(current),
+          first,
+          moklyViteAssetPlugin(current),
+          moklyVitePlugin(current, css),
+        ],
+        lookup,
+        css,
+        postcss,
+        env,
+        rebuild,
+        configuration,
       ),
     ),
   );

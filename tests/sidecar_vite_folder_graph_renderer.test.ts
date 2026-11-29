@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import path from "node:path";
 import test from "node:test";
 
 import type { PageResult } from "../packages/mokly/src/generated/sidecar/PageResult.js";
 import type { RenderResult } from "../packages/mokly/src/generated/sidecar/RenderResult.js";
+import { fetchKey } from "../packages/mokly/src/sidecar/vite-urls.js";
 
 import {
   app,
@@ -11,11 +13,13 @@ import {
 } from "./fixtures/storybook_folder_graphs.js";
 import { installBindings } from "./helpers/sidecar.js";
 
-test("a page-only graph ignores a renderer import failure while a React graph uses its captured renderer", async (context) => {
+test("a React graph uses its configured renderer despite an absolute alias and a page-only graph ignores renderer failure", async (context) => {
   const screen = "packages/app/specs/screen.mockup.tsx";
   const page = "packages/ui/specs/page.mockup.ts";
   const required = "packages/ui/specs/required.mockup.tsx";
   const renderer = "shared/renderer.tsx";
+  const dependency = "shared/renderer-suffix.ts";
+  const missingLabel = /shared\/renderer\.tsx.*#renderer-only/s;
   const screenCode = `import React from 'react'; import { defineScreen } from '@mokly/mokly';
     export default defineScreen({ title: 'Screen', description: '', relatedDocs: [], render: () => <p>Screen</p> });`;
   const fixture = await folderGraphSidecar(context, {
@@ -23,12 +27,18 @@ test("a page-only graph ignores a renderer import failure while a React graph us
     [required]: screenCode,
     [page]: `import { definePage } from '@mokly/mokly';
       export default definePage({ title: 'Page', description: '', relatedDocs: [], render: () => '<p>Page</p>' });`,
-    [renderer]: `import React from 'react'; import label from '#renderer-only';
-      export default ({ node }) => <section data-renderer={label}>{node}</section>;`,
+    [renderer]: `import React from 'react'; import suffix from './renderer-suffix'; import label from '#renderer-only';
+      export default ({ node }) => <section data-renderer={label + suffix}>{node}</section>;`,
+    [dependency]: `export default '';`,
+    "shared/alternate-renderer.tsx": `import React from 'react';
+      export default ({ node }) => <section data-renderer="alias">{node}</section>;`,
     "shared/renderer-label.ts": `export default 'app';`,
-    "packages/app/vite.config.ts": `export default { resolve: { alias: {
-      '#renderer-only': new URL('../../shared/renderer-label.ts', import.meta.url).pathname,
-    } } };`,
+    "packages/app/vite.config.ts": `import { fileURLToPath } from 'node:url';
+      const file = (name) => fileURLToPath(new URL('../../' + name, import.meta.url));
+      export default { resolve: { alias: {
+        [file('${renderer}')]: file('shared/alternate-renderer.tsx'),
+        '#renderer-only': file('shared/renderer-label.ts'),
+      } } };`,
   });
   const params = {
     ...fixture.params,
@@ -40,6 +50,29 @@ test("a page-only graph ignores a renderer import failure while a React graph us
     },
   };
   const { generation, compiled, modules } = await fixture.compile(params);
+  const pageGraph = compiled.vite?.folderGraphs?.find(
+    ({ folder }) => folder === central,
+  );
+  assert.ok(pageGraph?.renderer.status === "failed");
+  assert.match(pageGraph.renderer.message, missingLabel);
+  for (const file of [renderer, dependency]) {
+    assert.equal(
+      pageGraph.fetches.some(
+        ({ result }) =>
+          "id" in result &&
+          path.normalize(result.id) === path.join(fixture.root, file),
+      ),
+      false,
+      file,
+    );
+    assert.equal(
+      pageGraph.moduleGraph.some(
+        ({ path, imports }) => path === file || imports.includes(file),
+      ),
+      false,
+      file,
+    );
+  }
   const exercise = async () => {
     const sidecar = fixture.worker.sidecar;
     await sidecar.call("cssModules", { generation, classMaps: {} });
@@ -73,24 +106,108 @@ test("a page-only graph ignores a renderer import failure while a React graph us
   await exercise();
 
   await fixture.worker.replaceWorker();
-  const { generation: requiredGeneration } = await fixture.compile({
+  const requiredParams = {
     ...params,
     entryFiles: [screen, required],
     viteInputs: {
       ...params.viteInputs,
       entryFolders: { [screen]: app, [required]: central },
     },
-  });
-  const sidecar = fixture.worker.sidecar;
-  await sidecar.call("cssModules", {
-    generation: requiredGeneration,
-    classMaps: {},
-  });
-  await assert.rejects(
-    sidecar.call("describe", { generation: requiredGeneration }),
-    {
+  };
+  const requiredBundle = await fixture.compile(requiredParams);
+  const rejectsRendererFailure = async () => {
+    const sidecar = fixture.worker.sidecar;
+    const { generation } = requiredBundle;
+    await sidecar.call("cssModules", { generation, classMaps: {} });
+    await assert.rejects(sidecar.call("describe", { generation }), {
       code: "bundle-failed",
-      message: /shared\/renderer\.tsx.*#renderer-only/s,
+      message: missingLabel,
+    });
+  };
+  await rejectsRendererFailure();
+  await fixture.worker.replaceWorker();
+  await fixture.worker.sidecar.call("restoreGeneration", {
+    generation: requiredBundle.generation,
+    compiled: requiredBundle.compiled,
+    modules: requiredBundle.modules,
+    params: requiredParams,
+  });
+  await rejectsRendererFailure();
+});
+
+test("the folder recipe replays a renderer and its shared provider with one record per fetch", async (context) => {
+  const screen = "packages/app/specs/screen.mockup.tsx";
+  const renderer = "shared/renderer.tsx";
+  const provider = "shared/provider.ts";
+  const theme = "shared/theme.ts";
+  const fixture = await folderGraphSidecar(context, {
+    [screen]: `import React from 'react'; import { defineScreen } from '@mokly/mokly';
+      import { theme } from '../../../${provider}';
+      export default defineScreen({ title: 'Screen', description: '', relatedDocs: [], render: () => <p>{theme}</p> });`,
+    [renderer]: `import React from 'react'; import { theme } from './provider';
+      export default ({ node }) => <section data-theme={theme}>{node}</section>;`,
+    [provider]: `export { theme } from './theme';`,
+    [theme]: `export const theme = 'blue';`,
+  });
+  const params = {
+    ...fixture.params,
+    entryFiles: [screen],
+    renderer,
+    viteInputs: {
+      ...fixture.params.viteInputs!,
+      entryFolders: { [screen]: app },
     },
+  };
+  const { generation, compiled, modules } = await fixture.compile(params);
+  const graphs = compiled.vite?.folderGraphs;
+  const graph = graphs?.find(({ folder }) => folder === app);
+  assert.ok(graph);
+  await context.test(
+    "captures the shared provider's theme request once",
+    () => {
+      const themeFetches = graph.fetches.filter(
+        ({ result, importer }) =>
+          "id" in result &&
+          path.normalize(result.id) === path.join(fixture.root, theme) &&
+          importer !== null &&
+          path.normalize(importer) === path.join(fixture.root, provider),
+      );
+      assert.equal(themeFetches.length, 1, "theme fetches from the provider");
+      const keys = graph.fetches.map(({ url, importer }) =>
+        fetchKey(url, importer),
+      );
+      assert.equal(new Set(keys).size, keys.length);
+    },
+  );
+  await context.test("records one renderer state in each graph", () => {
+    assert.deepEqual(graph.renderer, { status: "ready" });
+    assert.equal("rendererCapture" in graph, false);
+    assert.deepEqual(
+      graphs?.find(({ folder }) => folder === central)?.renderer,
+      { status: "absent" },
+    );
+  });
+
+  await fixture.worker.replaceWorker();
+  const sidecar = fixture.worker.sidecar;
+  await sidecar.call("restoreGeneration", {
+    generation,
+    params,
+    compiled,
+    modules,
+  });
+  await sidecar.call("cssModules", { generation, classMaps: {} });
+  await installBindings(sidecar, generation);
+  const rendered = await sidecar.call<RenderResult>("renderScreen", {
+    generation,
+    handle: `${screen}#default`,
+    entry: { path: "screen", title: "Screen" },
+    props: {},
+    viewport: "mobile",
+    colorScheme: "light",
+  });
+  assert.equal(
+    rendered.html,
+    '<section data-theme="blue"><p>blue</p></section>',
   );
 });

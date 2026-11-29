@@ -2,46 +2,78 @@ import { createHash } from "node:crypto";
 
 import type { Module } from "../generated/sidecar/Module.js";
 import type { ViteFetchResult } from "../generated/sidecar/ViteFetchResult.js";
+import type { ViteModuleFetch } from "../generated/sidecar/ViteModuleFetch.js";
 import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
+import type { ViteRendererState } from "../generated/sidecar/ViteRendererState.js";
 
+import { SidecarError } from "./errors.js";
 import type { ModulePaths } from "./module-paths.js";
 import { viteAssetFile } from "./vite-assets.js";
-import type { ViteFetch } from "./vite-fetch.js";
+import type { ViteFetch, ViteImports } from "./vite-fetch.js";
 import { fetchKey, viteFile, viteImporter } from "./vite-urls.js";
+
+function recordsAndEdges() {
+  return {
+    records: new Map<string, ViteModuleFetch>(),
+    children: new Map<string, string[]>(),
+  };
+}
 
 /** Record all fetches before any evaluation, including uncalled dynamic imports. */
 export async function walkVite(
   entry: string,
   fetch: ViteFetch,
-  imports: ReadonlyMap<string, string[]>,
+  imports: ReadonlyMap<string, ViteImports>,
   version: string,
 ) {
-  const records = new Map<string, ViteRecipe["modules"][number]>();
-  const visited = new Set<string>();
-  const children = new Map<string, string[]>();
+  const graph = recordsAndEdges();
   const keyOf = (result: ViteFetchResult) =>
     "id" in result ? result.id : result.externalize;
-  const walk = async (url: string, importer?: string): Promise<string> => {
+  const walk = async (
+    url: string,
+    importer?: string,
+    staged = graph,
+  ): Promise<string> => {
     const key = fetchKey(url, importer);
-    const existing = records.get(key);
+    const existing = graph.records.get(key) ?? staged.records.get(key);
     if (existing) return keyOf(existing.result);
     const result = await fetch(url, importer);
-    records.set(key, { url, importer: importer ?? null, result });
+    staged.records.set(key, { url, importer: importer ?? null, result });
     const id = keyOf(result);
-    if (visited.has(id)) return id;
-    visited.add(id);
+    if (graph.children.has(id) || staged.children.has(id)) return id;
     const edges: string[] = [];
-    children.set(id, edges);
-    for (const dependency of "id" in result ? (imports.get(id) ?? []) : [])
-      edges.push(
-        await walk(dependency, "code" in result ? viteImporter(result) : id),
-      );
+    staged.children.set(id, edges);
+    if ("code" in result) {
+      const parent = viteImporter(result);
+      for (const dependency of imports.get(id)?.deps ?? [])
+        edges.push(await walk(dependency, parent, staged));
+    }
     return id;
   };
-  await walk(entry);
+  const root = await walk(entry);
+  const deferred = imports.get(root)?.renderer;
+  let renderer: ViteRendererState = { status: "absent" };
+  if (deferred) {
+    // Share completed records with the renderer. Keep new records and edges only on success.
+    const staged = recordsAndEdges();
+    try {
+      const id = await walk(deferred.url, deferred.importer, staged);
+      for (const [key, record] of staged.records)
+        graph.records.set(key, record);
+      for (const [module, edges] of staged.children)
+        graph.children.set(module, edges);
+      graph.children.get(root)!.push(id);
+      renderer = { status: "ready" };
+    } catch (error) {
+      if (!(error instanceof SidecarError) || error.code !== "bundle-failed")
+        throw error;
+      renderer = { status: "failed", message: error.message };
+    }
+  }
   return {
-    recipe: { version, entry, modules: [...records.values()] },
-    children,
+    recipe: { version, entry, modules: [...graph.records.values()] },
+    children: graph.children,
+    renderer,
   };
 }
 

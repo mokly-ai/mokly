@@ -7,7 +7,7 @@ import { reviewMaterialKey } from "../authoring/data.js";
 import { createAuthoring } from "../authoring/definitions.js";
 import { AuthoringRuntime } from "../authoring/runtime.js";
 import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
-import type { ViteRendererCapture } from "../generated/sidecar/ViteRendererCapture.js";
+import type { ViteRendererState } from "../generated/sidecar/ViteRendererState.js";
 
 import type { BundleExports, Generation } from "./bundle.js";
 import { cssModulePrefix } from "./css-modules.js";
@@ -100,7 +100,7 @@ async function replay(
       names,
       runtime,
       graph.folder,
-      graph.rendererCapture,
+      graph.renderer,
     );
     generation.registrations.imports(
       graph.folder,
@@ -121,7 +121,7 @@ async function replayGraph(
   names: { name(file: string): string },
   authoring: AuthoringRuntime,
   folder: string,
-  rendererCapture?: ViteRendererCapture,
+  rendererState?: ViteRendererState,
 ): Promise<BundleExports> {
   const origins = new WeakMap<object, string>();
   const atModule = (error: unknown, id: string): unknown => {
@@ -167,7 +167,7 @@ async function replayGraph(
     }
     const base = new ESModulesEvaluator();
     const namespaces = new Map<string, DeclaringExports>();
-    let declaredExports = recipe.declaredExports ?? {};
+    const declaredExports = recipe.declaredExports ?? {};
     generation.registrations.useModules(folder, namespaces);
     const evaluator: ViteRunner.ModuleEvaluator = {
       startOffset: base.startOffset,
@@ -259,19 +259,7 @@ async function replayGraph(
       evaluator,
     );
     const exports = await runner.import<BundleExports>(recipe.entry);
-    const renderer = await replayViteRenderer(
-      exports,
-      rendererCapture,
-      (capture) => {
-        declaredExports = {
-          ...declaredExports,
-          ...capture.declaredExports,
-        };
-        for (const { url, importer, result } of capture.fetches)
-          records.set(fetchKey(url, importer), result);
-        return runner.import(capture.entry);
-      },
-    );
+    const renderer = await replayViteRenderer(exports, rendererState);
     return { ...exports, ...(renderer && { renderer }) };
   } catch (error) {
     throw viteEvaluationFailure(

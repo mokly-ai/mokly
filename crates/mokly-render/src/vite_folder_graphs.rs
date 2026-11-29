@@ -2,6 +2,7 @@
 
 use mokly_catalogue::render_sources::JavaScriptFolderGraph;
 use mokly_sidecar::results;
+use mokly_sidecar::vite_folder_graph::ViteRendererState;
 
 use crate::bundle_attempt::selected_previews;
 use crate::bundle_styles::BundleStyles;
@@ -17,7 +18,7 @@ pub(crate) fn graphs(result: &results::Bundle) -> Vec<JavaScriptFolderGraph> {
         .map(|graph| JavaScriptFolderGraph {
             folder: graph.folder.clone(),
             roots: graph.roots.iter().cloned().collect(),
-            renderer: graph.renderer,
+            renderer: matches!(graph.renderer, ViteRendererState::Ready),
             modules: graph
                 .module_graph
                 .iter()

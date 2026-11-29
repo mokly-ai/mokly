@@ -63,6 +63,10 @@ export async function entryModule(
   );
   if (params.renderer && !deferRenderer)
     imports.push(`export const renderer = m${files.length - 1};`);
+  if (renderer)
+    imports.push(
+      `export const loadRenderer = () => import(${JSON.stringify(renderer)});`,
+    );
   return {
     contents: imports.join("\n"),
     inputPaths,

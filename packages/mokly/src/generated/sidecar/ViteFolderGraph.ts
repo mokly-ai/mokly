@@ -3,7 +3,7 @@
 import type { Module } from "./Module.js";
 import type { ViteImportResolution } from "./ViteImportResolution.js";
 import type { ViteModuleFetch } from "./ViteModuleFetch.js";
-import type { ViteRendererCapture } from "./ViteRendererCapture.js";
+import type { ViteRendererState } from "./ViteRendererState.js";
 
 // prettier-ignore
 export type ViteFolderGraph = {
@@ -16,13 +16,9 @@ folder: string,
  */
 roots: Array<string>,
 /**
- * This graph captures a configured React renderer.
+ * State of this graph's deferred renderer import.
  */
-renderer: boolean,
-/**
- * Separate capture of a renderer that this graph may need at evaluation.
- */
-rendererCapture?: ViteRendererCapture,
+renderer: ViteRendererState,
 /**
  * Each fetch indexed by the requested URL and importer.
  */

@@ -4,7 +4,6 @@ import path from "node:path";
 import type { ViteImportResolution } from "../generated/sidecar/ViteImportResolution.js";
 
 import type { entryModule } from "./bundle-entry.js";
-import { SidecarError } from "./errors.js";
 import { namePreviews } from "./storybook-folders.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import { prepareStorybookMocks } from "./storybook-vite-mocks.js";
@@ -12,6 +11,7 @@ import { withViteConfigResolution } from "./vite-config-resolution.js";
 import type { OpenViteGraph } from "./vite-contexts.js";
 import { viteDeclaringExports } from "./vite-declaring-exports.js";
 import { createViteFetch } from "./vite-fetch.js";
+import type { ViteImports } from "./vite-fetch.js";
 import { viteGraph, walkVite } from "./vite-graph.js";
 import { verifyViteInputs } from "./vite-inputs.js";
 import { snapshotViteInputs } from "./vite-invalidation.js";
@@ -29,14 +29,15 @@ export async function compileViteGraph(
 ) {
   const { paths } = input;
   for (const file of entry.previews.values()) paths.addConfigured(file);
-  const { recipe, children, mocks, rendererCapture, rendererChildren } =
-    await withViteConfigResolution(input.lookup, async () => {
+  const { recipe, children, mocks, renderer } = await withViteConfigResolution(
+    input.lookup,
+    async () => {
       const mocks = await prepareStorybookMocks(
         setup.server.environments.ssr!,
         input,
         entry.previewProbe,
       );
-      const imports = new Map<string, string[]>();
+      const imports = new Map<string, ViteImports>();
       const fetch = createViteFetch(
         setup.server,
         input,
@@ -44,48 +45,15 @@ export async function compileViteGraph(
         version,
         setup.pluginReports,
         setup.snapshot?.files,
+        entry.renderer,
       );
-      const graph = {
+      return {
         ...(await walkVite(viteUrl(viteEntry), fetch, imports, version)),
         mocks,
-        rendererCapture: undefined,
-        rendererChildren: undefined,
       };
-      if (!entry.renderer) return graph;
-      try {
-        const renderer = await walkVite(
-          viteUrl(entry.renderer),
-          fetch,
-          imports,
-          version,
-        );
-        return {
-          ...graph,
-          rendererChildren: renderer.children,
-          rendererCapture: {
-            status: "ready" as const,
-            entry: renderer.recipe.entry,
-            fetches: renderer.recipe.modules,
-            declaredExports: viteDeclaringExports(renderer.recipe, input),
-          },
-        };
-      } catch (error) {
-        if (!(error instanceof SidecarError) || error.code !== "bundle-failed")
-          throw error;
-        return {
-          ...graph,
-          rendererCapture: {
-            status: "failed" as const,
-            message: error.message,
-          },
-        };
-      }
-    });
-  const allModules =
-    rendererCapture?.status === "ready"
-      ? [...recipe.modules, ...rendererCapture.fetches]
-      : recipe.modules;
-  for (const { result } of allModules) {
+    },
+  );
+  for (const { result } of recipe.modules) {
     const file = "code" in result && viteFile(result.id);
     const source = file && mocks?.codeSources.get(file);
     if (!source || input.files.has(source)) continue;
@@ -97,8 +65,8 @@ export async function compileViteGraph(
     input.files.set(source, bytes);
   }
   const { modules, physical, entryModules } = viteGraph(
-    { modules: allModules },
-    rendererChildren ? new Map([...children, ...rendererChildren]) : children,
+    recipe,
+    children,
     paths,
     input.files,
     input.entryImports,
@@ -128,7 +96,7 @@ export async function compileViteGraph(
           .digest("hex");
   return {
     recipe,
-    rendererCapture,
+    renderer,
     modules,
     metadata,
     declaredExports: viteDeclaringExports(recipe, input),

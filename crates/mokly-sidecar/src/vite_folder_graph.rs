@@ -16,12 +16,8 @@ pub struct ViteFolderGraph {
     pub folder: String,
     /// Entries and stories that this graph evaluates.
     pub roots: Vec<String>,
-    /// This graph captures a configured React renderer.
-    pub renderer: bool,
-    /// Separate capture of a renderer that this graph may need at evaluation.
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub renderer_capture: Option<ViteRendererCapture>,
+    /// State of this graph's deferred renderer import.
+    pub renderer: ViteRendererState,
     /// Each fetch indexed by the requested URL and importer.
     pub fetches: Vec<ViteModuleFetch>,
     /// Local export declarations, indexed by transformed module id.
@@ -51,19 +47,14 @@ pub struct ViteImportResolution {
     pub file: String,
 }
 
-/// Renderer fetches or their failure, selected only for a React graph.
+/// The outcome of compiling the deferred renderer import of a folder graph.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
 #[serde(tag = "status", rename_all = "lowercase")]
-pub enum ViteRendererCapture {
-    Ready {
-        /// URL used to import the renderer.
-        entry: String,
-        /// Replay records for the renderer and its dependencies.
-        fetches: Vec<ViteModuleFetch>,
-        /// Local export declarations keyed by module id.
-        #[serde(rename = "declaredExports")]
-        declared_exports: BTreeMap<String, Vec<String>>,
-    },
+pub enum ViteRendererState {
+    /// This graph has no renderer import.
+    Absent,
+    /// The graph's fetches include the renderer and its dependencies.
+    Ready,
     Failed {
         /// The compile diagnostic for a graph that needs the renderer.
         message: String,

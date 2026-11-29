@@ -7,7 +7,7 @@ export const viteSetupEnvironment = {
   isPreview: false,
 } satisfies ConfigEnv;
 
-export async function withViteSetupEnvironment<T>(
+export async function withViteRequestEnvironment<T>(
   run: () => Promise<T>,
 ): Promise<T> {
   const inherited = process.env.NODE_ENV;
