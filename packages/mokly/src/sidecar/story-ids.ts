@@ -1,9 +1,15 @@
-import type * as Csf from "storybook/internal/csf";
 import type * as CsfTools from "storybook/internal/csf-tools";
 import type * as Logger from "storybook/internal/node-logger";
 import type * as Preview from "storybook/internal/preview-api";
 
 import type { StorybookMain } from "../generated/sidecar/StorybookMain.js";
+
+type StoryIds = ReadonlyMap<string, string>;
+
+const emptyIds: StoryIds = new Map();
+const capacity = 1024 * 1024;
+const cache = new Map<string, { ids: StoryIds; charge: number }>();
+let retainedBytes = 0;
 
 /** The authored title, excluding the placeholder from portable factories. */
 export function storybookTitle(
@@ -15,99 +21,104 @@ export function storybookTitle(
     return title;
 }
 
-/** Get a published ID for each included export using its own annotations. */
+/** Read published IDs with the source indexer of the selected Storybook. */
 export function storyIds(
-  csf: typeof Csf,
   require: NodeJS.Require,
   file: { path: string; source: string },
   main: StorybookMain | undefined,
-  meta: Record<string, unknown>,
-  factory: boolean,
-): (exportName: string, input: Record<string, unknown>) => string | undefined {
-  if (!main) return () => undefined;
-  const title = storybookTitle(meta, factory);
-  const kind =
-    (typeof meta.id === "string" && meta.id) ||
-    indexedTitle(require, file.path, main.entries, title) ||
-    title;
-  const prefix = kind && csf.sanitize(kind);
-  let indexed: Map<string, string | undefined> | undefined;
-  return (exportName, input) => {
-    if (!kind) return;
-    const parameters: unknown = Object.getOwnPropertyDescriptor(
-      input,
-      "parameters",
-    )?.value;
-    if (parameters && typeof parameters === "object") {
-      const override: unknown = Object.getOwnPropertyDescriptor(
-        parameters,
-        "__id",
-      )?.value;
-      if (typeof override === "string") {
-        indexed ??= indexedIds(require, file, kind);
-        if (indexed.get(exportName) === override) return override;
-      }
+): StoryIds {
+  if (!main) return emptyIds;
+  try {
+    const indexer = require.resolve("storybook/internal/csf-tools");
+    const importPath = `./${file.path}`;
+    const entry = main.entries.find(({ matchSource, matchFlags }) =>
+      new RegExp(matchSource, matchFlags).test(importPath),
+    );
+    const key = JSON.stringify([indexer, file.path, entry, file.source]);
+    const cached = cache.get(key);
+    if (cached) {
+      cache.delete(key);
+      cache.set(key, cached);
+      return cached.ids;
     }
-    const name = csf.storyNameFromExport(exportName);
-    if (prefix && (!name || csf.sanitize(name))) return csf.toId(prefix, name);
-  };
+    const ids = indexedIds(require, indexer, file, entry);
+    const charge =
+      64 +
+      key.length * 2 +
+      [...ids].reduce(
+        (total, [name, id]) => total + 32 + (name.length + id.length) * 2,
+        0,
+      );
+    if (charge > capacity) return ids;
+    while (retainedBytes + charge > capacity) {
+      const oldest = cache.entries().next().value;
+      if (!oldest) break;
+      cache.delete(oldest[0]);
+      retainedBytes -= oldest[1].charge;
+    }
+    cache.set(key, { ids, charge });
+    retainedBytes += charge;
+    return ids;
+  } catch {
+    return emptyIds;
+  }
 }
 
 function indexedIds(
   require: NodeJS.Require,
+  indexer: string,
   file: { path: string; source: string },
-  title: string,
-): Map<string, string | undefined> {
+  entry: StorybookMain["entries"][number] | undefined,
+): StoryIds {
   try {
-    const {
-      loadCsf,
-    }: typeof CsfTools = require("storybook/internal/csf-tools");
+    const { loadCsf }: typeof CsfTools = require(indexer);
     const { logger }: typeof Logger = require("storybook/internal/node-logger");
+    const makeTitle = entry
+      ? indexedTitle(require, file.path, entry)
+      : (title: string) => title;
     const level = logger.getLogLevel();
     logger.setLogLevel("silent");
     try {
       const parsed = loadCsf(file.source, {
         fileName: file.path,
-        makeTitle: () => title,
+        makeTitle,
       }).parse();
-      return new Map(
-        parsed.indexInputs.map(({ exportName, __id }) => [exportName, __id]),
-      );
+      if (!entry && !parsed.meta?.title && !parsed.meta?.id) return emptyIds;
+      const ids = new Map<string, string>();
+      for (const record of parsed.indexInputs) {
+        if ("subtype" in record && record.subtype === "test") continue;
+        if (typeof record.__id === "string")
+          ids.set(record.exportName, record.__id);
+      }
+      return ids;
     } finally {
       logger.setLogLevel(level);
     }
   } catch {
-    return new Map();
+    return emptyIds;
   }
 }
 
 function indexedTitle(
   require: NodeJS.Require,
   file: string,
-  entries: StorybookMain["entries"],
-  title: string | undefined,
-): string | undefined {
-  if (!entries.length) return;
-  const {
-    userOrAutoTitleFromSpecifier,
-  }: typeof Preview = require("storybook/internal/preview-api");
-  for (const {
+  {
     directory,
     files,
     titlePrefix,
     matchSource,
     matchFlags,
-  } of entries) {
-    const resolved = userOrAutoTitleFromSpecifier(
-      `./${file}`,
-      {
-        directory,
-        files,
-        titlePrefix,
-        importPathMatcher: new RegExp(matchSource, matchFlags),
-      },
-      title,
-    );
-    if (resolved !== undefined) return resolved;
-  }
+  }: StorybookMain["entries"][number],
+): (title: string) => string {
+  const {
+    userOrAutoTitleFromSpecifier,
+  }: typeof Preview = require("storybook/internal/preview-api");
+  const specifier = {
+    directory,
+    files,
+    titlePrefix,
+    importPathMatcher: new RegExp(matchSource, matchFlags),
+  };
+  return (title) =>
+    userOrAutoTitleFromSpecifier(`./${file}`, specifier, title) ?? title;
 }

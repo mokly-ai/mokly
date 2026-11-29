@@ -115,24 +115,36 @@ impl ResolvedConfig {
             for path in &main.inputs.absent {
                 inputs.entry(path.as_str()).or_default().insert(None);
             }
+            for path in &main.inputs.unreadable {
+                inputs.entry(path.as_str()).or_default();
+            }
         }
         inputs
     }
 
-    /// Merge the whole-file witnesses and absences of all loaded folders.
+    /// Merge the file observations of all loaded folders.
     pub fn storybook_evidence(&self) -> StorybookInputs {
         let mut inputs = StorybookInputs::default();
         for main in self.storybook_files(false) {
             inputs.versions.extend(main.inputs.versions.clone());
             inputs.absent.extend(main.inputs.absent.iter().cloned());
+            inputs
+                .unreadable
+                .extend(main.inputs.unreadable.iter().cloned());
         }
         inputs
     }
 
-    /// Present repository files read by Storybook, for output protection.
+    /// Repository files attempted by Storybook, for output protection.
     pub fn storybook_read_paths(&self) -> impl Iterator<Item = &str> {
-        self.storybook_files(false)
-            .flat_map(|main| main.inputs.versions.inputs.keys().map(String::as_str))
+        self.storybook_files(false).flat_map(|main| {
+            main.inputs
+                .versions
+                .inputs
+                .keys()
+                .chain(&main.inputs.unreadable)
+                .map(String::as_str)
+        })
     }
 
     /// Give the bundle the main files already read for its stories.

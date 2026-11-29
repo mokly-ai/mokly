@@ -587,6 +587,15 @@
     },
     {
       "family": "canvas",
+      "component": "controls/external-link",
+      "reason": "The story states whose Details link the shown story in the published Storybook. A phone draws the link in the Inspect sheet.",
+      "only": [
+        "design/canvas/stories/failed",
+        "design/canvas/stories/storybook"
+      ]
+    },
+    {
+      "family": "canvas",
       "component": "canvas/selection",
       "reason": "The selection states draw the selected instance on its frame, or the selected frame of a variant set.",
       "only": [

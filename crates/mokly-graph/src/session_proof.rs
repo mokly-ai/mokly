@@ -9,16 +9,10 @@ pub(crate) fn policy(input: &SessionInput) -> Option<ContentIdentity> {
         .config
         .roots
         .iter()
-        .map(|root| {
-            (
-                root.input.without_storybook_url(),
-                &root.directory,
-                &root.identity,
-            )
-        })
+        .map(|root| (root.render_key_settings(), &root.directory, &root.identity))
         .collect();
     let encoded = serde_json::to_vec(&(
-        input.config.input.without_storybook_urls(),
+        input.config.render_key_settings(),
         &input.config.modules,
         &input.config.file,
         &input.config.repo_root,

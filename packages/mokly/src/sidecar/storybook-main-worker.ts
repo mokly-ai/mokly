@@ -19,6 +19,7 @@ import { observeFileReads } from "./postcss-read-files.js";
 import { resolutionMetadata } from "./postcss-resolution-evidence.js";
 import { observeStorybookInput } from "./storybook-inputs.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
+import { readMainCandidate } from "./storybook-main-candidate.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
 import { ViteLookup } from "./vite-resolution.js";
 
@@ -87,40 +88,55 @@ async function read(
     }
   });
   observeFileReads();
+  let result: Omit<MainResult, "inputs">;
+  let unreadableMain: string | undefined;
   try {
     const loader: typeof StorybookCommon = await import(
       pathToFileURL(common).href
     );
     const main = loader.getInterpretedFile(base);
-    if (main) record(main);
+    if (main) {
+      const candidate = await readMainCandidate(main, moduleDigest);
+      if (candidate.kind === "unreadable") {
+        unreadableMain = main;
+        throw candidate.error;
+      }
+      observeStorybookInput(
+        inputs,
+        main,
+        candidate.kind === "readable" ? candidate.digest : null,
+      );
+    }
     const config: unknown = await loader.serverRequire(base);
     const framework = isRecord(config) ? config.framework : undefined;
     const name = isRecord(framework) ? framework.name : framework;
     const entries = stories
       ? readStories(loader, config, path.dirname(base), paths.sourceRoot)
       : {};
-    for (const observed of readEvidence([]).reads) {
-      if (observed.kind === "whole-file")
-        recordRead(
-          observed.path,
-          observed.digest,
-          observed.identity?.canonical,
-        );
-    }
-    return {
+    result = {
       ...(typeof name === "string" ? { framework: name } : {}),
       ...entries,
-      inputs: new Map(
-        [...inputs].sort(([left], [right]) =>
-          left < right ? -1 : left > right ? 1 : 0,
-        ),
-      ),
     };
   } catch (error) {
-    return { error: detail(error), inputs };
+    result = {
+      error: detail(error),
+      ...(unreadableMain !== undefined && { unreadableMain }),
+    };
   } finally {
     hooks.deregister();
   }
+  for (const observed of readEvidence([]).reads) {
+    if (observed.kind === "whole-file")
+      recordRead(observed.path, observed.digest, observed.identity?.canonical);
+  }
+  return {
+    ...result,
+    inputs: new Map(
+      [...inputs].sort(([left], [right]) =>
+        left < right ? -1 : left > right ? 1 : 0,
+      ),
+    ),
+  };
 }
 
 function readStories(

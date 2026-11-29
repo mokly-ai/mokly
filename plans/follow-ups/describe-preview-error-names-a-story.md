@@ -76,10 +76,14 @@
   error, which listed every story and entry file. Commit `b741db86d` made
   `describe` name the failing module, and this case is the one that it still
   names wrong.
-- **Related:** `plans/follow-ups/evaluate-failure-names-every-file.md`, the
-  same class at the bundle evaluation: its failure lists every input file and
-  leaves out the preview. D of this item fixes both. Neither fix waits for the
-  other.
+- **Related:**
+  - `plans/follow-ups/evaluate-failure-names-every-file.md`, the same class at
+    the bundle evaluation: its failure lists every input file and leaves out
+    the preview. D of this item fixes both. Neither fix waits for the other.
+  - `plans/follow-ups/factory-default-meta-loses-title.md`: the same function,
+    `readStories` in `packages/mokly/src/sidecar/story-reader.ts`. That item
+    changes which meta it reads for a factories file. This item changes which
+    file a preview error names. The two changes do not conflict.
 - **Recommendation:** C. One step composes the preview, so its errors name the
   preview file, and the change stays Small on the one-walk `describe`. Test a
   throwing preview setting, which must name the preview file, apart from a

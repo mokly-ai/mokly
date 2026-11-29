@@ -18,6 +18,10 @@ inputs: Array<PostcssRead>,
  */
 absentInputs: Array<string>,
 /**
+ * Repository-relative main candidates that could not be read.
+ */
+unreadableInputs?: Array<string>,
+/**
  * Installation directories used by the loader, relative to the dependency root.
  */
 dependencyDirectories: Array<string>,

@@ -32,6 +32,7 @@ pub(crate) struct BundleState {
     pub(crate) persistence_identity: Option<String>,
     pub(crate) repository: PathBuf,
     pub(crate) settings: String,
+    pub(crate) storybook_main_key: Option<String>,
     pub(crate) lease: Arc<BundleLease>,
     pub(crate) class_maps_digest: String,
     pub(crate) definitions: Definitions,
@@ -54,13 +55,16 @@ pub(crate) fn describe(
     let mut params = bundle_inputs::params(config, files, &side);
     let cache_key =
         bundle_inputs::cache_key(config, &params, &side, runtime.dependency_tree.as_ref())?;
+    let storybook_main_key = bundle_inputs::storybook_main_key(&params)?;
     let candidates: BTreeMap<_, _> = runtime
         .bundles
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .values()
         .filter_map(Weak::upgrade)
-        .filter(|state| state.settings == cache_key)
+        .filter(|state| {
+            state.settings == cache_key && state.storybook_main_key == storybook_main_key
+        })
         .map(|state| (state.lease.id.clone(), state))
         .collect();
     let tree = sources::reader(runtime, config, &side);
@@ -107,11 +111,13 @@ pub(crate) fn describe(
         }
         prepared_maps = Some(maps);
     }
-    let mut evaluation = cache_key.clone();
-    if let Some(maps) = &prepared_maps {
-        evaluation.push_str(&maps.fingerprint());
-    }
-    params.evaluation = Some(digest(evaluation.as_bytes()));
+    let evaluation_settings = match &storybook_main_key {
+        Some(main) => format!("{cache_key}:{main}"),
+        None => cache_key.clone(),
+    };
+    let evaluation = |maps: &str| digest(format!("{evaluation_settings}{maps}").as_bytes());
+    let prepared_digest = prepared_maps.as_ref().map(|maps| maps.fingerprint());
+    params.evaluation = Some(evaluation(prepared_digest.as_deref().unwrap_or_default()));
     let preparation = attempt_preparation(runtime, config, compiler.as_ref(), context.as_ref());
     let (mut result, mut lease) = bundle_attempt::request(runtime, &params, preparation)?;
     record_usage(runtime, &side, &result);
@@ -129,7 +135,7 @@ pub(crate) fn describe(
     if bundle_attempt::existing(runtime, &result.generation)
         .is_some_and(|previous| previous.class_maps_digest != class_maps_digest)
     {
-        params.evaluation = Some(digest(format!("{cache_key}{class_maps_digest}").as_bytes()));
+        params.evaluation = Some(evaluation(&class_maps_digest));
         (result, lease) = bundle_attempt::request(runtime, &params, None)?;
         record_usage(runtime, &side, &result);
         modules = bundle_attempt::modules(&result);
@@ -173,6 +179,7 @@ pub(crate) fn describe(
             persistence_identity: persistent_identity::compilation(&result.compiled),
             repository: config.repo_root.clone(),
             settings: cache_key,
+            storybook_main_key,
             lease: existing.lease.clone(),
             class_maps_digest,
             definitions: existing.definitions.clone(),
@@ -205,7 +212,8 @@ pub(crate) fn describe(
     let state = Arc::new(BundleState {
         persistence_identity: persistent_identity::compilation(&result.compiled),
         repository: config.repo_root.clone(),
-        settings: cache_key.clone(),
+        settings: cache_key,
+        storybook_main_key,
         lease,
         class_maps_digest,
         definitions,

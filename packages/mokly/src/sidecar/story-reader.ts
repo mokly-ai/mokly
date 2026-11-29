@@ -69,12 +69,9 @@ export function readStories(
   const factory = Object.values(module).find(csf.isStory);
   const meta = record(module.default ?? factory?.meta.input);
   const storyId = storyIds(
-    csf,
     require,
     { path: file, source: generation.sources.get(file) ?? "" },
     storybookMain(generation.params, folder),
-    meta,
-    factory !== undefined,
   );
   const factoryPreview = factory?.meta.preview;
   const previewModule = record(
@@ -153,7 +150,7 @@ export function readStories(
       const input = record(authored);
       return {
         exportName,
-        storybookId: storyId(exportName, input),
+        storybookId: storyId.get(exportName),
         title:
           (typeof authored !== "function" && typeof input.name === "string"
             ? input.name

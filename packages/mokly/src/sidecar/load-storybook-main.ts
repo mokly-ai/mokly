@@ -29,6 +29,7 @@ export interface MainResult {
   entries?: StorybookEntry[];
   storiesError?: string;
   error?: string;
+  unreadableMain?: string;
   inputs: StorybookInputs;
 }
 

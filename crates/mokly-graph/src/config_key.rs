@@ -7,7 +7,7 @@ use serde_json::json;
 use crate::key::{NodeKey, NodeKind, data_key};
 
 pub(crate) fn resolved(config: &ResolvedConfig, version: &str) -> NodeKey {
-    let mut input = config.input.without_storybook_urls();
+    let mut input = config.render_key_settings();
     input.repo_root = Some(".".into());
     input.renderer = config.renderer();
     input.postcss = config.postcss();

@@ -77,8 +77,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `beforeEach` hooks of the project, the meta, and the story, so that each
   returned cleanup goes to the cleanup list of that render. It also adds a first
   project loader that gives the render the context that `load()` prepares.
-- [`src/sidecar/story-ids.ts`](./story-ids.ts) derives published IDs from
-  the story annotations and normalized `main.*` entries.
+- [`src/sidecar/story-ids.ts`](./story-ids.ts) caches published IDs from
+  Storybook's source indexer and the first matching `main.*` entry.
 - [`src/sidecar/stories.ts`](./stories.ts) holds `describeStoryFile`,
   which collects one stories file. It makes the first included story the
   parent and the other stories its variants. It records each story's data
@@ -116,6 +116,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `storybookFolder`, which gives the Storybook folder of a stories file from
   the `storybookFolders` bundle param, with `.storybook` for a file without
   one, and `storybookFolders`, the sorted folders of the stories files.
+  `storybookFolderMap` reads the folder assignments from `StorybookFolders`.
+  `storybookMain` reads the main data already loaded for a folder.
   `storybookCandidates` gives the `main` or `preview` file names of a folder in
   Storybook's extension order. `probePreviews` makes the original preview
   selection of each folder before the compile: the first candidate that is a
@@ -160,7 +162,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   folder. The worker passes each `stories` entry to Storybook's
   `normalizeStoriesEntry`. The result keeps the ordered entries, title
   prefixes, path matchers, and framework for story ID and renderer lookup.
-  It reports the dependency directories, file digests, and absent candidates.
+  It reports dependency directories, file digests, and absent and unreadable
+  candidates. [`src/sidecar/storybook-main-candidate.ts`](./storybook-main-candidate.ts)
+  reads each candidate and records whether it is readable, absent, or unreadable.
 - [`src/sidecar/storybook-inputs.ts`](./storybook-inputs.ts) holds
   `recordStorybookInputs`, which `bundleRecipe` and `viteMetadata` call. It
   records the fallback's reads and the direct lookup's `package.json`

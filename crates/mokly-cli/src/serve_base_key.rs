@@ -33,16 +33,10 @@ impl BaseKey {
         let roots = config
             .roots
             .iter()
-            .map(|root| {
-                (
-                    root.input.without_storybook_url(),
-                    &root.directory,
-                    &root.identity,
-                )
-            })
+            .map(|root| (root.render_key_settings(), &root.directory, &root.identity))
             .collect::<Vec<_>>();
         let bytes = match serde_json::to_vec(&(
-            config.input.without_storybook_urls(),
+            config.render_key_settings(),
             &config.modules,
             &config.file,
             &config.repo_root,

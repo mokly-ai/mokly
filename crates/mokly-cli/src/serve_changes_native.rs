@@ -136,16 +136,10 @@ impl Source {
             .config
             .roots
             .iter()
-            .map(|root| {
-                (
-                    root.input.without_storybook_url(),
-                    &root.directory,
-                    &root.identity,
-                )
-            })
+            .map(|root| (root.render_key_settings(), &root.directory, &root.identity))
             .collect();
         ReuseFence::new(&(
-            self.config.input.without_storybook_urls(),
+            self.config.render_key_settings(),
             &self.config.modules,
             &self.config.file,
             &self.config.repo_root,

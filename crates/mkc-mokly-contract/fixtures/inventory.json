@@ -28,12 +28,12 @@
     },
     {
       "path": "mokly-viewer/client/shell.js",
-      "sha256": "1e1337c3b7b32f2a9b71b6b6c83875ea016c2cd59e6dd17c7bb2c15628893f4f",
-      "size": 565492
+      "sha256": "884e2e4f6ac0457cb2f9bcdc7b64f8c8d4abedac6ff4d407c8f6e1fd3cfede85",
+      "size": 565746
     },
     {
       "path": "mokly-viewer/deployment.json",
-      "sha256": "6fcaae87568c4468dede207d9e6766d3cf2ae2657758a47e8e3f09842a450df2",
+      "sha256": "96fb212c1e2c63d2fa807084eb2b92a958ebc22e060b06215c05570f6b0dcbbc",
       "size": 111
     },
     {
@@ -228,7 +228,7 @@
     },
     {
       "path": "mokly-viewer/index.json",
-      "sha256": "30f65df24ee30fac1e0aea950bd7a9d30ef22334b7b79fd170ef2c9244d50b9e",
+      "sha256": "373b747635acd8cf403d171eacc86eea3e48661975e42a4f576380b299084c36",
       "size": 11189
     },
     {

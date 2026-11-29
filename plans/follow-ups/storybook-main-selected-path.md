@@ -103,10 +103,18 @@
   `main.*` again.
 - **Previous examples:** Commit `4614c4a90` kept one resolved file name for the
   renderer and the PostCSS module.
-- **Related:** `plans/follow-ups/storybook-stories-function-not-read.md`:
-  options that conflict. Its option B loads Storybook's presets, and
-  `loadAllPresets` selects `main.*` again with `getInterpretedFile`. Under A,
-  B, or D here, that preset load must give the selected path to `getPresets`.
+- **Related:**
+  - `plans/follow-ups/storybook-stories-function-not-read.md`: options that
+    conflict. Its option B loads Storybook's presets, and `loadAllPresets`
+    selects `main.*` again with `getInterpretedFile`. Under A, B, or D here,
+    that preset load must give the selected path to `getPresets`.
+  - `plans/follow-ups/storybook-main-exit-loses-inputs.md`: the same worker
+    code. Its option C changes the replies of the worker, and the options
+    here change what the worker gets. The two changes do not conflict.
+  - `plans/follow-ups/optional-main-read-contradicts-protocol.md`: the same
+    section "Storybook Folders" of `docs/protocol/mokly-storybook.md`. Its
+    option B rewrites that section, so the line that this item cites can
+    move.
 - **Recommendation:** D, changed from A by the orchestrator on 2026-11-28.
   D keeps the rule that Mokly finds `main.*` as Storybook does, so the
   reported layout fails as it does in Storybook and the message names the

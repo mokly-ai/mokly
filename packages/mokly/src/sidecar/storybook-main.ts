@@ -25,6 +25,7 @@ import {
   observeStorybookInput,
 } from "./storybook-inputs.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
+import { readMainCandidate } from "./storybook-main-candidate.js";
 import { viteMissingImport } from "./vite-lookup-paths.js";
 import { ViteLookup } from "./vite-resolution.js";
 
@@ -38,27 +39,54 @@ export async function readStorybook(
   const paths = await ModulePaths.create(params);
   const directory = path.resolve(paths.sourceRoot, params.folder);
   const reads: StorybookInputs = new Map();
-  const main = await findMain(paths.sourceRoot, params.folder, reads);
+  const { main, unreadable } = await findMain(
+    paths.sourceRoot,
+    params.folder,
+    reads,
+  );
   const name = main
     ? logical(paths.sourceRoot, main)
     : path.posix.join(params.folder, "main.*");
-  const result: MainResult = main
-    ? await readProjectMain(params, paths, main, directory)
-    : { storiesError: `${name}: no main file found`, inputs: new Map() };
-  const failure = result.error ?? result.storiesError;
-  if (failure !== undefined && !params.optional) return { mainError: failure };
+  if (unreadable.size && !params.optional)
+    return { mainError: detail(unreadable.values().next().value) };
+  const result: MainResult =
+    main && !unreadable.has(main)
+      ? await readProjectMain(params, paths, main, directory)
+      : {
+          inputs: new Map(),
+          ...(!main && { storiesError: `${name}: no main file found` }),
+        };
   mergeStorybookInputs(reads, result.inputs);
-  if (main && !reads.has(main))
-    observeStorybookInput(reads, main, await fileDigest(main));
+  if (result.unreadableMain !== undefined)
+    unreadable.set(result.unreadableMain, result.error);
+  if (main && !reads.has(main) && !unreadable.has(main)) {
+    const candidate = await readMainCandidate(main);
+    if (candidate.kind === "unreadable") unreadable.set(main, candidate.error);
+    else
+      observeStorybookInput(
+        reads,
+        main,
+        candidate.kind === "readable" ? candidate.digest : null,
+      );
+  }
+  const loaderError =
+    result.error ??
+    (unreadable.size ? detail(unreadable.values().next().value) : undefined);
+  const failure = loaderError ?? result.storiesError;
+  if (failure !== undefined && !params.optional) return { mainError: failure };
+  const unreadableInputs = [...unreadable.keys()]
+    .filter((file) => paths.repositoryOwned(file))
+    .map((file) => logical(paths.sourceRoot, file));
   return {
     main: name,
-    entries: result.entries ?? [],
+    entries: unreadable.size ? [] : (result.entries ?? []),
     ...(result.framework !== undefined && { framework: result.framework }),
-    ...(result.error !== undefined && { loaderError: result.error }),
+    ...(loaderError !== undefined && { loaderError }),
     observedInputs: Object.fromEntries(
       [...reads].map(([file, versions]) => [file, [...versions]]),
     ),
     ...discoveryInputs(paths, reads),
+    ...(unreadableInputs.length && { unreadableInputs }),
     dependencyDirectories: dependencyDirectories(paths, result.inputs),
   };
 }
@@ -184,7 +212,9 @@ async function frameworkMain(
   inputs: StorybookInputs,
 ): Promise<MainResult> {
   const absolute = path.resolve(paths.sourceRoot, folder);
-  const main = await findMain(paths.sourceRoot, folder, inputs);
+  const { main, unreadable } = await findMain(paths.sourceRoot, folder, inputs);
+  if (unreadable.size)
+    throw new Error(detail(unreadable.values().next().value));
   if (!main) throw missing;
   let loaded = cache.get(main);
   if (!loaded) {
@@ -218,18 +248,20 @@ function dependencyDirectories(paths: ModulePaths, inputs: StorybookInputs) {
 
 async function findMain(root: string, folder: string, inputs: StorybookInputs) {
   let main: string | undefined;
-  for (const candidate of storybookCandidates(folder, "main")) {
-    const file = path.resolve(root, candidate);
-    const present = await regularFile(file);
-    if (present && main === undefined) main = file;
-    else
+  const unreadable = new Map<string, unknown>();
+  for (const name of storybookCandidates(folder, "main")) {
+    const file = path.resolve(root, name);
+    const candidate = await readMainCandidate(file);
+    if (candidate.kind === "unreadable") unreadable.set(file, candidate.error);
+    if (candidate.kind !== "absent" && main === undefined) main = file;
+    else if (candidate.kind !== "unreadable")
       observeStorybookInput(
         inputs,
         file,
-        present ? await fileDigest(file) : null,
+        candidate.kind === "readable" ? candidate.digest : null,
       );
   }
-  return main;
+  return { main, unreadable };
 }
 
 async function resolveReact(

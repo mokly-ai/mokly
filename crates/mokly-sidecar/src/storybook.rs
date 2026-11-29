@@ -103,6 +103,10 @@ pub struct ReadStorybookResult {
     pub inputs: Vec<Read>,
     /// Repository-relative candidate names observed without a file.
     pub absent_inputs: Vec<String>,
+    /// Repository-relative main candidates that could not be read.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    #[ts(optional, as = "Option<Vec<String>>")]
+    pub unreadable_inputs: Vec<String>,
     /// Installation directories used by the loader, relative to the dependency root.
     pub dependency_directories: Vec<String>,
 }

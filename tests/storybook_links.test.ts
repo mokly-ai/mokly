@@ -102,25 +102,39 @@ test("Build links titled stories, explicit IDs, and the first matching auto titl
 });
 
 test("Changing or removing a Storybook URL keeps document view keys", async (context) => {
-  const config = (url?: string) =>
-    JSON.stringify({
-      roots: [{ dir: "specs", storybook: { config: ".storybook", url } }],
-    });
+  const config = (storybook?: string | { config: string; url?: string }) =>
+    JSON.stringify({ roots: [{ dir: "specs", storybook }] });
   const root = await consumer(context, {
-    "mokly.config.json": config("https://example.com/storybook"),
+    "mokly.config.json": config(),
     ".storybook/main.ts": String.raw`import { appendFileSync } from "node:fs";
       appendFileSync(new URL("./evaluations.txt", import.meta.url), "main\n");
       export default { stories: ["../specs"] };`,
     "specs/button.stories.tsx": await fixture("untitled"),
   });
   const initial = await build(root, options, "plain", context.signal);
-  await write(root, "mokly.config.json", config("http://example.org/preview/"));
+  await write(root, "mokly.config.json", config(".storybook"));
+  const shorthand = await build(root, options, "plain", context.signal);
+  await write(
+    root,
+    "mokly.config.json",
+    config({ config: ".storybook", url: "https://example.com/storybook" }),
+  );
+  const linked = await build(root, options, "plain", context.signal);
+  await write(
+    root,
+    "mokly.config.json",
+    config({ config: ".storybook", url: "http://example.org/preview/" }),
+  );
   const updated = await build(root, options, "plain", context.signal);
-  await write(root, "mokly.config.json", config());
+  await write(root, "mokly.config.json", config({ config: ".storybook" }));
   const unlinked = await build(root, options, "plain", context.signal);
   assert.deepEqual(
-    [initial, updated, unlinked].map(({ index }) => index.components[0]?.story),
+    [initial, shorthand, linked, updated, unlinked].map(
+      ({ index }) => index.components[0]?.story,
+    ),
     [
+      { name: "First Item" },
+      { name: "First Item" },
       {
         name: "First Item",
         url: "https://example.com/storybook/?path=/story/button--first-item",
@@ -133,14 +147,20 @@ test("Changing or removing a Storybook URL keeps document view keys", async (con
     ],
   );
   assert.equal(initial.index.components[0]?.views.length, 2);
+  const views = ({ index }: typeof initial) =>
+    index.components.map(({ path, views }) => [path, views]);
   assert.deepEqual(
-    updated.index.components[0]?.views,
-    initial.index.components[0]?.views,
+    views(linked),
+    views(initial),
+    "added URL to implicit folder",
   );
   assert.deepEqual(
-    unlinked.index.components[0]?.views,
-    initial.index.components[0]?.views,
+    views(linked),
+    views(shorthand),
+    "added URL to folder string",
   );
+  assert.deepEqual(views(updated), views(linked), "changed URL");
+  assert.deepEqual(views(unlinked), views(linked), "removed URL");
   assert.equal(
     await fs.readFile(path.join(root, ".storybook/evaluations.txt"), "utf8"),
     "main\nmain\n",
@@ -210,5 +230,37 @@ test("Serve adds story links when a watched main file appears", async (context) 
     updated.index.components[0].views,
     initial.index.components[0].views,
   );
+  await running.close();
+});
+
+test("Serve restores a Storybook link when data read by a failed main is repaired", async (context) => {
+  const root = await consumer(context, {
+    "mokly.config.json": JSON.stringify({
+      roots: [
+        {
+          dir: "specs",
+          storybook: { config: ".storybook", url: "https://example.com/" },
+        },
+      ],
+    }),
+    ".storybook/main.mjs": `import { promises as fs } from "node:fs";
+      const prefix = await fs.readFile(new URL("../.context/prefix.txt", import.meta.url), "utf8");
+      if (!prefix.trim()) throw new Error("missing title prefix");
+      export default { stories: [{ directory: "../specs", titlePrefix: prefix }] };`,
+    ".context/prefix.txt": "",
+    "specs/button.stories.tsx": await fixture("untitled"),
+  });
+  const running = await serve(context, root, process.env, [], true);
+  const url = await running.ready();
+  const initial = await completed(url, running.signal, "button");
+  assert.deepEqual(initial.index.components[0].story, { name: "First Item" });
+  await write(root, ".context/prefix.txt", "Library");
+  const updated = await completed(url, running.signal, "button", fetch, {
+    afterRevision: initial.index.revision,
+  });
+  assert.deepEqual(updated.index.components[0].story, {
+    name: "First Item",
+    url: "https://example.com/?path=/story/library-button--first-item",
+  });
   await running.close();
 });

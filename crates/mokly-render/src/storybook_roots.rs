@@ -79,6 +79,7 @@ impl StorybookReader for Runtime {
             inputs: StorybookInputs {
                 versions,
                 absent: result.absent_inputs.into_iter().collect(),
+                unreadable: result.unreadable_inputs.into_iter().collect(),
             },
         })
     }

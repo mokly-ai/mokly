@@ -1,3 +1,5 @@
+import { showsStorybookLink } from "../../../../../../../packages/model/src/catalogue/storybook_link.js";
+import type { CatalogueChanges } from "../../../../../../../packages/model/src/generated/catalogue/CatalogueChanges.js";
 import type { NavNode } from "../../../parts/nav.js";
 import type { CatalogueView } from "../../parts/catalogue.js";
 import type { ComponentIdentity } from "../../parts/component_identity.js";
@@ -38,15 +40,18 @@ export interface MenuStory {
   /** The row's title on the variant set and in the Variants list. */
   title: string;
   entry: CanvasEntry;
+  /** The entry's own Changes facts in the index, with Changes ready. */
+  changes: CatalogueChanges;
 }
 
 /**
- * Whether a story's page links the story in the published Storybook. The
- * published Storybook does not hold a story that the branch adds yet, so
- * the page of an added entry has no link; a changed story keeps its link.
+ * Whether a story's page links the story in the published Storybook, by the
+ * viewer's rule on the entry's own Changes facts. The published Storybook
+ * does not hold a story that the branch adds yet, so the page of an added
+ * entry has no link; a changed story keeps its link.
  */
 export function linksStorybook(story: MenuStory): boolean {
-  return story.entry.status !== "added";
+  return showsStorybookLink(story.changes);
 }
 
 /** The Menu's three stories, in source order. */
@@ -64,6 +69,7 @@ export const MENU_STORIES = {
       // canvas offers the compare modes and the panel has Changes.
       changed: true,
     },
+    changes: { status: "ready", kind: "unmodified", included: false },
   },
   expanded: {
     slug: "expanded",
@@ -77,6 +83,7 @@ export const MENU_STORIES = {
       status: "changed",
       changed: true,
     },
+    changes: { status: "ready", kind: "changed", included: true },
   },
   disabled: {
     slug: "disabled",
@@ -90,6 +97,7 @@ export const MENU_STORIES = {
       status: "added",
       changed: true,
     },
+    changes: { status: "ready", kind: "added", included: true },
   },
 } as const satisfies Record<string, MenuStory>;
 

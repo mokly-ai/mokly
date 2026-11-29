@@ -400,6 +400,10 @@ view after the edit and counts real process starts and hello calls.
   JavaScript part of a render store identity: the toolchain identity and the
   metadata identity of a compilation with captured and durable reuse evidence,
   or none.
+- [`src/bundle_inputs.rs`](./src/bundle_inputs.rs) prepares the bundle request
+  and uses the resolved render settings for the bundle settings key.
+  It also supplies the identity of preloaded Storybook main data for
+  [`src/bundle.rs`](./src/bundle.rs) to use when reusing evaluated definitions.
 - [`src/edit_plans.rs`](./src/edit_plans.rs) defines `Records`, the plan
   record owner of a Serve head, and `Record`, which pairs a `ResolutionPlan`
   with the `ReuseEvidence` of its compilation. `Records` keeps each record by

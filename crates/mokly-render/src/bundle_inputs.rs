@@ -96,9 +96,23 @@ pub(crate) fn cache_key(
             _ => path,
         })
         .collect();
-    let input = config.input.without_storybook_urls();
-    match serde_json::to_vec(&(params, input.roots, roots)) {
+    let input = config.render_key_settings();
+    let settings = Bundle {
+        storybook_folders: StorybookFolders::Files(params.storybook_folders.files().clone()),
+        ..params.clone()
+    };
+    match serde_json::to_vec(&(settings, input.roots, roots)) {
         Ok(bytes) => Ok(digest(&bytes)),
+        Err(source) => Err(InternalError::Json { source }.into()),
+    }
+}
+
+pub(crate) fn storybook_main_key(params: &Bundle) -> Result<Option<String>> {
+    let StorybookFolders::Loaded { mains, .. } = &params.storybook_folders else {
+        return Ok(None);
+    };
+    match serde_json::to_vec(mains) {
+        Ok(bytes) => Ok(Some(digest(&bytes))),
         Err(source) => Err(InternalError::Json { source }.into()),
     }
 }

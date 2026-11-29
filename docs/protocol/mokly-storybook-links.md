@@ -43,16 +43,19 @@ link does not change what a story renders, so a render input was rejected.
 
 ## Storybook Ids
 
-The Storybook id of a story is the id that Storybook's index gives it, such
-as `example-menu--collapsed`. It is not the story id of the
-[entry rules](./mokly-storybook.md#the-entry-and-its-variants), which is the
-file path, `#`, and the export name. Storybook's own rules make the Storybook
-id from two parts:
+Storybook's default indexer reads the stories file to assign its published id,
+such as `example-menu--collapsed`. The [entry rules](./mokly-storybook.md#the-entry-and-its-variants)
+identify each Mokly story by its file path, `#`, and export name.
+A literal `parameters.__id` on the story supplies the full published id.
+Otherwise, the indexer uses two parts:
 
 - The first part comes from the meta `id`. Without a meta `id`, it comes from
   the title of the file.
 - The second part comes from the export name of the story, such as
   `Collapsed`.
+
+The indexer skips meta fields supplied by a spread. These fields contribute
+no part of the id.
 
 The first `stories` entry of the root's `main.*` that matches the file gives
 the title of the file, as in Storybook. That title is the meta `title`, with
@@ -65,8 +68,9 @@ The [Storybook folder rules](./mokly-storybook.md#storybook-folders) say when
 Mokly reads `main.*` for these entries. In Serve, an edit of that `main.*`, or
 of a local file that its load reads, updates the Storybook ids.
 
-A file that has no meta `id`, no meta `title`, and no matching `stories` entry
-has no Storybook id. Its pages have no story URL, and Mokly gives no warning.
+A file that the indexer cannot parse has no Storybook id. A file that has no
+meta `id`, no meta `title`, and no matching `stories` entry also has no id.
+Its pages have no story URL, and Mokly gives no warning.
 Decision: such a file gets no link. A guessed id was rejected, because it
 opens a missing story, and so was a warning, because it would fail
 `--strict`.
@@ -102,8 +106,9 @@ The field is optional and additive, so the index keeps its version under the
 ## The Story And Storybook Rows
 
 Details of a stories entry show a Story row with the story name, directly
-below Source, on every page of the entry. When the page has a story URL, a
-Storybook row follows the Story row. The Storybook row holds a link with the
+below Source, on every page of the entry. The shell shows the Storybook row
+only when the story URL is an absolute `http:` or `https:` URL with a host
+and without user info. The row follows the Story row. The Storybook row holds a link with the
 text `Open in Storybook`, which opens the story URL. The
 [search rule](./mokly-folders.md#titles) also matches the story name. The
 [component explorer design](./mokly-component-design.md#storybook-stories)

@@ -7,8 +7,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import type { ChangesStatus } from "@mokly/model";
-
+import type { ShellCatalogueReadModel } from "../src/catalogue/scoped_types.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 import { EntryInspectHead } from "../src/shell/inspect_head.js";
 
@@ -22,8 +21,11 @@ interface DetailRow {
 }
 
 /** The Details rows of an entry's Inspect head, in their order. */
-function detailRows(path: string, status: ChangesStatus = "ready") {
-  const catalogue = createCatalogue(menuModel(status));
+function detailRows(
+  path: string,
+  model: ShellCatalogueReadModel = menuModel(),
+) {
+  const catalogue = createCatalogue(model);
   const entry = catalogue.byPath.get(path);
   assert.ok(entry, path);
   const html = storeMarkup(
@@ -95,10 +97,30 @@ test("an added story keeps its Story row without a link while a changed story ke
 test("while Changes is not ready, and without Changes, an added story keeps its link", () => {
   for (const status of ["pending", "disabled"] as const)
     assert.equal(
-      link(value(detailRows("menu/disabled", status), "Storybook")).open,
+      link(value(detailRows("menu/disabled", menuModel(status)), "Storybook"))
+        .open,
       storybookLink("example-menu--disabled"),
       status,
     );
+});
+
+test("a story URL that is not an absolute web address gives the page no Storybook row", () => {
+  // A published index can carry any address, as an upload that no build
+  // checked does.
+  const model = menuModel();
+  const mailto = detailRows("menu", {
+    ...model,
+    components: model.components.map((component) =>
+      component.path === "menu"
+        ? {
+            ...component,
+            story: { name: "Collapsed", url: "mailto:design@example.com" },
+          }
+        : component,
+    ),
+  });
+  assert.deepEqual(storyLabels(mailto), ["Source", "Story", "Changed views"]);
+  assert.equal(value(mailto, "Story"), "Collapsed");
 });
 
 test("a removed entry shows neither the Story row nor the Storybook row", () => {

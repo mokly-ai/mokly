@@ -187,8 +187,12 @@ in its `props` presentation, as a `dt` and `dd` pair, and `MetadataCode`,
 link of a stories entry's Details, in the accent of a metadata value's link:
 its words, then the external-link glyph of `CanvasIcon`, then the label
 `(opens in a new tab)`, which only assistive technology reads. It opens its
-`href` in a new tab with `rel="noreferrer"`, so the reader keeps the
-catalogue and their prop edits.
+`address` in a new tab with `rel="noreferrer"`, so the reader keeps the
+catalogue and their prop edits. The address is a `WebAddress`, which only
+`webAddress` makes: from an absolute `http:` or `https:` URL with a host and
+without user info. For any other string, such as a `mailto:` address from a
+published index, `webAddress` gives `undefined`, and the caller draws no
+link. Without an address, the link is the picture of a static depiction.
 `PropField` draws one field of Inspect's Props with the native control of its
 kind; its help and its error take the ids `{id}-help` and `{id}-error`.
 `ControlsPanel` and `SavedPropsPanel` draw the edit form and the saved props,
@@ -612,7 +616,8 @@ override the desktop layout rules.
   chips, paths, links, chip groups, and entry chips of a value
 - [`src/external-link/external-link.tsx`](./src/external-link/external-link.tsx)
   — `ExternalLink`: a link that leaves the catalogue in a new tab, with its
-  glyph and its new-tab label, or the picture of a static depiction
+  glyph and its new-tab label, or the picture of a static depiction, and
+  `webAddress`, the check that makes the `WebAddress` that the link opens
 - [`src/panel-tabs/panel-tabs.tsx`](./src/panel-tabs/panel-tabs.tsx) —
   `PanelTabs` and `PanelTabBody`: the right panel's tab list with its keys,
   or the pictures of its tabs in a static depiction, and the body of one tab

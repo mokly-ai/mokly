@@ -6,6 +6,7 @@ export {
   RENDER_ID,
   RENDERS_PATH,
 } from "./catalogue/delivery_paths.js";
+export { showsStorybookLink } from "./catalogue/storybook_link.js";
 export { encodeUrlPath, isSafeCatalogueRoute } from "./data/paths.js";
 export {
   GENERATED_DIRECTORY,

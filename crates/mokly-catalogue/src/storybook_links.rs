@@ -1,4 +1,4 @@
-//! Published Storybook addresses are catalogue metadata.
+//! Published Storybook addresses and the folder identities used by render keys.
 
 use std::collections::BTreeMap;
 
@@ -6,7 +6,7 @@ use mokly_model::catalogue::{EntryContent, ModelEntry};
 use mokly_model::public_records::CatalogueStory;
 use url::Url;
 
-use crate::config_types::{Config, RootConfig, StorybookConfig};
+use crate::config_types::{Config, ResolvedConfig, ResolvedRoot, RootConfig, StorybookConfig};
 use crate::config_validation::invalid;
 use crate::definition_provider::ProvidedStory;
 use crate::error::Result;
@@ -19,29 +19,34 @@ impl RootConfig {
             _ => None,
         }
     }
+}
 
-    /// Authored root settings that can affect rendering and comparison.
-    pub fn without_storybook_url(&self) -> Self {
-        let mut root = self.clone();
-        if let Some(StorybookConfig::Options { url, .. }) = &mut root.storybook {
-            *url = None;
+impl ResolvedRoot {
+    /// Root settings for render and comparison keys, using the effective folder.
+    pub fn render_key_settings(&self) -> RootConfig {
+        RootConfig {
+            storybook: Some(self.storybook_key()),
+            ..self.input.clone()
         }
-        root
+    }
+
+    fn storybook_key(&self) -> StorybookConfig {
+        StorybookConfig::Folder(self.storybook.as_str().into())
     }
 }
 
-impl Config {
-    /// Authored settings with the publication-only Storybook addresses removed.
-    pub fn without_storybook_urls(&self) -> Self {
-        Self {
-            roots: self.roots.as_ref().map(|roots| {
-                roots
-                    .iter()
-                    .map(RootConfig::without_storybook_url)
-                    .collect()
-            }),
-            ..self.clone()
+impl ResolvedConfig {
+    /// Project authored settings with each configured root's effective Storybook folder.
+    pub fn render_key_settings(&self) -> Config {
+        let mut input = self.input.clone();
+        if let Some(roots) = &mut input.roots {
+            for (index, root) in self.roots.iter().enumerate() {
+                if let Some(authored) = roots.get_mut(root.configured_index(index)) {
+                    authored.storybook = Some(root.storybook_key());
+                }
+            }
         }
+        input
     }
 }
 
@@ -96,3 +101,7 @@ fn url(base: &str, id: &str) -> String {
     let slash = if base.ends_with('/') { "" } else { "/" };
     format!("{base}{slash}?path=/story/{id}")
 }
+
+#[cfg(test)]
+#[path = "_tests_/storybook_links_tests.rs"]
+mod storybook_links_tests;

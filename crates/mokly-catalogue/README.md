@@ -296,6 +296,8 @@ The property test of the source maps over the vendored HTML corpus lives in
   reports, and also the projected in-repository path of each present input.
 - [`src/storybook_links.rs`](./src/storybook_links.rs) validates the
   published Storybook URL and prepares each story page's catalogue metadata.
+  `ResolvedConfig::render_key_settings` and `ResolvedRoot::render_key_settings`
+  project each root's effective Storybook folder for render and comparison keys.
 - [`src/globs.rs`](./src/globs.rs) compiles shared discovery and watch patterns,
   including Storybook alternatives.
 - [`src/discovery.rs`](./src/discovery.rs) defines `Discovery` and

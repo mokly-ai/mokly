@@ -3,15 +3,20 @@
  * Source, under the
  * [Storybook links contract](../../../../docs/protocol/mokly-storybook-links.md#the-story-and-storybook-rows):
  * the name of the story that the page renders, then a link that opens the
- * same story in the published Storybook in a new tab. The page of an entry
- * that Changes reports as added has no Storybook row, because the published
- * Storybook does not hold that story yet. While Changes is not ready, as in a
- * catalogue without Changes, every page with a story URL shows its link. A
+ * same story in the published Storybook in a new tab. `showsStorybookLink`
+ * of `@mokly/model` says from the entry's Changes facts whether the page
+ * shows the link, and the Storybook row shows only for a story URL that is an
+ * absolute web address, because a published index can carry any address. A
  * removed entry shows neither row. This container reads the entry, and
  * `@mokly/ui/metadata-row` and `@mokly/ui/external-link` draw the rows.
  */
 
-import { ExternalLink } from "@mokly/ui/external-link";
+import { showsStorybookLink } from "@mokly/model";
+import {
+  ExternalLink,
+  webAddress,
+  type WebAddress,
+} from "@mokly/ui/external-link";
 import { MetadataRow } from "@mokly/ui/metadata-row";
 
 import type {
@@ -20,13 +25,16 @@ import type {
 } from "../catalogue/scoped_types.js";
 
 /**
- * The address of the shown story in the published Storybook, unless Changes
- * is ready and reports the entry as added.
+ * The checked address of the shown story in the published Storybook, when
+ * the page shows the link and its story URL is an absolute web address.
  */
-function storybookHref(entry: ShellCatalogueComponent): string | undefined {
-  const added =
-    entry.changes.status === "ready" && entry.changes.kind === "added";
-  return added ? undefined : entry.story?.url;
+function storybookAddress(
+  entry: ShellCatalogueComponent,
+): WebAddress | undefined {
+  const url = entry.story?.url;
+  return url !== undefined && showsStorybookLink(entry.changes)
+    ? webAddress(url)
+    : undefined;
 }
 
 export function StoryRows({
@@ -39,13 +47,13 @@ export function StoryRows({
 }) {
   if (removed || entry.kind !== "component" || entry.story === undefined)
     return null;
-  const href = storybookHref(entry);
+  const address = storybookAddress(entry);
   return (
     <>
       <MetadataRow label="Story">{entry.story.name}</MetadataRow>
-      {href === undefined ? null : (
+      {address === undefined ? null : (
         <MetadataRow label="Storybook">
-          <ExternalLink href={href}>Open in Storybook</ExternalLink>
+          <ExternalLink address={address}>Open in Storybook</ExternalLink>
         </MetadataRow>
       )}
     </>
