@@ -216,6 +216,7 @@ export async function describe(
         ),
       );
     }
+    generation.storyComponents.finishRegistration();
     generation.sources.clear();
     return (generation.definitions = result);
   });

@@ -132,26 +132,30 @@ for (const vite of [false, true]) {
 }
 
 test("Vite folder graphs record local story uses, refs, slots, and body style owners", async (context) => {
-  const story = `import { Badge } from '../../../shared/badge';
+  const story = (module: string) =>
+    `import { Badge } from '../../../shared/${module}';
     export default { component: Badge }; export const Primary = {};`;
-  const screen = `import { createRef } from 'react';
+  const screen = (module: string) =>
+    `import { createRef } from 'react';
     import { defineScreen } from '@mokly/mokly';
-    import { Badge } from '../../../shared/badge';
+    import { Badge } from '../../../shared/${module}';
     export default defineScreen({ title: 'Badge', description: '', relatedDocs: [],
       render: () => <Badge ref={createRef()}><b>Child</b></Badge> });`;
-  const first = "packages/app/specs/badge.mockup.tsx";
-  const second = "packages/ui/specs/badge.mockup.tsx";
-  const fixture = await folderGraphSidecar(context, {
-    [appStory]: story,
-    [uiStory]: story,
-    [first]: screen,
-    [second]: screen,
-    "shared/badge.tsx": `import { forwardRef } from 'react';
+  const badge = `import { forwardRef } from 'react';
       import styled from 'styled-components';
       const Styled = styled.p\`color: rgb(31, 47, 63);\`;
       export const Badge = forwardRef(function Badge({ children }, ref) {
         return Styled.render({ children }, ref);
-      });`,
+      });`;
+  const first = "packages/app/specs/badge.mockup.tsx";
+  const second = "packages/ui/specs/badge.mockup.tsx";
+  const fixture = await folderGraphSidecar(context, {
+    [appStory]: story("app-badge"),
+    [uiStory]: story("ui-badge"),
+    [first]: screen("app-badge"),
+    [second]: screen("ui-badge"),
+    "shared/app-badge.tsx": badge,
+    "shared/ui-badge.tsx": badge,
   });
   const { generation } = await fixture.compile({
     ...fixture.params,

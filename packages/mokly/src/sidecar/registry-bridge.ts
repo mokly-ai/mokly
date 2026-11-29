@@ -97,16 +97,54 @@ export class RegistryBridge {
 
   /** Return all declaring paths of a value and its inner React types. */
   componentKeys(graph: string, value: unknown): ValueKey[] {
+    return [
+      ...this.declaringKeys(graph, componentValues(value)).values(),
+    ].flat();
+  }
+
+  /** Find the keys of all registered component types in one walk of a graph. */
+  componentKeyIndex(
+    graph: string,
+    types: Iterable<object>,
+  ): Map<object, ValueKey[]> {
+    const valuesByType = new Map<object, Set<object>>();
+    const values = new Set<object>();
+    for (const type of types) {
+      const chain = componentValues(type);
+      valuesByType.set(type, chain);
+      for (const value of chain) values.add(value);
+    }
+    const keys = this.declaringKeys(graph, values);
+    return new Map(
+      [...valuesByType].map(([type, chain]) => [
+        type,
+        [...chain].flatMap((value) => keys.get(value) ?? []),
+      ]),
+    );
+  }
+
+  private declaringKeys(
+    graph: string,
+    values: ReadonlySet<object>,
+  ): Map<object, ValueKey[]> {
     const modules = this.modules.get(graph);
-    const values = componentValues(value);
-    if (!modules || !values.size) return [];
+    if (!modules || !values.size) return new Map();
     const paths = new Map(
       [...values].map((component) => [component, [] as ValueKey[]]),
     );
     walkDeclaringPaths(modules, (component, key) =>
       paths.get(component)?.push(key),
     );
-    return [...paths.values()].flat();
+    return paths;
+  }
+
+  /** Test registered keys against the component's live bindings in this graph. */
+  componentMatcher(graph: string, value: unknown) {
+    const modules = this.modules.get(graph);
+    if (!modules) return;
+    const values: ReadonlySet<unknown> = componentValues(value);
+    return (keys: readonly ValueKey[]) =>
+      keys.some((key) => values.has(valueAtPath(modules, key)));
   }
 
   private registrationKeys(graph: string, value: object): ValueKey[] {

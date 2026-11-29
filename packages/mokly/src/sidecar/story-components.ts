@@ -1,6 +1,9 @@
 import { wrapperBrand } from "../authoring/runtime.js";
 import type { EntryBinding } from "../generated/sidecar/EntryBinding.js";
 
+import type { RegistryBridge } from "./registry-bridge.js";
+import type { ValueKey } from "./registry-paths.js";
+
 const memoType = Symbol.for("react.memo");
 export const forwardRefType = Symbol.for("react.forward_ref");
 
@@ -12,6 +15,7 @@ interface StoryComponentEntry {
 interface ComponentTypes {
   byType: Map<object, string[]>;
   byInner: Map<object, string[]>;
+  keys?: ReadonlyMap<object, ValueKey[]>;
 }
 
 function identity(value: unknown): value is object {
@@ -51,6 +55,9 @@ export function storyComponentType(value: unknown): value is object {
 export class StoryComponents {
   private readonly graphs = new Map<string, ComponentTypes>();
   private readonly withoutSlots = new Set<string>();
+  private registrationFinished = false;
+
+  constructor(private readonly bridge: RegistryBridge) {}
 
   register(
     folder: string,
@@ -70,16 +77,39 @@ export class StoryComponents {
     if (!contentSlots) this.withoutSlots.add(handle);
   }
 
-  handles(folder: string, type: object): string[] {
+  finishRegistration(): void {
+    this.registrationFinished = true;
+  }
+
+  has(folder: string, type: object): boolean {
+    return !this.handles(folder, type).next().done;
+  }
+
+  private *handles(folder: string, type: object): Generator<string> {
     const types = this.graphs.get(folder);
-    if (!types) return [];
-    const { byType, byInner } = types;
-    const inner = innerType(type);
-    return [
-      ...(byType.get(type) ?? []),
-      ...(byInner.get(type) ?? []),
-      ...(inner ? (byType.get(inner) ?? []) : []),
-    ];
+    if (types) {
+      yield* types.byType.get(type) ?? [];
+      yield* types.byInner.get(type) ?? [];
+      const inner = innerType(type);
+      if (inner) yield* types.byType.get(inner) ?? [];
+    }
+    if (!this.registrationFinished || this.graphs.size === (types ? 1 : 0))
+      return;
+    const matches = this.bridge.componentMatcher(folder, type);
+    if (!matches) return;
+
+    for (const [name, source] of this.graphs) {
+      if (name !== folder)
+        source.keys ??= this.bridge.componentKeyIndex(
+          name,
+          source.byType.keys(),
+        );
+    }
+    for (const [name, { byType, keys }] of this.graphs) {
+      if (name === folder || !keys) continue;
+      for (const [sourceType, sourceKeys] of keys)
+        if (matches(sourceKeys)) yield* byType.get(sourceType) ?? [];
+    }
   }
 
   entry(
@@ -88,10 +118,9 @@ export class StoryComponents {
     entries: Record<string, EntryBinding>,
     ownHandle: string | undefined,
   ): StoryComponentEntry | undefined {
-    const handles = this.handles(folder, type);
-    if (ownHandle && handles.includes(ownHandle)) return;
     let selected: StoryComponentEntry | undefined;
-    for (const handle of handles) {
+    for (const handle of this.handles(folder, type)) {
+      if (handle === ownHandle) return;
       const path = entries[handle]?.path;
       if (path !== undefined && (!selected || path < selected.path))
         selected = { path, contentSlots: !this.withoutSlots.has(handle) };

@@ -87,6 +87,7 @@ export function restore(
       resolve(name, options),
     { paths: native.resolve.paths },
   );
+  const registrations = new RegistryBridge();
   return {
     id,
     params,
@@ -105,10 +106,10 @@ export function restore(
       ),
     ),
     handles: new Map(),
-    registrations: new RegistryBridge(),
+    registrations,
     savedSlots: new Map(),
     stories: new Map(),
-    storyComponents: new StoryComponents(),
+    storyComponents: new StoryComponents(registrations),
     require,
   };
 }

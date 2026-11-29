@@ -239,10 +239,7 @@ export class StoryUses {
   }
 
   private hasStory(type: object): boolean {
-    return (
-      this.generation.storyComponents.handles(this.scope.folder, type).length >
-      0
-    );
+    return this.generation.storyComponents.has(this.scope.folder, type);
   }
 
   private prepare(props: unknown, use: Invocation): PreparedStoryUse {

@@ -4769,9 +4769,10 @@ Depends on: 30
       member path of answer D of decision 18e-2. When a wrapper or a link
       fails after a split, name both files and both folders in the existing
       error, as answer D of decision 18e-3 says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [ ] After track I merges into this branch, move the story component
+- [x] After track I merges into this branch, move the story component
       lookups of Milestone 35 onto the bridge. Track I's branch has not
-      merged yet.
+      merged yet. Done on track I's branch, after it merged this branch.
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
 - [x] Record each graph's own module fetches and its own module graph: each
       module's imports in order from its transformed code, after every plugin
       of its setup; its consumed bytes from the code that its load step
