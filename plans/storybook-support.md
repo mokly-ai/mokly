@@ -4819,9 +4819,9 @@ Depends on: 30
 Depends on: 30, 31, 32
 
 - [x] Remove each status line whose page this track completes. The status lines that stay name only the rules of the open decisions 18e-6 and 18e-7 and track I's lookups. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [ ] Run the targeted tests and `cargo xtask check`.
-- [ ] Commit, push, review against this branch, give the findings to the
-      user, apply the fix rule, and open a pull request into this branch.
+- [x] Run the targeted tests and `cargo xtask check`. 20 of 21 suites passed; cloud-rust failed in two `mkc-api` smoke tests whose binary this branch does not change, as pull request #618 records. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Commit, push, review against this branch, give the findings to the
+      user, apply the fix rule, and open a pull request into this branch. Pull request #618. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 
 ## Milestone 34: Story component usage documentation
 
