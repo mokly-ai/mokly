@@ -100,23 +100,23 @@ pull request #524 finished track F. On 2026-11-27 pull request #596, the
 source package override, merged into `main`, and this branch merged `main`
 again. Pull request #597 applied answer B of track D decision 6. On
 2026-11-28 pull request #613 finished track E, and on 2026-11-29 pull
-request #617 finished track G. Tracks H and I run on their own branches.
-This section tells the next agent what is done, what waits for the user, and
-how to continue.
+requests #617 and #618 finished tracks G and H. Track I runs on its own
+branch. This section tells the next agent what is done, what waits for the
+user, and how to continue.
 
-| Track                    | Pull request                 | Done                | Open                                                       |
-| ------------------------ | ---------------------------- | ------------------- | ---------------------------------------------------------- |
-| A. Mockups               | #339 and #506, merged        | Milestones 1 and 1a | None                                                       |
-| B. Story reading         | #492 and #508, merged        | Milestones 2 to 8   | None                                                       |
-| C. Imported assets       | #453, merged                 | Milestones 9 to 12  | None                                                       |
-| D. Vite adapter          | #493, #511, and #597, merged | Milestones 13 to 17 | Two follow-up items of #597 that wait for the user         |
-| J. Spike for decision 18 | #349, merged                 | Milestone 37        | None                                                       |
-| E. Storybook folders     | #613, merged                 | Milestones 18 to 22 | Three follow-up items of #613 that wait for the user       |
-| F. Failed stories        | #524, merged                 | Milestones 23 to 25 | Two follow-up items that wait for the user                 |
-| G. Storybook links       | #617, merged                 | Milestones 26 to 29 | Six follow-up items of #617 that wait for the user         |
-| H. Setup on Vite         | Not yet                      | In progress         | Milestones 30 to 33                                        |
-| I. Story component usage | Not yet                      | In progress         | Milestones 34 to 36                                        |
-| All                      | None                         | Nothing             | Milestone 38, which ends with the pull request into `main` |
+| Track                    | Pull request                 | Done                                      | Open                                                                                                  |
+| ------------------------ | ---------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| A. Mockups               | #339 and #506, merged        | Milestones 1 and 1a                       | None                                                                                                  |
+| B. Story reading         | #492 and #508, merged        | Milestones 2 to 8                         | None                                                                                                  |
+| C. Imported assets       | #453, merged                 | Milestones 9 to 12                        | None                                                                                                  |
+| D. Vite adapter          | #493, #511, and #597, merged | Milestones 13 to 17                       | Two follow-up items of #597 that wait for the user                                                    |
+| J. Spike for decision 18 | #349, merged                 | Milestone 37                              | None                                                                                                  |
+| E. Storybook folders     | #613, merged                 | Milestones 18 to 22                       | Three follow-up items of #613 that wait for the user                                                  |
+| F. Failed stories        | #524, merged                 | Milestones 23 to 25                       | Two follow-up items that wait for the user                                                            |
+| G. Storybook links       | #617, merged                 | Milestones 26 to 29                       | Six follow-up items of #617 that wait for the user                                                    |
+| H. Setup on Vite         | #618, merged                 | Milestones 30, 31, and 33, and most of 32 | Three parts of Milestone 32 that wait for the user, and the move of track I's lookups onto the bridge |
+| I. Story component usage | Not yet                      | In progress                               | Milestones 34 to 36                                                                                   |
+| All                      | None                         | Nothing                                   | Milestone 38, which ends with the pull request into `main`                                            |
 
 ### Answers of 2026-11-25
 
@@ -159,9 +159,12 @@ A branch from this branch applies each answer and deletes the file.
 ### Decisions that wait for the user
 
 Track I decisions 10 and 11 wait for the user. They are in the plan on the
-track I branch, and they block the rest of Milestone 35. Track H decisions
-18e-6 and 18e-7 wait for the user too. They are in the plan on the track H
-branch, and they block two parts of Milestone 32. On 2026-11-28 the
+track I branch, and they block the rest of Milestone 35.
+[Decision 18e-6](#18e-6-owner-aliases-split-one-module-inside-a-graph) and
+[decision 18e-7](#18e-7-shared-stylesheets-when-several-graphs-link-them)
+wait for the user too, and they block two parts of Milestone 32.
+[Track H decision 1](#track-h-decision-1-nextfont-in-nextjs-code-under-vite)
+waits for the user: `next/font` fails under the adapter. On 2026-11-28 the
 user answered track E decision 1 with F, and track I decision 3 with a spike
 of its option J, with option I as the fallback. The spike showed that J works
 in the form of its check's variant `b`, so J applies, as the user's rule
@@ -170,8 +173,8 @@ takes option H. Each track records its answers in the plan of its branch. On
 2026-11-27 the user chose B of
 [decision 18e](#18e-several-folders-one-graph-for-each-folder), a folder
 graph for each Storybook folder, with E of 18e-1, D of 18e-2, D of 18e-3, A of
-18e-4, and B of 18e-5. Decision 18b closed with that answer. Track H applies
-"What B changes" of 18e when it starts.
+18e-4, and B of 18e-5. Decision 18b closed with that answer, and pull
+request #618 applied them.
 
 ### Follow-up items that wait for the user
 
@@ -181,6 +184,23 @@ hard to change later. The file holds the full item and its options.
 
 - [route-naming-strategy-review.md](follow-ups/route-naming-strategy-review.md):
   how Mokly names delivered stylesheets and assets in the long term.
+
+The review of pull request #618, track H, found these problems. Each file
+holds the full item and its recommended option. The last item blocks the
+range TODO of Milestone 32. The others block no milestone.
+
+- [nextjs-vite-global-window.md](follow-ups/nextjs-vite-global-window.md):
+  a `typeof window` guard in Next.js code takes its browser path in Node.
+- [storybook-preset-outside-roots.md](follow-ups/storybook-preset-outside-roots.md):
+  Serve misses an edit of a preset outside the source and dependency roots.
+- [vite-failed-dynamic-imports.md](follow-ups/vite-failed-dynamic-imports.md):
+  a module that only a dynamic import reaches fails the bundle.
+- [vite-server-close-failures.md](follow-ups/vite-server-close-failures.md):
+  one failed Vite server close skips the other closes.
+- [storybook-automock-failure-diagnostic.md](follow-ups/storybook-automock-failure-diagnostic.md):
+  a failed automock gives the author no message.
+- [vite-version-range-ci.md](follow-ups/vite-version-range-ci.md): CI tests
+  only one Vite release and one Storybook release of the named ranges.
 
 The review of pull request #617, track G, found these problems. Each file
 holds the full item and its recommended option. The first item blocks three
