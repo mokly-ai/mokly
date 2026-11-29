@@ -19,6 +19,8 @@ These files are inputs of a Vite compile, present or absent:
   Mokly loads: the `main.*` file and its other candidate names, the files that
   `main.*` imports, the preset modules that Storybook's preset loader loads,
   and the `.env` files that Storybook's env loader can read;
+- each `__mocks__` file that replaces a mocked module under the
+  [mock rules](./mokly-vite-adapter-storybook.md#mocks);
 - the PostCSS config candidates of Vite's own lookup: each file name that the
   lookup accepts, such as `postcss.config.js` and `package.json`, in each
   directory that the lookup can reach;

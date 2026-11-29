@@ -1,7 +1,5 @@
 # Build Warnings
 
-Status: The `storybook-mock-without-vite` warning is not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds it.
-
 ## Scope
 
 A build warning is a non-fatal diagnostic raised while a catalogue is

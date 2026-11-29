@@ -720,7 +720,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   root candidates. `nodeEntry` asks Vite's server environment for the file that
   Node will load, from an existing importer at or above each candidate. Config
   imports, React peers, and external resolution use it, including when `resolve`
-  receives an external result without a file.
+  receives an external result without a file. `mockPackages` and `mockFiles`
+  hold the packages and the files that the selected Storybook preview mocks. An
+  import of one of them resolves to a module that Vite compiles, not to a Node
+  external.
 - [`vite-peers.ts`](./vite-peers.ts) runs one esbuild peer lookup for Vite and
   peers other than React, then loads Vite and finds its real package path.
   The lookup itself loads no `main.*`, so the reuse probe and the stylesheet
@@ -803,7 +806,8 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   finds `main.*` with Storybook's loader from the `storybook` package that the
   folder resolves. The setup starts from the app config of the folder's parent,
   or from the file that the `viteConfigPath` builder option names. It adds the
-  `viteCorePlugins` presets and runs each `viteFinal` hook. Then it removes
+  `viteCorePlugins` presets, with Mokly's server mock plugins in place of
+  Storybook's two mock plugins, and runs each `viteFinal` hook. Then it removes
   the browser-only plugins and adds the server conditions. It restores
   `process.env` after the presets load. Each failure is `bundle-failed` that
   names the folder, the Storybook version, the tested range, and `app()`.
@@ -835,6 +839,31 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   digest of each repository or dependency file that the load reads, except
   `.env` files, as a setup input. `withNativePackagePaths` turns that redirect
   off for a native import.
+- [`storybook-vite-mocks.ts`](./storybook-vite-mocks.ts) holds
+  `storybookMockPlugins`, which builds the server mock plugins under the names
+  of Storybook's `storybook:mock-loader` and `storybook:mock-loader-preview`
+  plugins. It turns Storybook's telemetry off, because `extractMockCalls`
+  reports to it. Before each compile walks the graph, `ViteCompiler` calls
+  `prepareStorybookMocks`. This function extracts the `sb.mock()` calls of the
+  folder's selected preview file with `storybookMockCalls` from
+  [`storybook-vite-mock-calls.ts`](./storybook-vite-mock-calls.ts), which runs
+  Storybook's `extractMockCalls` and keeps each written specifier. It resolves
+  each target from the preview through `ViteLookup` and asks Storybook's
+  `findMockRedirect` for a `__mocks__` file. It gives `ViteLookup` the mocked
+  packages and files, so Vite compiles them instead of Node. It invalidates the
+  module graph when the selected preview file or its mock targets change. The
+  load hook serves a `__mocks__` file in place of its target and records both
+  files as inputs. The transform hook runs Storybook's `getAutomockCode` on each
+  target without a `__mocks__` file. The preview plugin runs Storybook's
+  `rewriteSbMockImportCalls`, which turns each `sb.mock(import(...))` call of
+  the preview into an `sb.mock()` call with the path.
+- [`storybook-vite-mock-runtime.ts`](./storybook-vite-mock-runtime.ts) gives
+  the source of the virtual mocker bootstrap that each automock imports first.
+  The bootstrap installs the `@vitest/mocker` runtime that the folder's
+  `storybook` package bundles, with `spyOn` from `storybook/test`, once in
+  each process, so one spy registry serves the process. The compiled recipe
+  holds the fetch of the bootstrap, so a replay installs the mocker without a
+  compile.
 
 ### Vite Stylesheets
 

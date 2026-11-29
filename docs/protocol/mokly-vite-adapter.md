@@ -139,25 +139,25 @@ setup emits the development JSX runtime.
 
 ## Module Graph
 
-Each module that Vite transforms is a module of the graph. It carries the
-digest of its consumed bytes and its imports: first its static imports and
-re-exports in source order, then its dynamic imports in source order, with
-stylesheets among them. Decision: dynamic imports come after static imports,
-because a module evaluates every static import first, as in the project's
-own Vite build. The esbuild path's interleaved order was rejected under the
-adapter. A file that a query selects, such as `?raw`, `?url`, or `?react`,
-counts as its file with its bytes. A plugin's virtual module is not a module
-of the graph. The files that it imports count as imports of its importer.
+Each module that Vite transforms is a module of the graph. It has the digest of
+its consumed bytes and its imports: static imports and re-exports, then dynamic
+imports, each in source order, with stylesheets among them. Decision: dynamic
+imports come last, because a module evaluates every static import first, as in
+the project's own Vite build. The esbuild path's interleaved order was rejected
+under the adapter. A file that a query selects, such as `?raw`, `?url`, or
+`?react`, counts as its file with its bytes. A plugin's virtual module is not a
+module of the graph. The files that it imports count as imports of its importer.
 
 A dependency that the setup externalizes is a module of the graph with the
 digest of its resolved file and no imports. Node then loads it and its own
-imports at evaluation. Files outside the source root and the selected
-dependency roots fail closed under the
-[confinement rules](./mokly-sidecar-modules.md#source-and-dependency-files).
-The diagnostic of a transform or resolution failure names the logical module,
-the plugin, and the plugin's message. A failure to load the setup names the
-Vite config file or the config import that failed. No Vite diagnostic or
-`diagnostic` event shows an absolute path or a virtual module.
+imports at evaluation. A package that a preview
+[mocks](./mokly-vite-adapter-storybook.md#mocks) compiles in Vite instead. Files
+outside the source root and the selected dependency roots fail closed under the
+[confinement rules](./mokly-sidecar-modules.md#source-and-dependency-files). The
+diagnostic of a transform or resolution failure names the logical module, the
+plugin, and the plugin's message. A failure to load the setup names the Vite
+config file or the config import that failed. No Vite diagnostic or `diagnostic`
+event shows an absolute path or a virtual module.
 
 ## Evaluation And One React Runtime
 

@@ -1,6 +1,6 @@
 # Vite Adapter Storybook Setup
 
-Status: The mocks of `sb.mock()`, the `storybook-mock-without-vite` warning, and the setups of several Storybook folders are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
+Status: The rules of this page for several Storybook folders are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines Storybook's setup under the adapter, the optional file, and the mocks
@@ -113,8 +113,11 @@ merged setup without the optional file was rejected.
 
 Under Storybook's setup, the `sb.mock()` calls of a folder's preview file
 apply as in the folder's own Storybook. A mock reaches every module that the
-stories of the folder import, also a shared file and an installed package. It
-reaches no stories of another folder, under the
+stories of the folder import, also a shared file and an installed package.
+With one Storybook folder, one [setup](./mokly-vite-adapter.md#the-setup)
+compiles every JavaScript entry. So a mock also reaches every module that a
+screen or another JavaScript entry imports. A mock reaches no stories of
+another folder, under the
 [folder graph rules](./mokly-vite-adapter-folder-graphs.md). Storybook's own
 rules find the calls and give the mock of each module:
 
@@ -141,8 +144,10 @@ server build of the package, whose exports can differ from its browser build
 in rare packages.
 
 An automock or a spy of a CommonJS package fails to evaluate, because Vite
-cannot run a CommonJS file in its module runner. A `__mocks__` file of such a
-package works, because it replaces the package.
+cannot run a CommonJS file in its module runner. The failure is
+`bundle-failed`, as for every other
+[evaluation failure](./mokly-sidecar.md#bundling). A `__mocks__` file of such
+a package works, because it replaces the package.
 
 Decision: a mocked package compiles in Vite, because a package that Node
 loads gets no plugin of the setup, and so no mock. A Node loader hook was

@@ -129,6 +129,13 @@ your app's Vite config. The optional setup file can select either setup. A
 catalogue of HTML files without a renderer, a PostCSS module, or a local
 stylesheet under the Vite adapter starts no sidecar.
 
+The merged Storybook setup applies the `sb.mock()` calls of the folder's
+preview file to the stories and to the mockups that import a mocked module.
+Without the Vite adapter, these calls have no effect, and Mokly gives one
+`storybook-mock-without-vite` warning for each preview file with a call. The
+[mock rules](../../docs/protocol/mokly-vite-adapter-storybook.md#mocks) give
+the details.
+
 The sidecar turns supported image, font, and media imports into closed
 `mokly-asset:[logical/path]` tokens. CSS imports stay on the stylesheet route.
 On the esbuild path, a `json`, `text`, or `bytes` import attribute wins over
