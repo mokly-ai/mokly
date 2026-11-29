@@ -128,7 +128,7 @@ test("a wrapper, metadata and links use the other graph's registration through a
   });
 });
 
-test("the existing wrapper and link errors name the specifier, both files and both folders", async (context) => {
+test("a shared declaring path leaves the wrapper and link split diagnostics intact", async (context) => {
   const from = "packages/app/target.tsx";
   const to = "packages/app/config/target.tsx";
   const link = "packages/app/specs/link.mockup.tsx";
@@ -144,11 +144,14 @@ test("the existing wrapper and link errors name the specifier, both files and bo
     "packages/app/config/vite.config.ts": config,
     [from]: target("App"),
     [to]: target("Registered"),
-    [uiEntry]: `export { Button } from '#definition';`,
-    [uiPage]: `export { destination as default } from '#definition';`,
-    [appEntry]: `import React from 'react'; import { defineScreen } from '@mokly/mokly'; import { Button } from '#definition';
-      export default defineScreen({ title: 'Wrapper', description: '', relatedDocs: [], render: () => <Button.Component/> });`,
-    [link]: `import React from 'react'; import { defineScreen, MockLink, mockLink } from '@mokly/mokly'; import { destination } from '#definition';
+    "shared/split.ts": `import { Button, destination } from '#definition';
+      export const Icons = { Close: Button }; export const Pages = { destination };`,
+    [uiEntry]: `import { Icons } from '../../../shared/split'; export const Button = Icons.Close;`,
+    [uiPage]: `import { Pages } from '../../../shared/split'; export default Pages.destination;`,
+    [appEntry]: `import React from 'react'; import { defineScreen } from '@mokly/mokly'; import { Icons } from '../../../shared/split';
+      export default defineScreen({ title: 'Wrapper', description: '', relatedDocs: [], render: () => <Icons.Close.Component/> });`,
+    [link]: `import React from 'react'; import { defineScreen, MockLink, mockLink } from '@mokly/mokly'; import { Pages } from '../../../shared/split';
+      const { destination } = Pages;
       export const deferred = mockLink(destination);
       export default defineScreen({ title: 'Link', description: '', relatedDocs: [], render: () => <MockLink to={destination}>Open</MockLink> });`,
   });

@@ -69,7 +69,7 @@ async function loadConfig(
       selected,
       lookup,
       (file, digest) => reads.record(file, digest),
-      optional,
+      { optional },
     );
     locate = loaded.locate;
     const exported = loaded.exported;

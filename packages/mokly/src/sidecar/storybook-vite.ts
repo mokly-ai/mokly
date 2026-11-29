@@ -20,6 +20,7 @@ import {
   storybookEnvPlugin,
   storybookServerConditions,
 } from "./storybook-vite-plugins.js";
+import { repairNextPostcss } from "./storybook-vite-postcss.js";
 import {
   storybookFramework,
   storybookPresets,
@@ -88,6 +89,7 @@ export async function loadStorybookVite(
             folder,
             framework,
             local,
+            (config) => repairNextPostcss(vite, config, lookup, reads),
           );
           const { viteConfigPath } = await loader.getBuilderOptions<{
             viteConfigPath?: string;

@@ -34,8 +34,11 @@ function dataProperty(value: object, name: PropertyKey): unknown {
   return descriptor && "value" in descriptor ? descriptor.value : undefined;
 }
 
-function keyText({ module, exportName, members }: ValueKey): string {
-  return JSON.stringify([module, exportName, members]);
+function keyText(
+  { module, exportName, members }: ValueKey,
+  source: string | undefined,
+): string {
+  return JSON.stringify([source, module, exportName, members]);
 }
 
 /** Scope registry values to a generation, with portable keys across its graphs. */
@@ -111,6 +114,14 @@ export class RegistryBridge {
     return keys;
   }
 
+  private sharedKeys(graph: string, value: object): string[] {
+    const definition = definitionData(value);
+    if (definition && definition.source === undefined) return [];
+    return this.componentKeys(graph, value).map((key) =>
+      keyText(key, definition?.source),
+    );
+  }
+
   /** Register the binding the core will update with a resolved catalogue path. */
   register(
     value: object,
@@ -121,8 +132,8 @@ export class RegistryBridge {
     let local = this.local.get(graph);
     if (!local) this.local.set(graph, (local = new WeakMap()));
     local.set(value, registration);
-    for (const key of this.componentKeys(graph, value))
-      this.shared.set(keyText(key), registration);
+    for (const key of this.sharedKeys(graph, value))
+      this.shared.set(key, registration);
     this.registrations.add(registration);
     const module = this.key(graph, value)?.module ?? source;
     if (module) {
@@ -137,8 +148,8 @@ export class RegistryBridge {
     if (!objectValue(value)) return;
     const local = this.local.get(graph)?.get(value);
     if (local) return local;
-    for (const key of this.componentKeys(graph, value)) {
-      const registration = this.shared.get(keyText(key));
+    for (const key of this.sharedKeys(graph, value)) {
+      const registration = this.shared.get(key);
       if (registration) return registration;
     }
   }

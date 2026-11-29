@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { once } from "node:events";
 import { existsSync } from "node:fs";
 import fs from "node:fs/promises";
@@ -9,6 +10,7 @@ import test from "node:test";
 
 import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
 import type { ReadStorybookReply } from "../packages/mokly/src/generated/sidecar/ReadStorybookReply.js";
+import type { ViteCssResult } from "../packages/mokly/src/generated/sidecar/ViteCssResult.js";
 
 import {
   mockPreview,
@@ -120,6 +122,84 @@ test("the Next.js Storybook preset leaves the PostCSS config file untouched", as
     source,
   );
   await fixture.worker.sidecar.call("shutdown");
+  assert.deepEqual(await viteFiles(fixture.root), before);
+});
+
+test("Next.js Storybook repairs the Tailwind PostCSS config in memory and tracks its inputs", async (context) => {
+  const config = "packages/ui/postcss/postcss.config.mjs";
+  const options = "packages/ui/postcss/postcss-options.mjs";
+  const stylesheet = "packages/ui/specs/theme.css";
+  const source = `import options from './postcss-options.mjs';
+export default { ...options, plugins: ["@tailwindcss/postcss"] };
+`;
+  const optionsSource = "export default { map: false };\n";
+  const fixture = await storySidecar(context, {
+    [`${folder}/main.ts`]: storyMain("next", "@storybook/nextjs-vite"),
+    "packages/ui/vite.config.mjs": `import { fileURLToPath } from 'node:url';
+      export default { css: { postcss: fileURLToPath(new URL('./postcss', import.meta.url)) } };`,
+    [config]: source,
+    [options]: optionsSource,
+    [stylesheet]: `@theme { --color-mokly: #123456; }
+@source inline("text-mokly");
+@tailwind utilities;`,
+  });
+  await privateModules(fixture.root);
+  const before = await viteFiles(fixture.root);
+  const transform = () =>
+    fixture.worker.sidecar.call<ViteCssResult>("transformViteCss", {
+      setup: fixture.params,
+      storybookFolder: folder,
+      stylesheet,
+      file: path.join(fixture.root, stylesheet),
+    });
+
+  assert.match((await transform()).text, /\.text-mokly\s*\{/);
+  const first = await fixture.compile();
+  for (const [file, text] of [
+    [config, source],
+    [options, optionsSource],
+  ] as const) {
+    assert.equal(
+      await fs.readFile(path.join(fixture.root, file), "utf8"),
+      text,
+    );
+    assert.equal(
+      first.compiled.metadataInputs[file],
+      createHash("sha256").update(text).digest("hex"),
+      file,
+    );
+  }
+  assert.deepEqual(await viteFiles(fixture.root), before);
+  const edited = source + "// PostCSS setup edit\n";
+  await fixture.write(config, edited);
+  await assert.rejects(fixture.compile(), { code: "fresh-worker-required" });
+  await fixture.worker.replaceWorker();
+  assert.match((await transform()).text, /\.text-mokly\s*\{/);
+  const second = await fixture.compile();
+  assert.equal(
+    second.compiled.metadataInputs[config],
+    createHash("sha256").update(edited).digest("hex"),
+  );
+  assert.equal(
+    await fs.readFile(path.join(fixture.root, config), "utf8"),
+    edited,
+  );
+  assert.deepEqual(await viteFiles(fixture.root), before);
+
+  const unmatched = source.replace(
+    '"@tailwindcss/postcss"',
+    "'@tailwindcss/postcss'",
+  );
+  await fixture.write(config, unmatched);
+  await fixture.worker.replaceWorker();
+  await assert.rejects(transform(), {
+    code: "bundle-failed",
+    message: /Invalid PostCSS Plugin found at: plugins\[0\]/,
+  });
+  assert.equal(
+    await fs.readFile(path.join(fixture.root, config), "utf8"),
+    unmatched,
+  );
   assert.deepEqual(await viteFiles(fixture.root), before);
 });
 

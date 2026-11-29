@@ -24,7 +24,10 @@ export async function bundleViteConfig(
   file: string,
   lookup: ViteLookup,
   record: (file: string, digest: string) => void,
-  optional = false,
+  options: {
+    optional?: boolean;
+    rewriteEntry?: (source: string) => string;
+  } = {},
 ) {
   const config = await vite.resolveConfig(
     {
@@ -82,7 +85,7 @@ export async function bundleViteConfig(
               path: runtime,
               external: true,
             }));
-            if (optional)
+            if (options.optional)
               builder.onResolve({ filter: /^@mokly\/mokly\/vite$/ }, () => ({
                 path: optionalApi,
                 namespace: "mokly-vite-api",
@@ -136,7 +139,12 @@ export async function bundleViteConfig(
               })),
             );
             builder.onLoad({ filter: /.*/, namespace: "file" }, (args) =>
-              viteConfigSource(args.path, record, format),
+              viteConfigSource(
+                args.path,
+                record,
+                format,
+                args.path === file ? options.rewriteEntry : undefined,
+              ),
             );
           },
         },

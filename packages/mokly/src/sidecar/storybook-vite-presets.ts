@@ -8,6 +8,7 @@ import type { Options, PresetConfig } from "storybook/internal/types";
 import type { InlineConfig } from "vite";
 
 import { isRecord } from "./storybook-main.js";
+import type { InlinePostcss } from "./storybook-vite-postcss.js";
 import { viteConfigSpecifier } from "./vite-config-resolution.js";
 
 const builderName = "@storybook/builder-vite";
@@ -33,6 +34,7 @@ export async function storybookPresets(
   configDir: string,
   framework: string | undefined,
   moklyStorybookEnv: Record<string, string>,
+  repairPostcss: (config: InlineConfig) => Promise<InlinePostcss | undefined>,
 ) {
   const directory = path.dirname(fileURLToPath(manifest));
   const channels: typeof Channels = await import(
@@ -55,6 +57,7 @@ export async function storybookPresets(
         await frameworkPreset(
           loader,
           fileURLToPath(storybookResolve(`${framework}/preset`, configDir)),
+          repairPostcss,
         ),
       ]
     : [];
@@ -113,6 +116,7 @@ export async function storybookPresets(
 async function frameworkPreset(
   loader: StorybookCommon,
   file: string,
+  repairPostcss: (config: InlineConfig) => Promise<InlinePostcss | undefined>,
 ): Promise<PresetConfig> {
   const next = path.join("node_modules", "@storybook", "nextjs-vite");
   if (!file.includes(`${path.sep}${next}${path.sep}`)) return file;
@@ -123,7 +127,8 @@ async function frameworkPreset(
     name: file,
     type: "virtual",
     async viteFinal(config: InlineConfig, options: Options) {
-      // The Next.js preset repairs PostCSS files on disk. Vite loads them itself.
+      // Hide the search path from the preset after checking for an in-memory repair.
+      const repaired = await repairPostcss(config);
       const { root, css, ...rest } = config;
       const { postcss, ...cssOptions } = css ?? {};
       const merged = await preset.viteFinal(
@@ -136,7 +141,7 @@ async function frameworkPreset(
       return {
         ...merged,
         ...(root !== undefined && { root }),
-        ...(css && { css }),
+        ...(repaired ? { css: { ...css, postcss: repaired } } : css && { css }),
       };
     },
   };
