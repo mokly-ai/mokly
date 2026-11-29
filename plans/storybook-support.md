@@ -4545,11 +4545,11 @@ Depends on: 30
       each graph's answers in the compiled recipe at bundle time, also the
       list of Node built-in modules.
 - [x] Give the server environment the resolve conditions of design call J1. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [ ] Compile in Vite each installed package that a preview mocks, as design
+- [x] Compile in Vite each installed package that a preview mocks, as design
       call J2 says. Apply each mock of an installed package to the file that
       the server resolves for the mocked name, with `extractMockCalls`,
       `findMockRedirect`, and `getAutomockCode` from
-      `storybook/internal/mocking-utils`, as answer E of decision 18e-1 says.
+      `storybook/internal/mocking-utils`, as answer E of decision 18e-1 says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Give each folder the `STORYBOOK_*` values that the answer to decision
       18d chooses. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Keep the named `STORYBOOK_*` defines of Storybook's env plugin, and
@@ -4558,11 +4558,11 @@ Depends on: 30
 - [x] In Serve, start a new sidecar process when a loaded Storybook setup
       file, such as `main.*` or a preset module, changes, as design call S2
       says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [ ] Add the `storybook-mock-without-vite` warning, as design call 23 says.
+- [x] Add the `storybook-mock-without-vite` warning, as design call 23 says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Test the supported Storybook range in CI with a `react-vite` fixture
       and a `nextjs-vite` fixture. Add the development packages under the
       dependency rules. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [ ] Test that `__mocks__` redirects, automocks, and spies of `sb.mock()`
+- [x] Test that `__mocks__` redirects, automocks, and spies of `sb.mock()`
       render, also for a package whose Node entry differs from its browser
       entry, that a `viteFinal` plugin applies to stories and mockups, that
       the optional file removes a plugin, and that Changes compiles both
@@ -4570,7 +4570,7 @@ Depends on: 30
       18e-1, test the package shapes `node` before `storybook`, separate
       `node` and `browser` builds, and a `storybook` build that differs from
       the `browser` build. Test that an automock and a spy of a CommonJS
-      package fail, and that its `__mocks__` redirect works.
+      package fail, and that its `__mocks__` redirect works. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [ ] Test a catalogue with two Storybook folders whose setups differ in an
       alias, a plugin, an env value, and a mock, with a module that both
       import, a folder inside another folder's parent, and a root whose
