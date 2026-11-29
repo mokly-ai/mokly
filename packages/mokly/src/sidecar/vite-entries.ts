@@ -54,7 +54,6 @@ export async function viteEntries(params: BundleParams, folders: string[]) {
       folder,
       entry,
       roots: [...entryFiles, ...storiesFiles],
-      renderer: renderer !== null,
     });
   }
   return { graphs, probe };

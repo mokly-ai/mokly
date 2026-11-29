@@ -155,12 +155,18 @@ pub(crate) fn stamp(result: &results::Bundle, repository: &Path) -> InputStamp {
             );
         }
     }
-    if let Some(env) = compiled
-        .vite
-        .as_ref()
-        .and_then(|vite| vite.env_inputs.as_ref())
-    {
-        stamp.vite_env.extend(env.iter().cloned());
+    if let Some(vite) = &compiled.vite {
+        if let Some(env) = &vite.env_inputs {
+            stamp.vite_env.extend(env.iter().cloned());
+        }
+        stamp
+            .storybook_setups
+            .extend(vite.storybook_setups.iter().map(|(path, folder)| {
+                (
+                    repository.join(path),
+                    folder.as_ref().map(|folder| repository.join(folder)),
+                )
+            }));
     }
     stamp
         .memberships

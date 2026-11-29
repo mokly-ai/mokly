@@ -4,10 +4,28 @@ import path from "node:path";
 import { missingFile } from "./file-digests.js";
 import { inside } from "./path-scope.js";
 import { canonicalCandidate } from "./resolution-inputs.js";
+import type { StorybookMockingUtils } from "./storybook-vite-mock-calls.js";
 import type { ViteInputs } from "./vite-plugin.js";
 
+/** Apply Storybook's resolved-path classification to both selection and watching. */
+export async function lookupStorybookMock(
+  utils: StorybookMockingUtils,
+  input: ViteInputs,
+  root: string,
+  specifier: string,
+  file: string,
+) {
+  const target = utils.getRealPath(file, true);
+  const installed =
+    !path.isAbsolute(specifier) && utils.isModuleDirectory(target);
+  const name = installed ? specifier : null;
+  const redirect = utils.findMockRedirect(root, target, name);
+  await recordMockLookup(input, root, target, name, redirect);
+  return { redirect, installed };
+}
+
 /** A local redirect probes one filename. Package redirects search directories. */
-export async function recordMockLookup(
+async function recordMockLookup(
   input: ViteInputs,
   root: string,
   file: string,

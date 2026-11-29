@@ -13,8 +13,9 @@ import { RegistryBridge } from "../packages/mokly/src/sidecar/registry-bridge.js
 import { collectStyles } from "../packages/mokly/src/sidecar/styles.js";
 
 const runtime = new AuthoringRuntime(React);
+const scope = { runtime, exports: undefined, folder: "" };
 const registrations = new RegistryBridge();
-Object.assign(registrations.styleAdapters(), { emotion, styled });
+Object.assign(registrations.styleAdapters(""), { emotion, styled });
 const generation = {
   runtime,
   registrations,
@@ -37,6 +38,7 @@ test("ownership retains a consumer Emotion cache key and its inline CSS", () => 
   const render = (capture: boolean) =>
     collectStyles(
       generation,
+      scope,
       renderToStaticMarkup,
       React.createElement(
         emotion.CacheProvider,
@@ -65,6 +67,7 @@ const Styled = styled.styled.div`display:flex; color:red`;
 test("consumer Emotion Global styles keep their component owner", () => {
   const result = collectStyles(
     generation,
+    scope,
     renderToStaticMarkup,
     React.createElement(
       emotion.CacheProvider,
@@ -96,6 +99,7 @@ test("ownership retains the consumer styled-components forwarding policy", () =>
   const render = (capture: boolean) =>
     collectStyles(
       generation,
+      scope,
       renderToStaticMarkup,
       React.createElement(
         styled.StyleSheetManager,
@@ -128,6 +132,7 @@ for (const order of [
     const css = emotion.css`animation:${frames} 1s`;
     const result = collectStyles(
       generation,
+      scope,
       renderToStaticMarkup,
       React.createElement(
         React.Fragment,
@@ -159,6 +164,7 @@ test("ownership does not replace a consumer styled-components sheet", () => {
     try {
       return collectStyles(
         generation,
+        scope,
         renderToStaticMarkup,
         React.createElement(
           styled.StyleSheetManager,
@@ -199,6 +205,7 @@ for (const order of [
   test(`shared styled keyframes keep both owners: ${order.join("/")}`, () => {
     const result = collectStyles(
       generation,
+      scope,
       renderToStaticMarkup,
       React.createElement(
         React.Fragment,

@@ -52,6 +52,7 @@ export function viteGraph(
   paths: ModulePaths,
   files: ReadonlyMap<string, Uint8Array>,
   entryImports: ReadonlyMap<string, string>,
+  codeSources?: ReadonlyMap<string, string>,
 ) {
   const modules = new Map<string, Module>();
   const physical = new Map<string, string>();
@@ -76,6 +77,20 @@ export function viteGraph(
     const name = paths.name(file);
     if (rootEdges.has(id)) entryNames.set(id, name);
     const edges = (children.get(id) ?? []).flatMap((child) => flatten(child));
+    const replacement = "code" in result ? codeSources?.get(file) : undefined;
+    const bytes =
+      replacement === undefined ? undefined : files.get(replacement);
+    if (replacement && bytes && replacement !== file) {
+      const source = paths.name(replacement);
+      edges.push(source);
+      physical.set(source, replacement);
+      if (!modules.has(source))
+        modules.set(source, {
+          path: source,
+          digest: createHash("sha256").update(bytes).digest("hex"),
+          imports: [],
+        });
+    }
     const prior = modules.get(name);
     const importedAsset =
       prior?.importedAsset || ("code" in result && viteAssetFile(id) === file);

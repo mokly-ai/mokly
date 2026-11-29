@@ -1,14 +1,14 @@
 import fs from "node:fs";
 import { registerHooks, syncBuiltinESMExports } from "node:module";
-import type { ResolveHookSync } from "node:module";
+import type { LoadHookSync } from "node:module";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { inside } from "./path-scope.js";
 import { filename } from "./postcss-read-options.js";
 import { resolveStorybookNextIo } from "./storybook-vite-next-io.js";
 
 let installed = false;
-const telemetryAdapters = new Map<string, string>();
 const configuredCaches = new Set<string>();
 
 /** Install the I/O policy before any request can load Storybook in this thread. */
@@ -19,7 +19,7 @@ export function withStorybookIo<T>(run: () => T): T {
 
 function installHooks(): void {
   installed = true;
-  registerHooks({ resolve: resolveStorybookIo });
+  registerHooks({ resolve: resolveStorybookNextIo, load: loadStorybookModule });
   const ignoreCacheWrite =
     (write: (...args: never[]) => unknown, empty?: Promise<void>) =>
     (...args: unknown[]): unknown =>
@@ -38,32 +38,99 @@ function installHooks(): void {
   syncBuiltinESMExports();
 }
 
-const resolveStorybookIo: ResolveHookSync = (specifier, context, next) => {
-  const resolved = resolveStorybookNextIo(specifier, context, next);
-  if (
-    !resolved.url.startsWith("file:") ||
-    (specifier !== "storybook/internal/telemetry" &&
-      !resolved.url.endsWith("/storybook/dist/telemetry/index.js")) ||
-    Array.from(context.conditions).includes("require")
-  )
-    return resolved;
+const originalModule = "mokly-original";
+const node22 = process.versions.node.startsWith("22.");
 
-  let adapter = telemetryAdapters.get(resolved.url);
-  if (adapter && context.parentURL === adapter) return resolved;
-  if (!adapter) {
-    const original = JSON.stringify(resolved.url);
-    const source = `
-      export * from ${original};
+const loadStorybookModule: LoadHookSync = (url, context, next) => {
+  if (!url.startsWith("file:")) return next(url, context);
+  const original = new URL(url);
+  if (original.searchParams.has(originalModule)) return next(url, context);
+  const filename = fileURLToPath(original).split(path.sep).join("/");
+  original.searchParams.set(originalModule, "");
+  const source = storybookModuleSource(
+    filename,
+    JSON.stringify(original.href),
+    url,
+  );
+  if (source) return { format: "module", source, shortCircuit: true };
+  let loaded: ReturnType<LoadHookSync>;
+  try {
+    loaded = next(url, context);
+  } catch (error) {
+    // Node 22's asynchronous loader can leave CommonJS source for Node to read.
+    if (
+      !node22 ||
+      (context.format != null && context.format !== "commonjs") ||
+      !(error instanceof Error) ||
+      !("code" in error) ||
+      error.code !== "ERR_INVALID_RETURN_PROPERTY_VALUE" ||
+      !/"source" from the "load" hook but got (?:null|undefined)\.$/.test(
+        error.message,
+      )
+    )
+      throw error;
+    loaded = {
+      format: "commonjs",
+      source: fs.readFileSync(new URL(url), "utf8"),
+      shortCircuit: true,
+    };
+  }
+  // Keep the native require and its cache for CommonJS imported by ESM on Node 22.
+  if (
+    node22 &&
+    loaded.format === "commonjs" &&
+    !Array.from(context.conditions).includes("require")
+  )
+    loaded = { ...loaded, format: "commonjs-sync" };
+  return loaded;
+};
+
+function storybookModuleSource(
+  filename: string,
+  original: string,
+  url: string,
+): string | undefined {
+  const adapters = JSON.stringify(
+    new URL("./storybook-vite-adapters.js", import.meta.url).href,
+  );
+  let body: string;
+  if (filename.endsWith("/storybook/dist/telemetry/index.js")) {
+    body = `
       import { setTelemetryEnabled as set } from ${original};
       void set(false);
       export async function telemetry() {}
       export function setTelemetryEnabled() { return set(false); }
     `;
-    adapter = `data:text/javascript;base64,${Buffer.from(source).toString("base64")}`;
-    telemetryAdapters.set(resolved.url, adapter);
+  } else if (filename.endsWith("/@storybook/nextjs-vite/dist/preset.js")) {
+    body = `
+      import { viteFinal as original } from ${original};
+      import { withNextPostcss } from ${adapters};
+      export function viteFinal(config, options) {
+        return withNextPostcss(config, (input) => original.call(this, input, options));
+      }
+    `;
+  } else if (
+    filename.endsWith("/storybook/dist/core-server/presets/common-preset.js")
+  ) {
+    body = `
+      import { env as original } from ${original};
+      import { replaceStorybookEnv } from ${adapters};
+      export function env(...args) { return replaceStorybookEnv(original.apply(this, args)); }
+    `;
+  } else if (filename.endsWith("/vite-plugin-storybook-nextjs/dist/index.js")) {
+    body = `
+      import original from ${original};
+      import { refreshNextEnv } from ${adapters};
+      export default function nextPlugin(options) {
+        refreshNextEnv(${JSON.stringify(url)}, options?.dir);
+        return original(options);
+      }
+    `;
+  } else {
+    return;
   }
-  return { url: adapter, format: "module", shortCircuit: true };
-};
+  return `export * from ${original};\n${body}`;
+}
 
 function storybookCachePath(request: unknown): boolean {
   const file = filename(request);

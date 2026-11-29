@@ -12,8 +12,37 @@ import {
   uiStory,
 } from "./fixtures/storybook_folder_graphs.js";
 import { mockPreview } from "./fixtures/storybook_mocks.js";
+import { storyMain } from "./fixtures/storybook_vite.js";
 import { completed, consumer, serve } from "./helpers/mokly_serve.js";
 import { build, git, write } from "./helpers/static_changes.js";
+
+test("Serve selects the first default Storybook setup when its folder is added", async (context) => {
+  const source = "specs/home.mockup.tsx";
+  const root = await consumer(context, {
+    "mokly.config.json": '{"vite":true,"roots":[{"dir":"specs"}]}',
+    [source]: `import React from 'react'; import { defineScreen } from '@mokly/mokly';
+      export default defineScreen({ title: 'Home', description: '', relatedDocs: [],
+        render: () => <output>__STORYBOOK_SETUP__</output> });`,
+  });
+  const running = await serve(context, root, process.env, [], true);
+  const url = await running.ready();
+  const read = async () =>
+    (
+      await fetch(`${url}/static/mokly-generated/home/index.mobile.html`, {
+        signal: running.signal,
+      })
+    ).text();
+  const initial = await completed(url, running.signal, "home");
+  assert.match(await read(), /<output>__STORYBOOK_SETUP__<\/output>/);
+  const staged = ".context/first-storybook";
+  await write(root, `${staged}/main.ts`, storyMain("added"));
+  await fs.rename(path.join(root, staged), path.join(root, ".storybook"));
+  await completed(url, running.signal, "home", fetch, {
+    afterRevision: initial.index.revision,
+  });
+  assert.match(await read(), /<output>added:DEVELOPMENT<\/output>/);
+  await running.close();
+});
 
 test("Serve renders a screen again when its preview changes a spy to an automock", async (context) => {
   const { "shared/__mocks__/mocked.ts": _manual, ...files } =

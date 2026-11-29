@@ -33,7 +33,7 @@ export function renderMarkup(
     render = (renderToStaticMarkup, root) => renderToStaticMarkup(root),
   }: MarkupOptions = {},
 ): RenderResult {
-  const { runtime, folder } = scope;
+  const { runtime } = scope;
   const React = runtime.react;
   const rooted = React.createElement(
     runtime.contexts.session.Provider,
@@ -53,11 +53,10 @@ export function renderMarkup(
   ) as typeof ReactDOMServer;
   const collected = collectStyles(
     generation,
+    scope,
     (root) => render(server.renderToStaticMarkup, root),
     rooted,
     componentOwner,
-    runtime,
-    folder,
   );
   if (componentOwner !== undefined && !session.componentOutput)
     collected.input = new HtmlInput(

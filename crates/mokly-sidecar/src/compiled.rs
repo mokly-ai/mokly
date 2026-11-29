@@ -9,8 +9,7 @@ use ts_rs::TS;
 use crate::methods::{Bundle, BundleCapture};
 use crate::results::Module;
 use crate::storybook::PreviewSelection;
-use crate::vite_env::ViteEnvInput;
-use crate::vite_folder_graph::ViteFolderGraph;
+pub use crate::vite_recipe::{ViteExternalType, ViteFetchResult, ViteModuleFetch, ViteRecipe};
 
 /// One physical filesystem observation used only to validate compilation reuse.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
@@ -163,100 +162,6 @@ pub struct CompiledGeneration {
     pub input_directories: BTreeMap<String, Vec<String>>,
     /// Logical directory membership for the core reuse stamp.
     pub metadata_directories: BTreeMap<String, Vec<String>>,
-}
-
-/// A Vite generation's entry and immutable fetch transport.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
-pub struct ViteRecipe {
-    /// Installed Vite version for replay diagnostics.
-    pub version: String,
-    /// Digest of all setup inputs shared by the side's render keys.
-    #[serde(
-        rename = "setupDigest",
-        default,
-        skip_serializing_if = "Option::is_none"
-    )]
-    #[ts(optional)]
-    pub setup_digest: Option<String>,
-    /// Dotenv paths used for reuse validation, with their logical identity.
-    #[serde(rename = "envInputs", default, skip_serializing_if = "Option::is_none")]
-    #[ts(optional)]
-    pub env_inputs: Option<Vec<ViteEnvInput>>,
-    /// Virtual entry URL used by the module runner.
-    pub entry: String,
-    /// Each fetch indexed by the requested URL and importer.
-    pub modules: Vec<ViteModuleFetch>,
-    /// Declaring exports of each transformed module in a single-graph recipe.
-    #[serde(
-        rename = "declaredExports",
-        default,
-        skip_serializing_if = "BTreeMap::is_empty"
-    )]
-    #[ts(optional, as = "Option<BTreeMap<String, Vec<String>>>")]
-    pub declared_exports: BTreeMap<String, Vec<String>>,
-    /// Built-in module identifiers of the compile runtime.
-    #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    #[ts(optional, as = "Option<Vec<String>>")]
-    pub builtins: Vec<String>,
-    /// Replay records and module graphs when several Storybook folders compile.
-    #[serde(
-        rename = "folderGraphs",
-        default,
-        skip_serializing_if = "Vec::is_empty"
-    )]
-    #[ts(optional, as = "Option<Vec<ViteFolderGraph>>")]
-    pub folder_graphs: Vec<ViteFolderGraph>,
-}
-
-/// One response to Vite's module-runner fetch protocol.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
-pub struct ViteModuleFetch {
-    /// Requested module URL, before resolution.
-    pub url: String,
-    /// Resolved importing module id, absent for the entry.
-    pub importer: Option<String>,
-    /// Transformed code or an external dependency.
-    pub result: ViteFetchResult,
-}
-
-/// Uncached Vite fetch responses retained by the recipe.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
-#[serde(untagged)]
-pub enum ViteFetchResult {
-    /// A transformed ESM module.
-    Transformed {
-        /// Code for Vite's module evaluator.
-        code: String,
-        /// Physical source file, absent for a virtual module.
-        file: Option<String>,
-        /// Resolved module id, including a query variant.
-        id: String,
-        /// Module URL in Vite's graph.
-        url: String,
-        /// Whether the runner must discard a previous evaluated value.
-        invalidate: bool,
-    },
-    /// An external module loaded by the evaluator.
-    External {
-        /// Physical file URL, Node builtin, or reserved Mokly key.
-        externalize: String,
-        /// Evaluation and export interop rule.
-        r#type: ViteExternalType,
-    },
-}
-
-/// The external evaluation kinds that Vite reports.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
-#[serde(rename_all = "lowercase")]
-pub enum ViteExternalType {
-    /// Native ESM dependency.
-    Module,
-    /// CommonJS dependency.
-    Commonjs,
-    /// Node builtin.
-    Builtin,
-    /// URL handled by the runtime.
-    Network,
 }
 
 /// Install captured code in a fresh worker without invoking esbuild.

@@ -15,6 +15,10 @@ import type { ViteInputs } from "./vite-plugin.js";
 import { VitePostcssLookup } from "./vite-postcss-lookup.js";
 import { loadViteProjectConfig } from "./vite-project-config.js";
 import type { ViteLookup } from "./vite-resolution.js";
+import {
+  viteSetupEnvironment,
+  withViteSetupEnvironment,
+} from "./vite-setup-environment.js";
 import { ConfigReads } from "./vite-setup-input.js";
 import {
   rebuildInputs,
@@ -27,7 +31,7 @@ import type { SetupFiles } from "./vite-setup-snapshot.js";
 import { ViteWatchEvents } from "./vite-watch-events.js";
 import { envFiles, ViteEnv } from "./vite-working-env.js";
 
-const mode = "development";
+const { mode, command } = viteSetupEnvironment;
 
 /** Load the app setup without writing a config bundle or starting a watcher. */
 export async function viteSetup(
@@ -56,25 +60,27 @@ export async function viteSetup(
     ...moklyViteFirstPlugin(current, pluginReports, css),
     configureServer: watchEvents.capture,
   };
-  const setup = await env.run(() =>
-    recordViteConfigResolution(lookup, configuration, () =>
-      loadSetup(
-        vite,
-        directory,
-        folder,
-        inputs?.config,
-        [
-          pluginReports.resolvePlugin(current),
-          first,
-          moklyViteAssetPlugin(current),
-          moklyVitePlugin(current, css),
-        ],
-        lookup,
-        css,
-        postcss,
-        env,
-        rebuild,
-        configuration,
+  const setup = await withViteSetupEnvironment(() =>
+    env.run(() =>
+      recordViteConfigResolution(lookup, configuration, () =>
+        loadSetup(
+          vite,
+          directory,
+          folder,
+          inputs?.config,
+          [
+            pluginReports.resolvePlugin(current),
+            first,
+            moklyViteAssetPlugin(current),
+            moklyVitePlugin(current, css),
+          ],
+          lookup,
+          css,
+          postcss,
+          env,
+          rebuild,
+          configuration,
+        ),
       ),
     ),
   );
@@ -145,9 +151,9 @@ async function loadSetup(
   const server = await postcss.run(async () => {
     const resolved = await vite.resolveConfig(
       inline,
-      "serve",
+      command,
       mode,
-      "development",
+      mode,
       false,
       (config) => {
         postcss.configure(vite, config);

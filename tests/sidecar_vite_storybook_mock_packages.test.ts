@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
 
 import {
@@ -124,6 +126,36 @@ test("a Storybook manual mock replaces a CommonJS package", async (context) => {
   assert.equal(
     await renderStory(fixture.worker.sidecar, result),
     "<output>mock CommonJS</output>",
+  );
+});
+
+test("a workspace-linked package uses the adjacent Storybook mock and watches its edits", async (context) => {
+  const workspace = "packages/workspace-session";
+  const manual = `${workspace}/__mocks__/index.mjs`;
+  const fixture = await storySidecar(context, {
+    [`${workspace}/package.json`]: `{"name":"${name}","exports":"./index.mjs"}`,
+    [`${workspace}/index.mjs`]:
+      'export const session = () => "real workspace";',
+    [manual]: 'export const session = () => "adjacent mock";',
+    [`packages/ui/__mocks__/${name}.js`]: mockSession,
+    [preview]: mockPreview(`sb.mock('${name}');`),
+    [story]: storySource("session()", `import { session } from '${name}';`),
+  });
+  const installed = path.join(fixture.root, "packages/ui/node_modules", name);
+  await fs.mkdir(path.dirname(installed), { recursive: true });
+  await fs.symlink(path.join(fixture.root, workspace), installed, "junction");
+  const first = await fixture.compile();
+  assert.equal(
+    await renderStory(fixture.worker.sidecar, first),
+    "<output>adjacent mock</output>",
+  );
+  await fixture.write(manual, 'export const session = () => "edited mock";');
+  await assert.rejects(fixture.compile(), { code: "fresh-worker-required" });
+  await fixture.worker.replaceWorker();
+  const second = await fixture.compile();
+  assert.equal(
+    await renderStory(fixture.worker.sidecar, second),
+    "<output>edited mock</output>",
   );
 });
 

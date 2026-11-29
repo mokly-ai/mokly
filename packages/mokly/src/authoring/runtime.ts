@@ -16,6 +16,7 @@ export interface DefinitionData {
   kind: string;
   input: Record<string, unknown>;
   source?: string;
+  definingModule?: string;
   runtime: AuthoringRuntime;
 }
 export const definitions = new WeakMap<object, DefinitionData>();

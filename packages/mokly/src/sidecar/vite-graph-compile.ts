@@ -1,9 +1,10 @@
 import { createHash } from "node:crypto";
 import path from "node:path";
 
-import type { ViteFolderGraph } from "../generated/sidecar/ViteFolderGraph.js";
+import type { ViteImportResolution } from "../generated/sidecar/ViteImportResolution.js";
 
 import type { entryModule } from "./bundle-entry.js";
+import { SidecarError } from "./errors.js";
 import { namePreviews } from "./storybook-folders.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
 import { prepareStorybookMocks } from "./storybook-vite-mocks.js";
@@ -18,7 +19,7 @@ import { viteMetadata } from "./vite-metadata.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { verifySetup } from "./vite-setup-snapshot.js";
 import { excludeRebuildFiles } from "./vite-setup.js";
-import { viteEntry, viteUrl } from "./vite-urls.js";
+import { viteEntry, viteFile, viteModuleName, viteUrl } from "./vite-urls.js";
 
 export async function compileViteGraph(
   { setup, input, directory }: OpenViteGraph,
@@ -28,9 +29,8 @@ export async function compileViteGraph(
 ) {
   const { paths } = input;
   for (const file of entry.previews.values()) paths.addConfigured(file);
-  const { recipe, children, mocks } = await withViteConfigResolution(
-    input.lookup,
-    async () => {
+  const { recipe, children, mocks, rendererCapture, rendererChildren } =
+    await withViteConfigResolution(input.lookup, async () => {
       const mocks = await prepareStorybookMocks(
         setup.server.environments.ssr!,
         input,
@@ -45,18 +45,64 @@ export async function compileViteGraph(
         setup.pluginReports,
         setup.snapshot?.files,
       );
-      return {
+      const graph = {
         ...(await walkVite(viteUrl(viteEntry), fetch, imports, version)),
         mocks,
+        rendererCapture: undefined,
+        rendererChildren: undefined,
       };
-    },
-  );
+      if (!entry.renderer) return graph;
+      try {
+        const renderer = await walkVite(
+          viteUrl(entry.renderer),
+          fetch,
+          imports,
+          version,
+        );
+        return {
+          ...graph,
+          rendererChildren: renderer.children,
+          rendererCapture: {
+            status: "ready" as const,
+            entry: renderer.recipe.entry,
+            fetches: renderer.recipe.modules,
+            declaredExports: viteDeclaringExports(renderer.recipe, input),
+          },
+        };
+      } catch (error) {
+        if (!(error instanceof SidecarError) || error.code !== "bundle-failed")
+          throw error;
+        return {
+          ...graph,
+          rendererCapture: {
+            status: "failed" as const,
+            message: error.message,
+          },
+        };
+      }
+    });
+  const allModules =
+    rendererCapture?.status === "ready"
+      ? [...recipe.modules, ...rendererCapture.fetches]
+      : recipe.modules;
+  for (const { result } of allModules) {
+    const file = "code" in result && viteFile(result.id);
+    const source = file && mocks?.codeSources.get(file);
+    if (!source || input.files.has(source)) continue;
+    const bytes = setup.snapshot?.files.get(source);
+    if (!bytes)
+      throw new Error(
+        `${paths.name(source)}: Vite transform has no consumed source bytes`,
+      );
+    input.files.set(source, bytes);
+  }
   const { modules, physical, entryModules } = viteGraph(
-    recipe,
-    children,
+    { modules: allModules },
+    rendererChildren ? new Map([...children, ...rendererChildren]) : children,
     paths,
     input.files,
     input.entryImports,
+    mocks?.codeSources,
   );
   await verifyViteInputs(input);
   await verifySetup(setup, directory, paths);
@@ -70,7 +116,7 @@ export async function compileViteGraph(
     entry.previewProbe,
   );
   setup.snapshot = await snapshotViteInputs(input, metadata, setup.state);
-  const mockModes = [...(mocks ?? [])]
+  const mockModes = [...(mocks?.targets ?? [])]
     .filter(([file, mock]) => graphFiles.has(file) && !mock.redirect)
     .map(([file, { spy }]) => [paths.name(file), spy])
     .sort();
@@ -82,10 +128,11 @@ export async function compileViteGraph(
           .digest("hex");
   return {
     recipe,
+    rendererCapture,
     modules,
     metadata,
     declaredExports: viteDeclaringExports(recipe, input),
-    resolvedImports: resolutions(input, graphFiles),
+    importResolutions: resolutions(input, graphFiles),
     setup: setup.state,
     setupDigest,
     previews: namePreviews(paths.sourceRoot, entry.previewProbe, entryModules),
@@ -104,19 +151,24 @@ export type GraphCompile = Awaited<ReturnType<typeof compileViteGraph>>;
 function resolutions(
   input: ViteInputs,
   graphFiles: ReadonlySet<string>,
-): ViteFolderGraph["resolvedImports"] {
-  const byFile = new Map<string, Set<string>>();
-  for (const [importer, imports] of input.resolutions) {
-    if (!graphFiles.has(importer)) continue;
-    for (const [source, file] of imports) {
-      if (!graphFiles.has(file) || path.isAbsolute(source)) continue;
-      const name = input.paths.name(file);
-      let specifiers = byFile.get(name);
-      if (!specifiers) byFile.set(name, (specifiers = new Set()));
-      specifiers.add(source);
+): ViteImportResolution[] {
+  const resolutions: ViteImportResolution[] = [];
+  for (const [id, imports] of input.resolutions) {
+    const importer = viteFile(id);
+    if (!importer || !graphFiles.has(importer)) continue;
+    for (const [specifier, target] of imports) {
+      const file = viteFile(target);
+      if (!file || !graphFiles.has(file) || path.isAbsolute(specifier))
+        continue;
+      resolutions.push({
+        importer: input.paths.name(importer),
+        specifier,
+        target: viteModuleName(input.paths, target),
+        file: input.paths.name(file),
+      });
     }
   }
-  return Object.fromEntries(
-    [...byFile].map(([file, specifiers]) => [file, [...specifiers].sort()]),
+  return resolutions.sort((a, b) =>
+    a.specifier < b.specifier ? -1 : a.specifier > b.specifier ? 1 : 0,
   );
 }

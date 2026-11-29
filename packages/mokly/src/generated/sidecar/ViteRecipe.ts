@@ -19,6 +19,10 @@ setupDigest?: string,
  */
 envInputs?: Array<ViteEnvInput>,
 /**
+ * Storybook setup candidates and the directories they selected.
+ */
+storybookSetups?: { [key in string]: string | null },
+/**
  * Virtual entry URL used by the module runner.
  */
 entry: string,

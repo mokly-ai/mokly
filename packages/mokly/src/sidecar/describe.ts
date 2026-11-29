@@ -61,80 +61,87 @@ export async function describe(
       module: string;
       exportName: string;
     }[] = [];
-    for (const [module, values] of Object.entries(exports.entries).sort(
-      ([a], [b]) => (a < b ? -1 : 1),
-    )) {
-      withSource(module, () => {
-        const folder = generation.entryGraphs.get(module) ?? "";
-        let count = 0;
-        for (const [exportName, value] of orderedExports(
-          generation.sources.get(module) ?? "",
-          values,
-          module,
-          cache,
-        )) {
-          const location = `${module} export ${exportName}`;
-          if (containsDefinition(value)) {
-            result.diagnostics.push({
-              code: "array-export",
+    generation.registrations.registerEntries(() => {
+      for (const [module, values] of Object.entries(exports.entries).sort(
+        ([a], [b]) => (a < b ? -1 : 1),
+      )) {
+        withSource(module, () => {
+          const folder = generation.entryGraphs.get(module) ?? "";
+          let count = 0;
+          for (const [exportName, value] of orderedExports(
+            generation.sources.get(module) ?? "",
+            values,
+            module,
+            cache,
+          )) {
+            const location = `${module} export ${exportName}`;
+            if (containsDefinition(value)) {
+              result.diagnostics.push({
+                code: "array-export",
+                module,
+                exportName,
+                message: `${location}: export ${exportName} is an array; export one definition per export`,
+              });
+              continue;
+            }
+            const data = definitionData(value);
+            if (!data) {
+              if (
+                value &&
+                (typeof value === "object" || typeof value === "function") &&
+                brand in value
+              )
+                result.diagnostics.push({
+                  code: "invalid-definition",
+                  module,
+                  exportName,
+                  message: `${location}: export ${exportName} is not a Mokly definition`,
+                });
+              continue;
+            }
+            count += 1;
+            const registered = generation.registrations.get(value, folder);
+            if (registered) {
+              const previous = handleLocation(registered.handle);
+              if (!previous.startsWith(`${module} export `))
+                result.diagnostics.push({
+                  code: "duplicate-export",
+                  module,
+                  exportName,
+                  message: `definition ${data.input.title} is exported by two entry modules:\n${[
+                    previous,
+                    location,
+                  ]
+                    .sort()
+                    .map((item) => `  ${item}`)
+                    .join("\n")}`,
+                });
+              continue;
+            }
+            const handle = `${module}#${exportName}`;
+            generation.handles.set(handle, value as object);
+            generation.registrations.register(
+              value as object,
+              { handle },
+              folder,
+              data.source,
+            );
+            collected.push({
+              value: value as object,
+              data,
               module,
               exportName,
-              message: `${location}: export ${exportName} is an array; export one definition per export`,
             });
-            continue;
           }
-          const data = definitionData(value);
-          if (!data) {
-            if (
-              value &&
-              (typeof value === "object" || typeof value === "function") &&
-              brand in value
-            )
-              result.diagnostics.push({
-                code: "invalid-definition",
-                module,
-                exportName,
-                message: `${location}: export ${exportName} is not a Mokly definition`,
-              });
-            continue;
-          }
-          count += 1;
-          const registered = generation.registrations.get(value, folder);
-          if (registered) {
-            const previous = handleLocation(registered.handle);
-            if (!previous.startsWith(`${module} export `))
-              result.diagnostics.push({
-                code: "duplicate-export",
-                module,
-                exportName,
-                message: `definition ${data.input.title} is exported by two entry modules:\n${[
-                  previous,
-                  location,
-                ]
-                  .sort()
-                  .map((item) => `  ${item}`)
-                  .join("\n")}`,
-              });
-            continue;
-          }
-          const handle = `${module}#${exportName}`;
-          generation.handles.set(handle, value as object);
-          generation.registrations.register(
-            value as object,
-            { handle },
-            folder,
-            data.source,
-          );
-          collected.push({ value: value as object, data, module, exportName });
-        }
-        if (!count)
-          result.diagnostics.push({
-            code: "empty-module",
-            module,
-            message: `${module} exports no Mokly definition`,
-          });
-      });
-    }
+          if (!count)
+            result.diagnostics.push({
+              code: "empty-module",
+              module,
+              message: `${module} exports no Mokly definition`,
+            });
+        });
+      }
+    });
     for (const { value, data, module, exportName } of collected) {
       withSource(module, () => {
         const diagnostics = validateFields(data, module, exportName);

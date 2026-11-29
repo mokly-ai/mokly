@@ -54,6 +54,7 @@ pub(crate) fn finish(
                 .stamp
                 .files
                 .keys()
+                .chain(bundle.stamp.storybook_setups.keys())
                 .filter_map(|path| {
                     path.strip_prefix(&bundle.repository)
                         .ok()

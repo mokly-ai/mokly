@@ -5,10 +5,8 @@ import type * as ViteBuilder from "@storybook/builder-vite";
 import type * as Channels from "storybook/internal/channels";
 import type * as Common from "storybook/internal/common";
 import type { Options, PresetConfig } from "storybook/internal/types";
-import type { InlineConfig } from "vite";
 
 import { isRecord } from "./load-storybook-main.js";
-import type { InlinePostcss } from "./storybook-vite-postcss.js";
 import { viteConfigSpecifier } from "./vite-config-resolution.js";
 
 const builderName = "@storybook/builder-vite";
@@ -33,8 +31,6 @@ export async function storybookPresets(
   manifest: string,
   configDir: string,
   framework: string | undefined,
-  moklyStorybookEnv: Record<string, string>,
-  repairPostcss: (config: InlineConfig) => Promise<InlinePostcss | undefined>,
 ) {
   const directory = path.dirname(fileURLToPath(manifest));
   const channels: typeof Channels = await import(
@@ -53,13 +49,7 @@ export async function storybookPresets(
     disableTelemetry: true,
   } satisfies Omit<Options, "presets">;
   const frameworkPresets = framework
-    ? [
-        await frameworkPreset(
-          loader,
-          fileURLToPath(storybookResolve(`${framework}/preset`, configDir)),
-          repairPostcss,
-        ),
-      ]
+    ? [fileURLToPath(storybookResolve(`${framework}/preset`, configDir))]
     : [];
   const bootstrap = await loader.loadAllPresets({
     ...options,
@@ -87,15 +77,6 @@ export async function storybookPresets(
     ),
     ...(renderer ? [renderer] : core.renderer ? [core.renderer] : []),
     ...frameworkPresets,
-    {
-      name: fileURLToPath(
-        new URL(
-          `./storybook-vite-env-preset${path.extname(fileURLToPath(import.meta.url))}`,
-          import.meta.url,
-        ),
-      ),
-      options: { moklyStorybookEnv },
-    },
   ];
   const presets = await loader.loadAllPresets({
     ...options,
@@ -111,45 +92,4 @@ export async function storybookPresets(
     },
     viteBuilder,
   };
-}
-
-async function frameworkPreset(
-  loader: StorybookCommon,
-  file: string,
-  repairPostcss: (config: InlineConfig) => Promise<InlinePostcss | undefined>,
-): Promise<PresetConfig> {
-  const next = path.join("node_modules", "@storybook", "nextjs-vite");
-  if (!file.includes(`${path.sep}${next}${path.sep}`)) return file;
-  const preset: unknown = await loader.importModule(file);
-  if (!hasViteFinal(preset)) return file;
-  const adapted = {
-    ...preset,
-    name: file,
-    type: "virtual",
-    async viteFinal(config: InlineConfig, options: Options) {
-      // Hide the search path from the preset after checking for an in-memory repair.
-      const repaired = await repairPostcss(config);
-      const { root, css, ...rest } = config;
-      const { postcss, ...cssOptions } = css ?? {};
-      const merged = await preset.viteFinal(
-        {
-          ...rest,
-          ...(css && { css: typeof postcss === "string" ? cssOptions : css }),
-        },
-        options,
-      );
-      return {
-        ...merged,
-        ...(root !== undefined && { root }),
-        ...(repaired ? { css: { ...css, postcss: repaired } } : css && { css }),
-      };
-    },
-  };
-  return adapted;
-}
-
-function hasViteFinal(
-  preset: unknown,
-): preset is Record<string, unknown> & { viteFinal: ViteBuilder.ViteFinal } {
-  return isRecord(preset) && typeof preset.viteFinal === "function";
 }

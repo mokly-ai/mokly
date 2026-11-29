@@ -12,6 +12,7 @@ import { viteConfigError } from "./vite-config-errors.js";
 import { viteFailure } from "./vite-errors.js";
 import type { loadVite } from "./vite-peers.js";
 import type { ViteLookup } from "./vite-resolution.js";
+import { viteSetupEnvironment } from "./vite-setup-environment.js";
 import type { ConfigReads } from "./vite-setup-input.js";
 
 export const viteConfigFiles = ["js", "mjs", "ts", "cjs", "mts", "cts"].map(
@@ -26,15 +27,14 @@ export async function loadViteConfig(
   reads: ConfigReads,
   named?: string,
 ) {
-  const environment: ConfigEnv = {
-    command: "serve",
-    mode: "development",
-    isSsrBuild: false,
-    isPreview: false,
-  };
-  const file = named ?? (await configFile(directory, reads));
+  const file =
+    named === undefined
+      ? await configFile(directory, reads)
+      : path.resolve(directory, named);
   if (!file) return null;
-  return loadConfig(vite, directory, file, lookup, reads, environment);
+  return loadConfig(vite, directory, file, lookup, reads, {
+    ...viteSetupEnvironment,
+  });
 }
 
 export async function loadOptionalViteConfig(

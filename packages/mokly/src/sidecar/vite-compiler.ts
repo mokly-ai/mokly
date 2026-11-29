@@ -20,7 +20,10 @@ import {
 } from "./vite-errors.js";
 import { compileViteGraph } from "./vite-graph-compile.js";
 import { loadVite, withVitePeers } from "./vite-peers.js";
-import { viteStorybookFolders } from "./vite-project-config.js";
+import {
+  probeStorybookSetups,
+  storybookSetupsCurrent,
+} from "./vite-project-config.js";
 import { viteRecipe } from "./vite-recipe.js";
 import type { CompiledViteGraph } from "./vite-recipe.js";
 import { verifySetup } from "./vite-setup-snapshot.js";
@@ -36,13 +39,15 @@ export class ViteCompiler {
     this.contexts = new ViteContexts(diagnostic);
   }
 
-  private async folders(params: BundleParams): Promise<string[]> {
-    const folders = await viteStorybookFolders(params);
-    const selected = JSON.stringify(folders);
+  private async folders(params: BundleParams) {
+    const { folders, probes } = await probeStorybookSetups(params);
+    const selected = JSON.stringify(
+      folders.map((folder) => [folder, probes[folder]]),
+    );
     if (this.selectedFolders !== undefined && selected !== this.selectedFolders)
       throw new FreshViteWorker();
     this.selectedFolders = selected;
-    return folders;
+    return { folders, probes };
   }
 
   async bundle(
@@ -58,10 +63,8 @@ export class ViteCompiler {
       return await withVitePeers(peerParams, compile, async (require) => {
         const vite = await loadVite(require);
         version = vite.api.version;
-        const { graphs, probe } = await viteEntries(
-          params,
-          await this.folders(params),
-        );
+        const { folders, probes } = await this.folders(params);
+        const { graphs, probe } = await viteEntries(params, folders);
         const opened = await this.contexts.open(
           vite.api,
           require,
@@ -87,6 +90,8 @@ export class ViteCompiler {
           compiledGraphs.push({ plan, open, compile });
         }
         const toolchain = await viteToolchain(version, vite.root);
+        if (!(await storybookSetupsCurrent(params.sourceRoot, probes)))
+          throw new FreshViteWorker();
         const { compiled, modules } = viteRecipe(
           params,
           compiledGraphs,
@@ -94,6 +99,7 @@ export class ViteCompiler {
           require,
           capture,
           toolchain,
+          probes,
         );
         const generation = restore(params, compiled, modules);
         return { generation, result: bundleResult(generation) };
@@ -121,7 +127,7 @@ export class ViteCompiler {
         const vite = await loadVite(require);
         if (!vite.api.isCSSRequest(request.stylesheet))
           throw new Error("Vite reads only a lowercase stylesheet suffix");
-        const folders = await this.folders(params);
+        const { folders } = await this.folders(params);
         const folder =
           request.storybookFolder ??
           (folders.length === 1 ? folders[0] : undefined);

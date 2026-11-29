@@ -27,7 +27,7 @@ export function evaluate(generation: Generation): BundleExports {
     }
     generation.runtime = new AuthoringRuntime(react);
     const module = { exports: {} };
-    const styleAdapters = generation.registrations.styleAdapters();
+    const styleAdapters = generation.registrations.styleAdapters("");
     const classes = new Map(
       [...generation.cssModules].map((file) => [
         generation.runtimeKey + cssModulePrefix + file,

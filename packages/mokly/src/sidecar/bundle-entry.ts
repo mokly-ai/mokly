@@ -33,11 +33,13 @@ export async function entryModule(
     );
   const previewProbe = capturedPreviews ?? (await probePreviews(params));
   const previews = new Map(previewModules(previewProbe.selections));
-  const imports = files.map((file, index) => {
+  const renderer =
+    deferRenderer && params.renderer
+      ? path.resolve(params.sourceRoot, params.renderer)
+      : undefined;
+  const imports = (renderer ? files.slice(0, -1) : files).map((file, index) => {
     const specifier = JSON.stringify(path.resolve(params.sourceRoot, file));
-    return deferRenderer && params.renderer && index === files.length - 1
-      ? `export const loadRenderer = () => import(${specifier});`
-      : `import * as m${index} from ${specifier};`;
+    return `import * as m${index} from ${specifier};`;
   });
   if (previews.size) {
     const bindings: string[] = [];
@@ -61,5 +63,11 @@ export async function entryModule(
   );
   if (params.renderer && !deferRenderer)
     imports.push(`export const renderer = m${files.length - 1};`);
-  return { contents: imports.join("\n"), inputPaths, previews, previewProbe };
+  return {
+    contents: imports.join("\n"),
+    inputPaths,
+    previews,
+    previewProbe,
+    renderer,
+  };
 }

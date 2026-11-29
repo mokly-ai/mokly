@@ -17,8 +17,9 @@ import { registryStyles } from "../packages/mokly/src/sidecar/registry-styles.js
 import { collectStyles } from "../packages/mokly/src/sidecar/styles.js";
 
 const runtime = new AuthoringRuntime(React);
+const scope = { runtime, exports: undefined, folder: "" };
 const registrations = new RegistryBridge();
-registrations.styleAdapters().native = native;
+registrations.styleAdapters("").native = native;
 const require = createRequire(import.meta.url);
 const application = "__mokly_sidecar_styles__";
 
@@ -64,7 +65,12 @@ test("the indexed filter writes the bytes of registryStyles for react-native-web
   const compare = (round: string, fragments: [string, React.ReactNode][]) => {
     expected.clear();
     for (const [name, node] of repeated(fragments)) {
-      const collected = collectStyles(generation, renderToStaticMarkup, node);
+      const collected = collectStyles(
+        generation,
+        scope,
+        renderToStaticMarkup,
+        node,
+      );
       const direct = registryStyles(registryText(), collected.input);
       assert.deepEqual(
         collected.styles,

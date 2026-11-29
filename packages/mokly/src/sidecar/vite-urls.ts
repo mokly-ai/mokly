@@ -23,7 +23,7 @@ export function viteId(url: string): string {
     : url;
 }
 
-/** A query selects its underlying file for confinement and module identity. */
+/** A query variant selects its underlying file for confinement. */
 export function viteFile(id: string): string | undefined {
   id = viteId(id);
   if (id.startsWith("\0mokly-css:"))
@@ -56,4 +56,16 @@ export function viteName(paths: Pick<ModulePaths, "name">, id: string): string {
   } catch {
     return path.basename(file);
   }
+}
+
+export function viteModuleSuffix(id: string): string {
+  return viteId(id).match(/[?#].*$/)?.[0] ?? "";
+}
+
+/** Preserve the runner's query variant on a portable module name. */
+export function viteModuleName(
+  paths: Pick<ModulePaths, "name">,
+  id: string,
+): string {
+  return viteName(paths, id) + viteModuleSuffix(id);
 }

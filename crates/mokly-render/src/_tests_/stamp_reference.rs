@@ -1,6 +1,6 @@
 //! The whole current stamp of a tree, the reference that the stamp tests compare with.
 
-use mokly_source_interface::tree::SourceTree;
+use mokly_source_interface::tree::{FileKind, SourceTree};
 
 use crate::input_stamp::InputStamp;
 use crate::postcss_scan::Scan;
@@ -21,6 +21,7 @@ impl InputStamp {
             directories,
             vite_env,
             previews,
+            storybook_setups,
         } = self;
         let mut result = Self {
             vite_env: vite_env.clone(),
@@ -32,7 +33,17 @@ impl InputStamp {
                 tree.project(path)
                     .ok()
                     .flatten()
-                    .filter(|node| node.kind == mokly_source_interface::tree::FileKind::File)
+                    .filter(|node| node.kind == FileKind::File)
+                    .map(|node| node.identity),
+            );
+        }
+        for path in storybook_setups.keys() {
+            result.storybook_setups.insert(
+                path.clone(),
+                tree.project(path)
+                    .ok()
+                    .flatten()
+                    .filter(|node| node.kind == FileKind::Directory)
                     .map(|node| node.identity),
             );
         }

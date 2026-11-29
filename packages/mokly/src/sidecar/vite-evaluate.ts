@@ -5,21 +5,25 @@ import type * as ViteRunner from "vite/module-runner";
 
 import { reviewMaterialKey } from "../authoring/data.js";
 import { createAuthoring } from "../authoring/definitions.js";
-import { AuthoringRuntime, definitionData } from "../authoring/runtime.js";
+import { AuthoringRuntime } from "../authoring/runtime.js";
 import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
+import type { ViteRendererCapture } from "../generated/sidecar/ViteRendererCapture.js";
 
 import type { BundleExports, Generation } from "./bundle.js";
 import { cssModulePrefix } from "./css-modules.js";
 import { SidecarError, detail } from "./errors.js";
 import { inside, logical } from "./path-scope.js";
+import type { DeclaringExports } from "./registry-paths.js";
 import { viteEvaluationFailure } from "./vite-errors.js";
 import { retainViteNodeInputs } from "./vite-node-peers.js";
+import { replayViteRenderer } from "./vite-renderer.js";
 import { candidateLocation } from "./vite-setup-input.js";
 import {
   fetchKey,
   viteEntry,
   viteFile,
   viteId,
+  viteModuleName,
   viteName,
 } from "./vite-urls.js";
 
@@ -96,8 +100,12 @@ async function replay(
       names,
       runtime,
       graph.folder,
+      graph.rendererCapture,
     );
-    generation.registrations.imports(graph.folder, graph.resolvedImports);
+    generation.registrations.imports(
+      graph.folder,
+      graph.importResolutions ?? [],
+    );
     generation.graphs.set(graph.folder, { runtime, exports });
     Object.assign(entries, exports.entries);
     Object.assign(stories, exports.stories);
@@ -113,6 +121,7 @@ async function replayGraph(
   names: { name(file: string): string },
   authoring: AuthoringRuntime,
   folder: string,
+  rendererCapture?: ViteRendererCapture,
 ): Promise<BundleExports> {
   const origins = new WeakMap<object, string>();
   const atModule = (error: unknown, id: string): unknown => {
@@ -140,8 +149,8 @@ async function replayGraph(
       generation.viteGraphMaps?.[folder]?.namedExports ??
       generation.viteNamedExports;
     const runtime = {
-      authoring: (source?: string) => ({
-        ...createAuthoring(authoring, source),
+      authoring: (source?: string, definingModule?: string) => ({
+        ...createAuthoring(authoring, source, definingModule),
         reviewMaterialKey,
       }),
       css: (file: string) => maps![file],
@@ -157,7 +166,9 @@ async function replayGraph(
       cssNamespaces.set(bindings, bindings);
     }
     const base = new ESModulesEvaluator();
-    const namespaces = new Map<string, Record<string, unknown>>();
+    const namespaces = new Map<string, DeclaringExports>();
+    let declaredExports = recipe.declaredExports ?? {};
+    generation.registrations.useModules(folder, namespaces);
     const evaluator: ViteRunner.ModuleEvaluator = {
       startOffset: base.startOffset,
       async runInlinedModule(context, code, module) {
@@ -170,12 +181,15 @@ async function replayGraph(
             context[ssrExportNameKey](name, () => value);
         };
         try {
-          return await base.runInlinedModule(context, code);
+          await base.runInlinedModule(context, code);
+          const namesOfExports = declaredExports[module.id];
+          if (namesOfExports)
+            namespaces.set(viteModuleName(names, module.id), {
+              namespace: context[ssrModuleExportsKey],
+              names: namesOfExports,
+            });
         } catch (error) {
           throw atModule(error, module.id);
-        } finally {
-          if (recipe.declaredExports?.[module.id])
-            namespaces.set(module.id, context[ssrModuleExportsKey]);
         }
       },
 
@@ -245,26 +259,18 @@ async function replayGraph(
       evaluator,
     );
     const exports = await runner.import<BundleExports>(recipe.entry);
-    const renderer =
-      exports.loadRenderer &&
-      Object.values(exports.entries).some((module) =>
-        Object.values(module).some((value) => {
-          const kind = definitionData(value)?.kind;
-          return kind === "screen" || kind === "component";
-        }),
-      )
-        ? await exports.loadRenderer()
-        : exports.renderer;
-    generation.registrations.index(
-      folder,
-      [...namespaces].map(([id, namespace]) => ({
-        module: viteName(names, id),
-        values: Object.fromEntries(
-          (recipe.declaredExports?.[id] ?? [])
-            .filter((name) => Object.hasOwn(namespace, name))
-            .map((name) => [name, namespace[name]]),
-        ),
-      })),
+    const renderer = await replayViteRenderer(
+      exports,
+      rendererCapture,
+      (capture) => {
+        declaredExports = {
+          ...declaredExports,
+          ...capture.declaredExports,
+        };
+        for (const { url, importer, result } of capture.fetches)
+          records.set(fetchKey(url, importer), result);
+        return runner.import(capture.entry);
+      },
     );
     return { ...exports, ...(renderer && { renderer }) };
   } catch (error) {

@@ -8,6 +8,7 @@ import { emotionOwners } from "./emotion-ownership.js";
 import type { EmotionCache } from "./emotion-ownership.js";
 import { HtmlInput } from "./html_input.js";
 import { registryIndexOf } from "./registry-index.js";
+import type { RenderScope } from "./render-session.js";
 import type { InlineAttribution } from "./style-ownership.js";
 import { styledOwners } from "./styled-ownership.js";
 import type { StyledAdapter } from "./styled-ownership.js";
@@ -17,12 +18,11 @@ import type { StyledAdapter } from "./styled-ownership.js";
  * The registry index of the generation filters the persistent registry.
  */
 export function collectStyles(
-  generation: Pick<Generation, "runtime" | "require" | "registrations">,
+  generation: Pick<Generation, "require" | "registrations">,
+  { runtime, folder }: RenderScope,
   render: (node: ReactNode) => string,
   node: ReactNode,
   entryOwner?: string,
-  runtime = generation.runtime,
-  folder = "",
 ): {
   input: HtmlInput;
   styles: CollectedStyle[];

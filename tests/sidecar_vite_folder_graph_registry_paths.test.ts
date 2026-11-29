@@ -71,3 +71,48 @@ test("a wrapper and link match through a declaring path shared by both Storybook
     /<button>Continue<\/button>.*<a href="mock:destination">Live<\/a><a href="mock:destination">Deferred<\/a>/,
   );
 });
+
+test("unrelated relative imports do not add a split to a missing registration", async (context) => {
+  const screen = "packages/app/specs/missing.mockup.tsx";
+  const entry = "packages/ui/specs/registered.mockup.ts";
+  const missing = "packages/app/specs/button.ts";
+  const declaration = (
+    title: string,
+  ) => `import { defineComponent } from '@mokly/mokly';
+    export const Button = defineComponent({ title: '${title}', description: '', relatedDocs: [],
+      propSchema: { type: 'object', properties: {}, additionalProperties: false }, render: () => null });`;
+  const fixture = await folderGraphSidecar(context, {
+    [missing]: declaration("Missing"),
+    "packages/ui/specs/button.ts": declaration("Registered"),
+    [entry]: `export { Button as default } from './button';`,
+    [screen]: `import React from 'react'; import { defineScreen } from '@mokly/mokly';
+      import { Button } from './button';
+      export default defineScreen({ title: 'Screen', description: '', relatedDocs: [],
+        render: () => <Button.Component/> });`,
+  });
+  const { generation } = await fixture.compile({
+    ...fixture.params,
+    entryFiles: [screen, entry],
+    viteInputs: {
+      ...fixture.params.viteInputs!,
+      entryFolders: { [screen]: app, [entry]: central },
+    },
+  });
+  const sidecar = fixture.worker.sidecar;
+  await sidecar.call("cssModules", { generation, classMaps: {} });
+  await installBindings(sidecar, generation);
+  await assert.rejects(
+    sidecar.call("renderScreen", {
+      generation,
+      handle: `${screen}#default`,
+      entry: { path: "example", title: "Example" },
+      props: {},
+      viewport: "mobile",
+      colorScheme: "light",
+    }),
+    {
+      code: "render-failed",
+      message: `${screen} export default (mobile, light): unexported component Missing from ${missing}`,
+    },
+  );
+});

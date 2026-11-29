@@ -200,6 +200,7 @@ test("a shared declaring path leaves the wrapper and link split diagnostics inta
 });
 
 test("each graph renders with its own provider and the first graph's React", async (context) => {
+  const styledEntry = "packages/app/specs/styled.mockup.tsx";
   const screen = `import React from 'react'; import { defineScreen } from '@mokly/mokly';
     import { same } from 'folder-native-react';
     import { Theme } from '../../../shared/context';
@@ -209,6 +210,11 @@ test("each graph renders with its own provider and the first graph's React", asy
   const fixture = await folderGraphSidecar(context, {
     [appEntry]: screen,
     [uiEntry]: screen,
+    [styledEntry]: `import styled from 'styled-components';
+      import { defineScreen } from '@mokly/mokly';
+      const Badge = styled.output\`color:purple;\`;
+      export default defineScreen({ title: 'Styled screen', description: '', relatedDocs: [],
+        render: () => <Badge>App style</Badge> });`,
     "shared/context.ts": `import React from 'react'; export const Theme = React.createContext('missing provider');`,
     [renderer]: `import React from 'react'; import selection from '#selection'; import { Theme } from './context';
       export default ({ node }) => <Theme.Provider value={selection + ' provider'}>{node}</Theme.Provider>;`,
@@ -241,10 +247,10 @@ test("each graph renders with its own provider and the first graph's React", asy
   const { generation, compiled } = await fixture.compile({
     ...fixture.params,
     renderer,
-    entryFiles: [appEntry, uiEntry],
+    entryFiles: [appEntry, uiEntry, styledEntry],
     viteInputs: {
       ...fixture.params.viteInputs!,
-      entryFolders: { [appEntry]: app, [uiEntry]: central },
+      entryFolders: { [appEntry]: app, [uiEntry]: central, [styledEntry]: app },
     },
     moduleResolution: {
       ...fixture.params.moduleResolution,
@@ -264,5 +270,12 @@ test("each graph renders with its own provider and the first graph's React", asy
       ...view(file),
     });
     assert.equal(result.html, `<output>${label} provider|hook|true</output>`);
+    assert.deepEqual(result.styles, []);
   }
+  const styled = await sidecar.call<RenderResult>("renderScreen", {
+    generation,
+    ...view(styledEntry),
+  });
+  assert.match(styled.html, /<output[^>]*>App style<\/output>/);
+  assert.ok(styled.styles.some(({ css }) => css.includes("color:purple")));
 });

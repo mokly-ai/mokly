@@ -24,6 +24,7 @@ import { RegistryBridge } from "./registry-bridge.js";
 import { directoryFiles } from "./resolution-inputs.js";
 import { previewModules, previewsCurrent } from "./storybook-folders.js";
 import { toolchainIdentity } from "./toolchain.js";
+import { storybookSetupsCurrent } from "./vite-project-config.js";
 import { setupCandidate } from "./vite-setup-input.js";
 import { currentViteToolchain } from "./vite-toolchain.js";
 
@@ -170,6 +171,10 @@ export async function reuse(
     )
       continue;
     const current =
+      (await storybookSetupsCurrent(
+        paths.sourceRoot,
+        generation.compiled.vite?.storybookSetups ?? {},
+      ).catch(() => false)) &&
       (!params.storiesFiles.length ||
         (generation.compiled.storybookPreviews !== undefined &&
           (await previewsCurrent(

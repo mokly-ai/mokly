@@ -21,6 +21,7 @@ import { ViteLookup } from "./vite-resolution.js";
 import { setupSnapshot } from "./vite-setup-snapshot.js";
 import { viteSetup } from "./vite-setup.js";
 import { ViteStyles } from "./vite-styles.js";
+import { viteFile } from "./vite-urls.js";
 import type { ViteWatchEvent } from "./vite-watch-events.js";
 
 interface Setup extends Awaited<ReturnType<typeof viteSetup>> {
@@ -204,7 +205,10 @@ export class ViteContext {
         setup.observed.set(file, digest);
       if (entry !== undefined || events.size || changed.directories.size) {
         if (changed.directories.size) input.resolutions.clear();
-        for (const file of events.keys()) input.resolutions.delete(file);
+        for (const id of input.resolutions.keys()) {
+          const file = viteFile(id);
+          if (file && events.has(file)) input.resolutions.delete(id);
+        }
         invalidateViteModules(setup.server, setup.snapshot, changed, events);
       }
       for (const [directory, names] of changed.directories)

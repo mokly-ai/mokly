@@ -10,7 +10,7 @@ export async function authoringModulePath(
   root: string,
   importerPath: string,
   paths: ModulePaths,
-): Promise<string> {
+): Promise<string | null> {
   const ownPackage = path.resolve(import.meta.dirname, "../..");
   const importer =
     importerPath && (await fs.realpath(importerPath).catch(() => importerPath));
@@ -18,15 +18,15 @@ export async function authoringModulePath(
     importer &&
     paths.repositoryOwned(importer) &&
     !inside(ownPackage, importer);
-  return JSON.stringify(attributed ? logical(root, importer) : null);
+  return attributed ? logical(root, importer) : null;
 }
 
 /** Build the authoring facade with a caller-selected runtime expression. */
 export function authoringModuleSource(
-  sourcePath: string,
+  argumentsText: string,
   runtimeExpression = 'require("mokly:runtime")',
 ): string {
-  return `const api = ${runtimeExpression}.authoring(${sourcePath === "null" ? "undefined" : sourcePath});
+  return `const api = ${runtimeExpression}.authoring(${argumentsText === "null" ? "undefined" : argumentsText});
         export const {defineScreen,defineComponent,definePage,defineUseCase,defineFolder,
           MockLink,mockLink,ReviewIgnore,ReviewIgnoreScope,reviewMaterialKey} = api;`;
 }

@@ -9,7 +9,7 @@ import { bareSpecifier } from "./specifier.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import { storybookMockCalls } from "./storybook-vite-mock-calls.js";
 import type { StorybookMockingUtils } from "./storybook-vite-mock-calls.js";
-import { recordMockLookup } from "./storybook-vite-mock-inputs.js";
+import { lookupStorybookMock } from "./storybook-vite-mock-inputs.js";
 import {
   storybookMockRuntime,
   storybookMockRuntimeSource,
@@ -43,6 +43,7 @@ interface MockTarget {
 
 class StorybookMocks {
   private targets = new Map<string, MockTarget>();
+  private readonly codeSources = new Map<string, string>();
   private preview: string | undefined;
   private input: ViteInputs | undefined;
 
@@ -56,7 +57,7 @@ class StorybookMocks {
     environment: DevEnvironment,
     input: ViteInputs,
     probe: PreviewProbe,
-  ): Promise<ReadonlyMap<string, MockTarget>> {
+  ) {
     const sourceRoot = input.paths.sourceRoot;
     const selected =
       probe.selections[logical(sourceRoot, this.folder)]?.selected;
@@ -70,27 +71,21 @@ class StorybookMocks {
       const root = environment.config.root;
       const calls = storybookMockCalls(this.utils, this.folder, preview, root);
       for (const { specifier, spy } of calls) {
-        const installed = bareSpecifier(specifier);
         const resolution = await input.lookup
           .resolve(
             specifier,
             path.resolve(sourceRoot, selected.path),
-            installed,
+            bareSpecifier(specifier),
           )
           .catch(() => null);
         const file = resolution && viteFile(resolution.resolved.id);
         if (!file || targets.has(file)) continue;
-        const redirect = this.utils.findMockRedirect(
-          root,
-          file,
-          installed ? specifier : null,
-        );
-        await recordMockLookup(
+        const { redirect, installed } = await lookupStorybookMock(
+          this.utils,
           input,
           root,
+          specifier,
           file,
-          installed ? specifier : null,
-          redirect,
         );
         targets.set(file, { spy, redirect });
         if (installed) packages.add(specifier);
@@ -99,8 +94,10 @@ class StorybookMocks {
     if (
       this.preview !== preview ||
       JSON.stringify([...this.targets]) !== JSON.stringify([...targets])
-    )
+    ) {
       environment.moduleGraph.invalidateAll();
+      this.codeSources.clear();
+    }
     this.preview = preview;
     this.targets = targets;
     this.input = input;
@@ -112,7 +109,7 @@ class StorybookMocks {
       const file = await external(source, importer);
       if (file && !targets.has(file)) return file;
     };
-    return targets;
+    return { targets, codeSources: this.codeSources };
   }
 
   plugins(): Plugin[] {
@@ -184,6 +181,7 @@ class StorybookMocks {
     const replacement = await input.paths.resolve(redirect);
     await recordViteInput(input, file);
     await recordViteInput(input, replacement);
+    this.codeSources.set(file, replacement);
     watch(replacement);
     return Buffer.from(input.files.get(replacement)!).toString("utf8");
   }

@@ -1,14 +1,17 @@
 import { createHash } from "node:crypto";
 import { builtinModules } from "node:module";
+import path from "node:path";
 
 import type { BundleCapture } from "../generated/sidecar/BundleCapture.js";
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import type { CompiledGeneration } from "../generated/sidecar/CompiledGeneration.js";
 import type { Module } from "../generated/sidecar/Module.js";
 import type { ViteFolderGraph } from "../generated/sidecar/ViteFolderGraph.js";
+import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
 
 import type { ConsumerRequire } from "./paths.js";
 import type { PreviewProbe } from "./storybook-folders.js";
+import { storybookCandidates } from "./storybook-folders.js";
 import { storybookInputsAgree } from "./storybook-inputs.js";
 import type { OpenViteGraph } from "./vite-contexts.js";
 import type { viteEntries } from "./vite-entries.js";
@@ -28,6 +31,7 @@ export function viteRecipe(
   require: ConsumerRequire,
   capture: BundleCapture,
   toolchain: string | undefined,
+  storybookSetups: NonNullable<ViteRecipe["storybookSetups"]>,
 ) {
   const first = graphs[0]!;
   const { input } = first.open;
@@ -41,16 +45,25 @@ export function viteRecipe(
     Object.assign({}, ...graphs.map(({ compile }) => compile.metadata[field]));
   const inputs = mergeMetadata("inputs");
   const metadataInputs = mergeMetadata("metadataInputs");
+  for (const [folder, target] of Object.entries(storybookSetups)) {
+    if (target !== null) continue;
+    for (const name of storybookCandidates(folder, "main"))
+      metadataInputs[name] = inputs[path.resolve(paths.sourceRoot, name)] =
+        null;
+  }
   const modules = graphInventory(graphs);
   const folderGraphs: ViteFolderGraph[] | undefined =
     graphs.length > 1
       ? graphs.map(({ plan, compile }) => ({
           folder: plan.folder!,
           roots: plan.roots,
-          renderer: plan.renderer,
+          renderer: compile.rendererCapture?.status === "ready",
+          ...(compile.rendererCapture && {
+            rendererCapture: compile.rendererCapture,
+          }),
           fetches: compile.recipe.modules,
           declaredExports: compile.declaredExports,
-          resolvedImports: compile.resolvedImports,
+          importResolutions: compile.importResolutions,
           moduleGraph: compile.modules,
           setupDigest: compile.setupDigest,
           metadataInputs: compile.metadata.metadataInputs,
@@ -69,6 +82,7 @@ export function viteRecipe(
             setupDigest: first.compile.setupDigest,
           }),
       envInputs: graphs.flatMap(({ compile }) => compile.setup.envInputs),
+      storybookSetups,
       builtins: [
         ...new Set(
           builtinModules.flatMap((name) => [
@@ -84,6 +98,7 @@ export function viteRecipe(
           params,
           modules,
           metadataInputs,
+          storybookSetups,
           ...Object.entries(previews),
           storybook?.peers,
           toolchain,
