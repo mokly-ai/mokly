@@ -4251,9 +4251,8 @@ the answer to decision 18, and the `sb.mock()` warning of decision 12.
 - [ ] Decide whether the default `.storybook` folder in the source root turns
       on Storybook's setup under the Vite adapter, or only a root's
       `storybook` field does. Track D raised this question on 2026-11-23.
-- [x] Add the status lines, and run `npm run format:check` and
+- [ ] Add the status lines, and run `npm run format:check` and
       `npm test -- tests/markdown_links.test.ts`.
-      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
 
 ## Milestone 31: Imported assets on the Vite adapter
 
@@ -4333,10 +4332,8 @@ Depends on: 30
 
 Depends on: 30, 31, 32
 
-- [x] Remove each status line whose page this track completes.
-      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
-- [x] Run the targeted tests and `cargo xtask check`.
-      Branch: `calummoore/storybook-track-g-storybook-links-gkdf`.
+- [ ] Remove each status line whose page this track completes.
+- [ ] Run the targeted tests and `cargo xtask check`.
 - [ ] Commit, push, review against this branch, give the findings to the
       user, apply the fix rule, and open a pull request into this branch.
 
