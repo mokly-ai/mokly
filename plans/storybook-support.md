@@ -4505,11 +4505,11 @@ Depends on: 12, 17
 
 Depends on: 30
 
-- [ ] Before the other TODOs of this milestone, load the presets of two
+- [x] Before the other TODOs of this milestone, load the presets of two
       Storybook folders in one process with Storybook's preset loader, and
       check that each folder gets its own merged setup. When it fails, give
       decision 18e back to the user with the evidence, because the folder
-      graphs of its answer B then need a process for each folder.
+      graphs of its answer B then need a process for each folder. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Load Storybook's merged setup with its preset loader, with
       `viteCorePlugins` and `viteFinal`, for each Storybook folder, as
       decision 17 says, also for the default `.storybook` folder, as design
@@ -4523,14 +4523,14 @@ Depends on: 30
       spy registry for each sidecar process, as design call S3 says. State in
       `docs/guides/authoring/storybook.md` that `clearAllMocks()` clears the
       spies of every folder.
-- [ ] Apply answer B of decision 18e, as design call 18 says: one Vite server
+- [x] Apply answer B of decision 18e, as design call 18 says: one Vite server
       and one module runner for each folder graph, with no transport between
       servers and no URLs that are unique across servers. Keep pre-transform
       requests off in every server. One React serves every graph: send every
       `react` and `react-dom` import of every graph, also inside externalized
       packages, to the one React runtime of Milestone 14. Run the catalogue
       renderer in each graph that renders React. Send each watched change to
-      every server. No configuration field changes.
+      every server. No configuration field changes. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [ ] Run each entry in its graph under the first rule of answer D of
       decision 18c and answer A of decision 18e-4, with answer B of decision
       18a for a file that no rule assigns. For an importer inside a workspace
@@ -4541,23 +4541,23 @@ Depends on: 30
       decision 18e-7: the renderer stylesheet, each configured and declared
       stylesheet, and the renderer files that the preview and entry
       stylesheets of each graph drop.
-- [ ] Add the bridge, one shared module with a clear interface. It covers
+- [x] Add the bridge, one shared module with a clear interface. It covers
       every registry lookup: the wrapper, the deferred links, the use
       references, the render-time links, and story components with their
       `memo` and `forwardRef` inner types. It also covers the style adapters
       of each graph. Its key is the declaring module, the export, and the
       member path of answer D of decision 18e-2. When a wrapper or a link
       fails after a split, name both files and both folders in the existing
-      error, as answer D of decision 18e-3 says.
+      error, as answer D of decision 18e-3 says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [ ] After track I merges into this branch, move the story component
       lookups of Milestone 35 onto the bridge. Track I's branch has not
       merged yet.
-- [ ] Record each graph's own module fetches and its own module graph: each
+- [x] Record each graph's own module fetches and its own module graph: each
       module's imports in order from its transformed code, after every plugin
       of its setup; its consumed bytes from the code that its load step
       returns; and the files that plugins register for it as inputs. Store
       each graph's answers in the compiled recipe at bundle time, also the
-      list of Node built-in modules.
+      list of Node built-in modules. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Give the server environment the resolve conditions of design call J1. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Compile in Vite each installed package that a preview mocks, as design
       call J2 says. Apply each mock of an installed package to the file that
@@ -4600,9 +4600,9 @@ Depends on: 30
       design call S4 says. The module graph lists the imports that plugins
       add. A Serve edit of a shared file, a replay, and Changes work, also
       with a base side that reads the working installation.
-- [ ] Record the startup time and the memory of two Storybook folders
+- [x] Record the startup time and the memory of two Storybook folders
       against one, with Storybook's preset loader, under
-      `.context/storybook-support/`.
+      `.context/storybook-support/`. Evidence: `.context/storybook-support/track-h/cost/REPORT.md`. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Make the `.env` files that Storybook's setup reads inputs of a Vite
       compile, as the env files of the project's own Vite setup already are.
       Track D raised this on 2026-11-23. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
