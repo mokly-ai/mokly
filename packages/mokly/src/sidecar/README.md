@@ -877,8 +877,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Storybook's modules from the folder. For `@storybook/nextjs-vite`,
   `frameworkPreset` wraps the `viteFinal` hook of the framework preset. The
   hook then gets no Vite root and no PostCSS config path, so it repairs no
-  PostCSS file on disk, and the setup keeps the root and the `css` options
-  that it had.
+  PostCSS file on disk. [`storybook-vite-postcss.ts`](./storybook-vite-postcss.ts)
+  makes the same repair in memory and gives Vite the repaired config as an
+  inline `css.postcss`, and the config file stays a compile input.
 - [`storybook-vite-next-io.ts`](./storybook-vite-next-io.ts) holds
   `resolveStorybookNextIo`, the part of the `withStorybookIo` resolve hook for
   `@storybook/nextjs-vite`. When `vite-plugin-storybook-nextjs` imports Next's

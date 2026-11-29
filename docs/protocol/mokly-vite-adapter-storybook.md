@@ -207,7 +207,11 @@ This rule covers the load of Storybook's merged setup and its presets, the
 [mocks](#mocks), and, also when the adapter is off, the load of Storybook's
 portable stories and each read of `main.*`. So the sidecar creates no
 Storybook cache folder, and the Storybook framework of a folder changes no
-file of the project, such as a lockfile or a PostCSS config file.
+file of the project, such as a lockfile or a PostCSS config file. When the
+`@storybook/nextjs-vite` framework would repair a PostCSS config whose
+`plugins` field lists plugin names, Mokly makes the same repair in memory and
+gives the repaired config to Vite. The config file and its imports stay
+compile inputs.
 
 Storybook's telemetry is off in the sidecar, also when the environment or
 `main.*` turns telemetry on, and when a preset sends a telemetry event. So the

@@ -125,7 +125,9 @@ key: a declaring module, an export name, and a member path.
   no getter to find it.
 - A value can have several keys, for example when two declaring modules
   export it. A copy matches its entry when any of its keys is also a key of
-  the copy that Mokly registered.
+  the copy that Mokly registered. A copy of a definition also needs the same
+  defining module as the registered copy, so the two files of a split stay
+  two components, also when a third module exports both under one key.
 
 Each lookup that ties a value to its entry uses these keys: the `Component`
 wrapper of a registered component, each definition reference in metadata or
