@@ -4803,7 +4803,7 @@ Depends on: 30
 
 Depends on: 30, 31, 32
 
-- [ ] Remove each status line whose page this track completes.
+- [x] Remove each status line whose page this track completes. The status lines that stay name only the rules of the open decisions 18e-6 and 18e-7 and track I's lookups. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [ ] Run the targeted tests and `cargo xtask check`.
 - [ ] Commit, push, review against this branch, give the findings to the
       user, apply the fix rule, and open a pull request into this branch.

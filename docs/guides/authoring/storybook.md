@@ -92,7 +92,7 @@ renders a story, Storybook writes no files, such as its cache in
 With the Vite adapter, Mokly starts with the app's Vite config and adds
 Storybook's Vite plugins. It runs Storybook's `viteFinal` hooks, including the
 hook in `main.*` if you set one. Use a Storybook framework that builds with
-Vite, such as `@storybook/react-vite`. Mokly tests against Storybook `^10.6.2`.
+Vite, such as `@storybook/react-vite`. Mokly tests against Storybook 10.6 and later 10.x releases.
 See [Enable the adapter](/docs/authoring/vite/#enable-the-adapter).
 
 With one Storybook folder, this setup compiles every JavaScript entry in the
