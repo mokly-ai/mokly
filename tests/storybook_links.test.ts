@@ -5,7 +5,7 @@ import test from "node:test";
 
 import { frameworkProject } from "./fixtures/storybook_framework.js";
 import { completed, consumer, serve } from "./helpers/mokly_serve.js";
-import { build, write } from "./helpers/static_changes.js";
+import { build, git, write } from "./helpers/static_changes.js";
 
 const fixture = (name: string) =>
   fs.readFile(
@@ -83,6 +83,11 @@ test("Build links titled stories, explicit IDs, and the first matching auto titl
       title: "Custom",
       story: { name: "Custom", url: base + "published--custom" },
     },
+    "titled/PlusId": { title: "Plus Id", story: { name: "Plus Id" } },
+    "titled/UnderscoreId": {
+      title: "Underscore Id",
+      story: { name: "Underscore Id" },
+    },
     "titled/Computed": {
       title: "Computed",
       story: {
@@ -105,21 +110,38 @@ test("Changing or removing a Storybook URL keeps document view keys", async (con
   const config = (storybook?: string | { config: string; url?: string }) =>
     JSON.stringify({ roots: [{ dir: "specs", storybook }] });
   const root = await consumer(context, {
+    ".gitignore": "node_modules/\n.context/\n",
     "mokly.config.json": config(),
     ".storybook/main.ts": String.raw`import { appendFileSync } from "node:fs";
       appendFileSync(new URL("./evaluations.txt", import.meta.url), "main\n");
       export default { stories: ["../specs"] };`,
     "specs/button.stories.tsx": await fixture("untitled"),
   });
+  await git(root, "init", "-q");
   const initial = await build(root, options, "plain", context.signal);
   await write(root, "mokly.config.json", config(".storybook"));
+  await git(root, "add", ".");
+  await git(root, "config", "user.name", "Mokly Test");
+  await git(root, "config", "user.email", "test@example.com");
+  await git(root, "commit", "-qm", "Storybook without a URL");
+  const base = await git(root, "rev-parse", "HEAD");
   const shorthand = await build(root, options, "plain", context.signal);
   await write(
     root,
     "mokly.config.json",
     config({ config: ".storybook", url: "https://example.com/storybook" }),
   );
-  const linked = await build(root, options, "plain", context.signal);
+  const linked = await build(
+    root,
+    ["--strict", `--base=${base}`],
+    "plain",
+    context.signal,
+  );
+  assert.equal(linked.index.changesStatus, "ready", linked.stderr);
+  assert.deepEqual(
+    linked.index.components.map(({ path, changes }) => [path, changes]),
+    [["button", { status: "ready", kind: "unmodified", included: false }]],
+  );
   await write(
     root,
     "mokly.config.json",
@@ -148,7 +170,14 @@ test("Changing or removing a Storybook URL keeps document view keys", async (con
   );
   assert.equal(initial.index.components[0]?.views.length, 2);
   const views = ({ index }: typeof initial) =>
-    index.components.map(({ path, views }) => [path, views]);
+    index.components.map(({ path, views }) => [
+      path,
+      views.map(({ viewport, colorScheme, documentKey }) => ({
+        viewport,
+        colorScheme,
+        documentKey,
+      })),
+    ]);
   assert.deepEqual(
     views(linked),
     views(initial),
@@ -167,7 +196,7 @@ test("Changing or removing a Storybook URL keeps document view keys", async (con
   );
 });
 
-test("Build reads a shared main once for root discovery, story titles, and framework lookup", async (context) => {
+test("Build reads stories for discovery and loads the framework independently", async (context) => {
   const project = await frameworkProject(context);
   const { root, folder } = project;
   await write(
@@ -182,9 +211,10 @@ test("Build reads a shared main once for root discovery, story titles, and frame
     `${folder}/main.ts`,
     String.raw`import { appendFileSync } from "node:fs";
      appendFileSync(new URL("./evaluations.txt", import.meta.url), "main\n");
-     export default { framework: "fixture-framework", stories: [
-       { directory: "..", titlePrefix: "Framework" },
-     ] };`,
+     export default { framework: "fixture-framework", get stories() {
+       appendFileSync(new URL("./evaluations.txt", import.meta.url), "stories\n");
+       return [{ directory: "..", titlePrefix: "Framework" }];
+     } };`,
   );
   const { index } = await build(root, options, "plain", context.signal);
   assert.deepEqual(index.components[0]?.story, {
@@ -193,7 +223,7 @@ test("Build reads a shared main once for root discovery, story titles, and frame
   });
   assert.equal(
     await fs.readFile(path.join(root, folder, "evaluations.txt"), "utf8"),
-    "main\n",
+    "main\nstories\nmain\n",
   );
 });
 

@@ -1,3 +1,4 @@
+import type * as Csf from "storybook/internal/csf";
 import type * as CsfTools from "storybook/internal/csf-tools";
 import type * as Logger from "storybook/internal/node-logger";
 import type * as Preview from "storybook/internal/preview-api";
@@ -71,6 +72,7 @@ function indexedIds(
   entry: StorybookMain["entries"][number] | undefined,
 ): StoryIds {
   try {
+    const { sanitize }: typeof Csf = require("storybook/internal/csf");
     const { loadCsf }: typeof CsfTools = require(indexer);
     const { logger }: typeof Logger = require("storybook/internal/node-logger");
     const makeTitle = entry
@@ -87,8 +89,12 @@ function indexedIds(
       const ids = new Map<string, string>();
       for (const record of parsed.indexInputs) {
         if ("subtype" in record && record.subtype === "test") continue;
-        if (typeof record.__id === "string")
-          ids.set(record.exportName, record.__id);
+        const id = record.__id;
+        if (
+          typeof id === "string" &&
+          id.split("--").every((part) => part === sanitize(part))
+        )
+          ids.set(record.exportName, id);
       }
       return ids;
     } finally {

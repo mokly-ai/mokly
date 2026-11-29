@@ -2,8 +2,12 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import { ownBrowserCleanup } from "../../packages/viewer/tests/browser_cleanup.js";
-import { buildStaticCatalogue } from "../helpers/build_site.js";
 import { repositoryRoot } from "../helpers/fixture.js";
+import { timeFixturePhase } from "../helpers/fixture_timing.js";
+import {
+  CommandDrainError,
+  registeredCommand,
+} from "../helpers/static_publication.js";
 import { serveStaticFiles } from "../helpers/static_server.js";
 
 /** The address of the published Storybook that the root gives. */
@@ -15,9 +19,11 @@ type StaticHost = Awaited<ReturnType<typeof serveStaticFiles>>;
  * A built catalogue of one stories file, Menu, served as static files. Its
  * root gives the address of the published Storybook, and its meta title
  * gives the Storybook ids. Its first story, Collapsed, renders the Menu's own
- * page, and Expanded is its variant. Teardown stops the setup, also one that
- * a hook timeout abandoned, and waits for all of it before it closes the
- * host and removes the files.
+ * page, and Expanded is its variant. Teardown aborts the setup, also one that
+ * a hook timeout abandoned, and waits until the setup settles. The build
+ * settles only after its processes drained, so teardown then closes the host
+ * and removes the files. When the drain fails, teardown fails with its error
+ * and keeps the files for diagnosis.
  */
 export async function storybookLinksFixture(): Promise<StaticHost> {
   const root = await fs.mkdtemp(
@@ -31,7 +37,11 @@ export async function storybookLinksFixture(): Promise<StaticHost> {
   const setup = serveBuiltCatalogue(root, abort.signal);
   ownBrowserCleanup(async () => {
     abort.abort();
-    const host = await setup.catch(() => undefined);
+    const host = await setup.catch((error: unknown) => {
+      // A process of the build can still run, so the files stay.
+      if (error instanceof CommandDrainError) throw error;
+      return undefined;
+    });
     await host?.close();
     await fs.rm(root, { recursive: true, force: true });
   });
@@ -79,7 +89,7 @@ export const Expanded = {};
     "junction",
   );
   const output = path.join(source, "site");
-  await buildStaticCatalogue(source, output, signal);
+  await buildCatalogue(source, output, signal);
   const copied = path.join(root, "site");
   await fs.cp(output, copied, {
     recursive: true,
@@ -92,4 +102,46 @@ export const Expanded = {};
   await fs.rm(source, { recursive: true });
   signal.throwIfAborted();
   return serveStaticFiles(copied);
+}
+
+/**
+ * Build the sources with the shim in a process group that the verification
+ * owner registers before the build runs. An abort kills the group. The build
+ * settles only after the owner drained its processes, and a failed drain
+ * rejects with `CommandDrainError`.
+ */
+async function buildCatalogue(
+  source: string,
+  output: string,
+  signal: AbortSignal,
+): Promise<void> {
+  await timeFixturePhase(
+    "browser-catalogue",
+    "static-build",
+    false,
+    async () => {
+      signal.throwIfAborted();
+      const build = await registeredCommand(
+        source,
+        "build",
+        ["--no-changes", "--out", output, "--sidecars", "1"],
+        "plain",
+        {},
+      );
+      const stop = () => build.signal("SIGKILL");
+      // An abort during the registration finds no listener.
+      if (signal.aborted) stop();
+      else signal.addEventListener("abort", stop, { once: true });
+      try {
+        const result = await build.result;
+        signal.throwIfAborted();
+        if (result.code !== 0)
+          throw new Error(
+            `Fixture build failed: ${result.stderr}\n${result.stdout}`,
+          );
+      } finally {
+        signal.removeEventListener("abort", stop);
+      }
+    },
+  );
 }

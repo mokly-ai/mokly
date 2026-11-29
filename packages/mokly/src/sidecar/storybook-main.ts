@@ -17,7 +17,6 @@ import {
   regularFile,
   storybookCandidates,
   storybookFolders,
-  storybookMain,
 } from "./storybook-folders.js";
 import {
   discoveryInputs,
@@ -38,40 +37,45 @@ export async function readStorybook(
 ): Promise<ReadStorybookReply> {
   const paths = await ModulePaths.create(params);
   const directory = path.resolve(paths.sourceRoot, params.folder);
-  const reads: StorybookInputs = new Map();
-  const { main, unreadable } = await findMain(
+  const { selected, alternatives } = await findMain(
     paths.sourceRoot,
     params.folder,
-    reads,
   );
+  const main = selected?.file;
   const name = main
     ? logical(paths.sourceRoot, main)
     : path.posix.join(params.folder, "main.*");
-  if (unreadable.size && !params.optional)
-    return { mainError: detail(unreadable.values().next().value) };
+  const candidateError =
+    selected?.error ?? alternatives.unreadable.values().next().value;
+  if (candidateError !== undefined && !params.optional)
+    return { mainError: candidateError };
   const result: MainResult =
-    main && !unreadable.has(main)
+    main && selected?.error === undefined
       ? await readProjectMain(params, paths, main, directory)
       : {
           inputs: new Map(),
           ...(!main && { storiesError: `${name}: no main file found` }),
         };
-  mergeStorybookInputs(reads, result.inputs);
+  const reads = alternatives.inputs;
+  const unreadable = new Set(alternatives.unreadable.keys());
+  if (selected?.error !== undefined) unreadable.add(selected.file);
   if (result.unreadableMain !== undefined)
-    unreadable.set(result.unreadableMain, result.error);
+    unreadable.add(result.unreadableMain);
+  mergeStorybookInputs(reads, result.inputs);
+  let digestError: string | undefined;
   if (main && !reads.has(main) && !unreadable.has(main)) {
     const candidate = await readMainCandidate(main);
-    if (candidate.kind === "unreadable") unreadable.set(main, candidate.error);
-    else
+    if (candidate.kind === "unreadable") {
+      unreadable.add(main);
+      digestError = detail(candidate.error);
+    } else
       observeStorybookInput(
         reads,
         main,
         candidate.kind === "readable" ? candidate.digest : null,
       );
   }
-  const loaderError =
-    result.error ??
-    (unreadable.size ? detail(unreadable.values().next().value) : undefined);
+  const loaderError = result.error ?? candidateError ?? digestError;
   const failure = loaderError ?? result.storiesError;
   if (failure !== undefined && !params.optional) return { mainError: failure };
   const unreadableInputs = [...unreadable.keys()]
@@ -79,7 +83,7 @@ export async function readStorybook(
     .map((file) => logical(paths.sourceRoot, file));
   return {
     main: name,
-    entries: unreadable.size ? [] : (result.entries ?? []),
+    entries: digestError === undefined ? (result.entries ?? []) : [],
     ...(result.framework !== undefined && { framework: result.framework }),
     ...(loaderError !== undefined && { loaderError }),
     observedInputs: Object.fromEntries(
@@ -146,32 +150,16 @@ export async function storybookFrameworks(
   const directories = new Set<string>();
   for (const folder of storybookFolders(params)) {
     const absolute = path.resolve(paths.sourceRoot, folder);
-    const preloaded = storybookMain(params, folder);
-    const result: MainResult = preloaded
-      ? {
-          ...(preloaded.framework !== undefined && {
-            framework: preloaded.framework,
-          }),
-          ...(preloaded.loaderError !== undefined && {
-            error: preloaded.loaderError,
-          }),
-          inputs: new Map(
-            Object.entries(preloaded.observedInputs).map(([file, versions]) => [
-              file,
-              new Set(versions),
-            ]),
-          ),
-        }
-      : await frameworkMain(
-          paths,
-          folder,
-          directory,
-          lookup,
-          cache,
-          missing,
-          side,
-          inputs,
-        );
+    const result = await frameworkMain(
+      paths,
+      folder,
+      directory,
+      lookup,
+      cache,
+      missing,
+      side,
+      inputs,
+    );
     if (result.error !== undefined) throw new Error(result.error);
     mergeStorybookInputs(inputs, result.inputs);
     for (const dependency of dependencyDirectories(paths, result.inputs))
@@ -212,10 +200,13 @@ async function frameworkMain(
   inputs: StorybookInputs,
 ): Promise<MainResult> {
   const absolute = path.resolve(paths.sourceRoot, folder);
-  const { main, unreadable } = await findMain(paths.sourceRoot, folder, inputs);
-  if (unreadable.size)
-    throw new Error(detail(unreadable.values().next().value));
-  if (!main) throw missing;
+  const { selected, alternatives } = await findMain(paths.sourceRoot, folder);
+  const candidateError =
+    selected?.error ?? alternatives.unreadable.values().next().value;
+  if (candidateError !== undefined) throw new Error(candidateError);
+  if (!selected) throw missing;
+  const main = selected.file;
+  mergeStorybookInputs(inputs, alternatives.inputs);
   let loaded = cache.get(main);
   if (!loaded) {
     const specifier = "storybook/package.json";
@@ -246,22 +237,28 @@ function dependencyDirectories(paths: ModulePaths, inputs: StorybookInputs) {
   return [...directories].sort();
 }
 
-async function findMain(root: string, folder: string, inputs: StorybookInputs) {
-  let main: string | undefined;
-  const unreadable = new Map<string, unknown>();
+async function findMain(root: string, folder: string) {
+  let selected: { file: string; error?: string } | undefined;
+  const inputs: StorybookInputs = new Map();
+  const unreadable = new Map<string, string>();
   for (const name of storybookCandidates(folder, "main")) {
     const file = path.resolve(root, name);
     const candidate = await readMainCandidate(file);
-    if (candidate.kind === "unreadable") unreadable.set(file, candidate.error);
-    if (candidate.kind !== "absent" && main === undefined) main = file;
-    else if (candidate.kind !== "unreadable")
+    if (candidate.kind !== "absent" && selected === undefined) {
+      selected =
+        candidate.kind === "unreadable"
+          ? { file, error: detail(candidate.error) }
+          : { file };
+    } else if (candidate.kind === "unreadable") {
+      unreadable.set(file, detail(candidate.error));
+    } else
       observeStorybookInput(
         inputs,
         file,
         candidate.kind === "readable" ? candidate.digest : null,
       );
   }
-  return { main, unreadable };
+  return { selected, alternatives: { inputs, unreadable } };
 }
 
 async function resolveReact(

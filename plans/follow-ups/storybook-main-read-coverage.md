@@ -132,6 +132,10 @@
     of this item names to `docs/protocol/mokly-storybook.md`. It also widens
     "a root without `dir`" to each root that reads `main.*` before
     discovery. Option B of this item then applies to those roots too.
+  - `plans/follow-ups/unused-main-candidate-fails-reads.md`: the same input
+    rule of the section "Roots From `main.*`". Its option D removes the
+    candidate names after the selected `main.*` from that rule, and this item
+    decides which reads of the load Mokly tracks. They do not conflict.
 - **Recommendation:** B. It makes the protocol true, and it gives the project a
   route that matches the route of the Vite setup.
 - **Action:** ask the user, because B narrows the promise of

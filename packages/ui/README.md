@@ -192,7 +192,7 @@ catalogue and their prop edits. The address is a `WebAddress`, which only
 `webAddress` makes: from an absolute `http:` or `https:` URL with a host and
 without user info. For any other string, such as a `mailto:` address from a
 published index, `webAddress` gives `undefined`, and the caller draws no
-link. Without an address, the link is the picture of a static depiction.
+link.
 `PropField` draws one field of Inspect's Props with the native control of its
 kind; its help and its error take the ids `{id}-help` and `{id}-error`.
 `ControlsPanel` and `SavedPropsPanel` draw the edit form and the saved props,
@@ -424,8 +424,8 @@ names open.
 A static mockup sets `interactive={false}` on `EmptyState`, which draws an
 action without an `href` as a picture of itself.
 
-A static mockup gives `ExternalLink` no `href`, because a design link opens a
-design entry. The link is then an anchor without an address, with the same
+A static mockup gives `ExternalLink` no `address`, because a design link opens
+a design entry. The link is then an anchor without an address, with the same
 words, glyph, and label: a picture of itself that opens nothing and adds no
 keyboard stop.
 

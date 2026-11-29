@@ -27,11 +27,11 @@ pub struct StorybookEntry {
 pub struct StorybookMain {
     /// Normalized stories entries for root discovery and story titles.
     pub entries: Vec<StorybookEntry>,
-    /// Project framework for portable renderer lookup.
+    /// Project framework reported by this configuration read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub framework: Option<String>,
-    /// Loader failure to report if rendering needs the project's framework.
+    /// Loader or candidate read failure observed during this configuration read.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub loader_error: Option<String>,

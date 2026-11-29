@@ -117,8 +117,9 @@ leases, and its sidecar bundle. Serve keeps at most one base. `build` and
 `publish` keep no base.
 
 A classification reuses the kept base while its key and its
-[freshness checks](#freshness-checks) hold. The key is the merge-base commit,
-the adopted working configuration, and the effective install-scripts setting.
+[freshness checks](#freshness-checks) hold. The key uses the merge-base
+commit, the effective install-scripts setting, and the adopted configuration.
+It uses each root's effective Storybook folder and omits [`storybook.url`](./mokly-storybook-links.md#the-storybook-url).
 A reuse loads no base configuration, discovers and validates no base sources,
 and prepares no base graph. It captures no base view again, and it publishes
 no `preparing` status. A view that the kept capture does not hold renders

@@ -27,15 +27,13 @@ pub(crate) fn resolved(config: &ResolvedConfig, version: &str) -> NodeKey {
             identity
         })
         .collect();
+    let discovery = config.storybook_discovery_inputs();
     let inputs: Vec<_> = config
         .authored_inputs
         .iter()
         .map(|path| relative(path, &config.repo_root))
+        .filter(|path| !discovery.contains_key(path.as_str()))
         .collect();
-    let mut data = json!({"config":settings,"file":relative(&config.file,&config.repo_root),"roots":roots,"inputs":inputs,"version":version});
-    let storybook = config.storybook_discovery_inputs();
-    if !storybook.is_empty() {
-        data["storybookInputs"] = json!(storybook);
-    }
+    let data = json!({"config":settings,"file":relative(&config.file,&config.repo_root),"roots":roots,"inputs":inputs,"version":version});
     data_key(NodeKind::Config, data)
 }

@@ -54,52 +54,103 @@ export function linksStorybook(story: MenuStory): boolean {
   return showsStorybookLink(story.changes);
 }
 
-/** The Menu's three stories, in source order. */
+/** Whether Changes lists an entry: its filter, its count, and its stepper. */
+function listed(changes: CatalogueChanges): boolean {
+  return changes.status === "ready" && changes.included;
+}
+
+/**
+ * The classification of an entry that Changes found other than unmodified,
+ * which the entry's status pill shows and its row marks.
+ */
+function shownChange(changes: CatalogueChanges): CanvasEntry["status"] {
+  return changes.status === "ready" && changes.kind !== "unmodified"
+    ? changes.kind
+    : undefined;
+}
+
+/**
+ * A story of the Menu from its entry's own Changes record, which gives the
+ * status pill. The comparison's eligibility is a fact of its own: the panel
+ * has Changes where Changes lists the entry or where its comparison is
+ * eligible.
+ */
+function menuStory({
+  changes,
+  eligible,
+  path,
+  ...story
+}: Pick<MenuStory, "slug" | "story" | "title" | "changes"> & {
+  /** The entry's path. */
+  path: string;
+  /** Whether the comparison is eligible, so the canvas offers compare modes. */
+  eligible: boolean;
+}): MenuStory {
+  const status = shownChange(changes);
+  return {
+    ...story,
+    entry: {
+      title: MENU.title,
+      slug: "menu",
+      path,
+      kind: "component",
+      ...(status === undefined ? {} : { status }),
+      changed: listed(changes) || eligible,
+    },
+    changes,
+  };
+}
+
+/**
+ * The Menu's three stories, in source order. Each page shows the Menu's
+ * variant set, whose changed Expanded row compares, so each comparison is
+ * eligible: also that of the unmodified Collapsed, whose panel then has
+ * Changes.
+ */
 export const MENU_STORIES = {
-  menu: {
+  menu: menuStory({
     slug: "menu",
     story: "Collapsed",
     title: MENU.title,
-    entry: {
-      title: MENU.title,
-      slug: "menu",
-      path: MENU.path,
-      kind: "component",
-      // Unmodified, yet its set shows the changed Expanded row, so its
-      // canvas offers the compare modes and the panel has Changes.
-      changed: true,
-    },
+    path: MENU.path,
     changes: { status: "ready", kind: "unmodified", included: false },
-  },
-  expanded: {
+    eligible: true,
+  }),
+  expanded: menuStory({
     slug: "expanded",
     story: "Expanded",
     title: "Expanded",
-    entry: {
-      title: MENU.title,
-      slug: "menu",
-      path: `${MENU.path}/Expanded`,
-      kind: "component",
-      status: "changed",
-      changed: true,
-    },
+    path: `${MENU.path}/Expanded`,
     changes: { status: "ready", kind: "changed", included: true },
-  },
-  disabled: {
+    eligible: true,
+  }),
+  disabled: menuStory({
     slug: "disabled",
     story: "Disabled",
     title: "Disabled",
-    entry: {
-      title: MENU.title,
-      slug: "menu",
-      path: `${MENU.path}/Disabled`,
-      kind: "component",
-      status: "added",
-      changed: true,
-    },
+    path: `${MENU.path}/Disabled`,
     changes: { status: "ready", kind: "added", included: true },
-  },
-} as const satisfies Record<string, MenuStory>;
+    eligible: true,
+  }),
+} as const satisfies Record<MenuStory["slug"], MenuStory>;
+
+/** The Menu's stories in source order. */
+const STORIES: readonly MenuStory[] = Object.values(MENU_STORIES);
+
+/** The Menu's stories that Changes lists, in the Changes filter's order. */
+const LISTED = STORIES.filter((story) => listed(story.changes));
+
+/** Whether a story's row carries the changed mark. */
+function marked(story: MenuStory): boolean {
+  return shownChange(story.changes) !== undefined;
+}
+
+/** A story's place among the changes that Changes lists, from 1. */
+function changePosition(story: MenuStory): number {
+  const index = LISTED.indexOf(story);
+  if (index === -1) throw new Error(`Changes does not list ${story.story}.`);
+  return index + 1;
+}
 
 /** The key of the Menu's row, and of each story's row, in the catalogue. */
 export const STORY_KEYS = {
@@ -108,34 +159,36 @@ export const STORY_KEYS = {
   disabled: MENU_STORIES.disabled.entry.path,
 } as const;
 
-/** The branch's two changes in the Changes filter's order. */
+/** The branch's changes: their count and Expanded's place among them. */
 export const STORY_CHANGES = {
-  total: 2,
-  expandedPosition: 1,
-  disabledPosition: 2,
+  total: LISTED.length,
+  expandedPosition: changePosition(MENU_STORIES.expanded),
 } as const;
 
-/** The Menu's row and its stories' rows, below the Components folder. */
+/**
+ * The Menu's row and its stories' rows, below the Components folder. The
+ * Menu's row carries the aggregate mark of its stories.
+ */
 function menuRows(depth: number): NavNode[] {
-  const story = (key: string, label: string): NavNode => ({
-    key,
-    changed: true,
+  const story = (shown: MenuStory): NavNode => ({
+    key: shown.entry.path,
+    changed: marked(shown),
     depth: depth + 1,
     kind: "variant",
-    label,
+    label: shown.title,
     variantParentKind: "component",
   });
   return [
     {
       key: STORY_KEYS.menu,
-      changed: true,
+      changed: STORIES.some(marked),
       depth,
       kind: "component",
       label: MENU.title,
       variants: "open",
     },
-    story(STORY_KEYS.expanded, MENU_STORIES.expanded.title),
-    story(STORY_KEYS.disabled, MENU_STORIES.disabled.title),
+    story(MENU_STORIES.expanded),
+    story(MENU_STORIES.disabled),
   ];
 }
 
@@ -192,10 +245,8 @@ const STORY_TARGETS: Readonly<
   },
 };
 
-/** The Menu's first changed story in source order, which its row opens in Changes. */
-const FIRST_CHANGED = (
-  Object.values(MENU_STORIES) as readonly MenuStory[]
-).find((story) => story.entry.status !== undefined);
+/** The Menu's first listed story, which its row opens in Changes. */
+const FIRST_CHANGED = LISTED[0];
 
 /** The rows of the Menu's stories, by their keys. */
 function rowTargets(tab: PanelTab): Record<string, CanvasDestination> {

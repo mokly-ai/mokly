@@ -117,6 +117,10 @@
   - `plans/follow-ups/optional-main-read-contradicts-protocol.md`: the same
     optional read. Its answer decides when the optional read runs. C serves
     the read wherever it runs.
+  - `plans/follow-ups/unused-main-candidate-fails-reads.md`: the same
+    function, `readStorybook`. Its option D changes which main candidates the
+    parent reads, and C here changes how the reads of the load reach the
+    parent. They do not conflict.
 - **Recommendation:** C. It keeps the load inputs on every outcome, also a
   worker exit, with one change in the parent.
 - **Action:** fix after merge, apply C, because the defect needs a rare

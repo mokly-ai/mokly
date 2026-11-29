@@ -138,6 +138,15 @@
   - `plans/follow-ups/ui-design-package-import.md`: B adds design library
     files that import `@mokly/ui` by repository path. That item decides how
     those imports look.
+  - `plans/follow-ups/inspect-long-words-overflow.md`: the same Story row.
+    That item lets a long story name wrap through one default on the root of
+    the package Inspect panel. It covers the package row of B wherever that
+    panel draws it, but not in the design mockups, which draw their own
+    Inspect. They do not conflict.
+  - `plans/follow-ups/hidden-labels-copy-clipping-rule.md`: the same
+    `ExternalLink`. That item moves the rule that hides its new-tab label to
+    a shared class. The package row of B draws the same link, so the two
+    items do not conflict.
 - **Recommendation:** B. One package row serves the shell and the mockups,
   and one package test covers it.
 - **Action:** fix after merge, apply B, because B reaches four packages and

@@ -122,6 +122,11 @@
   - `plans/follow-ups/design-screen-lists-single-source.md`: the same test
     data. Its option D keeps the adoption table as a list by hand. C and D
     here need no page list for the rule that they check.
+  - `plans/follow-ups/hidden-labels-copy-clipping-rule.md`: a shared wider
+    fix, in part. Its option C moves the rule that hides the new-tab label to
+    `packages/ui/src/reset/reset.css`, which every design view loads. A view
+    that draws the link without its registered use then still hides the
+    label. The missing usage record and stylesheet link stay for this item.
 - **Recommendation:** C. It closes the gap for the one shared component that
   no view had to record, at Small effort and with no page list. D best
   protects the codebase, because it covers every shared component.

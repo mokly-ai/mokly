@@ -38,7 +38,8 @@ optional `config` was rejected, because the object form would then have a
 second meaning for a root without `dir`.
 
 `url` is not a render input. A change of `url` changes only the story URLs of
-the read model. It changes no document, view, or comparison. Decision: the
+the read model. It changes no document, view, or comparison. Render and
+comparison keys use each root's effective Storybook folder. Decision: the
 link does not change what a story renders, so a render input was rejected.
 
 ## Storybook Ids
@@ -77,15 +78,20 @@ opens a missing story, and so was a warning, because it would fail
 
 ## Story URLs
 
-A page has a story URL when its root gives `url` and the story of the page has
-a Storybook id. The story URL is the configured `url`, with a `/` added to its
-path when the path does not end with one, then `?path=/story/` and the
-Storybook id. For example, the URL `https://example.com/storybook` and the
-Storybook id `example-menu--collapsed` give
+A page has a story URL when its root gives `url` and its story has an id the
+Storybook manager can open. Each part of the id separated by `--` must match
+Storybook's sanitized form. The story URL is the configured `url`, with a `/`
+added to its path when the path does not end with one, then `?path=/story/`
+and the Storybook id. For example, the URL `https://example.com/storybook`
+and the Storybook id `example-menu--collapsed` give
 `https://example.com/storybook/?path=/story/example-menu--collapsed`.
 
 This address opens the story in Storybook's own manager. The configured path,
 such as `/storybook/`, stays.
+
+Decision: a literal id outside the sanitized form gives no link or warning,
+because the link would open a missing story. Encoding the id was rejected
+because the manager passes the decoded id to its preview unencoded.
 
 ## The Story Field
 

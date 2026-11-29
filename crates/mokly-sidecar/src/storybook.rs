@@ -96,7 +96,7 @@ pub enum ReadStorybookReply {
 pub struct ReadStorybookResult {
     /// Selected main file relative to the source root.
     pub main: String,
-    /// Main data for root selection, story IDs, and renderer lookup.
+    /// Main data for root selection and story IDs.
     #[serde(flatten)]
     pub loaded: StorybookMain,
     /// Distinct whole-file digests under repository-relative paths.

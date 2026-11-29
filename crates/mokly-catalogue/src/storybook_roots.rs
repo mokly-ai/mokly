@@ -147,7 +147,7 @@ impl ResolvedConfig {
         })
     }
 
-    /// Give the bundle the main files already read for its stories.
+    /// Give the bundle the main data that description uses for story IDs.
     pub fn storybook_mains(&self, files: &[SourceFile]) -> BTreeMap<String, Arc<StorybookMain>> {
         files
             .iter()
@@ -179,7 +179,7 @@ impl ResolvedConfig {
 pub struct StorybookStories {
     /// Main file path relative to the source root.
     pub main: String,
-    /// Normalized entries and renderer lookup data.
+    /// Normalized entries and evidence of the configuration read.
     pub loaded: StorybookMain,
     /// Content digests and absent candidates under repository-relative POSIX paths.
     pub inputs: StorybookInputs,

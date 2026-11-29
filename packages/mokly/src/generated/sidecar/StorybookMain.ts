@@ -9,11 +9,11 @@ export type StorybookMain = {
  */
 entries: Array<StorybookEntry>,
 /**
- * Project framework for portable renderer lookup.
+ * Project framework reported by this configuration read.
  */
 framework?: string,
 /**
- * Loader failure to report if rendering needs the project's framework.
+ * Loader or candidate read failure observed during this configuration read.
  */
 loaderError?: string,
 /**

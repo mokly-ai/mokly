@@ -57,4 +57,15 @@ test("a built story page names its story and opens it in the published Storybook
   expect(opened).toEqual([{ url: story, referer: null }]);
   await expect(page).toHaveURL(`${host.url}/view/menu/`);
   await storybook.close();
+  // The new-tab label stays out of sight: Details look the same without it.
+  const shown = await details.screenshot();
+  // No reader can remove the label, so the script removes it to draw
+  // Details without it.
+  await link
+    .getByText("(opens in a new tab)")
+    .evaluate((label) => label.remove());
+  await expect(
+    details.getByRole("link", { name: "Open in Storybook", exact: true }),
+  ).toBeVisible();
+  expect(await details.screenshot()).toEqual(shown);
 });

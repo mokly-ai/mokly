@@ -117,7 +117,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the `storybookFolders` bundle param, with `.storybook` for a file without
   one, and `storybookFolders`, the sorted folders of the stories files.
   `storybookFolderMap` reads the folder assignments from `StorybookFolders`.
-  `storybookMain` reads the main data already loaded for a folder.
+  `storybookMain` reads the preloaded entries that `describe` uses for story IDs.
   `storybookCandidates` gives the `main` or `preview` file names of a folder in
   Storybook's extension order. `probePreviews` makes the original preview
   selection of each folder before the compile: the first candidate that is a
@@ -134,9 +134,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   directory does not resolve `@storybook/react`. The esbuild compile calls
   `loadStorybook` from its peer lookup with the `main.*` cache of the call.
   The Vite compile calls it after `ViteContext` opens the setup. The reuse
-  probe and the Vite stylesheet transform do not call it. For each folder,
-  `storybookFrameworks` uses the framework from the earlier `main.*` read
-  when available. Otherwise it finds and loads `main.*` in Storybook's order.
+  probe and the Vite stylesheet transform do not call it. The compile loads
+  the selected `main.*` for each folder and reads its `framework` setting.
+  Only that load supplies input evidence for the framework lookup. It skips
+  the `stories` setting, which the discovery or link read uses.
   Then it resolves `@storybook/react` from the framework package. A
   framework named by an absolute directory resolves through its
   `package.json`. When a step finds no file or package, it throws the error
@@ -161,7 +162,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   package from the configuration directory, else from the parent of the
   folder. The worker passes each `stories` entry to Storybook's
   `normalizeStoriesEntry`. The result keeps the ordered entries, title
-  prefixes, path matchers, and framework for story ID and renderer lookup.
+  prefixes, and path matchers for discovery and story IDs.
   It reports dependency directories, file digests, and absent and unreadable
   candidates. [`src/sidecar/storybook-main-candidate.ts`](./storybook-main-candidate.ts)
   reads each candidate and records whether it is readable, absent, or unreadable.
