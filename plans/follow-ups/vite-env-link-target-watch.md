@@ -150,6 +150,11 @@
   - `plans/follow-ups/vite-static-build-input-evidence.md`: the same function
     `bundle_finish::finish`. Its recommended option maps the same env record
     for static evidence, so one mapping can serve both items.
+  - `plans/follow-ups/storybook-preset-outside-roots.md`: the same watch list
+    and the same watch admission question, for the preset modules and
+    `main.*` imports that Node loads from outside the roots. Its option C
+    watches such a file outside the repository, so one answer can settle the
+    watch of both items. Its option D waits for the answer here.
 - **Recommendation:** C, not the review's B. The two calls already send the
   same setup names and differ only in the two core watch mappings. So C fixes
   them there, with the existing stylesheet admission pairs and no wire

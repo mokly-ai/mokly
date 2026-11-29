@@ -49,6 +49,7 @@ fn oversized_results_are_returned_but_recomputed_on_the_next_request() {
         path: "main.css".into(),
         stylesheets: vec!["main.css".into()],
         excluded: BTreeSet::new(),
+        vite_folder: None,
         local_css: true,
     };
     assert_eq!(compiler.bundle(&root).unwrap().css, "a {color:red}");

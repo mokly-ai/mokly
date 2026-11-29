@@ -36,7 +36,7 @@
     replays a recipe in another process without a read of a current source
     file and without a transform.
     `docs/protocol/mokly-sidecar-recipes.md:22` and
-    `docs/protocol/mokly-sidecar-modules.md:166` state the same rules. So an
+    `docs/protocol/mokly-sidecar-modules.md:191` state the same rules. So an
     old generation never renders the bytes of a later edit.
   - The adapter records only the imports that Vite reports during the
     compile. `packages/mokly/src/sidecar/vite-fetch.ts:132` builds the import
@@ -53,7 +53,7 @@
     `node_modules/vite/dist/node/module-runner.js:1199`, so it replays. A
     computed `node:` import misses, because replay answers `getBuiltins` with
     an empty list, at `packages/mokly/src/sidecar/vite-evaluate.ts:102`.
-  - `docs/protocol/mokly-sidecar-modules.md:174` says that a resolution
+  - `docs/protocol/mokly-sidecar-modules.md:199-200` says that a resolution
     diagnostic names the logical module and the authored importer location.
     `docs/protocol/mokly-vite-adapter.md:161` says the same for the logical
     module. The replay miss names only the importer module. So a message that
@@ -150,6 +150,15 @@
   - `plans/follow-ups/vite-lazy-css-order.md`: under C here, each captured
     target of a computed import is a dynamic edge, and its option B must give
     that edge the dynamic kind.
+  - `plans/follow-ups/vite-failed-dynamic-imports.md`: the same code. Its
+    option B records the failed fetch of a dynamic import in the compiled
+    recipe, and a replay then throws the recorded error. The missing-fetch
+    message of B and D here stays for an import with no record.
+  - `plans/follow-ups/vite-recipe-shared-module-copies.md`: the same code.
+    That item changes the replay map that answers each request from the
+    fetch records, so that each graph holds the code of a module once. C
+    here captures more modules in the recipe, which adds to the bytes that
+    that item counts.
 - **Recommendation:** D, not the review's B. D keeps the boundary text and
   the replay message of B. It also names each unanalyzed import with its line
   at compile time, also when the import runs only in a later render.

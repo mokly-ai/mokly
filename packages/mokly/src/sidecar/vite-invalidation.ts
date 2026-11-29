@@ -156,6 +156,7 @@ export function invalidateViteModules(
   server: ViteDevServer,
   snapshot: ViteSnapshot | undefined,
   changed: Awaited<ReturnType<typeof changedViteInputs>>,
+  events: ReadonlyMap<string, ViteWatchEvent>,
 ) {
   for (const environment of Object.values(server.environments)) {
     const graph = environment.moduleGraph;
@@ -167,7 +168,7 @@ export function invalidateViteModules(
       const file = viteFile(id);
       if (
         id.startsWith("\0") ||
-        (file && (changed.files.has(file) || !snapshot.files.has(file)))
+        (file && (events.has(file) || !snapshot.files.has(file)))
       )
         invalidate(graph, module);
     }

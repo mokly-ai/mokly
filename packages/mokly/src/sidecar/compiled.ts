@@ -20,9 +20,11 @@ import {
   PhysicalInputReader,
 } from "./physical-input-reader.js";
 import { checkRecipeSize } from "./recipe-size.js";
+import { RegistryBridge } from "./registry-bridge.js";
 import { directoryFiles } from "./resolution-inputs.js";
 import { previewModules, previewsCurrent } from "./storybook-folders.js";
 import { toolchainIdentity } from "./toolchain.js";
+import { storybookSetupsCurrent } from "./vite-project-config.js";
 import { setupCandidate } from "./vite-setup-input.js";
 import { currentViteToolchain } from "./vite-toolchain.js";
 
@@ -95,8 +97,14 @@ export function restore(
     cssModules: new Set(compiled.cssModules),
     sources: new Map(Object.entries(compiled.sources)),
     runtime: new AuthoringRuntime(),
+    graphs: new Map(),
+    entryGraphs: new Map(
+      compiled.vite?.folderGraphs?.flatMap(({ folder, roots }) =>
+        roots.map((root) => [root, folder] as const),
+      ),
+    ),
     handles: new Map(),
-    registrations: new Map(),
+    registrations: new RegistryBridge(),
     savedSlots: new Map(),
     stories: new Map(),
     require,
@@ -163,6 +171,10 @@ export async function reuse(
     )
       continue;
     const current =
+      (await storybookSetupsCurrent(
+        paths.sourceRoot,
+        generation.compiled.vite?.storybookSetups ?? {},
+      ).catch(() => false)) &&
       (!params.storiesFiles.length ||
         (generation.compiled.storybookPreviews !== undefined &&
           (await previewsCurrent(

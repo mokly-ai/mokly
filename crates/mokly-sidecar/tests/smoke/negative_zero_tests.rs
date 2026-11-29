@@ -55,6 +55,7 @@ fn negative_zero_survives_definitions_and_render_requests() {
     pool.request(Call::CssModules(CssModules {
         generation: generation.clone(),
         named_exports: None,
+        folder_graphs: Default::default(),
         class_maps: BTreeMap::new(),
     }))
     .unwrap();

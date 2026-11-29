@@ -8,6 +8,7 @@ import type { BundleResult } from "../packages/mokly/src/generated/sidecar/Bundl
 import type { RenderResult } from "../packages/mokly/src/generated/sidecar/RenderResult.js";
 
 import {
+  appSetup,
   file,
   frameworkProject,
   main,
@@ -92,6 +93,11 @@ for (const adapter of ["esbuild", "Vite"]) {
     } = await frameworkProject(context, adapter === "Vite");
     const source = await nativeRoot(context);
     await fs.mkdir(path.join(source, "tools"));
+    if (params.vite)
+      await fs.copyFile(
+        path.join(installation, appSetup),
+        path.join(source, appSetup),
+      );
     await fs.mkdir(path.join(source, folder), { recursive: true });
     await fs.copyFile(path.join(installation, file), path.join(source, file));
     await fs.copyFile(

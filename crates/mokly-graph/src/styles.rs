@@ -129,6 +129,7 @@ pub fn local_roots(
                 path: logical.clone(),
                 stylesheets: vec![logical],
                 excluded: Default::default(),
+                vite_folder: None,
                 local_css: true,
             });
         }
@@ -142,6 +143,7 @@ pub fn local_roots(
                 path: logical.clone(),
                 stylesheets: vec![logical],
                 excluded: Default::default(),
+                vite_folder: None,
                 local_css: true,
             });
         }

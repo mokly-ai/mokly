@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
+import { reactViteMain } from "./fixtures/storybook_vite.js";
 import { component, htmlScreen } from "./fixtures/vite_stylesheets.js";
 import { consumer } from "./helpers/mokly_serve.js";
 import { build, git, write } from "./helpers/static_changes.js";
@@ -28,6 +29,8 @@ for (const vite of [false, true]) {
       }),
       "packages/ui/specs/package.stories.tsx":
         story + "export const Alternate = {};",
+      "packages/ui/.storybook/main.ts": reactViteMain,
+      ".storybook/main.ts": reactViteMain,
       "packages/ui/.storybook/preview.tsx": 'import "./theme.css";',
       "packages/ui/.storybook/theme.css": ".preview-theme {color: teal}",
       "specs/default.stories.tsx": story,

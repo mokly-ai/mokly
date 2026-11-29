@@ -11,9 +11,10 @@ import { detail } from "./errors.js";
 import { inside, logical } from "./path-scope.js";
 import { observeStorybookInput } from "./storybook-inputs.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
+import { withStorybookIo } from "./storybook-load.js";
 
 // The workspace devDependency pins the Storybook versions used by the tests.
-const testedRange = "^10.6.2";
+export const testedStorybookRange = "^10.6.2";
 
 export type MainSide = Omit<ReadStorybookParams, "folder" | "optional">;
 
@@ -47,7 +48,7 @@ export async function loadMain(
 ): Promise<MainResult> {
   let version = "unknown";
   const failure = (error: unknown) =>
-    `${logical(root, file)}: Storybook ${version} (tested ${testedRange}): ${detail(error)}`;
+    `${logical(root, file)}: Storybook ${version} (tested ${testedStorybookRange}): ${detail(error)}`;
   let bytes: Buffer;
   let common: string;
   try {
@@ -55,7 +56,9 @@ export async function loadMain(
     const json: unknown = JSON.parse(bytes.toString());
     if (isRecord(json) && typeof json.version === "string")
       version = json.version;
-    common = createRequire(manifest).resolve("storybook/internal/common");
+    common = withStorybookIo(() =>
+      createRequire(manifest).resolve("storybook/internal/common"),
+    );
     if (!inside(root, await fs.realpath(file)))
       throw new Error("source is outside sourceRoot");
   } catch (error) {

@@ -8,6 +8,7 @@ import type { BundleCapture } from "../generated/sidecar/BundleCapture.js";
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import type { BundleResult } from "../generated/sidecar/BundleResult.js";
 import type { CompiledGeneration } from "../generated/sidecar/CompiledGeneration.js";
+import type { CssModulesParams } from "../generated/sidecar/CssModulesParams.js";
 import type { Definitions } from "../generated/sidecar/Definitions.js";
 import type { EntryBinding } from "../generated/sidecar/EntryBinding.js";
 import type { Module } from "../generated/sidecar/Module.js";
@@ -29,6 +30,7 @@ import { nativeResolveFilter } from "./native-resolution.js";
 import type { Resolution } from "./native-resolution.js";
 import { consumerRequire } from "./paths.js";
 import { PlannedRelative } from "./planned-relative.js";
+import type { RegistryBridge } from "./registry-bridge.js";
 import { ResolutionEvidence } from "./resolution-evidence.js";
 import { PlanLookup } from "./resolution-plan.js";
 import { ServeEditImports } from "./serve-edit-imports.js";
@@ -45,23 +47,30 @@ export interface Generation {
   bindings?: Record<string, EntryBinding>;
   maps?: Record<string, Record<string, string>>;
   viteNamedExports?: Generation["maps"];
+  viteGraphMaps?: CssModulesParams["folderGraphs"];
   cssModules: Set<string>;
   runtime: AuthoringRuntime;
+  graphs: Map<string, EvaluatedGraph>;
+  entryGraphs: Map<string, string>;
   exports?: BundleExports;
   definitions?: Definitions;
   handles: Map<string, object>;
-  registrations: Map<object, { handle: string; path?: string }>;
+  registrations: RegistryBridge;
   savedSlots: Map<string, unknown>;
   sources: Map<string, string>;
   stories: Map<string, StoredStory>;
   require: NodeJS.Require;
 }
+export interface EvaluatedGraph {
+  runtime: AuthoringRuntime;
+  exports: BundleExports;
+}
 export interface BundleExports {
   entries: Record<string, Record<string, unknown>>;
   stories: Record<string, Record<string, unknown>>;
   renderer?: { default?: unknown };
+  loadRenderer?: () => Promise<{ default?: unknown }>;
   previews?: Record<string, unknown>;
-  styleAdapters?: { styled?: unknown; native?: unknown; emotion?: unknown };
 }
 
 export interface Bundled {

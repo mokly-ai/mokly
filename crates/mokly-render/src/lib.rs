@@ -6,6 +6,7 @@ mod bundle;
 mod bundle_attempt;
 mod bundle_finish;
 mod bundle_inputs;
+mod bundle_style_roots;
 mod bundle_styles;
 mod context_retention;
 mod declarations;
@@ -60,6 +61,7 @@ mod stylesheet_weight;
 mod stylesheets;
 mod transport_values;
 mod vite_base_env;
+mod vite_folder_graphs;
 mod vite_stylesheets;
 mod watch_candidate;
 

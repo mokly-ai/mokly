@@ -180,6 +180,10 @@
   - `plans/follow-ups/vite-config-request-kind.md`: same code. Its options A
     and B give the Vite config its own module paths. The lookup evidence of
     those module paths belongs in the read record of C.
+  - `plans/follow-ups/storybook-preset-outside-roots.md`: a shared fix. Its
+    option C adds a new kind of input to the setup input record, for the
+    files outside the roots that `recordLocalModule` skips today. Build both
+    changes on one record.
 - **Recommendation:** C. It makes read-time evidence a part of each setup
   input, so a new loader cannot bring the race back.
 - **Action:** fix after merge, apply C, because C reaches every setup loader

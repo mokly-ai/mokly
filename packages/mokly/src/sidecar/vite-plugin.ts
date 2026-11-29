@@ -6,6 +6,7 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import { cssModulePrefix } from "./css-modules.js";
 import type { ModulePaths } from "./module-paths.js";
+import { inside } from "./path-scope.js";
 import {
   authoringModulePath,
   authoringModuleSource,
@@ -30,7 +31,14 @@ import {
   viteHookResolver,
 } from "./vite-resolve-dispatch.js";
 import type { ViteStyles } from "./vite-styles.js";
-import { viteCss, viteEntry, viteFile, viteId, viteJsx } from "./vite-urls.js";
+import {
+  viteCss,
+  viteEntry,
+  viteFile,
+  viteId,
+  viteJsx,
+  viteModuleSuffix,
+} from "./vite-urls.js";
 
 export interface ViteInputs {
   params: BundleParams;
@@ -45,6 +53,7 @@ export interface ViteInputs {
   styles: ViteStyles;
   lookup: ViteLookup;
   peers: VitePeers;
+  resolutions: Map<string, Map<string, string>>;
   external: (
     source: string,
     importer: string | undefined,
@@ -118,22 +127,32 @@ export async function resolveViteLibrary(
   importer?: string,
   resolve = input.lookup.resolve.bind(input.lookup),
 ): Promise<string | undefined> {
-  if (source === "@mokly/mokly")
+  if (source === "@mokly/mokly") {
+    const file = await authoringModulePath(
+      input.paths.sourceRoot,
+      viteFile(importer ?? "") ?? "",
+      input.paths,
+    );
+    const suffix = viteModuleSuffix(importer ?? "");
+    const args = file && suffix ? [file, file + suffix] : [file];
     return (
       "\0mokly-authoring:" +
-      (await authoringModulePath(
-        input.paths.sourceRoot,
-        viteFile(importer ?? "") ?? "",
-        input.paths,
-      ))
+      args
+        .map((argument) =>
+          JSON.stringify(argument)
+            .replaceAll("?", "\\u003f")
+            .replaceAll("#", "\\u0023"),
+        )
+        .join(",")
     );
+  }
   const react = viteReactImport(source, input.peers);
   if (react) return react;
   return input.styles.resolve(source, importer, resolve, input.external);
 }
 
 async function resolveViteModule(
-  { params, paths, external: native }: ViteInputs,
+  { params, paths, lookup, external: native, resolutions }: ViteInputs,
   source: string,
   importer: string | undefined,
   resolve: ViteLookup["resolve"],
@@ -143,6 +162,17 @@ async function resolveViteModule(
   const { resolved } = resolution;
   const confined = viteFile(resolved.id);
   if (!confined) return resolved;
+  const authoredBy = importer && viteFile(importer);
+  if (
+    authoredBy &&
+    !source.includes("\0") &&
+    !(path.isAbsolute(source) && inside(paths.sourceRoot, source))
+  ) {
+    const id = viteId(importer!);
+    let imports = resolutions.get(id);
+    if (!imports) resolutions.set(id, (imports = new Map()));
+    imports.set(source, resolved.id);
+  }
   await paths.dependencyUsage.resolved(
     resolution.source,
     importer
@@ -153,6 +183,7 @@ async function resolveViteModule(
   if (viteStylesheet(confined))
     return { ...resolved, external: false, id: viteCss(confined) };
   const external =
+    !lookup.mockFiles.has(confined) &&
     !paths.repositoryOwned(confined) &&
     (await native(resolution.source, importer));
   return {

@@ -19,6 +19,7 @@ import { observeFileReads } from "./postcss-read-files.js";
 import { resolutionMetadata } from "./postcss-resolution-evidence.js";
 import { observeStorybookInput } from "./storybook-inputs.js";
 import type { StorybookInputs } from "./storybook-inputs.js";
+import { withStorybookIo } from "./storybook-load.js";
 import { readMainCandidate } from "./storybook-main-candidate.js";
 import { withViteConfigResolution } from "./vite-config-resolution.js";
 import { ViteLookup } from "./vite-resolution.js";
@@ -221,5 +222,7 @@ const lookup = new ViteLookup(
   path.resolve(paths.sourceRoot, request.side.configurationDirectory),
 );
 parentPort?.postMessage(
-  await withViteConfigResolution(lookup, () => read(request, paths)),
+  await withStorybookIo(() =>
+    withViteConfigResolution(lookup, () => read(request, paths)),
+  ),
 );

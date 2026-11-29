@@ -7,7 +7,7 @@ use std::sync::{Arc, Weak};
 
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::discovery::SourceFile;
-use mokly_catalogue::render_sources::JavaScriptGeneration;
+use mokly_catalogue::render_sources::{JavaScriptFolderGraph, JavaScriptGeneration};
 use mokly_model::material::digest;
 use mokly_sidecar::compiled::ReuseEvidence;
 use mokly_sidecar::definitions::Definitions;
@@ -26,7 +26,7 @@ use crate::{
     bundle_attempt, bundle_finish, bundle_inputs, bundle_styles, persistent_identity,
     render_environment,
 };
-use crate::{physical_inputs, sources, stylesheets};
+use crate::{physical_inputs, sources, stylesheets, vite_folder_graphs};
 
 pub(crate) struct BundleState {
     pub(crate) persistence_identity: Option<String>,
@@ -37,6 +37,7 @@ pub(crate) struct BundleState {
     pub(crate) class_maps_digest: String,
     pub(crate) definitions: Definitions,
     pub(crate) modules: BTreeMap<String, Vec<String>>,
+    pub(crate) folder_graphs: Arc<[JavaScriptFolderGraph]>,
     pub(crate) package_imports: BTreeSet<String>,
     pub(crate) module_digests: BTreeMap<String, Option<String>>,
     pub(crate) imported_assets: BTreeSet<String>,
@@ -98,6 +99,7 @@ pub(crate) fn describe(
         let maps = bundle_styles::prepare(
             compiler.as_ref(),
             &previous.modules,
+            &previous.folder_graphs,
             &params,
             &story_previews(&previous.render.storybook_previews, &previous.modules),
         )?;
@@ -122,11 +124,13 @@ pub(crate) fn describe(
     let (mut result, mut lease) = bundle_attempt::request(runtime, &params, preparation)?;
     record_usage(runtime, &side, &result);
     let mut modules = bundle_attempt::modules(&result);
+    let mut folder_graphs = vite_folder_graphs::graphs(&result);
     let maps = match prepared_maps {
         Some(maps) => maps,
         None => bundle_styles::prepare(
             compiler.as_ref(),
             &modules,
+            &folder_graphs,
             &params,
             &story_previews(&bundle_attempt::selected_previews(&result), &modules),
         )?,
@@ -139,7 +143,11 @@ pub(crate) fn describe(
         (result, lease) = bundle_attempt::request(runtime, &params, None)?;
         record_usage(runtime, &side, &result);
         modules = bundle_attempt::modules(&result);
+        folder_graphs = vite_folder_graphs::graphs(&result);
     }
+    vite_folder_graphs::include_styles(&mut folder_graphs, &maps);
+    let folder_graphs = Arc::from(folder_graphs);
+    let folder_maps = maps.folder_maps();
     let mut render = render_environment::derive(
         &params,
         &result,
@@ -184,6 +192,7 @@ pub(crate) fn describe(
             class_maps_digest,
             definitions: existing.definitions.clone(),
             modules,
+            folder_graphs,
             package_imports,
             module_digests,
             imported_assets,
@@ -199,6 +208,7 @@ pub(crate) fn describe(
         generation: lease.id.clone(),
         class_maps: maps.maps,
         named_exports: params.vite.then_some(maps.named_exports),
+        folder_graphs: folder_maps,
     })) {
         Ok(_) => {}
         Err(source) => return Err(RenderError::Sidecar { source }),
@@ -218,6 +228,7 @@ pub(crate) fn describe(
         class_maps_digest,
         definitions,
         modules,
+        folder_graphs,
         package_imports,
         module_digests,
         imported_assets,

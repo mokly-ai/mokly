@@ -16,6 +16,7 @@ export interface DefinitionData {
   kind: string;
   input: Record<string, unknown>;
   source?: string;
+  definingModule?: string;
   runtime: AuthoringRuntime;
 }
 export const definitions = new WeakMap<object, DefinitionData>();
@@ -39,7 +40,10 @@ export interface RenderSession {
   inputOrders: Map<string, Map<string, number>>;
   instances: InstanceDraft[];
   slots: SlotDraft[];
-  registrations: Map<object, Registration>;
+  registrations: {
+    get(value: object): Registration | undefined;
+    split(value: object, source?: string): string;
+  };
   markers: Map<string, string>;
   placeholders: Set<string>;
   boundary: (comment: string) => React.ReactNode;

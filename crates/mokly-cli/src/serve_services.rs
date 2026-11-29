@@ -28,6 +28,7 @@ use mokly_sidecar::methods::BundleCapture;
 use mokly_sidecar::pool::SidecarPool;
 use mokly_sidecar::workers::Diagnostics;
 use mokly_source_interface::tree::SourceTree;
+use mokly_static::modules::preview_calls_mock;
 
 use crate::bundle_runtime::Reporting;
 use crate::cache_directory::ServeDirectory;
@@ -237,11 +238,12 @@ impl ServePreparation for AttemptPreparation {
         let previous = runtime.vite_inventory(&config);
         let preparation: &dyn ServePreparation = &CatalogueServe {
             config: Arc::new(PreparedConfig(config)),
-            catalogue: Arc::new(Builder {
+            catalogue: Builder {
                 tree: tree.clone(),
                 discovery: Arc::new(Discoverer { tree: tree.clone() }),
                 definitions: runtime.clone(),
-            }),
+            }
+            .with_preview_mock_scan(preview_calls_mock),
             graphs: runtime,
         };
         let mut result = preparation.prepare(cwd, options);

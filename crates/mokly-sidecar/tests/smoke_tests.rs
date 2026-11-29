@@ -110,6 +110,7 @@ fn bundles_describes_and_renders_component_screen_story_and_page() {
     pool.request(Call::CssModules(CssModules {
         generation: generation.clone(),
         named_exports: None,
+        folder_graphs: Default::default(),
         class_maps: BTreeMap::from([(
             "control.module.css".into(),
             BTreeMap::from([("control".into(), "smoke-control".into())]),

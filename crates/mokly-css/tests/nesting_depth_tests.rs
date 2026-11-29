@@ -88,6 +88,7 @@ fn bundle(path: &str, text: String) -> String {
         path: path.into(),
         stylesheets: vec![path.into()],
         excluded: BTreeSet::new(),
+        vite_folder: None,
         local_css: true,
     };
     compiler.bundle(&root).unwrap().css

@@ -54,6 +54,7 @@ pub(crate) fn register_imports(
             path: import.module.clone(),
             stylesheets: Vec::new(),
             excluded: Default::default(),
+            vite_folder: None,
             local_css: false,
         };
         register(route, asset.clone(), &root, names, resources)?;

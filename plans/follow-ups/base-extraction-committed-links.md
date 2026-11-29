@@ -251,12 +251,18 @@
   records a related failure to keep the source selection through a link.
   The env fix of commit `0e7d677c6` covers the same extraction gap for env
   files.
-- **Related:** `plans/follow-ups/base-link-target-batch-reads.md`: the same
-  code and a shared batch reader. E, F, and G use the full link map of
-  `setup_sources`, so that item must keep every committed link available.
-  Under C or H, the extraction must read each link blob, so one bounded batch
-  reader can serve both items. If the user takes C or H before that work
-  starts, that item applies its option D.
+- **Related:**
+  - `plans/follow-ups/base-link-target-batch-reads.md`: the same code and a
+    shared batch reader. E, F, and G use the full link map of
+    `setup_sources`, so that item must keep every committed link available.
+    Under C or H, the extraction must read each link blob, so one bounded
+    batch reader can serve both items. If the user takes C or H before that
+    work starts, that item applies its option D.
+  - `plans/follow-ups/vite-config-entry-confinement.md`: the same code. Its
+    option D checks the location of each Vite config entry inside
+    `bundleViteConfig`, where esbuild now resolves the entry itself. That
+    check reads the file that the side finds, so a committed link that the
+    extraction drops reads as absent before the check.
 - **Recommendation:** C with E, decided together, in place of C alone. C
   alone reaches the native and plugin readers and base JavaScript. E turns
   the silent false differences into a named failure at Small effort, until C

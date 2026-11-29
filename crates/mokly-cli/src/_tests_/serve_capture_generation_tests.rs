@@ -223,6 +223,7 @@ fn root(path: &str) -> StylesheetRoot {
         path: path.into(),
         stylesheets: vec![path.into()],
         excluded: Default::default(),
+        vite_folder: None,
         local_css: true,
     }
 }

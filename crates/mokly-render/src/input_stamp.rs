@@ -13,6 +13,7 @@ use crate::postcss_scan::{Scan, glob};
 pub(crate) struct InputStamp {
     pub(crate) vite_env: BTreeSet<ViteEnvInput>,
     pub(crate) previews: BTreeMap<PathBuf, Option<PathBuf>>,
+    pub(crate) storybook_setups: BTreeMap<PathBuf, Option<PathBuf>>,
     pub(crate) memberships: BTreeMap<PathBuf, Option<BTreeSet<PathBuf>>>,
     pub(crate) files: BTreeMap<PathBuf, Option<String>>,
     pub(crate) unretained: BTreeMap<PathBuf, Option<String>>,
@@ -100,6 +101,7 @@ impl InputStamp {
         let previews: usize = self
             .previews
             .iter()
+            .chain(&self.storybook_setups)
             .map(|(path, file)| {
                 size_of_val(path)
                     + size_of_val(file)
@@ -156,6 +158,7 @@ impl InputStamp {
             identities,
             directories,
             previews,
+            storybook_setups,
             vite_env: _,
         } = self;
         let file = |(path, digest): (&PathBuf, &Option<String>)| {
@@ -163,7 +166,8 @@ impl InputStamp {
             file_digest(tree, selected) == *digest
         };
         let mut scan = Scan::default();
-        self.previews_current(tree)
+        selections_current(tree, previews, FileKind::File)
+            && selections_current(tree, storybook_setups, FileKind::Directory)
             && files.iter().filter(|(path, _)| !dependency(path)).all(file)
             && files.iter().filter(|(path, _)| dependency(path)).all(file)
             && unretained
@@ -185,16 +189,20 @@ impl InputStamp {
                 directory_files(&mut scan, tree, path, pattern) == *found
             })
     }
+}
 
-    fn previews_current(&self, tree: &dyn SourceTree) -> bool {
-        self.previews.iter().all(|(path, expected)| {
-            tree.project(path).is_ok_and(|node| {
-                node.filter(|node| node.kind == FileKind::File)
-                    .map(|node| node.identity)
-                    == *expected
-            })
+fn selections_current(
+    tree: &dyn SourceTree,
+    selections: &BTreeMap<PathBuf, Option<PathBuf>>,
+    kind: FileKind,
+) -> bool {
+    selections.iter().all(|(path, expected)| {
+        tree.project(path).is_ok_and(|node| {
+            node.filter(|node| node.kind == kind)
+                .map(|node| node.identity)
+                == *expected
         })
-    }
+    })
 }
 
 /// Whether a path has a `node_modules` component. `InputStamp::matches` reads these files

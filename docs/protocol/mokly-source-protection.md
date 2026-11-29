@@ -107,7 +107,9 @@ file that another root or authoring input already protects.
 Every bundler file input is a source regardless of its extension or loader,
 including `file`, `dataurl`, `base64`, `binary`, `css`, and `empty`, because
 an imported image or data file can change output and must be watched and
-confined. Mokly's own package runtime and installed external dependencies
+confined. Under the Vite adapter, a `__mocks__` file that supplies the code of
+a [mocked module](./mokly-vite-adapter-storybook.md#mocks) is such an input
+too. Mokly's own package runtime and installed external dependencies
 are excluded. Both the logical path and an in-repository realpath alias are
 kept when they differ. A file that is both a source and a referenced public
 file is protected; the consumer emits a separate public artifact. A runtime

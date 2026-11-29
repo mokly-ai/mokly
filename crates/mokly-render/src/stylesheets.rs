@@ -159,6 +159,7 @@ pub(crate) fn scan_roots<'a>(
                 path: path.into(),
                 stylesheets: files,
                 excluded: BTreeSet::new(),
+                vite_folder: None,
                 local_css: false,
             })
         })

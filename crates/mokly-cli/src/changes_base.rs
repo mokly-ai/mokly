@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::discovery::{Discoverer, Discovery, Inventory};
-use mokly_catalogue::preparation::{Builder, CatalogueBuilder};
+use mokly_catalogue::preparation::Builder;
 use mokly_cli::cancellation::Cancellation;
 use mokly_cli::version::VERSION;
 use mokly_compare::base_freshness::Freshness;
@@ -22,6 +22,7 @@ use mokly_git::repository::Repository;
 use mokly_git::source_key::CheckoutIdentity;
 use mokly_graph::types::GraphFactory;
 use mokly_render::runtime::Runtime;
+use mokly_static::modules::preview_calls_mock;
 
 use crate::base_dependencies::BaseDependencies;
 use crate::base_render_admission::BaseRenderAdmission;
@@ -180,11 +181,12 @@ impl NativeBase {
                 .map_err(|source| Error::Catalogue { source })?;
             Arc::new(Discoverer { tree: tree.clone() })
         };
-        let builder: &dyn CatalogueBuilder = &Builder {
+        let builder = Builder {
             tree,
             discovery,
             definitions: runtime.clone(),
-        };
+        }
+        .with_preview_mock_scan(preview_calls_mock);
         let mut catalogue = match builder.prepare(&config, None) {
             Ok(catalogue) => catalogue,
             Err(source) => return Err(Error::Catalogue { source }),

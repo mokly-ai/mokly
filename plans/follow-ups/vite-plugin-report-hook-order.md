@@ -143,6 +143,10 @@
   - `plans/follow-ups/vite-tailwind-scan-scopes.md`: the same code. If D here
     lands, move the scan pattern rule of that item into the shared report
     rule of D.
+  - `plans/follow-ups/vite-plugin-read-sources.md`: the same record. Its
+    option B makes each plugin report of a JavaScript transform a protected
+    source, so a report that the collector misses also misses that
+    protection.
 - **Recommendation:** D. It records each report whatever the order of its
   hook, so the record does not depend on the position of Mokly's plugin.
 - **Action:** fix after merge, apply D, because D wraps the hooks of every

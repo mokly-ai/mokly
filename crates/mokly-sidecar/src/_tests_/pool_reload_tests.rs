@@ -103,6 +103,7 @@ fn maps(value: &str) -> CssModules {
     CssModules {
         generation: "g".into(),
         named_exports: None,
+        folder_graphs: Default::default(),
         class_maps: BTreeMap::from([(
             "card.module.css".into(),
             BTreeMap::from([("card".into(), value.into())]),

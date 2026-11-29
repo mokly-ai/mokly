@@ -86,6 +86,7 @@ fn child_checks_environment() {
         .request(Call::CssModules(CssModules {
             generation: generation.clone(),
             named_exports: None,
+            folder_graphs: Default::default(),
             class_maps: BTreeMap::new(),
         }))
         .unwrap();

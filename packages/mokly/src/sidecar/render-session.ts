@@ -9,6 +9,23 @@ import type { RenderContext } from "../authoring/types.js";
 import type { Generation } from "./bundle.js";
 import { SidecarError, detail, handleLocation } from "./errors.js";
 
+export function renderScope(generation: Generation, handle: string) {
+  const folder = generation.entryGraphs.get(
+    handle.slice(0, handle.lastIndexOf("#")),
+  );
+  const graph =
+    folder === undefined
+      ? generation
+      : (generation.graphs.get(folder) ?? generation);
+  return {
+    runtime: graph.runtime,
+    exports: graph.exports,
+    folder: folder ?? "",
+  };
+}
+
+export type RenderScope = ReturnType<typeof renderScope>;
+
 export async function withRenderSession<T>(
   generation: Generation,
   handle: string,
@@ -16,16 +33,20 @@ export async function withRenderSession<T>(
     viewport,
     colorScheme,
   }: { viewport: string; colorScheme: RenderContext["colorScheme"] },
-  render: (session: RenderSession) => T | Promise<T>,
+  render: (session: RenderSession, scope: RenderScope) => T | Promise<T>,
 ): Promise<T> {
   const location = handleLocation(handle);
+  const scope = renderScope(generation, handle);
   try {
     const session = renderSession(
       generation,
       { viewport: viewport as RenderContext["viewport"], colorScheme },
       location,
+      scope,
     );
-    return await generation.runtime.withSession(session, () => render(session));
+    return await scope.runtime.withSession(session, () =>
+      render(session, scope),
+    );
   } catch (error) {
     if (error instanceof SidecarError) throw error;
     throw new SidecarError(
@@ -39,6 +60,11 @@ export function renderSession(
   generation: Generation,
   context: RenderContext,
   location = "unknown module",
+  { runtime, folder }: RenderScope = {
+    runtime: generation.runtime,
+    exports: generation.exports,
+    folder: "",
+  },
 ): RenderSession {
   let region = 0;
   const session: RenderSession = {
@@ -49,29 +75,27 @@ export function renderSession(
     inputOrders: new Map(),
     instances: [],
     slots: [],
-    registrations: generation.registrations,
+    registrations: {
+      get: (value) => generation.registrations.get(value, folder),
+      split: (value, source) =>
+        generation.registrations.split(folder, value, source),
+    },
     markers: new Map(),
     placeholders: new Set(),
     nextRegion: () => `r-${++region}`,
     boundary(comment) {
       const token = randomBytes(24).toString("hex");
       session.markers.set(token, comment);
-      return generation.runtime.react.createElement("template", {
+      return runtime.react.createElement("template", {
         "data-mokly-boundary": token,
       });
     },
     link(target, fragment) {
       return withAuthoringErrors(() => {
         validateDestination(target, fragment);
-        const registered =
-          typeof target === "object" && target !== null
-            ? generation.registrations.get(target)
-            : undefined;
+        const registered = generation.registrations.get(target, folder);
         if (!registered)
-          throw new SidecarError(
-            "unknown-link-definition",
-            `${location}: referenced definition ${definitionData(target)?.input.title ?? "unknown"} from ${definitionData(target)?.source ?? "unknown module"} is not exported by an entry module`,
-          );
+          throw unknownLinkDefinition(generation, folder, target, location);
         if (!registered.path)
           throw new Error(
             `definition ${registered.handle} requires its resolved catalogue path`,
@@ -81,11 +105,25 @@ export function renderSession(
       });
     },
     logicalLink(value) {
-      const deferred = generation.runtime.links.get(value);
+      const deferred = runtime.links.get(value);
       return deferred
         ? session.link(deferred.target, deferred.fragment, deferred.source)
         : value;
     },
   };
   return session;
+}
+
+export function unknownLinkDefinition(
+  generation: Generation,
+  folder: string,
+  target: unknown,
+  location: string,
+): SidecarError {
+  const data = definitionData(target);
+  const split = generation.registrations.split(folder, target, data?.source);
+  return new SidecarError(
+    "unknown-link-definition",
+    `${location}: referenced definition ${data?.input.title ?? "unknown"} from ${data?.source ?? "unknown module"} is not exported by an entry module${split}`,
+  );
 }

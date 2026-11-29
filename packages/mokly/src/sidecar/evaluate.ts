@@ -27,7 +27,7 @@ export function evaluate(generation: Generation): BundleExports {
     }
     generation.runtime = new AuthoringRuntime(react);
     const module = { exports: {} };
-    const styleAdapters: NonNullable<BundleExports["styleAdapters"]> = {};
+    const styleAdapters = generation.registrations.styleAdapters("");
     const classes = new Map(
       [...generation.cssModules].map((file) => [
         generation.runtimeKey + cssModulePrefix + file,
@@ -64,10 +64,7 @@ export function evaluate(generation: Generation): BundleExports {
       generation.params.sourceRoot,
       path.join(generation.params.sourceRoot, "package.json"),
     );
-    return (generation.exports = {
-      ...module.exports,
-      styleAdapters,
-    } as BundleExports);
+    return (generation.exports = { ...module.exports } as BundleExports);
   } catch (error) {
     throw new SidecarError(
       "bundle-failed",

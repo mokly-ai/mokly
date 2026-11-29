@@ -364,6 +364,10 @@
     option C derives the watch inputs of the Vite lookups from its records,
     and `ViteLookup.updatePaths` copies those lookups today. Build both
     changes on the watch-input type of E.
+  - `plans/follow-ups/storybook-preset-outside-roots.md`: the same watch
+    list. Its option C watches a setup file that no dependency directory
+    admits, outside the repository. The fix that lands second must keep the
+    dependency admission of E and that watch.
 - **Recommendation:** E. It gives JavaScript inputs the alias-aware mapping,
   the advisory rule, the Serve-only rule, and the per-path admitting
   directory of stylesheet inputs. So one rule covers both kinds. It replaces

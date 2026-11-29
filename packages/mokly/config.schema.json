@@ -127,7 +127,13 @@
     "vite": {
       "type": ["boolean", "object"],
       "additionalProperties": false,
-      "properties": {}
+      "properties": {
+        "config": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "\\S"
+        }
+      }
     },
     "moduleResolution": {
       "type": "object",

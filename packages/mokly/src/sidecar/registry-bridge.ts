@@ -1,0 +1,244 @@
+import path from "node:path";
+
+import { definitionData } from "../authoring/runtime.js";
+import type { Registration } from "../authoring/runtime.js";
+import type { ViteImportResolution } from "../generated/sidecar/ViteImportResolution.js";
+
+import {
+  absent,
+  comparePaths,
+  componentValues,
+  valueAtPath,
+  walkDeclaringPaths,
+} from "./registry-paths.js";
+import type { DeclaringExports, ValueKey } from "./registry-paths.js";
+
+export interface StyleAdapters {
+  styled?: unknown;
+  native?: unknown;
+  emotion?: unknown;
+}
+
+interface RegisteredPaths {
+  registration: Registration;
+  keys: ValueKey[];
+}
+
+interface Match {
+  registration: Registration;
+  key: ValueKey;
+  component: number;
+}
+
+function firstMatch(previous: Match | undefined, next: Match): Match {
+  return !previous ||
+    next.component < previous.component ||
+    (next.component === previous.component &&
+      comparePaths(next.key, previous.key) <= 0)
+    ? next
+    : previous;
+}
+
+function preferredKey(keys: ValueKey[], module: string | undefined) {
+  return keys.find((key) => key.module === module) ?? keys[0];
+}
+
+function sameImport(a: ViteImportResolution, b: ViteImportResolution): boolean {
+  return (
+    a.specifier === b.specifier &&
+    (!/^\.\.?(?:\/|$)/.test(a.specifier) ||
+      path.posix.dirname(a.importer) === path.posix.dirname(b.importer))
+  );
+}
+
+/** Scope registry values to a generation, with portable keys across its graphs. */
+export class RegistryBridge {
+  private readonly modules = new Map<
+    string,
+    ReadonlyMap<string, DeclaringExports>
+  >();
+  private readonly local = new Map<string, WeakMap<object, Registration>>();
+  private readonly shared = new Map<string | undefined, RegisteredPaths[]>();
+  private readonly registrations = new Set<Registration>();
+  private readonly adapters = new Map<string, StyleAdapters>();
+  private readonly resolved = new Map<
+    string,
+    Map<string, ViteImportResolution[]>
+  >();
+  private readonly declaring = new Map<string, Set<string>>();
+  private registering: Map<string, WeakMap<object, ValueKey[]>> | undefined;
+
+  /** Read the graph's evaluated bindings from the runner as modules complete. */
+  useModules(
+    graph: string,
+    modules: ReadonlyMap<string, DeclaringExports>,
+  ): void {
+    this.modules.set(graph, modules);
+  }
+
+  /** Share the path walk across definitions during the synchronous entry scan. */
+  registerEntries(run: () => void): void {
+    this.registering = new Map();
+    try {
+      run();
+    } finally {
+      this.registering = undefined;
+    }
+  }
+
+  /** Pick a declaring export for split diagnostics, preferring the definition's module. */
+  key(graph: string, value: unknown): ValueKey | undefined {
+    const definition = definitionData(value);
+    return preferredKey(
+      this.componentKeys(graph, value),
+      definition?.definingModule ?? definition?.source,
+    );
+  }
+
+  /** Return all declaring paths of a value and its inner React types. */
+  componentKeys(graph: string, value: unknown): ValueKey[] {
+    const modules = this.modules.get(graph);
+    const values = componentValues(value);
+    if (!modules || !values.size) return [];
+    const paths = new Map(
+      [...values].map((component) => [component, [] as ValueKey[]]),
+    );
+    walkDeclaringPaths(modules, (component, key) =>
+      paths.get(component)?.push(key),
+    );
+    return [...paths.values()].flat();
+  }
+
+  private registrationKeys(graph: string, value: object): ValueKey[] {
+    const modules = this.modules.get(graph);
+    if (!modules) return [];
+    if (!this.registering || !definitionData(value))
+      return this.componentKeys(graph, value);
+    let paths = this.registering.get(graph);
+    if (!paths) {
+      const index = new WeakMap<object, ValueKey[]>();
+      walkDeclaringPaths(modules, (candidate, key) => {
+        if (!definitionData(candidate)) return;
+        const keys = index.get(candidate);
+        if (keys) keys.push(key);
+        else index.set(candidate, [key]);
+      });
+      this.registering.set(graph, (paths = index));
+    }
+    return paths.get(value) ?? [];
+  }
+
+  /** Register the binding the core will update with a resolved catalogue path. */
+  register(
+    value: object,
+    registration: Registration,
+    graph = "",
+    source?: string,
+  ): void {
+    let local = this.local.get(graph);
+    if (!local) this.local.set(graph, (local = new WeakMap()));
+    local.set(value, registration);
+    const definition = definitionData(value);
+    const defining = definition?.definingModule ?? definition?.source;
+    const keys = this.registrationKeys(graph, value);
+    if (keys.length && (!definition || defining !== undefined)) {
+      let shared = this.shared.get(defining);
+      if (!shared) this.shared.set(defining, (shared = []));
+      shared.push({ registration, keys });
+    }
+    this.registrations.add(registration);
+    const module = preferredKey(keys, defining)?.module ?? source;
+    if (module) {
+      let declaring = this.declaring.get(graph);
+      if (!declaring) this.declaring.set(graph, (declaring = new Set()));
+      declaring.add(module);
+    }
+  }
+
+  /** Use object identity locally and read registered paths in the live graph. */
+  get(value: unknown, graph = ""): Registration | undefined {
+    const values = [...componentValues(value)];
+    if (!values.length) return;
+    const local = this.local.get(graph)?.get(values[0]!);
+    if (local) return local;
+    const definition = definitionData(value);
+    const defining = definition?.definingModule ?? definition?.source;
+    const modules = this.modules.get(graph);
+    const candidates = this.shared.get(defining);
+    if (!modules || !candidates || (definition && defining === undefined))
+      return;
+    let first: Match | undefined;
+    let preferred: Match | undefined;
+    let consistent = 0;
+    for (const { registration, keys } of candidates) {
+      let match: Match | undefined;
+      let otherValue = false;
+      for (const key of keys) {
+        const target = valueAtPath(modules, key);
+        if (target === absent) continue;
+        const component = values.findIndex((value) => value === target);
+        if (component >= 0)
+          match = firstMatch(match, { registration, key, component });
+        else otherValue = true;
+      }
+      if (!match) continue;
+      first = firstMatch(first, match);
+      if (!otherValue) {
+        preferred = match;
+        consistent++;
+      }
+    }
+    return (consistent === 1 ? preferred : first)?.registration;
+  }
+
+  /** Iterate registered bindings once when the core installs their paths. */
+  values(): Iterable<Registration> {
+    return this.registrations;
+  }
+
+  /** Capture and read the style libraries of the graph that owns the render. */
+  styleAdapters(graph: string): StyleAdapters {
+    let adapters = this.adapters.get(graph);
+    if (!adapters) this.adapters.set(graph, (adapters = {}));
+    return adapters;
+  }
+
+  /** Install the written specifiers observed during a graph's compile. */
+  imports(graph: string, resolved: readonly ViteImportResolution[]): void {
+    const targets = new Map<string, ViteImportResolution[]>();
+    for (const record of resolved) {
+      const imports = targets.get(record.target);
+      if (imports) imports.push(record);
+      else targets.set(record.target, [record]);
+    }
+    this.resolved.set(graph, targets);
+  }
+
+  /** Explain a failed lookup when another graph's import reaches a registered module. */
+  split(graph: string, value: unknown, source?: string): string {
+    const target =
+      this.key(graph, value)?.module ??
+      definitionData(value)?.definingModule ??
+      source;
+    if (!target) return "";
+    const failed = this.resolved.get(graph)?.get(target);
+    if (!failed) return "";
+    for (const [folder, imports] of this.resolved) {
+      if (folder === graph) continue;
+      for (const other of this.declaring.get(folder) ?? []) {
+        if (other === target) continue;
+        for (const request of failed) {
+          const match = imports
+            .get(other)
+            ?.find(
+              (record) =>
+                record.file !== request.file && sameImport(request, record),
+            );
+          if (match)
+            return `; the import ${JSON.stringify(request.specifier)} gives ${JSON.stringify(request.file)} in the Storybook folder ${JSON.stringify(graph)} and ${JSON.stringify(match.file)} in ${JSON.stringify(folder)}`;
+        }
+      }
+    }
+    return "";
+  }
+}

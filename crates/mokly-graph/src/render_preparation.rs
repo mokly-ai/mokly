@@ -1,7 +1,6 @@
 //! Encode full-algorithm records and select current exporter and common-closure modes.
 
 use std::collections::{BTreeMap, BTreeSet, btree_map::Entry};
-use std::iter;
 
 use mokly_catalogue::config_types::DEFAULT_STORYBOOK_FOLDER;
 use mokly_catalogue::render_sources::{JavaScriptGeneration, RenderMethod};
@@ -95,17 +94,18 @@ impl<'a> Prepared<'a> {
             .is_some_and(|renderer| !graph.contains_key(renderer));
         let mut exporters = BTreeSet::new();
         for (handle, binding) in inputs.bindings {
-            let Some(exporter) = handle_module(graph, handle) else {
-                continue;
-            };
-            exporters.insert(exporter);
+            let exporter = handle_module(graph, handle);
+            exporters.extend(exporter);
             let declarer = inputs
                 .declarations
                 .get(handle)
                 .map(String::as_str)
-                .filter(|module| *module != exporter && graph.contains_key(*module));
+                .filter(|module| Some(*module) != exporter && graph.contains_key(*module));
+            if exporter.is_none() && declarer.is_none() {
+                continue;
+            }
             let encoded = to_vec(&(handle, &binding.path, &binding.title))?;
-            for module in iter::once(exporter).chain(declarer) {
+            for module in exporter.into_iter().chain(declarer) {
                 records
                     .bindings
                     .entry(module)
@@ -179,8 +179,9 @@ fn dependency_root(prefix: &str) -> bool {
 fn records(generation: &JavaScriptGeneration) -> serde_json::Result<Records<'_>> {
     let mut modules = BTreeMap::new();
     for (path, imports) in &generation.modules {
-        let content = if path.ends_with(".module.css") {
-            generation.class_map_digests.get(path)
+        let class_map = generation.class_map_digests.get(path);
+        let content = if class_map.is_some() || path.ends_with(".module.css") {
+            class_map
         } else if path.ends_with(".css") {
             None
         } else {

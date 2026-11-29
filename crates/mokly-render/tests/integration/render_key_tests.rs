@@ -136,6 +136,40 @@ fn a_vite_module_edit_moves_only_the_documents_that_import_it() {
 }
 
 #[test]
+fn editing_a_repaired_next_postcss_config_moves_the_story_document_keys() {
+    let consumer = consumer();
+    consumer.replace(
+        "mokly.config.json",
+        "\"roots\":",
+        "\"vite\": true,\n  \"roots\":",
+    );
+    consumer.write(
+        ".storybook/main.mjs",
+        "export default { framework: '@storybook/nextjs-vite' };",
+    );
+    consumer.write(
+        ".storybook/preview.tsx",
+        "import './theme.css'; export default {};",
+    );
+    consumer.write(".storybook/theme.css", ".label { color: teal; }");
+    let config = "postcss.config.mjs";
+    consumer.write(
+        config,
+        "export default { plugins: [\"@tailwindcss/postcss\"] };\n",
+    );
+
+    let before = keys(&consumer);
+    append(&consumer, config, "// PostCSS setup edit\n");
+    let after = keys(&consumer);
+    for route in [
+        "label/index.mobile.html",
+        "label/Secondary/index.mobile.html",
+    ] {
+        assert_ne!(before[route], after[route], "{route}");
+    }
+}
+
+#[test]
 fn vite_sides_with_different_plugin_inputs_move_every_javascript_key() {
     let head = consumer();
     let base = consumer();

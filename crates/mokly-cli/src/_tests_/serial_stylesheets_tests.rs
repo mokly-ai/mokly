@@ -28,6 +28,7 @@ pub(crate) fn root(path: &str) -> StylesheetRoot {
         path: path.into(),
         stylesheets: vec![path.into()],
         excluded: BTreeSet::new(),
+        vite_folder: None,
         local_css: true,
     }
 }

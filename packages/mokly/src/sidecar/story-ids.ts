@@ -5,6 +5,8 @@ import type * as Preview from "storybook/internal/preview-api";
 
 import type { StorybookMain } from "../generated/sidecar/StorybookMain.js";
 
+import { withStorybookIo } from "./storybook-load.js";
+
 type StoryIds = ReadonlyMap<string, string>;
 
 const emptyIds: StoryIds = new Map();
@@ -42,7 +44,9 @@ export function storyIds(
       cache.set(key, cached);
       return cached.ids;
     }
-    const ids = indexedIds(require, indexer, file, entry);
+    const ids = withStorybookIo(() =>
+      indexedIds(require, indexer, file, entry),
+    );
     const charge =
       64 +
       key.length * 2 +

@@ -249,6 +249,9 @@ mod render_equivalence_tests;
 #[path = "_tests_/render_fallback_tests.rs"]
 mod render_fallback_tests;
 #[cfg(test)]
+#[path = "_tests_/render_folder_graph_tests.rs"]
+mod render_folder_graph_tests;
+#[cfg(test)]
 #[path = "_tests_/render_inputs_tests.rs"]
 mod render_inputs_tests;
 #[cfg(test)]

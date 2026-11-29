@@ -28,7 +28,11 @@ enabled when you install. React and React DOM 19 or newer are optional peer
 dependencies. Install them only when screens or components are written in
 React. A catalogue of HTML files needs neither package. Vite 8 is also an
 optional peer dependency. Install it only for the
-[Vite adapter](../../docs/guides/authoring/vite.md).
+[Vite adapter](../../docs/guides/authoring/vite.md). Under the adapter, each
+Storybook folder, named by a root or the default `.storybook` folder, gives
+the Vite setup of the stories and the mockups of its roots. Each such folder
+then needs a Storybook framework that builds with Vite, such as
+`@storybook/react-vite`, unless an optional setup file selects the app setup.
 
 ## Configure
 
@@ -53,6 +57,13 @@ Mokly reads the `specs` directory beside the file. `$schema` gives your editor
 validation and completion from the schema that this package ships. The
 [configuration guide](../../docs/guides/authoring/config.md) describes every
 field.
+
+Under the Vite adapter, `vite.config` can name an optional setup file. Its
+default export comes from `defineMoklyVite` of the `@mokly/mokly/vite` entry
+point. It returns the setup to use, for example the app setup from `app()` or
+the Storybook setup from `storybook()`. The
+[optional file rules](../../docs/protocol/mokly-vite-adapter-storybook.md#the-optional-file)
+give the details.
 
 ## Add a Screen
 
@@ -111,16 +122,36 @@ documents, assembles every document, serves the catalogue, and writes the
 static site. JavaScript runs only in the render sidecar. The sidecar bundles
 your entry modules and your renderer module with your module resolution and
 your own React. It also runs your PostCSS module on local stylesheets. Under
-the Vite adapter, it transforms them through your Vite setup instead. A
-catalogue of HTML files without a renderer, a PostCSS module, or a local
-stylesheet under the Vite adapter starts no sidecar.
+the Vite adapter, it compiles JavaScript and transforms local stylesheets
+through your Vite setup instead. With a single Storybook folder, that setup is
+the folder's merged Storybook setup, also for mockups. Without a folder, it is
+your app's Vite config. With several Storybook folders, the JavaScript of each
+root compiles with the merged setup of its root's folder. A root without a
+folder uses the folder of the first root, in configuration order, that names
+one. That first folder's setup also selects React for every folder. The
+optional setup file can select either setup for each folder. A catalogue of
+HTML files without a renderer, a PostCSS module, or a local stylesheet under
+the Vite adapter starts no sidecar.
+
+Each merged Storybook setup applies the `sb.mock()` calls of its folder's
+preview file to the stories and to the mockups that import a mocked module
+and compile with that setup. A mock does not reach the stories of another
+folder.
+Without the Vite adapter, these calls have no effect, and Mokly gives one
+`storybook-mock-without-vite` warning for each preview file with a call. The
+[mock rules](../../docs/protocol/mokly-vite-adapter-storybook.md#mocks) give
+the details.
 
 The sidecar turns supported image, font, and media imports into closed
-`mokly-asset:[logical/path]` tokens. A `json`, `text`, or `bytes` import
-attribute wins over other loaders. CSS imports stay on the stylesheet route.
-A consumer `file` loader also delivers the default asset types and `.txt`.
-Without a loader or import attribute, `.txt` imports give the file's text.
-The sidecar marks each asset load with `importedAsset` in its module record
+`mokly-asset:[logical/path]` tokens. CSS imports stay on the stylesheet route.
+On the esbuild path, a `json`, `text`, or `bytes` import attribute wins over
+other loaders, and a consumer `file` loader also delivers the default asset
+types and `.txt`. Without a loader or import attribute, `.txt` imports give
+the file's text. Under the Vite adapter, an asset import gives a token only
+without a query or with the `url` and `no-inline` flags, and the Vite setup
+handles every other query and every import attribute, as the
+[asset import contract](../../docs/protocol/mokly-imported-assets.md#imported-types)
+says. The sidecar marks each asset load with `importedAsset` in its module record
 and uses the original bytes for its digest. The core delivers these files
 under the shared generated asset routes.
 
@@ -190,6 +221,9 @@ the packed contents of the package.
 - [`src/execution.mjs`](./src/execution.mjs) holds `executeNative`, which runs
   the binary with inherited standard streams and handles interrupt signals.
 - [`src/index.ts`](./src/index.ts) is the public authoring API.
+- [`src/vite.ts`](./src/vite.ts) is the `@mokly/mokly/vite` entry point. It
+  holds `defineMoklyVite` and the `MoklyViteLoaders` type of the optional Vite
+  setup file.
 - [`src/authoring/definitions.ts`](./src/authoring/definitions.ts) holds the
   `define*` helpers that turn authored input into catalogue definitions.
 - [`config.schema.json`](./config.schema.json) is the configuration schema,

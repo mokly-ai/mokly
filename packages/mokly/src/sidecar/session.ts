@@ -19,13 +19,15 @@ import { unmeasured } from "./measurements.js";
 import type { Measurements } from "./measurements.js";
 import { PostcssWorkers } from "./postcss.js";
 import { checkRecipeSize } from "./recipe-size.js";
-import { renderSession } from "./render-session.js";
+import { renderScope, renderSession } from "./render-session.js";
 import { render } from "./render.js";
 import { renderStory } from "./story-render.js";
+import { withStorybookIo } from "./storybook-load.js";
 import { readStorybook } from "./storybook-main.js";
 import { ViteCompiler } from "./vite-compiler.js";
 import { evaluateVite } from "./vite-evaluate.js";
 import { withViteNodePeers } from "./vite-node-peers.js";
+import { withViteRequestEnvironment } from "./vite-setup-environment.js";
 
 export class Session {
   private hello = false;
@@ -57,7 +59,17 @@ export class Session {
         "generation" in request.params
           ? this.generations.get(request.params.generation)
           : undefined;
-      return await withViteNodePeers(generation, () => this.dispatch(request));
+      const run = () =>
+        withStorybookIo(() =>
+          withViteNodePeers(generation, () => this.dispatch(request)),
+        );
+      const usesVite =
+        request.method === "transformViteCss" ||
+        (request.method === "bundle" && request.params.vite) ||
+        (request.method === "restoreGeneration" &&
+          request.params.compiled.vite) ||
+        generation?.compiled.vite;
+      return await (usesVite ? withViteRequestEnvironment(run) : run());
     } catch (error) {
       if (error instanceof SidecarError) throw error;
       const rendering = request.method.startsWith("render");
@@ -171,6 +183,7 @@ export class Session {
           ]),
         );
         generation.viteNamedExports = request.params.namedExports;
+        generation.viteGraphMaps = request.params.folderGraphs;
         return null;
       }
       case "bindings": {
@@ -210,6 +223,7 @@ export class Session {
           generation.handles.get(request.params.handle),
         )!;
         try {
+          const scope = renderScope(generation, request.params.handle);
           const session = renderSession(
             generation,
             {
@@ -217,8 +231,9 @@ export class Session {
               colorScheme: "light",
             },
             handleLocation(request.params.handle),
+            scope,
           );
-          const html = generation.runtime.withSession(session, () =>
+          const html = scope.runtime.withSession(session, () =>
             (data.input.render as () => unknown)(),
           );
           if (typeof html !== "string") {

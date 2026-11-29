@@ -1,0 +1,163 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { forwardRef, memo } from "react";
+
+import { createAuthoring } from "../packages/mokly/src/authoring/definitions.js";
+import { AuthoringRuntime } from "../packages/mokly/src/authoring/runtime.js";
+import { RegistryBridge } from "../packages/mokly/src/sidecar/registry-bridge.js";
+
+function loadModules(
+  bridge: RegistryBridge,
+  graph: string,
+  modules: { module: string; values: Record<string, unknown> }[],
+) {
+  bridge.useModules(
+    graph,
+    new Map(
+      modules.map(({ module, values }) => [
+        module,
+        { namespace: values, names: Object.keys(values) },
+      ]),
+    ),
+  );
+}
+
+test("matches graph copies through declaring exports and own data properties", () => {
+  const bridge = new RegistryBridge();
+  const left = { name: "left" };
+  const right = { name: "right" };
+  let getterReads = 0;
+  for (const [graph, value] of [
+    ["app", left],
+    ["ui", right],
+  ] as const) {
+    const nested = {
+      z: value,
+      get a() {
+        getterReads += 1;
+        return value;
+      },
+      b: { c: value },
+    };
+    loadModules(bridge, graph, [
+      { module: "z.ts", values: { first: value } },
+      { module: "icons.ts", values: { Z: value, Icons: nested } },
+    ]);
+  }
+  bridge.register(left, { handle: "icons.mockup.ts#close" }, "app");
+  assert.deepEqual(bridge.key("ui", right), {
+    module: "icons.ts",
+    exportName: "Icons",
+    members: ["b", "c"],
+  });
+  assert.deepEqual(bridge.get(right, "ui"), {
+    handle: "icons.mockup.ts#close",
+  });
+  assert.equal(getterReads, 0);
+});
+
+test("keeps values without own paths of at most three properties in their own graph", () => {
+  const bridge = new RegistryBridge();
+  const three = {};
+  const four = {};
+  const inherited = {};
+  const exported = { meta: { input: { component: three, extra: { four } } } };
+  const cycle = { root: exported };
+  Object.setPrototypeOf(exported, { inherited });
+  Object.assign(exported, { cycle });
+  loadModules(bridge, "app", [
+    { module: "story.ts", values: { Primary: exported } },
+  ]);
+  bridge.register(four, { handle: "four" }, "app");
+  assert.deepEqual(bridge.key("app", three), {
+    module: "story.ts",
+    exportName: "Primary",
+    members: ["meta", "input", "component"],
+  });
+  assert.equal(bridge.key("app", inherited), undefined);
+  assert.equal(bridge.key("app", four), undefined);
+  assert.deepEqual(bridge.get(four, "app"), { handle: "four" });
+  assert.equal(bridge.get(four, "ui"), undefined);
+});
+
+test("finds the story component inside memo and forwardRef and keeps adapters graph local", () => {
+  const bridge = new RegistryBridge();
+  const Close = () => null;
+  const storyComponent = memo(forwardRef(Close));
+  const appAdapter = {};
+  const uiAdapter = {};
+  loadModules(bridge, "ui", [{ module: "icons.ts", values: { Close } }]);
+  bridge.styleAdapters("app").native = appAdapter;
+  bridge.styleAdapters("ui").native = uiAdapter;
+  assert.deepEqual(bridge.componentKeys("ui", storyComponent), [
+    { module: "icons.ts", exportName: "Close", members: [] },
+  ]);
+  assert.equal(bridge.styleAdapters("app").native, appAdapter);
+  assert.equal(bridge.styleAdapters("ui").native, uiAdapter);
+});
+
+test("matches a story component by a shared declaring path inside React wrappers", () => {
+  const bridge = new RegistryBridge();
+  const central = () => null;
+  const app = () => null;
+  const registration = { handle: "button.mockup.ts#default", path: "button" };
+  loadModules(bridge, "central", [
+    { module: "a-central.ts", values: { Button: central } },
+    { module: "z-shared.ts", values: { Button: central } },
+  ]);
+  loadModules(bridge, "app", [
+    { module: "z-shared.ts", values: { Button: app } },
+  ]);
+  bridge.register(central, registration, "central");
+
+  assert.equal(bridge.get(memo(forwardRef(app)), "app"), registration);
+});
+
+test("matches an alternate member path when earlier exports and aliases differ", () => {
+  const bridge = new RegistryBridge();
+  const left = {};
+  const right = {};
+  const leftGroup = { Close: left };
+  loadModules(bridge, "central", [
+    {
+      module: "icons.ts",
+      values: { A: left, Icons: { first: leftGroup, shared: leftGroup } },
+    },
+  ]);
+  loadModules(bridge, "app", [
+    {
+      module: "icons.ts",
+      values: { A: {}, Icons: { first: {}, shared: { Close: right } } },
+    },
+  ]);
+  const registration = { handle: "button.mockup.ts#default" };
+  bridge.register(left, registration, "central");
+  assert.equal(bridge.get(right, "app"), registration);
+});
+
+test("uses a registration whose declaring paths do not reach another definition", () => {
+  const bridge = new RegistryBridge();
+  const pages = () => {
+    const { definePage } = createAuthoring(new AuthoringRuntime(), "pages.ts");
+    const input = { description: "", relatedDocs: [], render: () => "" };
+    return [
+      definePage({ ...input, title: "First" }),
+      definePage({ ...input, title: "Second" }),
+    ] as const;
+  };
+  const [first, second] = pages();
+  const [appFirst, appSecond] = pages();
+  loadModules(bridge, "central", [
+    { module: "pages.ts", values: { A: first, B: first, Z: second } },
+  ]);
+  loadModules(bridge, "app", [
+    { module: "pages.ts", values: { A: appSecond, B: appFirst, Z: appSecond } },
+  ]);
+  const firstEntry = { handle: "first.mockup.ts#default" };
+  const secondEntry = { handle: "second.mockup.ts#default" };
+  bridge.register(first, firstEntry, "central");
+  bridge.register(second, secondEntry, "central");
+  assert.equal(bridge.get(appSecond, "app"), secondEntry);
+  assert.equal(bridge.get(appFirst, "app"), firstEntry);
+});

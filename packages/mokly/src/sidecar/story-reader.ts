@@ -8,6 +8,7 @@ import type { ExportNameCache } from "./export-name-cache.js";
 import { orderedExports } from "./export-order.js";
 import { storybookTitle, storyIds } from "./story-ids.js";
 import { storybookFolder, storybookMain } from "./storybook-folders.js";
+import { withStorybookIo } from "./storybook-load.js";
 
 export type PortableStory = ReturnType<typeof Storybook.composeStory>;
 
@@ -64,8 +65,10 @@ export function readStories(
     generation.compiled.storybookReact?.[folder] ??
     generation.require.resolve("@storybook/react");
   const require = createRequire(peer);
-  const storybook = require(peer) as typeof Storybook;
-  const csf = require("storybook/internal/csf") as typeof Csf;
+  const { storybook, csf } = withStorybookIo(() => ({
+    storybook: require(peer) as typeof Storybook,
+    csf: require("storybook/internal/csf") as typeof Csf,
+  }));
   const factory = Object.values(module).find(csf.isStory);
   const meta = record(module.default ?? factory?.meta.input);
   const storyId = storyIds(

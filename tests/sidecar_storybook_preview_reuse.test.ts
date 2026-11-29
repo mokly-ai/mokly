@@ -10,6 +10,7 @@ import { bundle } from "../packages/mokly/src/sidecar/bundle.js";
 import { reuse } from "../packages/mokly/src/sidecar/compiled.js";
 import { ViteCompiler } from "../packages/mokly/src/sidecar/vite-compiler.js";
 
+import { reactViteMain } from "./fixtures/storybook_vite.js";
 import { nativeRoot } from "./helpers/native_resolution.js";
 import { bundleParams } from "./helpers/sidecar.js";
 
@@ -19,12 +20,14 @@ async function project(context: TestContext, vite: boolean) {
   const preview = path.join(root, ".storybook/preview.ts");
   await fs.mkdir(path.dirname(preview));
   await fs.writeFile(path.join(root, story), "export const Example = {};");
-  if (vite)
+  if (vite) {
+    await fs.writeFile(path.join(root, ".storybook/main.mjs"), reactViteMain);
     await fs.symlink(
       path.resolve("node_modules"),
       path.join(root, "node_modules"),
       "junction",
     );
+  }
   return {
     root,
     preview,

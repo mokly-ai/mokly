@@ -14,7 +14,7 @@ use crate::compiled::RestoreGeneration;
 use crate::postcss_preparation::{PostcssPreparation, PrepareContext};
 use crate::resolution_plan::ResolutionPlan;
 use crate::storybook::ReadStorybookParams;
-use crate::vite_css::TransformViteCss;
+use crate::vite_css::{TransformViteCss, ViteCssModuleMaps};
 
 pub mod source_packages;
 
@@ -210,6 +210,10 @@ pub struct CssModules {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub named_exports: Option<BTreeMap<String, BTreeMap<String, String>>>,
+    /// Per-folder maps for a Vite bundle with several graphs.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, ViteCssModuleMaps>>")]
+    pub folder_graphs: BTreeMap<String, ViteCssModuleMaps>,
 }
 
 /// Optional process diagnostics selected by the core during hello.

@@ -12,13 +12,15 @@ export async function viteConfigSource(
   file: string,
   record: (file: string, digest: string) => void,
   format: "esm" | "cjs",
+  rewrite?: (source: string) => string,
 ): Promise<OnLoadResult> {
   const bytes = await fs.readFile(file);
   record(file, createHash("sha256").update(bytes).digest("hex"));
   const extension = path.extname(file);
   if (!/\.[cm]?[jt]sx?$/.test(extension))
     return { contents: bytes, loader: "default" };
-  const output = await transform(bytes.toString("utf8"), {
+  const source = bytes.toString("utf8");
+  const output = await transform(rewrite ? rewrite(source) : source, {
     sourcefile: file,
     sourcemap: "inline",
     loader: extension.endsWith("x")

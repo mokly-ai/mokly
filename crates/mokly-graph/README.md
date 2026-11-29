@@ -10,6 +10,9 @@ writes no files.
 
 - Compute content-addressed node keys before document rendering.
 - Copy an earlier render input key when all of its inputs stayed equal.
+- With several Vite folder graphs, compute the render input key of each entry
+  from the module graph, the stylesheet inputs, and the setup of its own
+  graph. Compute these keys in full for each generation.
 - Keep rendered artifacts in a byte-bounded LRU process cache, with a compact
   tier for evicted documents.
 - Encode documents losslessly for the compact tier, the comparison capture,

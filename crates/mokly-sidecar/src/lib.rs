@@ -85,6 +85,8 @@ pub mod typescript;
 pub mod usage;
 pub mod vite_css;
 pub mod vite_env;
+pub mod vite_folder_graph;
+mod vite_recipe;
 pub mod wire;
 mod wire_decode;
 pub mod workers;

@@ -145,7 +145,12 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [`src/frame_probe.rs`](./src/frame_probe.rs) provides `inject`, which writes
   the frame probe metadata and script into a document head.
 - [`src/modules.rs`](./src/modules.rs) provides `validate`, which checks
-  package module requests against the browser inventory at package input.
+  package module requests against the browser inventory at package input. It
+  also provides `preview_calls_mock`, which parses the text of a Storybook
+  preview file without running it and tells whether the file has an
+  `sb.mock()` call with a literal module path. `mokly-cli` passes it to
+  `mokly-catalogue`, which has no JavaScript parser, for the
+  `storybook-mock-without-vite` warning.
 - [`src/error.rs`](./src/error.rs) defines `Error`, the typed static-output
   failure with its retained recovery paths.
 

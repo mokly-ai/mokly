@@ -23,7 +23,7 @@ pub struct Hello {
 }
 
 /// A module's ordered import edges.
-#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
 pub struct Module {
     /// Digest of the bytes that the bundler actually consumed.
     #[serde(default, skip_serializing_if = "Option::is_none")]

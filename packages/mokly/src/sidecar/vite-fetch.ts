@@ -1,6 +1,7 @@
+import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import type { ViteDevServer } from "vite";
+import type { EnvironmentModuleGraph, ViteDevServer } from "vite";
 
 import type { ViteFetchResult } from "../generated/sidecar/ViteFetchResult.js";
 
@@ -11,21 +12,33 @@ import type { VitePluginReports } from "./vite-plugin-inputs.js";
 import { resolveViteLibrary } from "./vite-plugin.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import { fetchViteImport } from "./vite-resolution.js";
-import { viteEntry, viteFile, viteId, viteUrl } from "./vite-urls.js";
+import {
+  viteEntry,
+  viteFile,
+  viteId,
+  viteImporter,
+  viteUrl,
+} from "./vite-urls.js";
 
 export type ViteFetch = (
   url: string,
   importer?: string,
 ) => Promise<ViteFetchResult>;
 
+export interface ViteImports {
+  deps: string[];
+  renderer?: { url: string; importer: string };
+}
+
 /** The only server fetch boundary; a future router can select a server here. */
 export function createViteFetch(
   server: ViteDevServer,
   input: ViteInputs,
-  imports: Map<string, string[]>,
+  imports: Map<string, ViteImports>,
   version: string,
   reports: VitePluginReports,
   retainedFiles: ReadonlyMap<string, Uint8Array> = new Map(),
+  deferredRenderer?: string,
 ): ViteFetch {
   const environment = server.environments.ssr!;
   return async (url, importer) => {
@@ -103,13 +116,23 @@ export function createViteFetch(
             throw new Error("Vite transform has no consumed source bytes");
           input.files.set(file, bytes);
         }
-        const transformed = environment.moduleGraph.getModuleById(
-          result.id,
-        )?.transformResult;
-        imports.set(result.id, [
-          ...(transformed?.deps ?? []),
-          ...(transformed?.dynamicDeps ?? []),
-        ]);
+        const graph = environment.moduleGraph;
+        const { deps = [], dynamicDeps = [] } =
+          graph.getModuleById(result.id)?.transformResult ?? {};
+        const renderer =
+          result.id === viteEntry && deferredRenderer
+            ? await rendererUrl(
+                graph,
+                input.entryImports.get(deferredRenderer),
+                dynamicDeps,
+              )
+            : undefined;
+        imports.set(result.id, {
+          deps: [...deps, ...dynamicDeps.filter((url) => url !== renderer)],
+          ...(renderer && {
+            renderer: { url: renderer, importer: viteImporter(result) },
+          }),
+        });
         for (const [file, digest] of reports.forModule(environment, result.id))
           if (!input.pluginInputs.has(file))
             input.pluginInputs.set(file, digest);
@@ -129,4 +152,18 @@ export function createViteFetch(
       throw viteFailure(error, input.paths, importer ?? url, version);
     }
   };
+}
+
+/** Use the file that the protected entry lookup selected before Vite rewrote the request URL. */
+async function rendererUrl(
+  graph: EnvironmentModuleGraph,
+  id: string | undefined,
+  urls: readonly string[],
+): Promise<string | undefined> {
+  if (id === undefined) return;
+  const file = path.normalize(id);
+  for (const url of urls) {
+    const resolved = (await graph.getModuleByUrl(viteId(url)))?.id;
+    if (resolved && path.normalize(resolved) === file) return url;
+  }
 }

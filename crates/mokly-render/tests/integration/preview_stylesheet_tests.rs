@@ -11,6 +11,9 @@ use mokly_model::output::validation::MARKER;
 use super::render_key_tests::{consumer, keys, moved};
 use super::support::{Consumer, workspace};
 
+const STORYBOOK_MAIN: &str =
+    include_str!("../../../../tests/fixtures/render-keys/.storybook/main.mjs");
+
 #[test]
 fn a_preview_stylesheet_edit_moves_only_its_stories_and_watches_nested_css() {
     for vite in [false, true] {
@@ -35,6 +38,9 @@ fn a_preview_stylesheet_edit_moves_only_its_stories_and_watches_nested_css() {
         );
         fixture.write(".storybook/theme.css", "@import './tokens.css';");
         fixture.write(".storybook/tokens.css", ".label {color: teal}");
+        if vite {
+            fixture.write("packages/ui/.storybook/main.mjs", STORYBOOK_MAIN);
+        }
         fixture.write(
             "packages/ui/.storybook/preview.tsx",
             "import './theme.css'; export default {};",
@@ -88,6 +94,9 @@ fn package_root_preview(vite: bool) {
         ),
     );
     fixture.write("packages/ui/package.json", r#"{"name":"fixture-ui"}"#);
+    if vite {
+        fixture.write(&format!("{FOLDER}/main.mjs"), STORYBOOK_MAIN);
+    }
     let preview = format!("{FOLDER}/preview.ts");
     fixture.write(
         &preview,

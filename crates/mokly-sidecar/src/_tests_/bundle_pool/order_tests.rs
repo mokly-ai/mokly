@@ -68,6 +68,7 @@ fn incomplete_memory_allows_disk_fallback_and_explicit_old_lease_restoration() {
     pool.request(Call::CssModules(CssModules {
         generation: "incomplete".into(),
         named_exports: None,
+        folder_graphs: Default::default(),
         class_maps: Default::default(),
     }))
     .unwrap();
