@@ -23,8 +23,8 @@ following contract:
 - `roots`: the directories Mokly scans for HTML screens, components, pages,
   use cases, Markdown documents, entry modules, and stories files, each with
   optional file globs, a path prefix, transparent directory names, and a
-  [Storybook folder](./mokly-storybook.md#storybook-folders), defaulting to
-  one `specs` root;
+  [Storybook folder](./mokly-storybook.md#storybook-folders) with the optional
+  URL of its published Storybook, defaulting to one `specs` root;
 - `repoRoot`: the repository root, defaulting to the config file's directory;
 - `colorSchemes`: a light-only or light-and-dark rendering set;
 - `renderer`: the optional module that wraps React screen and component
@@ -124,7 +124,8 @@ naming the setting and the path:
   inside the real `repoRoot`, including paths with `..` segments. Under Vite,
   `postcss` needs only the lexical check.
 - a named Storybook folder that is not an existing directory, naming
-  `roots[<index>].storybook`, as for `dir`.
+  `roots[<index>].storybook`, as for `dir`, and a `storybook.url` that is not an
+  absolute `http:` or `https:` URL without a query, a fragment, or user info.
 - duplicate stylesheet `match` values and duplicate watch paths;
 - a `$`-prefixed stylesheet string other than `$componentStylesheets`, or that
   token in a scheme-specific list or more than once;

@@ -1,5 +1,6 @@
 import { UsageList } from "../../../../../../../packages/ui/src/usage-list/usage-list.js";
-import { CanvasGlyph } from "../../../library/canvas/glyphs.js";
+import { useDesignInstance } from "../../../library/composition.js";
+import { externalLink } from "../../../library/controls/external-link.js";
 import { MetaRow } from "../../../parts/metadata_row.js";
 import {
   ChooseVariant,
@@ -26,20 +27,18 @@ import {
 import { STORY_PAGES as S, type StoryDestination } from "./destinations.js";
 
 /**
- * The link to the shown story in the published Storybook. The product link
- * opens the story's own address in a new tab, so its icon and its
- * screen-reader label say so. A design link opens a design entry, so the
- * artboard draws the link as a picture: an anchor without an address, which
- * the metadata column styles as a link, and which opens nothing and adds no
- * keyboard stop.
+ * The link to the shown story in the published Storybook: the shared link
+ * that leaves the catalogue. The product link opens the story's own address
+ * in a new tab, so its icon and its screen-reader label say so. A design link
+ * opens a design entry, so the artboard draws the link's form without an
+ * address, which opens nothing and adds no keyboard stop.
  */
 function StorybookLink() {
   return (
-    <a className="mbk-meta-link mbk-reset cv-external-link">
-      Open in Storybook
-      <CanvasGlyph name="external" size={12} />
-      <span className="cv-visually-hidden"> (opens in a new tab)</span>
-    </a>
+    <externalLink.Component
+      moklyInstance={useDesignInstance("storybook-link")}
+      label="Open in Storybook"
+    />
   );
 }
 

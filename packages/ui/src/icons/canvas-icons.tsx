@@ -3,9 +3,9 @@
 // the controls of the compact layout: the dock, a sheet's close control,
 // the frame picker's chevron, the catalogue foot's branch, and the grip of
 // Swipe's divider, and the parts of Inspect: the Frames filter's toggles and
-// switch, and the chip of a selected frame. They stroke at 1.5 units in
-// `currentColor`, as the Canvas design library draws them, and the icons
-// entry exports them.
+// switch, the chip of a selected frame, and the arrow of a link that leaves
+// the catalogue. They stroke at 1.5 units in `currentColor`, as the Canvas
+// design library draws them, and the icons entry exports them.
 
 import type { ReactNode } from "react";
 
@@ -19,6 +19,7 @@ export type CanvasIconName =
   | "dark"
   | "desktop"
   | "document"
+  | "external"
   | "fit"
   | "frame"
   | "grip"
@@ -70,6 +71,12 @@ const STROKES: Record<CanvasIconName, () => ReactNode> = {
     <>
       <path d="M4 1.9h5l3.1 3.1v8c0 .6-.5 1.1-1.1 1.1H4c-.6 0-1.1-.5-1.1-1.1V3c0-.6.5-1.1 1.1-1.1z" />
       <path d="M9 1.9V5h3.1" />
+    </>
+  ),
+  external: () => (
+    <>
+      <path d="M9.5 2.5h4v4M13.5 2.5 7.8 8.2" />
+      <path d="M12 9.5v3a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 2 12.5v-7A1.5 1.5 0 0 1 3.5 4h3" />
     </>
   ),
   fit: () => (

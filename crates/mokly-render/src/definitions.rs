@@ -1,9 +1,9 @@
 //! Describe feeds every exported definition into the catalogue's one validator.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_catalogue::config_types::ResolvedConfig;
-use mokly_catalogue::definition_provider::Definitions;
+use mokly_catalogue::definition_provider::{Definitions, ProvidedStory};
 use mokly_catalogue::discovery::{SourceFile, SourceKind};
 use mokly_catalogue::render_sources::{DefinitionIssue, ResolvedDefinition};
 use mokly_model::axes::EntryKind;
@@ -11,7 +11,7 @@ use mokly_model::catalogue::FolderRecord;
 
 use crate::error::Result;
 use crate::runtime::Runtime;
-use crate::{bundle, definition_input, diagnostics};
+use crate::{bundle, definition_handle, definition_input, diagnostics};
 
 pub(crate) fn describe(
     runtime: &Runtime,
@@ -34,6 +34,14 @@ pub(crate) fn describe(
         ..Default::default()
     };
     let mut diagnostics = described.diagnostics;
+    let mut stories_by_file = BTreeMap::<_, Vec<_>>::new();
+    for story in &described.stories {
+        let (file, export) = definition_handle::split(&story.id);
+        stories_by_file
+            .entry(file)
+            .or_default()
+            .push((export, story));
+    }
     if let Some(warning) = runtime.base_warning() {
         result.warnings.push(warning);
     }
@@ -59,12 +67,19 @@ pub(crate) fn describe(
                     issue: diagnostics::issue(diagnostic),
                 })
                 .collect();
-            if story {
-                for variant in &definition.variants {
-                    let id = format!("{}#{}", entry.exporting_file, variant.slug);
-                    if let Some(story) = described.stories.iter().find(|story| story.id == id) {
+            if story && let Some(stories) = stories_by_file.remove(entry.exporting_file.as_str()) {
+                for (index, (export, story)) in stories.into_iter().enumerate() {
+                    let slug = if index == 0 { "" } else { export };
+                    entry.stories.insert(
+                        slug.into(),
+                        ProvidedStory {
+                            name: story.title.clone(),
+                            id: story.storybook_id.clone(),
+                        },
+                    );
+                    if index != 0 {
                         entry.rendering.story_hints.insert(
-                            variant.slug.clone(),
+                            slug.into(),
                             story
                                 .arg_types
                                 .iter()

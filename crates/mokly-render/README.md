@@ -17,12 +17,13 @@ JavaScript or mixed catalogue. HTML composition stays in `mokly-html`.
 ## What This Crate Does
 
 `Runtime` implements `DefinitionProvider`, `GraphFactory`, and the
-catalogue's `StorybookReader`. `Runtime::expand_storybook_roots` expands the
-roots without `dir` before discovery. It sends one `readStorybook` request
-for each Storybook folder, with the source root and installation settings
-of its side. It records the dependency directories the read used. It collects
-all whole-file witnesses and absent candidates for static verification. Each
-failure of that request becomes `config-invalid`. The CLI injects
+catalogue's `StorybookReader`. `Runtime::expand_storybook_roots` loads the
+main files that select roots or supply story titles. It sends one `readStorybook`
+request for each needed folder, with the source root and installation settings
+of its side. It keeps the normalized entries and framework for the bundle.
+It records the dependency directories, whole-file witnesses, and absent
+candidates. If the main file selects roots, a loader failure gives
+`config-invalid`. The CLI injects
 its source readers, physical input reader, sidecar pool, worker scheduler, and
 byte-bounded render cache. Construction starts no sidecar. Description is serialized across clones of one
 runtime. Each attempt has fresh source and dependency snapshots. An HTML-only catalogue with no renderer has
@@ -399,6 +400,10 @@ view after the edit and counts real process starts and hello calls.
   JavaScript part of a render store identity: the toolchain identity and the
   metadata identity of a compilation with captured and durable reuse evidence,
   or none.
+- [`src/bundle_inputs.rs`](./src/bundle_inputs.rs) prepares the bundle request
+  and uses the resolved render settings for the bundle settings key.
+  It also supplies the identity of preloaded Storybook main data for
+  [`src/bundle.rs`](./src/bundle.rs) to use when reusing evaluated definitions.
 - [`src/edit_plans.rs`](./src/edit_plans.rs) defines `Records`, the plan
   record owner of a Serve head, and `Record`, which pairs a `ResolutionPlan`
   with the `ReuseEvidence` of its compilation. `Records` keeps each record by

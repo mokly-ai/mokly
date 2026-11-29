@@ -130,6 +130,10 @@
     view, `design/canvas/props/states`. Its option A adds a `viewFacts` row
     for it, and B of this item keeps those values in one record. No options
     conflict. B keeps that row passing.
+  - `plans/follow-ups/design-stop-check-skips-focusable-anchors.md`: the same
+    check, `keyboardStopViolations`. Under C here, the picture of Try again
+    must take no keyboard stop. That item makes the check find an anchor
+    without `href` that a `tabindex` makes focusable. No options conflict.
 - **Recommendation:** B. One record per attempt sets the values, the sentence,
   and Try again of its views. So a new attempt cannot open the pending view of
   another attempt.

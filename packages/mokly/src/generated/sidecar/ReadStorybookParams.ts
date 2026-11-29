@@ -23,4 +23,8 @@ repositoryRoots: Array<string>,
 /**
  * This side's selected package lookup settings and dependency tier.
  */
-moduleResolution: ModuleResolution, };
+moduleResolution: ModuleResolution,
+/**
+ * Permit missing or unreadable main files when discovery already has a directory.
+ */
+optional?: boolean, };

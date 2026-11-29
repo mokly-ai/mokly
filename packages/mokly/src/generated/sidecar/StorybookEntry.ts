@@ -9,4 +9,16 @@ directory: string,
 /**
  * Storybook glob relative to the directory.
  */
-files: string, };
+files: string,
+/**
+ * Title prefix, when set by the author.
+ */
+titlePrefix: string,
+/**
+ * Source of Storybook's import-path matcher.
+ */
+matchSource: string,
+/**
+ * Flags of Storybook's import-path matcher.
+ */
+matchFlags: string, };

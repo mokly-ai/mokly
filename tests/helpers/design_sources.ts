@@ -15,6 +15,7 @@ const LIBRARY_ROOTS: readonly (readonly string[])[] = [
   ["mbk-tag-picker"],
   ["mbk-chip", "tag"],
   ["mbk-entry-status"],
+  ["mbk-external-link"],
   ["mbk-meta-row"],
   ["mbk-control-field"],
   ["mbk-empty"],

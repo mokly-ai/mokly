@@ -4,6 +4,7 @@ import path from "node:path";
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import type { CompiledGeneration } from "../generated/sidecar/CompiledGeneration.js";
 import type { ReuseEvidence } from "../generated/sidecar/ReuseEvidence.js";
+import type { StorybookFolders } from "../generated/sidecar/StorybookFolders.js";
 
 import { fileDigest, missingFile } from "./file-digests.js";
 import { inside, logical } from "./path-scope.js";
@@ -24,7 +25,25 @@ const extensions = [
 
 /** The repository-relative folder of one compiled stories file. */
 export function storybookFolder(params: BundleParams, story: string): string {
-  return params.storybookFolders?.[story] ?? ".storybook";
+  return storybookFolderMap(params.storybookFolders)?.[story] ?? ".storybook";
+}
+
+function loadedFolders(
+  folders: StorybookFolders,
+): folders is Extract<StorybookFolders, { mains: object }> {
+  return typeof folders.mains === "object";
+}
+
+/** Repository-relative Storybook folder assignments before loading main files. */
+export function storybookFolderMap(folders: StorybookFolders | undefined) {
+  return folders && (loadedFolders(folders) ? folders.files : folders);
+}
+
+/** Main data that discovery already loaded for this folder. */
+export function storybookMain(params: BundleParams, folder: string) {
+  const folders = params.storybookFolders;
+  if (folders && loadedFolders(folders) && Object.hasOwn(folders.mains, folder))
+    return folders.mains[folder];
 }
 
 /** One selection per folder, ordered independently of the story compile order. */

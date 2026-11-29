@@ -9,6 +9,7 @@ use crate::axes::{ColorScheme, EntryKind};
 use crate::controls::ComponentControl;
 use crate::data::Props;
 use crate::prop_schema::PropSchema;
+use crate::public_records::CatalogueStory;
 
 /// Authored source location. Coordinates are one-based; zero means unavailable.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
@@ -121,6 +122,10 @@ pub enum EntryContent {
         /// Supplied slot names on a variant, empty on a parent.
         #[serde(rename = "suppliedSlots")]
         supplied_slots: Vec<String>,
+        /// Story metadata for public projection, excluded from serialized render inputs.
+        #[serde(skip)]
+        #[ts(skip)]
+        story: Option<CatalogueStory>,
     },
     /// Authored complete page.
     Page,

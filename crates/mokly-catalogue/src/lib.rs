@@ -59,6 +59,7 @@ mod registry;
 mod relationships;
 pub mod render_sources;
 mod schema_warnings;
+mod storybook_links;
 pub mod storybook_roots;
 mod template_role;
 pub mod template_types;

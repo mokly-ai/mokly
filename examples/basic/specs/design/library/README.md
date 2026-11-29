@@ -2,10 +2,10 @@
 
 ## Scope
 
-These twenty components render both Mokly's design artboards and the independent
-pages under **Components → Design → Shared components**. This is the consumer's
-mockup library. Nine render the `@mokly/ui` component that the shipped shell
-uses: each view imports its component, and each component sheet imports the
+These twenty-one components render both Mokly's design artboards and the
+independent pages under **Components → Design → Shared components**. This is the
+consumer's mockup library. Ten render the `@mokly/ui` component that the shipped
+shell uses: each view imports its component, and each component sheet imports the
 package stylesheets of the component and of each package component that it
 renders, each by its repository path under `packages/ui/src`, so each side of a
 comparison renders its own package files. The eleven parts of the Canvas viewer,
@@ -124,6 +124,12 @@ states, the controls' form with its alerts, and the edit status over the
 preview. The panels' actions and the tree's instances link to the artboards that
 show the outcome. Their stylesheets follow the shell's breakpoint, and a mobile
 render draws the narrow field column and status pill at every width.
+
+The external link is the shipped `@mokly/ui` link that leaves the catalogue,
+such as the Storybook link of a stories entry's Details: its words, its
+external-link glyph, and its new-tab label. A design link opens a design entry,
+so the sample and the Storybook artboards draw the link without an address: a
+picture of itself that opens nothing and adds no keyboard stop.
 
 The empty state is the shipped `@mokly/ui` component too. Its action links to
 the artboard of its outcome. On a Canvas startup page, the empty state stands

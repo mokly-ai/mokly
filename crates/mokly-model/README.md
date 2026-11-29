@@ -209,6 +209,8 @@ cargo xtask generate-types
 - [`src/public_index.rs`](./src/public_index.rs) and
   [`src/public_detail.rs`](./src/public_detail.rs) define the public roots
   `CatalogueReadModel`, `EntryDetailV4`, and `LiveDescriptorV3`.
+- [`src/public_records.rs`](./src/public_records.rs) defines the index
+  entry records, including `CatalogueStory` for Storybook components.
 - [`src/projection.rs`](./src/projection.rs) provides `index` and
   `pending_details`, which project a validated model into public records.
 - [`src/readers.rs`](./src/readers.rs) provides the strict readers `index`,

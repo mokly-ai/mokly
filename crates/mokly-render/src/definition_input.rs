@@ -158,6 +158,7 @@ pub(crate) fn entry(definition: &Definition, kind: EntryKind, story: bool) -> Pr
         kind,
         input,
         rendering,
+        stories: BTreeMap::new(),
     }
 }
 
