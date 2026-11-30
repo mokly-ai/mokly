@@ -1,12 +1,14 @@
 //! Record the stage's writes and exclusive moves without host filesystem access.
 
 use std::collections::BTreeMap;
+use std::io::{self, Write};
+use std::mem;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use mokly_model::output::artifact::File;
 use mokly_platform::rename::Rename;
-use unimock::{MockFn, Unimock, matching};
+use unimock::{Clause, MockFn, Unimock, matching};
 
 use crate::filesystem::{Entry, FilesMock, Identity};
 use crate::stage_writer::StageWriter;
@@ -23,6 +25,7 @@ pub(crate) fn active() -> Unimock {
 #[derive(Default)]
 pub(crate) struct Writes {
     pub(crate) files: Vec<File>,
+    pub(crate) streamed: Vec<String>,
     pub(crate) moves: Vec<(String, String)>,
 }
 
@@ -32,6 +35,31 @@ impl Writes {
             .iter()
             .map(|file| (file.path.as_str(), file.bytes.as_ref()))
             .collect()
+    }
+}
+
+struct StreamFile {
+    path: String,
+    bytes: Vec<u8>,
+    writes: Arc<Mutex<Writes>>,
+}
+
+impl Write for StreamFile {
+    fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+        self.bytes.write(bytes)
+    }
+
+    fn flush(&mut self) -> io::Result<()> {
+        Ok(())
+    }
+}
+
+impl Drop for StreamFile {
+    fn drop(&mut self) {
+        self.writes.lock().unwrap().files.push(File {
+            path: mem::take(&mut self.path),
+            bytes: mem::take(&mut self.bytes).into(),
+        });
     }
 }
 
@@ -73,8 +101,37 @@ pub(crate) fn writer_at(
     cancellation: impl Cancellation + 'static,
 ) -> (StageWriter, Arc<Mutex<Writes>>) {
     let writes = Arc::new(Mutex::new(Writes::default()));
+    let files = Unimock::new(ordinary_writes(writes.clone()));
+    let writer = open(directory, cancellation, files, writes.clone());
+    (writer, writes)
+}
+
+pub(crate) fn writer_with_stream(
+    cancellation: impl Cancellation + 'static,
+) -> (StageWriter, Arc<Mutex<Writes>>) {
+    let writes = Arc::new(Mutex::new(Writes::default()));
     let recorded = writes.clone();
     let files = Unimock::new((
+        ordinary_writes(writes.clone()),
+        FilesMock::create_file
+            .some_call(matching!(_))
+            .answers_arc(Arc::new(move |_, path| {
+                let path = relative(path);
+                recorded.lock().unwrap().streamed.push(path.clone());
+                Ok(Box::new(StreamFile {
+                    path,
+                    bytes: Vec::new(),
+                    writes: recorded.clone(),
+                }) as Box<dyn Write>)
+            }))
+            .n_times(1),
+    ));
+    let writer = open("/repo/site", cancellation, files, writes.clone());
+    (writer, writes)
+}
+
+fn ordinary_writes(recorded: Arc<Mutex<Writes>>) -> impl Clause {
+    (
         FilesMock::entry.each_call(matching!(_)).answers(&|_, _| {
             Ok(Some(Entry::Directory(Identity {
                 native: (1, 1),
@@ -93,9 +150,7 @@ pub(crate) fn writer_at(
                 });
                 Ok(())
             })),
-    ));
-    let writer = open(directory, cancellation, files, writes.clone());
-    (writer, writes)
+    )
 }
 
 fn open(

@@ -49,6 +49,7 @@
   - The queue test above, until its fix on 2026-11-25.
   - `plans/follow-ups/flaky-catalogue-unread-body-starvation.md`: a Rust starvation test whose 200 ms waits act as hang guards and flake under load.
   - The 90-minute test-process guard of the design attribution workflow, in `.github/workflows/design-attribution.yml:48-49`.
+  - `crates/mokly-publish/src/_tests_/concurrency_tests.rs`, on 2026-11-30, from the branch `calummoore/parallel-rendering-rpdj`, round 1 review, finding 3, "Blob tests can hang without readiness". Two tests waited for a second upload request with no bound. A regression to one upload slot would stall them. That branch bounded the waits with a shared helper on tokio's paused clock.
 - **Related:** `plans/follow-ups/windows-canonical-paths.md`, the same new file. Its option B creates the first `clippy.toml` with `disallowed-methods`. The branch that comes first creates the file, and the other adds its entries. The user decides each lint. `plans/follow-ups/stored-index-blocking-adapter.md` shares the kind of wait: it leaves out `tokio::runtime::Handle::block_on`, which option C here forbids.
 - **Recommendation:** B. It stops every stalled test that nextest runs, names it, and works the same locally and in CI. D also keeps the known deadlock cause out of product code.
 - **Action:** ask the user, because B adds a new test-runner limit and changes the hang-guard rule of `docs/protocol/ci-test-timing.md`, and C adds a new lint. The always-on rules reserve both kinds of change for the user.

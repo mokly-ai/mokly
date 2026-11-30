@@ -13,8 +13,10 @@ control, and host configuration. `build` uploads nothing, fetches nothing from
 Git, and performs no commit, push, npm publication, or hosting-account
 operation. `publish` is the one command that uploads: it runs this same build
 into its own private directory outside the repository, then runs the
-[upload exchange](./mokly-upload.md). Nothing reads the output back. No
-command writes into the repository except `build` into its output directory.
+[upload exchange](./mokly-upload.md). Only `publish` reads its own installed
+output back for its upload under the
+[consistent publication snapshot rule](./mokly-publication.md#consistent-publication-snapshot).
+No command writes into the repository except `build` into its output directory.
 
 ## Command
 
@@ -124,8 +126,9 @@ renders. It resolves the base commit without changing the checkout. With
 `--strict`, a warning fails the build before any write.
 
 `build` writes each output file to its private stage as soon as it makes the
-file, and keeps no file's bytes after that write. The memory of output
-assembly therefore does not grow with the size of the output. The stage
+file. Output assembly keeps no list of the output's bytes. Beside the bounded
+render and source caches, its memory does not grow with the number or the
+total size of the output files. The stage
 becomes the output only at installation. Decision: the build streams its
 output to the stage. Holding the complete output in memory before the first
 write was rejected, because that memory grows with the catalogue and has no

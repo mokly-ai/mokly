@@ -23,6 +23,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::assembly::{Assembly, CatalogueAssembler};
 use crate::changes::ChangeState;
+use crate::fingerprint::CapturedTree;
 
 struct Disabled;
 
@@ -123,6 +124,13 @@ pub(crate) fn request<'a>(
 }
 
 pub(crate) fn graph_with_catalogue(catalogue: PreparedCatalogue) -> Unimock {
+    graph_with_public_files(catalogue, BTreeSet::new())
+}
+
+pub(crate) fn graph_with_public_files(
+    catalogue: PreparedCatalogue,
+    public_files: BTreeSet<String>,
+) -> Unimock {
     Unimock::new((
         RenderGenerationMock::catalogue
             .each_call(matching!())
@@ -154,7 +162,7 @@ pub(crate) fn graph_with_catalogue(catalogue: PreparedCatalogue) -> Unimock {
             .returns(Vec::<String>::new()),
         RenderGenerationMock::public_files
             .next_call(matching!())
-            .returns(BTreeSet::<String>::new()),
+            .returns(public_files),
     ))
 }
 
@@ -168,7 +176,7 @@ pub(crate) fn source_tree() -> Unimock {
 
 pub(crate) fn assembler() -> CatalogueAssembler {
     CatalogueAssembler {
-        tree: Arc::new(source_tree()),
+        tree: Arc::new(CapturedTree::new(Arc::new(source_tree()))),
     }
 }
 

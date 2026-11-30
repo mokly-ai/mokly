@@ -67,7 +67,7 @@ impl StaticOutput for Output {
         );
         let artifact = mapping::build_result(built)?.0;
         self.phases.start(Phase::PreparingUpload);
-        let source = Arc::new(InstalledBlobs::new(artifact.directory.clone()));
+        let source = Arc::new(InstalledBlobs::open(&artifact.directory).publication()?);
         Ok(Arc::new(Finalized::new(artifact, source).publication()?))
     }
 }

@@ -12,10 +12,11 @@ use mokly_model::namespace;
 use mokly_model::output::artifact::{Artifact, File};
 use mokly_model::projection::{self, Publication, ViewKey};
 use mokly_model::{projection_usage, shell, versions};
-use mokly_source_interface::tree::SourceTree;
+use mokly_source_interface::error::SourceError;
 
 use crate::changes::{ChangeState, PublicationInput};
-use crate::error::{Error, InternalError, Result};
+use crate::error::{Error, Result};
+use crate::fingerprint::{InputTree, source};
 use crate::frame_probe;
 use crate::identity;
 use crate::stage_writer::StageWriter;
@@ -46,8 +47,8 @@ pub trait Assembler: Send + Sync {
 
 /// Graph-driven writer. Source reads use the generation's captured source boundary.
 pub struct CatalogueAssembler {
-    /// Read-only confined source bytes, shared with preparation and rendering.
-    pub tree: Arc<dyn SourceTree>,
+    /// Captured source digests and confined reads shared with preparation and rendering.
+    pub tree: Arc<dyn InputTree>,
 }
 
 impl Assembler for CatalogueAssembler {
@@ -146,11 +147,22 @@ impl Assembler for CatalogueAssembler {
                 Ok(file) => file,
                 Err(_) => return Err(Error::Invalid { path }),
             };
-            let bytes = match self.tree.read(&file.absolute) {
-                Ok(bytes) => bytes,
-                Err(source) => return Err(InternalError::Source { source }.into()),
+            let expected = self.tree.captured_digest(&file.absolute)?;
+            let mut stream = match self.tree.open_stream(&file.absolute) {
+                Err(SourceError::Changed { path }) => return Err(Error::InputsChanged { path }),
+                Err(error) if error.is_vanished() || error.is_symlink_error() => {
+                    return Err(Error::InputsChanged {
+                        path: file.absolute,
+                    });
+                }
+                result => source(result)?,
             };
-            writer.write(&format!("static/{path}"), &bytes)?;
+            writer.write_stream(
+                &format!("static/{path}"),
+                &file.absolute,
+                &expected,
+                stream.as_mut(),
+            )?;
         }
         let references = details
             .iter()

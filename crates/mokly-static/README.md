@@ -27,8 +27,10 @@ with revision zero and no live capability, then writes the static deployment
 file after computing the deployment identity. The
 [format inventory](../../docs/protocol/mokly-format-versions.md) gives their
 versions. `StageWriter` checks and writes each file into the private stage as
-assembly produces it. It retains the file path, size, and SHA-256 digest. An
-admission failure returns the typed `Error` that names the rejected path.
+assembly produces it. It retains the file path, size, and SHA-256 digest.
+Assembly verifies each public file against its first captured digest as it
+copies the file. An admission failure returns the typed `Error` that names
+the rejected path.
 `StageWriter::finish` writes the optional upload manifest and then the ownership
 marker. It returns an `Artifact` with the destination, ownership entries, and
 optional upload metadata. Ready Changes supplies the base commit, the
@@ -131,15 +133,20 @@ exercise retained recovery bytes through debug-only fault adapters.
   and install or recover the output directory.
 - [`src/stage_writer.rs`](./src/stage_writer.rs) defines `StageWriter`, which
   admits and writes each file, records its digest, and writes the marker last.
+  `StageWriter::write_stream` copies public files through a bounded buffer.
 - [`src/filesystem.rs`](./src/filesystem.rs) defines `Files` and
   `SystemFiles`, the non-following filesystem boundary of the transaction.
+  `Files::create_file` opens a new file exclusively for streaming.
 - [`src/file_read.rs`](./src/file_read.rs) provides `open`, which opens a
   regular file without following the final path component.
+  `open_root` and `open_confined` open the publication directory and its
+  relative files without following links.
 - [`src/identity.rs`](./src/identity.rs) provides `finalize`, which stamps the
   deployment identity from recorded digests and writes the index and entry
   details.
 - [`src/fingerprint.rs`](./src/fingerprint.rs) defines `CapturedTree`, which
   records selected input digests and checks them before installation.
+  `InputTree::captured_digest` returns the first recorded digest for a path.
 - [`src/frame_probe.rs`](./src/frame_probe.rs) provides `inject`, which writes
   the frame probe metadata and script into a document head.
 - [`src/modules.rs`](./src/modules.rs) provides `validate`, which checks

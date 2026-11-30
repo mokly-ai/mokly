@@ -33,7 +33,9 @@ pub struct BuildRequest {
 /// Static output transaction composed from mokly-static at the CLI root.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = StaticOutputMock))]
 pub trait StaticOutput: Send + Sync {
-    /// Build, install, and return the same finalized bytes without reading them back.
+    /// Install the static output and return the prepared upload.
+    /// See "Consistent Publication Snapshot" in `docs/protocol/mokly-publication.md`
+    /// for which bytes the upload reads from installed output.
     fn build(
         &self,
         request: &BuildRequest,

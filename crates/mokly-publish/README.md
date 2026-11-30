@@ -21,7 +21,8 @@ for that directory. Repeated `OutputSnapshot::capture` calls share typed
 metadata, finalized hashes, and the compressed Plan body. Preparation rebuilds
 the manifest and marker from finalized data and reads the index through the
 source. The Plan archive carries those three files, so a receiver reads Changes
-from the index without another request.
+from the index without another request. Preparation releases the raw marker
+bytes after archive creation. Progress uses the raw sizes of the archived files.
 The installed index and every generation file enter the same upload inventory.
 Disabled or unavailable Changes has no generation and null comparison metadata.
 The index still records unavailable Changes and its selected base ref.
@@ -35,7 +36,8 @@ and one re-plan. A failed Blob drops the other active requests. The reporter res
 Progress counts a digest once even when `missing` overlaps a Plan-archive digest.
 Each Blob locates its file by digest in the ownership entries. The source reads
 and checks the installed file when the Blob starts. All attempts of the Blob
-reuse the prepared body. The manifest and marker use their rebuilt bytes.
+reuse the prepared body. A Blob request for the manifest digest uses the
+rebuilt manifest.
 When a Plan lists gzip, each Blob uses gzip only when the compressed body is
 smaller than the file. Otherwise it sends the exact file bytes. Progress size
 counts decoded file bytes.
@@ -91,7 +93,7 @@ trait mocks to downstream tests.
   which send Plan, the missing Blobs, and Complete with bounded retries.
 - [`src/snapshot.rs`](./src/snapshot.rs) defines `BlobSource`, the checked read
   boundary, and `Finalized`, `Prepared`, and `OutputSnapshot`, which prepare
-  and share the Plan archive and the digest lookups.
+  and share the Plan archive and the index of ownership entries by digest.
 - [`src/settings.rs`](./src/settings.rs) defines `Settings`, the validated
   endpoint, credential, and concurrency, and `Token`, which wraps a `Secret`
   after the bearer-token grammar check. `Settings::new` takes a `Secret`.

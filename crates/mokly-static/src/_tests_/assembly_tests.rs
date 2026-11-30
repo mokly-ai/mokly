@@ -1,21 +1,30 @@
 //! Assembly consumes only the injected generation, source closure, and package inventory.
 
+use std::io::Cursor;
 use std::path::Path;
+use std::sync::Arc;
 
 use mokly_graph::types::RenderGenerationMock;
 use mokly_model::canonical;
 use mokly_model::namespace;
 use mokly_model::output::ownership::Ownership;
-use mokly_model::output::validation::digest;
+use mokly_model::output::validation::{MARKER, digest};
 use mokly_model::readers;
+use mokly_source_interface::stream::{OpenedSource, SourceStream};
+use mokly_source_interface::tree::{FileKind, Node, SourceTree, SourceTreeMock};
 use unimock::{MockFn, Unimock, matching};
 
 use super::assembly_support::{
-    assembler, config, empty_assembler, graph_with_catalogue, prepared, request,
+    assembler, config, empty_assembler, graph_with_catalogue, graph_with_public_files, prepared,
+    request,
 };
-use crate::assembly::Assembler;
+use crate::assembly::{Assembler, CatalogueAssembler};
 use crate::error::Error;
-use crate::stage_support::{active, writer, writer_without_files};
+use crate::fingerprint::CapturedTree;
+use crate::stage_support::{active, writer, writer_with_stream, writer_without_files};
+
+const ASSET: &str = "image.svg";
+const ASSET_BYTES: &[u8] = b"<svg>before</svg>";
 
 #[test]
 fn builds_complete_current_bytes_from_a_mocked_generation_without_disk_access() {
@@ -109,4 +118,70 @@ fn rejects_a_current_index_above_the_output_file_limit() {
         result,
         Err(Error::TooLarge { path }) if path == namespace::viewer("index.json")
     ));
+}
+
+#[test]
+fn streams_public_file_bytes_into_the_stage_and_records_their_digest() {
+    let assembler = public_assembler(ASSET_BYTES);
+    let graph = graph_with_public_files(prepared(), [ASSET.into()].into());
+    let (stage, writes) = writer_with_stream(active());
+    let output = assembler
+        .assemble(request(&config(), &graph), stage)
+        .unwrap();
+
+    let writes = writes.lock().unwrap();
+    assert_eq!(writes.streamed, ["static/image.svg"]);
+    assert_eq!(writes.sorted()["static/image.svg"], ASSET_BYTES);
+    let entry = output
+        .ownership
+        .files
+        .iter()
+        .find(|entry| entry.path == "static/image.svg")
+        .unwrap();
+    assert_eq!(entry.size, 17);
+    assert_eq!(
+        entry.sha256,
+        "cc29f15bbf1ba394b77d24082ab5df9c29faf1418b8067f8764aef4ad0ae0974"
+    );
+}
+
+#[test]
+fn rejects_a_public_file_changed_since_its_first_read() {
+    let assembler = public_assembler(b"<svg>edited</svg>");
+    let graph = graph_with_public_files(prepared(), [ASSET.into()].into());
+    let (stage, writes) = writer_with_stream(active());
+    let result = assembler.assemble(request(&config(), &graph), stage);
+
+    assert!(
+        matches!(result, Err(Error::InputsChanged { path }) if path == Path::new("/repo/image.svg"))
+    );
+    assert!(!writes.lock().unwrap().sorted().contains_key(MARKER));
+}
+
+fn public_assembler(bytes: &'static [u8]) -> CatalogueAssembler {
+    let tree = Arc::new(CapturedTree::new(Arc::new(Unimock::new((
+        SourceTreeMock::project
+            .some_call(matching!((path) if *path == Path::new("/repo/site")))
+            .returns(Ok(None)),
+        SourceTreeMock::project
+            .some_call(matching!((path) if *path == Path::new("/repo/image.svg")))
+            .returns(Ok(Some(Node {
+                identity: "/repo/image.svg".into(),
+                kind: FileKind::File,
+                lexical_kind: FileKind::File,
+            }))),
+        SourceTreeMock::read_public
+            .some_call(matching!((path) if *path == Path::new("/repo/image.svg")))
+            .returns(Ok(ASSET_BYTES.to_vec())),
+        SourceTreeMock::open_stream
+            .some_call(matching!((path) if *path == Path::new("/repo/image.svg")))
+            .answers_arc(Arc::new(move |_, _| {
+                Ok(Box::new(OpenedSource {
+                    reader: Box::new(Cursor::new(bytes)),
+                    length: bytes.len() as u64,
+                }) as Box<dyn SourceStream>)
+            })),
+    )))));
+    tree.read_public(Path::new("/repo/image.svg")).unwrap();
+    CatalogueAssembler { tree }
 }

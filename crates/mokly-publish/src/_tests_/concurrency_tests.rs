@@ -1,18 +1,41 @@
 //! In-flight cancellation and bounded scheduling use explicit future gates.
 
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
 
 use futures_util::FutureExt;
 use tokio::sync::Notify;
+use tokio::time::timeout;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::error::Error;
+use crate::accounting::Receipt;
+use crate::error::{Error, Result};
 use crate::exchange::{Client, Exchange};
 use crate::http::{HttpMock, Step};
 use crate::runtime::{CancellationMock, ClockMock};
 
 use super::support::{active, clock, missing, plan, prepared, reporter, response, settings};
+
+const READINESS_HANG_GUARD: Duration = Duration::from_secs(10);
+
+async fn wait_for_readiness(
+    ready: &Notify,
+    publication: Pin<&mut dyn Future<Output = Result<Receipt>>>,
+    event: &str,
+) {
+    let stalled = format!("publication readiness hang guard expired before {event}");
+    timeout(READINESS_HANG_GUARD, async {
+        tokio::select! {
+            () = ready.notified() => {}
+            result = publication => panic!("exchange finished before {event}: {result:?}"),
+        }
+    })
+    .await
+    .expect(&stalled);
+}
 
 struct InFlight(Arc<AtomicUsize>);
 impl Drop for InFlight {
@@ -21,7 +44,7 @@ impl Drop for InFlight {
     }
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn first_blob_failure_drops_in_flight_requests_and_starts_no_queued_blob() {
     let started = Arc::new(AtomicUsize::new(0));
     let running = Arc::new(AtomicUsize::new(0));
@@ -77,10 +100,7 @@ async fn first_blob_failure_drops_in_flight_requests_and_starts_no_queued_blob()
     let cancellation = active();
     let future = client.publish(&prepared, &settings, &cancellation);
     tokio::pin!(future);
-    tokio::select! {
-        () = both_started.notified() => {}
-        result = &mut future => panic!("exchange finished before two requests started: {result:?}"),
-    }
+    wait_for_readiness(&both_started, future.as_mut(), "two requests started").await;
     assert_eq!(started.load(Ordering::SeqCst), 2);
     assert_eq!(running.load(Ordering::SeqCst), 2);
     failure.notify_waiters();
@@ -89,7 +109,7 @@ async fn first_blob_failure_drops_in_flight_requests_and_starts_no_queued_blob()
     assert_eq!(started.load(Ordering::SeqCst), 2);
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn cancellation_during_a_request_aborts_it_and_never_retries_or_completes() {
     for step in [Step::Plan, Step::Blob, Step::Complete] {
         let cancel = Arc::new(Notify::new());
@@ -147,10 +167,7 @@ async fn cancellation_during_a_request_aborts_it_and_never_retries_or_completes(
         let settings = settings(2);
         let future = client.publish(&prepared, &settings, &cancellation);
         tokio::pin!(future);
-        tokio::select! {
-            () = started.notified() => {}
-            result = &mut future => panic!("exchange finished before {step:?} started: {result:?}"),
-        }
+        wait_for_readiness(&started, future.as_mut(), &format!("{step:?} started")).await;
         cancel.notify_waiters();
         assert!(matches!(future.await, Err(Error::Cancelled)));
     }

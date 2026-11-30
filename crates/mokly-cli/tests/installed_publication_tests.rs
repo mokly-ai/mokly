@@ -20,7 +20,7 @@ use mokly_publish::http::{Body, HttpMock, Response, Step};
 use mokly_publish::redaction::Secret;
 use mokly_publish::runtime::{ClockMock, CommandCancellation, SilentReporter};
 use mokly_publish::settings::Settings;
-use mokly_publish::snapshot::Prepared;
+use mokly_publish::snapshot::{BlobSource, Prepared};
 use mokly_static::filesystem::SystemFiles;
 use mokly_static::location::Boundary;
 use mokly_static::transaction::{Cancellation, OutputTransactions, Transactions};
@@ -85,7 +85,7 @@ fn response(status: u16, body: Vec<u8>) -> Response {
 }
 
 fn prepare(artifact: Artifact) -> Prepared {
-    let source = Arc::new(InstalledBlobs::new(artifact.directory.clone()));
+    let source = Arc::new(InstalledBlobs::open(&artifact.directory).unwrap());
     Prepared::new(artifact, source).unwrap()
 }
 
@@ -223,4 +223,31 @@ async fn changed_installed_files_report_the_typed_path_and_invalid_bundle_code()
             "{change:?}"
         );
     }
+}
+
+#[test]
+fn installed_file_rejects_a_directory_link() {
+    let directory = TempDir::new().unwrap();
+    let artifact = install(directory.path());
+    let source = InstalledBlobs::open(&artifact.directory).unwrap();
+    let path = artifact.directory.join(FILE);
+    let assets = path.parent().unwrap();
+    let relocated = directory.path().join("relocated-assets");
+    fs::rename(assets, &relocated).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(&relocated, assets).unwrap();
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_dir(&relocated, assets).unwrap();
+
+    let entry = artifact
+        .ownership
+        .files
+        .iter()
+        .find(|entry| entry.path == FILE)
+        .unwrap();
+    let result = source.read(entry);
+    assert!(
+        matches!(&result, Err(Error::InvalidInstalledFile { path }) if path == FILE),
+        "{result:?}"
+    );
 }

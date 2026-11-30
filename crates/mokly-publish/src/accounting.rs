@@ -66,12 +66,12 @@ pub(crate) fn count(prepared: &Prepared, digests: &BTreeSet<String>) -> usize {
 }
 
 pub(crate) fn progress(prepared: &Prepared, missing: &[String], round: usize) -> Progress {
-    let archived = &prepared.plan_digests;
-    let mut combined = archived.clone();
+    let mut combined = prepared.archived_digests();
+    let completed = count(prepared, &combined);
     combined.extend(missing.iter().cloned());
     Progress {
         round,
-        completed: count(prepared, archived),
+        completed,
         total: count(prepared, &combined),
         size: combined
             .iter()

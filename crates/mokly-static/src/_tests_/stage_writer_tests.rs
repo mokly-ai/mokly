@@ -1,15 +1,19 @@
 //! Output admission, cancellation, and marker serialization through the stage writer.
 
+use std::io::Cursor;
+use std::path::Path;
+
 use mokly_model::output::ownership::Ownership;
 use mokly_model::output::repository::Repository;
 use mokly_model::output::upload::{BuildInventory, Publication};
 use mokly_model::output::validation::{MANIFEST, MARKER};
 use mokly_model::routes;
 use mokly_model::versions::EXPORT_OWNERSHIP;
+use mokly_source_interface::stream::OpenedSource;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::error::Error;
-use crate::stage_support::{active, writer};
+use crate::stage_support::{active, writer, writer_with_stream};
 use crate::transaction::CancellationMock;
 
 #[test]
@@ -98,6 +102,22 @@ fn plain_build_uses_the_same_sorted_writer_without_upload_metadata() {
 }
 
 #[test]
+fn marker_writer_has_no_publication_file_count_ceiling() {
+    let (mut stage, writes) = writer(active());
+    for index in 0..60_000 {
+        stage.write(&format!("file-{index:05}"), b"").unwrap();
+    }
+    let artifact = stage.finish(None).unwrap();
+    let writes = writes.lock().unwrap();
+    assert_eq!(writes.files.len(), 60_001);
+    let marker = writes.files.last().unwrap();
+    assert_eq!(marker.path, MARKER);
+    let ownership = Ownership::parse(&marker.bytes).unwrap();
+    assert_eq!(ownership.files.len(), 60_000);
+    assert_eq!(ownership.files, artifact.ownership.files);
+}
+
+#[test]
 fn writes_manifest_before_marker_and_sorts_entries_in_utf16_order() {
     let (mut stage, writes) = writer(active());
     for path in ["\u{e000}.html", "\u{10000}.html"] {
@@ -170,4 +190,30 @@ fn cancellation_stops_the_next_file_including_the_marker() {
             ["index.html"]
         );
     }
+}
+
+#[test]
+fn failed_stream_write_prevents_finishing_the_stage() {
+    let (mut stage, writes) = writer_with_stream(active());
+    stage.write("index.html", b"shell").unwrap();
+    let input = Path::new("/repo/image.svg");
+    let mut stream = OpenedSource {
+        reader: Box::new(Cursor::new(b"edited")),
+        length: 6,
+    };
+    let result = stage.write_stream(
+        "static/image.svg",
+        input,
+        "cc29f15bbf1ba394b77d24082ab5df9c29faf1418b8067f8764aef4ad0ae0974",
+        &mut stream,
+    );
+    assert!(matches!(result, Err(Error::InputsChanged { path }) if path == input));
+    assert_eq!(stage.entries().len(), 1);
+    assert_eq!(stage.entries()[0].path, "index.html");
+    assert!(
+        matches!(stage.finish(None), Err(Error::Unexpected { path }) if path == Path::new("/reservation/stage"))
+    );
+    let writes = writes.lock().unwrap();
+    assert_eq!(writes.sorted()["static/image.svg"], b"edited");
+    assert!(!writes.sorted().contains_key(MARKER));
 }

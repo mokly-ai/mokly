@@ -58,7 +58,7 @@ impl Exchange for Client {
             settings,
             cancellation,
         };
-        let mut uploaded = prepared.plan_digests.clone();
+        let mut uploaded = prepared.archived_digests();
         for round in 0..2 {
             self.reporter.round(round);
             let result = self.round(&requests, prepared, round, &mut uploaded).await;
@@ -166,7 +166,7 @@ impl Client {
         }
         let mut progress = progress(prepared, &plan.missing, round);
         self.reporter.progress(&progress);
-        let mut completed = prepared.plan_digests.clone();
+        let mut completed = prepared.archived_digests();
         let jobs = stream::iter(
             plan.missing
                 .iter()

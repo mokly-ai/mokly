@@ -13,10 +13,13 @@ use mokly_model::output::validation::{MANIFEST, MARKER, digest};
 use mokly_model::routes;
 use mokly_model::versions::EXPORT_OWNERSHIP;
 use mokly_platform::rename::Rename;
+use mokly_source_interface::error::SourceError;
+use mokly_source_interface::stream::SourceStream;
 
 use crate::admission::AdmissionResult;
 use crate::error::{Error, InternalError, Result};
 use crate::filesystem::Files;
+use crate::fingerprint;
 use crate::transaction::Cancellation;
 use crate::{identity, location};
 
@@ -58,6 +61,39 @@ impl StageWriter {
     pub fn write(&mut self, path: &str, bytes: &[u8]) -> Result<()> {
         self.output
             .write(self.files.as_ref(), self.cancellation.as_ref(), path, bytes)
+    }
+
+    /// Create and write one ordinary file while verifying the captured input digest.
+    pub fn write_stream(
+        &mut self,
+        path: &str,
+        input: &Path,
+        expected: &str,
+        stream: &mut dyn SourceStream,
+    ) -> Result<()> {
+        let size = stream.length();
+        self.output
+            .paths
+            .insert_file(path, usize::try_from(size).unwrap_or(usize::MAX))
+            .admit()?;
+        self.checkpoint()?;
+        let destination = self.output.root.join(path);
+        let result = ensure_parent(self.files.as_ref(), &destination)
+            .and_then(|()| self.files.create_file(&destination))
+            .and_then(
+                |mut output| match stream.copy_verified(input, expected, output.as_mut()) {
+                    Err(SourceError::Changed { path }) => Err(Error::InputsChanged { path }),
+                    result => fingerprint::source(result),
+                },
+            );
+        self.output.failed |= result.is_err();
+        result?;
+        self.output.entries.push(Entry {
+            path: path.to_owned(),
+            size,
+            sha256: expected.to_owned(),
+        });
+        Ok(())
     }
 
     /// Write the optional manifest, then the sorted ownership marker, and seal the stage.
@@ -186,7 +222,8 @@ impl WrittenFiles {
         self.paths.insert_file(path, bytes.len()).admit()?;
         checkpoint(cancellation)?;
         let destination = self.root.join(path);
-        let result = write_file(files, &destination, bytes);
+        let result =
+            ensure_parent(files, &destination).and_then(|()| files.write(&destination, bytes));
         self.failed |= result.is_err();
         result?;
         self.entries.push(Entry {
@@ -207,11 +244,11 @@ impl WrittenFiles {
     }
 }
 
-fn write_file(files: &dyn Files, destination: &Path, bytes: &[u8]) -> Result<()> {
+fn ensure_parent(files: &dyn Files, destination: &Path) -> Result<()> {
     if let Some(parent) = destination.parent() {
         location::directories(files, parent)?;
     }
-    files.write(destination, bytes)
+    Ok(())
 }
 
 fn pending_path() -> String {

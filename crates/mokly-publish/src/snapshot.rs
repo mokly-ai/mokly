@@ -65,8 +65,8 @@ pub struct Prepared {
     pub ownership: Ownership,
     /// Compressed Plan body, shared by every request round.
     pub archive: Bytes,
-    pub(crate) plan_digests: BTreeSet<String>,
-    entries: BTreeMap<String, Entry>,
+    plan_digests: BTreeMap<String, u64>,
+    entries: BTreeMap<String, usize>,
     rebuilt: BTreeMap<String, Bytes>,
     source: Arc<dyn BlobSource>,
 }
@@ -95,13 +95,15 @@ impl Prepared {
             .iter()
             .find(|entry| entry.path == INDEX)
             .ok_or(Error::InvalidBundle)?;
+        let index_bytes: Bytes = source.read(index)?.into();
         let manifest_digest = digest(&manifest);
-        let marker_digest = digest(&marker);
-        let rebuilt = BTreeMap::from([
-            (manifest_digest.clone(), manifest.clone()),
-            (marker_digest.clone(), marker.clone()),
+        let plan_digests = BTreeMap::from([
+            (manifest_digest.clone(), manifest.len() as u64),
+            (digest(&marker), marker.len() as u64),
+            (index.sha256.clone(), index_bytes.len() as u64),
         ]);
-        let plan_files = [
+        let rebuilt = BTreeMap::from([(manifest_digest, manifest.clone())]);
+        let archive = plan_archive(&[
             File {
                 path: MANIFEST.to_owned(),
                 bytes: manifest,
@@ -112,15 +114,15 @@ impl Prepared {
             },
             File {
                 path: INDEX.to_owned(),
-                bytes: source.read(index)?.into(),
+                bytes: index_bytes,
             },
-        ];
-        let archive = plan_archive(&plan_files)?.into();
-        let plan_digests = [manifest_digest, marker_digest, index.sha256.clone()].into();
+        ])?
+        .into();
         let entries = ownership
             .files
             .iter()
-            .map(|entry| (entry.sha256.clone(), entry.clone()))
+            .enumerate()
+            .map(|(index, entry)| (entry.sha256.clone(), index))
             .collect();
         Ok(Self {
             directory,
@@ -139,22 +141,34 @@ impl Prepared {
         self.entries.keys().cloned().collect()
     }
 
+    pub(crate) fn archived_digests(&self) -> BTreeSet<String> {
+        self.plan_digests.keys().cloned().collect()
+    }
+
     pub(crate) fn size(&self, digest: &str) -> Option<u64> {
-        self.entries
+        self.plan_digests
             .get(digest)
-            .map(|entry| entry.size)
-            .or_else(|| self.rebuilt.get(digest).map(|bytes| bytes.len() as u64))
+            .copied()
+            .or_else(|| self.entry(digest).map(|entry| entry.size))
     }
 
     pub(crate) fn blob(&self, digest: &str) -> Result<Blob> {
         if let Some(bytes) = self.rebuilt.get(digest) {
             return Ok(Blob::Rebuilt(bytes.clone()));
         }
-        let entry = self.entries.get(digest).ok_or(Error::InvalidBundle)?;
+        let entry = self.entry(digest).ok_or(Error::InvalidBundle)?;
         Ok(Blob::Installed {
             entry: entry.clone(),
             source: self.source.clone(),
         })
+    }
+
+    fn entry(&self, digest: &str) -> Option<&Entry> {
+        let &index = self.entries.get(digest)?;
+        self.ownership
+            .files
+            .get(index)
+            .filter(|entry| entry.sha256 == digest)
     }
 }
 
