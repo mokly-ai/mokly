@@ -1,12 +1,12 @@
 //! Output admission, cancellation, and marker serialization through the stage writer.
 
-use std::io::Cursor;
+use std::io::{Cursor, empty};
 use std::path::Path;
 
 use mokly_model::output::ownership::Ownership;
 use mokly_model::output::repository::Repository;
 use mokly_model::output::upload::{BuildInventory, Publication};
-use mokly_model::output::validation::{MANIFEST, MARKER};
+use mokly_model::output::validation::{FILE_LIMIT, MANIFEST, MARKER};
 use mokly_model::routes;
 use mokly_model::versions::EXPORT_OWNERSHIP;
 use mokly_source_interface::stream::OpenedSource;
@@ -69,6 +69,31 @@ fn rejects_above_64_mib_and_admits_the_exact_limit_without_reserving_the_failed_
     assert_eq!(stage.entries().len(), 1);
     assert_eq!(stage.entries()[0].path, "ordinary.bin");
     assert_eq!(stage.entries()[0].size, 67_108_864);
+}
+
+#[test]
+fn rejects_an_oversized_stream_before_creating_or_reserving_the_file() {
+    let (mut stage, writes) = writer_with_stream(active());
+    let path = "static/large.bin";
+    let input = Path::new("/repo/large.bin");
+    let empty_digest = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+    let mut stream = OpenedSource {
+        reader: Box::new(empty()),
+        length: FILE_LIMIT as u64 + 1,
+    };
+    let result = stage.write_stream(path, input, empty_digest, &mut stream);
+    assert!(
+        matches!(&result, Err(Error::TooLarge { path: rejected }) if rejected == path),
+        "{result:?}"
+    );
+    assert!(writes.lock().unwrap().streamed.is_empty());
+    assert!(stage.entries().is_empty());
+
+    stream.length = 0;
+    stage
+        .write_stream(path, input, empty_digest, &mut stream)
+        .unwrap();
+    stage.finish(None).unwrap();
 }
 
 #[test]

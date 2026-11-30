@@ -18,8 +18,14 @@ pub struct InstalledBlobs {
 impl InstalledBlobs {
     /// Bind reads to the directory that the static build installed.
     pub fn open(path: &Path) -> Result<Self> {
-        let Ok(directory) = open_root(path) else {
-            return Err(Error::InvalidInstalledFile { path: INDEX.into() });
+        let directory = match open_root(path) {
+            Ok(directory) => directory,
+            Err(source) => {
+                return Err(Error::InvalidInstalledFile {
+                    path: INDEX.into(),
+                    source: Some(Box::new(source)),
+                });
+            }
         };
         Ok(Self { directory })
     }
@@ -27,21 +33,23 @@ impl InstalledBlobs {
 
 impl BlobSource for InstalledBlobs {
     fn read(&self, entry: &Entry) -> Result<Vec<u8>> {
-        let invalid = || Error::InvalidInstalledFile {
+        let invalid = |source| Error::InvalidInstalledFile {
             path: entry.path.clone(),
+            source,
         };
-        let Ok(file) = open_confined(&self.directory, Path::new(&entry.path)) else {
-            return Err(invalid());
+        let file = match open_confined(&self.directory, Path::new(&entry.path)) {
+            Ok(file) => file,
+            Err(source) => return Err(invalid(Some(Box::new(source)))),
         };
         let mut bytes = Vec::new();
-        if file
+        if let Err(source) = file
             .take(entry.size.saturating_add(1))
             .read_to_end(&mut bytes)
-            .is_err()
-            || bytes.len() as u64 != entry.size
-            || digest(&bytes) != entry.sha256
         {
-            return Err(invalid());
+            return Err(invalid(Some(Box::new(source))));
+        }
+        if bytes.len() as u64 != entry.size || digest(&bytes) != entry.sha256 {
+            return Err(invalid(None));
         }
         Ok(bytes)
     }

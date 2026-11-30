@@ -72,12 +72,9 @@ impl StageWriter {
         stream: &mut dyn SourceStream,
     ) -> Result<()> {
         let size = stream.length();
-        self.output
-            .paths
-            .insert_file(path, usize::try_from(size).unwrap_or(usize::MAX))
-            .admit()?;
-        self.checkpoint()?;
-        let destination = self.output.root.join(path);
+        let destination = self
+            .output
+            .admit_file(path, size, self.cancellation.as_ref())?;
         let result = ensure_parent(self.files.as_ref(), &destination)
             .and_then(|()| self.files.create_file(&destination))
             .and_then(
@@ -212,6 +209,19 @@ impl WrittenFiles {
         }
     }
 
+    fn admit_file(
+        &mut self,
+        path: &str,
+        size: u64,
+        cancellation: &dyn Cancellation,
+    ) -> Result<PathBuf> {
+        self.paths
+            .insert_file(path, usize::try_from(size).unwrap_or(usize::MAX))
+            .admit()?;
+        checkpoint(cancellation)?;
+        Ok(self.root.join(path))
+    }
+
     fn write(
         &mut self,
         files: &dyn Files,
@@ -219,16 +229,15 @@ impl WrittenFiles {
         path: &str,
         bytes: &[u8],
     ) -> Result<()> {
-        self.paths.insert_file(path, bytes.len()).admit()?;
-        checkpoint(cancellation)?;
-        let destination = self.root.join(path);
+        let size = bytes.len() as u64;
+        let destination = self.admit_file(path, size, cancellation)?;
         let result =
             ensure_parent(files, &destination).and_then(|()| files.write(&destination, bytes));
         self.failed |= result.is_err();
         result?;
         self.entries.push(Entry {
             path: path.to_owned(),
-            size: bytes.len() as u64,
+            size,
             sha256: digest(bytes),
         });
         Ok(())

@@ -20,6 +20,9 @@ pub enum Error {
     InvalidInstalledFile {
         /// Path relative to the installed output directory.
         path: String,
+        /// Error from opening the directory or file or reading the file.
+        #[source]
+        source: Option<Box<dyn std::error::Error + Send + Sync>>,
     },
     /// A documented upload ceiling was exceeded.
     #[error(

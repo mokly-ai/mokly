@@ -37,7 +37,9 @@
   - The earlier raw `Vec<File>` finalizer API allowed ordinary files to bypass shared admission.
   - The `Inventory` API that replaced it enforced admission and kept the finalized fields public.
   - `StageWriter::finish`, added on 2026-11-30, again returns an `Artifact` with public fields.
-- **Related:** None.
+- **Related:**
+  - `plans/follow-ups/publish-snapshot-wrapper.md`: the same file and code. Its option A removes `Finalized`, and option C here makes the fields of `Prepared` private. One branch can do both.
+  - `plans/follow-ups/verified-copy-error-side.md`: the same file, `crates/mokly-static/src/stage_writer.rs`.
 - **Recommendation:** C. It keeps the records consistent through the type, and the `test-support` feature gives the tests a route without a product bypass.
 - **Action:** ask the user, because C removes existing public field access and changes the test route of a safety test.
 

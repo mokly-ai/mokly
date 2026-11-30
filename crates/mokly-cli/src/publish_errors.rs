@@ -21,7 +21,7 @@ pub fn render(error: &Error, style: &Style, redactor: &Redactor) -> String {
             Code::UploadInvalidBundle,
             "The catalogue upload is invalid. Rebuild the catalogue and retry.",
         ),
-        Error::InvalidInstalledFile { path } => {
+        Error::InvalidInstalledFile { path, .. } => {
             let code = Code::UploadInvalidBundle;
             let (_, _, hint) = code.presentation();
             return style.error_with_recovery(

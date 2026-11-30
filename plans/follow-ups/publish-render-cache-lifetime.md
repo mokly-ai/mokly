@@ -55,7 +55,9 @@
 - **Previous examples:** PR #222 moved the cache to each command's
   composition root and measured its charge in Serve on 2026-10-28. It did
   not measure publish.
-- **Related:** None.
+- **Related:**
+  - `plans/follow-ups/publish-cleanup-waits-for-reads.md`: the same `command.rs` block and adapter. Both are about what the build keeps alive during the upload.
+  - `plans/follow-ups/publish-snapshot-wrapper.md`: the same adapter return.
 - **Recommendation:** B. It uses evidence and ends ownership at
   the last consumer. C frees the memory with less code, but it changes the
   cache without a measured need.

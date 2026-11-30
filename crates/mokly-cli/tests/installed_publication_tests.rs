@@ -1,5 +1,6 @@
 //! Publication uses the installed file and reports changes with its path.
 
+use std::error;
 use std::fs;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
@@ -204,11 +205,21 @@ async fn changed_installed_files_report_the_typed_path_and_invalid_bundle_code()
             .publish(&prepared, &settings(), &CommandCancellation::default())
             .await;
         assert!(
-            matches!(&result, Err(Error::InvalidInstalledFile { path }) if path == FILE),
+            matches!(&result, Err(Error::InvalidInstalledFile { path, .. }) if path == FILE),
             "{change:?}: {result:?}"
         );
+        let error = result.unwrap_err();
+        let cause = error::Error::source(&error);
+        assert_eq!(
+            cause.is_some_and(|source| source.is::<mokly_static::error::Error>()),
+            matches!(
+                change,
+                Change::Missing | Change::Directory | Change::Symlink
+            ),
+            "{change:?}: {error:?}"
+        );
         let output = render(
-            &result.unwrap_err(),
+            &error,
             &Style {
                 mode: Mode::Plain,
                 color: false,
@@ -233,11 +244,7 @@ fn installed_file_rejects_a_directory_link() {
     let path = artifact.directory.join(FILE);
     let assets = path.parent().unwrap();
     let relocated = directory.path().join("relocated-assets");
-    fs::rename(assets, &relocated).unwrap();
-    #[cfg(unix)]
-    std::os::unix::fs::symlink(&relocated, assets).unwrap();
-    #[cfg(windows)]
-    std::os::windows::fs::symlink_dir(&relocated, assets).unwrap();
+    replace_with_directory_link(assets, &relocated);
 
     let entry = artifact
         .ownership
@@ -247,7 +254,37 @@ fn installed_file_rejects_a_directory_link() {
         .unwrap();
     let result = source.read(entry);
     assert!(
-        matches!(&result, Err(Error::InvalidInstalledFile { path }) if path == FILE),
+        matches!(&result, Err(Error::InvalidInstalledFile { path, .. }) if path == FILE),
         "{result:?}"
     );
+
+    for link_at_parent in [true, false] {
+        let directory = TempDir::new().unwrap();
+        let private = directory.path().join("private");
+        fs::create_dir(&private).unwrap();
+        let artifact = install(&private);
+        let linked = if link_at_parent {
+            artifact.directory.parent().unwrap()
+        } else {
+            &artifact.directory
+        };
+        replace_with_directory_link(linked, &directory.path().join("relocated"));
+        let error = InstalledBlobs::open(&artifact.directory).err();
+        assert!(
+            matches!(
+                &error,
+                Some(Error::InvalidInstalledFile { path, source: Some(source) })
+                    if path == INDEX && source.is::<mokly_static::error::Error>()
+            ),
+            "{linked:?}: {error:?}"
+        );
+    }
+}
+
+fn replace_with_directory_link(path: &Path, target: &Path) {
+    fs::rename(path, target).unwrap();
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(target, path).unwrap();
+    #[cfg(windows)]
+    std::os::windows::fs::symlink_dir(target, path).unwrap();
 }
