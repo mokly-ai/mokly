@@ -319,7 +319,7 @@ spec:
             - name: MKC_UPLOAD_MEMORY_BYTES
               value: "536870912"
             - name: MKC_UPLOAD_BLOB_GZIP
-              value: "false"
+              value: "true"
             - name: MKC_CATALOGUE_ORIGIN
               value: "https://pr-42.preview.catalogues.invalid"
             - name: MKC_FILE_STORE
@@ -901,7 +901,7 @@ spec:
                 - name: MKC_UPLOAD_MEMORY_BYTES
                   value: "536870912"
                 - name: MKC_UPLOAD_BLOB_GZIP
-                  value: "false"
+                  value: "true"
                 - name: MKC_CATALOGUE_ORIGIN
                   value: "https://pr-42.preview.catalogues.invalid"
                 - name: MKC_FILE_STORE

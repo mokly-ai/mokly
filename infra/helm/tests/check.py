@@ -102,22 +102,22 @@ def check(update=False):
             assert catalogue_env["MKC_DESKTOP_CLIENT"] == {"value": desktop_client}
             assert api_env["MKC_INGEST_WORKERS"] == {"value": "8"}
             assert api_env["MKC_UPLOAD_MEMORY_BYTES"] == {"value": "536870912"}
-            assert api_env["MKC_UPLOAD_BLOB_GZIP"] == {"value": "false"}
+            assert api_env["MKC_UPLOAD_BLOB_GZIP"] == {"value": "true"}
             assert catalogue_env["MKC_CATALOGUE_HOT_CACHE_BYTES"] == {"value": "134217728"}
             assert "MKC_CATALOGUE_HOT_CACHE_BYTES" not in api_env
             assert "MKC_INGEST_WORKERS" not in catalogue_env
             assert "MKC_UPLOAD_MEMORY_BYTES" not in catalogue_env
-            enabled_render = run([
+            disabled_render = run([
                 "helm", "template", "mokly-cloud", *options,
-                "--set", "api.uploadBlobGzip=true",
+                "--set", "api.uploadBlobGzip=false",
             ])
-            enabled_api = chart_support.resource(
-                chart_support.parse_yaml(enabled_render), "Deployment", "api"
+            disabled_api = chart_support.resource(
+                chart_support.parse_yaml(disabled_render), "Deployment", "api"
             )
-            enabled_env = chart_support.environment(
-                enabled_api["spec"]["template"]["spec"]["containers"][0]
+            disabled_env = chart_support.environment(
+                disabled_api["spec"]["template"]["spec"]["containers"][0]
             )
-            assert enabled_env["MKC_UPLOAD_BLOB_GZIP"] == {"value": "true"}
+            assert disabled_env["MKC_UPLOAD_BLOB_GZIP"] == {"value": "false"}
             if environment == "production":
                 maximum = "9007199254740991"
                 tuning = Path(temporary) / "tuning.yaml"
