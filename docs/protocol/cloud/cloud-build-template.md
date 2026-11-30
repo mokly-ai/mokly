@@ -1,10 +1,10 @@
 # Cloud Build Template
 
 This sub-contract of [Cloud build runner](./cloud-build-runner.md) defines the
-E2B template in which every build attempt runs: its base image, its tools, its
-workload user and environment, and the candidate assertion that checks each
-release. The [build template runbook](../../ops/build-template.md) gives the
-release procedure and the live probe, and it records each release.
+E2B template in which every build attempt runs: its base image, its swap file,
+its tools, its workload user and environment, and the candidate assertion that
+checks each release. The [build template runbook](../../ops/build-template.md)
+gives the release procedure and the live probe, and it records each release.
 
 ## Base Image
 
@@ -30,6 +30,29 @@ base that brings its own Node, npm or Python can mix two releases of one tool.
 
 The template runs Linux x64 with glibc 2.28 or newer, because the CLI is a
 native binary with no musl build and no JavaScript fallback.
+
+## Swap
+
+Each sandbox of the template starts with a 4 GiB swap file at `/swapfile`
+turned on. The start command of the template turns it on. E2B runs the start
+command once, when it builds the template. Then E2B takes a snapshot of the
+memory and the disk of the running machine, and each sandbox starts from that
+snapshot. A failed swap setup fails the template build.
+
+Decision: the start command of the template turns on swap (decided
+2026-11-30). Rejected: a swap setup by the runner in each build, because it
+adds four processes and their log lines to every build, and it needs
+passwordless `sudo` for build code. Rejected: a Dockerfile step, because an
+image layer can store the swap file as a sparse file, and `swapon` rejects a
+file with holes.
+
+Decision: the swap file is on the root file system. Rejected: a file under
+`/tmp`, because `/tmp` is a 2 GB tmpfs, which cannot hold it. Rejected: zram,
+because the E2B kernel does not include it.
+
+Swap does not change Mokly's
+[sidecar memory admission](../mokly-sidecar-memory.md#memory-estimate), which
+never counts swap as free memory.
 
 ## Tools
 
@@ -59,20 +82,34 @@ The template has the non-root workload `user`, which owns `/workspace`. It sets
 so the runner's [credential write](./cloud-build-runner.md#steps) creates a new
 0600 file rather than keeping a pre-existing mode.
 
-The workload user can run `sudo -n` without a password. The kernel and the
-root file system support a swap file. The runner needs both to turn on
-[swap](./cloud-build-sandbox.md#swap). In a template without them, builds still
-run, but without swap.
+The workload user cannot become root. E2B's template build gives it three
+`sudo` grants: a `NOPASSWD` rule in `/etc/sudoers`, membership of the `sudo`
+group, and an empty password. The start command removes the rule and the group
+membership, and it locks the password. It also remounts the root file system
+`/` with `nosuid`. The kernel then ignores the set-user-ID bit of each program
+on `/`, so no program, such as `sudo`, gets more rights than the user that
+starts it. A failed removal or remount fails the template build.
+
+Decision: the start command removes all three grants and remounts `/` with
+`nosuid` (decided 2026-11-30). Rejected: a removal of only the `NOPASSWD` rule,
+with or without a check of `sudo -n`, because the `sudo` group and the empty
+password still give root through `sudo -S`. Rejected: a purge of the `sudo`
+package, because the other set-user-ID programs stay, and E2B's own tools can
+expect `sudo`. Rejected: the removal of the grants without the remount, because
+each other set-user-ID program then stays a route to root. Rejected: the kernel
+flag `no_new_privs`, which the runner would set on each build process, because
+it changes how the runner starts every process, and it needs `setpriv` in the
+template.
 
 E2B sets the process `PATH`. A build command gets the template environment with
 its own entries added, not replaced.
 
 ## Candidate Assertion
 
-The candidate assertion runs in a fresh sandbox of the template build under
-test, with one added environment entry. It checks the added entry, `HOME` and
-the tools on `PATH`, not the exact `PATH` (decided 2026-11-24), because E2B sets
-its own `PATH` order. It also checks:
+The candidate assertion runs as the workload user in a fresh sandbox of the
+template build under test, with one added environment entry. It checks the
+added entry, `HOME` and the tools on `PATH`, not the exact `PATH` (decided
+2026-11-24), because E2B sets its own `PATH` order. It also checks:
 
 - the glibc floor
 - the Git floor, and that `git cat-file --batch --filters -Z` runs
@@ -82,6 +119,16 @@ its own `PATH` order. It also checks:
 - a native build: it builds and runs a small program from one C file and one
   C++ file, offline, through `make`'s default rules, with the `cc`, `g++`, `ar`
   and `ld` that node-gyp uses
+- that `/proc/swaps` lists `/swapfile` with 4194300 KiB, which is 4 GiB less
+  the one 4 KiB page of the swap header
+- that `sudo -n true` and `sudo -S true` with empty input both fail; a template
+  without `sudo` passes this check
+- that `/` is mounted `nosuid`
 
 Decision: the native build uses the assertion's own sources. Rejected: a forced
 source build of a published addon, because it needs the network.
+
+Decision: the candidate assertion checks swap and root access once for each
+release (decided 2026-11-30). Rejected: a check in each build, because every
+sandbox starts from the same snapshot, so the assertion proves the same state
+before any build runs.

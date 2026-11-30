@@ -18,6 +18,8 @@ ASSERTION = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(ASSERTION)
 VERSION = (ROOT / ".nvmrc").read_text().strip()
 HOST_ACCESS = os.access
+HOST_READ_TEXT = Path.read_text
+SWAPS_HEADER = "Filename\tType\tSize\tUsed\tPriority\n"
 
 
 def write_tool(path):
@@ -45,6 +47,10 @@ class BuildTemplateProbeFixture:
         # Stands in for the sandbox's /workspace: a folder outside every Git repository.
         self.workspace = self.scratch / "workspace"
         self.workspace.mkdir()
+        self.proc_files = {
+            "/proc/swaps": SWAPS_HEADER + "/swapfile\tfile\t4194300\t0\t-2\n",
+            "/proc/self/mountinfo": "29 1 254:0 / / rw,nosuid,relatime - ext4 /dev/vda rw,discard\n",
+        }
         patches = (
             patch.dict(os.environ, self.environment, clear=True),
             patch.object(ASSERTION.os, "getuid", return_value=1000),
@@ -58,6 +64,7 @@ class BuildTemplateProbeFixture:
             patch.object(Path, "stat", return_value=SimpleNamespace(st_uid=1000)),
             patch.object(Path, "exists", return_value=False),
             patch.object(Path, "is_symlink", return_value=False),
+            patch.object(Path, "read_text", autospec=True, side_effect=self.read_candidate_file),
             patch.object(ASSERTION.tempfile, "TemporaryFile", return_value=MagicMock()),
             patch.object(ASSERTION.tempfile, "TemporaryDirectory", side_effect=self.new_directory),
             patch.object(ASSERTION.subprocess, "run", side_effect=self.run_command),
@@ -65,6 +72,12 @@ class BuildTemplateProbeFixture:
         for item in patches:
             item.start()
             self.addCleanup(item.stop)
+
+    def read_candidate_file(self, path, *args, **kwargs):
+        name = str(path)
+        if name.startswith("/proc/"):
+            return self.proc_files[name]
+        return HOST_READ_TEXT(path, *args, **kwargs)
 
     def new_directory(self, **kwargs):
         """Give each probe directory its own new folder, as a fresh sandbox does."""
@@ -81,6 +94,8 @@ class BuildTemplateProbeFixture:
 
     def run_command(self, argv, **kwargs):
         self.check_probe_call(kwargs)
+        if argv[0] == "sudo":
+            return SimpleNamespace(returncode=1, stdout="")
         if argv[0] == "node":
             output = "v" + VERSION
         elif argv == ["git", "--version"]:

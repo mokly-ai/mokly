@@ -113,57 +113,59 @@ Depends on: none
 State the template swap and the removed `sudo` as requirements, and remove the
 runner swap setup from the contracts.
 
-- [ ] In `docs/protocol/cloud/cloud-build-template.md`, add a `## Swap` section:
+- [x] In `docs/protocol/cloud/cloud-build-template.md`, add a `## Swap` section:
       the template turns on a 4 GiB swap file at `/swapfile` with its start
       command, before E2B takes the snapshot. Move the root file system
       decision and the zram rejection from the sandbox contract. Add the
       decision of 2026-11-30, with the runner setup as the rejected option and
       its reason. Keep the sentence that swap does not change the sidecar
       memory admission.
-- [ ] In the same file, replace the `sudo` paragraph of
+- [x] In the same file, replace the `sudo` paragraph of
       `## Workload User And Environment`: the workload user cannot become
       root: it has no `sudo` grant, and `/` is mounted `nosuid`. Add the
       swap check and the two root checks of decision 1 to
       `## Candidate Assertion`.
-- [ ] In `docs/protocol/cloud/cloud-build-sandbox.md`, delete the `## Swap`
+- [x] In `docs/protocol/cloud/cloud-build-sandbox.md`, delete the `## Swap`
       section, the swap file of the introduction, and the swap tests of
       `## Verification`. Point each link to `#swap` in `docs/` and in every
       `README.md` at the new template section.
-- [ ] In `docs/protocol/cloud/cloud-build-runner.md`, remove the swap commands
+- [x] In `docs/protocol/cloud/cloud-build-runner.md`, remove the swap commands
       and the swap cleanup from the `install` row, the swap exception from the
       nonzero-exit rule, and the swap mentions of the introduction and of the
       test list.
-- [ ] In `docs/ops/build-template.md`, replace the `sudo` paragraph. Say that
+- [x] In `docs/ops/build-template.md`, replace the `sudo` paragraph. Say that
       the release script sets the start command. Name the new checks under
       `## Verify The Streaming Boundary`.
 
 ## Milestone 2: Template start command and candidate assertion
 
-Depends on: 1
+Depends on: none
 
 Make the next template release turn on swap and drop `sudo`, and make the
 candidate assertion prove it.
 
-- [ ] In `infra/e2b/build/build-template.mjs`, call `setStartCmd` with the
+- [x] In `infra/e2b/build/build-template.mjs`, call `setStartCmd` with the
       start command and the ready command of the design calls. The script
       removes the `sudo` rights that decision 1 chooses.
-- [ ] Move the fake SDK and the tests in
+- [x] Move the fake SDK and the tests in
       `infra/tests/test_build_template_release.py` to the start command, with
       every assertion.
-- [ ] In `infra/e2b/tests/assert_build_template.py`, require a `/swapfile`
+- [x] In `infra/e2b/tests/assert_build_template.py`, require a `/swapfile`
       entry of 4194300 KiB in `/proc/swaps`. The swap header uses one 4 KiB
       page, so a 4 GiB file shows as 4194300 KiB.
-- [ ] Require that `sudo -n true` and `sudo -S true` with empty input both
+- [x] Require that `sudo -n true` and `sudo -S true` with empty input both
       fail, and that `/proc/self/mountinfo` shows `nosuid` for `/`.
-- [ ] Add the regression of each new check. Update the call count of the
+- [x] Add the regression of each new check. Update the call count of the
       full-pass test in `infra/tests/test_build_template.py`.
-- [ ] Set `template_name` in `infra/e2b/build/e2b.toml` to `mokly-build-v11`.
+- [x] Set `template_name` in `infra/e2b/build/e2b.toml` to `mokly-build-v11`.
 
 ## Milestone 3: Release candidate proof
 
 Depends on: 2
 
 Prove on a real candidate that a sandbox starts from the snapshot with swap on.
+A throwaway template proved the start command on 2026-11-30 and was deleted.
+Evidence: `.context/build-template-turns-on-swap/spike.md`.
 This milestone needs the E2B team key. The secret `e2b_key` exists, but this
 workspace cannot read it yet. When a step fails, stop, record the failure as a
 finding, and ask the user before Milestone 4. The runner swap setup then stays.

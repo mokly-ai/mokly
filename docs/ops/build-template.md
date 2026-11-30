@@ -49,11 +49,19 @@ checked-in SHA-256 from Node's release `SHASUMS256.txt`. The tarball supplies
 npm and corepack, and the Dockerfile enables corepack. The base has no Node,
 npm, Python or Git of its own, so the image holds one copy of each. E2B's
 build adds systemd, sudo, openssh-server, chrony and its other agent packages
-to any Debian image, so the base needs nothing else. That sudo lets the
-workload user run `sudo -n` without a password. Every release must keep this
-right, because the runner uses `sudo -n` to turn on
-[swap](../protocol/cloud/cloud-build-sandbox.md#swap) in each build. The
-linked section says what a build does when its swap setup fails.
+to any Debian image, so the base needs nothing else.
+
+E2B's build script `configure.sh` also gives the workload user three `sudo`
+grants: the line `user ALL=(ALL:ALL) NOPASSWD: ALL` in `/etc/sudoers`,
+membership of the `sudo` group, and an empty password. The release script,
+`build-template.mjs`, sets the start command of the template, which E2B runs
+after `configure.sh`. The start command uses these grants one last time. It
+turns on the 4 GiB swap file `/swapfile`. It removes the `NOPASSWD` line and
+the group membership, and it locks the password. Then it remounts `/` with
+`nosuid`. So each sandbox starts with
+[swap](../protocol/cloud/cloud-build-template.md#swap) on, and its
+[workload user](../protocol/cloud/cloud-build-template.md#workload-user-and-environment)
+cannot become root.
 
 The image must keep glibc 2.28 or newer, because the pinned CLI's native
 binary has no musl build and no JavaScript fallback.
@@ -112,6 +120,11 @@ node infra/e2b/build/build-template.mjs "$TEMPLATE_DIRECTORY/sdk" \
 unset E2B_API_KEY
 ```
 
+The release script also sets a ready command, which passes only after every
+step of the start command succeeds. E2B waits for the ready command before it
+takes the snapshot of the candidate. A failed step fails the build, so no
+candidate holds only a part of the setup.
+
 The command must exit zero and report the candidate ready with its build
 reference. Read `build_reference` from the generated
 `$TEMPLATE_DIRECTORY/e2b.toml`. Record the release name, build reference,
@@ -153,6 +166,11 @@ that a comparison works. It requires `cc`, `c++`, `g++`, `ar`, `ld`, `make`,
 `make`'s default rules, with `cc`, `g++`, `ar` and `ld`, and then runs it. It
 requires that `node`, `npm`, `npx`, `corepack`, `python3` and `git` each
 resolve to one real file on `PATH`.
+It requires that `/proc/swaps` lists `/swapfile` with 4194300 KiB, which is
+4 GiB less the one 4 KiB page of the swap header. It requires that
+`sudo -n true` and `sudo -S true` with empty input both fail, so the workload
+user has no `sudo` grant. A template without `sudo` passes this check. It
+requires that `/proc/self/mountinfo` shows `nosuid` for `/`.
 The E2B team key stays in the operator process.
 
 Choose the build reference to probe, and set `CANDIDATE_REFERENCE` to it:
