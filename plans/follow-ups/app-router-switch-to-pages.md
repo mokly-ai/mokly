@@ -1,0 +1,34 @@
+# Switch the router to Pages and delete the GKE app
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Post-merge task.
+- **Added:** 2026-11-30, from `plans/app-on-cloudflare.md` on branch `calummoore/gcp-project-cost-v2-3foo`, decision 2, option E.
+- **Location:** `apps/worker/src/index.ts`, `apps/worker/scripts/render-wrangler.mjs`, `infra/helm/mokly-cloud/`, `infra/docker/app.Dockerfile`, `infra/docker/app-server.mjs`, `infra/terraform/modules/dns/main.tf`.
+- **Reason:** The user chose two pull requests on 2026-11-30, so the router reads a Pages build only after a Deploy run of the first one has released it to both stable environments.
+
+- **Terms:**
+  - **Origin router:** the Cloudflare Worker in `apps/worker` that receives every request on the app hosts. Today it proxies app paths to the internal host `app-origin.<domain>` (production), `app-origin-<branch>-preview.<domain>` (main-preview) or `app-origin-pr-N.preview.<domain>` (PR previews), which reach the `app` GKE workload.
+  - **`mokly-app`:** the Cloudflare Pages project that holds each environment's app build on its own branch: `production`, `main-preview` and `pr-N`. Its branch aliases are `mokly-app.pages.dev`, `main-preview.mokly-app.pages.dev` and `pr-N.mokly-app.pages.dev`.
+  - **`app` workload:** the GKE Deployment that runs `infra/docker/app-server.mjs`, a Node static file server for the Expo web export of `packages/app`. Two pods per stable environment and one per PR preview, about 10 USD a month each.
+- **Background:**
+  - On 2026-11-25 the user chose to move the app off GKE to Cloudflare, and chose a Pages project with a top-level `404.html` to hold the builds.
+  - The first pull request builds each environment's app as a Pages folder (the export, `build-config.json`, `_config`, `_health`, `404.html` and a generated `_headers` file with the Content Security Policy and cache headers), deploys it from `release-main-preview`, `release-production` and the PR preview workflow, and restores the previous Pages deployment when `rollout.sh` rolls a release back. It leaves the router and the GKE app unchanged.
+  - Each Deploy run updates the router 11 to 18 minutes before production releases, so the router may read a Pages branch only after that branch holds a released build. That is why this work waits for the first merge and a Deploy run.
+  - The Pages behaviour that the router relies on (the headers that Pages adds, the 404 for a missing path, branch rollback) is stated in the Web application and Origin router protocol pages after the first pull request.
+- **Task:**
+  - Router:
+    - Map each public host to its alias: `D` to `mokly-app.pages.dev`, `br-<branch>.preview.D` to `<branch>-preview.mokly-app.pages.dev`, and `pr-N.preview.D` to `pr-N.mokly-app.pages.dev`, with the project name as a Worker variable in `render-wrangler.mjs`.
+    - Serve the app document at `/` when an extensionless path returns 404, strip the headers that Pages adds, and rewrite `pages.dev` targets in `Location`, `Content-Location` and `Link` to the public host.
+    - Return the router's no-store 404 for a PR alias with no deployment.
+    - Replace the app-origin proxy tests in `apps/worker/tests/` with Pages fetch tests. Keep the routing, rewrite and noindex tests. Update `apps/worker/README.md`.
+  - GKE app:
+    - Delete the `app` DNS record in `infra/terraform/modules/dns/main.tf` and its test, and `hosts.app` in `infra/terraform/environment`, with entries in `infra/terraform/environment/destructive-approvals/<environment>.json`.
+    - Delete from the chart: `Deployment/app`, `Service/app`, `BackendConfig/app`, `HorizontalPodAutoscaler/app`, `PodDisruptionBudget/app`, `ServiceAccount/app`, `NetworkPolicy/app`, the app ingress host, the GFE rule for the app port, `mkc.appEnv`, the `app.env` validation and the `app:` values. Move the catalogue's preview `wait-for-api` init container, which uses the app image only for Node, to a digest-pinned `node:<NODE_VERSION>-bookworm-slim` image. Regenerate the goldens and update `infra/helm/tests/` and `infra/helm/mokly-cloud/README.md`.
+    - Delete `infra/docker/app.Dockerfile`, its `.dockerignore`, `infra/docker/app-server.mjs`, the app part of `infra/scripts/smoke-images.py`, and the app image steps of `build-release.sh`, `push-images.sh` and `preview-deploy.sh`.
+    - Update `infra/scripts/environment.sh` (`MKC_INTERNAL_APP_HOST`), `rollout.sh` (the app host `-checkhost` and the reset quiesce), `test_domain_layout.py`, `test_rollout.py`, `test_namespace_init.py` and the `xtask` CLI tests that name the app image.
+    - Update `docs/ops/deploy.md`, `environment.md`, `production.md`, `secrets.md`, `preview.md`, `infra/README.md`, `infra/terraform/README.md`, `packages/app/README.md` and `packages/desktop/README.md`, and remove the status lines that link this item.
+    - Update `plans/follow-ups/legacy-app-host-records-unverified.md`, `closed-pr87-records-need-reconciliation.md` and `electron-skip-download-setting-may-be-dead.md`, which name the old server or image.
+  - After the merge: remove the manual cache-bypass rule for the `app-origin*` hosts that `infra/terraform/README.md` describes, and check the GKE cost after a week against the 16-pod baseline of 2026-11-25 (4.0 vCPU and 8.0 GiB requested).
+- **Impact if no action:** The GKE app keeps serving, so the four stable pods (about 40 USD a month) and one pod per open preview keep running, and each release builds both a Pages build and an app image.
+- **Needs:** The first pull request merged, and a Deploy run that released both main-preview and production to `mokly-app`, which its smoke checks show.
+- **Done when:** The router serves every app host from `mokly-app`, no `app` pod runs in any namespace, and no file in the repository names the app image, `app-server.mjs` or an `app-origin` host.

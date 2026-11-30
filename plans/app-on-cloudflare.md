@@ -11,7 +11,9 @@ Cloudflare origin router Worker (`apps/worker`), which then proxies it to
 `app-origin.<domain>`, the Google load balancer and the pod.
 
 This change deploys each environment's build to a Cloudflare Pages project,
-`mokly-app`, points the router at it, and deletes the `app` workload. The
+`mokly-app`, beside the running `app` workload. A second branch, from
+`plans/follow-ups/app-router-switch-to-pages.md`, then points the router at Pages and
+deletes the `app` workload. The
 browser behaviour stays the same: the same hosts, routes, Content Security
 Policy, cache headers, `/_health` and `/_config`. The `api` and `catalogue`
 workloads and the Google load balancer do not change. The change also stops
@@ -27,6 +29,11 @@ User decisions:
   `404.html`, with the PR deploy-job fix. The agent first recommended A, R2
   buckets read by the router; the user preferred Cloudflare's own branch
   previews and less router code.
+- 2026-11-30, Cal: decision 2, option E, two pull requests with no fallback.
+  This plan builds and deploys to Pages and leaves the router and the GKE app
+  unchanged. The router switch and the deletion move to
+  `plans/follow-ups/app-router-switch-to-pages.md`. The old way therefore stays on `main` after
+  this plan completes, until that item merges.
 
 Design calls (agent, 2026-11-25):
 
@@ -76,28 +83,29 @@ Replaced ways:
     rule for the app port, `mkc.appEnv`, the `app.env` validation, the
     `app:` values, the `wait-for-api` image, the goldens and the Helm tests
     (`check.py`, `namespace_contract.py`, `network_contract.py`,
-    `build_contract.py`, `runtime_settings.py`). Milestone 8.
+    `build_contract.py`, `runtime_settings.py`). The follow-up item.
   - Scripts: `build-app.sh`, `build-release.sh`, `push-images.sh`,
     `check-image.sh`, `smoke-images.py`, `render-values.py`,
     `environment.sh` (`MKC_INTERNAL_APP_HOST`), `rollout.sh` (app host
     `-checkhost` and the reset quiesce), `preview-deploy.sh`, `smoke.py`.
-    Milestones 4, 5, 6 and 8.
+    Milestones 4, 5 and 6, and the follow-up item.
   - Workflows: `deploy.yml` (`build`, `publish`, `plan-*`,
     `release-*`), `preview.yml` (`build`, `release`), `ci.yml` (`images`).
     Milestones 4, 5 and 6.
   - Worker: the app-origin proxy, the unprovisioned-PR pass-through and their
-    tests. Milestone 7.
+    tests. The follow-up item.
   - Terraform: the `app` record in `modules/dns` and its test, `hosts.app` in
-    `environment`, and their destructive approvals. Milestone 8.
+    `environment`, and their destructive approvals. The follow-up item.
   - Desktop: the CSP contract test and the export table that read
     `app-server.mjs`. Milestone 4.
   - Tests: `test_app_server.py`, `test_release.py`, `test_domain_layout.py`,
     `test_rollout.py`, `test_smoke.py`, `test_namespace_init.py`, and the
     `xtask` CLI tests that name the app image or `check-image.sh`.
-    Milestones 4 to 8.
-  - Docs: the pages under Milestone 1 and the runbooks under Milestone 8.
+    Milestones 4 to 6, and the follow-up item.
+  - Docs: the pages under Milestone 1, and the runbooks in the follow-up item.
   - Old way: `infra/docker/app.Dockerfile`, its `.dockerignore` and
-    `infra/docker/app-server.mjs`. Deleted in Milestone 8.
+    `infra/docker/app-server.mjs`. Deleted by the follow-up item, after this
+    plan, as decision 2 says.
 - PR jobs that run PR code with the Pages token → a build job without the
   token and a deploy job that runs only base-branch code. Consumers: the
   `deploy-pr` jobs of `site.yml` and `preview.yml`, and the new app preview
@@ -208,6 +216,8 @@ item stays as the record of the options.
 
 ### 2. How the release switches from GKE to Cloudflare
 
+Answered 2026-11-30 by Cal: E. The item stays as the record of the options.
+
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Design.
 - **Category:** Process.
@@ -233,7 +243,7 @@ item stays as the record of the options.
     follow-up item removes the fallback and the app-origin DNS records after
     production serves from Pages. Cost: the fallback stays on `main` until
     the follow-up merges. PR previews from before the merge and
-    unprovisioned PRs still reach it, and Milestone 8 deletes the DNS record
+    unprovisioned PRs still reach it, and the deletion step removes the DNS record
     that it needs 1 to 3 minutes before each release. Effort: Small.
   - **B.** Two pull requests. The first adds the Pages serving and switches
     each environment while the GKE app keeps running. The second deletes the
@@ -265,20 +275,16 @@ item stays as the record of the options.
   yet, so E needs no fallback, no seed and no version skew, and nothing
   temporary stays on `main`. (The first pass recommended A, whose fallback
   the check found that real requests reach.)
-- **Action:** ask the user, because A keeps a converter on `main` until a
-  follow-up, which the `plans` skill leaves to the user, and B and C trade it
-  against later savings or a version skew.
-
-Under E, Milestones 7 and 8 wait for the first merge, so they move to a
-follow-up item for a second branch before work starts, and this plan ends
-with Milestones 1 to 6 and 9.
+- **Action:** answered by the user: E.
 
 ## Milestone 1: Documentation and protocol
 
 Depends on: none
 
 State the new hosting requirements. Each page that describes behaviour that
-later milestones build gets a status line that links that milestone.
+a later milestone builds gets a status line that links that milestone. The
+router switch and the GKE deletion are built by `plans/follow-ups/app-router-switch-to-pages.md`,
+so the pages that describe them link that item.
 
 - [ ] `docs/protocol/cloud/web-app.md`: a Pages project serves the export at
       `/` with the same fallback, 404, health, config and cache rules; the
@@ -392,47 +398,7 @@ Depends on: 3 and 4
       `scripts/cloud/site/cleanup.sh` does for the site.
 - [ ] Update `test_lifecycle.py` and the preview workflow `xtask` tests.
 
-## Milestone 7: Router serves the Pages builds
-
-Depends on: 5 and 6
-
-- [ ] Map each public host to its alias: `D` to `mokly-app.pages.dev`,
-      `br-<branch>.preview.D` to `<branch>-preview.mokly-app.pages.dev`, and
-      `pr-N.preview.D` to `pr-N.mokly-app.pages.dev`, with the project name
-      as a Worker variable in `render-wrangler.mjs`.
-- [ ] Serve the app document at `/` when an extensionless path returns 404,
-      strip the headers that Milestone 2 found Pages adds, and rewrite
-      `pages.dev` targets in `Location`, `Content-Location` and `Link` to the
-      public host.
-- [ ] Return the router's no-store 404 for a PR alias with no deployment.
-- [ ] Replace the app-origin proxy tests with Pages fetch tests. Keep the
-      routing, rewrite and noindex tests.
-- [ ] Update `apps/worker/README.md`.
-
-## Milestone 8: Delete the GKE app
-
-Depends on: 7
-
-- [ ] Delete the `app` DNS record in `modules/dns`, with entries in
-      `infra/terraform/environment/destructive-approvals/<environment>.json`.
-- [ ] Delete the chart resources and values listed under Replaced ways, move
-      `wait-for-api` to the pinned Node image, regenerate the goldens, and
-      update the Helm tests and `infra/helm/mokly-cloud/README.md`.
-- [ ] Delete `infra/docker/app.Dockerfile`, its `.dockerignore`,
-      `infra/docker/app-server.mjs` and the app part of `smoke-images.py`.
-- [ ] Update `environment.sh`, `rollout.sh` and their tests.
-- [ ] Update `docs/ops/deploy.md`, `environment.md`, `production.md`,
-      `secrets.md`, `preview.md`, `infra/README.md`,
-      `infra/terraform/README.md`, `packages/app/README.md` and
-      `packages/desktop/README.md`.
-- [ ] Update `plans/follow-ups/legacy-app-host-records-unverified.md`,
-      `closed-pr87-records-need-reconciliation.md` and
-      `electron-skip-download-setting-may-be-dead.md`, which name the old
-      server or image.
-- [ ] Add the follow-up item that decision 2 names, when option A or D
-      applies.
-
-## Milestone 9: Verification, commit, review, and pull request
+## Milestone 7: Verification, commit, review, and pull request
 
 Depends on: every other milestone
 
@@ -447,13 +413,10 @@ Depends on: every other milestone
       plan".
 - [ ] Open the pull request. Its description gives the decisions and the
       design calls of this plan with their dates, a permalink to this plan,
-      and the follow-up items that the change adds.
+      and the follow-up items that the change adds, with
+      `plans/follow-ups/app-router-switch-to-pages.md` first.
 
 ## Post-merge follow-up (non-blocking)
 
-- [ ] Confirm that production and main-preview serve the app from Pages and
-      that no `app` pod runs in either namespace.
-- [ ] Remove the manual cache-bypass rule for the `app-origin*` hosts that
-      `infra/terraform/README.md` describes.
-- [ ] Check the GKE cost after a week against the 16-pod baseline of
-      2026-11-25.
+- [ ] After a Deploy run releases main-preview and production to `mokly-app`,
+      start the second branch from `plans/follow-ups/app-router-switch-to-pages.md`.
