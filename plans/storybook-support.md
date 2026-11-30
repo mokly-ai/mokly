@@ -5020,8 +5020,8 @@ own lines of this plan.
   use, and a missing use keeps its output in the screen's comparison.
 - I10. Track I decision 3 settles how a use renders its content. Changed on
   2026-11-28: its outcome is J, in the form of the spike check's variant
-  `b`. Milestone 35 builds it. The rules of track I decisions 10 and 11 wait
-  for the user.
+  `b`. Milestone 35 builds it, with the answers D to track I decision 10 and
+  B to track I decision 11 of 2026-11-30.
 
 The options check of 2026-11-25 for these calls and for track I decision 1
 added options D and E to decision 1, changed I2, I4, I5, I6, I7, and I9, and
@@ -5721,6 +5721,10 @@ Both apply to E, I, and J alike, so they do not decide between J and I.
 - **Action:** ask the user, because B applies the rule that decision 21
   rejected to some uses, and C adds content to the props digest, which no
   rule covers.
+- **Answer:** D, chosen by the user on 2026-11-30. A use whose supplied slot
+  never renders becomes a transparent region in the screen's comparison, as
+  with `contentSlots: false`. The type, the key, and the data props of each
+  supplied element also join the use's props digest.
 
 #### Track I decision 11: Suspense branches that the render drops
 
@@ -5769,6 +5773,11 @@ Both apply to E, I, and J alike, so they do not decide between J and I.
 - **Action:** ask the user, because B changes the requirement of complete
   marker consumption on the render records page and overrides a render
   failure that `origin/main` has.
+- **Answer:** B, chosen by the user on 2026-11-30. The records of each marked
+  region whose two tokens never reach the output drop, and the input orders
+  renumber. A region that lost only one token, and a token that leaks into
+  the output as text, still fail. `origin/main` probably has the same failure
+  for `defineComponent` wrappers and `MockLink asChild`.
 
 ## Milestone 35: Story component usage
 
@@ -5792,8 +5801,8 @@ Screens that render a story component record its use, as decision 13 says.
 - [ ] Keep the content of each use in Changes, as decision 21 chose:
       `children` and each prop that holds React content become implicit
       slots, and function props stay out of the props digest. Parts 1, 2,
-      and 2b are built. The `contentSlots` switch is being built. The rules
-      of track I decisions 10 and 11 wait for the user.
+      2b, and 3 are built. The answers D to track I decision 10 and B to
+      track I decision 11 of 2026-11-30 remain.
       Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
 - [x] Test repeated uses, a wrapped component, an edit of a use's children,
       and a changed component that affects a screen, on esbuild and on the
@@ -5801,7 +5810,8 @@ Screens that render a story component record its use, as decision 13 says.
       Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
 - [ ] Update `docs/guides/authoring/storybook.md` and
       `docs/guides/authoring/components.md`. Updated for every rule in
-      force. The answers to track I decisions 10 and 11 may add to them.
+      force before 2026-11-30. The answers to track I decisions 10 and 11
+      remain.
       Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
 
 ## Milestone 36: Story component usage verification, review, and pull request
