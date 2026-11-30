@@ -178,7 +178,12 @@ The labelled PR preview deploy reads the chart and its values from `main`. A
 PR that changes `preview-pr.yaml` therefore does not change its own preview.
 To test a switch value before it merges, run
 `kubectl -n mkc-preview-pr-N set env deploy/api MKC_UPLOAD_BLOB_GZIP=true`.
-The next deploy of that PR resets it.
+That command makes `kubectl-set` the owner of the field. Helm then cannot
+apply the next deploy of that PR, and the deploy and its rollback fail with a
+field conflict. After the test, run
+`kubectl -n mkc-preview-pr-N set env deploy/api MKC_UPLOAD_BLOB_GZIP-`. It
+removes the variable and its owner, and the next deploy sets the variable
+again.
 
 ### Edge probe record, 2026-11-30
 
