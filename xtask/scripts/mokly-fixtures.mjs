@@ -102,7 +102,7 @@ async function generate(moves, runtime) {
     for (const name of [
       "export-ownership-v3.json",
       "upload-plan-v1.json",
-      "catalogue-v9.json",
+      "catalogue-v10.json",
     ]) {
       files.set(
         name,
@@ -119,7 +119,7 @@ async function generate(moves, runtime) {
     Object.assign(metadata, {
       viewerVersion: FIXTURE_VERSION,
       corpusSha256: sha256(
-        await readFile(join(destination, "index-v9-cases.json")),
+        await readFile(join(destination, "index-v10-cases.json")),
       ),
     });
   files.set(
@@ -142,7 +142,7 @@ const authored = new Set([
   "src",
   "moves",
   "README.md",
-  "index-v9-cases.json",
+  "index-v10-cases.json",
   "index-corpus.mjs",
   "check-index-corpus.mjs",
 ]);
@@ -186,8 +186,8 @@ try {
           "--input-type=module",
           "--eval",
           await readFile(join(destination, "check-index-corpus.mjs"), "utf8"),
-          join(destination, "index-v9-cases.json"),
-          ...["index-v9.json", "moves-index-v9.json", "catalogue-v9.json"].map(
+          join(destination, "index-v10-cases.json"),
+          ...["index-v10.json", "moves-index-v10.json", "catalogue-v10.json"].map(
             (name) => join(destination, name),
           ),
         ],

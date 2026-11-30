@@ -23,7 +23,6 @@ export function withMovedRows(
       ...node,
       ...(movedFrom === undefined ? {} : { movedFrom }),
       ...(node.variants ? { variants: node.variants.map(leaf) } : {}),
-      ...(node.members ? { members: node.members.map(row) } : {}),
     };
   };
   const row = (node: NavNode): NavNode =>

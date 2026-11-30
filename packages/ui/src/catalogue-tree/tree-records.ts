@@ -82,10 +82,7 @@ export interface NavigationFolder extends NavigationDisclosure {
   rows: readonly NavigationRow[];
 }
 
-/**
- * The list that an entry's toggle discloses: the entry's variants, then the
- * other members of the folder whose own page the entry is.
- */
+/** The list that an entry's toggle discloses: the entry's variants. */
 export interface NavigationList extends NavigationDisclosure {
   /** The id of the list, unique in the document. */
   id: string;
@@ -94,7 +91,6 @@ export interface NavigationList extends NavigationDisclosure {
   /** Whether the filters hide the entry's row, which also hides the list. */
   hidden: boolean;
   variants: readonly NavigationLink[];
-  rows: readonly NavigationRow[];
 }
 
 /** An entry row, with the list that it discloses when it has one. */

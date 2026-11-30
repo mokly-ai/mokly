@@ -16,7 +16,7 @@ import {
   detailFixture,
   rawDetailFixtures,
   rawIndexFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_v10_fixture.js";
 import {
   embeddedMarkup,
   heldEmbeddedMarkup,

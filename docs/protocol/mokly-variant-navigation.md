@@ -9,8 +9,7 @@ in every layout:
 - A parent with variants renders its ordinary link beside a separate disclosure
   button with `aria-expanded`, `aria-controls`, and the accessible name
   `Show variants of <title>` or `Hide variants of <title>`, using the parent's
-  own title; when the list also holds folder members it names `contents`
-  instead of `variants`. Toggling never navigates.
+  own title. Toggling never navigates.
 - The disclosed list contains one leaf per variant in authored order, one indent
   deeper. Screen variants use the overlapping-screen outline; component
   variants use the equivalent overlapping-component outline. Both stay muted,
@@ -19,15 +18,14 @@ in every layout:
   to one section, so the key names none. It participates in saved disclosure
   state, `Collapse all`, and restoration under the
   [disclosure persistence contract](./mokly-disclosure-persistence.md#keys).
-- A folder whose own page is a screen or component renders as that entry's
-  row: the same link and disclosure button, whose list holds the variants in
-  authored order and then the folder's other members, under the
+- A screen or component that is its folder's own page renders the same row
+  as the folder's first child. Its list holds only its variants, under the
   [folder row rules](./mokly-folders.md#rows-and-clicks).
 - Opening a variant marks its row `aria-current="page"` and opens its variant
   list, ancestor folders, and section.
 
 Variants follow the shared [search rule](./mokly-folders.md#titles). A parent stays
-visible while one of its variants or listed folder members matches. If a constraint keeps only a
+visible while one of its variants matches. If a constraint keeps only a
 variant, its list opens. Hiding a parent hides its complete leaf container and
 disclosure button. Tag terms, Changes, and free text compose as for every other
 entry.
@@ -58,14 +56,7 @@ aggregate row opens its first visible changed variant. If the parent itself is
 changed, activation keeps the parent as the destination. Hidden variants are
 never chosen.
 
-A folder's own screen or component lists the folder's members after its
-variants. A changed member is not a variant, so it never marks that row, just
-as it never marks a folder row. An unmodified row whose only changed rows are
-members therefore stays visible as a container with no change dot and adds no
-Changes row or count. Activating any unmodified container row opens the first
-visible changed entry its list holds, in list order: its variants, then its
-members, descending into member folders and member lists. Only a nav-row
-activation redirects; a breadcrumb or the filter switch keeps its ordinary
+Only a nav-row activation redirects to a changed variant; a breadcrumb or the filter switch keeps its ordinary
 destination, so the unmodified row may stay selected after switching to
 Changes.
 

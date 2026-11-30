@@ -68,17 +68,12 @@ catalogue and may only carry `order` and `exclude`.
 
 A folder can have a page of its own: a Markdown `README.md` or `index.md`, an
 entry module named `index.mockup.tsx`, or an entry that declares
-`slug: "index"`. That entry takes the folder's path. A page, document or flow
-appears as its first child row, labelled
-Overview when its title is also the folder's title; a screen or component
-uses its own entry row, which lists its variants and then the folder's other
-members.
+`slug: "index"`. That entry takes the folder's path. The folder stays a
+folder row, and its own page appears as its first child row. A page, document
+or flow is labelled Overview when its title is also the folder's title. A
+screen or component keeps its own title, and its row lists only its variants.
 For example, `specs/account/index.mockup.tsx` opens at `/view/account/`.
-A screen or component index always supplies its folder's title, including
-breadcrumbs for descendants. A folder record cannot set `title` there; set the
-entry's title instead. `order` and `hidden` remain valid. Other index entries
-supply the folder title only when the record omits it. Screens and components
-keep their entry row and variant disclosure control.
+The own page supplies the folder's title when the folder record omits one.
 
 ## Classify with tags
 

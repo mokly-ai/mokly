@@ -45,6 +45,23 @@ Design calls:
   not change. A saved `variants:{path}` value of an index screen now opens
   only its variants, and the folder uses its own `folder:` key.
 
+Open decisions, 2026-12-01:
+
+- Decision 3: how the cloud handles catalogue index versions 9 and 10. The
+  cloud receiver accepts only index 9, and every released CLI writes 9.
+  Options: A, raise the cloud to 10 and require the next release, so cloud
+  builds with a released CLI fail until that release ships, and published
+  catalogues stop opening. B, keep version 9, because version 9 readers
+  already accept the new shape, and reject only an entry node that holds
+  folder members. C, keep version 9 and read the old shape as folder rows,
+  which the no-converter rule of the format doc forbids. Recommendation: A.
+- Decision 4: whether a folder that holds only its own screen or component
+  shows as a folder. The example components Action and Toolbar each set
+  `slug: "index"`, so each now shows inside a folder of the same name.
+  Options: A, keep every index folder a folder row. B, show only the entry
+  row when the folder holds nothing but its own page and that page's
+  variants. C, change only the example files. Recommendation: B.
+
 Contract owners:
 
 - [Folders](../docs/protocol/mokly-folders.md).
@@ -107,41 +124,50 @@ change there.
 
 Depends on: 1
 
-- [ ] Update `docs/protocol/mokly-folders.md`: titles, rows and clicks, the
+- [x] Update `docs/protocol/mokly-folders.md`: titles, rows and clicks, the
       `invalid-folder` reasons, and hidden folders.
-- [ ] Update `docs/protocol/mokly-catalogue-tree.md`: shape and order.
-- [ ] Update `docs/protocol/mokly-paths.md`,
+- [x] Update `docs/protocol/mokly-catalogue-tree.md`: shape and order.
+- [x] Update `docs/protocol/mokly-paths.md`,
       `docs/protocol/mokly-variant-navigation.md`, and
       `docs/protocol/mokly-disclosure-persistence.md`.
-- [ ] Update `docs/protocol/mokly-format-versions.md` and every doc that
+- [x] Update `docs/protocol/mokly-format-versions.md` and every doc that
       names the catalogue index v9.
-- [ ] Update `docs/guides/authoring/collections-and-tags.md`,
+- [x] Update `docs/guides/authoring/collections-and-tags.md`,
       `docs/mockups/README.md`, `docs/protocol/cloud/mockups.md`, and
       `packages/viewer/src/shell/README.md`.
+- [x] Update `docs/guides/catalogue/browse.md` and
+      `docs/protocol/mokly-shell-design-catalogue.md`, which also described
+      the old rows.
 
 ## Milestone 3: Rust tree and index v10
 
 Depends on: 2
 
-- [ ] Emit a folder node for every index entry in `projection_tree.rs`. Its
+- [x] Emit a folder node for every index entry in `projection_tree.rs`. Its
       first child is the index entry node with its variants.
-- [ ] Remove `hidden` and `order` from the entry node of `CatalogueNode`.
-- [ ] Reject an entry node child that is not its variant in
+- [x] Remove `hidden` and `order` from the entry node of `CatalogueNode`.
+- [x] Reject an entry node child that is not its variant in
       `tree_validation.rs`.
-- [ ] Remove the folder title rule for screen and component index folders
+- [x] Remove the folder title rule for screen and component index folders
       in `crates/mokly-catalogue/src/folders.rs`.
 - [ ] Raise `CATALOGUE_INDEX` to 10. Regenerate the TypeScript types and the
       fixtures, with `cargo xtask mokly-fixtures` for the cloud.
-- [ ] Update the Rust tests and snapshots.
+- [x] Update the Rust tests and snapshots.
+- [ ] Raise the index version gate of the cloud receiver in
+      `crates/mkc-mokly-contract/src/index.rs` and `MIN_MOKLY_VERSION` in
+      `crates/mkc-build-sandbox/src/versions.rs`, or keep version 9. Blocked
+      by decision 3.
 
 ## Milestone 4: Viewer reader and hierarchy
 
 Depends on: 3
 
-- [ ] Require index 10 in `packages/viewer/src/catalogue/index_reader.ts`.
-- [ ] Remove entry members, `hidden`, and `order` from `HierarchyLeaf`, and
+- [x] Require index 10 in `packages/viewer/src/catalogue/index_reader.ts`.
+- [x] Remove entry members, `hidden`, and `order` from `HierarchyLeaf`, and
       the entry-to-folder conversion from `filterHierarchy`.
-- [ ] Update `catalogue_hierarchy.ts` and `folder_titles.ts`.
+- [x] Update `catalogue_hierarchy.ts` and `folder_titles.ts`. The viewer
+      no longer orders a section's children again, because both sections now
+      show the same rows, so `nav_paths.ts` goes.
 - [ ] Move the viewer, cloud app, and browser fixtures to index v10.
 
 ## Milestone 5: Navigation tree rows
@@ -150,13 +176,16 @@ Tags: ui
 
 Depends on: 4
 
-- [ ] Remove `members` from `NavLeafNode` in `nav_tree.ts`. Label a screen or
+- [x] Remove `members` from `NavLeafNode` in `nav_tree.ts`. Label a screen or
       component index row with its own title.
-- [ ] Remove `rows` from `NavigationList` in `@mokly/ui` and from
+- [x] Remove `rows` from `NavigationList` in `@mokly/ui` and from
       `catalogue-tree.tsx`.
-- [ ] Update the breadcrumb reveal and the tree tests.
+- [x] Update the breadcrumb reveal and the tree tests.
 - [ ] Smoke-test the example catalogue and a cloud mockup folder with an
       index screen in `npm run dev`. Save a screenshot under `.context/`.
+      The example screenshot is
+      `.context/screen-index-folders/action-folder.png`. The rest waits for
+      decision 4.
 
 ## Milestone 6: Verification, commit, review, and pull request
 

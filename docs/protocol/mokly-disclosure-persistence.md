@@ -24,10 +24,9 @@ keys and independent state. An entry belongs to exactly one section, so its
 variant list key carries none. `<path>` is the folder's or entry's path under
 the [path contract](./mokly-paths.md); it may contain `_`, uppercase letters,
 and digits but never `:`, so a key is parsed by its fixed prefix and the rest
-is the path. A folder whose own page is a screen or component renders as that
-entry's row under the [folder row rules](./mokly-folders.md#rows-and-clicks),
-so its only disclosure is that entry's `variants:<path>` list, which holds the
-variants and then the folder's other members.
+is the path. A folder whose own page is a screen or component has its own
+`folder:<section>:<path>` key, and the entry's variant list has its
+`variants:<path>` key.
 
 ## Storage And Defaults
 
@@ -41,13 +40,12 @@ storage write does not discard the current in-memory choice.
 
 The shell default opens each present section and each top-level folder. A
 deeper folder is open only if it contains the active route. A parent entry's
-variant list is open when the active route is that parent, one of its
-variants, or within a folder member the list holds; other variant lists are
-closed. The active-route reveal opens the destination's section, folder
+variant list is open when the active route is that parent or one of its
+variants; other variant lists are closed. The active-route reveal opens the destination's section, folder
 ancestors, and every variant list on its path on every navigation, overriding
 any stored closed values for those keys. Unrelated stored values are
 preserved. A breadcrumb folder reveal opens the folder's section, ancestors,
-enclosing variant lists, and the folder itself, and saves the result like a
+and the folder itself, and saves the result like a
 user toggle when no filter is active.
 
 ## Restore And Reconcile

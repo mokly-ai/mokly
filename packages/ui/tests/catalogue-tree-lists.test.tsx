@@ -11,7 +11,7 @@ import {
   type NavigationLeaf,
 } from "../src/catalogue-tree/catalogue-tree.js";
 
-import { folder, leaf, link, specs, tree } from "./navigation-fixture.js";
+import { leaf, link, specs, tree } from "./navigation-fixture.js";
 
 const CARD = link("components/card", { kind: "component", label: "Card" });
 
@@ -40,7 +40,7 @@ test("an entry with variants pairs its link with a toggle named after the entry"
   );
   assert.match(
     html,
-    /<div class="mbk-nav-leaf mbk-reset"><a class="mbk-nav-row mbk-reset" data-entry-id="components\/card" [^>]*>[^]*?<\/a><button aria-controls="root-mb-nav-variants-specs-components\/card" aria-expanded="false" aria-label="Show variants of Card" class="mbk-nav-variants-toggle mbk-reset" data-nav-variants-label="Card" data-nav-variants-noun="variants" data-nav-variants-toggle="root-mb-nav-variants-specs-components\/card" type="button"><svg [^>]*width="16"[^>]*>[^]*?<\/svg><\/button><\/div><div class="mbk-nav-variants mbk-reset" data-filter-open="0" data-nav-disclosure="variants:components\/card" data-nav-variants="" hidden="" id="root-mb-nav-variants-specs-components\/card"><a class="mbk-nav-row mbk-reset" data-entry-id="components\/card\/small" [^>]*><span class="mbk-nav-ico variant mbk-reset">/,
+    /<div class="mbk-nav-leaf mbk-reset"><a class="mbk-nav-row mbk-reset" data-entry-id="components\/card" [^>]*>[^]*?<\/a><button aria-controls="root-mb-nav-variants-specs-components\/card" aria-expanded="false" aria-label="Show variants of Card" class="mbk-nav-variants-toggle mbk-reset" data-nav-variants-label="Card" data-nav-variants-toggle="root-mb-nav-variants-specs-components\/card" type="button"><svg [^>]*width="16"[^>]*>[^]*?<\/svg><\/button><\/div><div class="mbk-nav-variants mbk-reset" data-filter-open="0" data-nav-disclosure="variants:components\/card" data-nav-variants="" hidden="" id="root-mb-nav-variants-specs-components\/card"><a class="mbk-nav-row mbk-reset" data-entry-id="components\/card\/small" [^>]*><span class="mbk-nav-ico variant mbk-reset">/,
   );
   // The entry's own link is never hidden; its leaf hides it with the toggle.
   assert.doesNotMatch(
@@ -51,42 +51,32 @@ test("an entry with variants pairs its link with a toggle named after the entry"
   );
 });
 
-test("an open list of members names the contents and lists variants before members", () => {
+test("an open list names the variants and lists only them", () => {
   render(
     <CatalogueTree
       {...tree({
         sections: sections(
           leaf(CARD, {
             open: true,
-            rows: [
-              folder("components/card/parts", { depth: 1, label: "Parts" }),
-              leaf(link("components/card/guide", { depth: 1, kind: "page" })),
+            variants: [
+              link("components/card/small", { depth: 1 }),
+              link("components/card/large", { depth: 1 }),
             ],
-            variants: [link("components/card/small", { depth: 1 })],
           }),
         ),
       })}
     />,
   );
-  const toggle = screen.getByRole("button", { name: "Hide contents of Card" });
+  const toggle = screen.getByRole("button", { name: "Hide variants of Card" });
   assert.equal(toggle.getAttribute("aria-expanded"), "true");
-  assert.equal(toggle.getAttribute("data-nav-variants-noun"), "contents");
   const list = document.getElementById(
     toggle.getAttribute("aria-controls") ?? "",
   );
   assert.ok(list);
   assert.equal(list.hasAttribute("hidden"), false);
   assert.deepEqual(
-    [...list.children].map(
-      (child) =>
-        child.getAttribute("data-entry-id") ??
-        child.getAttribute("data-nav-folder"),
-    ),
-    [
-      "components/card/small",
-      "folder:components/card/parts",
-      "components/card/guide",
-    ],
+    [...list.children].map((child) => child.getAttribute("data-entry-id")),
+    ["components/card/small", "components/card/large"],
   );
 });
 

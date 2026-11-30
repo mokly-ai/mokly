@@ -122,35 +122,32 @@ impl Tree<'_> {
         });
     }
 
+    /// An entry node with its variants, or a folder node. A folder's own page,
+    /// of any kind, is its first child, so an entry never holds folder members.
     fn node(&self, path: &str, mut members: Vec<CatalogueNode>) -> CatalogueNode {
         let entry = self.entries.get(path).copied();
         let folder = self.folders.get(path).copied();
-        let hidden = folder
-            .filter(|folder| folder.hidden == Some(true))
-            .map(|_| True);
-        let order = folder.and_then(|folder| folder.order.clone());
         if let Some(entry) = entry {
-            let mut variants: Vec<_> = self
+            let variants: Vec<_> = self
                 .variants
                 .get(path)
                 .into_iter()
                 .flatten()
                 .map(|path| leaf(path))
                 .collect();
-            variants.append(&mut members);
-            if !entry.metadata.is_index
-                || matches!(entry.content.kind().as_str(), "screen" | "component")
-            {
-                return CatalogueNode::Entry {
-                    path: path.into(),
-                    hidden,
-                    order,
-                    children: (!variants.is_empty()).then_some(variants),
-                };
+            let own = CatalogueNode::Entry {
+                path: path.into(),
+                children: (!variants.is_empty()).then_some(variants),
+            };
+            if !entry.metadata.is_index {
+                return own;
             }
-            members = vec![leaf(path)];
-            members.append(&mut variants);
+            members.insert(0, own);
         }
+        let hidden = folder
+            .filter(|folder| folder.hidden == Some(true))
+            .map(|_| True);
+        let order = folder.and_then(|folder| folder.order.clone());
         let title = folder
             .and_then(|folder| folder.title.clone())
             .or_else(|| entry.map(|entry| entry.metadata.title.clone()))
@@ -179,8 +176,6 @@ impl Tree<'_> {
 fn leaf(path: &str) -> CatalogueNode {
     CatalogueNode::Entry {
         path: path.into(),
-        hidden: None,
-        order: None,
         children: None,
     }
 }

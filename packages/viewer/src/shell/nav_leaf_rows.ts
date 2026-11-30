@@ -1,10 +1,6 @@
 /** The records of leaf rows and of the entry lists that they disclose. */
 
-import type {
-  NavigationLeaf,
-  NavigationLink,
-  NavigationRow,
-} from "@mokly/ui/catalogue-tree";
+import type { NavigationLeaf, NavigationLink } from "@mokly/ui/catalogue-tree";
 
 import { entryRoute, viewHref } from "../navigation/routes.js";
 
@@ -79,9 +75,8 @@ function navLink(
 }
 
 /**
- * A leaf row. An entry that owns variants, or a folder's own screen or
- * component with other members, discloses a list: the variants, then the
- * `members` rows. The store's disclosure decides whether the list is open,
+ * A leaf row. An entry that owns variants discloses a list of them. The
+ * store's disclosure decides whether the list is open,
  * except while search or Changes filters the tree: then the list is open
  * when it holds a match.
  */
@@ -90,15 +85,13 @@ export function navLeaf(
   depth: number,
   sectionId: NavSectionNode["id"],
   source: NavRowsSource,
-  members: readonly NavigationRow[],
 ): NavigationLeaf {
   const { context, state } = source;
   const { selection } = state;
   const variants = node.variants ?? [];
-  const memberNodes = node.members ?? [];
   const parentId = node.entryId;
   if (
-    (variants.length === 0 && memberNodes.length === 0) ||
+    variants.length === 0 ||
     !parentId ||
     !listShows(node, selection.view, context)
   ) {
@@ -117,12 +110,8 @@ export function navLeaf(
       open: navigationFiltering(selection)
         ? variants.some((variant) =>
             navLeafVisible(variant, selection, context),
-          ) ||
-          memberNodes.some((member) =>
-            navNodeVisible(member, selection, context),
           )
         : Boolean(state.disclosures[key]),
-      rows: members,
       title: node.title,
       variants: variants.map((variant) =>
         navLink(
@@ -149,10 +138,7 @@ function listShows(
 ): boolean {
   if (view === "changes") return true;
   const all = { view, search: "", tags: [] };
-  return (
-    (node.variants ?? []).some((variant) =>
-      navLeafVisible(variant, all, context),
-    ) ||
-    (node.members ?? []).some((member) => navNodeVisible(member, all, context))
+  return (node.variants ?? []).some((variant) =>
+    navLeafVisible(variant, all, context),
   );
 }

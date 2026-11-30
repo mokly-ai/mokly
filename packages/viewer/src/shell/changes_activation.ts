@@ -11,7 +11,6 @@ import {
   navEntryRow,
   navLeafVisible,
 } from "./nav_model.js";
-import type { NavLeafNode, NavNode } from "./nav_tree.js";
 import type { ShellRoute } from "./routes.js";
 import { workspaceData } from "./workspace_data.js";
 import { workspaceEvidenceEntry } from "./workspace_entry.js";
@@ -97,8 +96,7 @@ function selectionHasChangedRoute(
 /**
  * The first visible changed row an unmodified container row lists, in the
  * built tree's row order: its variants, then the removed variants attached
- * after them, then its folder members, descending into member folders and
- * member lists. Only a current screen or component row lists entries.
+ * after them. Only a current screen or component row lists entries.
  */
 function firstVisibleChangedEntry(
   catalogue: Catalogue,
@@ -107,7 +105,7 @@ function firstVisibleChangedEntry(
   container: ShellCatalogueRoutedEntry,
 ): ChangedDestination | undefined {
   const row = navEntryRow(catalogueNavSections(catalogue), container.path);
-  for (const listed of row ? listedRows(row) : []) {
+  for (const listed of row?.variants ?? []) {
     if (!navLeafVisible(listed, selection, context)) continue;
     const entry = resolveCatalogueSelection(
       catalogue.publicModel,
@@ -121,16 +119,4 @@ function firstVisibleChangedEntry(
       };
   }
   return undefined;
-}
-
-/** The rows a list discloses, in the order the list shows them. */
-function listedRows(row: NavLeafNode): NavLeafNode[] {
-  return [...(row.variants ?? []), ...(row.members ?? []).flatMap(memberRows)];
-}
-
-/** A member row followed by everything its folder or list holds. */
-function memberRows(node: NavNode): NavLeafNode[] {
-  return node.kind === "group"
-    ? node.children.flatMap(memberRows)
-    : [node, ...listedRows(node)];
 }

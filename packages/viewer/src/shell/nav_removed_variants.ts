@@ -50,18 +50,14 @@ export function attachRemovedVariants(
       };
     const removed = byParent.get(node.entryId);
     for (const leaf of removed ?? []) attached.add(leaf);
-    const members = node.members
-      ? { members: attachRemovedVariants(node.members, byParent, attached) }
-      : {};
     return removed
       ? {
           ...node,
-          ...members,
           variants: [
             ...(node.variants ?? []),
             ...removed.map((leaf) => ({ ...leaf, removedVariant: true })),
           ],
         }
-      : { ...node, ...members };
+      : node;
   });
 }

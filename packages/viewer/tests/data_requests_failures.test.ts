@@ -11,7 +11,7 @@ import {
   catalogueFixture,
   detailFixture,
   indexFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_v10_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
 
 test("an unreadable loaded detail rejects instead of becoming an entry failure", async () => {
@@ -62,7 +62,7 @@ test("transport and version errors from retrying the index retain their delivery
     catalogueFixture(),
     new URL(`/view/${request.path}/`, "https://catalogue.test"),
   );
-  const version = new MoklyVersionError("catalogue", 10, 9);
+  const version = new MoklyVersionError("catalogue", 11, 10);
   for (const [error, expected] of [
     [new Error("offline"), { kind: "failed" }],
     [version, { kind: "version", error: version }],

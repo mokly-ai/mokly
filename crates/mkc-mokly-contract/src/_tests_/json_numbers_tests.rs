@@ -13,7 +13,7 @@ fn integral_json_numbers_accept_decimal_and_exponent_spellings() {
     let manifest = edit(manifest, "\"schemaVersion\":3,", "\"schemaVersion\":3e0,");
     let manifest = edit(&manifest, "\"pullRequest\":null", "\"pullRequest\":2.0");
     assert!(UploadManifest::parse(manifest.as_bytes(), Limits::default()).is_ok());
-    let index = include_str!("../../fixtures/index-v9.json");
+    let index = include_str!("../../fixtures/index-v10.json");
     let index = edit(index, "\"schemaVersion\":9,", "\"schemaVersion\":9.0,");
     assert!(CatalogueIndex::parse(index.as_bytes(), Limits::default()).is_ok());
 }

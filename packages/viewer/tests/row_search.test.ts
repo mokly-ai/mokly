@@ -20,7 +20,7 @@ import { shellContext } from "../src/shell/projection.js";
 import type { ShellRoute } from "../src/shell/routes.js";
 import { defaultSelection, revealSelection } from "../src/shell/selection.js";
 
-import { shellModelFixture } from "./catalogue_v9_fixture.js";
+import { shellModelFixture } from "./catalogue_v10_fixture.js";
 import {
   publishedScreen,
   publishedModel,
@@ -47,7 +47,6 @@ function rows(sections: readonly NavSectionNode[]) {
       else {
         found.set(node.entryId, node);
         visit(node.variants ?? []);
-        visit(node.members ?? []);
       }
     }
   };
@@ -80,10 +79,15 @@ const titled = (hidden?: true) => [
     "account",
     "Account",
     [
-      e("account/profile", [
-        e("account/profile/unverified"),
-        e("account/profile/security"),
-      ]),
+      f(
+        "account/profile",
+        "Your profile",
+        [
+          e("account/profile", [e("account/profile/unverified")]),
+          e("account/profile/security"),
+        ],
+        { index: "account/profile" },
+      ),
     ],
     hidden ? { hidden } : {},
   ),

@@ -52,7 +52,6 @@ export function leaf(
       hidden: false,
       id: `root-mb-nav-variants-specs-${row.entry}`,
       open: false,
-      rows: [],
       title: row.label,
       variants: [],
       ...list,

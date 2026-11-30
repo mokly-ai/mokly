@@ -46,6 +46,6 @@ function source(view: "all" | "changes"): NavRowsSource {
 }
 
 test("All gives no list to a parent whose variants are all removed", () => {
-  assert.equal(navLeaf(welcome, 1, "specs", source("all"), []).list, undefined);
-  assert.ok(navLeaf(welcome, 1, "specs", source("changes"), []).list);
+  assert.equal(navLeaf(welcome, 1, "specs", source("all")).list, undefined);
+  assert.ok(navLeaf(welcome, 1, "specs", source("changes")).list);
 });

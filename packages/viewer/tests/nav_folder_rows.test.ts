@@ -5,7 +5,6 @@ import {
   defaultDisclosures,
   disclosurePath,
   navLeafVisible,
-  navNodeVisible,
 } from "../src/shell/nav_model.js";
 
 import {
@@ -34,7 +33,7 @@ for (const kind of ["page", "document", "use-case"] as const) {
           f(
             "guide",
             "Guide",
-            [e("guide"), e("guide/intro"), e("guide/appendix")],
+            [e("guide"), e("guide/appendix"), e("guide/intro")],
             { index: "guide" },
           ),
         ],
@@ -77,74 +76,100 @@ test("an index page keeps its own title when the folder record names the folder"
   );
 });
 
-test("a screen index renders as one entry row listing its variants and then the folder's members", () => {
-  const specs = section(
-    sections(
-      [
-        entry("billing/invoice", "screen", "Invoice"),
-        entry("billing/invoice/overdue", "screen", "Overdue", {
-          variantOf: "billing/invoice",
-        }),
-        entry("billing/invoice/history", "screen", "History"),
-        entry("billing/invoice/archive/old", "screen", "Old"),
-      ],
-      [
-        f("billing", "Billing", [
-          e("billing/invoice", [
-            e("billing/invoice/overdue"),
-            e("billing/invoice/history"),
+test("a screen index stays a folder whose first row is the screen under its own title, listing only its variants", () => {
+  const all = sections(
+    [
+      entry("billing/invoice", "screen", "Invoice"),
+      entry("billing/invoice/overdue", "screen", "Overdue", {
+        variantOf: "billing/invoice",
+      }),
+      entry("billing/invoice/history", "screen", "History"),
+      entry("billing/invoice/archive/old", "screen", "Old"),
+    ],
+    [
+      f("billing", "Billing", [
+        f(
+          "billing/invoice",
+          "Invoice",
+          [
+            e("billing/invoice", [e("billing/invoice/overdue")]),
             f("billing/invoice/archive", "Archive", [
               e("billing/invoice/archive/old"),
             ]),
-          ]),
-        ]),
-      ],
-    ),
-    "specs",
+            e("billing/invoice/history"),
+          ],
+          { index: "billing/invoice" },
+        ),
+      ]),
+    ],
   );
-  const billing = group(specs.children, "folder:billing");
-  assert.equal(
-    billing.children.some((node) => node.key === "folder:billing/invoice"),
-    false,
+  const billing = group(section(all, "specs").children, "folder:billing");
+  const folder = group(billing.children, "folder:billing/invoice");
+  assert.equal(folder.label, "Invoice");
+  assert.deepEqual(
+    folder.children.map(({ key }) => key),
+    [
+      "entry:billing/invoice",
+      "folder:billing/invoice/archive",
+      "entry:billing/invoice/history",
+    ],
   );
-  const invoice = leaf(billing.children, "billing/invoice");
-  assert.equal(invoice.index, undefined);
-  assert.equal(invoice.label, "Invoice");
+  const invoice = leaf(folder.children, "billing/invoice");
+  assert.deepEqual(
+    [invoice.index, invoice.label, invoice.title],
+    [true, "Invoice", "Invoice"],
+  );
   assert.deepEqual(
     invoice.variants?.map(({ entryId }) => entryId),
     ["billing/invoice/overdue"],
   );
-  assert.deepEqual(
-    invoice.members?.map(({ key }) => key),
-    ["folder:billing/invoice/archive", "entry:billing/invoice/history"],
-  );
+  assert.deepEqual(disclosurePath(all, "billing/invoice/archive/old"), [
+    "section:specs",
+    "folder:specs:billing",
+    "folder:specs:billing/invoice",
+    "folder:specs:billing/invoice/archive",
+  ]);
+  assert.deepEqual(disclosurePath(all, "billing/invoice/overdue"), [
+    "section:specs",
+    "folder:specs:billing",
+    "folder:specs:billing/invoice",
+    "variants:billing/invoice",
+  ]);
+  const active = defaultDisclosures(all, "billing/invoice/archive/old");
+  assert.equal(active["variants:billing/invoice"], false);
+  assert.equal(active["folder:specs:billing/invoice/archive"], true);
 });
 
-test("a component index lists its variants and members in Components only", () => {
+test("a component index is the first row of its folder in Components only", () => {
   const all = sections(
     [
-      entry("kit/button", "component", "Button"),
-      entry("kit/button/primary", "component", "Primary", {
-        variantOf: "kit/button",
-      }),
-      entry("kit/button/icon", "component", "Icon button"),
+      entry("kit", "component", "Button"),
+      entry("kit/primary", "component", "Primary", { variantOf: "kit" }),
+      entry("kit/icon", "component", "Icon button"),
       entry("kit/demo", "screen", "Demo"),
     ],
     [
-      f("kit", "Kit", [
-        e("kit/button", [e("kit/button/primary"), e("kit/button/icon")]),
-        e("kit/demo"),
-      ]),
+      f(
+        "kit",
+        "Kit",
+        [e("kit", [e("kit/primary")]), e("kit/icon"), e("kit/demo")],
+        { index: "kit" },
+      ),
     ],
   );
   const components = group(section(all, "components").children, "folder:kit");
-  const button = leaf(components.children, "kit/button");
+  assert.deepEqual(
+    components.children.map(({ key }) => key),
+    ["entry:kit", "entry:kit/icon"],
+  );
+  const button = leaf(components.children, "kit");
   assert.deepEqual(
     [
+      button.index,
+      button.label,
       button.variants?.map(({ entryId }) => entryId),
-      button.members?.map(({ key }) => key),
     ],
-    [["kit/button/primary"], ["entry:kit/button/icon"]],
+    [true, "Button", ["kit/primary"]],
   );
   const specs = group(section(all, "specs").children, "folder:kit");
   assert.deepEqual(
@@ -154,48 +179,7 @@ test("a component index lists its variants and members in Components only", () =
   const defaults = defaultDisclosures(all, undefined);
   assert.equal(defaults["folder:specs:kit"], true);
   assert.equal(defaults["folder:components:kit"], true);
-  assert.equal(defaults["variants:kit/button"], false);
-});
-
-test("an index entry's list opens for a member route and exposes nested folders", () => {
-  const all = sections(
-    [
-      entry("billing/invoice", "screen", "Invoice"),
-      entry("billing/invoice/overdue", "screen", "Overdue", {
-        variantOf: "billing/invoice",
-      }),
-      entry("billing/invoice/archive/old", "screen", "Old"),
-      entry("billing/plans", "screen", "Plans"),
-    ],
-    [
-      f("billing", "Billing", [
-        e("billing/invoice", [
-          e("billing/invoice/overdue"),
-          f("billing/invoice/archive", "Archive", [
-            e("billing/invoice/archive/old"),
-          ]),
-        ]),
-        e("billing/plans"),
-      ]),
-    ],
-  );
-  assert.deepEqual(disclosurePath(all, "billing/invoice/archive/old"), [
-    "section:specs",
-    "folder:specs:billing",
-    "variants:billing/invoice",
-    "folder:specs:billing/invoice/archive",
-  ]);
-  assert.deepEqual(disclosurePath(all, "billing/invoice"), [
-    "section:specs",
-    "folder:specs:billing",
-    "variants:billing/invoice",
-  ]);
-  const active = defaultDisclosures(all, "billing/invoice/archive/old");
-  assert.equal(active["variants:billing/invoice"], true);
-  assert.equal(active["folder:specs:billing/invoice/archive"], true);
-  const inactive = defaultDisclosures(all, "billing/plans");
-  assert.equal(inactive["variants:billing/invoice"], false);
-  assert.equal(inactive["folder:specs:billing/invoice/archive"], false);
+  assert.equal(defaults["variants:kit"], false);
 });
 
 test("search matches titles and path segments, not the Overview label", () => {
@@ -223,37 +207,4 @@ test("search matches titles and path segments, not the Overview label", () => {
   assert.equal(visible("overview"), false);
   assert.equal(visible("handbook"), true);
   assert.equal(visible("HANDBOOK"), true);
-});
-
-test("an index entry row stays visible while one of its members matches", () => {
-  const specs = section(
-    sections(
-      [
-        entry("billing/invoice", "screen", "Invoice"),
-        entry("billing/invoice/history", "screen", "History"),
-      ],
-      [
-        f("billing", "Billing", [
-          e("billing/invoice", [e("billing/invoice/history")]),
-        ]),
-      ],
-    ),
-    "specs",
-  );
-  const invoice = leaf(
-    group(specs.children, "folder:billing").children,
-    "billing/invoice",
-  );
-  const matches = (search: string) =>
-    navNodeVisible(invoice, { view: "all", search, tags: [] }, context);
-  assert.equal(
-    navLeafVisible(
-      invoice,
-      { view: "all", search: "History", tags: [] },
-      context,
-    ),
-    false,
-  );
-  assert.equal(matches("History"), true);
-  assert.equal(matches("missing"), false);
 });

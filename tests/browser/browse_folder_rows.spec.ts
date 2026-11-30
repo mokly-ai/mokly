@@ -12,11 +12,11 @@ import {defineFolder, definePage, defineScreen} from "@mokly/mokly";
 const meta = {relatedDocs: []};
 const shot = (id) => ({...meta, props: {id}, render: (props, context) => <main id={props.id + (context.viewport === "mobile" ? "-mobile" : "")}>{props.id}</main>});
 export const guide = definePage({...meta, path: "fixture/guide", slug: "index", title: "Guide", description: "Guide index", render: () => '<!doctype html><html lang="en"><head><title>Guide</title></head><body><h1>Guide</h1></body></html>'});
-export const intro = defineScreen({...shot("intro"), path: "fixture/guide/intro", title: "Intro", description: "Intro"});
+export const intro = defineScreen({...shot("intro"), slug: "intro", path: "fixture/guide/intro", title: "Intro", description: "Intro"});
 export const invoice = defineScreen({...shot("invoice"), path: "fixture/billing/invoice", slug: "index", title: "Invoice", description: "Invoice", variants: [{slug: "overdue", title: "Overdue", description: "Overdue", props: {id: "overdue"}}]});
-export const history = defineScreen({...shot("history"), path: "fixture/billing/invoice/history", title: "History", description: "History"});
-export const old = defineScreen({...shot("old"), path: "fixture/billing/invoice/archive/old", title: "Old", description: "Old"});
-export const setup = defineScreen({...shot("setup"), path: "fixture/tools/setup", title: "Setup", description: "Setup"});
+export const history = defineScreen({...shot("history"), slug: "history", path: "fixture/billing/invoice/history", title: "History", description: "History"});
+export const old = defineScreen({...shot("old"), slug: "old", path: "fixture/billing/invoice/archive/old", title: "Old", description: "Old"});
+export const setup = defineScreen({...shot("setup"), slug: "setup", path: "fixture/tools/setup", title: "Setup", description: "Setup"});
 export const billing = defineFolder({path: "fixture/billing", title: "Billing & Payments"});
 `,
   });
@@ -56,58 +56,51 @@ test("a folder row only browses and its own page is the Overview row", async ({
   ).toBeVisible();
 });
 
-test("a folder's own screen is one entry row listing its variants, then its members", async ({
+test("a folder's own screen is the folder's first row under its own title and lists only its variants", async ({
   page,
 }) => {
   await page.goto(`${server.url}/view/fixture/billing/invoice/history/`);
-  await expect(folder(page, "fixture/billing/invoice")).toHaveCount(0);
-  const toggle = page.getByRole("button", { name: "Hide contents of Invoice" });
-  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  const invoice = folder(page, "fixture/billing/invoice");
+  await expect(invoice).toHaveAttribute("open", "");
+  await expect(invoice.locator(":scope > summary")).toContainText("Invoice");
+  const own = invoice.locator(":scope > .mbk-nav-leaf").first();
+  const row = own.locator(
+    ':scope > a[data-entry-id="fixture/billing/invoice"]',
+  );
+  await expect(row).toHaveAccessibleName("Invoice");
+  await expect(row).toHaveAttribute("data-nav-index", "");
+  const toggle = page.getByRole("button", { name: "Show variants of Invoice" });
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
   const list = page.locator(
     '[data-nav-disclosure="variants:fixture/billing/invoice"]',
   );
+  await toggle.click();
+  await expect(list).toBeVisible();
   expect(
     await list.evaluate((element) =>
-      [...element.children].map(
-        (child) =>
-          child.getAttribute("data-entry-id") ??
-          child.getAttribute("data-nav-folder"),
-      ),
+      [...element.children].map((child) => child.getAttribute("data-entry-id")),
     ),
-  ).toEqual([
-    "fixture/billing/invoice/overdue",
-    "folder:fixture/billing/invoice/archive",
-    "fixture/billing/invoice/history",
-  ]);
+  ).toEqual(["fixture/billing/invoice/overdue"]);
   await expect(
-    list.locator(':scope > a[data-entry-id="fixture/billing/invoice/overdue"]'),
-  ).toHaveAccessibleName("Overdue");
-  await expect(
-    list.locator(':scope > a[data-entry-id="fixture/billing/invoice/history"]'),
+    invoice.locator(
+      ':scope > a[data-entry-id="fixture/billing/invoice/history"]',
+    ),
   ).toHaveAttribute("aria-current", "page");
-
-  await toggle.click();
-  await expect(list).toBeHidden();
   await expect(
-    page.getByRole("button", { name: "Show contents of Invoice" }),
-  ).toHaveAttribute("aria-expanded", "false");
+    invoice.locator(
+      ':scope > details[data-nav-folder="folder:fixture/billing/invoice/archive"]',
+    ),
+  ).toHaveCount(1);
+  await expect
+    .poll(() => readDisclosureStorage(page))
+    .toMatchObject({ "variants:fixture/billing/invoice": true });
+
+  await invoice.locator(":scope > summary").click();
+  await expect(invoice).not.toHaveAttribute("open", "");
   await expect(page).toHaveURL(/\/view\/fixture\/billing\/invoice\/history\/$/);
   await expect
     .poll(() => readDisclosureStorage(page))
-    .toMatchObject({ "variants:fixture/billing/invoice": false });
-
-  await page.fill("[data-mokly-search]", "Old");
-  await expect(list).toBeVisible();
-  await expect(
-    list.locator('a[data-entry-id="fixture/billing/invoice/archive/old"]'),
-  ).toBeVisible();
-  await expect(
-    list.locator(':scope > a[data-entry-id="fixture/billing/invoice/history"]'),
-  ).toBeHidden();
-  await page.fill("[data-mokly-search]", "billing/invoice/arch");
-  await expect(
-    list.locator('a[data-entry-id="fixture/billing/invoice/archive/old"]'),
-  ).toBeVisible();
+    .toMatchObject({ "folder:specs:fixture/billing/invoice": false });
 });
 
 test("the Path row's breadcrumbs open a folder's page or reveal a folder without changing the view", async ({
@@ -170,7 +163,7 @@ test("a narrow breadcrumb reveal opens the catalogue's sheet at the folder", asy
   await expect(page.locator("#mb-main h2")).toHaveText("Setup");
 });
 
-test("a saved list choice restores the contents label after mount", async ({
+test("a saved list choice restores the variants label after mount", async ({
   page,
 }) => {
   await page.addInitScript(() =>
@@ -178,13 +171,14 @@ test("a saved list choice restores the contents label after mount", async ({
       "mokly:nav-disclosure:v4",
       JSON.stringify({
         "folder:specs:fixture/billing": true,
+        "folder:specs:fixture/billing/invoice": true,
         "variants:fixture/billing/invoice": true,
       }),
     ),
   );
   await page.goto(`${server.url}/view/fixture/tools/setup/`);
   await expect(
-    page.getByRole("button", { name: "Hide contents of Invoice" }),
+    page.getByRole("button", { name: "Hide variants of Invoice" }),
   ).toHaveAttribute("aria-expanded", "true");
   await expect(
     page.locator('[data-nav-disclosure="variants:fixture/billing/invoice"]'),

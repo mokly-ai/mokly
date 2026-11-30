@@ -27,11 +27,10 @@ Every entry has the address `/view/<path>/`, so the tree is the directory
 tree of your specs. A folder row only expands or collapses; it never changes
 what you are looking at. An entry row opens the entry. When a folder has a
 page of its own, from a Markdown `README.md` or `index.md` or a module's index
-entry, that page is the folder's first row,
-labelled Overview when its title is the folder's title, and the folder's
-address `/view/<folder>/` opens it. A screen or component that is a folder's
-page takes the folder's place in the tree, with the folder's other members
-listed under it after its variants.
+entry, that page is the folder's first row, and the folder's address
+`/view/<folder>/` opens it. A page, document or flow is labelled Overview when
+its title is the folder's title. A screen or component keeps its own title and
+lists only its variants.
 
 The head of the entry's section names it and carries its path as a chip you
 can copy, so the name to use in a link is always in front of you. In Inspect,

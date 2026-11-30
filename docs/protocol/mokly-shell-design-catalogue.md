@@ -12,13 +12,13 @@ navigation, the entry paths and the details agree across screens:
   `Billing & Payments`, titled by its folder record because its slug is
   `billing`, with the Invoice screen, its Overdue variant, and the Payment
   terms document.
-- `Account` also holds `Profile`, a screen at `account/profile` that is its
-  folder's own page because its module is `account/profile/index.mockup.tsx`.
-  Its row follows `Billing & Payments`, because a folder row sorts before an
-  entry row, and stands in for the folder: a link beside a disclosure named
-  `Show contents of Profile`, whose list holds its `Unverified email` variant
-  and then the folder's `Notifications` and `Security` screens. Canonical All
-  states keep that list closed.
+- `Account` also holds the `Profile` folder after `Billing & Payments`,
+  because both are folder rows sorted by title. Its first row is `Profile`, a
+  screen at `account/profile` that is the folder's own page because its module
+  is `account/profile/index.mockup.tsx`. That row is a link beside a
+  disclosure named `Show variants of Profile`, whose list holds its
+  `Unverified email` variant. The folder's `Notifications` and `Security`
+  screens follow it. Canonical All states keep the folder closed.
 - Components lists the same `Example` folder above its `Components` library,
   so a folder holding both kinds appears in each section with only that
   section's children.

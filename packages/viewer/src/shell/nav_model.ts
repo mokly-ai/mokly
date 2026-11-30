@@ -170,9 +170,6 @@ export function navNodeVisible(
       navLeafVisible(node, selection, context) ||
       (node.variants ?? []).some((variant) =>
         navLeafVisible(variant, selection, context),
-      ) ||
-      (node.members ?? []).some((member) =>
-        navNodeVisible(member, selection, context),
       )
     );
   return node.children.some((child) =>
@@ -193,11 +190,11 @@ function sectionEntryRow(
   key: string,
 ): NavLeafNode | undefined {
   for (const node of nodes) {
-    if (node.kind === "leaf" && node.key === key) return node;
-    const found = sectionEntryRow(
-      node.kind === "group" ? node.children : (node.members ?? []),
-      key,
-    );
+    if (node.kind === "leaf") {
+      if (node.key === key) return node;
+      continue;
+    }
+    const found = sectionEntryRow(node.children, key);
     if (found) return found;
   }
   return undefined;
@@ -212,10 +209,8 @@ function collectDefaults(
 ): void {
   for (const node of nodes) {
     if (node.kind === "leaf") {
-      if (node.variants?.length || node.members?.length)
+      if (node.variants?.length)
         result[variantDisclosureKey(node.entryId)] = navNodeContains(node, id);
-      if (node.members)
-        collectDefaults(node.members, section, id, depth + 1, result);
       continue;
     }
     result[folderDisclosureKey(section, node.key)] =
@@ -232,12 +227,9 @@ function nodePath(
   for (const node of nodes) {
     if (node.kind === "leaf") {
       const list = variantDisclosureKey(node.entryId);
-      if (node.entryId === id)
-        return node.variants?.length || node.members?.length ? [list] : [];
+      if (node.entryId === id) return node.variants?.length ? [list] : [];
       if (node.variants?.some((variant) => variant.entryId === id))
         return [list];
-      const member = node.members && nodePath(node.members, section, id);
-      if (member) return [list, ...member];
       continue;
     }
     const child = nodePath(node.children, section, id);
@@ -246,22 +238,18 @@ function nodePath(
   return undefined;
 }
 
-/** Whether a row, its variants, its members, or its children hold `id`. */
+/** Whether a row, its variants, or its children hold `id`. */
 function navNodeContains(node: NavNode, id: string | undefined): boolean {
   return (
     id !== undefined &&
     (node.kind === "leaf"
       ? node.entryId === id ||
-        (node.variants ?? []).some((variant) => variant.entryId === id) ||
-        (node.members ?? []).some((member) => navNodeContains(member, id))
+        (node.variants ?? []).some((variant) => variant.entryId === id)
       : node.children.some((child) => navNodeContains(child, id)))
   );
 }
 
-/**
- * Persisted disclosure identity for one entry's list: its variants and, for a
- * folder's own screen or component, the folder's other members.
- */
+/** Persisted disclosure identity for one entry's list of variants. */
 export function variantDisclosureKey(parentId: string): string {
   return `variants:${parentId}`;
 }

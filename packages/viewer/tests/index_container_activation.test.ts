@@ -15,7 +15,10 @@ import {
   publishedModel,
 } from "./published_entries_fixture.js";
 
-/** Profile, under Account, has a variant, a member folder, and members. */
+/**
+ * Profile is the Account/Profile folder's own page with one variant. The
+ * folder also holds a member folder and two member screens.
+ */
 const screens = [
   ["account/profile", "Profile"],
   ["account/profile/unverified", "Unverified email", "account/profile"],
@@ -30,10 +33,16 @@ const tree: CatalogueNode[] = [
     title: "Account",
     children: [
       {
-        kind: "entry",
+        kind: "folder",
         path: "account/profile",
+        title: "Profile",
+        index: "account/profile",
         children: [
-          { kind: "entry", path: "account/profile/unverified" },
+          {
+            kind: "entry",
+            path: "account/profile",
+            children: [{ kind: "entry", path: "account/profile/unverified" }],
+          },
           {
             kind: "folder",
             path: "account/profile/devices",
@@ -90,45 +99,20 @@ function opened(
     : "";
 }
 
-test("an unmodified index row opens its first visible changed member", () => {
-  assert.equal(
-    opened(["account/profile/security"]),
-    "account/profile/security",
-  );
-  assert.equal(
-    opened(["account/profile/security", "account/profile/notifications"]),
-    "account/profile/notifications",
-  );
-});
-
-test("list order puts variants first, then member folders, then members", () => {
-  assert.equal(
-    opened(["account/profile/security", "account/profile/devices/phone"]),
-    "account/profile/devices/phone",
-  );
+test("an unmodified index screen opens its changed variant, never a folder member", () => {
   assert.equal(
     opened(["account/profile/security", "account/profile/unverified"]),
     "account/profile/unverified",
   );
+  assert.equal(
+    opened(["account/profile/security", "account/profile/devices/phone"]),
+    "account/profile",
+  );
 });
 
-test("only visible members are chosen, and a changed index keeps its own row", () => {
+test("a changed index screen keeps its own row", () => {
   assert.equal(
-    opened(["account/profile/notifications", "account/profile/security"], {
-      search: "security",
-    }),
-    "account/profile/security",
-  );
-  assert.equal(
-    opened(["account/profile", "account/profile/security"]),
-    "account/profile",
-  );
-  assert.equal(
-    opened(["account/profile/security"], { view: "all" }),
-    "account/profile",
-  );
-  assert.equal(
-    opened(["account/profile/security"], { search: "zzz" }),
+    opened(["account/profile", "account/profile/unverified"]),
     "account/profile",
   );
 });

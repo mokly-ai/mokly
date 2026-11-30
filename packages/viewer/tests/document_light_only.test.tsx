@@ -12,7 +12,7 @@ import { DisplaySelection } from "../src/shell/display_context.js";
 import { removedPreviewData } from "../src/shell/previews.js";
 import { defaultSelection } from "../src/shell/selection.js";
 
-import { indexFixture } from "./catalogue_v9_fixture.js";
+import { indexFixture } from "./catalogue_v10_fixture.js";
 import { storeMarkup } from "./shell_markup.js";
 
 test("a current document with no dark render keeps its light document under Dark, in every layout's reading frame", () => {

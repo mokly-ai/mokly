@@ -92,9 +92,9 @@ function Folder({
 
 /**
  * An entry row. An entry with a list pairs its link with a chevron button,
- * because a row cannot be both a link and a `<summary>`, and the list follows
- * the row: the variants, then the other members. The list is a `div` closed by
- * `hidden`, and the button's `aria-expanded` follows it.
+ * because a row cannot be both a link and a `<summary>`, and the list of its
+ * variants follows the row. The list is a `div` closed by `hidden`, and the
+ * button's `aria-expanded` follows it.
  */
 function Leaf({
   actions,
@@ -111,7 +111,6 @@ function Leaf({
     return (
       <RowLink currentRef={currentRowRef} link={leaf.link} variant={false} />
     );
-  const noun = list.rows.length > 0 ? "contents" : "variants";
   return (
     <>
       <div className="mbk-nav-leaf mbk-reset" hidden={list.hidden}>
@@ -119,10 +118,9 @@ function Leaf({
         <button
           aria-controls={list.id}
           aria-expanded={list.open ? "true" : "false"}
-          aria-label={`${list.open ? "Hide" : "Show"} ${noun} of ${list.title}`}
+          aria-label={`${list.open ? "Hide" : "Show"} variants of ${list.title}`}
           className="mbk-nav-variants-toggle mbk-reset"
           data-nav-variants-label={list.title}
-          data-nav-variants-noun={noun}
           data-nav-variants-toggle={list.id}
           onClick={() => actions.onDisclosure?.(list.disclosure, !list.open)}
           type="button"
@@ -146,7 +144,6 @@ function Leaf({
             variant
           />
         ))}
-        <Rows actions={actions} rows={list.rows} targets={targets} />
       </div>
     </>
   );

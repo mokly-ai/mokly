@@ -147,7 +147,6 @@ function treeRow(
       hidden: false,
       id: `${context.id}${section}-${row.key}`,
       open: row.variants === "open",
-      rows: [],
       title: row.label,
       variants: branch.children.map((variant) => rowLink(variant.row, context)),
     },

@@ -70,11 +70,10 @@ line. The package records interactive folder and section choices during
 summary activation, before queued toggle events, and reports each through
 `onDisclosure`. Search therefore receives the last choice as its pre-filter
 baseline. Non-interactive summaries retain native behavior.
-`nav_tree.ts` lists a folder's own document, page, or
-use case as the folder's first child row, labelled `Overview` when its title
-is the folder's title, and renders a folder whose own page is a screen or
-component as that entry's row, whose container holds the variants and then
-the folder's other members. A deleted variant joins the container of the
+`nav_tree.ts` lists a folder's own page as the folder's first child row. A
+document, page, or use case is labelled `Overview` when its title is the
+folder's title. A screen or component keeps its own title, and its container
+holds only its variants. A deleted variant joins the container of the
 current parent the lookup resolves, including a moved or case-renamed parent,
 as a Removed row. `nav_removed_variants.ts` records actual attachment before
 removing the row from flat fallback, so a former parent that is now a variant

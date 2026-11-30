@@ -4,7 +4,7 @@
 
 | Boundary                                | Version                   | Reason and reader                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | --------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public catalogue index                  | 9                         | The read model without per-view usage and resource evidence, with `baseCommit`, the generation root, and each record's `detailId`; the reader requires 9.                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Public catalogue index                  | 10                        | The read model without per-view usage and resource evidence, with `baseCommit`, the generation root, and each record's `detailId`, and a folder node for every folder with its own page; the reader requires 10.                                                                                                                                                        |
 | Entry detail                            | 4                         | Per-view evidence, reasons, control order, workspace lists under the [placement rule](./mokly-shell-delivery.md#entry-detail), and content `detailId`; current details carry `revision`, removed details carry `snapshotId`; the reader requires 4.                                                                                                                                                                                                                                                                                                                                                      |
 | Static deployment file                  | 1                         | `{deploymentId,schemaVersion}` at `mokly-viewer/deployment.json`; written by `build`, never by Serve.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Review result                           | 8                         | In memory only: tree materiality, owner-attributed rule and resource evidence, moves; never written or read from a file.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
@@ -55,14 +55,14 @@ components and variants, including the HTML and YAML file kinds of the
 [HTML screens contract](./mokly-html-screens.md). Usage records
 derive their instance, slot and root regions from the composed trees under the
 [comparison contract](./mokly-comparison.md) and carry no text offsets.
-Resource owners exclude CSS. The read model v9 is the model's public form. The
+Resource owners exclude CSS. The read model v10 is the model's public form. The
 [generated TypeScript types](../../packages/model/src/generated/catalogue/)
 are the normative shapes.
 
 ## Rejection Before Interpretation
 
 Reject versions before reading identity, route, resource or nested payload
-fields. The index reader rejects catalogue v8 and below; no manifest and no
+fields. The index reader rejects catalogue v9 and below; no manifest and no
 review file is read. Unknown newer versions are invalid.
 
 Index, detail, and live descriptor readers use `MoklyVersionError` at their
@@ -80,6 +80,6 @@ cached.
 A receiver that does not support these versions answers HTTP 426, and the CLI
 sends no Blob or Complete request and does not downgrade. The ownership and upload readers check their own
 fields and namespace; catalogue readers independently enforce their payload
-versions. Mokly Cloud reads upload metadata v3 and catalogue v9, and reads
+versions. Mokly Cloud reads upload metadata v3 and catalogue v10, and reads
 Changes from the index. Its receiver parses no static deployment file, and
 its embedded viewer reads entry detail v4.

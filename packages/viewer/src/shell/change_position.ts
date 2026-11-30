@@ -70,16 +70,12 @@ export function changePosition(
 /**
  * A node's leaf rows in the built tree's row order: a folder's children in
  * order; a row, then its variants, which end with the removed variants
- * attached to it, then its members, each with the rows that it holds.
+ * attached to it.
  */
 function treeRows(node: NavNode): NavLeafNode[] {
   return node.kind === "group"
     ? node.children.flatMap(treeRows)
-    : [
-        node,
-        ...(node.variants ?? []),
-        ...(node.members ?? []).flatMap(treeRows),
-      ];
+    : [node, ...(node.variants ?? [])];
 }
 
 /** The entry of one listed row, at the address that its catalogue row links. */

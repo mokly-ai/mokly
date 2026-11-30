@@ -105,8 +105,5 @@ function reuseLeaf(held: NavLeafNode, next: NavLeafNode): NavLeafNode {
           ),
         }
       : {}),
-    ...(next.members
-      ? { members: reuseNodes(held.members ?? [], next.members) }
-      : {}),
   });
 }
