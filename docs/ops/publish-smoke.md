@@ -150,34 +150,37 @@ owned by concurrent suites.
 
 ## Gzip Blob rollout
 
-Phase 1 deploys the receiver decoder with `api.uploadBlobGzip: false` in
-main-preview and production. Their Plan response stays raw-only. PR previews
-set `api.uploadBlobGzip: true` in
-`infra/helm/mokly-cloud/environments/preview-pr.yaml`, so they are the
-preview environment of the listing check below. After the rollout, send a
-known gzip Blob through the public preview API origin. Compare its
-`Content-Encoding`, encoded `Content-Length` and raw body bytes with a direct
-receiver or a temporary edge echo target. The API must accept the unchanged
-encoded request and store the expected decoded digest. Keep the evidence in
-`.context/gzip-blob-uploads-receiver/edge-phase-1.md`.
+Every receiver decodes gzip Blob bodies. The chart value
+`api.uploadBlobGzip` in `infra/helm/mokly-cloud/values.yaml` is `true`, so the
+Plan response lists `["gzip"]` in PR previews, main-preview and production.
+The Mokly CLI, from 0.17.0, then sends a Blob as gzip when gzip makes it
+smaller. An earlier CLI ignores the field and sends raw Blobs.
 
 The repository has no local Cloudflare, GCE, or ingress-nginx edge. Do not add
 a simulated edge test. Keep the API and loopback receiver tests automated and
-keep this provider check as a preview operation.
+keep the provider check as a preview operation.
 
-The Mokly CLI, from 0.19.0, sends a gzip Blob body when the Plan lists gzip
-and gzip is smaller. After phase 1 passes with that CLI, set the
-switch to true in one preview environment. Run the published CLI smoke and
-check that the Plan lists `["gzip"]`, a smaller Blob carries
-`Content-Encoding: gzip`, an unhelpful compression stays raw, and completion
-and catalogue reads succeed.
-Enable stable environments only after this check. Rollback turns the switch
-off first and keeps the decoder for the full sixty-minute upload lifetime.
+To watch real uploads, read the load balancer request logs of the API
+backend service, for example:
+
+```sh
+gcloud logging read 'resource.type="http_load_balancer" AND
+  resource.labels.backend_service_name:"mkc-production-api" AND
+  httpRequest.requestMethod="PUT" AND
+  httpRequest.requestUrl:"/publication-uploads/"' \
+  --limit=200 --format='value(timestamp,httpRequest.status,httpRequest.requestSize)'
+```
+
+A healthy gzip upload answers 204 with a request size well below the file
+size. A run of 400 answers means that the edge changes gzip bodies. Roll back
+then. Rollback sets `api.uploadBlobGzip` to `false` and deploys. Keep the
+decoder for the full sixty-minute upload lifetime, because a Plan issued
+before the rollback still lists gzip.
 
 The labelled PR preview deploy reads the chart and its values from `main`. A
 PR that changes `preview-pr.yaml` therefore does not change its own preview.
 To test a switch value before it merges, run
-`kubectl -n mkc-preview-pr-N set env deploy/api MKC_UPLOAD_BLOB_GZIP=true`.
+`kubectl -n mkc-preview-pr-N set env deploy/api MKC_UPLOAD_BLOB_GZIP=false`.
 That command makes `kubectl-set` the owner of the field. Helm then cannot
 apply the next deploy of that PR, and the deploy and its rollback fail with a
 field conflict. After the test, run
@@ -205,8 +208,9 @@ load balancer and ingress-nginx.
   1,003 files with 38,000,148 decoded bytes.
 
 Main-preview and production use the GCE external HTTPS load balancer instead
-of the pass-through load balancer and ingress-nginx. The probe has not yet
-covered that load balancer.
+of the pass-through load balancer and ingress-nginx. No probe covered that load
+balancer before the listing turned on there. The load balancer logs above
+watch it with real uploads instead.
 
 The contract-fixture path always runs. The published-CLI path is also required
 and fails with its actual exit/error output if the package, network, config or

@@ -284,7 +284,8 @@ deployment cannot rely on clamping.
 overflowing values. The API shares one nonblocking weighted budget across all
 archive validation and raw or gzip Blob bodies. `MKC_UPLOAD_BLOB_GZIP` accepts
 only `true` or `false` and defaults to `false`; it controls Plan advertisement,
-while gzip decoding remains enabled on every receiver after Phase 1. The
+while gzip decoding remains enabled on every receiver after Phase 1. The chart
+value `api.uploadBlobGzip` sets it to `true` in every environment. The
 marker uses schema 3.
 Blob bytes have no schema wrapper.
 Uploads skip hashes with a database durability marker. Stable environments
