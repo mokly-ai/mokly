@@ -559,9 +559,15 @@ lifetimes bound remaining sandboxes. CI publication remains available.
   `/proc/swaps` listed `/swapfile` with 4194300 KiB, `free -m` showed 7956 MiB
   of memory and 4095 MiB of swap, and `/` had the options
   `rw,nosuid,relatime,discard`. `sudo -n true` and `sudo -S true` with empty
-  input exited 1. In the smoke repository at `8676aff`, `npm ci` succeeded and
-  `mokly build --strict` built the catalogue. A Python process that held
-  10 GiB of written memory ran to the end, with 3,510 MiB of swap in use.
+  input exited 1. In the smoke repository at `8676aff`, with `@mokly/mokly`
+  0.22.0 from its lockfile, the check ran `npm ci` and then
+  `npx mokly build --strict`, each piped through `tail`. So the check recorded
+  no exit status of either command. The kept output ended with npm's update
+  notice and no `npm error` line. Then it ended with Mokly's line
+  `Built Mokly to mokly-static (45 files).`, which Mokly prints only on
+  success. A Python process that held
+  10 GiB of written memory printed its last memory read, with 3,510 MiB of swap
+  in use. No pull request build on v11 is recorded yet.
 
 ### Environments
 
