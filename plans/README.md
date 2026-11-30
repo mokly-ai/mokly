@@ -8,6 +8,9 @@ under [follow-ups](./follow-ups/).
 
 ## Active Plans
 
+- [Element inspection](./element-inspection.md) — write an element map for
+  each view, so that the viewer can select and inspect any element of a
+  screen, not only its component instances.
 - [Loading states match their content](./loading-states-match-content.md) —
   draw each wait of the app in the layout that it waits for, and show each
   write's wait on its own control.
