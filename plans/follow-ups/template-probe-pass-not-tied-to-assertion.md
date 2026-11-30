@@ -39,7 +39,6 @@
 - **Previous examples:** v3, v5, v6, v7, v8, and v10, above.
 - **Related:**
   - `plans/follow-ups/template-release-proves-no-comparison.md` adds a release step of the same kind.
-  - `plans/follow-ups/build-code-can-replace-template-node.md` proposes a new check in the assertion, so each enabled release would again have no pass of the current assertion.
   - `plans/follow-ups/template-probe-proves-no-template-env.md`: the same cause. Its new check would also leave each enabled release without a current pass. Its option F records the assertion commit, as A here asks.
   - `plans/follow-ups/template-releases-v9-v10-unrecorded.md` adds the missing `mokly-build-v10` record, and no record names the assertion commit of its probe pass.
   - `plans/follow-ups/build-template-config-accepts-bare-id.md`: the same cause. A bare template ID names no single build. Its option B checks `builds.template` at deploy, where B here also checks.

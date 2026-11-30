@@ -36,7 +36,6 @@
 - **Wider fix:** D. It does not need to know each check, so a new or renamed check keeps its reason.
 - **Previous examples:** `plans/follow-ups/smoke-refusal-failures-hide-cli-output.md` records the same problem in the publication smoke check.
 - **Related:** Each item below proposes a new check in the same script. With this item's option B, each new check also needs its own driver change. With D, its message shows without one.
-  - `plans/follow-ups/build-code-can-replace-template-node.md`: a check of `/usr/local`.
   - `plans/follow-ups/template-probe-proves-no-template-env.md`: its options B, D, and F add an environment check.
   - `plans/follow-ups/template-release-proves-no-comparison.md`: its option B adds a real file read.
 - **Recommendation:** D. It shows the reason of every current and future check from one run with the script's own tested messages.

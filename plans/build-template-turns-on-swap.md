@@ -53,6 +53,20 @@ set-user-ID route to root, whatever E2B's build adds. When Milestone 3 shows
 that E2B needs a set-user-ID program, the fallback is D, the same change
 without the remount.
 
+User decision, 2026-11-30, review finding 1: option F. A fresh
+`mokly-build-v11` sandbox showed that the workload user can write files that
+root runs: `/usr/bin/envd` with mode `0777`, the helpers under `/usr/local/bin`,
+and some systemd unit files. E2B's build sets these modes. The user decided
+that root inside the one-shot sandbox is not a security boundary, because build
+code can already read both tokens of its build, and the VM, the egress rules,
+the one-shot lifetime, and the token scope are the boundaries. The template
+contract now says that the workload user has no `sudo` grant, not that it
+cannot become root. The `sudo` removal and the `nosuid` remount stay. The
+alternatives were to remove write access from every path on `/` outside a short
+list, with a release check, or to keep the sentence with a status line. The
+follow-up item `build-code-can-replace-template-node.md` goes, because the
+decision accepts its risk.
+
 Design calls, all my calls on 2026-11-30:
 
 - The start command creates the swap file, not a Dockerfile step. A Dockerfile

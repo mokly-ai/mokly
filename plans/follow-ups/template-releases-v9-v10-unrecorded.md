@@ -46,7 +46,6 @@
   - `plans/follow-ups/template-probe-pass-not-tied-to-assertion.md`: the same records. Its option A requires that each probe record names the assertion commit, which the v10 probe pass lacks.
   - `plans/follow-ups/template-release-proves-no-comparison.md`: the same section. Its option C adds a pull request build proof to each release record, and no such proof is recorded for v10.
   - `plans/follow-ups/template-probe-proves-no-template-env.md`: the same records. Its option F picks the newest release whose record passes the current probe, and it names v8 and v10.
-  - `plans/follow-ups/build-code-can-replace-template-node.md`: its options B, C, and D publish a release, whose record goes where B here says.
   - `plans/follow-ups/template-image-change-keeps-release-name.md`: the same section, `## Build And Publish A Candidate`, and the same release names. Two builds ran under the name `mokly-build-v6`, and the name `mokly-build-v9` never reached `e2b.toml`.
 - **Recommendation:** B. It adds the two records and names their place in the procedure at the cost of one sentence.
 - **Action:** fix after merge, apply B, because the branch that found the gap is limited to swap and root access, and B only names the place of a duty that the runbook already states.

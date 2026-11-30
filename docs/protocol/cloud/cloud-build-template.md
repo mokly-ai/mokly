@@ -82,13 +82,29 @@ The template has the non-root workload `user`, which owns `/workspace`. It sets
 so the runner's [credential write](./cloud-build-runner.md#steps) creates a new
 0600 file rather than keeping a pre-existing mode.
 
-The workload user cannot become root. E2B's template build gives it three
+The workload user has no `sudo` grant. E2B's template build gives it three
 `sudo` grants: a `NOPASSWD` rule in `/etc/sudoers`, membership of the `sudo`
 group, and an empty password. The start command removes the rule and the group
 membership, and it locks the password. It also remounts the root file system
 `/` with `nosuid`. The kernel then ignores the set-user-ID bit of each program
 on `/`, so no program, such as `sudo`, gets more rights than the user that
 starts it. A failed removal or remount fails the template build.
+
+Root inside the sandbox is not a security boundary. E2B's template build leaves
+files that root runs, such as E2B's agent, writable by every user, so build code
+can change them. The template does not close these routes. The boundaries of a
+build are the E2B virtual machine, the egress rules of the
+[build profile](./cloud-build-sandbox.md), the one-shot lifetime of the
+sandbox, and the scope of the two tokens of the build. Build code can already
+read both tokens as the workload user, and root gives it nothing outside its
+own sandbox.
+
+Decision: root inside the one-shot sandbox is not a security boundary (decided
+2026-11-30). The removal of the `sudo` grants and the `nosuid` remount stay,
+because they cost nothing in a build. Rejected: a start command that removes
+write access from every path on `/` outside a short list, with a check in the
+candidate assertion, because it needs a release gate and blocks global tool
+installs, and it protects nothing that build code cannot already reach.
 
 Decision: the start command removes all three grants and remounts `/` with
 `nosuid` (decided 2026-11-30). Rejected: a removal of only the `NOPASSWD` rule,
@@ -128,7 +144,7 @@ added entry, `HOME` and the tools on `PATH`, not the exact `PATH` (decided
 Decision: the native build uses the assertion's own sources. Rejected: a forced
 source build of a published addon, because it needs the network.
 
-Decision: the candidate assertion checks swap and root access once for each
+Decision: the candidate assertion checks swap, `sudo` and `nosuid` once for each
 release (decided 2026-11-30). Rejected: a check in each build, because every
 sandbox starts from the same snapshot, so the assertion proves the same state
 before any build runs.

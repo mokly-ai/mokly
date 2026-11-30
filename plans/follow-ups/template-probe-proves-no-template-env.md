@@ -31,7 +31,6 @@
 - **Wider fix:** B. E is the structural alternative if the template environment does not reach processes.
 - **Previous examples:** None found of a lost template value. The pinned adapter added the explicit streaming environment, which delivers the probe's added entry, in `futex-ai/sandbox` commit `86d8234`.
 - **Related:** "Live Evidence" of `docs/ops/build-template.md` holds the live build proofs. A release for B should also follow the build-reference rule of `docs/ops/build-template.md`.
-  - `plans/follow-ups/build-code-can-replace-template-node.md` changes the same `verify` function, the same runbook section, and the section "Workload User And Environment", which since 2026-11-30 also says that the workload user cannot become root. Its option E also needs the runner to set the process `PATH`, as E here does.
   - `plans/follow-ups/template-probe-pass-not-tied-to-assertion.md`: the same cause. A new check here leaves each enabled release without a pass of the current assertion. F here records the assertion commit, as its option A asks.
   - `plans/follow-ups/template-probe-hides-failure-reason.md`: the same script. Its probe driver hides the message of each new check here until its option D lands.
   - `plans/follow-ups/template-release-proves-no-comparison.md`: the same script and runbook section. Its option B needs a new probe run against the same kind of release as F here.

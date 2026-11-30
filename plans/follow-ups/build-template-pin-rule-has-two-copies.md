@@ -29,7 +29,6 @@
 - **Wider fix:** D. One copy cannot disagree with itself.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/build-code-can-replace-template-node.md` changes the same file, `infra/tests/test_build_template.py`: each of its options B to D adds the regression of a new template check. The edits do not overlap.
   - `plans/follow-ups/template-probe-proves-no-template-env.md` changes the same file: its options B and F add the regression of a new check. The edits do not overlap.
 - **Recommendation:** D. The toolchain pins check already owns the Dockerfile's other pin, so one copy there removes the drift at the lowest cost. B is the option that deletes no check.
 - **Action:** ask the user, because D deletes a live check of the checked-in Dockerfile.

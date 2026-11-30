@@ -33,7 +33,6 @@
   - The proposal of the former follow-up item on the template's compiler guard, before the fix on 2026-11-26, changed the Dockerfile and probed only v6.
   - On 2026-11-26 two different images were built under the name `mokly-build-v6`. One was `main`'s `e2bdev/base` build `e58c1440` at 12:15Z. The other was the Debian build `b63ce806` of the branch `calummoore/builds-spike-a-plain-debian-base-for-the-aa76` at 12:43Z. Each branch had changed `template_name` from v5 to v6 against its own `origin/main`. The two builds share the template ID `mm5vcm4xv7inkey7ad9p`, so the bare ID starts the newer one.
 - **Related:**
-  - `plans/follow-ups/build-code-can-replace-template-node.md`: its options B and C change the start command, an image change that no option here checks. Its option E changes `infra/e2b/build/e2b.Dockerfile`.
   - `plans/follow-ups/template-releases-v9-v10-unrecorded.md`: the same section, `## Build And Publish A Candidate`, and the same release names. A candidate ran under the name `mokly-build-v9`, which never reached `e2b.toml`.
   - `plans/follow-ups/template-probe-pass-not-tied-to-assertion.md`: a shared fix. Its option B is a deploy-time receipt of a probe pass, like the receipt of D here, so one receipt can carry both.
   - `plans/follow-ups/template-probe-proves-no-template-env.md`: its option B changes `infra/e2b/build/e2b.Dockerfile` and publishes a release, so it must also change `template_name`.

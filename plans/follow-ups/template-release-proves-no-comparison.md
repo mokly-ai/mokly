@@ -40,6 +40,5 @@
   - `plans/follow-ups/follow-up-text-errors-2026-11-26.md` records two errors of this item. `docs/ops/deploy.md` also requires a real build through publication on each rotation, which the rotation line of **Background** leaves out. The **Wider fix** credits option D with a check of the build's own publication, which a sandbox does not have. Its option A corrects both texts.
   - `plans/follow-ups/template-probe-proves-no-template-env.md`: the same script and runbook section. Its option F needs a new probe run against the same kind of release as B here.
   - `plans/follow-ups/template-probe-hides-failure-reason.md`: the same script. Its probe driver hides the message of the check of B here until its option D lands.
-  - `plans/follow-ups/build-code-can-replace-template-node.md`: the same script and runbook section. Its new release would also take the release step of C here.
 - **Recommendation:** C. It costs one pull request build for each release and proves the comparison that the new template produced. E is a cheap addition that stops a broken candidate before users see it.
 - **Action:** ask the user, because C adds a release step that can stop a rotation, and only the user approves a new gate.

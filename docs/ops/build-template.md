@@ -61,7 +61,7 @@ the group membership, and it locks the password. Then it remounts `/` with
 `nosuid`. So each sandbox starts with
 [swap](../protocol/cloud/cloud-build-template.md#swap) on, and its
 [workload user](../protocol/cloud/cloud-build-template.md#workload-user-and-environment)
-cannot become root.
+has no `sudo` grant.
 
 The image must keep glibc 2.28 or newer, because the pinned CLI's native
 binary has no musl build and no JavaScript fallback.
