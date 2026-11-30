@@ -41,6 +41,18 @@ releases are now routine: `mokly-build-v10` shipped on 2026-11-30. The earlier
 releases also have half the memory, so a rollback to one of them is already a
 step down.
 
+User decision, 2026-11-30, decision 1 below: option E. The start command
+removes all three `sudo` grants of E2B's `configure.sh`, locks the workload
+user's password, and remounts the root file system with `nosuid` as its last
+step. The candidate assertion requires that `sudo -n true` and `sudo -S true`
+with empty input both fail as the workload user, and that `/` has `nosuid`.
+The alternatives were to remove only the `NOPASSWD` line with or without a
+check, to purge the `sudo` package, to remove the grants without the remount,
+or to start each build process with `no_new_privs`. The reason: E blocks every
+set-user-ID route to root, whatever E2B's build adds. When Milestone 3 shows
+that E2B needs a set-user-ID program, the fallback is D, the same change
+without the remount.
+
 Design calls, all my calls on 2026-11-30:
 
 - The start command creates the swap file, not a Dockerfile step. A Dockerfile
@@ -110,9 +122,9 @@ runner swap setup from the contracts.
       memory admission.
 - [ ] In the same file, replace the `sudo` paragraph of
       `## Workload User And Environment`: the workload user cannot become
-      root, through the rights that decision 1 below removes. Add the swap
-      check to `## Candidate Assertion`, and the root checks that decision 1
-      chooses.
+      root: it has no `sudo` grant, and `/` is mounted `nosuid`. Add the
+      swap check and the two root checks of decision 1 to
+      `## Candidate Assertion`.
 - [ ] In `docs/protocol/cloud/cloud-build-sandbox.md`, delete the `## Swap`
       section, the swap file of the introduction, and the swap tests of
       `## Verification`. Point each link to `#swap` in `docs/` and in every
@@ -141,7 +153,8 @@ candidate assertion prove it.
 - [ ] In `infra/e2b/tests/assert_build_template.py`, require a `/swapfile`
       entry of 4194300 KiB in `/proc/swaps`. The swap header uses one 4 KiB
       page, so a 4 GiB file shows as 4194300 KiB.
-- [ ] Add the root checks that decision 1 chooses.
+- [ ] Require that `sudo -n true` and `sudo -S true` with empty input both
+      fail, and that `/proc/self/mountinfo` shows `nosuid` for `/`.
 - [ ] Add the regression of each new check. Update the call count of the
       full-pass test in `infra/tests/test_build_template.py`.
 - [ ] Set `template_name` in `infra/e2b/build/e2b.toml` to `mokly-build-v11`.
@@ -161,7 +174,8 @@ finding, and ask the user before Milestone 4. The runner swap setup then stays.
 - [ ] In a fresh sandbox of the candidate, check that `free -m` shows 4095 MiB
       of swap and that `/proc/swaps` lists `/swapfile`. As the workload user,
       check that `sudo -n true` fails, and that `sudo -S true` with empty
-      input fails. Check the root mount when decision 1 chooses E. Build the
+      input fails. Check that `/` is mounted `nosuid`, and that E2B's process and file
+      operations still work. Build the
       smoke repository
       `mokly-ai/mokly-build-smoke` with `npm ci` and `mokly build --strict`.
 - [ ] Record the release and the checks under `## Live Evidence` of the
@@ -294,6 +308,7 @@ Depends on: every other milestone
 - **Action:** ask the user, because each option except A adds a check that can
   fail a template release, and the always-on rules reserve each new gate for
   the user.
+- **Answer:** E, on 2026-11-30.
 
 ## Post-merge follow-up (non-blocking)
 
