@@ -38,6 +38,7 @@ export class ViteLookup {
   private fetch: DevEnvironment["fetchModule"] | undefined;
   aliases: readonly Alias[] = [];
   ownerAliases: ViteOwnerAliases | undefined;
+  ownerAliasManifests = new Map<string, string | null>();
   mockPackages: ReadonlySet<string> = new Set();
   mockFiles: ReadonlySet<string> = new Set();
 

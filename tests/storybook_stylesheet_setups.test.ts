@@ -72,29 +72,37 @@ test("configured and declared stylesheets use root ownership, folder parents, an
   assert.match(card, /href="\.\.\/styles\/shared\/declared\.css"/u);
 });
 
-test("a configured stylesheet falls back when two discovery roots share its directory", async (context) => {
+test("configured stylesheets with tied discovery roots use the unique parent or the fallback", async (context) => {
   const alternate = "packages/alternate/.storybook";
   const shared = "shared/specs";
-  const stylesheet = `${shared}/theme.css`;
+  const nested = `${ui}/shared`;
+  const rules = [
+    [`${shared}/theme.css`, "teal"],
+    [`${nested}/theme.css`, "maroon"],
+  ] as const;
   const stories = [
-    [uiFolder, `${shared}/first.stories.tsx`],
-    [alternate, `${shared}/second.stories.tsx`],
+    [uiFolder, [`${shared}/first.stories.tsx`]],
+    [
+      alternate,
+      [`${shared}/second.stories.tsx`, `${nested}/third.stories.tsx`],
+    ],
+    ["packages/other/.storybook", [`${nested}/fourth.stories.tsx`]],
   ] as const;
   const root = await consumer(context, {
     ...folderStylesheets(),
     "mokly.config.json": JSON.stringify({
       vite: true,
       roots: [roots[0], ...stories.map(([storybook]) => ({ storybook }))],
-      stylesheets: [{ match: "**", stylesheets: [stylesheet] }],
+      stylesheets: [{ match: "**", stylesheets: rules.map(([file]) => file) }],
     }),
-    [stylesheet]: css,
+    ...Object.fromEntries(rules.map(([file]) => [file, css])),
     ...Object.fromEntries(
-      stories.flatMap(([folder, file]) => [
+      stories.flatMap(([folder, files]) => [
         [
           `${folder}/main.ts`,
-          `export default { framework: '@storybook/react-vite', stories: [${JSON.stringify(path.posix.relative(folder, file))}] };`,
+          `export default { framework: '@storybook/react-vite', stories: ${JSON.stringify(files.map((file) => path.posix.relative(folder, file)))} };`,
         ],
-        [file, storySource('"Story"')],
+        ...files.map((file) => [file, storySource('"Story"')]),
       ]),
     ),
   });
@@ -104,10 +112,12 @@ test("a configured stylesheet falls back when two discovery roots share its dire
     "plain",
     context.signal,
   );
-  assert.equal(
-    await generated(root, `styles/${stylesheet}`),
-    ".theme {\n  color: teal;\n}\n",
-  );
+  for (const [file, color] of rules)
+    assert.equal(
+      await generated(root, `styles/${file}`),
+      `.theme {\n  color: ${color};\n}\n`,
+      file,
+    );
 });
 
 test("a stylesheet request falls back when the deepest Storybook folders share a parent", async (context) => {

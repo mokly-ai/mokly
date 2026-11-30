@@ -16,6 +16,7 @@ export interface ViteStylesheetSnapshot {
   file: string;
   digest: string;
   dependencies: Map<string, string | null>;
+  ownerAliasManifests: ReadonlyMap<string, string | null>;
 }
 
 class InlineStylesheet {
@@ -148,6 +149,7 @@ export class ViteCssTransform {
           file,
           digest: sourceDigest,
           dependencies: dependencyDigests,
+          ownerAliasManifests: input.lookup.ownerAliasManifests,
         },
         result: {
           text: active.text,

@@ -87,7 +87,7 @@ impl ViteStylesheets {
             .then(|| folder.clone())
     }
 
-    /// Retain the selected transforms' environment and folder probes for reuse and watch.
+    /// Retain the selected transforms' environment, missing inputs, and folder probes.
     pub(crate) fn record_inputs(&self, root: &StylesheetRoot, compilation: &mut Compilation) {
         let folder = root
             .vite_folder
@@ -105,6 +105,16 @@ impl ViteStylesheets {
         for result in results {
             let stamp = &mut compilation.capture.stamp;
             stamp.vite_env.extend(result.env.iter().cloned());
+            for (path, _) in result
+                .stylesheet
+                .metadata
+                .iter()
+                .filter(|(_, digest)| digest.is_none())
+            {
+                if let Some(current) = stamp.files.insert(self.root.join(path), None) {
+                    compilation.capture.consistent &= current.is_none();
+                }
+            }
             for (path, target) in &result.storybook_setups {
                 stamp.storybook_setups.insert(
                     self.root.join(path),

@@ -6,7 +6,7 @@ import test from "node:test";
 
 import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
 
-import { appStory, uiStory } from "./fixtures/storybook_folder_graphs.js";
+import { app, appStory, uiStory } from "./fixtures/storybook_folder_graphs.js";
 import {
   localPackage,
   ownerAliasSidecar,
@@ -16,6 +16,11 @@ import { viteFixtureWorker } from "./fixtures/vite/support.js";
 import { write } from "./helpers/static_changes.js";
 
 const buttonImport = `export { default as value } from '@/Button';`;
+const stylesheet = "packages/ui/src/button.css";
+const palettePackage = "packages/ui/src/node_modules/fixture-palette";
+const paletteManifest = `${palettePackage}/package.json`;
+const paletteManifestText =
+  '{"name":"fixture-palette","exports":"./index.css"}';
 
 test("folder graph uses the workspace owner's path alias with the importing graph's plugins", async (context) => {
   const fixture = await ownerAliasSidecar(context, buttonImport);
@@ -57,27 +62,129 @@ test("a stylesheet request uses the workspace owner's alias on fresh and warm wo
 
 test("a stylesheet records the absent package manifest that controls its owner alias", async (context) => {
   const fixture = await ownerAliasSidecar(context, buttonImport);
-  const stylesheet = "packages/ui/src/button.css";
-  const installed = "packages/ui/src/node_modules/fixture-palette";
-  const manifest = `${installed}/package.json`;
   await write(fixture.root, stylesheet, '@import "fixture-palette";');
 
   const before = await fixture.transformStylesheet(stylesheet);
   assert.equal(before.text, ".ui { color: teal }");
-  assert.equal(before.metadataInputs[manifest], null);
+  assert.equal(before.metadataInputs[paletteManifest], null);
 
-  const contents = '{"name":"fixture-palette","exports":"./index.css"}';
-  await write(fixture.root, manifest, contents);
+  await write(fixture.root, paletteManifest, paletteManifestText);
   await write(
     fixture.root,
-    `${installed}/index.css`,
+    `${palettePackage}/index.css`,
     ".installed { color: gray }",
   );
   const after = await fixture.transformStylesheet(stylesheet);
   assert.equal(after.text, ".app { color: red }");
   assert.equal(
-    after.metadataInputs[manifest],
-    createHash("sha256").update(contents).digest("hex"),
+    after.metadataInputs[paletteManifest],
+    createHash("sha256").update(paletteManifestText).digest("hex"),
+  );
+});
+
+test("a stylesheet records the owner alias package link even when its target stays", async (context) => {
+  const fixture = await ownerAliasSidecar(context, buttonImport);
+  const target = "packages/installed-palette";
+  const link = path.join(fixture.root, palettePackage);
+  await write(fixture.root, stylesheet, '@import "fixture-palette";');
+  await write(fixture.root, `${target}/package.json`, paletteManifestText);
+  await write(
+    fixture.root,
+    `${target}/index.css`,
+    ".installed { color: gray }",
+  );
+  await fs.mkdir(path.dirname(link), { recursive: true });
+  await fs.symlink(path.join(fixture.root, target), link, "junction");
+
+  const linked = await fixture.transformStylesheet(stylesheet);
+  assert.equal(linked.text, ".app { color: red }");
+  assert.equal(
+    linked.metadataInputs[paletteManifest],
+    createHash("sha256").update(paletteManifestText).digest("hex"),
+  );
+
+  await fs.unlink(link);
+  const unlinked = await fixture.transformStylesheet(stylesheet);
+  assert.equal(unlinked.text, ".ui { color: teal }");
+  assert.equal(unlinked.metadataInputs[paletteManifest], null);
+  assert.equal(
+    await fs.readFile(path.join(fixture.root, target, "package.json"), "utf8"),
+    paletteManifestText,
+  );
+});
+
+async function installDuringTransform(
+  root: string,
+  id: string,
+  manifest: string,
+  contents: string,
+) {
+  await write(
+    root,
+    `${path.posix.dirname(app)}/vite.config.mjs`,
+    `
+    import { mkdirSync, writeFileSync } from 'node:fs';
+    import { dirname, resolve } from 'node:path';
+    const manifest = resolve(${JSON.stringify(root)}, ${JSON.stringify(manifest)});
+    export default { plugins: [{ name: 'fixture-install-package', enforce: 'post',
+      transform(code, id) {
+        if (!id.replaceAll('\\\\', '/').endsWith(${JSON.stringify(`/${id}`)})) return;
+        mkdirSync(dirname(manifest), { recursive: true });
+        writeFileSync(manifest, ${JSON.stringify(contents)});
+      },
+    }] };`,
+  );
+}
+
+test("a stylesheet rejects an owner alias manifest created after import resolution", async (context) => {
+  const fixture = await ownerAliasSidecar(context, buttonImport);
+  await write(fixture.root, stylesheet, '@import "fixture-palette";');
+  await installDuringTransform(
+    fixture.root,
+    `${stylesheet}?inline`,
+    paletteManifest,
+    paletteManifestText,
+  );
+
+  await assert.rejects(fixture.transformStylesheet(stylesheet), {
+    code: "bundle-failed",
+    message: /fixture-palette\/package\.json changed during Vite compilation/u,
+  });
+  assert.equal(
+    await fs.readFile(path.join(fixture.root, paletteManifest), "utf8"),
+    paletteManifestText,
+  );
+  await fixture.replaceWorker();
+  const installed = await fixture.transformStylesheet(stylesheet);
+  assert.equal(installed.text, ".app { color: red }");
+});
+
+test("a bundle rejects an owner alias manifest created after import resolution", async (context) => {
+  const fixture = await ownerAliasSidecar(
+    context,
+    `export { default as value } from 'fixture-local';`,
+  );
+  const manifest = `${localPackage}/package.json`;
+  const contents = '{"name":"fixture-local"}';
+  await installDuringTransform(
+    fixture.root,
+    "packages/ui/src/Button.ts",
+    manifest,
+    contents,
+  );
+
+  await assert.rejects(fixture.compile(), {
+    code: "bundle-failed",
+    message: /fixture-local\/package\.json changed during Vite compilation/u,
+  });
+  assert.equal(
+    await fs.readFile(path.join(fixture.root, manifest), "utf8"),
+    contents,
+  );
+  await fixture.replaceWorker();
+  assert.equal(
+    await fixture.render(await fixture.compile()),
+    "<output>app button</output>",
   );
 });
 

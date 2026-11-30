@@ -1,7 +1,6 @@
-import fs from "node:fs/promises";
 import path from "node:path";
 
-import { missingFile } from "./file-digests.js";
+import { fileDigest } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
 import { packageDirectories } from "./package-lookup.js";
 import { inside } from "./path-scope.js";
@@ -38,7 +37,7 @@ export class ViteOwnerAliases {
     if (
       name &&
       ((workspace.name === name && workspace.selfReference) ||
-        (await hasInstalledPackage(paths, path.dirname(file), name)))
+        (await hasInstalledPackage(lookup, path.dirname(file), name)))
     )
       return;
     return owner.aliased(source, importer);
@@ -68,7 +67,7 @@ function namedPackage(source: string): string | undefined {
 }
 
 async function hasInstalledPackage(
-  paths: ModulePaths,
+  { paths, ownerAliasManifests }: ViteLookup,
   directory: string,
   name: string,
 ): Promise<boolean> {
@@ -85,11 +84,28 @@ async function hasInstalledPackage(
     paths.lookupDirectories.add(candidate);
     paths.lookupDirectories.add(path.dirname(candidate));
     const manifest = path.join(candidate, "package.json");
-    paths.lookupFiles.add(manifest);
-    const info = await fs.stat(manifest).catch((error: unknown) => {
-      if (!missingFile(error)) throw error;
-    });
-    if (info?.isFile()) return true;
+    const digest = await fileDigest(manifest);
+    const prior = ownerAliasManifests.get(manifest);
+    if (prior !== undefined && prior !== digest)
+      throw changedManifest(paths, manifest);
+    ownerAliasManifests.set(manifest, digest);
+    if (digest !== null) return true;
   }
   return false;
+}
+
+/** Check the original lookup through the requested path, including through links. */
+export async function verifyOwnerAliasManifests({
+  paths,
+  ownerAliasManifests,
+}: ViteLookup): Promise<void> {
+  for (const [manifest, digest] of ownerAliasManifests)
+    if ((await fileDigest(manifest)) !== digest)
+      throw changedManifest(paths, manifest);
+}
+
+function changedManifest(paths: ModulePaths, manifest: string): Error {
+  return new Error(
+    `${paths.metadataName(manifest)} changed during Vite compilation`,
+  );
 }

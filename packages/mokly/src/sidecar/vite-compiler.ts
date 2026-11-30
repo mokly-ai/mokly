@@ -19,6 +19,7 @@ import {
   viteStylesheetFailure,
 } from "./vite-errors.js";
 import { compileViteGraph } from "./vite-graph-compile.js";
+import { verifyOwnerAliasManifests } from "./vite-owner-aliases.js";
 import { loadVite, withVitePeers } from "./vite-peers.js";
 import {
   probeStorybookSetups,
@@ -93,6 +94,8 @@ export class ViteCompiler {
         const toolchain = await viteToolchain(version, vite.root);
         if (!(await storybookSetupsCurrent(params.sourceRoot, probes)))
           throw new FreshViteWorker();
+        for (const { open } of compiledGraphs)
+          await verifyOwnerAliasManifests(open.input.lookup);
         const { compiled, modules } = viteRecipe(
           params,
           compiledGraphs,
