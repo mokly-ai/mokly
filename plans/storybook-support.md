@@ -4706,6 +4706,10 @@ changes only its own lines of this plan.
   collision check catches a clash with a real module root. Reason: the
   answer requires a route that names the graph, and the folder path names it
   with the route rules in force and no new kind of segment.
+- H20. Made on 2026-11-30 for answer F of decision 18e-6. When two Storybook
+  folders share the deepest parent of a workspace package, the package has
+  no owner, so no owner aliases apply. Reason: the rule names "the deepest"
+  Storybook folder, and a tie has no single deepest folder.
 
 #### Track H decision 1: `next/font` in Next.js code under Vite
 
@@ -4743,6 +4747,40 @@ changes only its own lines of this plan.
 - **Recommendation:** E, changed from B by the options check of 2026-11-29. It shows the fonts of both loaders with rules in force, style collection and asset tokens in collected styles, while B needs a kind of stylesheet with no file. Choose F when a Mokly Cloud publication must show Google fonts. G best protects the codebase.
 - **Action:** ask the user, because E lets a compile depend on the network, C and H add a failure or a warning, and no option is clearly best.
 - **Answer:** E, chosen by the user on 2026-11-30. A server form of the font module gives the font CSS to style collection, and `next/font/local` files become Mokly assets.
+
+#### Track H decision 2: The Vite floor fails the dependency audit
+
+- **Severity:** Medium. **Effort:** Small, the grade of B.
+- **Source:** Implementation: answer D of `plans/follow-ups/vite-version-range-ci.md`, on 2026-11-30. An options check ran on the same day.
+- **Category:** Process.
+- **Location:** `packages/mokly/package.json` (the `vite` peer range `^8.0.0`), `docs/protocol/mokly-package.md:27`, `scripts/release/manifest.mjs:232`, `docs/protocol/dependency-security.md` ("Reviewed Workspace Exceptions" and the maintenance choices), the audit scripts under `scripts/verification/`, and the saved patch `.context/storybook-support/track-h/vite-floor.patch` in the workspace.
+- **Terms:**
+  - **Floor:** the lowest version that a declared range admits. The floor of `^8.0.0` is Vite 8.0.0.
+  - **Dependency audit:** `npm run dependencies:check -- --baseline`, a stage of the repository suite that fails on an npm advisory that no reviewed exception covers.
+- **Background:**
+  - On 2026-11-30 the user chose option D of the range item: install the Vite floor under an npm alias, `"vite-floor": "npm:vite@8.0.0"`, run the Vite-dependent tests a second time against it, and tie the floor to the declared range.
+  - The build works: config loading, recipe replay, CSS Module hooks, and stylesheet resolution give the same output on Vite 8.0.0 and on the locked 8.3.8.
+  - The lockfile then holds Vite 8.0.0, and the audit reports 10 advisories at `node_modules/vite-floor`: three High, six Moderate, and one Low. None reaches Mokly's use of Vite: Mokly creates Vite in middleware mode with no HTTP server, WebSocket, watcher, or `transformIndexHtml` call.
+  - No exception record of the audit rule in force can cover an aliased package: the schema needs the path to end in `node_modules/vite`, and the reported name is `vite`.
+  - Vite 8.1.6, a backport of 2026-10-06, is the earliest Vite 8 release with no known advisory. It also accepts the workspace's esbuild 0.28, so the alias needs no esbuild override.
+  - The floor work is saved as a patch and is not on the branch. The other parts of the answers build without it.
+- **Problem:** The test that answer D asks for puts a Vite release with known advisories into the workspace lockfile, and the repository suite then fails its audit.
+- **Impact if no action:** The floor of the Vite range stays untested, so a release can name a Vite version that no test ran.
+- **Root question:** How does Mokly keep testing the floor of its Vite range while the dependency audit stays clean, also when later Vite advisories reach the tested release?
+- **Options:**
+  - **A.** A floor test installs Vite 8.0.0 in a temporary folder at test time. The workspace lockfile holds no floor, so the audit does not see it. The test needs the registry, which the offline test installs avoid. Effort: Medium.
+  - **B.** Raise the floor of the published `vite` peer range to `^8.1.6`, and install Vite 8.1.6 under the alias. The audit passes under the rules in force. Consumers on Vite 8.0.x must upgrade. It changes the published range, `docs/protocol/mokly-package.md`, and the release manifest check, and the security page lists the exact pin with the rule to raise the pin and the floor together. Effort: Small.
+  - **C.** Keep the floor at 8.0.0, and change the audit script and its rules so that a reviewed dev-only record can cover an aliased package, with one record for each of the 10 advisories and an `until` date. It relaxes a security check. Effort: Medium.
+  - **D.** Drop the floor test of Vite, and keep only the Storybook tie assertion. Effort: Small.
+  - **E.** Add a record kind for a test-only floor alias: one record names the alias, and the audit checks that its version equals the floor of the published peer range and that no published package reaches it. While both checks hold, it covers every advisory at that location with no renewal. It follows the existing `private-app` kind. A later advisory at the alias then passes with no new review. Effort: Medium. Added by the options check of 2026-11-30.
+  - **F.** Run the floor tests in a scheduled job that installs the declared floor in a temporary folder, not in the pull-request gate. A change that breaks the floor can merge, and the break shows the next day. Effort: Medium. Added by the options check of 2026-11-30.
+- **Left out:** An update bot that raises the floor after each advisory: the update job must fail when a `package.json` changes, which keeps the bot away from published contracts. A floor of `^8.3.3`, which admits no release with an advisory: it also rejects the patched 8.1.6 to 8.2.6, and no advisory reaches Mokly's use.
+- **Wider fix:** E, because it keeps the floor test clean through later advisory batches without a change of the published range.
+- **Previous examples:** The scoped `glob` override for GHSA-3g3m-2fjr-6pw4 in commit `aed444f46`.
+- **Related:** Answer D of `plans/follow-ups/vite-version-range-ci.md`, which this decision completes. A later advisory on 8.1.6 fails the daily and release audits under B, and the pin must then move.
+- **Recommendation:** B, at 8.1.6. It is the only option that keeps the floor in the workspace lockfile, as answer D chose, and passes the audit under the rules in force. E best protects against the next advisory batch, but it changes an audit rule.
+- **Action:** ask the user, because B changes the published peer range of `@mokly/mokly`, C and E change a security audit rule, and no option is clearly best.
+- **Answer:** waits for the user.
 
 ## Milestone 31: Imported assets on the Vite adapter
 
