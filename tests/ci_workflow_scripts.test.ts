@@ -34,7 +34,7 @@ interface CiWorkflow {
   readonly jobs?: Readonly<Record<string, CiJob>>;
 }
 
-test("the Node profile selector adds the Node 24 viewer runtime only for release pull requests", async (context) => {
+test("the Node profile selector adds the Node 24 viewer runtime only for the release profile", async (context) => {
   const { job, step } = await workflowStep("ci.yml", PROFILE_SELECTOR);
   const { id, run } = step;
   assert.ok(id, `"${PROFILE_SELECTOR}" needs an id to publish its outputs`);
@@ -219,7 +219,7 @@ async function runSelector(
     await runBash(script, repositoryRoot, {
       ...process.env,
       GITHUB_OUTPUT: outputPath,
-      RELEASE_PULL_REQUEST: String(release),
+      RELEASE_PROFILE: String(release),
     });
     const output = await fs.readFile(outputPath, "utf8");
     return Object.fromEntries(
