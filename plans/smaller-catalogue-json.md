@@ -1,6 +1,6 @@
 # Smaller Catalogue JSON
 
-Status: Active, on the branch `calummoore/json-optimisation-plan-4bg8`. No pull request is open yet. The pull request that completes the work deletes this plan, as the `plans` skill says. On 2026-11-30 the user answered every item, and the milestones follow the answers. Implementation starts when the user approves the plan.
+Status: Active, on the branch `calummoore/json-optimisation-plan-4bg8`. No pull request is open yet. The pull request that completes the work deletes this plan, as the `plans` skill says. On 2026-11-30 the user answered items 1 to 5, and the milestones follow the answers. Item 6, from the plan review of 2026-11-30, waits for the user, and no implementation is approved.
 
 Mokly writes one catalogue index, `mokly-viewer/index.json`, and one entry detail for each entry, `mokly-viewer/entries/{path}.json`. On `main` the catalogue of `Firna-AI/conductive` has 433.9 MB of this JSON. Its 20.8 MB index has 2,157,574 JSON nodes, and every page load and every Serve publication parses all of it. Most of the bytes repeat other bytes. Each variant copies its parent's prop schema into the index, each view repeats the usage records of the other views, and each usage link repeats its consumer.
 
@@ -20,16 +20,16 @@ Apart from the snapshots of pull-request builds, the plan does not change the ot
 Contract owners:
 
 - [Catalogue serialization](../docs/protocol/mokly-catalogue-serialization.md), [format versions](../docs/protocol/mokly-format-versions.md), [catalogue](../docs/protocol/mokly-catalogue.md), [catalogue delivery](../docs/protocol/mokly-catalogue-delivery.md), [viewer namespace](../docs/protocol/mokly-viewer-namespace.md) and [export delivery](../docs/protocol/mokly-export-delivery.md).
-- [Shell delivery](../docs/protocol/mokly-shell-delivery.md), [shell fences](../docs/protocol/mokly-shell-fences.md), [viewer API](../docs/protocol/mokly-viewer-api.md), [component controls](../docs/protocol/mokly-component-controls.md), [variants](../docs/protocol/mokly-variants.md) and [removed previews](../docs/protocol/mokly-removed-previews.md).
+- [Shell delivery](../docs/protocol/mokly-shell-delivery.md), [shell fences](../docs/protocol/mokly-shell-fences.md), [viewer API](../docs/protocol/mokly-viewer-api.md), [component controls](../docs/protocol/mokly-component-controls.md), [component inspector design](../docs/protocol/mokly-component-inspector-design.md), [variants](../docs/protocol/mokly-variants.md) and [removed previews](../docs/protocol/mokly-removed-previews.md).
 - [Component usage records](../docs/protocol/mokly-component-usage-records.md), [instances](../docs/protocol/mokly-instances.md) and [live evidence](../docs/protocol/mokly-live-evidence.md).
 - [Changes serving](../docs/protocol/mokly-changes-serving.md), [comparison panes](../docs/protocol/mokly-comparison-panes.md), [comparison serving](../docs/protocol/mokly-comparison-serving.md), [selected comparisons](../docs/protocol/mokly-selected-comparisons.md), [artifact paths](../docs/protocol/mokly-artifact-paths.md) and [upload exchange](../docs/protocol/mokly-upload-exchange.md).
-- The cloud pages [artifact compatibility](../docs/protocol/cloud/mokly-artifact-compatibility.md), [catalogue hosting](../docs/protocol/cloud/catalogue-hosting.md), [viewer catalogue](../docs/protocol/cloud/viewer-catalogue.md), [viewer read model](../docs/protocol/cloud/viewer-read-model.md) and [fixture regeneration](../docs/protocol/cloud/mokly-fixture-regeneration.md).
-- The READMEs of [mokly-model](../crates/mokly-model/README.md), [mokly-static](../crates/mokly-static/README.md), [mokly-compare](../crates/mokly-compare/README.md), [mkc-mokly-contract](../crates/mkc-mokly-contract/README.md), [@mokly/model](../packages/model/README.md), [@mokly/viewer](../packages/viewer/README.md) and [the app](../packages/app/README.md), the [publish smoke runbook](../docs/ops/publish-smoke.md) and the [upgrade guide](../docs/guides/start/upgrade.md).
+- The cloud pages [artifact compatibility](../docs/protocol/cloud/mokly-artifact-compatibility.md), [catalogue hosting](../docs/protocol/cloud/catalogue-hosting.md), [viewer catalogue](../docs/protocol/cloud/viewer-catalogue.md), [viewer read model](../docs/protocol/cloud/viewer-read-model.md), [changes check](../docs/protocol/cloud/changes-check.md) and [fixture regeneration](../docs/protocol/cloud/mokly-fixture-regeneration.md).
+- The READMEs of [mokly-model](../crates/mokly-model/README.md), [mokly-static](../crates/mokly-static/README.md), [mokly-compare](../crates/mokly-compare/README.md), [mokly-server](../crates/mokly-server/README.md), [mkc-mokly-contract](../crates/mkc-mokly-contract/README.md), [@mokly/model](../packages/model/README.md), [@mokly/viewer](../packages/viewer/README.md) and [the app](../packages/app/README.md), the [publish smoke runbook](../docs/ops/publish-smoke.md) and the [upgrade guide](../docs/guides/start/upgrade.md).
 
 Replaced ways:
 
 - Index records carry `propSchema`, `props` and `controls` → the entry detail and the schema files carry them. Consumers: `visual` in `crates/mokly-model/src/projection_records.rs`, `usage_schemas.rs`, `detail_context.rs`, the base projections of `mokly-compare`, the viewer's control readers and shell model, the reader fixtures and the generated types. Moved and deleted in Milestone 3.
-- Index records carry the description, the rationale, the related docs and the document keys → the entry detail carries them. Consumers: `metadata` in `crates/mokly-model/src/projection_records.rs`, and the viewer's `inspect_head.tsx`, `canvas_use_case_frames.ts`, `frame_source_hook.ts`, `stage_sources.ts` and `document_stage_frame.tsx`. Moved and deleted in Milestones 3 and 4.
+- Index records carry the description, the rationale, the related docs and the document keys → the entry detail carries them. Consumers: `metadata` in `crates/mokly-model/src/projection_records.rs`, the join of `packages/viewer/src/catalogue/shell_model.ts`, and the viewer's `inspect_head.tsx`, `target_panel.tsx`, `canvas_use_case_frames.ts`, `frame_source_hook.ts`, `stage_sources.ts` and `document_stage_frame.tsx`. Moved and deleted in Milestones 3 and 4.
 - Version literals in the capture and smoke tools, and fixture names with a format number → one generated version record and names without a number, as the plan of W-404 lists them. Moved and deleted in Milestone 3.
 - One `usedBy` or `affected` link for each instance and view → one usage row for each consumer group. Consumers: `crates/mokly-model/src/projection_usage.rs`, Serve's `changes_detail.rs`, `crates/mokly-compare/src/projection_workspace.rs` and `projection_removed.rs`, and the viewer's `workspace_usage.tsx`, `workspace_panel.tsx`, `public_workspace.ts` and `workspace_data.ts`. Moved and deleted in Milestone 6.
 - A full usage record in each view, in one file for each entry → one file for each family, with one record table. Consumers: the detail writers of `build` and Serve, the Rust and viewer detail readers, `packages/viewer/src/catalogue/delivery_paths.ts`, `detail_fences.ts`, `packages/viewer/src/shell/data_requests.ts`, the `detail` source of the viewer API and `packages/app/src/viewer/catalogue-source.web.ts`. Moved and deleted in Milestone 7.
@@ -39,9 +39,9 @@ Replaced ways:
 
 ## Measurements
 
-On 2026-11-30 this workspace built conductive at `154b2fe26` with its pinned `@mokly/mokly` 0.21.0: 5 min 40 s, 4.12 GB peak RSS, 1,740.8 MB in 11,006 files. A script re-encoded the real index and details into each shape below, with the canonical key order and no whitespace. The evidence is in `.context/smaller-catalogue-json/results/summary.md`. MB means 1,000,000 bytes, and gzip is level 6 for each file.
+On 2026-11-30 this workspace built conductive at `154b2fe26` with its pinned `@mokly/mokly` 0.21.0: 5 min 40 s, 4.12 GB peak RSS, 1,740.8 MB in 11,006 files. A script re-encoded the real index and details into each shape below, with the canonical key order and no whitespace. The evidence is in `.context/smaller-catalogue-json/results/summary.md`. For row 7, a second script decoded every family back into today's records and found 0 differences in 6,868 views. MB means 1,000,000 bytes, and gzip is level 6 for each file.
 
-Each row adds one change to the row above it, under the answers of 2026-11-30. Rows 6 and 7 come from the options check of 2026-11-30, so they follow row 5 in the order of the measurement. A page is one screen or component route, with the detail and schema files that `routeDetailRequests` fetches for it. A parse time varies by about 1 ms from run to run.
+Each row adds one change to the row above it, under the answers of 2026-11-30. Rows 6 and 7 come from the options check of 2026-11-30, so they follow row 5 in the order of the measurement. A page is one screen or component route, with the detail and schema files that it fetches. A parse time varies by about 1 ms from run to run.
 
 | #   | Change                                                                                                         | Source and state                   | JSON after |    Saves | Saves with gzip | Other effect                                                                                     |
 | --- | -------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ---------: | -------: | --------------: | ------------------------------------------------------------------------------------------------ |
@@ -52,14 +52,14 @@ Each row adds one change to the row above it, under the answers of 2026-11-30. R
 | 4   | One file for a parent and its variants, with one table of distinct usage records                               | W-419, item 2 D, decided           |   105.1 MB | 239.7 MB |         46.2 MB | Detail files 1,746 → 751. A page: 1.56 requests                                                  |
 | 5   | Instance records without `propsKey`, `order` and `source`, and each key once in each file                      | W-419 and W-404, item 5 E, decided |    78.5 MB |  26.6 MB |          7.9 MB | A page: 16.9 KB gzip on average                                                                  |
 | 6   | The document keys of the views leave the index                                                                 | Options check, item 4 D, decided   |    78.5 MB |     0 MB |            0 MB | Index 1.33 MB, 0.09 MB gzip, 125,212 nodes, 3.1 ms, 2.7 MB heap. A page: 17.5 KB gzip            |
-| 7   | Records hold no instance or slot keys, and readers compute them                                                | Options check, item 5 E, decided   |    73.3 MB |   5.2 MB |          3.3 MB | A page: 12.9 KB gzip on average                                                                  |
-|     | Rows 1 to 7                                                                                                    |                                    |    73.3 MB | 360.6 MB |         62.0 MB | The JSON falls by 83%, and by 90% with gzip                                                      |
+| 7   | Records hold no instance or slot keys, and readers compute them                                                | Options check, item 5 E, decided   |    72.5 MB |   6.0 MB |          3.6 MB | A page: 12.4 KB gzip on average                                                                  |
+|     | Rows 1 to 7                                                                                                    |                                    |    72.5 MB | 361.4 MB |         62.3 MB | The JSON falls by 83%, and by 90% with gzip                                                      |
 
 Row 0 compares `main` with the 0.21.0 output. Each other row compares with the row above it. Rows 1 to 7 together save these costs on conductive:
 
 - **Page load and Serve refresh:** the index falls from 3.09 to 0.09 MB with gzip. In Node 24 its parse falls from 60.6 to 3.1 ms, and its heap from 53.8 to 2.7 MB. Serve refetches the index at each publication, and W-428 counted five publications while Serve starts.
-- **Page open:** a page fetches 12.9 KB with gzip on average, not 49.9 KB. The 95th percentile falls from 113.1 to 33.3 KB, and the largest page from 1,829.6 to 79.7 KB.
-- **Upload and storage:** a first publication uploads 360.6 MB less, or 62.0 MB less with gzip Blob uploads. At 100 Mbit/s that is about 29 s, or 5 s with gzip. The cloud stores 360.6 MB less for each new catalogue.
+- **Page open:** a page fetches 12.4 KB with gzip on average, not 49.9 KB. The 95th percentile falls from 113.1 to 32.0 KB, and the largest page from 1,829.6 to 74.1 KB.
+- **Upload and storage:** a first publication uploads 361.4 MB less, or 62.3 MB less with gzip Blob uploads. At 100 Mbit/s that is about 29 s, or 5 s with gzip. The cloud stores 361.4 MB less for each new catalogue.
 - **Cloud reads:** the screens API and the check render parse 94% fewer index bytes. The receiver counts 125,212 index nodes, not 2,157,574.
 - **Growth:** the 64 MiB file ceiling holds about 88,000 index records, not about 5,600.
 - **Detail parsing:** all details hold fewer than 9.4 million JSON nodes, not 36.1 million.
@@ -108,38 +108,43 @@ These approaches stay out of the plan:
 
 ## Design
 
-The design follows the answers of 2026-11-30.
+The design follows the answers of 2026-11-30 and the plan review of 2026-11-30. Item 6 is open, so the place of the schema reference below waits for its answer.
 
 Index version 10:
 
 - A record keeps `kind`, `path`, `title`, `tags`, `variantOf`, `previousPath`, `changes`, `colorSchemes`, `views`, `details.sourcePath` and the other fields of its kind. Each view keeps `viewport`, `colorScheme` and `comparison`.
 - `propSchema`, `props`, `controls`, `description`, `rationale` and `relatedDocs` leave each record, and so does each `documentKey` of a view, a page or a document.
-- A variant record has no `detailId`, because its parent's family file serves it.
+- A current variant record has no `detailId`, because its parent's family file serves it. A removed record keeps its `detailId` and its `snapshotId`, because its historical file is its own. The rule for `snapshotId` stays: a removed record needs it when the index has a `comparisonUrl`.
 - A new field tells the viewer whether the after pane of a comparison reads its snapshot or the current document.
 - Mokly Cloud reads only `path`, `title`, `previousPath`, `changes` and the screen view axes, in `crates/mkc-mokly-contract/src/index_document.rs:14-49`. So only its version gate changes.
 
 Schema file version 1:
 
 - It holds `propSchema`, `controls` and `controlOrder`. Its name is the SHA-256 of its canonical JSON. Conductive has 33 of them, 0.08 MB in total.
-- A screen family names its schema file. A component family holds its own schema in its own file, as item 4 F of W-404 says.
+- A current screen family names its schema file. Item 6 decides whether the family head or the index names it. A component family holds its own schema in its own file, as item 4 F of W-404 says.
 
-Entry detail version 5:
+Entry detail version 5 has two shapes, one current and one historical. Both share the record table and the entries.
 
-- One file for each family, at `mokly-viewer/entries/{parent path}.json`.
-- The head holds `schemaVersion`, `identity`, `detailId`, `revision`, `kind` and `path` once. A component family adds `propSchema`, `controls` and `controlOrder`. A screen family adds `schema`, the name of its schema file.
+- **Current family file:** one file for each family, at `mokly-viewer/entries/{parent path}.json`. The head holds `schemaVersion`, `identity`, `detailId`, `revision`, `kind` and `path` once. A component family adds `propSchema`, `controls` and `controlOrder`. Serve fills `revision` at delivery.
+- **Historical file:** one file for each removed entry, a family of one, at `entries/{path}.json` inside its comparison generation. The head holds `schemaVersion`, `identity`, `detailId`, `snapshotId`, `kind` and `path`, and no `revision`, because the files of a generation never change. It carries its own `propSchema`, `controls` and `controlOrder`, also for a screen or a variant, and names no schema file, because a later build can drop a current schema file.
 - `records` holds the record table: `instances`, `slots` and `ranges`, each in first-seen order.
-- `entries` holds the parent, then the variants in authored order. Each entry has `path`, `props`, `details`, `before`, `reasons`, `resourceEvidence`, `workspace` and `views`. Each view holds its document key, and it names its records by position.
-- Only the component parent holds `usedBy` and `affected`, as usage rows. A usage row keeps its `instanceKey`, because that key names an instance in another file.
-- Records hold no `key`, `propsKey`, `order` or `source`. A record names its owner instance and its slot by position, and a range names its target by position. Each view lists its instances in render order.
+- `entries` holds the parent, then the variants in authored order, or the one removed entry. Each entry has `path`, `props`, `details`, `before`, `reasons`, `resourceEvidence` and `views`, and the workspace fields `comparisonEligible`, `relatedComponents` and `inputChanges`. Each view holds its document key, and it names its records by position.
+- The head of each file holds `usedBy` and `affected` once, as usage rows, because each file has at most one pair of lists. A reader puts them where they are today: on the component parent of a current component family, on each screen entry of a screen family, and on the one entry of a historical file. A current component variant holds no lists, and its page reads them from its parent, as today. A usage row keeps its `instanceKey`, because that key names an instance in another file.
+- Records hold no `key`, `propsKey`, `order` or `source`. A record names its owner instance, its slot and its range target by the position of the first table record with that key. Each view lists its instances in render order.
 - Each reader decodes a file into today's in-memory types, with one full `CatalogueUsage` for each view. It computes each instance and slot key from its preimage, each `propsKey` from the props, and each `order` from the list of the view.
-- A removed entry keeps one file in its comparison generation, as a family of one with its `snapshotId`.
 
 Fetches and fences:
 
-- A page fetches its family file. A screen page also fetches its schema file. A use case fetches the family file of each step screen.
-- The shell checks `revision`, `detailId` and identity once for each family file.
+- A page fetches its family file. A current screen page also fetches its schema file, as item 6 decides. A use case fetches the family file of each step screen.
+- The shell checks a current family file by `revision`, then `detailId`, then identity, once for each file. It checks a historical file by identity, path, `snapshotId` and `detailId`, and the file has no `revision`.
 - A frame reloads when its document key in the refreshed details changes. Every stage frame shows the routed entry, its variant set or a use case step, and the page already fetches their details.
-- The inspector head shows the title, the status and the Details rows of the index at once. Its description, rationale and related docs wait for the detail, in the state that Milestone 1 draws.
+- The shell model joins the moved fields onto every routed kind, current and removed: screens, components, pages, documents and use cases. Each moved field has an `omitted` state until its detail holds it, and the type requires it, so a kind that the join skips fails the typecheck.
+- The inspector head shows the title, the status and the Details rows of the index at once. Its description, rationale and related docs show the waiting state while they are omitted, and the failed state when they are omitted and the route failed. The viewer container `EntryInspectHead` reads the route state with `useRouteDelivery()`, so no panel gets a new prop.
+
+Serve reuse:
+
+- Serve skips the encode of a family file whose content did not change. A family keeps its `detailId` and its encoded payload when its members, their order, its head and each entry are equal, apart from `detailId` and `revision`. Serve decides this before any encode.
+- The two reuse layers of today move from the entry to the family: the shared inputs of #472 and the typed equality of #305. `RevisionFile` still adds the active `revision` to each current family file at delivery.
 
 Pull-request snapshots, item 5 C of W-404:
 
@@ -147,14 +152,17 @@ Pull-request snapshots, item 5 C of W-404:
 - It writes only the resources of the kept documents. The viewer-face copies of `faces` in `crates/mokly-static/src/comparison_output.rs` stay.
 - `mokly publish` writes no after side. The upload exchange then requires a receiver to keep each publication at an origin whose files never change, as Mokly Cloud does. The index field above tells the viewer that the after pane reads the current document.
 - `mokly build` keeps its after side for generic hosts, and Serve keeps its own.
+- Each pane side has one root, which gives both the address of a pane document and the rule that admits it. The before root is `snapshots/before/` of the generation. The after root is `snapshots/after/` of the generation, or `static/` of the source origin when the index says that the after pane reads the current document. The address is the root, then `mokly-generated/`, then the view route, because `snapshots/{side}/` mirrors `static/`. The pane loader admits a non-root address beneath the root of its side, on the source origin, with today's response checks and the script-disabled `srcdoc` presentation.
 
-The Share panel, item 3 E:
+Old publications, item 3 E:
 
-- When the screens list answers `operation-unavailable`, the Share panel hides its Screen group, as it does for a publication without a comparison. It shows no new state.
+- The shared stored-index read keeps an older index version apart from invalid data. The screens list answers 503 `operation-unavailable` for an older version, and an internal error for invalid data, as today.
+- The check render gives an older version the neutral result of a current-only publication, at a rerequest, at a Ready event that arrives after the deploy, and at a build check. Invalid data keeps today's permanent failure.
+- When the screens list answers `operation-unavailable`, the Share panel hides its Screen group, as it does for a publication without a comparison. It shows no new state. Any other failure still shows "Screens couldn’t load" with **Try again**.
 
 ## Decisions
 
-The user answered every item on 2026-11-30. The options check of 2026-11-30 added options to each item, and it changed the recommendation of items 1, 3, 4 and 5 before the answers. The report of the options check is in `.context/smaller-catalogue-json/options-check-report.md`.
+The user answered items 1 to 5 on 2026-11-30. Item 6 comes from the plan review of 2026-11-30, and it waits for the user. The options check of 2026-11-30 added options to each item, and it changed the recommendation of items 1, 3, 4 and 5 before the answers. The report of the options check is in `.context/smaller-catalogue-json/options-check-report.md`.
 
 | #   | Item                                                    | Source | Severity | Effort | Answer of 2026-11-30                                       |
 | --- | ------------------------------------------------------- | ------ | -------- | ------ | ---------------------------------------------------------- |
@@ -163,6 +171,7 @@ The user answered every item on 2026-11-30. The options check of 2026-11-30 adde
 | 3   | Old publications break the screens list                 | Design | Medium   | Medium | E: a 503 answer, and Share hides its Screen group          |
 | 4   | The index keeps fields that only the routed entry reads | Design | Low      | Medium | D: the display text and the document keys go to the detail |
 | 5   | Instance records carry fields that readers rebuild      | Design | Low      | Medium | E: readers rebuild them and compute every key              |
+| 6   | The schema request waits for the family file            | Review | High     | Small  | Open. Recommended C: the index names the schema file       |
 
 ### 1. Two plans change the same formats
 
@@ -322,7 +331,7 @@ The user answered every item on 2026-11-30. The options check of 2026-11-30 adde
   - The Rust core uses `propsKey` and `order` in memory: Changes counts a change of props or of order as a change of the screen. The inspector lists instances in document order from the ranges, `packages/viewer/src/components/views.ts:33-45`, not by `order`.
   - The decoders restore both fields in memory, so `resolveInstance`, Changes and inspection keep their inputs under B to E.
   - W-404 dropped `source` as a design call on 2026-11-27, and W-419 recommended keeping it.
-- **Problem:** Under option D of item 2, the hashes and the rebuildable fields are 31.9 MB of the 103.2 MB of details, and 11.2 MB of the 17.9 MB with gzip.
+- **Problem:** Under option D of item 2, the hashes and the rebuildable fields are about 32.7 MB of the 103.2 MB of details, and about 11.5 MB of the 17.9 MB with gzip.
 - **Impact if no action:** A page carries 28.9 KB with gzip on average, not about 12 KB.
 - **Root question:** How small can an encoded usage record be, while every reader still gets the same facts?
 - **Shared assumptions:** Every reader decodes into today's in-memory records, with each key as a SHA-256 value. Source: item 2, and the markers and the map of each document, which carry these keys. Every option keeps it.
@@ -331,7 +340,7 @@ The user answered every item on 2026-11-30. The options check of 2026-11-30 adde
   - **B.** Leave out `propsKey` and `order`, as W-419 proposed. Readers rebuild them, and each view lists its instances in render order. Details 96.1 MB, 14.6 MB gzip. Effort: Medium.
   - **C.** B, and leave out `source`. Details 89.4 MB, 13.9 MB gzip. Effort: Medium.
   - **D.** C, and the file lists each key once. Records name keys by their position in that list. Details 76.5 MB, 10.1 MB gzip. Effort: Medium.
-  - **E.** C, and the file holds no instance or slot key. Records name instances and slots by position, and readers compute each key from its preimage. A usage row keeps its stored `instanceKey`, because that key names an instance in another entry. Details 71.3 MB, 6.7 MB gzip, and a page about 12.2 KB gzip. Each decode hashes each instance and slot once. The options check added E. Effort: Medium.
+  - **E.** C, and the file holds no instance or slot key. Records name instances and slots by position, and readers compute each key from its preimage. A usage row keeps its stored `instanceKey`, because that key names an instance in another entry. Details about 70.5 MB, about 6.5 MB gzip, and a page about 11.8 KB gzip. Each decode hashes each instance and slot once. The options check added E. Effort: Medium.
 - **Left out:** A props table. W-419 found no gzip gain once the records are shared.
 - **Wider fix:** E. No hash then repeats inside a file, and no key that a reader can compute is stored.
 - **Previous examples:** W-419 measured `propsKey` as a third of the gzipped instance tables of the example catalogue.
@@ -339,6 +348,52 @@ The user answered every item on 2026-11-30. The options check of 2026-11-30 adde
 - **Recommendation:** E, changed from D by the options check of 2026-11-30. It removes a third of the remaining gzip bytes of the details and of each page, and the readers already have the hash code. B keeps `source` for a later feature that opens an instance's source file.
 - **Action:** ask the user, because W-404 and W-419 gave opposite answers for `source`, and C, D and E change the record contract of `docs/protocol/mokly-component-usage-records.md`.
 - **Decision:** E, chosen by the user on 2026-11-30: "5 = E", after an account of what reads `propsKey` and `order`.
+
+### 6. The schema request waits for the family file
+
+- **Severity:** High. **Effort:** Small.
+- **Source:** Review: finding 3 of the plan review of 2026-11-30.
+- **Category:** Docs or spec.
+- **Location:** the Design and Milestone 3 of this plan, and `packages/viewer/src/shell/data_requests.ts:44-84`.
+- **Terms:**
+  - **Route request plan:** the list of detail requests that `routeDetailRequests` makes from the index and the route, before the viewer holds any detail.
+- **Background:**
+  - The viewer plans every request of a route from the index and the route, on navigation and on refresh, in `data_requests.ts:44` and `:198`. Its fence, refresh and retry code assumes this, in `packages/viewer/src/shell/data_store.ts:96-97`.
+  - The design names the schema file of a current screen in the head of its family file. Milestone 3 tells `routeDetailRequests` to add the schema request, but that function runs before the family file arrives.
+  - The 444 base screens of conductive share 33 schema files, and 0 of its 510 screen variants have a schema of their own.
+- **Problem:** The plan puts the address of the schema file in a file that the route has not fetched yet. So it has no rule for when the viewer requests the schema, and the TODO of Milestone 3 cannot work as written.
+- **Impact if no action:** A screen's Props can stay without its controls after the family file arrives, or a late schema answer can outlive its route.
+- **Root question:** How does a screen route load its shared schema file together with its family file, under the route's readiness, retry, refresh and cancellation rules?
+- **Shared assumptions:**
+  - Each distinct schema is written once, and a reader may fetch more files after the first fetch. Source: the user's answer 4 F of W-404 of 2026-11-28. Every option keeps it.
+  - Props shows its fields at once and in their order, so the schema is part of route readiness. Source: `docs/protocol/mokly-shell-fences.md:10-11` and `docs/protocol/mokly-component-controls.md:36-41`. D drops it.
+- **Options:**
+  - **A.** The family head names the schema file. The route controller makes a second request after the family arrives, inside route readiness, cancellation and retry. Effort: Small.
+  - **B.** The family head names the schema file. One shared family load fetches the family and then its schema before it returns a complete screen detail, for navigation and refresh. A screen page whose schema is not loaded yet waits one more round trip. Effort: Small.
+  - **C.** The index names the schema file of each base screen, by position in one list of the distinct digests, and a variant uses its parent's. The family head names none, and `routeDetailRequests` plans both files at once. The index grows by about 7.5 KB, or 2.0 KB with gzip. The check of 2026-11-30 added C. Effort: Small.
+  - **D.** A, and only Props waits for the schema. The stage and Usage are ready when the family file arrives. It changes two readiness rules and adds a separate delivery state, which `docs/protocol/mokly-shell-fences.md:41-42` rejected for Usage. The check of 2026-11-30 added D. Effort: Medium.
+- **Left out:**
+  - A copy of the schema in each screen family. It breaks the user's answer 4 F of W-404: "avoid duplicating things into multiple files".
+  - One shared file of all schemas at a fixed path. The user chose 4 F over that option on 2026-11-28.
+  - A host `detail` source that joins the schema into the family. Each host would repeat the dependency rule, as the cloud app already repeats the detail paths, `plans/follow-ups/viewer-data-hides-detail-paths.md`.
+- **Wider fix:** C, with one rule in `docs/protocol/mokly-shell-fences.md`: the index addresses every file that a route fetches.
+- **Previous examples:** None found.
+- **Related:** Item 4: its answer D keeps the index to a minimum, and C adds a field to it.
+- **Recommendation:** C, changed from B by the check of 2026-11-30. Every request of a route stays plannable from the index, so today's fence, refresh and retry code needs no second round, and a screen page waits one round trip less. B keeps the index as small as possible, which answer 4 D and the words "multiple fetches after the initial fetch, that's okay" allow.
+- **Action:** ask the user, because C adds an index field right after the answer 4 D, and B and C trade about 2 KB of index against a dependent request.
+
+## Plan Review
+
+- 2026-11-30, round 1, on `92051dabe`: the first-pass review found 9 findings. A fresh check of each confirmed 8 and removed 1. The fixes are in this plan:
+  - A removed entry keeps its own identity, its own usage lists and its own schema fields, in a historical file without `revision`.
+  - The usage lists sit once in the head of each file.
+  - Each pane side has one root, which gives the address and the rule that admits it.
+  - Serve keeps the payload of a family whose content did not change.
+  - The stored-index read keeps an older version apart from invalid data, for the screens list and the check.
+  - The row 7 figures come from a valid encoding that decodes every family.
+  - The moved display text joins every routed kind, and the inspector head reads its own state.
+- The removed finding said that `plans/README.md` repeats the plan status. A recorded user decision keeps that index, in `plans/privacy-retention-alignment.md`.
+- Item 6 is the finding that waits for the user.
 
 ## Design Calls
 
@@ -355,13 +410,15 @@ Each call is mine, made on 2026-11-30 under the decision test, unless it names a
 - The check of the result builds conductive at `154b2fe26` with the workspace CLI, in a scratch clone under `.context/`. Reason: on 2026-11-28 the user asked for no change in conductive.
 - The fixture generator and the live smoke check the real `publish` output, which a refused `publish` leaves in its private directory. Reason: under item 5 C of W-404, `mokly build` and `mokly publish` write different outputs, and each check must prove the bytes of its own command. W-404 made this call on 2026-11-28.
 - The Share panel change of item 3 E needs no mockup. Reason: it shows the state that a publication without a comparison already shows.
-- The family file groups its tables under `records`. Reason: the head, the tables and the entries stay three parts, the decoder takes the tables as one input, and a flat `slots` would clash with a component's own declared `slots`. The wrapper costs 12 bytes for each file. The user asked about it on 2026-11-30.
+- The family file groups its tables under `records`. Reason: the head, the tables and the entries stay three parts, the decoder takes the tables as one input, and a flat `slots` would clash with a component's own declared `slots`. The wrapper costs 12 bytes for each file. The user confirmed the call on 2026-11-30: "ok, keep records as designed".
+- A historical file carries its own prop schema, controls and control order, also for a screen or a variant, and it names no schema file. Reason: the files of a generation never change, a later build can drop a current schema file, and a removed component variant still shows its saved props as a row of its current parent.
 - A record names an instance by the position of the first table record with that key. Reason: a key leaves out the props, so every record of one instance computes the same key, and one name for each instance lets the most records share.
 
 ## Implementation Order
 
 - Milestone 1 draws the mockups before any other work, because item 4 D changes what the inspector shows while a detail loads.
 - Milestones 3 and 6 to 9 run one after the other, because each changes the index or detail types and the fixtures. Milestones 4 and 5 can run beside them after Milestone 3.
+- Milestones 2 and 3 wait for the answer to item 6, because it decides where the schema reference lives.
 - The milestones that change `crates/mokly-static` or `crates/mokly-publish` start after the bounded-memory pull request of W-403 merges, as a design call says. Milestone 3 is the first of them.
 - One pull request carries every milestone, and a release follows it, as item 8 A of W-404 chose.
 
@@ -378,49 +435,55 @@ Tags: mockup
 
 Depends on: none
 
-Item 4 D moves the description, the rationale and the related docs out of the index, so the inspector head shows them only when the routed detail arrives. This milestone draws that wait. No other screen changes: Props already waits for its detail, and the Share panel of item 3 E reuses an existing state.
+Item 4 D moves the description, the rationale and the related docs out of the index, so the inspector head shows them only when the routed detail arrives. This milestone draws that wait for every routed kind, current and removed. No other screen changes: Props already waits for its detail, and the Share panel of item 3 E reuses an existing state.
 
 - [ ] Read the `mockups` and `product-ui` skills.
 - [ ] Draw the inspector head of a screen, a component and a variant while the detail loads, after it arrives, and after it fails, in `examples/basic/specs/design` with the shared design components. The title, the status and the Details rows of the index show at once.
+- [ ] Add the waiting and the failed state of a document and of a use case, as saved states of existing design screens, beside their appearance control and their frame selection.
+- [ ] Redraw `examples/basic/specs/design/canvas/loading/entry.tsx`, whose rationale says that the index gives Inspect's head at once. Check the removed heads of `canvas/outcomes/removed.tsx`, `removed-document.tsx` and `removed-variant.tsx`.
 - [ ] Run the mockup check named in `AGENTS.md`. Smoke-test the changed pages through `npm run dev`.
 - [ ] Update the design and the TODOs of this plan for each problem that the mockups show.
 
 ## Milestone 2: Documentation and protocol
 
-Depends on: 1
+Depends on: 1, and the answer to item 6
 
 State the chosen requirements before any code changes. Each page whose behaviour waits gets a status line that links the milestone that builds it.
 
 - [ ] Read the `documentation` skill.
 - [ ] State index version 10, entry detail version 5 and schema file version 1 in `docs/protocol/mokly-format-versions.md` and `docs/protocol/cloud/mokly-artifact-compatibility.md`.
 - [ ] Replace the decision of `docs/protocol/mokly-shell-delivery.md:42-44`, which chose compression over a smaller index format, with item 4 F of W-404, item 4 D and their reasons. The page has 245 of its 250 lines, so split it when it grows.
-- [ ] State the index records and the moved fields in `docs/protocol/mokly-catalogue.md`, `mokly-catalogue-delivery.md` and `mokly-component-controls.md`, and the waiting inspector head of Milestone 1 in `mokly-component-inspector-design.md`.
-- [ ] State the family file and its identity in `docs/protocol/mokly-catalogue-serialization.md`, `mokly-shell-delivery.md`, `mokly-shell-fences.md`, `mokly-variants.md` and `mokly-removed-previews.md`. Replace the content-id decision of `mokly-catalogue-serialization.md:66-80` with item 2 D and its reason.
+- [ ] State the index records and the moved fields in `docs/protocol/mokly-catalogue.md`, `mokly-catalogue-delivery.md` and `mokly-component-controls.md`, and the waiting inspector head of Milestone 1 in `mokly-component-inspector-design.md`. Change the rule of `docs/protocol/mokly-shell-fences.md:8-12`, which lets only the stage, Props and Usage wait for the route details.
+- [ ] State the current and the historical file, their identities and their fences in `docs/protocol/mokly-catalogue-serialization.md`, `mokly-shell-delivery.md`, `mokly-shell-fences.md`, `mokly-variants.md` and `mokly-removed-previews.md`. Replace the content-id decision of `mokly-catalogue-serialization.md:66-80` with item 2 D and its reason.
+- [ ] Restate the list rule of `docs/protocol/mokly-shell-delivery.md:159-167` for the file head, with its upload check. Restate the reuse rule of `mokly-shell-delivery.md:201-202` for family files: a family whose content does not change keeps its `detailId` and its payload, apart from `revision`.
+- [ ] State where the schema reference lives, as item 6 decides, in `docs/protocol/mokly-shell-fences.md` and `mokly-shell-delivery.md`.
 - [ ] State the record shape of item 5 E in `docs/protocol/mokly-component-usage-records.md` and `mokly-instances.md`, and the usage rows in `mokly-live-evidence.md`.
 - [ ] Add the schema files to the public paths of `docs/protocol/mokly-viewer-namespace.md`, the routes of `docs/protocol/cloud/catalogue-hosting.md` and `viewer-catalogue.md`, and the data sources of `docs/protocol/mokly-viewer-api.md`.
 - [ ] Move the reload rule from the index to the details in `docs/protocol/mokly-shell-delivery.md:209-217`, `mokly-live-evidence.md:5-9` and `mokly-viewer-selection.md:103`.
-- [ ] State the snapshot rules of item 5 C of W-404 in `docs/protocol/mokly-changes-serving.md`, `mokly-export-delivery.md`, `mokly-comparison-panes.md`, `mokly-artifact-paths.md`, `mokly-comparison-serving.md`, `mokly-selected-comparisons.md` and `docs/protocol/cloud/catalogue-hosting.md`. State the receiver rule of an origin whose files never change in `docs/protocol/mokly-upload-exchange.md`.
+- [ ] State the snapshot rules of item 5 C of W-404 in `docs/protocol/mokly-changes-serving.md`, `mokly-export-delivery.md`, `mokly-comparison-panes.md`, `mokly-artifact-paths.md`, `mokly-comparison-serving.md`, `mokly-selected-comparisons.md` and `docs/protocol/cloud/catalogue-hosting.md`. State the receiver rule of an origin whose files never change in `docs/protocol/mokly-upload-exchange.md`. State the root of each pane side in `docs/protocol/mokly-comparison-panes.md`, with its Embedded Fetch Set at lines 189-200, and in `docs/protocol/cloud/catalogue-hosting.md:128-132`.
 - [ ] State item 6 A of W-404, and that the checks read the real `publish` output, in `docs/protocol/cloud/mokly-fixture-regeneration.md`, `docs/ops/publish-smoke.md` and `crates/mkc-mokly-contract/fixtures/README.md`.
-- [ ] State item 3 E in `docs/protocol/cloud/viewer-read-model.md`, and the cutover of item 7 A of W-404 in `docs/ops/mokly-release-cutover.md`.
+- [ ] State item 3 E in `docs/protocol/cloud/viewer-read-model.md`, and the neutral check of an older publication beside the rerequest rule of `docs/protocol/cloud/changes-check.md:189-193`. State the cutover of item 7 A of W-404 in `docs/ops/mokly-release-cutover.md`.
 - [ ] Update each other page that names index version 9 or entry detail version 4.
 - [ ] Update the follow-up items that name a changed decision: `variant-prop-schema-copies.md`, `index-room-under-file-ceiling.md`, `screens-api-reparses-index.md`, `receiver-read-model-validation.md`, `unread-comparison-snapshots.md`, `snapshot-resource-copies.md`, `skip-equal-before-snapshots.md` and `embedded-document-closures.md`.
 - [ ] Run `npm run format:check` and `npm test -- tests/markdown_links.test.ts`.
 
 ## Milestone 3: Index version 10
 
-Depends on: 2, and the merge of the bounded-memory pull request of W-403
+Depends on: 2, the answer to item 6, and the merge of the bounded-memory pull request of W-403
 
 Rows 1, 2 and 6 of the table: the index of conductive falls from 20.8 MB to about 1.4 MB. Until Milestone 4, the inspector head shows the moved text when the detail arrives, without the drawn waiting state.
 
 - [ ] Read the `rust`, `shared-types`, `typescript` and `testing` skills.
 - [ ] Raise the numbers in `crates/mokly-model/src/versions.rs`, the `ts` attributes of `public_index.rs` and `public_detail.rs`, and the gates of `packages/viewer/src/catalogue/index_reader.ts` and `detail_reader.ts`.
-- [ ] Move `propSchema`, `props`, `controls`, the display text and the document keys from the index records of `crates/mokly-model/src/projection_records.rs` into the detail projection. Write each distinct screen schema to its schema file, in `build` and in Serve.
+- [ ] Move `propSchema`, `props`, `controls`, the display text and the document keys from the index records of `crates/mokly-model/src/projection_records.rs` into the detail projection. Write each distinct screen schema to its schema file, in `build` and in Serve. A removed entry's detail carries its own prop schema, controls and control order, and names no schema file.
 - [ ] Read the component schemas from the component details in `usage_schemas.rs` and `detail_context.rs`, in the strict and the lenient readers. Update the base projections of `mokly-compare`.
-- [ ] Run `cargo xtask generate-types`. Move each viewer reader of the moved fields to the detail, with the join of the shell model and its `omitted` state. Let the stage frames read their document keys from the details, and `routeDetailRequests` add the schema file of a screen page.
+- [ ] Run `cargo xtask generate-types`. Move each viewer reader of the moved fields to the detail. Join the moved fields onto every routed kind, current and removed, in `packages/viewer/src/catalogue/shell_model.ts`, including documents and use cases, as required typed fields with an `omitted` state. Let the stage frames read their document keys from the details.
+- [ ] Load the schema file of a current screen page as the answer to item 6 says, inside route readiness, retry, refresh and cancellation. Add a test that delays the family answer and then checks the schema request and the completed Props.
 - [ ] Add the schema source to the data API of the viewer, and to `packages/app/src/viewer/catalogue-source.web.ts`.
 - [ ] Accept index version 10 in `crates/mkc-mokly-contract/src/index.rs`, and serve `/mokly-viewer/schemas/**` in the catalogue server.
 - [ ] Give the capture and smoke tools one generated version record, and the fixtures names without a number. Apply item 6 A of W-404 to `scripts/cloud/publication_smoke_cli.py`, and item 8 A to the HTTP 426 text in `crates/mkc-api/src/upload_error.rs`.
-- [ ] Let the screens list answer 503 `operation-unavailable` for a stored index that the reader refuses, in `crates/mkc-api/src/viewer/service.rs`, as item 3 E says. Add its test.
+- [ ] Keep an older index version apart from invalid data in the shared stored-index read, `crates/mkc-publications/src/stored_index.rs`. Let the screens list answer 503 `operation-unavailable` for an older version in `crates/mkc-api/src/viewer/service.rs`, and keep the internal error for invalid data, which the test at `crates/mkc-api/src/viewer/_tests_/service_tests.rs:182-186` checks.
+- [ ] Let the check render give an older version the neutral current-only result in `crates/mkc-publications/src/check_delivery.rs`, at a rerequest, at a Ready event after the deploy and at a build check. Keep the permanent failure for invalid data, and split the test at `crates/mkc-publications/src/_tests_/check_index_tests.rs:26`, which groups the two cases today.
 - [ ] Run `cargo xtask mokly-fixtures`, and rewrite the reader fixtures under `docs/protocol/fixtures/`.
 - [ ] Delete `plans/follow-ups/variant-prop-schema-copies.md` and `index-room-under-file-ceiling.md`.
 - [ ] Measure the index of conductive: its bytes, its nodes and its parse time.
@@ -435,9 +498,9 @@ Depends on: 1 and 3
 Item 4 D: the inspector head draws the waiting, loaded and failed states of Milestone 1.
 
 - [ ] Read the `product-ui` and `typescript` skills.
-- [ ] Draw the three states in `packages/ui/src/inspect-panel/inspect-head.tsx`, and pass the state from `packages/viewer/src/shell/inspect_head.tsx`.
-- [ ] Add a test for each state.
-- [ ] Open a screen, a component and a variant of the example catalogue through `npm run dev`. Save screenshots under `.context/smaller-catalogue-json/`.
+- [ ] Draw the three states in `packages/ui/src/inspect-panel/inspect-head.tsx`. Let `EntryInspectHead` in `packages/viewer/src/shell/inspect_head.tsx` read its own text state, and the route state with `useRouteDelivery()`, so that `TargetPanel` and the visual workspace get no new prop.
+- [ ] Add a test for each state, and a rendered test of a use case's head, which no test covers today. Update the comment at `tests/browser/document_pages.spec.ts:56`, which says that the head shows at once.
+- [ ] Open a screen, a component, a variant, the example document and the example tour through `npm run dev`. Save screenshots under `.context/smaller-catalogue-json/`.
 
 ## Milestone 5: Share panel without a screens list
 
@@ -449,7 +512,7 @@ Item 3 E: the Share panel of an old publication hides its Screen group, as it do
 
 - [ ] Read the `product-ui` and `typescript` skills.
 - [ ] Let the Share panel treat `operation-unavailable` from `listScreens` as no list, and hide its Screen group, in `packages/app/src/viewer/panels/share.tsx`.
-- [ ] Add a test: a 503 list gives the panel without its Screen group, and any other failure still shows "Screens couldn’t load" with **Try again**.
+- [ ] Add a test: an `operation-unavailable` list gives the panel without its Screen group, and any other failure, also a 503 with another reason such as `unavailable` or `migrations-pending`, still shows "Screens couldn’t load" with **Try again**.
 - [ ] Open the Share panel of an old publication in the app, and save a screenshot under `.context/smaller-catalogue-json/`.
 
 ## Milestone 6: Usage rows
@@ -459,7 +522,7 @@ Depends on: 3
 Row 3 of the table: the details of conductive lose 72.7 MB, and the largest detail falls from 12.19 to 2.90 MB.
 
 - [ ] Write one usage row for each consumer group in `crates/mokly-model/src/projection_usage.rs` and in Serve's `changes_detail.rs`. Write the same rows for `affected` and for removed entries in `crates/mokly-compare/src/projection_workspace.rs` and `projection_removed.rs`.
-- [ ] Check the rows in `detail_validation.rs` and in the lenient readers.
+- [ ] Check the rows in `detail_validation.rs` and in the lenient readers. Keep the tests that pin where the lists sit: `a_current_screen_variant_keeps_both_workspace_lists`, `a_removed_component_variant_keeps_its_parent_affected_list`, the removed-list checks of `crates/mokly-model/src/_tests_/public_reader_tests.rs` and `tests/browser/static_comparison_output.spec.ts:159`.
 - [ ] Run `cargo xtask generate-types`. Move `workspace_usage.tsx`, `workspace_panel.tsx`, `public_workspace.ts` and `workspace_data.ts` to the rows, with `packages/viewer/tests/usage_rows.test.ts`.
 - [ ] Run `cargo xtask mokly-fixtures`, and end with the checks of the rule in Implementation Order.
 
@@ -469,12 +532,12 @@ Depends on: 6
 
 Row 4 of the table: the details of conductive fall from 342.8 MB in 1,746 files to 103.2 MB in 751 files.
 
-- [ ] Write the family file in one detail encoder that `build` and Serve share, with the content id of each file.
+- [ ] Write the current and the historical file in one detail encoder that `build` and Serve share, with the content id of each file. Write `usedBy` and `affected` once in the head of each file, and let each reader put them where they are today. Drop the `detailId` of each current variant record from the index, and keep the `detailId` and the `snapshotId` of each removed record.
 - [ ] Decode it into today's in-memory types in the Rust strict and lenient readers and in the viewer's `detail_reader.ts`.
 - [ ] Add one round-trip test in Rust and one in TypeScript. Cover a view that differs, two views that share records and a variant that adds a record. Assert the exact decoded record of each view.
-- [ ] Fetch and fence one file for each family in `delivery_paths.ts`, `data_requests.ts` and `detail_fences.ts`. Let the `detail` source of the viewer API and the app's catalogue source answer a family.
-- [ ] Write a removed entry as a family of one in its comparison generation.
-- [ ] Let Serve publish a family file again only when its bytes change.
+- [ ] Fetch and fence one file for each family in `delivery_paths.ts`, `data_requests.ts` and `detail_fences.ts`. Fence a historical file by identity, path, `snapshotId` and `detailId`. Keep the fence test of the removed screen variant `product/browse/home/retired` of a surviving parent, `packages/viewer/tests/detail_fences.test.ts:123`. Let the `detail` source of the viewer API and the app's catalogue source answer a family.
+- [ ] Write each removed entry as a historical file in its comparison generation, without `revision`.
+- [ ] Move Serve's reuse from the entry to the family: the shared inputs of #472 in `crates/mokly-server/src/changes_detail.rs:103` and `evidence.rs:171`, and the typed equality of #305, `RecentDetails` and `equivalent`. A family keeps its `detailId` and its payload when it is equal apart from `detailId` and `revision`, and Serve decides this before any encode. Keep `RevisionFile` for current family files. Port `crates/mokly-server/src/_tests_/publication_sequence/reuse_tests.rs`, so that an edit to one variant builds only its own family. Update the reuse section of `crates/mokly-server/README.md`.
 - [ ] Run `cargo xtask mokly-fixtures`, and measure the details of conductive.
 - [ ] End with the checks of the rule in Implementation Order.
 
@@ -482,7 +545,7 @@ Row 4 of the table: the details of conductive fall from 342.8 MB in 1,746 files 
 
 Depends on: 7
 
-Rows 5 and 7 of the table: the details of conductive fall from 103.2 MB to about 71.3 MB, and from 17.9 MB to about 6.7 MB with gzip.
+Rows 5 and 7 of the table: the details of conductive, with the document keys of row 6, fall to about 71.1 MB, or 6.8 MB with gzip.
 
 - [ ] Write records without `key`, `propsKey`, `order` and `source` in the detail encoder. A record names its owner instance, its slot and its range target by the position of the first table record with that key. Each view lists its instances in render order.
 - [ ] Compute each key from its preimage, each `propsKey` from the props and each `order` from the list of the view, in the Rust decoders and in the viewer with `packages/viewer/src/data/sha256.ts` and `packages/viewer/src/components/keys.ts`. `resolveInstance`, Changes and inspection keep their inputs.
@@ -500,7 +563,8 @@ Item 5 C of W-404: a current-only build does not change. A pull request without 
 - [ ] For each side, write the documents of comparable and removed entries. Also write each catalogue document that a kept document embeds, transitively, with one embed walk in `crates/mokly-compare/src/css_documents.rs:51-87`.
 - [ ] Write only the resources of the kept documents. Keep the viewer-face copies of `faces` in `crates/mokly-static/src/comparison_output.rs`.
 - [ ] Let `mokly publish` write no after side, and let `mokly build` keep it. Write the index field that tells the viewer where the after pane reads.
-- [ ] Load the after pane from the current document where the index says so. Keep Serve's captured after side.
+- [ ] Give each pane side one root in `packages/viewer/src/shell/comparison_selection.ts` and `packages/viewer/src/previews/presentation.ts`: `snapshots/before/`, and `snapshots/after/` or `static/` of the source origin when the index says that the after pane reads the current document. Keep the loader's rule, its response checks and the `srcdoc` presentation. Keep Serve's captured after side.
+- [ ] Test that the loader admits a current view document only for a published comparison, and rejects every other subtree. Test that the after pane loads from real `publish` output.
 - [ ] Test an empty selection and a nested embed with a fixture, because conductive has no embed.
 - [ ] Update the cloud smoke `scripts/cloud/viewer_index_smoke.py`, which expects after files.
 - [ ] Capture the real `publish` output. A refused `publish` keeps it in its private directory, as `planReceiver(426)` in `xtask/scripts/mokly-fixture-upload.mjs` allows. Feed it to `verifyExport` in `xtask/scripts/mokly-fixture-artifacts.mjs` and to `_served_build` in `scripts/cloud/publication_smoke_cli.py`. Move `tests/static_changes_publication.test.ts` and `tests/static_publication_comparison.test.ts` with them. The build tests keep checking the after side of `mokly build`.
