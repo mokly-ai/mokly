@@ -95,7 +95,7 @@ These approaches stay out of the plan:
 - Separate tables for instance identities and props. W-419 found no gzip gain.
 - An index split by folder. On 2026-11-28 the user chose option C of item 1 of W-404 over this option E.
 - An ownership marker of arrays. The marker is 1.73 MB, and #615 gives it room.
-- Select options without a label that equals the value. The 33 schema files hold 0.08 MB in total.
+- Select option lists that a reader can rebuild from the schema, outside option G of item 6. Under the other options of item 6, the 33 schema files hold 0.08 MB in total, and the rule cuts the mean cold page from 12.40 to 11.66 KB with gzip.
 - The HTML repeats that Mokly adds, about 110 MB of marker attributes, frame probe templates and style blocks. They are not JSON.
 
 ## Terms
@@ -168,20 +168,20 @@ Old publications, items 3 E and 7 B:
 
 ## Decisions
 
-The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30. Items 6 to 10 come from the plan review of 2026-11-30, and items 6 and 9 wait for the user. The options check of 2026-11-30 added options to each item, and it changed the recommendation of items 1, 3, 4 and 5 before the answers. The report of the options check is in `.context/smaller-catalogue-json/options-check-report.md`.
+The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30. Items 6 to 10 come from the plan review of 2026-11-30, and items 6 and 9 wait for the user. The options check of 2026-11-30 added options to each item, and it changed the recommendation of items 1, 3, 4 and 5 before the answers. A second options check of the same day changed the recommendations of items 6 and 9. The report of the options check is in `.context/smaller-catalogue-json/options-check-report.md`.
 
-| #   | Item                                                    | Source | Severity | Effort | Answer of 2026-11-30                                                           |
-| --- | ------------------------------------------------------- | ------ | -------- | ------ | ------------------------------------------------------------------------------ |
-| 1   | Two plans change the same formats                       | Design | Medium   | Small  | B: one plan, with the snapshots of W-404                                       |
-| 2   | Usage records repeat across views and variants          | Design | Medium   | Large  | D: one file for each family, with one record table                             |
-| 3   | Old publications break the screens list                 | Design | Medium   | Medium | E: a 503 answer, and Share hides its Screen group                              |
-| 4   | The index keeps fields that only the routed entry reads | Design | Low      | Medium | D: the display text and the document keys go to the detail                     |
-| 5   | Instance records carry fields that readers rebuild      | Design | Low      | Medium | E: readers rebuild them and compute every key                                  |
-| 6   | The schema request waits for the family file            | Review | High     | Small  | Open. Recommended C: the index names the schema file; new E: the schema inline |
-| 7   | Uploads across the deploy lose the upgrade error        | Review | Medium   | Small  | B: Complete answers 426 and closes the attempt                                 |
-| 8   | A family file can pass the file ceiling                 | Review | High     | Small  | D: one file for each family, within the 64 MiB ceiling                         |
-| 9   | Serve can drop a schema during navigation               | Review | Low      | Small  | Open. Recommended E: a byte-bounded Serve store of earlier schemas             |
-| 10  | The host CORS rule lists paths one by one               | Review | Medium   | Small  | B: one rule for the whole catalogue origin                                     |
+| #   | Item                                                    | Source | Severity | Effort | Answer of 2026-11-30                                                                  |
+| --- | ------------------------------------------------------- | ------ | -------- | ------ | ------------------------------------------------------------------------------------- |
+| 1   | Two plans change the same formats                       | Design | Medium   | Small  | B: one plan, with the snapshots of W-404                                              |
+| 2   | Usage records repeat across views and variants          | Design | Medium   | Large  | D: one file for each family, with one record table                                    |
+| 3   | Old publications break the screens list                 | Design | Medium   | Medium | E: a 503 answer, and Share hides its Screen group                                     |
+| 4   | The index keeps fields that only the routed entry reads | Design | Low      | Medium | D: the display text and the document keys go to the detail                            |
+| 5   | Instance records carry fields that readers rebuild      | Design | Low      | Medium | E: readers rebuild them and compute every key                                         |
+| 6   | The schema request waits for the family file            | Review | High     | Medium | Open. Recommended G: the schema inline, without the select lists that readers rebuild |
+| 7   | Uploads across the deploy lose the upgrade error        | Review | Medium   | Small  | B: Complete answers 426 and closes the attempt                                        |
+| 8   | A family file can pass the file ceiling                 | Review | High     | Small  | D: one file for each family, within the 64 MiB ceiling                                |
+| 9   | Serve can drop a schema during navigation               | Review | Low      | Small  | Open. It goes away under 6 E, F or G. Recommended B under 6 C: one refresh            |
+| 10  | The host CORS rule lists paths one by one               | Review | Medium   | Small  | B: one rule for the whole catalogue origin                                            |
 
 ### 1. Two plans change the same formats
 
@@ -361,45 +361,55 @@ The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30. Items 6 to 10 come fr
 
 ### 6. The schema request waits for the family file
 
-- **Severity:** High. **Effort:** Small.
-- **Source:** Review: finding 3 of the plan review of 2026-11-30, checked again after the fixes of that day. On 2026-11-30 the user asked why the schema cannot go in the family file, and option E brings that approach back from Left out.
+- **Severity:** High. **Effort:** Medium.
+- **Source:** Review: finding 3 of the plan review of 2026-11-30, checked again after the fixes of that day. On 2026-11-30 the user asked why the schema cannot go in the family file, and option E brings that approach back from Left out. A second options check of that day added F and G and corrected the figures of E.
 - **Category:** Docs or spec.
 - **Location:** the schema reference of the Design and the schema TODO of Milestone 3 of this plan, and `packages/viewer/src/shell/data_requests.ts:44-84`.
 - **Terms:**
   - **Route request plan:** the list of detail requests that `routeDetailRequests` makes from the index and the route, before the viewer holds any detail.
+  - **Cold page:** the bytes with gzip that one screen or component route fetches when the viewer holds no file yet. Under C it is 12.40 KB on average.
 - **Background:**
   - The viewer plans every request of a route from the index and the route, on navigation and on refresh, in `data_requests.ts:44` and `:198`. Its fence, refresh and retry code assumes this, in `packages/viewer/src/shell/data_store.ts:96-97`.
   - The plan leaves open whether the family head or the index names the schema file of a current screen.
   - The 444 base screens of conductive share 33 schema files, and 0 of its 510 screen variants have a schema of their own. One schema of 31.4 KB, 5.5 KB with gzip, serves 170 families. The shell keeps a loaded schema for the life of the page, so a dependent request costs a round trip only on a cold deep link and on the first screen of each schema.
   - A component family and a historical file already hold their own schema inline.
+  - A use-case route also fetches the family file of each step screen, in `data_requests.ts:76-82`. Props reads a schema only on a screen or a component route, in `packages/viewer/src/shell/control_values.ts:197-232`.
+  - The core derives the option list of a select control from the schema's choices, unless the author or Storybook replaces it, under `docs/protocol/mokly-entry-props.md:19-27`. In the 444 screen copies of option E, all 11,248 select lists equal their schema's choices, with each label equal to its value.
+  - Option B of item 4 of W-404 put the props, the schema and the controls in each entry's detail, and its details grew by about 18 MB. About 16 MB of that were copies of shared screen schemas. The user chose 4 F to avoid the copies. The answer 2 D now puts a parent and its variants in one file, so the copies of option E cost 6.16 MB.
 - **Problem:** When the family head names the schema file, the route cannot plan the schema request until the family file arrives. It then needs a second, dependent request with its own readiness, retry, refresh and cancellation.
 - **Impact if no action:** A screen's Props can stay without its controls after the family file arrives, or a late schema answer can outlive its route.
-- **Root question:** How does a screen route load its shared schema together with its family file, under the route's readiness, retry, refresh and cancellation rules?
+- **Root question:** Where does a screen's prop schema live, so that a screen route makes no request that waits for another?
 - **Shared assumptions:**
-  - Each distinct schema is written once, and a reader may fetch more files after the first fetch. Source: the answer 4 F of W-404 of 2026-11-28. E drops it.
+  - Each distinct schema is written once, and a reader may fetch more files after the first fetch. Source: the answer 4 F of W-404 of 2026-11-28. E and G drop it.
   - Props shows its fields at once and in their order, so the schema is part of route readiness. Source: `docs/protocol/mokly-shell-fences.md:10-11` and `docs/protocol/mokly-component-controls.md:36-41`. D drops it.
+  - A select control stores its whole option list, also when the schema's choices give that list. Source: `docs/protocol/mokly-component-controls.md:26` and the Left out line of item 4 of W-404. Its reason, that Storybook `argTypes` can change a control, does not hold for a list that equals the schema's choices. G drops it.
+  - A screen variant uses its parent's schema. Source: `docs/protocol/mokly-entry-props.md:16-18`. Its reason holds, so every option keeps it.
 - **Options:**
   - **A.** The family head names the schema file. The route controller makes a second request after the family arrives, inside route readiness, cancellation and retry. Effort: Small.
   - **B.** The family head names the schema file. One shared family load fetches the family and then its schema before it returns a complete screen detail, for navigation and refresh. Effort: Small.
   - **C.** The index names the schema file of each base screen, by position in one list of the distinct digests, and a variant uses its parent's. The family head names none, and `routeDetailRequests` plans both files at once. The index grows by 7,268 bytes, or 1,983 bytes with gzip. Effort: Small.
   - **D.** A, and only Props waits for the schema. The stage and Usage are ready when the family file arrives. It changes two readiness rules and adds a separate delivery state, which `docs/protocol/mokly-shell-fences.md:41-42` rejected for Usage. Effort: Medium.
-  - **E.** Each screen family file holds its own schema inline, as a component family and a historical file already do. No schema file, no schema path and no schema reference exist, so a route fetches one file and item 9 goes away. The JSON of conductive grows by 6.28 MB, or 1.13 MB with gzip, because 444 files copy 33 schemas. Each of the 170 pages of the main schema carries 5.5 KB more with gzip on each visit. An edit of a shared schema changes every family file that holds it. Effort: Small.
+  - **E.** Each screen family file holds its own schema inline, as a component family and a historical file already do. No schema file, no schema path and no schema reference exist, so a route fetches one file and item 9 goes away. Against row 7, the JSON of conductive grows by 6.16 MB, or 1.13 MB with gzip, because 444 family files copy 33 schemas. The first screen of a schema loads about the same bytes as under C, in one request. Each later screen of the main schema loads its 5.8 KB with gzip again, where C keeps the loaded schema for the life of the page. A use-case page carries 12.5 KB more with gzip on average, 28% more, and up to 34.7 KB more, for schemas that it never reads. An edit of a shared schema changes every family file that holds it. Effort: Small.
+  - **F.** One file at the fixed path `mokly-viewer/schemas.json` holds every distinct screen schema, and Serve fills its `revision` as it does for a family file. Each screen route requests it together with its family file, and the family head names its schema by digest. Each schema is written once, the index gets no field, and Serve never drops the file, so item 9 goes away. On conductive the file is 86,971 bytes, or 14,293 bytes with gzip. The first screen of each page load fetches every schema, so the mean cold page rises from 12.40 to 18.78 KB. The file grows with the number of distinct screen schemas. Effort: Small.
+  - **G.** E, and the shared encoder leaves out each select option list that a reader can rebuild: a list that equals its schema's choices, with each label equal to its value. Each reader rebuilds the list, as readers rebuild the keys under the answer 5 E. The encoder leaves out only a list that it can rebuild exactly, so a later change of the option builder, as `plans/follow-ups/select-option-builder.md` proposes, cannot make a rebuild wrong. Against row 7, the JSON of conductive grows by 1.95 MB, or 0.53 MB with gzip. The main schema falls from 31.4 to 10.0 KB, so a later screen of it loads 2.7 KB again, and a use-case page loads 5.9 KB more on average. These figures count screens only. The same select rule also works under A to D and F, and under C it cuts the mean cold page from 12.40 to 11.66 KB. Effort: Medium.
 - **Left out:**
-  - One shared file of all schemas. It breaks the answer 4 F of W-404: "avoid duplicating things into multiple files".
-  - A table of the distinct schemas inside the index. It breaks the answer 4 F, which the user chose over the index tables of W-404.
-  - A map file beside the index, and a fetch of every schema after the index. C is better on every point.
+  - A table of the distinct schemas inside the index. It breaks the answer 4 F, which the user chose over the index tables of W-404, and each page load would carry about 14.3 KB more with gzip, about 15% of the index.
+  - A map file beside the index. C is better on every point.
+  - A fetch of every schema file after the index. F is better on every point: it fetches the same schemas in one request, and only on a screen route.
   - A host `detail` source that joins the schema into the family. B is better on every point: the same round trip, one rule in the viewer, and no more host work.
-- **Wider fix:** C, with one rule in `docs/protocol/mokly-shell-fences.md`: the index addresses every file that a route fetches. E removes the dependent file instead.
+  - A mix that inlines each unshared schema and keeps a file for each shared one. The shared schemas hold the bytes, so the mix keeps all the work of C and adds a second rule.
+- **Wider fix:** C, with one rule in `docs/protocol/mokly-shell-fences.md`: the index addresses every file that a route fetches. E and G meet the rule with one file for each route. Under F, the rule must also allow a fixed path.
 - **Previous examples:** None found.
 - **Related:**
   - Item 8: its answer D keeps one file for each family, so the rule of C holds for every route.
-  - Item 9: under E, item 9 goes away. Under A and B, the recovery of its option D needs its own restart.
+  - Item 9: under E, F and G no schema file can go missing, so item 9 goes away. Under C, its option B is Small. Under A, B and D, its option E stays best.
   - Item 4: its answer D keeps the index to a minimum, and C adds a field to it.
-- **Recommendation:** C, changed from B by the check of 2026-11-30.
-  - Every request of a route stays plannable from the index, so today's fence, refresh and retry code needs no second round.
-  - A visit to several screens of the main schema loads its 5.5 KB once, where E loads it on each page. Under A, B, D and E, an edit of a shared schema changes every family that names or holds it.
-  - E is the simplest option: one file for each route, no schema file kind, and no item 9, for 1.13 MB more gzip JSON and copies that the answer 4 F asked to avoid.
-- **Action:** ask the user, because C adds an index field right after the answer 4 D, and E reverses the no-copies rule of the answer 4 F for screens.
+- **Recommendation:** G, changed from C by the second options check of 2026-11-30. The first check had changed it from B to C.
+  - Every family file and historical file then holds its own schema in the same shape, and a screen route fetches one file.
+  - The schema file kind, its public path, its viewer API source, its app source, its catalogue server route and item 9 all go.
+  - On conductive the JSON grows by 0.53 MB with gzip, 7.7% of the gzip JSON after the plan.
+  - C keeps the no-copies rule of the answer 4 F and the fewest bytes, so C stays best if that rule holds. E is the smallest change without the rule.
+- **Action:** ask the user, because G sets aside the no-copies rule of the answer 4 F for screens, and C keeps that rule with fewer bytes, so no option is clearly best.
 
 ### 7. Uploads across the deploy lose the upgrade error
 
@@ -468,33 +478,36 @@ The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30. Items 6 to 10 come fr
 ### 9. Serve can drop a schema during navigation
 
 - **Severity:** Low. **Effort:** Small.
-- **Source:** Review: finding 13 of the plan review of 2026-11-30.
+- **Source:** Review: finding 13 of the plan review of 2026-11-30. The second options check of that day changed the recommendation and corrected option E.
 - **Category:** Docs or spec.
 - **Location:** the schema files of the Design and Milestone 3, `crates/mokly-server/src/publication.rs:147-152` and `packages/viewer/src/shell/data_detail_loader.ts:112-118`.
 - **Terms:**
   - **Serve:** the local development server of Mokly. Each edit publishes a new set of files, and an event tells the viewer to refresh.
 - **Background:**
   - Serve replaces its whole file map at each publication, and each request reads the active map.
+  - A family file always answers. Its revision fence installs the newer index and plans the route again, in `packages/viewer/src/shell/data_requests.ts:153-161` and `packages/viewer/src/shell/data_controller.ts:205-218`. Only a file at a content address, such as a schema file, can go missing.
   - A viewer can hold a schema reference, an edit can remove the last screen that names that schema, and the next request of the viewer for it then gets 404.
   - The event of that publication starts a refresh that replaces the reference. Until the refresh lands, the route shows its unavailable state, and **Try again** requests the same missing file.
+  - The shell already refreshes the publication once after a stale render, also while the event stream is down, in `packages/viewer/src/shell/data_controller.ts:270-280`.
   - Other Serve stores keep earlier results within a byte bound, in `docs/protocol/mokly-component-controls.md:222-225` and `docs/protocol/mokly-render-store.md:134-135`.
 - **Problem:** The plan gives schema files no lifetime in Serve. So a schema edit can leave a screen briefly unavailable, and for longer when the event stream is down.
 - **Impact if no action:** A normal schema edit can show a brief failure in Serve.
-- **Root question:** How can a reader finish opening a screen while Serve publishes a newer version?
+- **Root question:** How does a Serve reader finish a route when a newer publication drops a file that the reader still names?
 - **Options:**
   - **A.** Keep each schema until Serve stops. Memory grows with edits. Effort: Small.
-  - **B.** On a missing schema, refresh the publication once, and restart the reads of the route. Effort: Medium.
-  - **C.** Keep the schemas of the active publication, and keep replaced schemas for a timed grace period. Then use B. Effort: Medium.
+  - **B.** On a missing schema, refresh the publication once, and restart the reads of the route, as the shell does after a stale render. It needs no Serve store, and it recovers while the event stream is down. Under item 6 A, B and D, the refresh also needs the dependent request. Effort: Small, or Medium under item 6 A, B and D.
+  - **C.** Keep the schemas of the active publication, and keep replaced schemas for a timed grace period, as Serve keeps replaced comparison files. Then use B. Effort: Medium.
   - **D.** State the inherited rule: a missing schema fails the route until the next refresh, and **Try again** on a failed schema runs the publication refresh. No schema stays. Effort: Small.
-  - **E.** Keep each schema that an earlier publication of the process named in one store, carried forward as Serve carries its recent details, and bounded by bytes, for example 8 MiB, about 3,400 schemas. Evict the oldest first, and use D after an eviction. The tests use no clock. Effort: Small.
+  - **E.** Keep each schema that an earlier publication of the process named in one store, carried forward as Serve carries its recent details, and bounded by bytes, for example 8 MiB, about 3,270 schemas of the mean size on conductive. Evict the oldest first, and use D after an eviction. Effort: Small.
 - **Left out:**
-  - Keeping only the schemas of the preceding publication. Two quick edits can still drop one.
-  - A family answer in Serve that holds the schema. It breaks answer 4 F of W-404 and the one shared encoder.
-- **Wider fix:** E, stated as one Serve rule for every file that a publication names by its content address.
-- **Previous examples:** Serve keeps replaced comparison files for requests that still name them, `docs/protocol/mokly-comparison-serving.md:28`.
-- **Related:** Item 6: under its option E no schema file exists, so this item goes away. Under its options A and B, the recovery of D needs its own restart. A, C and E here do not wait for item 6.
-- **Recommendation:** E. It removes the brief failure for each reference that the refresh did not replace yet, and it keeps Serve memory bounded, as the other Serve stores are. D is the smallest change.
-- **Action:** ask the user, because E adds a lifetime rule to a new Serve route, and D and E trade a small store against a brief failure.
+  - Keeping only the schemas of the preceding publication. Serve also publishes after a usage completion and after Changes evidence, in `crates/mokly-server/src/detail_publication.rs:19-25`, so one edit can already drop the old schema.
+  - A family answer in Serve that holds the schema. Milestone 7 makes `build` and Serve share one encoder, so this shape belongs to item 6 E and G, not to Serve alone.
+  - A retention rule for each reader. The event stream only sends, and Serve keeps no revision for each reader, in `crates/mokly-server/src/publication.rs:32-38`.
+- **Wider fix:** B, as one viewer rule: when the installed index names a file that Serve no longer holds, the shell refreshes the publication once. Item 6 E, F or G removes the class for schemas.
+- **Previous examples:** Serve keeps replaced comparison files for 60 idle seconds, in `docs/protocol/mokly-comparison-serving.md:33-36`. That timed rule matches option C.
+- **Related:** Item 6: under its options E, F and G no schema file can go missing, so this item goes away. Under its option C, B here is Small. Under its options A, B and D, B here also needs the dependent request, so E is best.
+- **Recommendation:** B under item 6 C, changed from E by the second options check of 2026-11-30. It reuses the refresh that the shell already runs after a stale render, and it needs no Serve store. Under item 6 A, B or D, E stays best.
+- **Action:** ask the user, because the best option depends on the open answer to item 6.
 
 ### 10. The host CORS rule lists paths one by one
 
@@ -539,7 +552,8 @@ The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30. Items 6 to 10 come fr
   - One list of public paths serves the host rule, and the schema path joins it and the route tables.
   - The upload figures give one sent estimate for each receiver, and the post-merge follow-up measures them.
 - Items 7 to 10 wait for the user: three findings whose recommended option changes a rule in force or adds a new rule at a boundary, and one wider fix of a class that occurred twice.
-- 2026-11-30: the user answered 7 B, 8 D and 10 B, and asked why the schema cannot go in the family file. Option E of item 6 brings that approach back from Left out, with its measured cost in `.context/smaller-catalogue-json/results/inline-schema.txt`.
+- 2026-11-30: the user answered 7 B, 8 D and 10 B, and asked why the schema cannot go in the family file. Option E of item 6 brings that approach back from Left out.
+- 2026-11-30: a second options check of items 6 and 9 corrected the figures of option E, added options F and G to item 6, and changed the recommendations to G for item 6 and to B under 6 C for item 9. Its report is in `.context/smaller-catalogue-json/options-check-item6-report.md`.
 
 ## Design Calls
 
