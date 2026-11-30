@@ -183,3 +183,43 @@ test("preparation stops after 120 minutes and names the unfinished CI run", asyn
   );
   assert.equal(clock.sleeps.length, 120);
 });
+
+test("a failed read at the deadline does not hide evidence that exists", async (t) => {
+  const root = await temporaryRoot(t);
+  const clock = fakeClock();
+  const finished = releaseRun();
+  const running = releaseRun({ status: "in_progress", conclusion: null });
+  const atDeadline = () => clock.sleeps.length >= 120;
+  const github = {
+    ...githubFixture(finished),
+    listRuns: async (event: string) => ({
+      outcome: "applicable" as const,
+      value: event === "push" && atDeadline() ? [finished] : [],
+    }),
+    listRunsInAnyStatus: async () =>
+      atDeadline()
+        ? { outcome: "absent" as const, reason: "GitHub returned 502" }
+        : { outcome: "applicable" as const, value: [running] },
+  };
+  const record = await runWith(root, github, clock);
+  assert.equal(record.outcome, "applicable");
+  assert.equal(record.selectedRunId, 101);
+});
+
+test("five failed reads in a row end the wait and name the read failure", async (t) => {
+  const root = await temporaryRoot(t);
+  const clock = fakeClock();
+  const github = {
+    ...githubFixture(releaseRun()),
+    listRuns: async () => ({ outcome: "applicable" as const, value: [] }),
+    listRunsInAnyStatus: async () => ({
+      outcome: "absent" as const,
+      reason: "GitHub returned 502",
+    }),
+  };
+  await assert.rejects(
+    runWith(root, github, clock),
+    /CI evidence is absent: the CI runs of the release commit could not be read: GitHub returned 502\./,
+  );
+  assert.equal(clock.sleeps.length, 4);
+});

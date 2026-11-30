@@ -87,7 +87,8 @@ Evidence selection produces one of three outcomes:
 - `absent`: no candidate exists, a listing or download has a transport failure,
   the required job is unavailable, artifacts are missing or expired, the
   evidence commit cannot be resolved, its tree differs from the tag, or the
-  push run of the tagged commit did not complete within the wait. The
+  push run of the tagged commit did not complete within the wait or its state
+  could not be read. The
   workflow stops with one error that tells the operator to re-run CI on the
   release commit and retry the release after CI passes.
 - `invalid`: an otherwise available report set is malformed, reports disagree on
