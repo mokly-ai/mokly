@@ -31,6 +31,6 @@
   - A local test. It has no E2B streaming process.
 - **Wider fix:** B. The receipt ties both inputs, so a pass cannot outlive its assertion.
 - **Previous examples:** v3, v5, and v6, above.
-- **Related:** `plans/follow-ups/template-release-proves-no-comparison.md` adds a release step of the same kind.
+- **Related:** `plans/follow-ups/template-release-proves-no-comparison.md` adds a release step of the same kind. `plans/follow-ups/build-template-probe-checks-swap.md` proposes a new swap check in the assertion, so the enabled release would again have no pass of the current assertion. With this item's option C, each build would also run the swap commands twice.
 - **Recommendation:** B. It is the only option that does not depend on each operator following a rule. A is the cheap rule if the user declines a new check.
 - **Action:** ask the user, because B and C add a check that can stop a deploy or a build, and A adds a release rule.

@@ -27,5 +27,6 @@
 - **Left out:** A shared case table or a shared image pattern: the differences are in how each parser finds the `FROM` lines, so neither removes them.
 - **Wider fix:** D. One copy cannot disagree with itself.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/build-template-probe-checks-swap.md` changes the full-pass test of the same file, `infra/tests/test_build_template.py`. The edits do not overlap.
 - **Recommendation:** D. The toolchain pins check already owns the Dockerfile's other pin, so one copy there removes the drift at the lowest cost. B is the option that deletes no check.
 - **Action:** ask the user, because D deletes a live check of the checked-in Dockerfile.

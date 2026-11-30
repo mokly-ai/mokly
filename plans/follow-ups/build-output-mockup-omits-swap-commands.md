@@ -1,0 +1,31 @@
+# Build output mockups omit the swap commands
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-11-28, from the branch `calummoore/build-sandbox-add-4-gib-of-swap-rjrb`, which added the swap setup to the cloud build runner.
+- **Location:** `docs/mockups/src/fixtures/build-output.ts:4` to `:11` (the header comment), `:172` (the `lockfile` comment), and the callers of `lockfile` in the same file: `unsupportedLockfileOutput`, `installOutput`, `lockfileMismatchOutput`, and `elidedInstallOutput`. Also `docs/mockups/src/fixtures/README.md:85` to `:89`, and the system-line pattern in `docs/mockups/src/_tests_/build-fixtures.test.ts:26` to `:30`.
+- **Reason:** The branch that added the swap setup was limited to the build sandbox runner, the build template, and their tests and docs, so it did not change the cloud mockups.
+
+- **Terms:**
+  - **Build output window:** the part of a build's details in the viewer that shows the build log, with one line for each output line of the build.
+  - **System line:** a line that the build runner writes itself: `$ <argv>` before each process, and `exit <code>` after it.
+  - **Swap setup:** the four processes that the runner runs at the start of the `install` step to turn on a 4 GiB swap file, as the `## Swap` section of `docs/protocol/cloud/cloud-build-sandbox.md` says.
+- **Background:**
+  - Every cloud build now starts its `install` step with four processes, each with its system lines: `sudo -n fallocate -l 4GiB /swapfile`, `sudo -n chmod 600 /swapfile`, `sudo -n mkswap /swapfile`, and `sudo -n swapon /swapfile`. Then the lockfile probe `git ls-files -z -- ...` runs.
+  - In a real build, `mkswap` prints two stdout lines: `Setting up swapspace version 1, size = 4 GiB (4294963200 bytes)` and `no label, UUID=` with a random UUID. Each swap command ends with `exit 0`.
+  - The mockup fixture `docs/mockups/src/fixtures/build-output.ts` writes each mocked build's output window. Its header comment promises the runner's `system` lines "around every process", with commands that "follow the runner contract's argv exactly". Its README says that it writes "the runner's own command and result lines around every process, with the runner contract's exact argv".
+  - The fixture's `lockfile` function has the comment "Finding the lockfile, which every install begins with." The functions `unsupportedLockfileOutput`, `installOutput`, `lockfileMismatchOutput`, and `elidedInstallOutput` start the install output with it.
+  - The fixture test in `docs/mockups/src/_tests_/build-fixtures.test.ts` accepts only system lines that start with `$ git`, `$ npm ci`, `$ test -x`, or the repository's `mokly` path, or that are `exit <code>` or `stopped at the time limit`.
+- **Problem:** The mocked install output starts with the lockfile probe and has no swap lines. So the mockups show a build log that the runner no longer writes, and the promise of the header comment and the README is false.
+- **Screenshot:** None, because the problem is missing lines. The build screens of the mockup catalogue, such as `docs/mockups/src/screens/product/viewer/build-screen.tsx`, show each install output from `$ git ls-files` on, with no swap lines above it.
+- **Impact if no action:** A reader who compares the mockups with a real build sees about ten more lines at the start of each real install step. The mockups then mislead a design review of the build output window a little.
+- **Root question:** How do the build output mockups show the install step as the runner writes it?
+- **Options:**
+  - **A.** Add a fixture function that writes the four swap commands, their `exit 0` lines, and the two `mkswap` lines with a fixed UUID. Call it first in `unsupportedLockfileOutput`, `installOutput`, `lockfileMismatchOutput`, and `elidedInstallOutput`. Add `$ sudo -n` to the system-line pattern of the fixture test. Update the `lockfile` comment. `build-output.ts` has 287 lines, so split it when it passes the 300-line cap of the gate. Check the result with `npm run mockups:test`, `npm run mockups:typecheck`, and `npm run mockups:check`, as `docs/mockups/README.md` says. Effort: Small.
+  - **B.** Keep the fixture as it is. Narrow the header comment and the README sentence so that they say that the fixture leaves out the swap setup. Its risk is that the mockups keep a build log that real builds do not write. Effort: Small.
+  - **C.** Generate the runner's command lines for the fixture from the runner's own code, through a checked-in fixture file and a drift check, as `cargo xtask mokly-fixtures` does for the CLI codes. Effort: Large.
+- **Left out:** Hide the swap commands from the real build log. The `## Swap` section gives each swap command its `system` lines, so this approach breaks a requirement that stays.
+- **Wider fix:** C. It ties the fixture to the runner, so a later change of a runner command cannot leave the mockups behind. It adds a drift check, which is a new gate, so it needs the user's approval.
+- **Previous examples:** None found.
+- **Recommendation:** A. It restores the fixture's promise of exact runner lines with a small change. C best protects the codebase, but its cost is large for one fixture.
+- **Action:** fix after merge, apply A, because the swap branch was limited to the runner, the template, and their tests and docs. A needs no answer from the user: the `## Swap` section of `docs/protocol/cloud/cloud-build-sandbox.md`, decided 2026-11-28, gives each swap command its `system` lines, so the product side is right and the mockup changes.

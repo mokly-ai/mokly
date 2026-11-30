@@ -8,7 +8,16 @@ release procedure and the live probe, and it records each release.
 
 ## Base Image
 
-The template, `mokly-build-v<N>`, has 2 vCPU and 4 GiB of memory.
+The template, `mokly-build-v<N>`, has 4 vCPU and 8 GiB of memory.
+
+Decision: this size lets a large catalogue build inside the
+[attempt deadline](./cloud-build-lifecycle.md#claims-leases-and-retries)
+(decided 2026-11-28). Rejected: 2 vCPU and 4 GiB, because the out-of-memory
+killer stopped the build of a large catalogue when its native process held
+3.4 GB. Rejected: 8 vCPU and 8 GiB, because the same build took longer and
+used more memory there than on 4 vCPU. Rejected for now: 16 GiB, because the
+E2B team limit is 8 GiB.
+
 `infra/e2b/build/e2b.Dockerfile` pins its base image as
 `debian:<tag>@sha256:<64 lowercase hex>`. The digest fixes the image, so a new
 tag cannot change the base of a template release. The tag records the source of
@@ -49,6 +58,11 @@ The template has the non-root workload `user`, which owns `/workspace`. It sets
 `HOME=/home/user`. It contains no file at `/home/user/.mokly-git-credentials`,
 so the runner's [credential write](./cloud-build-runner.md#steps) creates a new
 0600 file rather than keeping a pre-existing mode.
+
+The workload user can run `sudo -n` without a password. The kernel and the
+root file system support a swap file. The runner needs both to turn on
+[swap](./cloud-build-sandbox.md#swap). In a template without them, builds still
+run, but without swap.
 
 E2B sets the process `PATH`. A build command gets the template environment with
 its own entries added, not replaced.

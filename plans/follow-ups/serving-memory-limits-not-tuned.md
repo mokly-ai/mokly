@@ -14,8 +14,8 @@
   - `MKC_INGEST_WORKERS`, the number of parallel ingest workers.
   - `MKC_UPLOAD_MEMORY_BYTES`, the shared upload byte budget.
   - `MKC_CATALOGUE_HOT_CACHE_BYTES`, the size of the hot cache.
-  - The chart sets eight ingest workers, a 512 MiB upload budget, a 128 MiB cache and 1 GiB workload limits, in `infra/helm/mokly-cloud/values.yaml:60-99`.
-  - `docs/ops/environment.md:266-333` derives the headroom from those budgets, not from observed use.
+  - The chart sets eight ingest workers, a 512 MiB upload budget, a 128 MiB cache, a 1.5 GiB limit for the API Deployment and 1 GiB limits for the app, the catalogue and the API jobs, in `infra/helm/mokly-cloud/values.yaml:61-98`.
+  - The sections "API Upload Memory Sizing" and "Catalogue Memory Sizing" of `docs/ops/environment.md` size the API and catalogue memory. The catalogue headroom comes from its budget. The API breakdown is a sizing estimate from workloads measured locally on 2026-11-28, not a bound and not production use, and some accepted index shapes and screen replies pass it.
   - The catalogue server reports hit, miss, eviction and refusal counters for its cache.
   - The repository records no production measurement. That absence does not prove that nobody measured, and no current out-of-memory failure is known.
 - **Task:** Under real traffic, measure and record the values below in `docs/ops/environment.md`. Change only the three settings above, and only within their documented ranges.
@@ -25,6 +25,6 @@
 - **Impact if no action:** Pods can run out of memory under load, or keep limits that nobody checked.
 - **Needs:** Real production traffic and access to the pod metrics.
 - **Done when:** The environment runbook records the measurements and the chosen values of the three settings.
-- **Related:** Two choices wait for these measurements. `plans/follow-ups/hot-cache-may-not-pay-for-memory.md` decides whether the cache stays. `plans/follow-ups/build-worker-shares-api-process.md` decides where the build worker runs. This task does not make either choice.
+- **Related:** Two choices wait for these measurements. `plans/follow-ups/hot-cache-may-not-pay-for-memory.md` decides whether the cache stays. `plans/follow-ups/build-worker-shares-api-process.md` decides where the build worker runs. This task does not make either choice. `plans/follow-ups/screen-page-memory-bound.md` and `plans/follow-ups/index-parse-copies-titles.md` share the sizing: until they land, the API sizing estimate of `docs/ops/environment.md` leaves out screen page replies and the accepted index shapes that pass its parse estimate.
 
 Source: [the storage scaling post-merge notes](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/publication-storage-scaling.md?plain=1#L586-L607) and [the cloud builds post-merge notes](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/cloud-builds.md?plain=1#L2245-L2275) of the deleted plans.

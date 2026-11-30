@@ -3,7 +3,7 @@
 - **Severity:** Medium (estimate). **Effort:** Large (estimate). **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from Milestone F7 of the deleted `plans/mokly-cloud-follow-ups.md`, on the branch `calummoore/plans-skill-update`.
-- **Location:** `crates/mkc-api/src/viewer/service.rs:93-106` and `:143-156`, `crates/mkc-api/src/viewer/share_validation.rs:17-24`, `docs/protocol/cloud/viewer-read-model.md:191-204`, `docs/protocol/cloud/rest-api-surface.md:37-39` and `docs/ops/deploy.md:762-767`.
+- **Location:** `crates/mkc-api/src/viewer/service.rs:92-110`, `crates/mkc-api/src/viewer/share_validation.rs:17-24`, `docs/protocol/cloud/viewer-read-model.md:191-204`, `docs/protocol/cloud/rest-api-surface.md:37-39` and `docs/ops/deploy.md:762-767`.
 - **Reason:** The adoption is a Large API change that replaces the documented 503 requirement, so it needs the user's approval.
 - **Checked:** 2026-10-31, at commit `f568853e`. The decision is still open. `listScreens` and screen-specific Share still return `operation-unavailable` without a comparison. The pinned v5 catalogue already carries screens with paths, titles and views.
 - **Category:** Product bug.
@@ -17,7 +17,7 @@
   - `docs/protocol/cloud/viewer-read-model.md:195-197` says that the catalogue index supplies the package's screen metadata, and that the API projects comparison-backed publications only.
   - `docs/ops/deploy.md:762-767` says the API returns `operation-unavailable` until the cloud adopts the catalogue metadata for those operations.
   - On 2026-10-31 the declarations of the pinned `@mokly/viewer` showed that the v5 catalogue already carried the screens, with their paths, titles and views.
-  - On 2026-11-17 the cloud reads catalogue index version 9 of the workspace Mokly packages. Every upload carries the index, and its current screen records carry their paths, titles and views. The API projects screens from that index only for a publication with a comparison: `index` in `crates/mkc-api/src/viewer/service.rs:143-156` returns no index without the comparison file, and the listing then answers `operation-unavailable`.
+  - On 2026-11-17 the cloud reads catalogue index version 9 of the workspace Mokly packages. Every upload carries the index, and its current screen records carry their paths, titles and views. The API projects screens from that index only for a publication with a comparison: the Screens arm in `crates/mkc-api/src/viewer/service.rs:92-110` answers `operation-unavailable` at line 93 when the publication has no comparison file.
   - So the missing Mokly artifact is no longer the blocker, and no Mokly change is needed for the metadata.
 - **Problem:** Readers of a publication without a comparison cannot list its screens or share one screen. The catalogue index already carries the screen metadata, but the API reads it only for a publication with a comparison.
 - **Impact if no action:** Share links stay publication-level for every current-only publication.
@@ -28,6 +28,9 @@
 - **Left out:** Infer screens from file names. The artifact boundary forbids undocumented inputs.
 - **Wider fix:** None.
 - **Previous examples:** The comparison listing already reads the stored catalogue index.
+- **Related:**
+  - `plans/follow-ups/screens-api-reparses-index.md`: the same code, and the options interact. Its option C serves the screens list from the database. If it lands first, option B here must also store the screens of a publication without a comparison.
+  - `plans/follow-ups/screen-page-memory-bound.md`: the same code. Option B here lists more publications through the same Screens arm and projection, so their pages need the memory bound of that item.
 - **Recommendation:** B. The metadata exists in every current index, and the adoption removes a 503 that readers meet.
 - **Action:** ask the user, because condition 3 holds: B is Large. B also replaces the 503 requirement of `docs/protocol/cloud/viewer-read-model.md`, so record the user's approval before that change.
 

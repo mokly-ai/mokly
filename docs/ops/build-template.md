@@ -25,7 +25,7 @@ Keep the team key in a mode-0600 file outside the checkout, such as
 Helm values, logs or a release report. Disable shell tracing.
 
 `infra/e2b/build/e2b.toml` is the release definition. It declares
-`mokly-build-v<N>`, 2 vCPU and 4096 MiB. It has no provider ID. The first build
+`mokly-build-v<N>`, 4 vCPU and 8192 MiB. It has no provider ID. The first build
 writes an operator-local `e2b.toml` with the real ID. Do not use the checked-in
 definition as a provider configuration.
 
@@ -49,7 +49,11 @@ checked-in SHA-256 from Node's release `SHASUMS256.txt`. The tarball supplies
 npm and corepack, and the Dockerfile enables corepack. The base has no Node,
 npm, Python or Git of its own, so the image holds one copy of each. E2B's
 build adds systemd, sudo, openssh-server, chrony and its other agent packages
-to any Debian image, so the base needs nothing else.
+to any Debian image, so the base needs nothing else. That sudo lets the
+workload user run `sudo -n` without a password. Every release must keep this
+right, because the runner uses `sudo -n` to turn on
+[swap](../protocol/cloud/cloud-build-sandbox.md#swap) in each build. The
+linked section says what a build does when its swap setup fails.
 
 The image must keep glibc 2.28 or newer, because the pinned CLI's native
 binary has no musl build and no JavaScript fallback.
