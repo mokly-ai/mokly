@@ -129,9 +129,9 @@ your app's Vite config. With several Storybook folders, the JavaScript of each
 root compiles with the merged setup of its root's folder. A root without a
 folder uses the folder of the first root, in configuration order, that names
 one. That first folder's setup also selects React for every folder. The
-optional setup file can select either setup for each folder. A catalogue of
-HTML files without a renderer, a PostCSS module, or a local stylesheet under
-the Vite adapter starts no sidecar.
+optional setup file can select either setup for each folder. The
+[sidecar start rules](../../docs/protocol/mokly-sidecar-pool.md#sidecar-pool)
+say when a catalogue starts the sidecar.
 
 Each merged Storybook setup applies the `sb.mock()` calls of its folder's
 preview file to the stories and to the mockups that import a mocked module

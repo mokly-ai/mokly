@@ -100,6 +100,7 @@ pub(super) fn result(dependency_root: &str, react: &str) -> results::Bundle {
         plan: None,
         unmapped_dependency_directories: None,
         epoch: 0,
+        already_described: false,
         cache: None,
         compile_count: 1,
         compiled: Arc::new(CompiledGeneration {

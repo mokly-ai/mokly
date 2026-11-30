@@ -85,7 +85,7 @@ is the sorted, unique union of repository-relative POSIX paths
 of:
 
 - the configuration file, the PostCSS module with its local imports, and the
-  [configuration inputs](./mokly-root-discovery.md#roots-from-main) of each
+  [inputs](./mokly-storybook-main.md#inputs) of the `main.*` read of each
   root without `dir`;
 - every entry source and Markdown document, and for JavaScript the
   transitive module graph that the sidecar's `bundle` reports, including

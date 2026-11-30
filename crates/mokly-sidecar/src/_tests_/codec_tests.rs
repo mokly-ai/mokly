@@ -4,7 +4,7 @@ use serde_json::json;
 
 use crate::codec::{Decoder, MAX_FRAME_BYTES, encode};
 use crate::error::{Error, ProtocolError};
-use crate::methods::{Call, Generation, Hello};
+use crate::methods::{Call, Describe, Hello};
 use crate::wire::{Frame, Request, Response};
 
 #[test]
@@ -129,8 +129,9 @@ fn exact_frame_limit_is_accepted_and_excess_is_rejected_before_buffering() {
     let request = Request {
         id: 1,
         quiet: false,
-        call: Call::Describe(Generation {
+        call: Call::Describe(Describe {
             generation: "x".repeat(MAX_FRAME_BYTES - envelope.len() + 1),
+            storybook_entries: Default::default(),
         }),
     };
     assert!(matches!(

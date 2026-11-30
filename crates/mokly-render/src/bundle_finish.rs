@@ -35,8 +35,8 @@ pub(crate) fn finish(
     Ok((
         JavaScriptGeneration {
             persistence_identity: bundle.persistence_identity.clone(),
-            id: bundle.lease.id.clone(),
-            class_maps_digest: bundle.class_maps_digest.clone(),
+            id: bundle.lease.id().to_owned(),
+            class_maps_digest: bundle.lease.class_maps_digest.clone(),
             css_context: lease.side.context.clone(),
             modules: bundle.modules.clone(),
             folder_graphs: bundle.folder_graphs.clone(),

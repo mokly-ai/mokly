@@ -26,6 +26,7 @@ fn response(id: u64) -> Frame {
             generation: "bundle".into(),
             compiled: Arc::new(compiled("bundle")),
             epoch: 0,
+            already_described: false,
             cache: None,
             compile_count: 0,
             modules: Default::default(),

@@ -7,9 +7,11 @@
 - **Location:** `packages/mokly/src/sidecar/storybook-main-worker.ts`, which
   reads the `stories` field of `main.*`. `docs/protocol/mokly-root-discovery.md`,
   whose status line names this gap, and whose section "Roots From `main.*`"
-  states the final `stories` list.
+  states the final `stories` list. `docs/protocol/mokly-storybook-main.md`,
+  whose status line names the same gap, and whose decision in the section
+  "Reads Before Discovery" says that Mokly reads every form of `stories`.
 - **Reason:** Storybook projects seldom write `stories` as a function, and
-  the fix needs Storybook's preset loader, which no Mokly code loads yet.
+  the fix needs a preset load before discovery, which no Mokly code has yet.
 
 - **Source:** Implementation.
 - **Category:** Product bug.
@@ -34,10 +36,13 @@
   - The section "Roots From `main.*`" of
     `docs/protocol/mokly-root-discovery.md` states the end state. A root
     without `dir` takes its directories from the final `stories` list that
-    Storybook computes from `main.*` and its presets, and Mokly reads every
-    form of `stories`. So the page and the code disagree. A status line below
-    the title of that page names the two missing behaviours, a `stories`
-    function and the entries that presets add, and links this item.
+    Storybook computes from `main.*` and its presets.
+  - The decision in the section "Reads Before Discovery" of
+    `docs/protocol/mokly-storybook-main.md` says that Mokly reads every form
+    of `stories`.
+  - So both pages and the code disagree. A status line below the title of
+    each page names the two missing behaviours, a `stories` function and the
+    entries that presets add, and links this item.
 - **Problem:** A `main.*` whose `stories` is a function, or whose addons add
   `stories` entries through presets, gives Mokly another list than
   Storybook, or fails.
@@ -47,14 +52,24 @@
   Storybook computes for a folder?
 - **Options:**
   - **A.** Keep the array rule. State it in place of the final-list rule of
-    `docs/protocol/mokly-root-discovery.md`, remove the status line of that
-    page, and state in the Storybook guide that a root without `dir` needs a
+    `docs/protocol/mokly-root-discovery.md` and of the decision of
+    `docs/protocol/mokly-storybook-main.md`, remove the status lines of both
+    pages, and state in the Storybook guide that a root without `dir` needs a
     `stories` array. This drops the user's choice of 2026-11-20 to read every
     form of `stories`, so it needs a user decision. Effort: Small.
   - **B.** Load Storybook's presets for the folder with Storybook's own
     loader, and apply them to get `stories`, as Storybook's CLI does. This
     also covers addons that add entries. A preset that fails to load fails
     discovery with `config-invalid` that names `main.*`. Effort: Medium.
+    - Under the Vite adapter, Mokly already loads the presets with
+      Storybook's `loadAllPresets`, through `storybookPresets` in
+      `packages/mokly/src/sidecar/storybook-vite-presets.ts`.
+      `packages/mokly/src/sidecar/storybook-vite.ts:105` calls it.
+    - That function fails for a framework without Storybook's Vite builder.
+      So the load before discovery cannot call it as it is.
+    - Storybook's `loadPreset` copies the fields of `main.*` with an object
+      rest pattern, so B as written runs the `framework` getter in a read
+      before discovery. The rule in **Related** then asks the user first.
   - **C.** Call a function `stories` with an empty list, without presets.
     Entries that presets add stay out. Effort: Small.
 - **Left out:** Parsing `main.*` without running it: decision 20 rejected it.
@@ -72,16 +87,18 @@
   - `plans/follow-ups/storybook-main-exit-loses-inputs.md`: the same worker
     file. Its option C makes the parent of the worker own each read record.
     The preset load of B must then send its reads to the parent too.
-  - `plans/follow-ups/optional-main-read-contradicts-protocol.md`: the same
-    page. Its option B moves the rules of `main.*` reads from the section
-    "Roots From `main.*`" of `docs/protocol/mokly-root-discovery.md` to
-    `docs/protocol/mokly-storybook.md`. The Location and the Done when of
-    this item must then follow the moved rule and status line.
+  - `plans/follow-ups/storybook-discovery-reads-framework.md`: options that
+    conflict. That item stops each read before discovery from reading the
+    `framework` field of `main.*`. Storybook 10.6.2's `loadPreset` copies
+    the fields of `main.*` with an object rest pattern, which runs a
+    `framework` getter. Rule: the preset load of B must not run the
+    `framework` getter in a read before discovery, or the work must ask the
+    user first.
 - **Recommendation:** B. It meets decision 20 and design call 13, and it
   gives the same list as Storybook.
 - **Action:** fix after merge, apply B, because the form is rare and the
-  preset loader is new work outside the milestones of the branch that found
-  it.
+  preset load before discovery is new work for a later branch.
 - **Done when:** Mokly reads a `stories` function and the `stories` entries
-  that Storybook presets add, and the status line of
-  `docs/protocol/mokly-root-discovery.md` is gone.
+  that Storybook presets add, and the status lines of
+  `docs/protocol/mokly-root-discovery.md` and
+  `docs/protocol/mokly-storybook-main.md` are gone.

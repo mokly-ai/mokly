@@ -9,8 +9,8 @@ markup. The sidecar applies the preview annotations of the story's
 [Storybook folder](#storybook-folders) once to each story. Mokly reads the
 composed args, argTypes, parameters, and tags of each story. When
 `@storybook/react` does not resolve under the
-[resolution rule](#storybook-folders), `bundle` fails with `bundle-failed` that
-names the missing package.
+[resolution rule](./mokly-storybook-main.md#the-framework-lookup), `bundle`
+fails with `bundle-failed` that names the missing package.
 
 Mokly reads these forms of stories files:
 
@@ -53,49 +53,9 @@ preview file as it compiles every other module. A preview file that the setup
 cannot compile or evaluate fails with `bundle-failed`, as every other module
 does.
 
-Mokly finds the `main.*` file of a Storybook folder as Storybook does. It reads
-the file with Storybook's own loader from the project's installed `storybook`
-package. For root discovery and for the `@storybook/react` lookup below, Mokly
-reads two fields of it: `stories` and `framework`. A root that names a
-Storybook folder and has no `dir` takes its directories from `stories`, under
-the [roots from `main.*` rules](./mokly-root-discovery.md#roots-from-main).
-Under the [Vite adapter](./mokly-vite-adapter.md), Mokly also loads `main.*`
-with Storybook's preset loader, to build the
-[Storybook setup](./mokly-vite-adapter-storybook.md#storybooks-merged-setup) of
-the folder. That setup compiles JavaScript and transforms stylesheets.
-
-`@storybook/react` resolves from the configuration directory first. When it
-does not resolve there, it resolves through the framework package that
-`main.*` of the story's Storybook folder names. For a root with `dir`, this
-lookup reads `main.*` only when the configuration directory does not resolve
-`@storybook/react`. Decision: projects that install only a framework package,
-such as `@storybook/react-vite`, work without a direct `@storybook/react`
-dependency. A required direct dependency was rejected.
-
-For a root with `url`, the `stories` entries of `main.*` give the titles of
-the [Storybook ids](./mokly-storybook-links.md#storybook-ids). This applies
-also to a root with `dir`. Decision: Mokly reads `main.*` for Storybook ids
-only for a root with `url`, because a root without `url` needs no Storybook id.
-
-`main.*` can name the framework package by its name or by the absolute path of
-its directory. Its imports resolve as Node resolves them, from the side's
-selected installation with its repository mapping. Mokly's aliases,
-conditions, main fields, extensions, and loaders do not apply. Storybook's
-loader applies none of these settings, so both compilers select the same
-stories as the project's own Storybook. The `bundle` result reports the
-dependency directories that this read used in its
-[`unmappedDependencyDirectories`](./mokly-sidecar-modules.md#source-and-dependency-files).
-Only a compile reads `main.*` for this lookup. It reads each `main.*` at most
-once, also when the Vite setup reloads. A reuse check and a
-[Vite stylesheet transform](./mokly-vite-adapter-styles.md#stylesheet-transforms)
-do not read it for this lookup.
-
-When Storybook's loader fails on a `main.*` file during `bundle`, `bundle`
-fails with `bundle-failed`. Its message names the file, the installed
-Storybook version, and the Storybook range that Mokly's tests cover. Decision:
-Mokly reads `main.*` with Storybook's own loader, which reads every form of
-`main.*`, and adds no version check. A version check was rejected, because it
-adds a new error.
+The [Storybook main file rules](./mokly-storybook-main.md) define each read of
+the `main.*` file of a Storybook folder. They say when each read runs, what a
+failure gives, and which edits load the file again.
 
 ## Included Stories
 
@@ -240,6 +200,7 @@ rows of Details.
 - [Storybook story setup](./mokly-storybook-setup.md)
 - [Storybook story failures](./mokly-storybook-failures.md)
 - [Storybook links](./mokly-storybook-links.md)
+- [Storybook main files](./mokly-storybook-main.md)
 - [Root discovery](./mokly-root-discovery.md) and
   [configuration](./mokly-configuration.md)
 - [Render sidecar](./mokly-sidecar.md)

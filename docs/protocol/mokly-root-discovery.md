@@ -148,14 +148,10 @@ A missing directory, an empty or duplicate glob, two roots with the same
 The objects of `roots` are the configured roots. A configured root that names
 a Storybook folder and has no `dir` takes its directories from the final
 `stories` list of that folder. Storybook computes that list from the folder's
-`main.*` and presets. Before discovery, Mokly runs that `main.*` in
-Node with Storybook's loader. Mokly starts Node before discovery only for such
-a root. A root with `dir`, and every catalogue without such a root, keep
-configuration and discovery free of Node. Decision: Mokly runs `main.*` before discovery only
-for a root that opts in. Mokly then reads every form of `stories`, and only the
-projects that ask for it pay for Node and an early base install. Keeping `dir`
-required, parsing `main.*` without running it, and `mokly init --storybook`
-were rejected.
+`main.*` and presets. The
+[Storybook main file rules](./mokly-storybook-main.md#reads-before-discovery)
+say when Mokly reads that `main.*`, what a failure gives, and which edits load
+it again.
 
 Each `stories` entry becomes one root of the configured root. These roots take
 the place of the configured root in the declared root order, in the order of
@@ -205,30 +201,6 @@ no file, but the configured root as a whole must keep at least one file, under
 the [empty root rule](#traversal-and-ownership). Its message names the
 Storybook folder in place of `dir`.
 
-Discovery fails with `config-invalid` when `main.*` is missing, fails to load,
-or gives no `stories` list. It fails in the same way when a rule of this section
-rejects a `stories` entry. The message names the `main.*` file,
-repository-relative, and the reason.
-
-On the base side, Mokly runs the base commit's own `main.*` from the
-[extracted base sources](./mokly-base-preparation.md#sources). It uses the
-dependencies that the
-[dependency tiers](./mokly-comparison-packages.md#javascript-package-selection)
-select for the base, and it runs before base discovery. The imports of
-`main.*` resolve as the [Storybook folder rules](./mokly-storybook.md#storybook-folders)
-say, on both sides. So for such a root, the
-base extraction and any base install run before base discovery.
-
-`main.*`, each other candidate name of `main.*`, and each local file that the
-load of `main.*` reads are configuration inputs. When the load reads a file
-through a link with Node's `fs` module, the link and its target inside the
-repository are both inputs. A file that the load opens for reading with
-`fs.open`, `fs.openSync`, or `fs.promises.open` is an input. Its digest covers
-the whole file as it is when the load opens it, also when the load reads only
-part of it. Each version that a load observes stays a version of that input,
-across reads and across Storybook folders, so a static build whose loads read
-two versions of one input fails its input check. An open for writing makes no
-input. In Serve, an edit of one of
-these inputs runs discovery again, as an edit of the configuration file does
-under the
-[configuration change rules](./mokly-watch-runtime.md#configuration-changes).
+Discovery fails with `config-invalid` when a rule of this section rejects a
+`stories` entry. The message names the `main.*` file, repository-relative, and
+the reason.

@@ -9,8 +9,8 @@ Mokly searches upward from the current working directory for
 `mokly.config.json`, unless `--config` names another JSON file. Discovery
 stops at the filesystem root and reports every directory it searched when
 none is found. The configuration is data: the core reads it without Node.js.
-No sidecar starts for it, except to read the `main.*` of a root without `dir`
-under the [roots from `main.*` rules](./mokly-root-discovery.md#roots-from-main).
+No sidecar starts for it, except for the
+[reads of `main.*` before discovery](./mokly-storybook-main.md#reads-before-discovery).
 
 Repository-matching globs operate on repo-relative POSIX paths. The core validates
 the file against the JSON Schema that the package ships as

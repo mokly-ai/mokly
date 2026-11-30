@@ -4,7 +4,6 @@ import type { BundleCapture } from "./BundleCapture.js";
 import type { ModuleResolution } from "./ModuleResolution.js";
 import type { PostcssPreparation } from "./PostcssPreparation.js";
 import type { ResolutionPlan } from "./ResolutionPlan.js";
-import type { StorybookFolders } from "./StorybookFolders.js";
 import type { ViteSetupInputs } from "./ViteSetupInputs.js";
 
 // prettier-ignore
@@ -50,9 +49,9 @@ storiesFiles: Array<string>,
  */
 instanceNameProps?: Array<string>,
 /**
- * The Storybook folders and loaded main files of this bundle.
+ * Repository-relative Storybook folder of each stories file.
  */
-storybookFolders?: StorybookFolders,
+storybookFolders?: { [key in string]: string },
 /**
  * Consumer resolution policy.
  */

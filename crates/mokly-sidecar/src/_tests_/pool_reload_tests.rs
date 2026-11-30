@@ -10,7 +10,7 @@ use crate::compiled_fixture::compiled;
 use crate::definitions::Definitions;
 use crate::fixture_leases::FixtureLeases;
 use crate::methods::{
-    Bundle, BundleRequest, Call, CssModules, Generation, ModuleResolution, RenderPage,
+    Bundle, BundleRequest, Call, CssModules, Describe, ModuleResolution, RenderPage,
 };
 use crate::pool::{Pool, SidecarPool};
 use crate::pool_options::{Launch, PoolOptions};
@@ -53,6 +53,7 @@ fn worker(expected: &[&str], calls: usize) -> Unimock {
                         plan: None,
                         unmapped_dependency_directories: None,
                         epoch: 0,
+                        already_described: false,
                         cache: None,
                         compile_count: 1,
                         compiled: Arc::new(compiled("g")),
@@ -221,8 +222,9 @@ fn a_busy_second_process_reloads_maps_after_release_and_rebundle() {
     }))
     .unwrap();
     pool.request(Call::CssModules(maps("new-control"))).unwrap();
-    pool.request(Call::Describe(Generation {
+    pool.request(Call::Describe(Describe {
         generation: "g".into(),
+        storybook_entries: Default::default(),
     }))
     .unwrap();
     pool.request(Call::Bindings(bindings("new/card"))).unwrap();

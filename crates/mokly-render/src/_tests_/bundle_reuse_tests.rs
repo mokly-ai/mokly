@@ -19,7 +19,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::bundle::BundleState;
 use crate::input_stamp::InputStamp;
-use crate::leases::BundleLease;
+use crate::leases::{BundleEpoch, BundleLease};
 use crate::physical_inputs::PhysicalInputsMock;
 use crate::runtime::Runtime;
 use crate::{bundle_inputs, render_environment};
@@ -42,6 +42,7 @@ fn fresh() -> results::Bundle {
         plan: None,
         generation: "fresh".into(),
         epoch: 9,
+        already_described: false,
         cache: None,
         compile_count: 1,
         modules: Default::default(),
@@ -241,13 +242,15 @@ fn edit_reuse_keeps_stamps_and_capture_priority_while_full_reuse_rejects_omissio
             Arc::new(BundleState {
                 repository: "/repo".into(),
                 settings: settings.clone(),
-                storybook_main_key: None,
-                lease: Arc::new(BundleLease {
-                    id: id.into(),
-                    epoch: 1,
-                    pool: runtime.pool.clone(),
+                storybook_entries: Default::default(),
+                lease: runtime.bundle_leases.remember(BundleLease {
+                    epoch: BundleEpoch {
+                        id: id.into(),
+                        number: 1,
+                        pool: runtime.pool.clone(),
+                    },
+                    class_maps_digest: digest(b"{}"),
                 }),
-                class_maps_digest: digest(b"{}"),
                 definitions: definitions(),
                 modules: BTreeMap::from([("entry.ts".into(), vec![])]),
                 package_imports: Default::default(),
@@ -278,7 +281,7 @@ fn edit_reuse_keeps_stamps_and_capture_priority_while_full_reuse_rejects_omissio
                 .bundles
                 .lock()
                 .unwrap()
-                .insert(state.lease.id.clone(), Arc::downgrade(state));
+                .insert(state.lease.id().to_owned(), Arc::downgrade(state));
         }
         let described = runtime.describe(&config, &[]).unwrap();
         let generation = described.generation.unwrap();

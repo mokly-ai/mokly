@@ -73,6 +73,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                         compile_count: 1,
                         unmapped_dependency_directories: None,
                         epoch: 0,
+                        already_described: false,
                         compiled: Arc::new(CompiledGeneration {
                             toolchain: "fixture".into(),
                             metadata_identity: None,

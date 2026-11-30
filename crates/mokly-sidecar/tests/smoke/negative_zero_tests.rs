@@ -5,7 +5,7 @@ use std::path::PathBuf;
 
 use mokly_sidecar::bindings::{Bindings, EntryBinding};
 use mokly_sidecar::methods::{
-    Bundle, BundleRequest, Call, ColorScheme, CssModules, Generation, ModuleResolution, Render,
+    Bundle, BundleRequest, Call, ColorScheme, CssModules, Describe, ModuleResolution, Render,
 };
 use mokly_sidecar::pool::SidecarPool;
 use mokly_sidecar::wire::MethodResult;
@@ -61,8 +61,9 @@ fn negative_zero_survives_definitions_and_render_requests() {
     }))
     .unwrap();
     let MethodResult::Definitions(definitions) = pool
-        .request(Call::Describe(Generation {
+        .request(Call::Describe(Describe {
             generation: generation.clone(),
+            storybook_entries: Default::default(),
         }))
         .unwrap()
     else {

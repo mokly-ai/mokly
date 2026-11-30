@@ -20,9 +20,10 @@ JavaScript or mixed catalogue. HTML composition stays in `mokly-html`.
 catalogue's `StorybookReader`. `Runtime::expand_storybook_roots` loads the
 main files that select roots or supply story titles. It sends one `readStorybook`
 request for each needed folder, with the source root and installation settings
-of its side. It keeps the normalized entries and framework for the bundle.
-It records the dependency directories, whole-file witnesses, and absent
-candidates. If the main file selects roots, a loader failure gives
+of its side. It keeps the normalized entries for `describe` and the
+whole-file digests and absent or unreadable candidates for watch and static verification.
+It registers dependency directories for Changes when the main file selects
+roots. If the main file selects roots, a loader failure gives
 `config-invalid`. The CLI injects
 its source readers, physical input reader, sidecar pool, worker scheduler, and
 byte-bounded render cache. Construction starts no sidecar. Description is serialized across clones of one
@@ -127,8 +128,12 @@ captured state is tried before a marked one.
 Each core `bundle` request runs in a `catalogue.bundle` span, which records the
 `cache` outcome that the pool sets on the result. The request carries the
 `capture` mode of the runtime: `full` by default, and `serveEdit` for each
-Serve head preparation after the first published state. A `BundleLease` owns
-the lifetime epoch of each result from its return. When the core serves a
+Serve head preparation after the first published state. A `BundleEpoch` owns
+the lifetime epoch of each result from its return. The core registers a weak
+lookup by generation ID after it installs the class maps. Each state of that
+generation shares the `BundleLease` that owns the epoch and the installed
+class-map digest. A refreshed description can end while an older catalogue
+keeps the lease and its class maps. When the core serves a
 retained evaluated state without a `bundle` request in the `full` mode, it
 sends the pool the served-generation notice with the id and the epoch of that
 state. The pool can then store that compilation in the bundle cache. Only that
@@ -468,10 +473,15 @@ view after the edit and counts real process starts and hello calls.
   [`src/render_call.rs`](./src/render_call.rs) builds the wire call once, for a
   render and for a record.
 - [`src/bundle.rs`](./src/bundle.rs) bundles only changed JavaScript and
-  isolates class maps across retained graphs. It sends the served-generation
-  notice only at its direct return of a retained state. Its `BundleState`
+  isolates class maps across retained graphs. When the pool reports a prior
+  description and the runtime has no live lease for the generation, it
+  requests a bundle keyed by the final class-map digest if the first request
+  lacked that digest. It sends the served-generation notice only at its
+  direct return of a retained state. Its `BundleState`
   shares the reuse evidence of the actual result through an `Arc` and keeps
-  its toolchain identity. It tries retained states with captured evidence
+  its toolchain identity. It reuses compiled generations across changes to
+  the normalized Storybook entries and sends a fresh `describe` when those
+  entries change. It tries retained states with captured evidence
   first, and it admits a marked state only in the `ServeEdit` mode. In a
   `Full` attempt of an original head runtime with Serve edit plans, it adds a
   `PostcssPreparation` to the first `bundle` request without a stale-root
@@ -505,7 +515,7 @@ view after the edit and counts real process starts and hello calls.
 - [`src/bundle_attempt.rs`](./src/bundle_attempt.rs) sends each core `bundle`
   request with the `capture` mode of the runtime and its optional
   `PostcssPreparation` in its `catalogue.bundle` span, gives each result's
-  lifetime epoch to a `BundleLease`, and sends the served-generation notice
+  lifetime epoch to a `BundleEpoch`, and sends the served-generation notice
   after a core reuse, only in the `Full` mode.
   Before a `ServeEdit` request of a head runtime, it runs the plan check on
   the record of the request's resolution settings, and it sends the plan when
@@ -516,6 +526,8 @@ view after the edit and counts real process starts and hello calls.
   render keys, class maps, stylesheet roots, and stylesheet links. A selected
   preview without a graph name gives its stories the whole-bundle render key.
 - [`src/leases.rs`](./src/leases.rs) defines the graph-owned leases.
+  `BundleLeases` finds the installed class-map digest and shared lease of
+  each live generation.
   `ContextLease::prepare` reserves the one preparation of the PostCSS context
   of an attempt. `ContextLease::begin_use` marks each real stylesheet request,
   and `ContextLease::used_live` reports a used context whose child has not

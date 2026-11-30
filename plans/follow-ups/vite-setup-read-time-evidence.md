@@ -55,9 +55,9 @@
   - `postcss.initial` already samples the PostCSS config candidates before
     the read. The files that a `rebuild` rule matches have reads that Mokly
     cannot see, so they keep their samples before and after the load.
-  - The Storybook setup on the Vite adapter, which the Storybook support work
-    adds later, brings Storybook's preset loader into the setup. Mokly may
-    not see its reads.
+  - Since 2026-11-28, the Storybook setup on the Vite adapter brings
+    Storybook's preset loader into the setup. Mokly records the module loads
+    and the `fs.readFileSync` reads of that load, but not its other reads.
 - **Problem:**
   - In each case of this class, the first record of a setup input was a
     snapshot after the setup, at `vite-setup.ts:69`. The setup-change check
@@ -184,6 +184,11 @@
     option C adds a new kind of input to the setup input record, for the
     files outside the roots that `recordLocalModule` skips today. Build both
     changes on one record.
+  - `plans/follow-ups/vite-storybook-setup-file-reads.md`: the same record.
+    That item decides whether the synchronous file reads of the Storybook
+    setup load stay setup inputs. Its wrapper already takes the digest of
+    each such read at the read, and C here keeps that digest in its one
+    record. Neither waits for the other.
 - **Recommendation:** C. It makes read-time evidence a part of each setup
   input, so a new loader cannot bring the race back.
 - **Action:** fix after merge, apply C, because C reaches every setup loader

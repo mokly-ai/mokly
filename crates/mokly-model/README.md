@@ -216,6 +216,8 @@ cargo xtask generate-types
   `CatalogueReadModel`, `EntryDetailV4`, and `LiveDescriptorV3`.
 - [`src/public_records.rs`](./src/public_records.rs) defines the index
   entry records, including `CatalogueStory` for Storybook components.
+- [`src/storybook.rs`](./src/storybook.rs) defines `StorybookEntry`, the
+  normalized entry that the sidecar and catalogue discovery share.
 - [`src/projection.rs`](./src/projection.rs) provides `index` and
   `pending_details`, which project a validated model into public records.
 - [`src/readers.rs`](./src/readers.rs) provides the strict readers `index`,

@@ -7,7 +7,6 @@ use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::methods::{ModuleResolution, disabled};
-use crate::storybook::StorybookFolders;
 
 /// Inputs compiled into one unevaluated bundle.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize, TS)]
@@ -36,10 +35,10 @@ pub struct Bundle {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub instance_name_props: Option<Vec<String>>,
-    /// The Storybook folders and loaded main files of this bundle.
-    #[serde(default, skip_serializing_if = "StorybookFolders::is_empty")]
-    #[ts(optional, as = "Option<StorybookFolders>")]
-    pub storybook_folders: StorybookFolders,
+    /// Repository-relative Storybook folder of each stories file.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<_>")]
+    pub storybook_folders: BTreeMap<String, String>,
     /// Consumer resolution policy.
     pub module_resolution: ModuleResolution,
     /// Source checkout or extracted base root.

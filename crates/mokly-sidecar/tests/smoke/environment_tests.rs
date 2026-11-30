@@ -92,8 +92,9 @@ fn child_checks_environment() {
         }))
         .unwrap();
     let MethodResult::Definitions(definitions) = sidecars
-        .request(Call::Describe(mokly_sidecar::methods::Generation {
+        .request(Call::Describe(mokly_sidecar::methods::Describe {
             generation: generation.clone(),
+            storybook_entries: Default::default(),
         }))
         .unwrap()
     else {

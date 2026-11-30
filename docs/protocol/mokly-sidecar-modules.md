@@ -182,7 +182,7 @@ A wrapper diagnostic names the importer's logical source path as its location
 and the wrapped file's logical name when it describes that module's exports.
 Peers resolve from the configuration directory. When `@storybook/react` does
 not resolve there, it resolves under the
-[Storybook folder rules](./mokly-storybook.md#storybook-folders). Virtual
+[framework lookup](./mokly-storybook-main.md#the-framework-lookup). Virtual
 modules do not enter the source inventory. CSS Modules in dependencies use the
 same logical dependency names as their graph records.
 A changed map uses a new evaluation digest and retains the old generation

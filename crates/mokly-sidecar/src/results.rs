@@ -73,6 +73,10 @@ pub struct Bundle {
     #[serde(skip)]
     #[ts(skip)]
     pub epoch: u64,
+    /// The replying worker had already described this generation before the new epoch.
+    #[serde(skip)]
+    #[ts(skip)]
+    pub already_described: bool,
     /// Pool-owned cache classification; never crosses the wire.
     #[serde(skip)]
     #[ts(skip)]

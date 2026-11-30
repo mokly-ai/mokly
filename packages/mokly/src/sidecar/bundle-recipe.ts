@@ -23,11 +23,7 @@ import { prepareRecipeEncoding } from "./recipe-encoding.js";
 import type { ResolutionEvidence } from "./resolution-evidence.js";
 import { resolutionInputs } from "./resolution-inputs.js";
 import type { ServeEditImports } from "./serve-edit-imports.js";
-import {
-  namePreviews,
-  recordPreviewInputs,
-  storybookFolderMap,
-} from "./storybook-folders.js";
+import { namePreviews, recordPreviewInputs } from "./storybook-folders.js";
 import type { PreviewProbe } from "./storybook-folders.js";
 import {
   recordStorybookInputs,
@@ -194,7 +190,7 @@ export async function bundleRecipe(
       paths.dependencyRoots,
       params.entryFiles,
       params.storiesFiles,
-      storybookFolderMap(params.storybookFolders),
+      params.storybookFolders,
       Object.entries(previews),
       storybook?.peers,
       params.renderer,

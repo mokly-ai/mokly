@@ -5,9 +5,9 @@
 - **Added:** 2026-11-28, from review round 1 of the branch
   `calummoore/storybook-track-e-storybook-folders-87sk`, the blocked wider
   fix E of finding 4.
-- **Location:** The last paragraph of the section "Roots From `main.*`" of
-  `docs/protocol/mokly-root-discovery.md`, which makes each local file that
-  the load of `main.*` reads a configuration input.
+- **Location:** The section "Inputs" of
+  `docs/protocol/mokly-storybook-main.md`, which makes each local file that
+  the load of `main.*` reads an input of the read.
   `docs/guides/authoring/config.md:84`, which promises discovery again after
   an edit of `main.*` or a local file that it imports.
   `docs/protocol/mokly-watch.md:31`, the `rebuild` action.
@@ -19,9 +19,9 @@
 - **Source:** Review.
 - **Category:** Docs or spec.
 - **Terms:**
-  - **Root without `dir`:** A configured root that names a Storybook folder
-    and no directory. Mokly runs that folder's `main.*` before discovery and
-    turns each `stories` entry into a root.
+  - **Read of `main.*` before discovery:** The read that a root without `dir`
+    makes for its directories, or that a root with `dir` and `url` makes for
+    the titles of its Storybook ids.
   - **Configuration input:** A file whose edit makes Serve load the
     configuration and each `main.*` again and run discovery again.
   - **`rebuild` rule:** A `watch.rules` entry with the `rebuild` action.
@@ -30,10 +30,16 @@
   - **Static verification:** The input check that runs before Mokly installs
     generated output.
 - **Background:**
-  - The last paragraph of the section "Roots From `main.*`" of
-    `docs/protocol/mokly-root-discovery.md` says that `main.*`, each other
-    candidate name of `main.*`, and each local file that the load of `main.*`
-    reads are configuration inputs.
+  - The section "Inputs" of `docs/protocol/mokly-storybook-main.md` gives the
+    input rule of a read before discovery and of a framework lookup that
+    loads `main.*` itself. For such a read, `main.*`, each other candidate
+    name, and each local file that the load reads are inputs.
+  - Since 2026-11-30, the Vite reads of `main.*` follow the section "Inputs
+    And Serve" of `docs/protocol/mokly-vite-adapter-inputs.md` instead.
+    These are the load of a Storybook setup and a framework lookup that
+    reuses that load.
+  - A root with `dir` that gives `url` also reads `main.*` before discovery,
+    for the titles of its Storybook ids. The same input rule covers that read.
   - In the section "Storybook" of `docs/protocol/mokly-sidecar.md`,
     `readStorybook` returns `inputs`, the digest of each repository file that
     the load read. Serve watches these paths, and static verification checks
@@ -59,13 +65,13 @@
     `docs/protocol/mokly-vite-adapter-inputs.md` states it.
   - The section "Configuration Changes" of
     `docs/protocol/mokly-watch-runtime.md` says that a configuration change
-    loads the `main.*` of each root without `dir` again and runs discovery
+    runs each read of `main.*` before discovery again and runs discovery
     again. A change to a file of a `rebuild` rule is not a configuration
     change today.
   - The worker records a module that the load imports by its resolved path
     only. So the link name of a module imported through an in-repository link
-    is not watched. The root discovery page limits its link rule to `fs`
-    reads. The documentation pass of review round 1 found this gap on
+    is not watched. `docs/protocol/mokly-storybook-main.md` limits its link
+    rule to `fs` reads. The documentation pass of review round 1 found this gap on
     2026-11-28 and did not test it.
 - **Problem:** The protocol promises that every local file that the load of
   `main.*` reads is a configuration input, but Mokly cannot observe every
@@ -87,8 +93,8 @@
     or other threads, or directory listings. An edit to such a file takes
     effect after Serve restarts. Effort: Small.
   - **B.** State the coverage as A does, and give a route. A `rebuild` rule
-    makes each file that it matches a configuration input of each root
-    without `dir`. A change to such a file then loads `main.*` again and runs
+    makes each file that it matches an input of each read of `main.*` before
+    discovery. A change to such a file then loads `main.*` again and runs
     discovery again. This changes what a `rebuild` rule does, as the user's
     answer for the Vite setup did. Effort: Medium.
   - **C.** Add a field to the `storybook` object of a root that lists the
@@ -127,17 +133,21 @@
     worker on every outcome, also a worker exit before its reply. This item
     decides which reads Mokly promises to track. Neither waits for the
     other.
-  - `plans/follow-ups/optional-main-read-contradicts-protocol.md`: the same
-    configuration input rules. Its option B moves the rule that the Location
-    of this item names to `docs/protocol/mokly-storybook.md`. It also widens
-    "a root without `dir`" to each root that reads `main.*` before
-    discovery. Option B of this item then applies to those roots too.
+  - `plans/follow-ups/storybook-discovery-reads-framework.md`: the same read
+    records of the worker. That item removes the reads of the `framework`
+    getter from the reads before discovery, and this item decides which
+    reads Mokly promises to track. Neither waits for the other.
   - `plans/follow-ups/unused-main-candidate-fails-reads.md`: the same input
-    rule of the section "Roots From `main.*`". Its option D removes the
-    candidate names after the selected `main.*` from that rule, and this item
-    decides which reads of the load Mokly tracks. They do not conflict.
+    rule, in the section "Inputs" of `docs/protocol/mokly-storybook-main.md`.
+    Its option D removes the candidate names after the selected `main.*` from
+    that rule, and this item decides which reads of the load Mokly tracks.
+    They do not conflict.
+  - `plans/follow-ups/vite-storybook-setup-file-reads.md`: the same coverage
+    question for the load of a Storybook setup under the Vite adapter. That
+    item decides which synchronous reads of that load are setup inputs.
+    Neither waits for the other.
 - **Recommendation:** B. It makes the protocol true, and it gives the project a
   route that matches the route of the Vite setup.
 - **Action:** ask the user, because B narrows the promise of
-  `docs/protocol/mokly-root-discovery.md` and changes what a `rebuild` rule
+  `docs/protocol/mokly-storybook-main.md` and changes what a `rebuild` rule
   does, and no user decision covers these changes.

@@ -63,6 +63,7 @@ pub(super) fn result(
         plan,
         generation: "generation".into(),
         epoch: 1,
+        already_described: false,
         cache: None,
         compile_count: 1,
         modules: Default::default(),

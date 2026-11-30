@@ -259,6 +259,11 @@
   - `plans/follow-ups/vite-static-build-input-evidence.md`: work that waits
     for the answer. If C or D admits setup files outside the roots, the
     static build rule of that item must say whether they take part.
+  - `plans/follow-ups/vite-storybook-setup-file-reads.md`: the same section
+    and the same list of Storybook setup inputs. That item decides whether
+    the synchronous file reads of the setup load inside the roots are setup
+    inputs. This item decides how Mokly names and watches a preset file
+    outside the roots. Neither waits for the other.
 - **Recommendation:** C. It gives these files the rebuild that the inputs
   page promises, and it rejects no project whose own Storybook works. D best
   protects the codebase, but it waits for two answers of the user.

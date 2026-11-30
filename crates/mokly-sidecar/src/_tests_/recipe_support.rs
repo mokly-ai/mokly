@@ -138,6 +138,7 @@ impl Fixture {
                                         .unwrap_or_default(),
                                 )),
                                 epoch: 0,
+                                already_described: false,
                                 cache: None,
                                 compile_count: 1,
                                 modules: Default::default(),

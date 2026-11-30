@@ -212,6 +212,10 @@
   - `plans/follow-ups/storybook-preset-outside-roots.md`: work that waits for
     the answer. If that item admits setup files that Node loads from outside
     the roots, the rule here must say whether they take part.
+  - `plans/follow-ups/vite-storybook-setup-file-reads.md`: the same setup
+    inputs. That item decides whether the `fs.readFileSync` reads of a
+    Storybook setup load stay setup inputs. If they stay, the rule here
+    covers them too. Neither waits for the other.
 - **Recommendation:** D. One conversion of the record that both compile
   results already carry gives the JavaScript path the coverage of the
   stylesheet path, with no wire change. It includes the files that plugins

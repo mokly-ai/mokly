@@ -7,8 +7,8 @@ import type { BundleExports } from "./bundle-exports.js";
 import type { Generation } from "./bundle.js";
 import type { ExportNameCache } from "./export-name-cache.js";
 import { orderedExports } from "./export-order.js";
-import { storybookTitle, storyIds } from "./story-ids.js";
-import { storybookFolder, storybookMain } from "./storybook-folders.js";
+import { storybookTitle } from "./story-ids.js";
+import { storybookFolder, storybookPeer } from "./storybook-folders.js";
 import { withStorybookIo } from "./storybook-load.js";
 
 export type PortableStory = ReturnType<typeof Storybook.composeStory>;
@@ -40,7 +40,6 @@ interface RenderComposition {
 
 interface ReadStory {
   exportName: string;
-  storybookId: string | undefined;
   title: string;
   tags: string[];
   story: PortableStory;
@@ -64,9 +63,7 @@ export function readStories(
   cache: ExportNameCache,
 ): ReadStories {
   const folder = storybookFolder(generation.params, file);
-  const peer =
-    generation.compiled.storybookReact?.[folder] ??
-    generation.require.resolve("@storybook/react");
+  const peer = storybookPeer(generation, folder);
   const require = createRequire(peer);
   const { storybook, csf } = withStorybookIo(() => ({
     storybook: require(peer) as typeof Storybook,
@@ -74,11 +71,6 @@ export function readStories(
   }));
   const factory = Object.values(module).find(csf.isStory);
   const meta = record(module.default ?? factory?.meta.input);
-  const storyId = storyIds(
-    require,
-    { path: file, source: generation.sources.get(file) ?? "" },
-    storybookMain(generation.params, folder),
-  );
   const factoryPreview = factory?.meta.preview;
   const previewModule = record(
     previews && Object.hasOwn(previews, folder) ? previews[folder] : undefined,
@@ -156,7 +148,6 @@ export function readStories(
       const input = record(authored);
       return {
         exportName,
-        storybookId: storyId.get(exportName),
         title:
           (typeof authored !== "function" && typeof input.name === "string"
             ? input.name

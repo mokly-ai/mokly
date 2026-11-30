@@ -7,7 +7,7 @@ use unimock::Unimock;
 
 use crate::bindings::Bindings;
 use crate::compiled_fixture::compiled;
-use crate::methods::{Bundle, Call, CssModules, Generation, RenderPage};
+use crate::methods::{Bundle, Call, CssModules, Describe, RenderPage};
 use crate::pool::Pool;
 use crate::pool_options::{Launch, PoolOptions};
 use crate::pool_state::{Slot, State};
@@ -57,8 +57,9 @@ pub(super) fn bindings() -> Bindings {
 }
 
 pub(super) fn describe() -> Call {
-    Call::Describe(Generation {
+    Call::Describe(Describe {
         generation: "g".into(),
+        storybook_entries: Default::default(),
     })
 }
 
