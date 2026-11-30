@@ -150,8 +150,11 @@ owned by concurrent suites.
 
 ## Gzip Blob rollout
 
-Phase 1 deploys the receiver decoder with `api.uploadBlobGzip: false` in every
-environment. The Plan response stays raw-only. After the rollout, send a
+Phase 1 deploys the receiver decoder with `api.uploadBlobGzip: false` in
+main-preview and production. Their Plan response stays raw-only. PR previews
+set `api.uploadBlobGzip: true` in
+`infra/helm/mokly-cloud/environments/preview-pr.yaml`, so they are the
+preview environment of the listing check below. After the rollout, send a
 known gzip Blob through the public preview API origin. Compare its
 `Content-Encoding`, encoded `Content-Length` and raw body bytes with a direct
 receiver or a temporary edge echo target. The API must accept the unchanged

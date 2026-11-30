@@ -102,7 +102,8 @@ def check(update=False):
             assert catalogue_env["MKC_DESKTOP_CLIENT"] == {"value": desktop_client}
             assert api_env["MKC_INGEST_WORKERS"] == {"value": "8"}
             assert api_env["MKC_UPLOAD_MEMORY_BYTES"] == {"value": "536870912"}
-            assert api_env["MKC_UPLOAD_BLOB_GZIP"] == {"value": "false"}
+            blob_gzip = "true" if environment == "preview-pr" else "false"
+            assert api_env["MKC_UPLOAD_BLOB_GZIP"] == {"value": blob_gzip}
             assert catalogue_env["MKC_CATALOGUE_HOT_CACHE_BYTES"] == {"value": "134217728"}
             assert "MKC_CATALOGUE_HOT_CACHE_BYTES" not in api_env
             assert "MKC_INGEST_WORKERS" not in catalogue_env
