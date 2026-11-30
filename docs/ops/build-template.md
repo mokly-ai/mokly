@@ -520,7 +520,28 @@ lifetimes bound remaining sandboxes. CI publication remains available.
   17:49:31Z. The live probe from commit `6706d6178`, with its Git, one-copy,
   compiler, `pkg-config`, `libtool` and native build checks, printed
   `PASS live build template: assertion completed and candidate destroyed` at
-  2026-11-26T17:49:11Z with the full build reference.
+  2026-11-26T17:49:11Z with the full build reference. It does not meet the
+  current template size, so it is not a rollback target.
+- `mokly-build-v9`, build reference
+  `19g5su6dmz800d3dyq3g:b701704c-3f90-47dd-a20a-bf89f2341e2e`, 8 vCPU and
+  8192 MiB, built 2026-11-27 from 18:54:41Z to 18:55:52Z. Its probe passed at
+  19:01Z. It is not a release. Conductive's `mokly build --no-changes` took
+  636.7 s on it, longer than on v10, with a 7204 MiB peak.
+- `mokly-build-v10`, build reference
+  `8qnsulmlnusbrzsrknvd:5eee4395-f51a-405c-b0cc-91addaa81d2b` (template ID
+  `8qnsulmlnusbrzsrknvd`, build ID `5eee4395-f51a-405c-b0cc-91addaa81d2b`),
+  E2B team `firna`. It was built 2026-11-27 from 19:22:53Z to 19:23:48Z with
+  `e2b@2.64.0` through `infra/e2b/build/build-template.mjs`, from the
+  Dockerfile at `716a3285e`, with no step `CACHED`. Node 24.21.0, 4 vCPU,
+  8192 MiB, base
+  `debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0`.
+  The live probe printed
+  `PASS live build template: assertion completed and candidate destroyed` at
+  2026-11-27T23:20Z with the full build reference. In a one-shot sandbox of
+  it, Conductive at `3371d05f2` with `@mokly/mokly` 0.21.0 ran `npm ci` in
+  14.2 s and `mokly build --no-changes` in 480.8 s, with a 6802 MiB peak. On
+  2026-11-30 at 14:40Z, E2B's template list gave this build as `ready`, with
+  4 vCPU and 8192 MiB.
 
 ### Environments
 
@@ -572,3 +593,14 @@ at `f00dfe20e` changed the lockfile against its base. Its build
 Each check time includes checkout, a cold install in a fresh sandbox and
 publish, far inside the 15-minute budget. After these builds, E2B listed no
 running sandbox for the team.
+
+Build capacity switch, 2026-11-30: on `mokly-build-v8`, Conductive's
+production builds stopped at the 30-minute attempt deadline during publish.
+At 14:41Z, `builds.template` in `MKC_MAIN_PREVIEW_APP_CONFIG` and
+`MKC_PRODUCTION_APP_CONFIG` changed to the `mokly-build-v10` build reference
+`8qnsulmlnusbrzsrknvd:5eee4395-f51a-405c-b0cc-91addaa81d2b`. No other member
+of either value changed. A Deploy run reads the variables when it starts, so
+run 46440648170, which started at 14:35Z, still planned both environments
+with v8. The dispatched Deploy run 46443872111, source revision `656e4b08e`,
+planned main-preview and production, deployment ID `production-builds`, with
+the v10 reference. It released production at 15:15:24Z.
