@@ -1,6 +1,6 @@
 //! Small immutable catalogue and protocol response factories.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -19,7 +19,7 @@ use crate::http::{Body, Response};
 use crate::redaction::Secret;
 use crate::runtime::{self, ClockMock, ReporterMock};
 use crate::settings::Settings;
-use crate::snapshot::Prepared;
+use crate::snapshot::{BlobSource, BlobSourceMock, Prepared};
 
 pub(super) fn publication() -> Publication {
     Publication {
@@ -71,7 +71,7 @@ pub(super) fn artifact(comparison: bool) -> Artifact {
     .unwrap()
 }
 
-pub(super) fn prepared_with_file(path: &str, bytes: Bytes) -> Prepared {
+pub(super) fn artifact_with_file(path: &str, bytes: Bytes) -> Artifact {
     let base = artifact(false);
     let mut files = Inventory::default();
     for file in base
@@ -82,13 +82,47 @@ pub(super) fn prepared_with_file(path: &str, bytes: Bytes) -> Prepared {
     {
         files.insert(file.path, file.bytes).unwrap();
     }
-    let artifact = Artifact::finalize(
+    Artifact::finalize(
         base.directory,
         files,
         Some(publication().metadata(&inventory(false)).unwrap()),
     )
-    .unwrap();
-    Prepared::new(&artifact).unwrap()
+    .unwrap()
+}
+
+pub(super) fn prepared_with_file(path: &str, bytes: Bytes) -> Prepared {
+    prepare(&artifact_with_file(path, bytes))
+}
+
+pub(super) fn prepared(comparison: bool) -> Prepared {
+    prepare(&artifact(comparison))
+}
+
+pub(super) fn prepare(artifact: &Artifact) -> Prepared {
+    Prepared::new(artifact.clone(), source(artifact)).unwrap()
+}
+
+pub(super) fn source(artifact: &Artifact) -> Arc<dyn BlobSource> {
+    let files: BTreeMap<_, _> = artifact
+        .files
+        .iter()
+        .filter(|file| !matches!(file.path.as_str(), MARKER | MANIFEST))
+        .map(|file| (file.path.clone(), file.bytes.clone()))
+        .collect();
+    Arc::new(Unimock::new(
+        BlobSourceMock::read
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, entry| Ok(files[&entry.path].to_vec()))),
+    ))
+}
+
+pub(super) fn plan_size(artifact: &Artifact) -> u64 {
+    artifact
+        .files
+        .iter()
+        .filter(|file| matches!(file.path.as_str(), MANIFEST | MARKER | INDEX))
+        .map(|file| file.bytes.len() as u64)
+        .sum()
 }
 
 pub(super) fn file(path: &str, bytes: &[u8]) -> File {

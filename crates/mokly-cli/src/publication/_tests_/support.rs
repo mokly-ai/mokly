@@ -1,10 +1,9 @@
 //! Frozen model output used by CLI adapter tests.
 
-use mokly_git::command::CancellationMock;
-use unimock::{MockFn, Unimock, matching};
-
 use std::path::PathBuf;
+use std::sync::Arc;
 
+use mokly_git::command::CancellationMock;
 use mokly_model::output::artifact::Artifact;
 use mokly_model::output::inventory::Inventory;
 use mokly_model::output::repository::Repository;
@@ -12,7 +11,9 @@ use mokly_model::output::upload::{BuildInventory, Comparison, Publication};
 use mokly_model::output::validation::INDEX;
 use mokly_publish::redaction::Secret;
 use mokly_publish::settings::Settings;
+use mokly_publish::snapshot::{BlobSourceMock, Finalized};
 use serde_json::json;
+use unimock::{MockFn, Unimock, matching};
 
 pub(super) fn publication() -> Publication {
     Publication {
@@ -35,7 +36,7 @@ pub(super) fn inventory(comparison: bool) -> BuildInventory {
     }
 }
 
-pub(super) fn artifact(comparison: bool) -> Artifact {
+pub(super) fn finalized(comparison: bool) -> Finalized {
     let inventory = inventory(comparison);
     let mut files = Inventory::default();
     for (path, bytes) in [
@@ -53,15 +54,20 @@ pub(super) fn artifact(comparison: bool) -> Artifact {
         }
         None => json!({"schemaVersion":9}),
     };
-    files
-        .insert(INDEX.into(), serde_json::to_vec(&index).unwrap().into())
-        .unwrap();
-    Artifact::finalize(
+    let index = serde_json::to_vec(&index).unwrap();
+    files.insert(INDEX.into(), index.clone().into()).unwrap();
+    let artifact = Artifact::finalize(
         PathBuf::from("/private/publish/site"),
         files,
         Some(publication().metadata(&inventory).unwrap()),
     )
-    .unwrap()
+    .unwrap();
+    let source = Arc::new(Unimock::new(
+        BlobSourceMock::read
+            .some_call(matching!((entry) if entry.path == INDEX))
+            .returns(Ok(index)),
+    ));
+    Finalized::new(artifact, source).unwrap()
 }
 
 pub(super) fn settings(concurrency: u8) -> Settings {

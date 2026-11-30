@@ -1,16 +1,42 @@
 //! Receiver fixture independent of source discovery or the static renderer.
 
 use std::collections::BTreeMap;
+use std::fs;
 use std::io::Read;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use flate2::read::GzDecoder;
 use mokly_model::output::artifact::Artifact;
 use mokly_model::output::inventory::Inventory;
+use mokly_model::output::ownership::Entry;
 use mokly_model::output::repository::Repository;
 use mokly_model::output::upload::{BuildInventory, Comparison, Publication};
 use mokly_model::output::validation::{INDEX, MANIFEST, MARKER, digest};
+use mokly_publish::error::Result;
+use mokly_publish::snapshot::{BlobSource, Prepared};
 use serde_json::Value;
+
+struct Installed(PathBuf);
+
+impl BlobSource for Installed {
+    fn read(&self, entry: &Entry) -> Result<Vec<u8>> {
+        Ok(fs::read(self.0.join(&entry.path)).unwrap())
+    }
+}
+
+pub fn install(output: &Artifact) -> Prepared {
+    for file in &output.files {
+        let path = output.directory.join(&file.path);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(path, &file.bytes).unwrap();
+    }
+    Prepared::new(
+        output.clone(),
+        Arc::new(Installed(output.directory.clone())),
+    )
+    .unwrap()
+}
 
 pub fn artifact(directory: PathBuf, comparison: bool) -> Artifact {
     let publication = Publication {

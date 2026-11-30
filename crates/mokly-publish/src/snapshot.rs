@@ -1,4 +1,4 @@
-//! Prepare finalized output and retain the immutable exchange snapshot.
+//! Prepare the Plan archive and locate files for content-addressed uploads.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -6,36 +6,36 @@ use std::sync::Arc;
 
 use bytes::Bytes;
 use mokly_model::output::artifact::{Artifact, File};
-use mokly_model::output::ownership::Ownership;
+use mokly_model::output::ownership::{Entry, Ownership};
 use mokly_model::output::upload::UploadMetadata;
 use mokly_model::output::validation::{
     FILE_COUNT_LIMIT, FILE_LIMIT, INDEX, MANIFEST, MARKER, digest,
 };
 
 use crate::archive::plan_archive;
-use crate::error::{Error, Result};
+use crate::error::{Error, OutputResult, Result};
 
-/// Immutable output with its prepared upload, retained together by the CLI adapter.
+/// Supplies one installed file after checking its length and SHA-256 against its entry.
+#[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = BlobSourceMock))]
+pub trait BlobSource: Send + Sync {
+    /// Read a regular installed file without following its final link.
+    fn read(&self, entry: &Entry) -> Result<Vec<u8>>;
+}
+
+/// Installed output with its prepared upload shared across captures.
 #[derive(Clone)]
 pub struct Finalized {
-    artifact: Arc<Artifact>,
     prepared: Arc<Prepared>,
 }
 
 impl Finalized {
     /// Prepare a finalized model artifact once, before returning it from the build adapter.
-    pub fn new(artifact: Artifact) -> Result<Self> {
-        let prepared = Arc::new(Prepared::new(&artifact)?);
+    pub fn new(artifact: Artifact, source: Arc<dyn BlobSource>) -> Result<Self> {
         Ok(Self {
-            artifact: Arc::new(artifact),
-            prepared,
+            prepared: Arc::new(Prepared::new(artifact, source)?),
         })
     }
 
-    /// Exact output bytes that the static transaction installed.
-    pub fn artifact(&self) -> &Artifact {
-        &self.artifact
-    }
     /// Finalized hashes, typed metadata and compressed Plan body.
     pub fn prepared(&self) -> &Prepared {
         &self.prepared
@@ -45,7 +45,7 @@ impl Finalized {
 /// Finished output boundary; captures share prepared bytes without hashing or compression.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = OutputSnapshotMock))]
 pub trait OutputSnapshot: Send + Sync {
-    /// Return the installed artifact and its already prepared upload.
+    /// Return the already prepared upload for the installed output.
     fn capture(&self) -> Result<Finalized>;
 }
 
@@ -65,59 +65,114 @@ pub struct Prepared {
     pub ownership: Ownership,
     /// Compressed Plan body, shared by every request round.
     pub archive: Bytes,
-    /// Exact Plan files in their required order.
-    pub plan_files: Vec<File>,
-    /// Exact bytes for each distinct digest, including the marker.
-    pub blobs: BTreeMap<String, Bytes>,
+    pub(crate) plan_digests: BTreeSet<String>,
+    entries: BTreeMap<String, Entry>,
+    rebuilt: BTreeMap<String, Bytes>,
+    source: Arc<dyn BlobSource>,
 }
 
 impl Prepared {
-    /// Enforce upload limits, reuse finalized identities, and compress once.
-    pub fn new(artifact: &Artifact) -> Result<Self> {
-        if artifact.files.len() > FILE_COUNT_LIMIT
-            || artifact
+    /// Release the assembly bytes, enforce upload limits, and prepare the Plan once.
+    pub fn new(artifact: Artifact, source: Arc<dyn BlobSource>) -> Result<Self> {
+        let Artifact {
+            directory,
+            files,
+            ownership,
+            metadata,
+        } = artifact;
+        drop(files);
+        if ownership.files.len() >= FILE_COUNT_LIMIT
+            || ownership
                 .files
                 .iter()
-                .any(|file| file.bytes.len() > FILE_LIMIT)
+                .any(|entry| entry.size > FILE_LIMIT as u64)
         {
             return Err(Error::TooLarge);
         }
-        let by_path: BTreeMap<_, _> = artifact
+        let metadata = metadata.ok_or(Error::InvalidBundle)?;
+        let manifest: Bytes = metadata.bytes().upload()?.into();
+        let marker: Bytes = ownership.bytes().upload()?.into();
+        let index = ownership
             .files
             .iter()
-            .map(|file| (file.path.as_str(), file))
-            .collect();
-        let marker = by_path[MARKER];
-        let ownership = artifact.ownership.clone();
-        let manifest = by_path[MANIFEST];
-        let metadata = artifact
-            .metadata
-            .clone()
-            .expect("The publication build finalizes its artifact with upload metadata");
-        let mut blobs = BTreeMap::from([(digest(&marker.bytes), marker.bytes.clone())]);
-        for entry in &ownership.files {
-            let file = by_path[entry.path.as_str()];
-            blobs.insert(entry.sha256.clone(), file.bytes.clone());
-        }
-        let index = by_path[INDEX];
-        let plan_files = vec![manifest.clone(), marker.clone(), index.clone()];
+            .find(|entry| entry.path == INDEX)
+            .ok_or(Error::InvalidBundle)?;
+        let manifest_digest = digest(&manifest);
+        let marker_digest = digest(&marker);
+        let rebuilt = BTreeMap::from([
+            (manifest_digest.clone(), manifest.clone()),
+            (marker_digest.clone(), marker.clone()),
+        ]);
+        let plan_files = [
+            File {
+                path: MANIFEST.to_owned(),
+                bytes: manifest,
+            },
+            File {
+                path: MARKER.to_owned(),
+                bytes: marker,
+            },
+            File {
+                path: INDEX.to_owned(),
+                bytes: source.read(index)?.into(),
+            },
+        ];
         let archive = plan_archive(&plan_files)?.into();
+        let plan_digests = [manifest_digest, marker_digest, index.sha256.clone()].into();
+        let entries = ownership
+            .files
+            .iter()
+            .map(|entry| (entry.sha256.clone(), entry.clone()))
+            .collect();
         Ok(Self {
-            directory: artifact.directory.clone(),
+            directory,
             metadata,
             ownership,
             archive,
-            plan_files,
-            blobs,
+            plan_digests,
+            entries,
+            rebuilt,
+            source,
         })
     }
 
-    /// Distinct marker digests; the marker itself is not a marker entry.
+    /// Distinct digests listed in the marker.
     pub fn digests(&self) -> BTreeSet<String> {
-        self.ownership
-            .files
-            .iter()
-            .map(|entry| entry.sha256.clone())
-            .collect()
+        self.entries.keys().cloned().collect()
+    }
+
+    pub(crate) fn size(&self, digest: &str) -> Option<u64> {
+        self.entries
+            .get(digest)
+            .map(|entry| entry.size)
+            .or_else(|| self.rebuilt.get(digest).map(|bytes| bytes.len() as u64))
+    }
+
+    pub(crate) fn blob(&self, digest: &str) -> Result<Blob> {
+        if let Some(bytes) = self.rebuilt.get(digest) {
+            return Ok(Blob::Rebuilt(bytes.clone()));
+        }
+        let entry = self.entries.get(digest).ok_or(Error::InvalidBundle)?;
+        Ok(Blob::Installed {
+            entry: entry.clone(),
+            source: self.source.clone(),
+        })
+    }
+}
+
+pub(crate) enum Blob {
+    Rebuilt(Bytes),
+    Installed {
+        entry: Entry,
+        source: Arc<dyn BlobSource>,
+    },
+}
+
+impl Blob {
+    pub(crate) fn read(self) -> Result<Bytes> {
+        match self {
+            Self::Rebuilt(bytes) => Ok(bytes),
+            Self::Installed { entry, source } => Ok(source.read(&entry)?.into()),
+        }
     }
 }

@@ -12,7 +12,8 @@ use sha2::{Digest, Sha256};
 
 use crate::error::{Error, IoResult, Result};
 
-pub(crate) fn open(path: &Path) -> Result<File> {
+/// Open a regular file for reading without following the final path component.
+pub fn open(path: &Path) -> Result<File> {
     let mut options = OpenOptions::new();
     options.read(true);
     #[cfg(unix)]

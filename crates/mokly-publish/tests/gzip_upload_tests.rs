@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::io::Read;
-use std::path::PathBuf;
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -11,7 +11,7 @@ use flate2::read::GzDecoder;
 use futures_util::future::BoxFuture;
 use mokly_model::output::artifact::Artifact;
 use mokly_model::output::inventory::Inventory;
-use mokly_model::output::validation::{MANIFEST, MARKER};
+use mokly_model::output::validation::{MANIFEST, MARKER, digest};
 use mokly_publish::completion::Outcome;
 use mokly_publish::exchange::{Client, Exchange};
 use mokly_publish::http::ReqwestHttp;
@@ -20,7 +20,7 @@ use mokly_publish::runtime::{Clock, CommandCancellation, SilentReporter, Timer};
 use mokly_publish::settings::Settings;
 use mokly_publish::snapshot::Prepared;
 use serde_json::json;
-use support::catalogue::artifact;
+use support::catalogue::{artifact, install};
 use support::server::{Request, Response, Server};
 
 mod support;
@@ -48,8 +48,8 @@ fn file(path: &str, bytes: &[u8]) -> mokly_model::output::artifact::File {
     }
 }
 
-fn prepared() -> (Prepared, BTreeMap<String, Bytes>, Artifact) {
-    let base = artifact(PathBuf::from("/unused/frozen"), true);
+fn prepared(directory: &Path) -> (Prepared, BTreeMap<String, Bytes>, Artifact) {
+    let base = artifact(directory.into(), true);
     let metadata = base.metadata.clone().unwrap();
     let compressible: Bytes = vec![b'a'; 8192].into();
     let mut state = 0x1234_5678_u32;
@@ -77,30 +77,17 @@ fn prepared() -> (Prepared, BTreeMap<String, Bytes>, Artifact) {
         files.insert(file.path, file.bytes).unwrap();
     }
     let artifact = Artifact::finalize(base.directory, files, Some(metadata)).unwrap();
-    let prepared = Prepared::new(&artifact).unwrap();
-    let expected = [
-        "static/compressible.bin",
-        "static/incompressible.bin",
-        "static/tiny.bin",
-    ]
-    .into_iter()
-    .map(|path| {
-        let digest = prepared
-            .ownership
-            .files
-            .iter()
-            .find(|entry| entry.path == path)
-            .unwrap()
-            .sha256
-            .clone();
-        (digest.clone(), prepared.blobs[&digest].clone())
-    })
-    .collect();
+    let prepared = install(&artifact);
+    let expected = [compressible, incompressible, tiny]
+        .into_iter()
+        .map(|bytes| (digest(&bytes), bytes))
+        .collect();
     (prepared, expected, artifact)
 }
 
 async fn run_receiver(list_gzip: bool) -> (Vec<Request>, BTreeMap<String, Bytes>, Outcome) {
-    let (prepared, expected, artifact) = prepared();
+    let directory = tempfile::tempdir().unwrap();
+    let (prepared, expected, artifact) = prepared(directory.path());
     let missing = expected.keys().cloned().collect::<Vec<_>>();
     let captured = Arc::new(Mutex::new(Vec::new()));
     let state = Arc::clone(&captured);

@@ -1,7 +1,5 @@
 # Catalogue Upload v3
 
-Status: Blobs do not read files back yet. [Milestone 3: Publish reads files from the installed output](../../plans/stream-static-output.md#milestone-3-publish-reads-files-from-the-installed-output) builds it.
-
 ## Boundary
 
 Receivers, hosted or self-hosted, need only the published `@mokly/mokly`

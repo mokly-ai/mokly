@@ -11,9 +11,8 @@ use mokly_publish::http::ReqwestHttp;
 use mokly_publish::redaction::Secret;
 use mokly_publish::runtime::{CommandCancellation, SilentReporter, SystemClock};
 use mokly_publish::settings::Settings;
-use mokly_publish::snapshot::Prepared;
 use serde_json::{Value, json};
-use support::catalogue::{artifact, validate_plan};
+use support::catalogue::{artifact, install, validate_plan};
 use support::server::{Response, Server};
 
 mod support;
@@ -30,11 +29,7 @@ async fn finalized_output_is_uploaded_and_a_second_publication_keeps_the_first()
     for comparison in [false, true] {
         let directory = tempfile::tempdir().unwrap();
         let output = artifact(directory.path().join("publish"), comparison);
-        for file in &output.files {
-            let path = output.directory.join(&file.path);
-            fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(path, &file.bytes).unwrap();
-        }
+        let prepared = install(&output);
         let state = Arc::new(Mutex::new(Receiver::default()));
         let observed = Arc::clone(&state);
         let expected = output.clone();
@@ -136,7 +131,6 @@ async fn finalized_output_is_uploaded_and_a_second_publication_keeps_the_first()
             clock: Arc::new(SystemClock),
             reporter: Arc::new(SilentReporter),
         };
-        let prepared = Prepared::new(&output).unwrap();
         let result = client
             .publish(&prepared, &settings, &CommandCancellation::default())
             .await
@@ -166,11 +160,7 @@ async fn finalized_output_is_uploaded_and_a_second_publication_keeps_the_first()
 async fn failed_upload_keeps_the_complete_installed_byte_snapshot() {
     let directory = tempfile::tempdir().unwrap();
     let output = artifact(directory.path().join("publish"), true);
-    for file in &output.files {
-        let path = output.directory.join(&file.path);
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, &file.bytes).unwrap();
-    }
+    let prepared = install(&output);
     let server = Server::start(Arc::new(|request| {
         assert_eq!(request.method, "POST");
         assert_eq!(request.target, "/plan");
@@ -188,11 +178,7 @@ async fn failed_upload_keeps_the_complete_installed_byte_snapshot() {
         reporter: Arc::new(SilentReporter),
     };
     let result = client
-        .publish(
-            &Prepared::new(&output).unwrap(),
-            &settings,
-            &CommandCancellation::default(),
-        )
+        .publish(&prepared, &settings, &CommandCancellation::default())
         .await;
     assert!(matches!(
         result,

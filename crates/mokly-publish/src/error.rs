@@ -15,6 +15,12 @@ pub enum Error {
         "[mokly-publish/upload-invalid-bundle] The catalogue upload is invalid. Rebuild the catalogue and retry."
     )]
     InvalidBundle,
+    /// An installed file could not be read or differs from the finalized entry.
+    #[error("[mokly-publish/upload-invalid-bundle] Could not verify installed file {path}.")]
+    InvalidInstalledFile {
+        /// Path relative to the installed output directory.
+        path: String,
+    },
     /// A documented upload ceiling was exceeded.
     #[error(
         "[mokly-publish/upload-too-large] The catalogue is too large to publish. Reduce the output size or raise the receiver limit."
@@ -97,8 +103,8 @@ pub enum InternalError {
         /// Original source, for typed inspection only.
         source: std::io::Error,
     },
-    /// The blocking gzip task did not finish.
-    #[error("blob encoding task failed")]
+    /// The blocking Blob preparation task did not finish.
+    #[error("blob preparation task failed")]
     BlockingTask {
         /// Original source, for typed inspection only.
         source: tokio::task::JoinError,

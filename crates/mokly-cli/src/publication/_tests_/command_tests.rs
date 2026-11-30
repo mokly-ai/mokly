@@ -10,13 +10,13 @@ use mokly_publish::completion::{Completion, Outcome};
 use mokly_publish::error;
 use mokly_publish::exchange::ExchangeMock;
 use mokly_publish::identity::ActionsContext;
-use mokly_publish::snapshot::{Finalized, OutputSnapshot, OutputSnapshotMock};
+use mokly_publish::snapshot::{OutputSnapshot, OutputSnapshotMock};
 use unimock::{MockFn, Unimock, matching};
 
 use crate::publication::build::{DirectoriesMock, StaticOutputMock};
 use crate::publication::command::{BuildReporterMock, Command, Options, Publish};
 
-use super::support::{active, artifact, publication, settings};
+use super::support::{active, finalized, publication, settings};
 
 pub(super) fn inspection() -> Inspection {
     Inspection {
@@ -60,7 +60,7 @@ async fn command_reports_the_directory_once_then_builds_rechecks_and_uploads_the
         let snapshot: Arc<dyn OutputSnapshot> = Arc::new(Unimock::new(
             OutputSnapshotMock::capture
                 .next_call(matching!())
-                .returns(Ok(Finalized::new(artifact(false)).unwrap())),
+                .returns(Ok(finalized(false))),
         ));
         let expected = Receipt {
             completion: Completion {
@@ -206,7 +206,7 @@ async fn changed_head_or_new_paths_after_the_build_stop_before_plan() {
         let snapshot: Arc<dyn OutputSnapshot> = Arc::new(Unimock::new(
             OutputSnapshotMock::capture
                 .next_call(matching!())
-                .returns(Ok(Finalized::new(artifact(false)).unwrap())),
+                .returns(Ok(finalized(false))),
         ));
         let mock = Arc::new(Unimock::new((
             CheckoutMock::inspect

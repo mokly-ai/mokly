@@ -9,6 +9,7 @@ use mokly_cli::output::Style;
 use mokly_cli::publication::build::{BuildRequest, StaticOutput};
 use mokly_cli::publication::error::{ExchangeResult, Result};
 use mokly_cli::publication::mapping;
+use mokly_cli::publication::source::InstalledBlobs;
 use mokly_cli::redaction::Redactor;
 use mokly_cli::static_build::{Phase, Phases};
 use mokly_graph::cache::RenderCache;
@@ -66,7 +67,8 @@ impl StaticOutput for Output {
         );
         let artifact = mapping::build_result(built)?.0;
         self.phases.start(Phase::PreparingUpload);
-        Ok(Arc::new(Finalized::new(artifact).publication()?))
+        let source = Arc::new(InstalledBlobs::new(artifact.directory.clone()));
+        Ok(Arc::new(Finalized::new(artifact, source).publication()?))
     }
 }
 

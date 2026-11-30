@@ -43,6 +43,18 @@ struct RawEntry {
 }
 
 impl Ownership {
+    /// Serialize the marker as bounded compact JSON with a final newline.
+    pub fn bytes(&self) -> Result<Vec<u8>> {
+        let Ok(mut bytes) = serde_json::to_vec(self) else {
+            return Err(FormatError::InvalidBundle);
+        };
+        bytes.push(b'\n');
+        if bytes.len() > FILE_LIMIT {
+            return Err(FormatError::TooLarge);
+        }
+        Ok(bytes)
+    }
+
     /// Decode a bounded marker. Version classification precedes entry shape.
     pub fn parse(bytes: &[u8]) -> Result<Self> {
         if bytes.len() > FILE_LIMIT {

@@ -81,7 +81,8 @@ Opaque CSS assets enter the final `Artifact` through digest-checked streams.
 The existing per-file output bound is checked before allocating a payload.
 Only the final immutable output bytes remain; preparation and render caches
 hold asset metadata. A mismatch returns `InputsChanged` before inventory
-admission or installation. Publish consumes those same immutable bytes.
+admission or installation. Publish verifies installed files against the
+finalized ownership entries.
 
 The CLI owns configuration, complete rendering, sidecar shutdown, and publish
 orchestration. The comparison engine supplies generation output at the same assembly boundary.
@@ -128,6 +129,8 @@ exercise retained recovery bytes through debug-only fault adapters.
   recover the output directory.
 - [`src/filesystem.rs`](./src/filesystem.rs) defines `Files` and
   `SystemFiles`, the non-following filesystem boundary of the transaction.
+- [`src/file_read.rs`](./src/file_read.rs) provides `open`, which opens a
+  regular file without following the final path component.
 - [`src/identity.rs`](./src/identity.rs) provides `finalize`, which stamps the
   deterministic deployment identity and admits the generated index and entry
   detail files to the shared `Inventory`.

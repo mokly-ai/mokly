@@ -1,23 +1,31 @@
 //! Finalized byte snapshots, required artifacts and Plan archive structure.
 
 use std::io::Read;
+use std::sync::Arc;
 
 use flate2::read::GzDecoder;
 use mokly_model::output::artifact::Artifact;
 use mokly_model::output::inventory::Inventory;
-use mokly_model::output::validation::{INDEX, MANIFEST, MARKER, digest};
+use mokly_model::output::validation::{
+    FILE_COUNT_LIMIT, FILE_LIMIT, INDEX, MANIFEST, MARKER, digest,
+};
+use unimock::Unimock;
 
 use crate::error::{Error, OutputResult};
 use crate::snapshot::Prepared;
 use crate::snapshot::{Finalized, OutputSnapshot};
 
-use super::support::{artifact, file, inventory, publication};
+use super::support::{artifact, inventory, prepare, publication, source};
 
 #[test]
 fn plan_archive_has_only_exact_finalized_files_in_fixed_order() {
     for comparison in [false, true] {
         let output = artifact(comparison);
-        let prepared = Prepared::new(&output).unwrap();
+        let mut altered = output.clone();
+        for file in &mut altered.files {
+            file.bytes = b"obsolete in-memory bytes".as_slice().into();
+        }
+        let prepared = Prepared::new(altered.clone(), source(&output)).unwrap();
         let mut tar = tar::Archive::new(GzDecoder::new(prepared.archive.as_ref()));
         let archived: Vec<_> = tar
             .entries()
@@ -48,10 +56,11 @@ fn plan_archive_has_only_exact_finalized_files_in_fixed_order() {
                     .bytes
             );
         }
-        assert_eq!(prepared.archive, Prepared::new(&output).unwrap().archive);
-        let finalized = Finalized::new(output.clone()).unwrap();
+        assert_eq!(prepared.archive, prepare(&output).archive);
+        let finalized = Finalized::new(altered, source(&output)).unwrap();
         let captured = finalized.capture().unwrap();
-        assert_eq!(captured.artifact().files.len(), output.files.len());
+        assert_eq!(captured.prepared().directory, output.directory);
+        assert_eq!(captured.prepared().ownership.files, output.ownership.files);
         assert!(std::ptr::eq(finalized.prepared(), captured.prepared()));
     }
 }
@@ -92,19 +101,24 @@ fn finalization_timestamp_changes_the_marker_and_keeps_content_digests() {
             .unwrap()
             .bytes
     );
-    assert_eq!(
-        digest(b"shell"),
-        Prepared::new(&before).unwrap().ownership.files[0].sha256
-    );
+    assert_eq!(digest(b"shell"), prepare(&before).ownership.files[0].sha256);
 }
 
 #[test]
 fn file_count_and_regular_file_limits_fail_before_upload_preparation() {
     let mut output = artifact(false);
-    output.files = vec![file("file", b""); 60_001];
-    assert!(matches!(Prepared::new(&output), Err(Error::TooLarge)));
-    output.files = vec![file("oversized", &vec![0; 64 * 1024 * 1024 + 1])];
-    assert!(matches!(Prepared::new(&output), Err(Error::TooLarge)));
+    output.ownership.files = vec![output.ownership.files[0].clone(); FILE_COUNT_LIMIT];
+    let unused_source = Arc::new(Unimock::new(()));
+    assert!(matches!(
+        Prepared::new(output, unused_source.clone()),
+        Err(Error::TooLarge)
+    ));
+    let mut output = artifact(false);
+    output.ownership.files[0].size = FILE_LIMIT as u64 + 1;
+    assert!(matches!(
+        Prepared::new(output, unused_source),
+        Err(Error::TooLarge)
+    ));
     assert!(matches!(
         mokly_model::output::ownership::Ownership::parse(&vec![b' '; 64 * 1024 * 1024 + 1])
             .upload(),
@@ -134,7 +148,8 @@ fn upload_preparation_accepts_sixty_thousand_files_including_the_marker() {
     )
     .unwrap();
     assert_eq!(output.files.len(), 60_000);
-    let prepared = Prepared::new(&output);
+    let source = source(&output);
+    let prepared = Prepared::new(output, source);
     assert!(
         matches!(prepared, Ok(ref upload) if upload.ownership.files.len() == 59_999),
         "{:?}",

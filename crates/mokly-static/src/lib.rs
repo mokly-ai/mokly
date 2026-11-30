@@ -2,6 +2,7 @@
 #![warn(unreachable_pub)]
 
 pub mod error;
+pub mod file_read;
 pub mod filesystem;
 pub mod location;
 pub mod transaction;
@@ -42,8 +43,6 @@ mod identity_tests;
 #[cfg(test)]
 #[path = "_tests_/cleanup_tests.rs"]
 mod cleanup_tests;
-
-mod file_read;
 
 #[cfg(windows)]
 mod windows_identity;

@@ -7,3 +7,4 @@ pub mod error;
 pub mod failure;
 
 pub mod mapping;
+pub mod source;

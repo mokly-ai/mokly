@@ -21,6 +21,16 @@ pub fn render(error: &Error, style: &Style, redactor: &Redactor) -> String {
             Code::UploadInvalidBundle,
             "The catalogue upload is invalid. Rebuild the catalogue and retry.",
         ),
+        Error::InvalidInstalledFile { path } => {
+            let code = Code::UploadInvalidBundle;
+            let (_, _, hint) = code.presentation();
+            return style.error_with_recovery(
+                code,
+                &format!("Could not verify installed file {path}."),
+                hint,
+                redactor,
+            );
+        }
         Error::TooLarge => (
             Code::UploadTooLarge,
             "The catalogue is too large to publish. Reduce the output size or raise the receiver limit.",

@@ -1,8 +1,6 @@
 //! Digest-based upload accounting reported as marker entry counts.
 
-use std::collections::{BTreeMap, BTreeSet};
-
-use mokly_model::output::validation::digest;
+use std::collections::BTreeSet;
 
 use crate::completion::{Completion, Outcome};
 use crate::snapshot::Prepared;
@@ -58,14 +56,6 @@ impl Receipt {
     }
 }
 
-pub(crate) fn plan_digests(prepared: &Prepared) -> BTreeSet<String> {
-    prepared
-        .plan_files
-        .iter()
-        .map(|file| digest(&file.bytes))
-        .collect()
-}
-
 pub(crate) fn count(prepared: &Prepared, digests: &BTreeSet<String>) -> usize {
     prepared
         .ownership
@@ -76,19 +66,17 @@ pub(crate) fn count(prepared: &Prepared, digests: &BTreeSet<String>) -> usize {
 }
 
 pub(crate) fn progress(prepared: &Prepared, missing: &[String], round: usize) -> Progress {
-    let archived = plan_digests(prepared);
+    let archived = &prepared.plan_digests;
     let mut combined = archived.clone();
     combined.extend(missing.iter().cloned());
-    let sizes: BTreeMap<_, _> = prepared
-        .blobs
-        .iter()
-        .map(|(digest, bytes)| (digest, bytes.len() as u64))
-        .collect();
     Progress {
         round,
-        completed: count(prepared, &archived),
+        completed: count(prepared, archived),
         total: count(prepared, &combined),
-        size: combined.iter().filter_map(|digest| sizes.get(digest)).sum(),
+        size: combined
+            .iter()
+            .filter_map(|digest| prepared.size(digest))
+            .sum(),
     }
 }
 

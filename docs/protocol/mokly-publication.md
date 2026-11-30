@@ -1,6 +1,6 @@
 # Optional Changes In Published Catalogues
 
-Status: Follow-up work remains in the [scripts flag document key item](../../plans/follow-ups/scripts-mode-remaining-copies.md). `publish` does not read files back yet: [Milestone 3: Publish reads files from the installed output](../../plans/stream-static-output.md#milestone-3-publish-reads-files-from-the-installed-output) builds it.
+Status: Follow-up work remains in the [scripts flag document key item](../../plans/follow-ups/scripts-mode-remaining-copies.md).
 
 ## Publication Option
 

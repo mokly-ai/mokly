@@ -11,13 +11,13 @@ use mokly_model::output::artifact::Artifact;
 use mokly_model::output::inventory::Inventory;
 use mokly_model::output::repository::Repository;
 use mokly_model::output::upload::{BuildInventory, Publication};
-use mokly_model::output::validation::digest;
+use mokly_model::output::validation::{INDEX, digest};
 use mokly_publish::exchange::{Client, Exchange};
 use mokly_publish::http::{Body, HttpMock, Response, Step};
 use mokly_publish::redaction::Secret;
 use mokly_publish::runtime::{self, ClockMock};
 use mokly_publish::settings::Settings;
-use mokly_publish::snapshot::Prepared;
+use mokly_publish::snapshot::{BlobSourceMock, Prepared};
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
@@ -41,20 +41,32 @@ fn prepared() -> Prepared {
         })
         .unwrap();
     let mut files = Inventory::default();
-    for (path, bytes) in [
+    let contents = [
         ("index.html", "shell"),
         ("404.html", "shell"),
         ("static/one.txt", "one"),
         ("static/copy.txt", "one"),
         ("static/two.txt", "two"),
-        ("mokly-viewer/index.json", r#"{"schemaVersion":9}"#),
-    ] {
+        (INDEX, r#"{"schemaVersion":9}"#),
+    ];
+    for (path, bytes) in contents {
         files
             .insert(path.into(), bytes.as_bytes().to_vec().into())
             .unwrap();
     }
-    Prepared::new(&Artifact::finalize("/private/site".into(), files, Some(metadata)).unwrap())
-        .unwrap()
+    let source = Arc::new(Unimock::new(
+        BlobSourceMock::read
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, entry| {
+                let (_, bytes) = contents
+                    .iter()
+                    .find(|(path, _)| *path == entry.path)
+                    .unwrap();
+                Ok(bytes.as_bytes().to_vec())
+            })),
+    ));
+    let artifact = Artifact::finalize("/private/site".into(), files, Some(metadata)).unwrap();
+    Prepared::new(artifact, source).unwrap()
 }
 
 fn response(status: u16) -> Response {

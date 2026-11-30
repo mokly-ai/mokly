@@ -10,7 +10,7 @@ use bytes::Bytes;
 use futures_util::{StreamExt, stream};
 use tracing::Instrument;
 
-use crate::accounting::{Receipt, count, plan_digests, progress};
+use crate::accounting::{Receipt, count, progress};
 use crate::blob_body;
 use crate::completion::{Completion, rejection};
 use crate::error::{Error, Result};
@@ -58,7 +58,7 @@ impl Exchange for Client {
             settings,
             cancellation,
         };
-        let mut uploaded = plan_digests(prepared);
+        let mut uploaded = prepared.plan_digests.clone();
         for round in 0..2 {
             self.reporter.round(round);
             let result = self.round(&requests, prepared, round, &mut uploaded).await;
@@ -166,7 +166,7 @@ impl Client {
         }
         let mut progress = progress(prepared, &plan.missing, round);
         self.reporter.progress(&progress);
-        let mut completed = plan_digests(prepared);
+        let mut completed = prepared.plan_digests.clone();
         let jobs = stream::iter(
             plan.missing
                 .iter()
@@ -176,13 +176,9 @@ impl Client {
         )
         .map(|(digest, attempted)| async move {
             let url = plan.blob_target(&digest, requests.settings)?;
-            let file = prepared
-                .blobs
-                .get(&digest)
-                .ok_or(Error::InvalidBundle)?
-                .clone();
+            let blob = prepared.blob(&digest)?;
             let (body, encoding) =
-                blob_body::prepare(file, plan.blob_encoding, requests.cancellation).await?;
+                blob_body::prepare(blob, plan.blob_encoding, requests.cancellation).await?;
             let request = Request {
                 step: Step::Blob,
                 url,

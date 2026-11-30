@@ -212,14 +212,14 @@ Depends on: 1
 `publish` stops keeping the bytes of every file. The build still assembles
 in memory in this milestone, so the product works at its end.
 
-- [ ] Replace the bytes in `Prepared.blobs` with the path and the size of
+- [x] Replace the bytes in `Prepared.blobs` with the path and the size of
       each digest. Read each Blob from the installed output when it starts,
       as decision 2 says.
-- [ ] Build the Plan archive as decision 2 says.
-- [ ] Take the progress sizes from the ownership entries.
-- [ ] Test: a Blob reads the installed bytes. Test the decision 2 behaviour
+- [x] Build the Plan archive as decision 2 says.
+- [x] Take the progress sizes from the ownership entries.
+- [x] Test: a Blob reads the installed bytes. Test the decision 2 behaviour
       for a file that changed after the install.
-- [ ] Update the `mokly-publish` README.
+- [x] Update the `mokly-publish` README.
 
 ## Milestone 4: Stream static assembly to the stage
 
