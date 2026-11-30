@@ -127,6 +127,7 @@ fn retained_definition_compilers_keep_their_original_bytes_after_cache_eviction(
                         folders: vec![],
                         components: vec![],
                         stories: vec![],
+                        story_registrations: None,
                         diagnostics: vec![],
                     }),
                     call => panic!("unexpected request {call:?}"),

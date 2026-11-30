@@ -90,8 +90,10 @@ relationships, and union field placement. They ignore additive unknown
 fields in public records. Prop schemas still reject unknown keywords.
 The readers inspect the original JSON for private evidence and unsafe public
 paths before they discard unknown fields. The privacy walk permits authored
-props and schema property names. It limits depth to 128 and visits to
-5,000,000. The existing `index` and `detail` readers stay strict and reject
+props and schema property names. It limits visits to 5,000,000. It limits the
+depth of the record structure to 128 levels. Authored prop data takes the
+256-level depth bound of the JSON decoder instead, because its tagged form
+nests deeper. The existing `index` and `detail` readers stay strict and reject
 unknown fields through their re-encode comparison.
 
 `detail_context::read` validates a current detail against its installed index.
@@ -99,7 +101,10 @@ It checks identity, deployment, revision, kind, exact views, and reason presence
 against ready included membership in the matching index record.
 `usage_context::validate` checks recorded props against component schemas,
 recomputes the shared props, instance, and slot keys, and checks references,
-cycles, input order, locations, and physical ranges. Historical callers supply
+cycles, input order, locations, and physical ranges. It also checks each slot
+name against the declared slots of the receiving component. An instance of a
+stories entry, whose index record carries `story`, skips the schema check and
+accepts every slot name. Historical callers supply
 the component schemas of the base catalogue. A structural detail read alone
 cannot validate relationships that need this context.
 

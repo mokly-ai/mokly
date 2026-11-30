@@ -216,6 +216,12 @@ export async function describe(
         ),
       );
     }
+    const registrations = generation.storyComponents.registrationInputs(
+      generation.params.storiesFiles,
+    );
+    if (registrations.length) result.storyRegistrations = registrations;
+    if (generation.bindings)
+      generation.storyComponents.bind(generation.bindings);
     generation.sources.clear();
     return (generation.definitions = result);
   });

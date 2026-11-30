@@ -3,6 +3,7 @@
 import type { Definition } from "./Definition.js";
 import type { DefinitionDiagnostic } from "./DefinitionDiagnostic.js";
 import type { Story } from "./Story.js";
+import type { StoryRegistration } from "./StoryRegistration.js";
 
 // prettier-ignore
 export type Definitions = {
@@ -30,6 +31,10 @@ components: Array<Definition>,
  * All included stories, including each component parent's story.
  */
 stories: Array<Story>,
+/**
+ * Story component registrations available to this generation's renderers.
+ */
+storyRegistrations?: Array<StoryRegistration>,
 /**
  * Source-attributed authoring diagnostics; these do not invalidate framing.
  */

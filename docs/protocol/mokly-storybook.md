@@ -108,6 +108,9 @@ that a control unsets then keeps the story's value. Inheritance from a parent
 with only the args that every story shares was rejected, and so was one schema
 for each story, because some args then have no control.
 
+Under the [story component use rules](./mokly-story-component-uses.md), each
+other render of the meta's `component` records an instance of this entry.
+
 ## Args And Props
 
 Mokly classifies the args of a story by the composed argTypes of that story.

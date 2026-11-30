@@ -169,6 +169,7 @@ fn ignored_parameters(parameters: &[IgnoredParameter]) -> Vec<IgnoredStoryParame
             path: parameter.path.clone(),
             reason: match parameter.reason {
                 IgnoredParameterReason::NotAnObject => "not an object",
+                IgnoredParameterReason::NotABoolean => "not a boolean",
                 IgnoredParameterReason::UnknownField => "unknown field",
                 IgnoredParameterReason::UnknownColorScheme => "unknown colour scheme",
                 IgnoredParameterReason::UnknownViewport => "unknown viewport",

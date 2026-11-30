@@ -4799,9 +4799,10 @@ Depends on: 30
       member path of answer D of decision 18e-2. When a wrapper or a link
       fails after a split, name both files and both folders in the existing
       error, as answer D of decision 18e-3 says. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [ ] After track I merges into this branch, move the story component
+- [x] After track I merges into this branch, move the story component
       lookups of Milestone 35 onto the bridge. Track I's branch has not
-      merged yet.
+      merged yet. Done on track I's branch, after it merged this branch.
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
 - [x] Record each graph's own module fetches and its own module graph: each
       module's imports in order from its transformed code, after every plugin
       of its setup; its consumed bytes from the code that its load step
@@ -4880,15 +4881,987 @@ Depends on: 8, 17
 Track I. The protocol states the usage rules of decision 13, with the
 answers to decisions 19 and 21.
 
-- [ ] Update `docs/protocol/mokly-instances.md` and
+- [x] Update `docs/protocol/mokly-instances.md` and
       `docs/protocol/mokly-component-changes.md` with those answers. Under
-      decision 19, option L: names from `moklyInstance`, `key`, and the
-      naming props, numbers as the fallback, and the changed stability rule.
-- [ ] Add the warning for numbered uses to
+      decision 19, option L: names from `key` and the naming props, and
+      `moklyInstance` on a wrapper, numbers as the fallback, and the changed
+      stability rule.
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
+- [x] Add the warning for numbered uses to
       `docs/protocol/mokly-build-warnings.md`, and the naming props field to
       `docs/protocol/mokly-configuration.md`.
-- [ ] Add the status lines, and run `npm run format:check` and
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
+- [x] Add the status lines, and run `npm run format:check` and
       `npm test -- tests/markdown_links.test.ts`.
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
+
+Design calls of track I. These calls are the track I orchestrator's, made on
+2026-11-25. They stay in this milestone so that the track changes only its
+own lines of this plan.
+
+- I1. A story component is the `component` of the meta of a stories entry,
+  in CSF 2, CSF 3, and CSF Factories. A JSX element records a use when its
+  type is that component, or when one side is a `memo` or `forwardRef` object
+  whose inner component is the other side. When several stories entries name
+  one component, the use records the entry whose path sorts first. A
+  `defineComponent` wrapper keeps its own rule, also when a meta names it.
+  Reason: both sides of a comparison choose the same entry, and a wrapper
+  already records its own instance. Changed on 2026-11-30 by the review of
+  Milestone 36: the inner component can sit behind any number of `memo` and
+  `forwardRef` wrappers, such as `Body` for `memo(forwardRef(Body))`, in one
+  graph and across folder graphs. A sibling wrapper of the same inner
+  component, such as `forwardRef(X)` for `memo(X)`, is not a use. Reason: the
+  local lookup and the lookup across folder graphs disagreed on depth and on
+  siblings.
+- I2. Only JSX that Mokly compiles records a use: the JSX development shim
+  sees each `jsxDEV` call of the modules that Mokly compiles, with esbuild and
+  under the Vite adapter. `createElement` calls and the compiled JSX of
+  installed packages record none. esbuild and Babel compile an element whose
+  `key` follows a spread, such as `<Card {...item} key={item.id} />`, to
+  `createElement`, so such a use records none. The guide asks authors to put
+  `key` before the spread. Reason: the shim is the one place that sees JSX on
+  both compile paths. A Mokly facade for `react` that also sees
+  `createElement` is a larger change, and
+  [story-uses-after-spread-keys.md](follow-ups/story-uses-after-spread-keys.md)
+  records it. Changed on 2026-11-28 by the build of J: an element of these kinds still
+  becomes a use when another use receives it as content and Mokly compiles
+  its story component, because the content rule then carries its slot.
+- I3. On the pages of a stories entry, a use of its own component records no
+  instance. Uses of other story components there record instances as in a
+  screen. Reason: such a page compares the component itself, and an instance
+  region would hide the component's own render edits from Changes.
+- I4. The id of a story component use comes from `key`, then from the first
+  naming prop with a value: the final segment of the entry's resolved path, a
+  hyphen, and the value in lowercase kebab-case, such as `button-save`. A
+  string or a finite number gives a value. Letters lose their accents first,
+  so `Café` gives `cafe`. Then each run of characters other than `a` to `z`
+  and `0` to `9` becomes one hyphen, and the ends lose their hyphens. An
+  empty result goes on to the next prop. Without a value, the id is the
+  segment alone. Changed on 2026-11-26 by the answer E to track I decision
+  1: a story component use takes no `moklyInstance`. A wrapper takes its id
+  from `moklyInstance`, then from `key` with the same form, then from the
+  segment alone. An HTML component element takes `mokly-instance`, then the
+  segment. Reason: the segment keeps uses of two
+  components with one key apart, every value becomes a valid id, and
+  translated labels keep their letters.
+- I5. An id that its input scope already holds gets the first free number
+  from 2, such as `button-2`. Changed on 2026-11-26 by the answer E to track
+  I decision 1: this holds for story component uses, wrappers, and HTML
+  component elements alike. The first use keeps the id without a number.
+  Each numbered use raises the warning of I6. A later named use whose id
+  equals an earlier number also gets a number. Reason: keys repeat across two
+  lists of one screen, and a warning keeps the build going where an error
+  would stop it.
+- I6. The warning has the code `instance-numbered` and the subject of the
+  rendered entry, so that the views of one entry give one warning for each
+  use. Its message names the id, the component path, the invocation site
+  when the record has one, and asks for a `key` that is unique in the input
+  scope. Changed on 2026-11-26 by the answer E to track I decision 1: on a
+  wrapper it asks for `moklyInstance`, and on an HTML component element for
+  `mokly-instance`. `--strict` counts it. An unnamed repeat inside a product component
+  gives one warning in each entry that renders that component. Reason:
+  decision 19 lets strict CI fail on a repeated use without a name, and the
+  `props-unsafe-integer` invocation warning already uses the rendered entry.
+- I7. The top-level configuration field `instanceNameProps` lists the
+  naming props, by default `id`, `name`, `data-testid`, and `aria-label`. An
+  empty list leaves `key` and the numbers. `key` always comes first, and a
+  `key` item in the list changes nothing. Reason: the naming props are
+  product-wide, the warning always asks for `key`, and a harmless item needs
+  no new configuration error.
+- I8. The props digest of a use holds each prop whose value is data under
+  the entry props contract. Function props stay out of it, as decision 21
+  says. Changed on 2026-11-26 by the answer E to track I decision 2: every
+  other value records without a failure, in the forms that the answer
+  gives.
+  Track I decision 3 settles how the content of a use stays in Changes. The
+  stories entry's prop schema does not validate a use. Reason: the schema
+  describes the stories' args, not every prop of the component, and a product
+  use cannot change its props for Mokly.
+- I9. One field of the public component record marks a stories entry. It
+  makes usage validation accept a slot of a use that the entry does not
+  declare, when track I decision 3 keeps slots, and it turns off the prop
+  schema check of I8 in both validators. Every other component keeps both
+  checks. Track G adds story fields to the same record in Milestone 27, so
+  the merge of the two tracks keeps one sign of a stories entry. Reason: a
+  forged record keeps failing validation, and one field carries both rules.
+  Changed on 2026-11-30 by the review of Milestone 36: track G's `story`
+  field is that sign, and the separate `fromStories` field of the merge is
+  gone. The render inputs keep a private classification. Reason: display and
+  validation must read one fact, and a record could carry one sign without
+  the other.
+- I11. Made on 2026-11-26 for the answer E to track I decision 2. A `Map`
+  or a `Set` puts its entries into its canonical form. An object with a
+  reserved key, such as `__proto__`, a value that contains itself, a value
+  past the plain data limits of 64 levels or 10,000 nodes, and an invalid
+  `Date` record as a digest text. The core reads prop data at those limits,
+  so its JSON readers allow the extra nesting of tagged values. Reason: two
+  different Maps must not give one digest, and the core rejects those values
+  when it reads a record, so a use would otherwise still fail.
+- I12. Made on 2026-11-26 for the answer E to track I decision 1. The shim
+  passes a wrapper's `key` through the reserved prop `__moklyKey`, which the
+  wrapper strips as it strips `__moklySource`. Reason: React never passes
+  `key` to a component.
+- I13. Made on 2026-11-28 for the outcome J of track I decision 3. The
+  transform instruments the components of each repository-owned module that
+  Mokly compiles, on both compile paths, workspace package sources included.
+  It does not change installed packages, also when esbuild bundles them.
+  Changed on 2026-11-28 by the build: it marks only a component that the
+  module defines at its top level, under a name or as its default export. A
+  component in another form, such as a destructured binding, a definition
+  inside a function, or an object member, counts as one that Mokly does not
+  compile. Reason: both compile paths then mark the same components, and
+  installed code runs as the package ships it. Changed on 2026-11-30 by the
+  review of Milestone 36: a top-level `let` or `var` binding, a value inside a
+  TypeScript-only assertion such as `as` or `satisfies`, and a top-level
+  assignment to such a binding count as top-level definitions too. A class
+  instance that already has an own accessor `render`, or an own `render` that
+  is neither configurable nor writable, gets no hook: it renders as in the
+  product and records no use. Reason: the declaration keyword and type-only
+  syntax must not change the rendered result, and a hook must never stop a
+  render.
+- I14. Made on 2026-11-28. A story component that Mokly does not compile
+  keeps a Mokly element of its own type around each use, as today. Reason:
+  only an instrumented body can write the markers of its own output.
+- I15. Made on 2026-11-28. Each element that a screen supplies to a story
+  component use, in `children` or in another prop, is its own implicit slot,
+  named by its prop and its key, or else its position. A supplied element of
+  a compiled component keeps its type and carries its slot in the hidden
+  prop. A supplied HTML element or element of an installed component gets a
+  Mokly mirror. Text joins the use's props digest in its order. Reason: the
+  answer J keeps E's rules for content that the transform cannot mark.
+- I16. Made on 2026-11-28. The switch of option I is the boolean
+  `contentSlots` of the `mokly` parameter. Mokly reads it from the composed
+  parameters of the entry's parent page, so the preview and the meta set it
+  for the whole entry. It is `true` by default. A value that is not a
+  boolean gives the `storybook-parameter-ignored` warning with the reason
+  "not a boolean", and the entry uses `true`. With `false`, the uses of that
+  component get no implicit slots and no mirrors. Each use keeps its
+  instance region with its markers, and in the consumer's comparison that
+  region is transparent: its output compares as the consumer's own output,
+  and the instance regions inside it keep their own projection. Reason:
+  every instance keeps a region, as the instances page requires, a use names
+  its component, not one story, and other entry-level settings already come
+  from the parent page. Decision B4 covers the warning.
+- I17. Made on 2026-11-28. React 19 copies the props without `ref`, and
+  without Symbol keys, before it calls a `forwardRef` render function or
+  builds a class instance. So the shim also records the invocation of a
+  story component element with an explicit `ref` in a weak map keyed by the
+  ref value. The instrumented render function of `forwardRef` takes the one
+  record whose props equal the props that it receives, key by key. No match,
+  or more than one, records no use. The ref value never changes. A class
+  component with an explicit `ref` records no use on the server, because
+  React gives it neither the ref nor the original props there.
+  [story-class-uses-with-refs.md](follow-ups/story-class-uses-with-refs.md)
+  records that limit. Reason: a wrong attribution is worse than a missing
+  use, and a missing use keeps its output in the screen's comparison.
+  Changed on 2026-11-30 by the review of Milestone 36: the first answer for
+  each props object holds for the whole render, a miss included, because
+  React calls a render again with the same props when it updates state
+  during the render, and a second answer would change the hook order.
+- I18. Made on 2026-11-30 for the answer D to track I decision 10. The
+  canonical form of a supplied element is its type name, its key, its data
+  props in the forms of the answer E to track I decision 2, and the same form
+  for each nested element in its props. The type name is the tag of an HTML
+  element, or else the `displayName`, then the `name`, of a component,
+  through `memo` and `forwardRef`. The form joins the recorded props of a use
+  also when its stories entry sets `contentSlots: false`. Reason: the answer
+  names each supplied element, one rule for the recorded props is simpler,
+  and it keeps the evidence of a prop edit that the component never renders.
+  Changed on 2026-11-30 by the review of Milestone 36: an empty name and the
+  name `default` count as absent; the type name is then the name of the
+  binding that declares the component in its module, or the module path for
+  a default export. The transform no longer gives a default-exported `memo`
+  or `forwardRef` object a name. Reason: two unnamed components recorded the
+  same form, so a swap of one for the other left the props digest equal.
+  [story-element-type-identity.md](follow-ups/story-element-type-identity.md)
+  holds same-named components from two modules for the user.
+- I19. Made on 2026-11-30 for the answer B to track I decision 11. A dropped
+  instance also drops its slot records. A slot whose only placement drops
+  keeps its record without a region, so its use becomes transparent under
+  the answer D to track I decision 10. The drop rule covers every kind of
+  placement, the output and `ReviewIgnore` placements included. Reason: an
+  unrendered branch has no record, and a use whose content Suspense replaces
+  keeps every edit of that content in the screen's comparison.
+- I20. Made on 2026-11-30 by the review of Milestone 36. A repository module
+  records its story component uses whatever JSX import source it selects,
+  such as `@emotion/react`, on both compile paths. The selected runtime
+  still creates each element and applies its styling. An element whose type
+  that runtime replaces, such as an element with Emotion's `css` prop,
+  records no use. Reason: usage must not depend on the JSX runtime of a
+  module, and a use of a replaced type needs a third kind of Mokly element,
+  which no requirement covers.
+  [story-uses-with-replaced-jsx-types.md](follow-ups/story-uses-with-replaced-jsx-types.md)
+  holds that question for the user.
+- I21. Made on 2026-11-30 by the review of Milestone 36. One registration
+  record for each story registration serves the story lookup and the render
+  keys: the identity of the component, the entry handle, and `contentSlots`.
+  It attaches to the modules that define or export the component in each
+  folder graph. A registration whose component has no known module, such as
+  an installed component, takes its identity from its handle and the import
+  closure of its stories module in the graph of its stories file, and it
+  joins the shared input of every key of that graph. Reason: an edit of a
+  stories file must render its consumers again, and an unrelated edit must
+  keep every key, so an identity of the whole bundle was rejected.
+- I10. Track I decision 3 settles how a use renders its content. Changed on
+  2026-11-28: its outcome is J, in the form of the spike check's variant
+  `b`. Milestone 35 builds it, with the answers D to track I decision 10 and
+  B to track I decision 11 of 2026-11-30.
+
+The options check of 2026-11-25 for these calls and for track I decision 1
+added options D and E to decision 1, changed I2, I4, I5, I6, I7, and I9, and
+raised track I decisions 2 and 3. Its second run added options D and E to
+decision 2 and options E to H to decision 3. The reports are under
+`.context/storybook-support/track-i/` in the track I workspace.
+
+#### Track I decision 1: Numbered ids for `defineComponent` wrappers
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Design, with options D and E from the options check.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-instances.md:83-86`,
+  `packages/mokly/src/authoring/components.ts:41`,
+  `crates/mokly-html/src/components.rs:130-135`.
+- **Background:**
+  - Today two `defineComponent` wrappers with one id in one input scope fail
+    the render with "duplicate instance". The id is `moklyInstance`, or else
+    the final segment of the component's path. HTML component elements fail
+    the same way with "duplicate component instance id".
+  - Decision 19 chose L for story component uses: `key`, naming props, and
+    numbers as the fallback, with a warning. L says that the warning names "a
+    `key` on a product component, or `moklyInstance` on a Mokly wrapper".
+  - Decision 19 and its problem statement name only story component uses.
+  - The instance key holds no component path. So a wrapper and a story
+    component use with one id in one scope collide too.
+  - React never passes `key` to a component, but the JSX shim receives it.
+  - `examples/basic/specs/design/library/composition.tsx` adds a prefix to
+    `moklyInstance` names, so that repeated frames avoid the duplicate error.
+- **Problem:** A wrapper use gets a number only when wrappers also take the
+  fallback, and that removes a build error that `origin/main` has.
+- **Impact if no action:** The `moklyInstance` hint of the warning never
+  shows, two repeated wrappers keep failing the build, and a wrapper next to a
+  story component use with one id fails or warns by render order.
+- **Root question:** When a wrapper or an HTML component element repeats an
+  id in one input scope, who gives the use a distinct id: the author before
+  the build goes on, or Mokly with a number and the warning?
+- **Options:**
+  - **A.** Only story component uses get numbers. A repeated wrapper id still
+    fails the build. The warning always asks for `key`. Effort: Small.
+  - **B.** Wrappers also get numbers. A repeated wrapper id gets the first
+    free number and the warning, which asks for `moklyInstance`. Effort:
+    Small.
+  - **C.** Do A. A story component use in a catalogue file also takes
+    `moklyInstance`, which the shim removes, and the warning asks for it
+    there. TypeScript rejects the prop on a product component's props.
+    Effort: Medium.
+  - **D.** Do B. A wrapper also takes its name from `key`, after
+    `moklyInstance` and before the numbers, such as `card-intro`. The shim
+    passes the key to the wrapper, which removes it. A current wrapper use
+    with a `key` and no `moklyInstance` gets a new id. Effort: Small.
+  - **E.** Do D. HTML component elements get the same fallback, and the
+    warning asks for `mokly-instance`. It changes the core HTML renderer and
+    its replay check, for a small gain, because an HTML body cannot loop.
+    Effort: Medium.
+- **Left out:** Naming props for wrappers: an edit of a wrapper's data props
+  must keep its id, and decision 19 changed that rule only for story
+  component uses.
+- **Wider fix:** E. One fallback rule covers every instance.
+- **Previous examples:** The `DesignInstances` helper in
+  `examples/basic/specs/design/library/composition.tsx`.
+- **Related:** Decision 19, whose text names the `moklyInstance` hint.
+  Design call I4 waits for this answer on `moklyInstance`.
+- **Recommendation:** D, changed from B by the options check. It keeps one
+  fallback for both kinds of React use, and the `key` that a list of wrappers
+  already has names each wrapper without a warning.
+- **Action:** ask the user, because B, D, and E remove the duplicate-id
+  build error of wrappers on `origin/main`, and decision 19 names only story
+  component uses.
+- **Answer:** E, chosen by the user on 2026-11-26. Wrappers and HTML
+  component elements also get the numbered fallback with the
+  `instance-numbered` warning, and a wrapper also takes its name from `key`,
+  after `moklyInstance`. The user approved the removal of the duplicate-id
+  build error of wrappers and HTML component elements on `origin/main`.
+
+#### Track I decision 2: Values that are neither data nor functions
+
+- **Severity:** High. **Effort:** Medium.
+- **Source:** Design, from the options check, with options D and E from its
+  second run.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-component-changes.md:127-132`,
+  `packages/mokly/src/authoring/data.ts`.
+- **Background:**
+  - Changes compares a use in a screen by its id, its component path, and its
+    props digest, not by its rendered content.
+  - Decision 21 keeps function props out of that digest.
+  - Mokly's copy of data props rejects `undefined`, `NaN`, a `Date`, a cycle,
+    data past 10,000 nodes or a depth of 64, and an array of objects that
+    hold a function, such as `items={[{ label: "Save", onClick }]}`. A check
+    on 2026-11-25 confirmed each case.
+  - Product props hold these values often, and a product use cannot change
+    its props for Mokly.
+  - The Changes contract says that missing input evidence never means
+    unchanged inputs.
+  - The core computes the props digest again from the recorded props, so a
+    recorded value must be data.
+- **Problem:** No rule says what such a value gives to the record. Without
+  one, the render of a screen that works today fails when Mokly records its
+  use, or an edit of the value drops out of Changes.
+- **Impact if no action:** Milestone 35 has no rule, and screens that render
+  today fail.
+- **Root question:** How does a use record a prop value that is not data, so
+  that no render fails and an edit of the value stays in Changes?
+- **Options:**
+  - **A.** Leave each such value out of the record, as functions. An edit of
+    a `Date` or of `label` inside `items` drops out of Changes. Effort:
+    Small.
+  - **B.** Keep the data parts. A function or an element inside an object or
+    an array becomes a fixed placeholder, and a `Date` becomes its ISO text.
+    An edit of `label` inside `items` stays in Changes. An edit of an icon
+    element inside `items` does not. Effort: Medium.
+  - **C.** Record no projected region for a use with such a value. The use
+    stays in the usage lists, and its rendered output stays in the screen's
+    own comparison. Effort: Medium.
+  - **D.** Do B. An element anywhere inside a value follows track I decision
+    3, as a top-level element prop does. Effort: Medium.
+  - **E.** Do D, and record every other value without a failure. `undefined`
+    is a missing key in an object and `null` in an array. `NaN`, the
+    infinities, and `BigInt` give tagged text. A `Date` gives its ISO text. A
+    `Map`, a `Set`, another class instance, a cycle, or data past the bounds
+    gives a text that holds the digest of its canonical form: the constructor
+    name and the own enumerable fields. A value that changes on each run,
+    such as `new Date()`, then shows a change in each comparison. Effort:
+    Medium.
+- **Left out:**
+  - Fail the build on such a value: a product use cannot change its props for
+    Mokly, and it adds a new error.
+  - A warning for each such value: `--strict` would fail on ordinary props
+    such as `items` with an `onClick`.
+  - A digest of the source text of each prop expression: it misses values
+    from a variable or an import.
+- **Wider fix:** C. Only a comparison of the output also shows edits of
+  functions.
+- **Previous examples:** Design call 4 and decision 7 for story args.
+- **Related:** Track I decision 3. Option D here uses its answer. Option C
+  here matches its option D.
+- **Recommendation:** E, changed from B by the second options check. No prop
+  value can then fail the render, and only function edits, which decision 21
+  accepts, drop out of Changes.
+- **Action:** ask the user, because decision 21 names only function props,
+  and A, B, D, and E weaken the rule that missing input evidence never means
+  unchanged inputs.
+- **Answer:** E, chosen by the user on 2026-11-26. Every prop value records
+  without a failure. An element inside a value follows the answer to track I
+  decision 3.
+
+#### Track I decision 3: The content of a use and faithful rendering
+
+- **Severity:** High. **Effort:** Medium.
+- **Source:** Design, from the options check, with options E to H from its
+  second run.
+- **Category:** Docs or spec.
+- **Location:** `packages/mokly/src/authoring/components.ts:178-205`,
+  `docs/protocol/mokly-component-changes.md:99-122`,
+  `crates/mokly-compare/src/material_nodes.rs:70-94`.
+- **Background:**
+  - Decision 21 chose A: `children` and each prop that holds React content
+    become implicit slots of the use.
+  - A slot keeps its supplier's ownership through `mokly-slot` markers around
+    the content. Inside a paired instance region, the comparison keeps only
+    the slot regions.
+  - `defineComponent` wrappers place these markers with one Mokly slot
+    element in place of the whole content.
+  - Product components often read their children. On 2026-11-25 a test with
+    React 19.2.3 showed that one slot element for the whole content breaks
+    Radix `asChild`, merges `Children.toArray` items, and breaks a
+    `typeof children === "string"` check. A Mokly "mirror" element for each
+    supplied element, with the same key and props, rendered all three as
+    without Mokly.
+  - To place the instance markers, the shim gives each recorded use a Mokly
+    type. Under every option, a parent that keeps only children of one type,
+    such as a `Tabs` that keeps only `Tab`, and a `child.type === X` check on
+    the content render differently. A `useId` value inside the content also
+    changes.
+  - Decision 13 records uses with no change to screens.
+- **Problem:** The content of a use needs markers to stay in Changes, and the
+  markers change what a product component receives.
+- **Impact if no action:** Milestone 35 cannot keep both decision 21 and
+  faithful rendering. Screens with such components break or render wrong.
+- **Root question:** How does Changes keep every edit of the content that a
+  screen passes into a story component, with the screen as its owner, while
+  the use renders as in the product?
+- **Options:**
+  - **A.** Wrap the whole content in one slot element, as `defineComponent`
+    wrappers do, and state the limit. Effort: Medium.
+  - **B.** Keep text `children` in the digest as data, and wrap only element
+    content in one slot element. Radix `asChild` and `Children.only` still
+    break. Effort: Medium.
+  - **C.** Add no slot markers. A canonical form of the content joins the
+    digest of the use. Every edit inside a component element of the content,
+    such as a screen's own form inside a modal, drops out of Changes, and the
+    screen's own CSS on the content goes to the story component. Effort:
+    Medium.
+  - **D.** Record no projected region for a use with React content. The use
+    stays in the usage lists, and its whole output stays in the screen's
+    comparison. This is option C of decision 21, which the user rejected.
+    Effort: Small.
+  - **E.** Replace each element that the screen supplies with a Mokly mirror
+    element with the same key and props. The mirror renders the original
+    type inside its own slot markers, and reads of static fields on its type
+    reach the original type. Text stays as it is and joins the digest in
+    order. Each element is its own slot, named by its prop and its key or
+    position. An insertion without a key renames the slots after it.
+    `child.type` checks still differ. Effort: Medium.
+  - **F.** Do E, and render each view again with the original content.
+    Compare the two outputs without the markers. A use whose output differs
+    then follows D. It adds render time and false differences from counters
+    at module level. Effort: Large.
+  - **G.** Do E, and add a field to the `mokly` parameter of a stories meta
+    that turns off use recording for its component. Its uses then render
+    unchanged and stay in the screen's own comparison. The author must see
+    the wrong render first. Effort: Medium.
+  - **H.** Render through React's reconciler in place of `react-dom/server`.
+    The sidecar finds the use and its content in React's own tree and writes
+    every marker itself, so no Mokly element enters the product's tree. Mokly
+    then writes the HTML itself, and layout effects, `useId`, and Suspense act
+    as on the client. Effort: Large.
+  - **I.** Do E, with a switch in the `mokly` parameter of a stories meta that
+    keeps the use. For a component with the switch, Mokly records each use
+    when the screen's JSX creates it, so the component's page still lists the
+    screens that use it. The element keeps its own type, and its content gets
+    no mirrors. Its whole output stays in the screen's comparison, as D does
+    for that one component. Only the folding of its own changes is lost: an
+    edit inside its own code shows as a change of each screen, not once on
+    its page. Added by the primary orchestrator's re-check of 2026-11-28.
+    Effort: Medium.
+  - **J.** Mark each component in the module that defines it, not at each
+    use. When Mokly compiles a module that defines a component, a transform
+    replaces the component's binding with one Mokly wrapper, so that every
+    importer, the defining module included, sees the same value, and
+    `child.type === Tab` holds. The JSX shim adds the use's data, such as its
+    key and its source, under a hidden prop with a JavaScript Symbol key,
+    which survives `cloneElement` and never reaches the HTML. When the
+    wrapper renders, it writes the instance markers of a story component use
+    and the slot markers of content that the screen supplied. HTML elements
+    that the screen supplies, such as `<a>`, keep the mirrors of E, and the
+    switch of I stays for a check of an HTML element type. Components that
+    Node loads from installed packages get no wrapper, so their elements keep
+    mirrors. Mokly must change the code of every component module on both
+    compile paths, and handle `memo`, `forwardRef`, and class components. It
+    is not tested. Added by the primary orchestrator's re-check of
+    2026-11-28. Effort: Large.
+- **Left out:**
+  - Clone each child with a hidden prop: component children and text get no
+    marker, so it fails the goal. E is the working form of the idea.
+  - Place markers by matching a separate render of the content: it fails on
+    components that clone, repeat, or move their content.
+  - Slots declared in each meta: E covers the same content with no edit, and
+    G keeps an opt-out.
+- **Wider fix:** H. No product component then sees a Mokly element.
+- **Previous examples:** Emotion's `css` prop swaps element types the same
+  way as E.
+- **Related:** Decision 21, whose slots A, B, E, F, and G keep and C drops. Track I
+  decision 2, whose option D uses this answer. Content that a function prop
+  returns, such as `renderItem`, renders inside the use under every option,
+  and decision 21 keeps its edits out of Changes.
+- **Recommendation:** G, changed from C by the second options check. E
+  renders the patterns that break under A and B as in the product and keeps
+  the slots of decision 21, and the switch covers `child.type` checks. H
+  protects the codebase best, at Large effort.
+- **Action:** ask the user, because G adds a field to the `mokly` parameter
+  that no requirement covers, A and B break the faithful rendering that
+  decision 13 assumes, and no option is clearly best.
+- **Answer:** H, chosen by the user on 2026-11-26: the wider fix, at Large
+  effort, over the recommended G. Under H, the Radix `asChild`,
+  `Children.toArray`, `typeof children === "string"`, and `child.type` cases
+  render as in the product, and each one gets a test. Before the build, a
+  design note and its options check confirm that H breaks no requirement in
+  force and needs no further decision.
+- **Answer changed:** spike of J first, chosen by the user on 2026-11-28,
+  with I as the fallback. When the spike and its independent check show that
+  J works for the tested cases, J applies. Otherwise I applies. Decisions 4
+  to 9 close. Reason given: under G, the switch turns off recording, so a
+  component such as `Tabs`, whose content is checked with
+  `child.type === Tab`, loses its usage list and the folding of its own
+  changes. I keeps the usage list, and J also keeps the folding. The design
+  note of H and its decisions 4 to 9 found that H breaks the private-runtime
+  rule and the failed-views rule.
+- **Spike result, 2026-11-28:** the spike of J ran in the track I workspace
+  with its independent check. Both used React and react-dom 19.2.3, esbuild
+  0.28.2, and Vite 8.3.8 on Node 24.21.0 and 22.15.0. The evidence is under
+  `.context/storybook-support/track-i/spike-j/` in that workspace: the spike
+  in `REPORT.md` and `out/`, and the check in `check/out/`.
+  - J as the spike built it replaces each component binding with a wrapper
+    after the definition. It fails these cases:
+    - a cyclic importer keeps the original function;
+    - a class body or a named function that names itself sees another
+      value;
+    - a subclass of a wrapped class fails to construct, and a prototype
+      read gives `undefined`;
+    - invocation lines move by three or more;
+    - every compiled component renders through an extra layer, so its own
+      `useId` changes.
+  - The check's variant `b` keeps J's choice. It marks each component where
+    it is defined, and it uses the Symbol carrier, E's mirrors for supplied
+    HTML elements, and I's switch. It runs the original body of each
+    function, arrow, inner function of `memo` and `forwardRef`, and class
+    `render` method inside a helper, and keeps the binding. Call results and
+    tagged templates keep a binding wrapper. `b` passed every identity case
+    on both compilers and both Node versions, with the cyclic case included.
+    It adds no layer, and it keeps 5 of 6 `useId` values where E and J keep 1.
+  - Under the user's rule, J works for every tested case, within the limits
+    that its text accepts, only in the form of `b`. J in the form of the
+    spike does not. The primary orchestrator relays this result to the user,
+    and the build waits for the option that the user then names.
+  - The verdicts:
+
+    | Question                | Spike   | Check                                                          |
+    | ----------------------- | ------- | -------------------------------------------------------------- |
+    | 1. Identity             | Partly  | Partly for the spike's J, proven for `b`                       |
+    | 2. Detection            | Partly  | Partly: destructured exports get no mark                       |
+    | 3. Hidden data          | Refuted | Partly: the Symbol survives clones, maps, and spreads          |
+    | 4. Markers              | Partly  | Partly: the core rejects implicit slots until I9 lands         |
+    | 5. Patterns             | Partly  | Partly: 12 of 14 for J, 9 of 14 for E, content can bypass slot |
+    | 6. Rules in force       | Partly  | Partly: dropped Suspense branches fail today's code too        |
+    | 7. Both sides and Serve | Partly  | Partly: both sides use the same transform, not rerun           |
+    | 8. Installed packages   | Proven  | Proven, not rerun                                              |
+    | 9. Cost                 | Proven  | Proven for the spike's J, `b` not measured                     |
+
+  - The cost of the spike's J against E, in milliseconds, as medians. The
+    1-minute load average was between 2.79 and 3.79 on four CPUs. E has no
+    transform step.
+
+    | Node    | Corpus         | Compiler | J transform |      E / J bundle |    E / J render | J ÷ E render |
+    | ------- | -------------- | -------- | ----------: | ----------------: | --------------: | -----------: |
+    | 24.21.0 | Example        | esbuild  |       97.00 |   122.78 / 124.81 |   13.04 / 12.30 |        0.94× |
+    | 24.21.0 | Example        | Vite     |       97.00 |   203.64 / 226.68 |   13.89 / 13.08 |        0.94× |
+    | 24.21.0 | 500 components | esbuild  |       35.17 |   627.43 / 742.83 | 252.16 / 220.13 |        0.87× |
+    | 24.21.0 | 500 components | Vite     |       35.17 | 1545.29 / 1655.03 | 199.69 / 245.48 |        1.23× |
+    | 22.15.0 | Example        | esbuild  |      100.52 |    91.45 / 141.90 |   12.27 / 11.14 |        0.91× |
+    | 22.15.0 | Example        | Vite     |      100.52 |   235.86 / 198.81 |   12.41 / 12.98 |        1.05× |
+    | 22.15.0 | 500 components | esbuild  |       33.60 |   583.17 / 902.86 | 250.68 / 237.44 |        0.95× |
+    | 22.15.0 | 500 components | Vite     |       33.60 | 1893.01 / 1849.85 | 266.06 / 248.69 |        0.93× |
+
+  - The check's corrections to the spike report:
+    - Question 3 is partly, not refuted. React copies props without Symbol
+      keys only when the config holds `key` or the code calls
+      `createElement`. A shim that moves a spread `key` into the key
+      argument keeps the Symbol in 3 of 4 spread forms. The fourth, a `key`
+      after a spread, compiles to `createElement`, and
+      [story-uses-after-spread-keys.md](follow-ups/story-uses-after-spread-keys.md)
+      covers it.
+    - The spike's J warnings name wrong lines. `b` keeps the lines.
+    - A styled-components tagged template gets no mark in the spike's J.
+      `b` wraps it as a call result. A destructured export gets no mark in
+      either, and I's switch is its remedy.
+    - After `useId` values are normalized, J matches 12 of 14 plain outputs
+      and E matches 9 of 14. The two that J misses are filters by HTML
+      element type and by installed component type, which J's text leaves
+      to E's mirrors and I's switch.
+    - Today's branch code, `defineComponent` wrappers, and `MockLink
+asChild` fail with "render dropped a Mokly marker" when Suspense drops
+      a marked branch. With no story use recorded, the wrapper and
+      `MockLink` cases still fail, so the defect is older than track I.
+      Track I decision 11 holds it.
+    - Under the Vite adapter with `NODE_ENV=production`, the development
+      JSX shim does not run, and today's branch records no story use. This
+      breaks design call I2, so the build fixes it without a decision.
+  - Design calls of 2026-11-28 for the build of J in the form of `b`, if J
+    applies:
+    - Mokly keeps its work for each component instance in a ref, because
+      React calls a function again after an update in the render phase.
+    - The product body runs outside Mokly's error scope, so that a product
+      throw stays the story's failure under the track F rules.
+    - The transform adds no line. An invocation location that it cannot
+      keep is left out, never guessed.
+    - The shim gives use data only to story component elements, moves a
+      spread `key` into the key argument, and carries the slot of an
+      element that a component re-creates with its own type.
+    - The transform reuses `@babel/parser`, which the repository already
+      has.
+    - Rules that a component body inserts through a style library take
+      that component as their owner, as the render records page requires.
+      The spike did not test it, so the build tests it.
+    - The build measures the cost of `b` against E on both Node versions.
+- **Outcome:** J, in the form of variant `b`, a call of the primary
+  orchestrator on 2026-11-28 under the user's rule of the same day. Reason:
+  `b` keeps J's choice, to mark each component where it is defined. It
+  passes every tested identity case on both compilers and both Node
+  versions, and it beats E and the spike's J on the other tested cases.
+  Track I decisions 10 and 11 apply to E, I, and J alike, so they do not
+  change the choice. The user can still ask for I.
+
+The design note of 2026-11-26 for the answer H, with its spike and its
+options check, found that H breaks requirements in force and needs the
+decisions below. The note, the spike, and the check are under
+`.context/storybook-support/track-i/` in the track I workspace. In each
+decision, the option "do not move to the reconciler" drops H, and that
+answer closes the other five.
+
+Decisions 4 to 9 closed on 2026-11-28 without an answer of their own,
+because the answer of decision 3 no longer takes H.
+
+#### Track I decision 4: Where the reconciler comes from
+
+- **Severity:** High. **Effort:** Medium.
+- **Source:** Design, from the design note of the answer H.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-rendering.md:48-56`,
+  `packages/mokly/src/sidecar/plugins.ts:152-162`.
+- **Background:** `@mokly/mokly` declares `react` and `react-dom` `>=19.0.0`
+  as peers and ships no private runtime. The sidecar loads both from the
+  project's configuration directory, so one React instance renders. H needs
+  `react-reconciler` too. Each reconciler release accepts its own React minor
+  and every later one, and a reconciler older than the project's React fails
+  on newer elements and hooks, such as `<ViewTransition>` on React 19.3.1.
+- **Problem:** A reconciler that Mokly ships is a private runtime, and one
+  release cannot render every React that `>=19.0.0` admits.
+- **Impact if no action:** Projects on another React minor fail or render
+  wrong, and each new React minor needs a Mokly release.
+- **Root question:** How does Mokly get a renderer that matches each
+  project's React version?
+- **Options:**
+  - **A.** Ship one pinned reconciler, narrow the React peers to its minor,
+    and drop the private-runtime rule. Effort: Small.
+  - **B.** Do not move to the reconciler, and choose another option of
+    decision 3, such as G. Effort: Medium.
+  - **C.** Resolve `react-reconciler` from the configuration directory, as
+    `react` is, check the pair against a table of React minors, and fail with
+    a message that names the version to install. It adds an install step and
+    a build error. Effort: Medium.
+  - **D.** Do C, but warn and render today's way without story component
+    uses when the package is missing or does not match. Such a project has no
+    usage evidence for story components. Effort: Medium.
+  - **E.** Ship one reconciler for each React minor and choose one at run
+    time. It ships private runtimes and needs a Mokly release for each minor.
+    Effort: Large.
+- **Left out:** `react-test-renderer`: it flushes only through `act`, which
+  production React does not export, and React 19 deprecated it.
+  `react-dom/client` with a fake DOM: decision 1 rejected a DOM emulator.
+- **Wider fix:** C.
+- **Previous examples:** Decision 22 fails `bundle` with a clear message when
+  the project lacks `vite`.
+- **Related:** Track I decision 9, whose option B limits the package to
+  catalogues with stories files.
+- **Recommendation:** D. It ships no private runtime, follows the project's
+  React, and a project without the package still builds.
+- **Action:** ask the user, because D adds a warning and an install step, and
+  without the package it records no use, but decision 13 records every use.
+
+#### Track I decision 5: Which store snapshot a render reads
+
+- **Severity:** High. **Effort:** Medium.
+- **Source:** Design, from the design note of the answer H.
+- **Category:** Docs or spec.
+- **Location:** `docs/guides/authoring/storybook.md:288`,
+  `docs/protocol/mokly-storybook-failures.md:8-12`.
+- **Background:** Today's render reads `getServerSnapshot` of
+  `useSyncExternalStore`, and a store without it fails. The reconciler reads
+  `getSnapshot`, as a browser does. Libraries use the server snapshot as a
+  guard: Radix `useIsHydrated` returns `false` on a server.
+- **Problem:** Under H, browser code behind such guards runs in Node. A
+  `getSnapshot` that reads `window` fails with `window is not defined`, and
+  so does browser code behind a `useIsHydrated` guard. Both render today.
+- **Impact if no action:** Screens and stories that render today fail, and
+  the guide's advice to write server-safe code is no longer enough.
+- **Root question:** Under H, does a render show the state of a server render
+  or of a browser?
+- **Options:**
+  - **A.** Read `getSnapshot`, and change the guide and the failures page.
+    Guarded browser code fails in Node. Effort: Small.
+  - **B.** Wrap `useSyncExternalStore` on the project's React so that a
+    render reads `getServerSnapshot`, and fail with today's message without
+    one. The wrapper must be in place before any module captures the export.
+    Effort: Medium.
+  - **C.** Do not move to the reconciler, and choose another option of
+    decision 3, such as G. Effort: Medium.
+- **Left out:** Fall back to the server snapshot when `getSnapshot` throws: a
+  guard does not throw, and its browser code fails later. A switch for each
+  entry: no requirement covers it, and B keeps today's output.
+- **Wider fix:** B.
+- **Previous examples:** None found.
+- **Related:** Track I decision 6 decides what such a failure gives.
+- **Recommendation:** B. Screens and stories that render today keep
+  rendering, and the guide stays true.
+- **Action:** ask the user, because A follows a browser and B keeps today's
+  output, and the text of H named no rule for stores.
+
+#### Track I decision 6: Which outcomes fail a render
+
+- **Severity:** High. **Effort:** Medium.
+- **Source:** Design, from the design note of the answer H.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-storybook-failures.md:8-12`,
+  `docs/protocol/mokly-sidecar.md:209-213`.
+- **Background:** Today a story fails when its own work throws, and a screen
+  fails with `render-failed`. Today's render also fails on a portal and on a
+  suspend without a boundary, and it shows the fallback with no error when a
+  child of a Suspense boundary throws. With effects off, the reconciler
+  reports only errors that reach the root.
+- **Problem:** A caught error, a portal, and a suspend without a boundary
+  look like successful renders under H.
+- **Impact if no action:** Reviewers see a fallback or an empty view as a
+  valid render, with no warning, and `--strict` passes.
+- **Root question:** Under H, which outcomes count as a failed story view or a
+  failed screen render?
+- **Options:**
+  - **A.** Accept what the reconciler gives, and change the failures page.
+    Effort: Small.
+  - **B.** Fail with today's messages on an error at the root, a portal, and
+    a suspend without a boundary, the last found through fiber fields. A
+    caught error still shows the fallback. An error inside Suspense now
+    fails. Effort: Medium.
+  - **C.** Do B, and also fail on a caught error that the boundary's fiber
+    field shows. Effort: Medium.
+  - **D.** Do not move to the reconciler, and choose another option of
+    decision 3, such as G. Effort: Medium.
+  - **E.** Do C, and render a failed view again today's way so that today's
+    result decides. It renders twice and breaks the rule that there is no
+    fallback render. Effort: Large.
+- **Left out:** Report caught errors through `onCaughtError`: with effects
+  off React never calls it.
+- **Wider fix:** C.
+- **Previous examples:** Track F's failed views.
+- **Related:** Track I decision 5.
+- **Recommendation:** C. It keeps the failed-views rule, and its one new
+  failure, an error inside Suspense, is one that the rule already requires.
+- **Action:** ask the user, because C fails builds that pass today when a
+  child of a Suspense boundary throws.
+
+#### Track I decision 7: Content that the tracking loses
+
+- **Severity:** High. **Effort:** Medium.
+- **Source:** Design, from the design note of the answer H.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-component-changes.md:99-132`.
+- **Background:** Under H, Mokly finds supplied content in React's tree by
+  the identity of each element's props object and a `cloneElement` wrapper.
+  Text children are data in the use's digest. Decision 21 makes element
+  content slots of the use.
+- **Problem:** A component that re-creates a supplied element with new props,
+  such as `createElement(child.type, {...child.props})`, breaks the tracking.
+  The content then counts as the component's own output, in no slot and not
+  in the digest.
+- **Impact if no action:** After an edit of that content, Changes shows the
+  screen as unchanged, which breaks the rule that missing evidence never
+  means unchanged inputs.
+- **Root question:** How does Changes keep an edit of supplied content that
+  the tracking cannot find in the output?
+- **Options:**
+  - **A.** Accept the gap, and state it in the guide. Effort: Small.
+  - **B.** Add a canonical digest of the supplied elements to the use's
+    record. An edit inside a screen component in that content still drops
+    out, and normal edits show twice. Effort: Medium.
+  - **C.** Give a use no instance region when a supplied element has no
+    tracked fiber. Its whole output stays in the screen's comparison.
+    Effort: Medium.
+  - **D.** Do not move to the reconciler, and choose G, whose mirror elements
+    keep the mark when a child is re-created. Effort: Medium.
+- **Left out:** Match content by a second render: it fails when components
+  clone, repeat, or move content.
+- **Wider fix:** C.
+- **Previous examples:** Option D of track I decision 3.
+- **Recommendation:** C. No edit of a use's content can drop out, and the
+  noise touches only uses whose content the tracking loses.
+- **Action:** ask the user, because C applies the rule "no instance region for
+  a use with content", which decision 21 rejected, to those uses.
+
+#### Track I decision 8: Style owners of a story component use
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design, from the design note of the answer H.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-sidecar-render-records.md:21-28`,
+  `packages/mokly/src/sidecar/styles.ts:89-121`.
+- **Background:** Mokly gives each styled-components and Emotion rule the
+  component whose render used it as its owner, and slot content keeps its
+  supplier. A Mokly scope element around each use and slot sets that owner.
+  H allows no Mokly element in the product's tree.
+- **Problem:** Under H nothing gives the rules of a story component use their
+  owner, so every such rule falls to the screen.
+- **Impact if no action:** An edit of a story component's own CSS shows as an
+  edit of each screen that uses it, and its Affected list misses them.
+- **Root question:** How does each style rule of a story component use get
+  its owner without a Mokly element around the use?
+- **Options:**
+  - **A.** Give every such rule the screen as owner. Effort: Small.
+  - **B.** After the render, give each rule the owner of the region whose
+    output carries its class: the component outside the slots, the supplier
+    inside one. A rule without a class keeps the owner of its `<style>`
+    element, or else the screen. Effort: Medium.
+  - **C.** Do not move to the reconciler, and choose another option of
+    decision 3, such as G. Effort: Medium.
+  - **D.** Find the rendering component through React's development-only
+    owner field when a library adds a rule, and use B in production builds.
+    Effort: Large.
+- **Left out:** None.
+- **Wider fix:** B.
+- **Previous examples:** Persistent native registries keep selector
+  attribution.
+- **Recommendation:** B. Every rule keeps an owner from public data in the
+  output, and the rule changes only for story component uses.
+- **Action:** ask the user, because B changes the style ownership rule of the
+  render records page.
+
+#### Track I decision 9: Which renders move to the reconciler
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Design, from the design note of the answer H.
+- **Category:** Docs or spec.
+- **Location:** `packages/mokly/src/sidecar/render-markup.ts:48-56`.
+- **Background:** Story component uses occur only in a generation with
+  stories files, so the sidecar knows before each render whether a use can
+  occur. Client `useId` values differ from today's, and they shift when one
+  `useId` call is added earlier in the document.
+- **Problem:** If every render moves, catalogues without Storybook get new
+  bytes and new failure rules. If only renders with a use move, the sidecar
+  must find uses before the render.
+- **Impact if no action:** The build has no rule for the path of a render.
+- **Root question:** Which React renders take the reconciler, so that uses
+  render as in the product with the fewest unrelated changes?
+- **Options:**
+  - **A.** Move every React render. Effort: Small.
+  - **B.** Move every render of a generation that has stories files. Other
+    catalogues keep today's path. The first stories file changes the bytes of
+    every screen once. Effort: Small.
+  - **C.** Do not move to the reconciler, and choose another option of
+    decision 3, such as G. Effort: Medium.
+  - **D.** Move only a render that holds a story component use, found by a
+    first render or a static check of the module graph. Effort: Large.
+- **Left out:** Move only a render with a use that has content: a use without
+  content still gets a Mokly type and breaks `child.type` filters.
+- **Wider fix:** B.
+- **Previous examples:** The JSX shim records uses only when the generation
+  has stories files.
+- **Related:** Track I decision 4.
+- **Recommendation:** B. Catalogues without Storybook keep today's output
+  and need no reconciler.
+- **Action:** ask the user, because A keeps one path for all catalogues and B
+  keeps the other catalogues unchanged.
+
+The spike of J and its check of 2026-11-28 raised the two decisions below.
+Both apply to E, I, and J alike, so they do not decide between J and I.
+
+#### Track I decision 10: Supplied content that bypasses its slot
+
+- **Severity:** High. **Effort:** Large.
+- **Source:** Review, from the check of the spike of J.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-component-changes.md:107` and `:133`,
+  `docs/protocol/mokly-story-component-uses.md:51`.
+- **Background:** Under decision 21, each element that a screen passes into
+  a story component use becomes a slot of the use. Changes compares the
+  slot in the screen's own view and the rest of the use only by its id, its
+  path, and its props digest. Under E and J the supplied element keeps its
+  props, so the receiving component can read them, re-create the element, or
+  render its content without the element. Track I decision 7 asked the same
+  question for H and closed without an answer.
+- **Problem:** The check found 6 visible edits of supplied content that
+  leave the compared inputs of the screen equal under J, and 3 under E. A
+  fallback for a slot without a placement catches 5 of them. One edit stays
+  hidden under every tested form: a receiver that renders the slot and also
+  reads the element's props outside it. Added on 2026-11-28 by the build of
+  J: an element that a prop value holds inside a class instance gets no
+  slot, and it records as a fixed text. Option C sees it in a public field.
+  No option sees it in a private field, because the recorded form of a class
+  instance holds only its own enumerable fields.
+- **Impact if no action:** After a visible edit, Changes shows the screen as
+  unchanged. This breaks the rule that missing input evidence never means
+  unchanged inputs.
+- **Root question:** How does Changes keep every edit of supplied content
+  when the receiving component reads the content or renders it outside its
+  slot?
+- **Options:**
+  - **A.** Keep the projection, and state the limit in the guide. The six
+    edits drop out of Changes. Effort: Small.
+  - **B.** A use with a supplied slot that gets no placement keeps its whole
+    output in the screen's comparison. The edit of a slot that is placed and
+    also read stays hidden. A use whose component never renders a supplied
+    slot loses its folding. Effort: Medium.
+  - **C.** The props digest of a use also holds a canonical form of each
+    supplied element: its type name, its key, its data props, and its nested
+    elements. A screen edit of supplied content then changes the use's
+    inputs. An edit of the code of a screen component inside that content,
+    with equal props, stays hidden. Effort: Medium.
+  - **D.** Do B and C. Every tested visible edit then stays visible, and uses
+    whose content stays in its slots keep their folding. The check did not
+    build C. Effort: Large.
+  - **E.** Do B, and also fall back when other code reads a supplied
+    element's props, which a proxy detects. Radix `asChild` reads every prop,
+    so most uses lose their folding. Effort: Large.
+- **Left out:** A warning or an error for such a use: a new error that the
+  user did not approve, for code that renders correctly. No projection for
+  every use with content: decision 21 rejected it.
+- **Wider fix:** D.
+- **Previous examples:** Track I decision 7, and option C of track I
+  decision 3.
+- **Related:** Track I decision 11. A use whose slots are all dropped with a
+  Suspense branch falls under B. The `contentSlots` switch of design call
+  I16, built on 2026-11-28, already makes the region of each use of one
+  component transparent in the screen's comparison. B would apply the same
+  rule to one use.
+- **Recommendation:** D. It is the only option that keeps every tested
+  visible edit while uses whose content stays in its slots keep their
+  folding.
+- **Action:** ask the user, because B applies the rule that decision 21
+  rejected to some uses, and C adds content to the props digest, which no
+  rule covers.
+- **Answer:** D, chosen by the user on 2026-11-30. A use whose supplied slot
+  never renders becomes a transparent region in the screen's comparison, as
+  with `contentSlots: false`. The type, the key, and the data props of each
+  supplied element also join the use's props digest.
+
+#### Track I decision 11: Suspense branches that the render drops
+
+- **Severity:** High. **Likelihood:** Common. **Effort:** Medium.
+- **Source:** Review, from the check of the spike of J.
+- **Category:** Product bug.
+- **Location:** `packages/mokly/src/sidecar/markup.ts:104`,
+  `docs/protocol/mokly-instances.md:196`,
+  `docs/protocol/mokly-sidecar-render-records.md:40`.
+- **Background:** Each Mokly marker is a template element with a random
+  token that the sidecar records. A render fails with "render dropped a
+  Mokly marker" when a recorded token is not in the output, and the render
+  records page requires complete consumption of the markers. On the server,
+  a Suspense boundary whose content suspends or throws renders its fallback
+  and drops that content. `defineComponent` wrappers and `MockLink asChild`
+  write markers on `origin/main`, and track I gives every story component
+  use markers. The instances page says that an unrendered branch has no
+  record.
+- **Problem:** Today's branch sidecar fails 8 of 10 scenarios that plain
+  React renders with the fallback. The wrapper and `MockLink` cases fail
+  without track I too.
+- **Impact if no action:** A screen or a story with a pending or failing
+  Suspense branch, such as a `React.lazy` section, stops the build with
+  `render-failed` once it renders a story component, under E, I, and J.
+- **Root question:** What does Mokly record for a marked branch that
+  Suspense replaces with its fallback?
+- **Options:**
+  - **A.** Keep the failure. Each such view stops the build. Effort: Small.
+  - **B.** Drop the records of each region whose two tokens never reach the
+    output, and renumber the input orders. A region that lost only one
+    token, and a token that leaks into the output as text, still fail. A
+    later use keeps the number that it took, such as `Healthy-3` after a
+    dropped `Healthy-2`. Effort: Medium.
+  - **C.** Do B, and recompute the ids, keys, and markers of later uses after
+    the render, so that their numbers close up. Effort: Large.
+- **Left out:** A failed view or a warning for such a view: the product
+  renders the fallback, and a warning would fail `--strict` for correct
+  code. A second render without uses: it costs a render and gives no usage
+  evidence.
+- **Wider fix:** B. It covers every marker kind.
+- **Previous examples:** None found.
+- **Related:** Track I decision 10.
+- **Recommendation:** B. It follows the rule for unrendered branches,
+  matched plain React in every tested scenario that plain React renders, and
+  keeps the checks for a forged or partly dropped marker.
+- **Action:** ask the user, because B changes the requirement of complete
+  marker consumption on the render records page and overrides a render
+  failure that `origin/main` has.
+- **Answer:** B, chosen by the user on 2026-11-30. The records of each marked
+  region whose two tokens never reach the output drop, and the input orders
+  renumber. A region that lost only one token, and a token that leaks into
+  the output as text, still fail. `origin/main` probably has the same failure
+  for `defineComponent` wrappers and `MockLink asChild`.
 
 ## Milestone 35: Story component usage
 
@@ -4896,31 +5869,48 @@ Depends on: 34
 
 Screens that render a story component record its use, as decision 13 says.
 
-- [ ] Record an instance of a stories entry in the JSX development shim when
+- [x] Record an instance of a stories entry in the JSX development shim when
       a screen renders its meta's `component`, or a `memo` or `forwardRef`
       wrapper of it, on both compile paths.
-- [ ] Give each such use the id that decision 19 chose: an explicit
-      `moklyInstance` or `key`, then the first naming prop, then a number.
-- [ ] Warn about each numbered use, with the prop to add: a `key` on a
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
+- [x] Give each such use the id that decision 19 chose: an explicit `key`,
+      or `moklyInstance` on a wrapper, then the first naming prop, then a
+      number.
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
+- [x] Warn about each numbered use, with the prop to add: a `key` on a
       product component, or `moklyInstance` on a Mokly wrapper.
-- [ ] Add the configuration field that changes the list of naming props.
-- [ ] Keep the content of each use in Changes, as decision 21 chose:
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
+- [x] Add the configuration field that changes the list of naming props.
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
+- [x] Keep the content of each use in Changes, as decision 21 chose:
       `children` and each prop that holds React content become implicit
-      slots, and function props stay out of the props digest.
-- [ ] Test repeated uses, a wrapped component, an edit of a use's children,
+      slots, and function props stay out of the props digest. Built with
+      option J of track I decision 3, the `contentSlots` switch, and the
+      answers D to track I decision 10 and B to track I decision 11.
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
+- [x] Test repeated uses, a wrapped component, an edit of a use's children,
       and a changed component that affects a screen, on esbuild and on the
       Vite adapter.
-- [ ] Update `docs/guides/authoring/storybook.md` and
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
+- [x] Update `docs/guides/authoring/storybook.md` and
       `docs/guides/authoring/components.md`.
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
 
 ## Milestone 36: Story component usage verification, review, and pull request
 
 Depends on: 34, 35
 
-- [ ] Remove each status line whose page this track completes.
-- [ ] Run the targeted tests and `cargo xtask check`.
-- [ ] Commit, push, review against this branch, give the findings to the
+- [x] Remove each status line whose page this track completes.
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
+- [x] Run the targeted tests and `cargo xtask check`.
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
+- [x] Commit, push, review against this branch, give the findings to the
       user, apply the fix rule, and open a pull request into this branch.
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
+
+The merge justifications of this branch are in
+`.context/storybook-support/track-i/merge-justifications.md` in the track I
+workspace. The pull request description copies them.
 
 ## Milestone 37: Spike for several Storybook folders
 

@@ -6,6 +6,7 @@ import { forwardRef, memo } from "react";
 import { createAuthoring } from "../packages/mokly/src/authoring/definitions.js";
 import { AuthoringRuntime } from "../packages/mokly/src/authoring/runtime.js";
 import { RegistryBridge } from "../packages/mokly/src/sidecar/registry-bridge.js";
+import { StoryComponents } from "../packages/mokly/src/sidecar/story-components.js";
 
 function loadModules(
   bridge: RegistryBridge,
@@ -112,6 +113,75 @@ test("matches a story component by a shared declaring path inside React wrappers
   bridge.register(central, registration, "central");
 
   assert.equal(bridge.get(memo(forwardRef(app)), "app"), registration);
+});
+
+test("indexes both story graphs once during describe and keeps lookups free of new walks", () => {
+  const bridge = new RegistryBridge();
+  const stories = new StoryComponents(bridge);
+  const appCard = () => null;
+  const appBadge = () => null;
+  const appLabel = () => null;
+  const uiCard = () => null;
+  const uiBadge = () => null;
+  const uiLabel = () => null;
+  let appWalks = 0;
+  let uiWalks = 0;
+  const walks: [number, number][] = [];
+  loadModules(bridge, "app", [
+    {
+      module: "cards.ts",
+      values: {
+        Card: appCard,
+        Badge: appBadge,
+        get Unrelated() {
+          appWalks++;
+          walks.push([appWalks, uiWalks]);
+          return null;
+        },
+      },
+    },
+    { module: "labels.ts", values: { Label: appLabel } },
+  ]);
+  loadModules(bridge, "ui", [
+    { module: "cards.ts", values: { Card: uiCard, Badge: uiBadge } },
+    {
+      module: "labels.ts",
+      values: {
+        Label: uiLabel,
+        get Unrelated() {
+          uiWalks++;
+          walks.push([appWalks, uiWalks]);
+          return null;
+        },
+      },
+    },
+  ]);
+  stories.register("app", memo(appCard), "card", true);
+  stories.register("app", appBadge, "badge", true);
+  stories.register("ui", uiLabel, "label", true);
+  assert.deepEqual([appWalks, uiWalks], [0, 0]);
+
+  assert.equal(stories.has("ui", uiCard), false);
+  assert.equal(stories.has("app", appCard), true);
+  assert.deepEqual([appWalks, uiWalks], [0, 0]);
+
+  const records = stories.registrationInputs([]);
+  assert.deepEqual(
+    records.map(({ handle }) => handle),
+    ["badge", "card", "label"],
+  );
+  assert.deepEqual(walks, [
+    [1, 0],
+    [1, 1],
+  ]);
+  assert.equal(stories.has("ui", uiCard), true);
+  assert.equal(stories.has("ui", uiBadge), true);
+  assert.deepEqual([appWalks, uiWalks], [1, 1]);
+
+  assert.equal(stories.has("app", appLabel), true);
+  assert.equal(stories.has("ui", uiCard), true);
+  assert.equal(stories.has("app", appLabel), true);
+  assert.deepEqual([appWalks, uiWalks], [1, 1]);
 });
 
 test("matches an alternate member path when earlier exports and aliases differ", () => {

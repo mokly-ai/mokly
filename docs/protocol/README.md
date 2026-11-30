@@ -29,7 +29,7 @@ and change snapshot, and the rule for an unsupported version.
 
 How a catalogue is written: paths and roots, entry modules, HTML screens and components, props and variants, pages, documents, configuration, links, and the guides.
 
-- [Component Instance Identity](./mokly-instances.md)
+- [Component Instance Identity](./mokly-instances.md) and the [recorded props of story component uses](./mokly-story-component-recorded-props.md)
 - [Component Prop Schema](./mokly-component-props.md)
 - [Component Stylesheets](./mokly-component-stylesheets.md)
 - [Entry Modules](./mokly-entry-modules.md)
@@ -133,7 +133,7 @@ The development server, on-demand rendering, the watcher, live controls, termina
 - [On-demand Serve Background Pass](./mokly-on-demand-background.md)
 - [Startup Diagnostics And Scale Fixtures](./mokly-timings.md)
 - [Watch Runtime And Recovery](./mokly-watch-runtime.md)
-- [Watched Catalogue Development](./mokly-watch.md)
+- [Watched Catalogue Development](./mokly-watch.md) and its [denial rules](./mokly-watch-denial.md)
 
 ## Static Build And Publish
 

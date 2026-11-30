@@ -8,10 +8,16 @@ import {
   absent,
   comparePaths,
   componentValues,
+  DeclaringPathIndex,
+  matchesComponentChain,
   valueAtPath,
   walkDeclaringPaths,
 } from "./registry-paths.js";
-import type { DeclaringExports, ValueKey } from "./registry-paths.js";
+import type {
+  ComponentChain,
+  DeclaringExports,
+  ValueKey,
+} from "./registry-paths.js";
 
 export interface StyleAdapters {
   styled?: unknown;
@@ -97,16 +103,44 @@ export class RegistryBridge {
 
   /** Return all declaring paths of a value and its inner React types. */
   componentKeys(graph: string, value: unknown): ValueKey[] {
+    return [
+      ...this.declaringKeys(graph, componentValues(value)).values(),
+    ].flat();
+  }
+
+  /** Share one declaring-path walk per graph across all story registrations. */
+  storyIndexes(): ReadonlyMap<string, DeclaringPathIndex> {
+    return new Map(
+      [...this.modules].map(([graph, modules]) => [
+        graph,
+        new DeclaringPathIndex(modules),
+      ]),
+    );
+  }
+
+  private declaringKeys(
+    graph: string,
+    values: ReadonlySet<object>,
+  ): Map<object, ValueKey[]> {
     const modules = this.modules.get(graph);
-    const values = componentValues(value);
-    if (!modules || !values.size) return [];
+    if (!modules || !values.size) return new Map();
     const paths = new Map(
       [...values].map((component) => [component, [] as ValueKey[]]),
     );
     walkDeclaringPaths(modules, (component, key) =>
       paths.get(component)?.push(key),
     );
-    return [...paths.values()].flat();
+    return paths;
+  }
+
+  /** Test registered keys against the component's live bindings in this graph. */
+  componentMatcher(graph: string, type: object, chain: ReadonlySet<object>) {
+    const modules = this.modules.get(graph);
+    if (!modules) return;
+    return (keys: ComponentChain<ValueKey>) =>
+      matchesComponentChain(type, chain, keys, (key) =>
+        valueAtPath(modules, key),
+      );
   }
 
   private registrationKeys(graph: string, value: object): ValueKey[] {

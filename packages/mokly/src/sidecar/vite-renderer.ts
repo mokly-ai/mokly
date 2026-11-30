@@ -1,7 +1,7 @@
 import { definitionData } from "../authoring/runtime.js";
 import type { ViteRendererState } from "../generated/sidecar/ViteRendererState.js";
 
-import type { BundleExports } from "./bundle.js";
+import type { BundleExports } from "./bundle-exports.js";
 import { SidecarError } from "./errors.js";
 
 export async function replayViteRenderer(

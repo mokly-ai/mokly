@@ -62,13 +62,11 @@ export function linkHelpers(runtime: AuthoringRuntime, source?: string) {
           );
         const session = runtime.session();
         const id = session.nextRegion();
-        return React.createElement(
-          React.Fragment,
-          null,
-          session.boundary(`mokly-link:start id="${id}" to="${destination}"`),
-          children,
-          session.boundary(`mokly-link:end id="${id}"`),
+        const [start, end] = session.boundaries(
+          `mokly-link:start id="${id}" to="${destination}"`,
+          `mokly-link:end id="${id}"`,
         );
+        return React.createElement(React.Fragment, null, start, children, end);
       }
       return runtime.react.createElement(
         "a",

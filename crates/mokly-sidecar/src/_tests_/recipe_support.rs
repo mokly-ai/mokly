@@ -30,6 +30,7 @@ pub(super) fn settings(entry: &str, evaluation: &str) -> Bundle {
         evaluation: Some(evaluation.into()),
         entry_files: vec![entry.into()],
         stories_files: Vec::new(),
+        instance_name_props: None,
         storybook_folders: Default::default(),
         renderer: None,
         source_root: "/repo".into(),

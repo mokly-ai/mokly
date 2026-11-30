@@ -18,6 +18,7 @@ import type { BundleCaptureState } from "./bundle-capture.js";
 import { entryModule } from "./bundle-entry.js";
 import { bundleDetail } from "./bundle-errors.js";
 import type { VirtualOrigin } from "./bundle-errors.js";
+import type { BundleExports, EvaluatedGraph } from "./bundle-exports.js";
 import { bundleOptions } from "./bundle-options.js";
 import { bundleRecipe } from "./bundle-recipe.js";
 import type { CaptureDurability } from "./capture-durability.js";
@@ -34,6 +35,7 @@ import type { RegistryBridge } from "./registry-bridge.js";
 import { ResolutionEvidence } from "./resolution-evidence.js";
 import { PlanLookup } from "./resolution-plan.js";
 import { ServeEditImports } from "./serve-edit-imports.js";
+import type { StoryComponents } from "./story-components.js";
 import type { StoredStory } from "./story-reader.js";
 
 export interface Generation {
@@ -59,18 +61,8 @@ export interface Generation {
   savedSlots: Map<string, unknown>;
   sources: Map<string, string>;
   stories: Map<string, StoredStory>;
+  storyComponents: StoryComponents;
   require: NodeJS.Require;
-}
-export interface EvaluatedGraph {
-  runtime: AuthoringRuntime;
-  exports: BundleExports;
-}
-export interface BundleExports {
-  entries: Record<string, Record<string, unknown>>;
-  stories: Record<string, Record<string, unknown>>;
-  renderer?: { default?: unknown };
-  loadRenderer?: () => Promise<{ default?: unknown }>;
-  previews?: Record<string, unknown>;
 }
 
 export interface Bundled {

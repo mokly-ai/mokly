@@ -1,6 +1,6 @@
 # Vite Adapter Folder Graphs
 
-Status: Mokly does not tie the `component` of a stories meta to its entry yet. The [story component usage milestone](../../plans/storybook-support.md#milestone-35-story-component-usage) adds that lookup, and the [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) then moves it onto the keys that this page defines. The rule of the workspace package aliases waits for decision 18e-6, and the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes its answer. The rule for a stylesheet that the documents of several graphs link waits for decision 18e-7, and the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes its answer. The setup of a stylesheet that no graph imports also waits for that decision. The compiled recipe does not hold one copy of a shared module's code for each graph yet. It holds one copy for each module that imports it, in each graph. The [recipe module copies item](../../plans/follow-ups/vite-recipe-shared-module-copies.md) stores one copy for each graph.
+Status: The rule of the workspace package aliases waits for decision 18e-6, and the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes its answer. The rule for a stylesheet that the documents of several graphs link waits for decision 18e-7, and the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes its answer. The setup of a stylesheet that no graph imports also waits for that decision. The compiled recipe does not hold one copy of a shared module's code for each graph yet. It holds one copy for each module that imports it, in each graph. The [recipe module copies item](../../plans/follow-ups/vite-recipe-shared-module-copies.md) stores one copy for each graph.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md) and
 the [Storybook setup rules](./mokly-vite-adapter-storybook.md). It defines the
@@ -146,8 +146,13 @@ key: a declaring module, an export name, and a member path.
 Each lookup that ties a value to its entry uses these keys: the `Component`
 wrapper of a registered component, each definition reference in metadata or
 in a link, at describe time and at render time, and the `component` of a
-stories meta, also inside `memo` and `forwardRef`. A lookup reads the exports
-that the graph of the copy has at the time of the lookup. So a key also counts
+stories meta. For a `component`, the keys apply the
+[use relation](./mokly-story-component-uses.md#story-components): a key of
+the `component`, or of a component in its wrapper chain, leads to the
+rendered type, or a key of the `component` leads to a component in the
+wrapper chain of the rendered type. So `forwardRef(X)` does not match the
+`component` `memo(X)`. A lookup reads the exports that the graph of the copy
+has at the time of the lookup. So a key also counts
 when a story loader first imports its declaring module, or when later code
 adds the own data property that the key names. Each render uses the copy of
 its own graph, as each Storybook does. The

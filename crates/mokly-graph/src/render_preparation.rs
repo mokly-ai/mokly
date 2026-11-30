@@ -1,14 +1,19 @@
 //! Encode full-algorithm records and select current exporter and common-closure modes.
 
-use std::collections::{BTreeMap, BTreeSet, btree_map::Entry};
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
 use mokly_catalogue::config_types::DEFAULT_STORYBOOK_FOLDER;
-use mokly_catalogue::render_sources::{JavaScriptGeneration, RenderMethod};
+use mokly_catalogue::render_sources::{JavaScriptGeneration, RenderMethod, StoryRegistration};
 use mokly_model::material::digest;
 use serde_json::to_vec;
 
-use crate::render_closure::{Records, chain, handle_module};
+use crate::key::{NodeKind, key};
+use crate::render_closure::{Parts, Records, closure, handle_module};
 use crate::render_inputs::{RenderInputs, preview_candidates};
+use crate::render_module_records::{module_records, runtime_manifest};
+
+const OPAQUE: &str = "opaque";
 
 /// The extra closure required by one exporting module.
 #[derive(Clone, Copy)]
@@ -36,7 +41,7 @@ pub(crate) struct Prepared<'a> {
 }
 
 impl<'a> Prepared<'a> {
-    pub(crate) fn new(inputs: &RenderInputs<'a>) -> serde_json::Result<Self> {
+    pub(crate) fn new(inputs: &RenderInputs<'a>, folder: &str) -> serde_json::Result<Self> {
         let generation = inputs.generation;
         let graph = &generation.modules;
         let stories: BTreeMap<_, _> = inputs
@@ -71,7 +76,13 @@ impl<'a> Prepared<'a> {
                 (folder, preview)
             })
             .collect();
-        let mut records = records(generation)?;
+        let mut records = module_records(
+            graph,
+            &generation.module_digests,
+            &generation.class_map_digests,
+            &generation.preview_stylesheet_digests,
+            &generation.resolution_digests,
+        )?;
         let chained: BTreeSet<&String> = records.chains.values().flatten().collect();
         let shared: Vec<_> = generation
             .resolution_digests
@@ -88,7 +99,13 @@ impl<'a> Prepared<'a> {
             .filter(|(handle, _)| generation.unattributed.contains(*handle))
             .map(|(handle, binding)| (handle, &binding.path, &binding.title))
             .collect();
-        let shared = digest(&to_vec(&(&generation.environment, shared, unattributed))?);
+        let shared = (&generation.environment, shared, unattributed);
+        let shared_stories = story_bindings(&mut records, inputs, folder)?;
+        let shared = digest(&if shared_stories.is_empty() {
+            to_vec(&shared)?
+        } else {
+            to_vec(&(shared, shared_stories))?
+        });
         let unnamed_renderer = inputs
             .renderer
             .is_some_and(|renderer| !graph.contains_key(renderer));
@@ -151,70 +168,115 @@ impl<'a> Prepared<'a> {
     }
 }
 
-/// A non-React runtime manifest enters a key only through a consumed module chain.
-fn runtime_manifest(generation: &JavaScriptGeneration, name: &str) -> bool {
-    name.strip_suffix("/package.json").is_some_and(|directory| {
-        generation
-            .runtime_packages
-            .iter()
-            .filter(|package| package.as_str() != "react")
-            .any(|package| {
-                directory
-                    .strip_suffix(package.as_str())
-                    .is_some_and(dependency_root)
-            })
-    })
-}
-
-/// A dependency root is `node_modules` or one selected `.mokly-roots/{index}` root.
-fn dependency_root(prefix: &str) -> bool {
-    prefix.ends_with("node_modules/")
-        || prefix
-            .strip_suffix('/')
-            .and_then(|prefix| prefix.rsplit_once("node_modules/.mokly-roots/"))
-            .is_some_and(|(_, index)| !index.is_empty() && !index.contains('/'))
-}
-
-/// Encode every module and resolution record once, including explicit missing imports.
-fn records(generation: &JavaScriptGeneration) -> serde_json::Result<Records<'_>> {
-    let mut modules = BTreeMap::new();
-    for (path, imports) in &generation.modules {
-        let class_map = generation.class_map_digests.get(path);
-        let content = if class_map.is_some() || path.ends_with(".module.css") {
-            class_map
-        } else if path.ends_with(".css") {
-            None
-        } else {
-            generation.module_digests.get(path).and_then(Option::as_ref)
+fn story_bindings<'a>(
+    records: &mut Records<'a>,
+    inputs: &RenderInputs<'a>,
+    folder: &str,
+) -> serde_json::Result<Vec<Vec<u8>>> {
+    let generation = inputs.generation;
+    let opaque: BTreeMap<_, _> = generation
+        .story_registrations
+        .iter()
+        .filter(|story| story.identity == OPAQUE)
+        .map(|story| {
+            let graph = &generation.modules;
+            let module = handle_module(graph, &story.handle);
+            (
+                &story.handle,
+                story_identity(records, graph, module, &story.handle),
+            )
+        })
+        .collect();
+    let mut shared = Vec::new();
+    for story in generation.story_registrations.iter() {
+        let Some(binding) = inputs.bindings.get(&story.handle) else {
+            continue;
         };
-        let fields = (path, imports, content);
-        let encoded = if let Some(styles) = generation.preview_stylesheet_digests.get(path) {
-            to_vec(&(fields, styles))?
-        } else {
-            to_vec(&fields)?
-        };
-        let record = digest(&encoded);
-        modules.insert(path.as_str(), to_vec(&(path, Some(record)))?);
-    }
-    for path in generation.modules.values().flatten() {
-        if let Entry::Vacant(entry) = modules.entry(path.as_str()) {
-            entry.insert(to_vec(&(path, Option::<&str>::None))?);
+        let encoded = to_vec(&(
+            "story",
+            &story.handle,
+            opaque.get(&story.handle).unwrap_or(&story.identity),
+            &binding.path,
+            &binding.title,
+            story.content_slots,
+        ))?;
+        if story.modules.is_empty() {
+            shared.push(encoded);
+        } else if let Some(modules) = story.modules.get(folder) {
+            let mut found = false;
+            for module in modules {
+                if let Some((path, _)) = inputs.generation.modules.get_key_value(module) {
+                    records
+                        .bindings
+                        .entry(path)
+                        .or_default()
+                        .push(encoded.clone());
+                    found = true;
+                }
+            }
+            if !found {
+                shared.push(encoded);
+            }
         }
     }
-    let resolution = generation
-        .resolution_digests
+    Ok(shared)
+}
+
+/// Resolve opaque identities against the owning graph before projecting folder inputs.
+pub(crate) fn folder_story_registrations(
+    generation: &JavaScriptGeneration,
+) -> serde_json::Result<Option<Arc<[StoryRegistration]>>> {
+    let opaque: Vec<_> = generation
+        .story_registrations
         .iter()
-        .map(|(name, value)| Ok((name.as_str(), to_vec(&(name, value))?)))
-        .collect::<serde_json::Result<_>>()?;
-    let chains = generation
-        .modules
-        .keys()
-        .map(|path| (path.as_str(), chain(path)))
+        .enumerate()
+        .filter(|(_, story)| story.identity == OPAQUE)
         .collect();
-    Ok(Records {
-        modules,
-        resolution,
-        chains,
-        bindings: BTreeMap::new(),
-    })
+    let mut resolved = None;
+    for graph in generation.folder_graphs.iter() {
+        let owned: Vec<_> = opaque
+            .iter()
+            .filter_map(|&(index, story)| {
+                let module = handle_module(&graph.modules, &story.handle)?;
+                graph
+                    .roots
+                    .contains(module)
+                    .then_some((index, story, module))
+            })
+            .collect();
+        if owned.is_empty() {
+            continue;
+        }
+        let records = module_records(
+            &graph.modules,
+            &graph.module_digests,
+            &graph.class_map_digests,
+            &graph.preview_stylesheet_digests,
+            &graph.resolution_digests,
+        )?;
+        let registrations = resolved.get_or_insert_with(|| generation.story_registrations.to_vec());
+        for (index, story, module) in owned {
+            registrations[index].identity =
+                story_identity(&records, &graph.modules, Some(module), &story.handle);
+        }
+    }
+    Ok(resolved.map(Into::into))
+}
+
+fn story_identity(
+    records: &Records<'_>,
+    graph: &BTreeMap<String, Vec<String>>,
+    module: Option<&str>,
+    handle: &str,
+) -> String {
+    let members = module.map_or_else(
+        || graph.keys().cloned().collect(),
+        |module| closure(graph, [module.to_owned()]),
+    );
+    let digest = records.parts(members).key(&Parts::empty(), "");
+    key(
+        NodeKind::RenderInputs,
+        &[handle.as_bytes(), digest.0.as_bytes()],
+    )
+    .0
 }

@@ -255,6 +255,9 @@ mod render_folder_graph_tests;
 #[path = "_tests_/render_inputs_tests.rs"]
 mod render_inputs_tests;
 #[cfg(test)]
+#[path = "_tests_/render_opaque_registration_tests.rs"]
+mod render_opaque_registration_tests;
+#[cfg(test)]
 #[path = "_tests_/render_parallel_tests.rs"]
 mod render_parallel_tests;
 #[cfg(test)]

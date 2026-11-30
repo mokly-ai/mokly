@@ -5,10 +5,10 @@ import type { RenderSession } from "../authoring/runtime.js";
 import type { RenderResult } from "../generated/sidecar/RenderResult.js";
 
 import type { Generation } from "./bundle.js";
-import { componentOutput } from "./component-output.js";
-import { HtmlInput } from "./html_input.js";
+import { ensureComponentOutput } from "./component-output.js";
 import { finishMarkup } from "./markup.js";
 import type { RenderScope } from "./render-session.js";
+import { renderedUsage } from "./render-usage.js";
 import { collectStyles } from "./styles.js";
 
 interface MarkupOptions {
@@ -58,17 +58,13 @@ export function renderMarkup(
     rooted,
     componentOwner,
   );
-  if (componentOwner !== undefined && !session.componentOutput)
-    collected.input = new HtmlInput(
-      server.renderToStaticMarkup(componentOutput(runtime, session, null)) +
-        collected.input.html,
-    );
   const result = finishMarkup(
     collected.input,
     session,
     true,
     collected.inlineAttribution,
   );
+  if (componentOwner !== undefined) ensureComponentOutput(session, result);
   const owners = componentOwner === undefined ? [] : [componentOwner];
   const styles = [...collected.styles, ...result.styles].map((style) => ({
     ...style,
@@ -86,7 +82,6 @@ export function renderMarkup(
     ),
     markers: result.markers,
     resources: [...resources],
-    instances: session.instances,
-    slots: session.slots,
+    ...renderedUsage(session, result.markers),
   };
 }

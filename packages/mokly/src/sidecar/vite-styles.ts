@@ -20,6 +20,10 @@ export class ViteStyles {
   private wrappers = new Map<string, Wrapper>();
   private originals = new Map<string, StyleModule>();
 
+  file(id: string): string | undefined {
+    return this.wrappers.get(id)?.file;
+  }
+
   original(source: string, importer?: string): StyleModule | undefined {
     if (!source.startsWith("mokly:style-source:")) return;
     if (!importer?.startsWith("\0mokly-style:"))
