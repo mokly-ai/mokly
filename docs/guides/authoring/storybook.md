@@ -329,9 +329,14 @@ that yields a unique id in that scope.
 ### Compare supplied content
 
 By default, Mokly gives each element in `children` or another prop its own
-slot. Changes compares each slot in the screen that supplied it. Changes
-shows the component's own render edits once, on its page. Changes compares
-data props such as string children. The recorded inputs omit function props.
+slot. Changes compares each slot in the screen that supplied it. When every
+supplied slot renders, Changes shows the component's own render edits once,
+on its page.
+
+Changes compares data props such as string children. It also compares the
+type, `key`, and data props of each element you pass in. If `Tabs` reads a
+tab's `title` prop, an edit to that title shows in the screen's comparison.
+The recorded inputs omit function props.
 
 If `Card` is a story component, Changes keeps this paragraph in the screen's
 comparison.
@@ -340,6 +345,17 @@ comparison.
 <Card>
   <p>Your changes are ready to save.</p>
 </Card>
+```
+
+When a supplied element never renders in its slot, Changes compares the
+whole output of that use on the screen. The component's own render edits
+then show on each screen with such a use.
+
+In this example, `Panel` reads `heading.props.children` and renders the text
+in its own `<h2>`. It leaves the supplied `<strong>` unrendered.
+
+```tsx
+<Panel heading={<strong>Account settings</strong>} />
 ```
 
 ### Keep React element types
@@ -377,8 +393,12 @@ A class component with an explicit `ref` records no use. With an explicit
 equal props with another use. It also has no record if other code changes its
 props before it renders.
 
-An element that records no use renders normally. Its output stays in the
-comparison of the screen or component that renders it.
+These elements render normally. Their output stays in the comparison of the
+screen or component that renders them.
+
+When a `Suspense` boundary shows its fallback, the uses in the branch that it
+replaces record nothing for that view. The component's page does not list
+them for that view.
 
 ## Decorators and themes
 

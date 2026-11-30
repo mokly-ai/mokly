@@ -5,16 +5,21 @@ import {
 } from "../authoring/data.js";
 
 import {
+  dataPropEntries,
+  elementDescription,
+  storyElement,
+  type IsElement,
+} from "./story-element-props.js";
+import {
   arrayIndex,
-  elementText,
+  dateText,
   enumerableFields,
-  objectText,
   propDigest,
   scalar,
   type Field,
-  type IsElement,
   type Scalar,
 } from "./story-prop-values.js";
+import type { Element } from "./story-use-invocation.js";
 
 type Data = Scalar | Data[] | { [name: string]: Data };
 
@@ -34,42 +39,51 @@ export function storyUseDataProps(
   props: Record<string, unknown>,
   isElement: IsElement,
 ): Record<string, unknown> {
-  const entries: [string, unknown][] = [];
-  for (const name of Object.keys(props).sort()) {
-    const value = props[name];
-    if (
-      value === undefined ||
-      typeof value === "function" ||
-      (value !== null &&
-        typeof value === "object" &&
-        elementText(value, isElement))
-    )
-      continue;
-    entries.push([name, value]);
-  }
+  return (
+    copyProps(props, 1, {
+      remaining: maxDataNodes - 1,
+      ancestors: new Set(),
+      isElement,
+    }) ?? {}
+  );
+}
 
-  let remaining = maxDataNodes - 1;
-  if (entries.length > remaining || entries.some(([name]) => !dataKey(name)))
+function copyProps(
+  props: Record<string, unknown>,
+  depth: number,
+  state: CopyState,
+): Record<string, Data> | undefined {
+  const { isElement } = state;
+  const entries = dataPropEntries(props).sort(([left], [right]) =>
+    left < right ? -1 : left > right ? 1 : 0,
+  );
+  if (!entries.length) return {};
+  if (depth > maxDataDepth || state.remaining < 1) return;
+  if (
+    entries.length > state.remaining ||
+    entries.some(([name]) => !dataKey(name))
+  ) {
+    state.remaining--;
     return {
       "mokly:props": propDigest(Object.fromEntries(entries), isElement),
     };
+  }
 
   return Object.fromEntries(
     entries.map(([name, value], index) => {
       // Leave room for at least one value per remaining prop.
-      const budget = remaining - (entries.length - index - 1);
-      const state = {
-        remaining: budget,
-        ancestors: new Set<object>(),
-        isElement,
-      };
+      const reserved = entries.length - index - 1;
+      const remaining = state.remaining;
+      state.remaining -= reserved;
       let copied: Data | undefined;
       try {
-        copied = copyValue(value, 1, state);
-      } catch {
+        copied = copyValue(value, depth, state);
+      } catch (error) {
+        if (error instanceof PropCycle) throw error;
         // Reflection on a proxy can fail. Record the digest form in that case.
       }
-      remaining -= copied === undefined ? 1 : budget - state.remaining;
+      state.remaining =
+        copied === undefined ? remaining - 1 : state.remaining + reserved;
       return [
         name,
         copied === undefined ? propDigest(value, isElement) : copied,
@@ -86,18 +100,53 @@ function copyValue(
   if (depth > maxDataDepth || --state.remaining < 0) return;
   const atom = scalar(value);
   if (atom !== undefined) return atom;
+  const { isElement } = state;
   if (value === null || typeof value !== "object")
-    return propDigest(value, state.isElement);
-  const text = objectText(value, state.isElement);
+    return propDigest(value, isElement);
+  const text = dateText(value);
   if (text !== undefined) return text;
+  const element = storyElement(value, isElement);
   if (state.ancestors.has(value)) throw new PropCycle(value);
 
+  state.ancestors.add(value);
+  const remaining = state.remaining;
+  try {
+    return element
+      ? copyElement(element, depth + 1, state)
+      : copyContainer(value, depth + 1, state);
+  } catch (error) {
+    if (!(error instanceof PropCycle) || error.value !== value) throw error;
+    state.remaining = remaining;
+    return propDigest(value, isElement);
+  } finally {
+    state.ancestors.delete(value);
+  }
+}
+
+function copyElement(
+  element: Element,
+  depth: number,
+  state: CopyState,
+): Data | undefined {
+  if (depth > maxDataDepth || state.remaining < 3) return;
+  const { type, key, props } = elementDescription(element);
+  state.remaining -= 3;
+  const copied = copyProps(props, depth + 1, state);
+  if (copied) return { type: scalar(type)!, key: scalar(key)!, props: copied };
+}
+
+function copyContainer(
+  value: object,
+  depth: number,
+  state: CopyState,
+): Data | undefined {
+  const { isElement } = state;
   const array = Array.isArray(value);
   const prototype: object | null = Object.getPrototypeOf(value);
   if (!array && prototype !== Object.prototype && prototype !== null)
-    return propDigest(value, state.isElement);
+    return propDigest(value, isElement);
   if (Object.getOwnPropertyNames(value).some(reservedDataKey))
-    return propDigest(value, state.isElement);
+    return propDigest(value, isElement);
 
   const fields = enumerableFields(value);
   const length = array ? value.length : 0;
@@ -106,22 +155,11 @@ function copyValue(
       ([name]) => !dataKey(name) || (array && !arrayIndex(name, length)),
     )
   )
-    return propDigest(value, state.isElement);
+    return propDigest(value, isElement);
 
-  state.ancestors.add(value);
-  const remaining = state.remaining;
-  const childDepth = depth + 1;
-  try {
-    return array
-      ? copyArray(fields, length, childDepth, state)
-      : copyObject(fields, childDepth, state);
-  } catch (error) {
-    if (!(error instanceof PropCycle) || error.value !== value) throw error;
-    state.remaining = remaining;
-    return propDigest(value, state.isElement);
-  } finally {
-    state.ancestors.delete(value);
-  }
+  return array
+    ? copyArray(fields, length, depth, state)
+    : copyObject(fields, depth, state);
 }
 
 function copyArray(

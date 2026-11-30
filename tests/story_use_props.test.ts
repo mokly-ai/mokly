@@ -10,8 +10,9 @@ const record = (props: Record<string, unknown>) =>
   storyUseDataProps(props, isValidElement);
 const digestText = /^mokly:digest:[a-f0-9]{64}$/u;
 
-test("story use props keep data and replace nested callbacks and elements", () => {
+test("story use props keep data and supplied elements and replace nested callbacks", () => {
   const element = createElement("b", null, "icon");
+  const canonical = { type: "b", key: null, props: { children: "icon" } };
   const onClick = () => "called";
   const props = {
     onClick,
@@ -21,11 +22,12 @@ test("story use props keep data and replace nested callbacks and elements", () =
     scalar: -0,
   };
   assert.deepEqual(record(props), {
-    children: ["mokly:element", "Text"],
+    children: [canonical, "Text"],
+    icon: canonical,
     items: [
-      { label: "Save", onClick: "mokly:function", icon: "mokly:element" },
+      { label: "Save", onClick: "mokly:function", icon: canonical },
       "mokly:function",
-      "mokly:element",
+      canonical,
     ],
     scalar: -0,
   });

@@ -1,7 +1,5 @@
 # Component Instance Identity
 
-Status: The rule for a Suspense branch with instance or slot markers that the render replaces with its fallback is not settled yet. [Track I decision 11](../../plans/storybook-support.md#track-i-decision-11-suspense-branches-that-the-render-drops) waits for the user. Until then, such a render can fail, although an [unrendered branch](#ownership-regions) has no record. The [story component usage milestone](../../plans/storybook-support.md#milestone-35-story-component-usage) applies the answer.
-
 ## Identity And Scope
 
 An instance is one logical use of a registered component inside an entry's
@@ -196,6 +194,21 @@ own id and the same key. A null render has an empty region and no invented
 box. An unrendered branch has no record, and an unrendered supplied slot has a
 slot record without a region. Region ids, parents, and placement counts are
 inspection coordinates, not identity.
+
+A branch that the render replaces is also unrendered, such as the content of a
+Suspense boundary that suspends or throws, in whose place the boundary renders
+its fallback. Its instances and their slots have no record, and a slot
+placement in it has no region, under the
+[marker rules](./mokly-sidecar-render-records.md#results) of a sidecar render.
+A later instance of the same input scope keeps the id that it took, such as
+`button-3` after a dropped `button-2`. Decision: a replaced branch is
+unrendered (track I decision 11, option B), because the product renders the
+fallback in its place. Keeping the render failure, option A, was rejected,
+because it stops the build for code that renders correctly. A warning was
+rejected, because `--strict` would then fail on that code. Closing up the
+numbers of later instances, option C, was rejected, because it rewrites the
+ids, the keys, and the markers that the render wrote, and the
+`instance-numbered` warning already asks for a name.
 
 The core fails the view as `build-invalid`, naming the entry, on an unknown,
 forged, unmatched, duplicate, crossing, or reordered marker in a fragment and

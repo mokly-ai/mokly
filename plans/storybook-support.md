@@ -5018,6 +5018,22 @@ own lines of this plan.
   [story-class-uses-with-refs.md](follow-ups/story-class-uses-with-refs.md)
   records that limit. Reason: a wrong attribution is worse than a missing
   use, and a missing use keeps its output in the screen's comparison.
+- I18. Made on 2026-11-30 for the answer D to track I decision 10. The
+  canonical form of a supplied element is its type name, its key, its data
+  props in the forms of the answer E to track I decision 2, and the same form
+  for each nested element in its props. The type name is the tag of an HTML
+  element, or else the `displayName`, then the `name`, of a component,
+  through `memo` and `forwardRef`. The form joins the recorded props of a use
+  also when its stories entry sets `contentSlots: false`. Reason: the answer
+  names each supplied element, one rule for the recorded props is simpler,
+  and it keeps the evidence of a prop edit that the component never renders.
+- I19. Made on 2026-11-30 for the answer B to track I decision 11. A dropped
+  instance also drops its slot records. A slot whose only placement drops
+  keeps its record without a region, so its use becomes transparent under
+  the answer D to track I decision 10. The drop rule covers every kind of
+  placement, the output and `ReviewIgnore` placements included. Reason: an
+  unrendered branch has no record, and a use whose content Suspense replaces
+  keeps every edit of that content in the screen's comparison.
 - I10. Track I decision 3 settles how a use renders its content. Changed on
   2026-11-28: its outcome is J, in the form of the spike check's variant
   `b`. Milestone 35 builds it, with the answers D to track I decision 10 and
@@ -5798,20 +5814,18 @@ Screens that render a story component record its use, as decision 13 says.
       Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
 - [x] Add the configuration field that changes the list of naming props.
       Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
-- [ ] Keep the content of each use in Changes, as decision 21 chose:
+- [x] Keep the content of each use in Changes, as decision 21 chose:
       `children` and each prop that holds React content become implicit
-      slots, and function props stay out of the props digest. Parts 1, 2,
-      2b, and 3 are built. The answers D to track I decision 10 and B to
-      track I decision 11 of 2026-11-30 remain.
+      slots, and function props stay out of the props digest. Built with
+      option J of track I decision 3, the `contentSlots` switch, and the
+      answers D to track I decision 10 and B to track I decision 11.
       Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
 - [x] Test repeated uses, a wrapped component, an edit of a use's children,
       and a changed component that affects a screen, on esbuild and on the
       Vite adapter.
       Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
-- [ ] Update `docs/guides/authoring/storybook.md` and
-      `docs/guides/authoring/components.md`. Updated for every rule in
-      force before 2026-11-30. The answers to track I decisions 10 and 11
-      remain.
+- [x] Update `docs/guides/authoring/storybook.md` and
+      `docs/guides/authoring/components.md`.
       Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
 
 ## Milestone 36: Story component usage verification, review, and pull request

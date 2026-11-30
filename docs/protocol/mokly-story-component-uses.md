@@ -130,8 +130,15 @@ A slot keeps its element in the caller's comparison, under the
 A component that passes its content on to another use forwards the slot,
 under the
 [usage record rules](./mokly-component-usage-records.md#ownership-and-ordering).
-The rest of each prop value, such as the text of the content, stays in the
-use's [recorded props](#recorded-props) in its order.
+Each prop value also stays in the use's [recorded props](#recorded-props),
+with each element in its canonical form and the text of the content in its
+order.
+
+An implicit slot has no placement region when its element never renders, such
+as when the component reads the element's props and renders their content
+itself. In a view with such a slot, the use's region is
+[transparent](./mokly-story-component-changes.md#transparent-regions) in the
+caller's comparison.
 
 Implicit slots belong only to the uses of a stories entry. Usage validation
 still rejects an undeclared slot on an instance of every other component,
@@ -139,7 +146,7 @@ under the [usage record rules](./mokly-component-usage-records.md#validation).
 
 Decision: each supplied element is its own slot. So every edit of the content
 stays in the caller's comparison, and the component's own edits stay on its
-page. Two other rules were rejected: usage lists alone, and no instance region
+page while its content renders in its slots. Two other rules were rejected: usage lists alone, and no instance region
 for a use with content. With either, an edit of the component's own render
 shows as a change of each screen that uses it. Text stays in the props,
 because a slot around text changes what the component receives, such as for a
@@ -153,8 +160,8 @@ parameter to `false`. Each use that is an instance of the entry then gets no
 implicit slots and no Mokly elements around its content. So its content
 renders exactly as in the product. Each use keeps its instance region and its
 usage record, so the component's page still lists the screens that use it. In
-the caller's comparison, that region is transparent under the
-[attribution rules](./mokly-component-changes.md#normalization-and-input-ownership).
+the caller's comparison, that region is
+[transparent](./mokly-story-component-changes.md#transparent-regions).
 
 Decision: the switch serves a component that a Mokly element in its content
 breaks, such as one that keeps only its `a` children. A switch that stops the
@@ -166,15 +173,17 @@ usage list.
 A use records every prop value without a failure. Its record holds only data
 in the [wire form](./mokly-component-props.md#canonical-wire-props), so the
 core can read it and check its props digest. Each value records in the first
-of these forms that fits it. An element that is an implicit slot of the use is
-the exception. Its slot holds it, and in an object, an array, or the props, it
-records as `undefined` does. So the text next to it keeps its place.
+of these forms that fits it.
 
 - A string, a boolean, a finite number, and `null` record unchanged.
 - A function prop stays out of the record. A function inside an object or an
   array records as one fixed text.
-- Every other element, such as one inside a class instance, follows the rule
-  of a function.
+- An element records as its canonical form: its type name, its key, and its
+  props in these forms. The type name is the tag of an HTML element, or the
+  `displayName` or else the name of a component, also through `memo` and
+  `forwardRef`. So each element in its props takes the same form, and its
+  function props stay out. This holds also when the stories entry sets
+  [`contentSlots`](#content-without-slots) to `false`.
 - `undefined` records as a missing key in an object and as `null` in an
   array. So an `undefined` prop records as an absent prop.
 - `NaN`, `Infinity`, `-Infinity`, and a bigint record as a tagged text: a
@@ -209,4 +218,5 @@ edits would then drop out of Changes.
 - [Storybook stories](./mokly-storybook.md)
 - [Storybook story setup](./mokly-storybook-setup.md)
 - [Component change attribution](./mokly-component-changes.md)
+- [Story component uses in Changes](./mokly-story-component-changes.md)
 - [Component prop schema](./mokly-component-props.md)

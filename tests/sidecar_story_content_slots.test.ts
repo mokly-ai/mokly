@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { encodeData } from "../packages/mokly/src/authoring/data.js";
+
 import { reactViteMain } from "./fixtures/storybook_vite.js";
 import {
   storyUseFixture,
@@ -32,9 +34,9 @@ import { InstalledTabs, Tabs } from "./Tabs.js";
 
 export default defineScreen({
   title: "Types", description: "", relatedDocs: [],
-  render({ filter }) {
+  render({ filter, label }) {
     return <>
-      <Tabs filter={filter} icon={<i />} data={{ icon: <i /> }}><a href="/docs">Docs</a></Tabs>
+      <Tabs filter={filter} icon={<i title={label} />} data={{ icon: <i /> }}><a href="/docs">Docs</a></Tabs>
       <InstalledTabs filter={filter}><Slottable><b>Installed</b></Slottable></InstalledTabs>
     </>;
   },
@@ -88,10 +90,36 @@ for (const vite of [false, true]) {
       ],
     );
     assert.deepEqual(off.slots, []);
-    assert.deepEqual(off.instances[0]?.props, {
-      data: ["object", [["icon", ["string", "mokly:element"]]]],
-      filter: ["boolean", true],
-    });
+    await context.test(
+      "unrendered element props enter the digest without slots",
+      async () => {
+        const icon = { type: "i", key: null, props: {} };
+        const edited = await recorded.screen({ filter: true, label: "Edited" });
+        assert.deepEqual(edited.slots, []);
+        assert.equal(
+          withoutUsageMarkers(edited.html),
+          withoutUsageMarkers(off.html),
+        );
+        assert.notEqual(
+          edited.instances[0]?.propsKey,
+          off.instances[0]?.propsKey,
+        );
+        assert.deepEqual(off.instances[0]?.props, {
+          children: encodeData({
+            type: "a",
+            key: null,
+            props: { href: "/docs", children: "Docs" },
+          }),
+          data: encodeData({ icon }),
+          filter: ["boolean", true],
+          icon: encodeData(icon),
+        });
+        assert.deepEqual(
+          edited.instances[0]?.props.icon,
+          encodeData({ ...icon, props: { title: "Edited" } }),
+        );
+      },
+    );
 
     const defaults = await storyUseFixture(context, {
       ...files,

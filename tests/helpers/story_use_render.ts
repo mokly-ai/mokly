@@ -10,6 +10,7 @@ import { write } from "./static_changes.js";
 export async function storyUseFixture(
   context: TestContext,
   files: Record<string, string>,
+  screenFile = "screen.mockup.tsx",
 ) {
   const { root, params } = await viteFixture(context);
   await Promise.all(
@@ -18,7 +19,10 @@ export async function storyUseFixture(
   const storyFiles = Object.keys(files).filter((file) =>
     file.endsWith(".stories.tsx"),
   );
-  const handle = "screen.mockup.tsx#default";
+  const entryFiles = Object.keys(files).filter((file) =>
+    file.endsWith(".mockup.tsx"),
+  );
+  const handle = `${screenFile}#default`;
   const start = async () => {
     const sidecar = startSidecar(context, root, {
       ...process.env,
@@ -42,18 +46,32 @@ export async function storyUseFixture(
           entry: bindings[handle],
           props,
         }),
+      component: (handle: string, props: Record<string, unknown> = {}) =>
+        sidecar.call<RenderResult>("renderComponent", {
+          ...axes,
+          handle,
+          entry: bindings[handle],
+          props,
+          slots: {},
+          ignoreScope: "enabled",
+        }),
       story: (storyId: string, props: Record<string, unknown> = {}) =>
         sidecar.call("renderStory", { ...axes, storyId, props }),
     };
   };
   return {
-    async compile(vite: boolean, stories = true) {
+    root,
+    async compile(
+      vite: boolean,
+      stories = true,
+      renderer: string | null = null,
+    ) {
       const sidecar = await start();
       const settings = {
         ...params,
         vite,
-        renderer: null,
-        entryFiles: ["screen.mockup.tsx"],
+        renderer,
+        entryFiles,
         storiesFiles: stories ? storyFiles : [],
       };
       const bundle = await sidecar.call<BundleResult>("bundle", settings);

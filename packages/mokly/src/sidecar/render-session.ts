@@ -1,5 +1,3 @@
-import { randomBytes } from "node:crypto";
-
 import { withAuthoringErrors } from "../authoring/errors.js";
 import { validateDestination } from "../authoring/links.js";
 import { definitionData } from "../authoring/runtime.js";
@@ -8,6 +6,7 @@ import type { RenderContext } from "../authoring/types.js";
 
 import type { Generation } from "./bundle.js";
 import { SidecarError, detail, handleLocation } from "./errors.js";
+import { markerToken } from "./marker-tokens.js";
 
 export function renderScope(generation: Generation, handle: string) {
   const folder = generation.entryGraphs.get(
@@ -83,12 +82,19 @@ export function renderSession(
     markers: new Map(),
     placeholders: new Set(),
     nextRegion: () => `r-${++region}`,
-    boundary(comment) {
-      const token = randomBytes(24).toString("hex");
-      session.markers.set(token, comment);
-      return runtime.react.createElement("template", {
-        "data-mokly-boundary": token,
-      });
+    boundaries(start, end) {
+      const first = markerToken();
+      const last = markerToken();
+      session.markers.set(first, { comment: start, pairedToken: last });
+      session.markers.set(last, { comment: end, pairedToken: first });
+      return [
+        runtime.react.createElement("template", {
+          "data-mokly-boundary": first,
+        }),
+        runtime.react.createElement("template", {
+          "data-mokly-boundary": last,
+        }),
+      ];
     },
     link(target, fragment) {
       return withAuthoringErrors(() => {

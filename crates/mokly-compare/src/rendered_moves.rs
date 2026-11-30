@@ -45,7 +45,7 @@ impl MoveEvidence for RenderedMoves<'_> {
             let mut projection = Projection {
                 ignored: ignores,
                 instances,
-                transparent_components: self.transparent_on(side).clone(),
+                transparent: self.transparent_on(side).for_usage(&document.usage),
                 paths: paths.clone(),
                 route,
                 resources,

@@ -36,7 +36,7 @@ export function storyUseContent(
   receiver: ContentReceiver,
   instrumented: (type: object) => boolean,
   create: CreateSuppliedElement,
-): { output: Props; data: Props } {
+): Props {
   const React = runtime.react;
   const names = new Set<string>();
 
@@ -93,7 +93,6 @@ export function storyUseContent(
   }
 
   const output: Props = { ...props };
-  const data: Props = { ...props };
   for (const [prop, value] of Object.entries(props)) {
     const projected = projectStoryContent(
       value,
@@ -103,14 +102,10 @@ export function storyUseContent(
     if (!projected) continue;
     Object.defineProperty(output, prop, {
       ...Object.getOwnPropertyDescriptor(output, prop),
-      value: projected.output,
-    });
-    Object.defineProperty(data, prop, {
-      ...Object.getOwnPropertyDescriptor(data, prop),
-      value: projected.data,
+      value: projected,
     });
   }
-  return { output, data };
+  return output;
 }
 
 export function originalSlot(

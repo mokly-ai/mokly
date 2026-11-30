@@ -1,9 +1,12 @@
 import { createHash } from "node:crypto";
 import { types } from "node:util";
 
-import type { isValidElement } from "react";
+import {
+  elementDescription,
+  storyElement,
+  type IsElement,
+} from "./story-element-props.js";
 
-export type IsElement = typeof isValidElement;
 export type Scalar = boolean | number | string | null;
 export type Field = [string | symbol, unknown];
 
@@ -23,31 +26,12 @@ export function scalar(value: unknown): Scalar | undefined {
   if (typeof value === "boolean") return value;
 }
 
-export function elementText(
-  value: object,
-  isElement: IsElement,
-): string | undefined {
-  try {
-    if (
-      Object.getOwnPropertyDescriptor(value, "$$typeof")?.value &&
-      isElement(value)
-    )
-      return "mokly:element";
-  } catch {
-    return undefined;
-  }
-}
-
-export function objectText(
-  value: object,
-  isElement: IsElement,
-): string | undefined {
+export function dateText(value: object): string | undefined {
   if (
     types.isDate(value) &&
     Number.isFinite(Date.prototype.getTime.call(value))
   )
     return Date.prototype.toISOString.call(value);
-  return elementText(value, isElement);
 }
 
 export function enumerableFields(value: object): Field[] {
@@ -126,7 +110,7 @@ export function propDigest(input: unknown, isElement: IsElement): string {
           : scalar(value);
       return [typeof value, data];
     }
-    const text = objectText(value, isElement);
+    const text = dateText(value);
     if (text !== undefined) return ["atomic-object", text];
     let id = ids.get(value);
     if (id === undefined) {
@@ -139,6 +123,12 @@ export function propDigest(input: unknown, isElement: IsElement): string {
   append(["mokly-story-prop-v1", reference(input)]);
   for (const value of pending) {
     try {
+      const element = storyElement(value, isElement);
+      if (element) {
+        const { type, key, props } = elementDescription(element);
+        append(["element", type, key, reference(props)]);
+        continue;
+      }
       const length = Array.isArray(value) ? value.length : null;
       const fields = digestFields(value, length);
       append([constructorName(value), length, fields.length]);

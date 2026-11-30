@@ -64,7 +64,7 @@ const saved = <Installed><a href="/saved">Saved</a></Installed>;
 const cases = {
   installed: () => saved,
   radix: () => <LinkButton><a href="/docs" className="link">Docs</a></LinkButton>,
-  array: () => <Count>{[<i key="a">A</i>, "Text", <Tab key="b" label="Tab" />]}</Count>,
+  array: (label = "Tab") => <Count>{[<i key="a">A</i>, "Text", <Tab key="b" label={label} />]}</Count>,
   text: () => <StringCase>Text</StringCase>,
   only: () => <Only><Tab label="Only" /></Only>,
   content: () => <Tabs><Tab key="a" label="A" /></Tabs>,
@@ -84,6 +84,6 @@ const cases = {
 };
 export default defineScreen({
   title: "Content", description: "", relatedDocs: [],
-  render({ scenario }) { return cases[scenario](); },
+  render({ scenario, label }) { return cases[scenario](label); },
 });
 `;

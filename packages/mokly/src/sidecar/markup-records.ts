@@ -1,12 +1,12 @@
 import { parseFragment } from "parse5";
 
-import type { RenderSession } from "../authoring/runtime.js";
+import type { MarkerToken, RenderSession } from "../authoring/runtime.js";
 import type { MarkerDraft } from "../generated/sidecar/MarkerDraft.js";
 import type { MarkerPayload } from "../generated/sidecar/MarkerPayload.js";
 
 /** Capture only boundaries whose private template token has been authenticated. */
 export function markerRecords(session: RenderSession) {
-  const stack: { id: string; kind: string }[] = [];
+  const stack: { id: string; end: string }[] = [];
   const records: MarkerDraft[] = [];
   return {
     records,
@@ -30,7 +30,7 @@ export function markerRecords(session: RenderSession) {
       }
       return [];
     },
-    add(comment: string) {
+    add(token: string, { comment, pairedToken }: MarkerToken) {
       const match =
         /^mokly-(instance|slot|ignore|link|output):(start|end) (.*)$/.exec(
           comment,
@@ -44,7 +44,7 @@ export function markerRecords(session: RenderSession) {
       const id = attributes.id!;
       if (match[2] === "end") {
         const start = stack.pop();
-        if (start?.id !== id || start.kind !== match[1])
+        if (start?.end !== token)
           throw new Error("crossing or reordered generated markers");
         return;
       }
@@ -76,7 +76,7 @@ export function markerRecords(session: RenderSession) {
         ...(stack.length ? { parentId: stack.at(-1)!.id } : {}),
         payload,
       });
-      stack.push({ id, kind: match[1]! });
+      stack.push({ id, end: pairedToken });
     },
     finish() {
       if (stack.length) throw new Error("unclosed generated marker");

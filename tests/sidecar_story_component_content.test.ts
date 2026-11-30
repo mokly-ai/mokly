@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { encodeData } from "../packages/mokly/src/authoring/data.js";
+
 import {
   contentComponents,
   contentNames,
@@ -73,12 +75,28 @@ for (const vite of [false, true]) {
         scenario,
       );
       switch (scenario) {
-        case "array":
-          assert.deepEqual(result.instances[0]?.props.children, [
-            "array",
-            [["null"], ["string", "Text"], ["null"]],
-          ]);
+        case "array": {
+          const children = (label: string) =>
+            encodeData([
+              { type: "i", key: "a", props: { children: "A" } },
+              "Text",
+              { type: "Tab", key: "b", props: { label } },
+            ]);
+          const edited = await recorded.screen({ ...props, label: "Edited" });
+          assert.deepEqual(
+            result.instances[0]?.props.children,
+            children("Tab"),
+          );
+          assert.deepEqual(
+            edited.instances[0]?.props.children,
+            children("Edited"),
+          );
+          assert.notEqual(
+            result.instances[0]?.propsKey,
+            edited.instances[0]?.propsKey,
+          );
           break;
+        }
         case "text":
           assert.deepEqual(result.instances[0]?.props.children, [
             "string",

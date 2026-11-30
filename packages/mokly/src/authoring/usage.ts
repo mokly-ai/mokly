@@ -20,17 +20,22 @@ export function inputOwner(owner: Owner): InputOwner {
     : { kind: "instance", instanceKey: owner.instanceKey! };
 }
 
+export function inputScope(owner: InputOwner, slotKey: string | undefined) {
+  return [
+    owner.kind,
+    owner.kind === "entry" ? null : owner.instanceKey,
+    slotKey ?? null,
+  ];
+}
+
 export function instancePlacement(
   session: RenderSession,
   parent: Owner,
   id: string,
 ) {
   parent.seen.add(id);
-  const scope = [
-    parent.kind,
-    parent.instanceKey ?? null,
-    parent.slotKey ?? null,
-  ];
+  const owner = inputOwner(parent);
+  const scope = inputScope(owner, parent.slotKey);
   const scopeKey = JSON.stringify(scope);
   let orders = session.inputOrders.get(scopeKey);
   if (!orders) {
@@ -43,7 +48,7 @@ export function instancePlacement(
     regionId: session.nextRegion(),
     key: digest(["mokly-instance-v1", ...scope, id]),
     id,
-    owner: inputOwner(parent),
+    owner,
     ...(parent.slotKey ? { slotKey: parent.slotKey } : {}),
     order,
   };
@@ -79,10 +84,10 @@ export function instanceRegion(
   const { key, regionId, componentPath, propsKey } = draft;
   const React = runtime.react;
   const owner: Owner = { kind: "instance", instanceKey: key, seen: new Set() };
-  const start = session.boundary(
+  const [start, end] = session.boundaries(
     `mokly-instance:start id="${regionId}" path="${componentPath}" instance="${key}" props="${propsKey}"`,
+    `mokly-instance:end id="${regionId}"`,
   );
-  const end = session.boundary(`mokly-instance:end id="${regionId}"`);
   return (output) =>
     React.createElement(
       React.Fragment,

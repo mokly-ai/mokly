@@ -31,8 +31,12 @@ export interface Owner {
   slotKey?: string;
   seen: Set<string>;
 }
+export interface MarkerToken {
+  comment: string;
+  pairedToken: string;
+}
+
 export interface RenderSession {
-  componentOutput?: boolean;
   storyComponentHandle?: string;
   context: RenderContext;
   sourceRoot: string;
@@ -45,9 +49,12 @@ export interface RenderSession {
     get(value: object): Registration | undefined;
     split(value: object, source?: string): string;
   };
-  markers: Map<string, string>;
+  markers: Map<string, MarkerToken>;
   placeholders: Set<string>;
-  boundary: (comment: string) => React.ReactNode;
+  boundaries: (
+    start: string,
+    end: string,
+  ) => [React.ReactNode, React.ReactNode];
   nextRegion: () => string;
   link: (target: unknown, fragment?: string, source?: string) => string;
   logicalLink: (value: string) => string;

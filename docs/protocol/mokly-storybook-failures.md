@@ -49,7 +49,7 @@ registered component, and `unknown-link-definition`, for a link to a
 definition that no entry module exports.
 
 Each other error of Mokly's own code fails with `render-failed`, such as a
-failed check of [reserved markers](./mokly-link-validation.md#document-checks)
+failed check of [reserved markers](./mokly-sidecar-render-records.md#results)
 in the rendered output. So the
 [plain data rule](./mokly-component-props.md#plain-data) of registered
 components stays in force inside a story.

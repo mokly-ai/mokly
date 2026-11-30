@@ -85,7 +85,7 @@ pub(crate) fn projections(
     let left = Projection {
         ignored: ignored.clone(),
         instances,
-        transparent_components: transparent[0].clone(),
+        transparent: transparent[0].for_usage(&before.usage),
         paths: paths.clone(),
         resources: resources.clone(),
         route: before_route.into(),
@@ -95,7 +95,7 @@ pub(crate) fn projections(
     let right = Projection {
         ignored,
         instances: left.instances.clone(),
-        transparent_components: transparent[1].clone(),
+        transparent: transparent[1].for_usage(&after.usage),
         route: after_route.into(),
         inputs: instance_inputs::collect(&after.usage),
         ..Default::default()

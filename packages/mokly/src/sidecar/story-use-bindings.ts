@@ -7,6 +7,12 @@ import {
 } from "./story-components.js";
 import type { Props } from "./story-use-invocation.js";
 
+const mirrors = new WeakMap<object, unknown>();
+
+export function mirroredType(type: object): unknown {
+  return mirrors.get(type);
+}
+
 function object(value: unknown): value is object {
   return (
     typeof value === "function" || (typeof value === "object" && value !== null)
@@ -107,8 +113,11 @@ export function mirrorStatics(
   render: (props: Props, ...extra: unknown[]) => ReactNode,
   original: unknown,
 ): typeof render {
-  if (!object(original)) return render;
-  return new Proxy(render, {
+  if (!object(original)) {
+    mirrors.set(render, original);
+    return render;
+  }
+  const mirror = new Proxy(render, {
     get(target, key) {
       if (
         [
@@ -131,4 +140,6 @@ export function mirrorStatics(
       return Reflect.set(original, key, value, original);
     },
   });
+  mirrors.set(mirror, original);
+  return mirror;
 }

@@ -12,6 +12,7 @@ export function Stable({ children }) { return <section>{children}</section>; }
 export function Edited({ children }) { return <section><b>${text}</b>{children}</section>; }
 export function Inner() { return <b>${text}</b>; }
 export function Outer() { return <section><Inner /></section>; }
+export function Ignored() { return <section>Stable output</section>; }
 export function Toggle() { return <section>Stable output</section>; }
 export function Invalid({ children }) { return <section>{children}</section>; }
 `;
@@ -37,6 +38,13 @@ import { ${component} } from "./components.js";
 export default defineScreen({ title: "Uses ${component}", description: "", relatedDocs: [], render: () => ${element} });`;
 }
 
+function ignoredContent(label: string) {
+  return `import { defineScreen } from "@mokly/mokly";
+import { Ignored } from "./components.js";
+export default defineScreen({ title: "Ignores content", description: "", relatedDocs: [],
+  render: () => <Ignored icon={<b title={${JSON.stringify(label)}} />} /> });`;
+}
+
 for (const vite of [false, true]) {
   test(`${vite ? "Vite" : "esbuild"} Changes compares transparent story uses and still projects their nested instances`, async (context) => {
     const { root } = await viteFixture(context);
@@ -56,6 +64,7 @@ for (const vite of [false, true]) {
       ["Edited", false],
       ["Inner", undefined],
       ["Outer", false],
+      ["Ignored", false],
       ["Toggle", true],
       ["Invalid", "false"],
     ] as const)
@@ -72,6 +81,11 @@ for (const vite of [false, true]) {
       ["malformed", "Invalid", "Uses the default"],
     ] as const)
       await write(root, `usage/${name}.mockup.tsx`, consumer(component, child));
+    await write(
+      root,
+      "usage/ignored-content.mockup.tsx",
+      ignoredContent("Before"),
+    );
     for (const args of [
       ["init", "-q"],
       ["config", "user.name", "Mokly Test"],
@@ -88,6 +102,11 @@ for (const vite of [false, true]) {
       "usage/supplied.mockup.tsx",
       consumer("Stable", "After child"),
     );
+    await write(
+      root,
+      "usage/ignored-content.mockup.tsx",
+      ignoredContent("After"),
+    );
     await write(root, "usage/Toggle.stories.tsx", story("Toggle", false));
     const result = await build(root, [], "plain");
     const changed = { status: "ready", included: true, kind: "changed" };
@@ -95,6 +114,7 @@ for (const vite of [false, true]) {
     assert.deepEqual(
       result.index.screens.map(({ path, changes }) => [path, changes]),
       [
+        ["ignored-content", changed],
         ["implementation", changed],
         ["malformed", unmodified],
         ["nested", unmodified],

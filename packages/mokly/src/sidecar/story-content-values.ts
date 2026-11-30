@@ -1,4 +1,4 @@
-import { elementText, type IsElement } from "./story-prop-values.js";
+import { storyElement, type IsElement } from "./story-element-props.js";
 import type { Element } from "./story-use-invocation.js";
 
 interface Position {
@@ -10,12 +10,7 @@ interface Member {
   name: string;
   value: unknown;
   child?: Container;
-  mapped?: Projection;
-}
-
-interface Projection {
-  output: unknown;
-  data: unknown;
+  mapped?: Element;
 }
 
 type Shape =
@@ -31,7 +26,7 @@ interface Container {
   parents: Set<Container>;
   properties: [PropertyKey, PropertyDescriptor, Member?][];
   members: Member[];
-  copies?: { output: object; data: object };
+  copy?: object;
 }
 
 function shape(value: object, prototype: object | null): Shape | undefined {
@@ -118,22 +113,15 @@ function positionName(position: Position): string {
   return names.reverse().join("-");
 }
 
-function writeCopy(
-  node: Container,
-  target: object,
-  field: "output" | "data",
-): void {
+function writeCopy(node: Container, target: object): void {
   const read = (member: Member): unknown =>
-    member.mapped
-      ? member.mapped[field]
-      : (member.child?.copies?.[field] ?? member.value);
+    member.mapped ?? member.child?.copy ?? member.value;
   if (target instanceof Map && node.shape.kind === "map") {
     for (const [key, value] of node.shape.entries)
-      target.set(field === "data" && key.mapped ? {} : read(key), read(value));
+      target.set(read(key), read(value));
   }
   if (target instanceof Set && node.shape.kind === "set")
-    for (const member of node.shape.entries)
-      target.add(field === "data" && member.mapped ? {} : read(member));
+    for (const member of node.shape.entries) target.add(read(member));
   for (const [key, descriptor, member] of node.properties)
     Object.defineProperty(
       target,
@@ -147,16 +135,9 @@ export function projectStoryContent(
   value: unknown,
   isElement: IsElement,
   element: (node: Element, position: string) => Element,
-): Projection | undefined {
-  const project = (
-    value: unknown,
-    position: string,
-  ): Projection | undefined => {
-    if (value && typeof value === "object" && elementText(value, isElement))
-      return { output: element(value as Element, position), data: undefined };
-  };
-  const direct = project(value, "0");
-  if (direct) return direct;
+): object | undefined {
+  const direct = storyElement(value, isElement);
+  if (direct) return element(direct, "0");
   const root = inspect(value);
   if (!root) return;
   const nodes = new Map([[root.original, root]]);
@@ -174,15 +155,9 @@ export function projectStoryContent(
       name: member.name,
       ...(node.position ? { parent: node.position } : {}),
     };
-    if (
-      member.value &&
-      typeof member.value === "object" &&
-      elementText(member.value, isElement)
-    ) {
-      member.mapped = {
-        output: element(member.value as Element, positionName(position)),
-        data: undefined,
-      };
+    const supplied = storyElement(member.value, isElement);
+    if (supplied) {
+      member.mapped = element(supplied, positionName(position));
       dirty.add(node);
     } else if (member.value && typeof member.value === "object") {
       let child = nodes.get(member.value);
@@ -197,12 +172,9 @@ export function projectStoryContent(
     }
   }
   for (const node of dirty) {
-    node.copies = { output: copy(node.shape), data: copy(node.shape) };
+    node.copy = copy(node.shape);
     for (const parent of node.parents) dirty.add(parent);
   }
-  for (const node of dirty) {
-    writeCopy(node, node.copies!.output, "output");
-    writeCopy(node, node.copies!.data, "data");
-  }
-  return root.copies;
+  for (const node of dirty) writeCopy(node, node.copy!);
+  return root.copy;
 }

@@ -8,7 +8,7 @@ use mokly_model::catalogue::ModelEntry;
 use mokly_model::review_affected::ReviewSide;
 
 use crate::comparison_types::ViewKey;
-use crate::instance_policy::{self, Transparency, TransparentComponents};
+use crate::instance_policy::{self, ComponentPolicy, Transparency};
 use crate::move_inventory::{self, PlanIndex, VariantIndex};
 use crate::resource_memo::ResourceMemo;
 
@@ -56,7 +56,7 @@ impl<'a> RenderedMoves<'a> {
         }
     }
 
-    pub(crate) fn transparent_on(&self, side: ReviewSide) -> &TransparentComponents {
+    pub(crate) fn transparent_on(&self, side: ReviewSide) -> &ComponentPolicy {
         match side {
             ReviewSide::Before => &self.transparent[0],
             ReviewSide::After => &self.transparent[1],

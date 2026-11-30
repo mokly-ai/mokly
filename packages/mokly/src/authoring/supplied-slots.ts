@@ -83,10 +83,10 @@ export function slotRegion(
   draft.regionIds.push(id);
   const owner = { ...slot.owner, seen: new Set<string>() };
   const ownerPath = supplierStyleOwner(owner, session, capture);
-  const start = session.boundary(
+  const [start, end] = session.boundaries(
     `mokly-slot:start id="${id}" instance="${draft.instanceRegionId}" name="${markerName(draft.name)}"`,
+    `mokly-slot:end id="${id}"`,
   );
-  const end = session.boundary(`mokly-slot:end id="${id}"`);
   return (output) =>
     React.createElement(
       React.Fragment,

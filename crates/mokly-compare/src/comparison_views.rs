@@ -95,7 +95,10 @@ pub(crate) fn collect(
     let recording = reuse.as_ref().map(|reuse| reuse.recording.clone());
     let transparent = [before.catalogue(), after.catalogue()].map(instance_policy::transparent);
     if let Some(reuse) = &mut reuse {
-        reuse.projection = reuse_digest::digest(&(paths, transparent.each_ref().map(Arc::as_ref)));
+        reuse.projection = reuse_digest::digest(&(
+            paths,
+            transparent.each_ref().map(|policy| policy.cache_identity()),
+        ));
     }
     let preparation: &dyn ViewPreparation = &Preparation {
         probes: probes.as_ref(),

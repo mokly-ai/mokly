@@ -34,7 +34,7 @@ pub(crate) fn prepare(
     };
     let material = match (moved, before, after) {
         (false, Some(_), Some(document))
-            if equal_document && instance_policy::same_for(&document.tree, transparent) =>
+            if equal_document && instance_policy::same_for(document, transparent) =>
         {
             Some(equal_material::compare(document))
         }

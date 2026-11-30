@@ -70,7 +70,7 @@ export function prepareStoryUse(
       generation.params.instanceNameProps,
     );
     const placement = instancePlacement(session, parent, id);
-    const content = component.contentSlots
+    props = component.contentSlots
       ? storyUseContent(
           runtime,
           session,
@@ -80,13 +80,12 @@ export function prepareStoryUse(
           instrumented,
           create,
         )
-      : { output: clean, data: clean };
+      : clean;
     const source = storySource(use.source, session);
-    props = content.output;
     draft = {
       ...placement,
       componentPath,
-      ...instanceProps(storyUseDataProps(content.data, React.isValidElement)),
+      ...instanceProps(storyUseDataProps(clean, React.isValidElement)),
       ...(numbered ? { numbered } : {}),
       ...(source ? { source } : {}),
     };
