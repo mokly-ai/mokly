@@ -10,6 +10,8 @@ import { assetModule, assetType, consumerLoader } from "./asset-imports.js";
 import type { VirtualOrigin } from "./bundle-errors.js";
 import { detail } from "./errors.js";
 import { importPath, resolveImport } from "./importer-resolution.js";
+import { jsxModuleSource } from "./jsx-module-source.js";
+import { jsxSourcesPlugin } from "./jsx-sources-plugin.js";
 import type { ModulePaths } from "./module-paths.js";
 import { plannedResult } from "./native-plan.js";
 import { importCallbackKey, nativeResolution } from "./native-resolution.js";
@@ -21,7 +23,6 @@ import {
   authoringModulePath,
   authoringModuleSource,
   cssModuleSource,
-  jsxModuleSource,
   runtimeImportAllowed,
 } from "./virtual-modules.js";
 
@@ -45,6 +46,7 @@ export function consumerPlugins(
   const root = params.sourceRoot;
   return [
     require.peerPlugin,
+    jsxSourcesPlugin(params, paths, inputs.virtualOrigins),
     styleAdaptersPlugin(params, inputs.virtualOrigins),
     {
       name: "mokly-consumer",

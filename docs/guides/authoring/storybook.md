@@ -366,26 +366,39 @@ A check such as `child.type === Tab` then works as in the product.
 `Children.toArray`, `Children.only`, Radix `asChild`, and string children also
 work as in the product.
 
-Supplied HTML elements and elements from installed packages render through
-Mokly elements. A story component that Mokly cannot compile, such as one
-defined as an object member, also renders through a Mokly element.
+When Mokly creates content slots for supplied HTML elements or elements
+from installed packages, it renders them through Mokly elements.
+If your component checks the type of such a child, set
+`parameters: { mokly: { contentSlots: false } }` on the component's meta.
+The first included story's composed parameters set this field for the whole
+entry. This disables content slots for uses of that entry. Mokly then omits
+the Mokly elements that those slots would add. The component's page still
+lists its uses. Changes compares its rendered output on each screen that
+uses it.
 
-If your component checks the type of a child that gets a Mokly element, set
-`parameters: { mokly: { contentSlots: false } }` on its meta. The first
-included story's composed parameters set this field for the whole entry.
-This turns off content slots and their Mokly elements. The component's page
-still lists its uses. Changes compares its rendered output on each screen
-that uses it.
+A story component that Mokly cannot compile, such as one defined as an
+object member, keeps its own Mokly element. If your component checks that
+child's type, define the child's story component at the top level of a
+project module. Give it a name or make it the default export.
+
+Another story component can pass on a child that its own content slots wrap
+in a Mokly element. The child can be a supplied HTML element or an element of
+a component that Mokly cannot compile, such as one from an installed package.
+If your component checks that child's type, set `contentSlots: false` on the
+meta of the component that passes it on.
 
 ### JSX that records no use
 
-Mokly skips these elements at the call site.
+These elements record no use at the call site.
 
 - An element from a `createElement` call.
 - JSX with a `key` after a spread. Put the `key` before the spread.
-- Compiled JSX from an installed package.
+- JSX that an installed package ships compiled.
+- An element whose JSX runtime replaces its type. Emotion does this to apply
+  the `css` prop.
 
-An element in this list can still record a use as content of another use.
+An element in the first three cases can still record a use as content of
+another use.
 Mokly must compile its story component and keep content slots enabled.
 
 A class component with an explicit `ref` records no use. With an explicit

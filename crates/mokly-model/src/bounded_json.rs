@@ -2,7 +2,7 @@
 
 use serde::de::DeserializeOwned;
 
-const MAX_JSON_DEPTH: usize = 256;
+pub(crate) const MAX_JSON_DEPTH: usize = 256;
 
 /// Decode JSON with room for the tags and field pairs around bounded prop data.
 pub fn from_slice<T: DeserializeOwned>(bytes: &[u8]) -> serde_json::Result<T> {

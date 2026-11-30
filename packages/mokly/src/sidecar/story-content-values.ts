@@ -15,7 +15,7 @@ interface Member {
 
 type Shape =
   | { kind: "object"; prototype: object | null }
-  | { kind: "array" }
+  | { kind: "array"; prototype: object | null }
   | { kind: "map"; entries: [Member, Member][] }
   | { kind: "set"; entries: Member[] };
 
@@ -30,7 +30,7 @@ interface Container {
 }
 
 function shape(value: object, prototype: object | null): Shape | undefined {
-  if (Array.isArray(value)) return { kind: "array" };
+  if (Array.isArray(value)) return { kind: "array", prototype };
   if (prototype === Object.prototype || prototype === null)
     return { kind: "object", prototype };
   if (prototype === Map.prototype)
@@ -94,7 +94,7 @@ function copy(shape: Shape): object {
     case "object":
       return Object.create(shape.prototype);
     case "array":
-      return [];
+      return Object.setPrototypeOf([], shape.prototype);
     case "map":
       return new Map<unknown, unknown>();
     case "set":

@@ -30,12 +30,14 @@ impl ViewTransparency {
 }
 
 pub(crate) fn transparent(catalogue: &PreparedCatalogue) -> ComponentPolicy {
-    let without_slots = catalogue
-        .javascript
-        .entries
+    let javascript = &catalogue.javascript;
+    let without_slots = javascript
+        .generation
         .iter()
-        .filter(|(_, source)| source.content_slots_disabled())
-        .map(|(path, _)| path.clone())
+        .flat_map(|generation| generation.story_registrations.iter())
+        .filter(|registration| !registration.content_slots)
+        .filter_map(|registration| javascript.bindings.get(&registration.handle))
+        .map(|binding| binding.path.clone())
         .collect();
     let stories = catalogue
         .model

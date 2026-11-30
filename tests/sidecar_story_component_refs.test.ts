@@ -8,7 +8,7 @@ import {
 } from "./helpers/story_use_render.js";
 
 const components = `
-import React, { createRef, forwardRef, memo } from "react";
+import React, { createRef, forwardRef, memo, useState } from "react";
 export const ObjectRef = createRef();
 export const CallbackRef = () => {};
 function renderBody({ label, children }, ref) {
@@ -19,6 +19,14 @@ export const Forward = forwardRef((props, ref) => renderBody(props, ref));
 export const MemoForward = memo(forwardRef(function Render(props, ref) {
   return renderBody(props, ref);
 }));
+export const Inner = forwardRef(function InnerBody({ label }, ref) {
+  return renderBody({ label }, ref);
+});
+export const Outer = forwardRef(function OuterBody({ label }, ref) {
+  const [count, setCount] = useState(0);
+  if (count === 0) setCount(1);
+  return <Inner label={label} ref={ref} />;
+});
 export function Box({ children }) { return <section>{children}</section>; }
 export function Recreate({ children }) {
   const child = React.Children.only(children);
@@ -35,7 +43,7 @@ export class FieldClass extends React.Component {
 const screen = `
 import { cloneElement } from "react";
 import { defineScreen } from "@mokly/mokly";
-import { Box, CallbackRef, ClassView, FieldClass, Forward, MemoForward, ObjectRef, Recreate } from "./refs.js";
+import { Box, CallbackRef, ClassView, FieldClass, Forward, MemoForward, ObjectRef, Outer, Recreate } from "./refs.js";
 const saved = <Forward ref={ObjectRef} key="saved" label="Saved"><i>Saved child</i></Forward>;
 const cases = {
   matched: () => <>
@@ -67,6 +75,7 @@ const cases = {
     <ClassView ref={ObjectRef}><i>Class child</i></ClassView>
     <FieldClass ref={CallbackRef}><i>Field class child</i></FieldClass>
   </>,
+  retry: () => <Outer ref={ObjectRef} label="Retried" />,
 };
 export default defineScreen({
   title: "Explicit refs", description: "", relatedDocs: [],
@@ -101,6 +110,8 @@ for (const vite of [false, true]) {
         "Box",
         "Forward",
         "MemoForward",
+        "Inner",
+        "Outer",
         "Recreate",
         "ClassView",
         "FieldClass",
@@ -169,6 +180,7 @@ for (const vite of [false, true]) {
         },
       ],
       ["classes", { instances: [], slots: [], refs: [] }],
+      ["retry", { instances: [["Outer", false]], slots: [], refs: ["object"] }],
       ["matched", matched],
     ] as const) {
       const props = { scenario };

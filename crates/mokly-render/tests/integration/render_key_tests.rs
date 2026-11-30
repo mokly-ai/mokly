@@ -7,6 +7,7 @@ pub(super) use self::fixture::{consumer, dependency, keys, moved, render_calls};
 use super::support::Consumer;
 
 mod fixture;
+mod story_registration;
 
 #[test]
 fn equal_catalogues_in_two_checkout_folders_share_render_input_keys() {

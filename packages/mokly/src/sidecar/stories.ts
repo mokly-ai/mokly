@@ -92,7 +92,6 @@ export function describeStoryFile(
   generation.stories.set(handle, first.stored);
   result.components.push({
     excludedProps: first.saved.excludedProps,
-    ...(first.contentSlots ? {} : { contentSlots: false }),
     ...(first.saved.ignoredParameters
       ? { ignoredParameters: first.saved.ignoredParameters }
       : {}),

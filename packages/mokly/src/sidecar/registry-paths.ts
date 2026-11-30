@@ -15,6 +15,28 @@ export const absent = Symbol("missing declaring path");
 
 type Modules = ReadonlyMap<string, DeclaringExports>;
 
+export class DeclaringPathIndex {
+  private readonly paths = new WeakMap<object, ValueKey[]>();
+
+  constructor(private readonly modules: Modules) {
+    walkDeclaringPaths(modules, (value, key) => {
+      const keys = this.paths.get(value);
+      if (keys) keys.push(key);
+      else this.paths.set(value, [key]);
+    });
+  }
+
+  keys(value: object): ValueKey[] {
+    return [...componentValues(value)].flatMap(
+      (type) => this.paths.get(type) ?? [],
+    );
+  }
+
+  value(key: ValueKey): unknown {
+    return valueAtPath(this.modules, key);
+  }
+}
+
 function objectValue(value: unknown): value is object {
   return (
     (typeof value === "object" && value !== null) || typeof value === "function"

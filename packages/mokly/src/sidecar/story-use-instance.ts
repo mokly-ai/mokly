@@ -39,6 +39,7 @@ export function prepareStoryUse(
   use: Invocation,
   instrumented: (type: object) => boolean,
   create: CreateSuppliedElement,
+  readInvocation: (props: object) => Invocation | undefined,
 ): PreparedStoryUse {
   const React = runtime.react;
   const { [storyInvocation]: _invocation, ...clean } = input;
@@ -55,7 +56,6 @@ export function prepareStoryUse(
     generation.storyComponents.entry(
       folder,
       use.type,
-      generation.bindings,
       session.storyComponentHandle,
     );
   let props = clean;
@@ -79,6 +79,7 @@ export function prepareStoryUse(
           placement,
           instrumented,
           create,
+          readInvocation,
         )
       : clean;
     const source = storySource(use.source, session);

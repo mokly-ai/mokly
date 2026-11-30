@@ -28,6 +28,7 @@ export function transformEsbuildStoryBodies(
   return transformStoryBodies(
     Buffer.from(bytes).toString("utf8"),
     file,
+    "source",
     loader.startsWith("ts"),
     loader.endsWith("x"),
   );
@@ -75,6 +76,7 @@ function exportedComponents({ body }: Program): Set<string> {
 export function transformStoryBodies(
   source: string,
   file: string,
+  moduleForm: "esm" | "source",
   typescript = /\.[cm]?tsx?$/u.test(file),
   jsx = !/\.[cm]?ts$/u.test(file),
 ): string | undefined {
@@ -107,8 +109,10 @@ export function transformStoryBodies(
   const defaultName = unique("__moklyDefault");
   const edits = new StoryBodyEdits(source, ast.tokens ?? []);
   const declarations: string[] = [];
+  const location = (name: string) =>
+    `${JSON.stringify(file)},${JSON.stringify(name)}`;
   const mark = (name: string, display?: string) =>
-    `;${helper}.mark(${name}${display ? `,${JSON.stringify(display)}` : ""});`;
+    `;${helper}.mark(${name},${location(display ?? name)}${display ? `,${JSON.stringify(display)}` : ""});`;
 
   for (const statement of program.body) {
     const defaultExport = statement.type === "ExportDefaultDeclaration";
@@ -130,7 +134,7 @@ export function transformStoryBodies(
     } else if (node.type === "ClassDeclaration") {
       const name = node.id?.name ?? defaultName;
       if (!defaultExport && !include(name)) continue;
-      if (!instrumentClass(edits, node, name, helper)) continue;
+      instrumentClass(edits, node, helper);
       if (!node.id)
         edits.insert(
           edits.token("class", node.start!, node.body.start!).end,
@@ -145,15 +149,15 @@ export function transformStoryBodies(
           instrumentFunction(edits, literal, id.name, helper);
           edits.insert(statement.end!, mark(id.name));
         } else if (init.type === "ClassExpression") {
-          if (instrumentClass(edits, init, id.name, helper))
-            edits.insert(statement.end!, mark(id.name));
+          instrumentClass(edits, init, helper);
+          edits.insert(statement.end!, mark(id.name));
         } else if (
           node.kind === "const" &&
           (init.type === "CallExpression" ||
             init.type === "TaggedTemplateExpression")
         ) {
           edits.insert(init.start!, `${helper}.binding(`);
-          edits.insert(init.end!, ")");
+          edits.insert(init.end!, `,${location(id.name)})`);
         }
       }
     } else if (
@@ -175,17 +179,14 @@ export function transformStoryBodies(
         edits.insert(statement.end!, mark(defaultName, "default"));
       } else if (node.type === "CallExpression") {
         edits.insert(node.start!, `${helper}.binding(`);
-        edits.insert(node.end!, ")");
+        edits.insert(node.end!, `,${location("default")})`);
       }
       edits.insert(statement.end!, `;export default ${defaultName};`);
     }
   }
   if (!edits.changed) return;
-  const afterShebang = program.interpreter
-    ? source.indexOf("\n", program.interpreter.end!) + 1
-    : 0;
-  const start = program.directives.at(-1)?.end ?? afterShebang;
-  const commonjs = program.sourceType === "script";
+  const start = program.body[0]!.start!;
+  const commonjs = moduleForm === "source" && program.sourceType === "script";
   const runtime = "react/jsx-dev-runtime";
   const requireHelper = commonjs
     ? `const ${helper}=require("${runtime}").moklyStory;`

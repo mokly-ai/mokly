@@ -2,7 +2,8 @@
 
 The [render sidecar](./mokly-sidecar.md) evaluates the entry modules and
 stories of one bundle generation. Its `describe` result has `screens`,
-`pages`, `useCases`, `folders`, `components`, `stories`, and `diagnostics`.
+`pages`, `useCases`, `folders`, `components`, `stories`, `diagnostics`, and
+the optional [`storyRegistrations`](#story-registrations).
 Each definition has a `handle`: the repository-relative file path, `#`, and
 export name. Its optional `sourcePath` is the module that created the definition,
 which can differ from the exporting module in the handle. Installed packages have no attributed
@@ -85,3 +86,32 @@ and each story carries its own hints separately.
 
 After registration the core installs the resolved
 [handle table](./mokly-sidecar-render-records.md#resolved-bindings) before rendering.
+
+## Story Registrations
+
+`storyRegistrations` holds one record for each stories entry whose meta names
+a [story component](./mokly-story-component-uses.md#story-components). The
+list is absent when no stories entry names one. Each record has these fields:
+
+- `handle`: the handle of the stories entry. The path and title of the entry
+  come from the resolved handle table.
+- `identity`: a digest that identifies the component across generations. It
+  comes from the modules and the binding names that define the component, and
+  from the export paths of the component outside stories files. A component
+  without either takes an identity of its generation and its handle, so its
+  record changes with each bundle generation.
+- `contentSlots`: the
+  [`contentSlots`](./mokly-storybook-setup.md#globals-for-views) value of the
+  entry.
+- `modules`: for each module graph that can reach the component, the modules
+  of that graph that define or export it. A graph can map to no module. An
+  empty map means that no graph has a known module.
+
+The lookup of a [story component use](./mokly-story-component-uses.md) reads
+only these records and the resolved path of each handle. The core makes each
+record an input of the
+[render input keys](./mokly-watch.md#invalidation-through-the-render-graph).
+Decision: one record serves the lookup and the render keys, so each change
+that the lookup can see also moves the keys of the renders that can read it.
+A shared input of every key was rejected, because each registration edit then
+renders every entry again.

@@ -17,9 +17,9 @@ import { projectStoryContent } from "./story-content-values.js";
 import { mirrorStatics } from "./story-use-bindings.js";
 import {
   storyInvocation,
-  invocation,
   type CreateSuppliedElement,
   type Element,
+  type Invocation,
   type Props,
 } from "./story-use-invocation.js";
 
@@ -36,6 +36,7 @@ export function storyUseContent(
   receiver: ContentReceiver,
   instrumented: (type: object) => boolean,
   create: CreateSuppliedElement,
+  readInvocation: (props: object) => Invocation | undefined,
 ): Props {
   const React = runtime.react;
   const names = new Set<string>();
@@ -47,7 +48,7 @@ export function storyUseContent(
     for (let suffix = 2; names.has(name); suffix++) name = `${base}-${suffix}`;
     names.add(name);
     const type = element.type;
-    const carried = invocation(element.props);
+    const carried = readInvocation(element.props);
     const forwarded =
       carried?.slots.at(-1) ?? rememberedSlot(element) ?? rememberedSlot(type);
     const slot = suppliedSlot(

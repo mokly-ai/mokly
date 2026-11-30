@@ -28,11 +28,6 @@ export function reactClass(type: object): boolean {
   return classPrototype(type) !== undefined;
 }
 
-function classRender(type: object): unknown {
-  const prototype = classPrototype(type);
-  if (prototype && "render" in prototype) return prototype.render;
-}
-
 function* componentTypes(type: object): Generator<object> {
   const seen = new Set<object>();
   for (
@@ -65,28 +60,14 @@ export class BodyBindings {
   }
 
   instrumented(type: object): boolean {
-    for (const candidate of componentTypes(type)) {
+    for (const candidate of componentTypes(type))
       if (this.marked.has(candidate)) return true;
-      const render = classRender(candidate);
-      if (typeof render !== "function") continue;
-      for (
-        let parent: unknown = Object.getPrototypeOf(candidate);
-        object(parent) && classRender(parent) === render;
-        parent = Object.getPrototypeOf(parent)
-      ) {
-        if (this.marked.has(parent)) return true;
-      }
-    }
     return false;
   }
 
   matches(type: object, body: object): boolean {
-    const render = classRender(body);
-    for (const candidate of componentTypes(type)) {
+    for (const candidate of componentTypes(type))
       if (candidate === body) return true;
-      if (typeof render === "function" && classRender(candidate) === render)
-        return true;
-    }
     return false;
   }
 

@@ -90,9 +90,10 @@ colour scheme, so both maps apply to it. The mapped globals win over the
 story's own `globals`, as the globals of a Chromatic mode do.
 
 `contentSlots` is a boolean, and it is `true` by default. With `false`, each
-use that is an instance of the entry renders its content as in the product,
-under the
+use that is an instance of the entry gets no implicit slots, under the
 [story component use rules](./mokly-story-component-uses.md#content-without-slots).
+Mokly then puts no element around the content of such a use. Those rules also
+name the Mokly elements that the switch does not remove.
 Mokly reads `contentSlots` from the composed parameters of the first included
 story, which the parent page renders. So the preview, the meta, and that story
 set it for the whole entry, and a value that only another story sets changes

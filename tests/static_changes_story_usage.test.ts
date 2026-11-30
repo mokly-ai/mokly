@@ -97,8 +97,9 @@ for (const vite of [false, true]) {
     const component = result.index.components.find(
       ({ path }) => path === "Badge_Story",
     );
-    assert.ok(component && "story" in component);
-    assert.equal(component.fromStories, true);
+    assert.ok(component);
+    assert.equal(component.story?.name, "Default");
+    assert.equal("fromStories" in component, false);
     assert.deepEqual(component.changes, {
       status: "ready",
       included: true,

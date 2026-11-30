@@ -113,10 +113,6 @@ pub struct CatalogueComponent {
     pub slots: Vec<String>,
     /// Supplied slot names; empty on a parent.
     pub supplied_slots: Vec<String>,
-    /// Whether this component entry comes from a stories file.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    #[ts(optional, as = "Option<bool>")]
-    pub from_stories: bool,
     /// The story shown on this page, for entries from stories files.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

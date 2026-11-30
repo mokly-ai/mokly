@@ -7,10 +7,15 @@ type RefCandidates = Map<Invocation, ReadonlyMap<string, unknown>>;
 interface RefUses {
   byRef: WeakMap<object, RefCandidates>;
   refByUse: WeakMap<Invocation, object | null>;
+  matches: WeakMap<object, Invocation | undefined>;
 }
 
 function refUses(): RefUses {
-  return { byRef: new WeakMap(), refByUse: new WeakMap() };
+  return {
+    byRef: new WeakMap(),
+    refByUse: new WeakMap(),
+    matches: new WeakMap(),
+  };
 }
 
 function refKey(value: unknown): value is object {
@@ -53,14 +58,28 @@ export class StoryUseRefs {
     session: RenderSession | undefined,
     registered: (type: object) => boolean,
   ): Invocation | undefined {
-    if (!session || !refKey(ref)) return;
-    const render = this.renders.get(session);
+    if (!session) return;
+    const render = this.forRender(session);
+    if (!render.matches.has(props))
+      render.matches.set(
+        props,
+        refKey(ref) ? this.find(props, ref, render, registered) : undefined,
+      );
+    return render.matches.get(props);
+  }
+
+  private find(
+    props: object,
+    ref: object,
+    render: RefUses,
+    registered: (type: object) => boolean,
+  ): Invocation | undefined {
     const moduleRecords = this.moduleRefs.byRef.get(ref);
-    const renderRecords = render?.byRef.get(ref);
+    const renderRecords = render.byRef.get(ref);
     if (!moduleRecords && !renderRecords) return;
     const candidates = [...(renderRecords ?? [])];
     for (const [use, recorded] of moduleRecords ?? [])
-      if (!render?.refByUse.has(use)) candidates.push([use, recorded]);
+      if (!render.refByUse.has(use)) candidates.push([use, recorded]);
     const fields: [string, unknown][] = Object.entries(props);
     let match: Invocation | undefined;
     for (const [use, recorded] of candidates) {

@@ -8,6 +8,7 @@ import {
   absent,
   comparePaths,
   componentValues,
+  DeclaringPathIndex,
   valueAtPath,
   walkDeclaringPaths,
 } from "./registry-paths.js";
@@ -102,25 +103,19 @@ export class RegistryBridge {
     ].flat();
   }
 
-  /** Find the keys of all registered component types in one walk of a graph. */
-  componentKeyIndex(
-    graph: string,
-    types: Iterable<object>,
-  ): Map<object, ValueKey[]> {
-    const valuesByType = new Map<object, Set<object>>();
-    const values = new Set<object>();
-    for (const type of types) {
-      const chain = componentValues(type);
-      valuesByType.set(type, chain);
-      for (const value of chain) values.add(value);
-    }
-    const keys = this.declaringKeys(graph, values);
+  /** Share one declaring-path walk per graph across all story registrations. */
+  storyIndexes(): ReadonlyMap<string, DeclaringPathIndex> {
     return new Map(
-      [...valuesByType].map(([type, chain]) => [
-        type,
-        [...chain].flatMap((value) => keys.get(value) ?? []),
+      [...this.modules].map(([graph, modules]) => [
+        graph,
+        new DeclaringPathIndex(modules),
       ]),
     );
+  }
+
+  storyIndex(graph: string): DeclaringPathIndex | undefined {
+    const modules = this.modules.get(graph);
+    if (modules) return new DeclaringPathIndex(modules);
   }
 
   private declaringKeys(

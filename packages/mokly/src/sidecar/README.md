@@ -63,7 +63,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the graph of its entry module, inside `RegistryBridge.registerEntries`, so
   the registrations of one scan share one path walk of each graph. It checks
   the definition references and the links of each graph there. It walks each
-  stories file once. Its local
+  stories file once. After the stories files register their components, it
+  adds the registration records of `StoryComponents` to the definitions as
+  `storyRegistrations`. Its local
   `withSource` helper turns the error of one step into `bundle-failed` that names the
   failing source, else the entry and stories files.
 - [`src/sidecar/export-order.ts`](./export-order.ts) holds `orderedExports`,
@@ -108,6 +110,18 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar/render-markup.ts`](./render-markup.ts) holds `renderMarkup`,
   which renders React to static markup, collects styles, and checks the
   markup for invalid markers and reserved elements.
+- [`src/sidecar/marker-tokens.ts`](./marker-tokens.ts) holds `markerToken`,
+  which gives each boundary token of a marker its random value, and
+  `checkMarkerTokens`, which checks the tokens of a render after the markup
+  walk. A marker pair whose two tokens never reach the output passes. A pair
+  that lost one token, and a recorded token anywhere else in the output, fail
+  the render under the
+  [marker rules](../../../../docs/protocol/mokly-sidecar-render-records.md#results).
+- [`src/sidecar/render-usage.ts`](./render-usage.ts) holds `renderedUsage`,
+  which `renderMarkup` calls. It keeps the instance records whose instance
+  region reached the output, and the slot records of those instances. It
+  drops the region ids of the slot placements that did not reach the output.
+  It closes up the input order of each scope.
 - [`src/sidecar/story-render.ts`](./story-render.ts) holds `renderStory`.
   It first awaits `setupStories`, so that the `beforeAll` setup of the story's
   generation and Storybook folder is active before it composes a fresh portable
@@ -739,7 +753,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   folder of a side, or of a side without a folder. Its setup key takes only
   the bundle params that `open` classifies as setup inputs, so a change to the
   entry files, the stories files, or their Storybook folders keeps the
-  server. The classification names every `BundleParams` field, so the type
+  server. The setup stores whether the last `bundle` request had stories
+  files. A `bundle` request that changes this value makes the server transform
+  every module again, and a `transformViteCss` request keeps it. The setup
+  also keeps its `ViteJsxSources`. The classification names every
+  `BundleParams` field, so the type
   check fails until a new field is classified. It sends
   `fresh-worker-required` when a setup reload needs empty Node module caches.
   A stylesheet dependency edit can replace the server in the same process.
@@ -847,15 +865,22 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   has no declaring export. [`vite-fetch.ts`](./vite-fetch.ts)
   confines files and records their bytes and imports at the fetch boundary.
   [`vite-plugin.ts`](./vite-plugin.ts) resolves every import in its first
-  ordered hook, before aliases and setup hooks. It resolves protected imports
-  itself, and sends each other import through `ViteLookup`, which runs the
-  setup's hooks, confines the selected file, and applies the workspace source
-  step with the import name. It records the module that each authored
-  specifier of an importer gives, by the module id of the importer, so that
-  `RegistryBridge.split` can name a split. For an importer with a query
-  variant, `resolveViteLibrary` gives the authoring facade the file and the
-  file with its query, so each definition keeps the file as `source` and the
-  variant as `definingModule`.
+  ordered hook, before aliases and setup hooks, with the functions of
+  [`vite-module-resolve.ts`](./vite-module-resolve.ts). That file holds
+  `resolveViteLibrary`, which resolves the protected imports: the authoring
+  facade, React through the peer table, and the style libraries. For an
+  importer with a query variant, it gives the authoring facade the file and
+  the file with its query, so each definition keeps the file as `source` and
+  the variant as `definingModule`. Its `resolveViteModule` sends each other
+  import through `ViteLookup`, which runs the setup's hooks, confines the
+  selected file, and applies the workspace source step with the import name.
+  It records the module that each authored specifier of an importer gives, by
+  the module id of the importer, so that `RegistryBridge.split` can name a
+  split. Both send a JSX runtime import of a repository module through
+  `ViteJsxSources`. In the module runner, the fetch of `vite-fetch.ts` calls
+  `resolveViteLibrary` and then `resolveViteJsxSource`, which gives the JSX
+  shim of such an import. The `transform` hook of `moklyVitePlugin` runs the
+  story body transform, and its `load` hook serves the JSX shims.
   [`vite-resolve-dispatch.ts`](./vite-resolve-dispatch.ts) runs that lookup
   with the active hook's `this.resolve` and its request options, or with
   Vite's own skip history when no hook is active. It also serves the virtual modules and
@@ -1055,9 +1080,20 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 
 ### Shared Rendering and Styles
 
-- [`virtual-modules.ts`](./virtual-modules.ts) builds the authoring facade, the
-  JSX development shim, and CSS Modules stubs for both compilers. It limits the
-  reserved runtime imports to Mokly's own virtual modules.
+- [`virtual-modules.ts`](./virtual-modules.ts) builds the authoring facade and
+  the CSS Modules stubs for both compilers. It limits the reserved runtime
+  imports to Mokly's own virtual modules, the JSX shims included.
+- [`src/sidecar/jsx-module-source.ts`](./jsx-module-source.ts) holds
+  `jsxModuleSource`, which generates the JSX shim that both compilers share.
+  Its development entry resolves the invocation location of each element from
+  the configuration directory. The shim moves a `key` that a spread supplies
+  into the key argument, and it gives the location and the `key` to a
+  `defineComponent` wrapper. When the generation records story uses, it maps
+  the compiled column of each location to the authored column, and it passes
+  each element to `moklyStory.element`. It creates each element with React's
+  factory, or with the factory of the installed JSX runtime that it wraps.
+  `jsxRuntimeMode` tells a `jsx-dev-runtime` import from a `jsx-runtime`
+  import.
 - [`src/sidecar/registry-bridge.ts`](./registry-bridge.ts) holds
   `RegistryBridge`, which every registry lookup of a generation uses.
   `useModules` takes the live map of the evaluated modules of one graph: the
@@ -1087,6 +1123,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/render-session.ts`](./render-session.ts) holds `renderScope`,
   which gives a render the runtime, the exports, and the bridge lookups of the
   graph of its entry.
+- [`src/sidecar/bundle-exports.ts`](./bundle-exports.ts) holds
+  `BundleExports`, the exports of an evaluated graph on both compile paths:
+  its entry modules, its stories files, its renderer, and the previews of its
+  Storybook folders. `EvaluatedGraph` pairs them with the authoring runtime of
+  the graph.
 - [`src/sidecar/styles.ts`](./styles.ts) holds `collectStyles`, which takes
   the render scope and collects the styles of one render with the runtime and
   the style libraries of the graph of that scope. It
@@ -1133,8 +1174,161 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `BundleReply`, the reply of `bundle`, is the full `BundleResult` or the short
   `RestoredBundle`.
 
+### Story Component Uses
+
+These modules record each JSX use of a story component as an instance of its
+stories entry, under the
+[story component use rules](../../../../docs/protocol/mokly-story-component-uses.md).
+Both compile paths apply the story body transform, and send the imports of
+installed JSX runtimes other than React's through the JSX shims, only when
+the catalogue has stories files.
+
+- [`src/sidecar/story-body-transform.ts`](./story-body-transform.ts) holds
+  `transformStoryBodies`, the story body transform. It parses one
+  repository-owned JavaScript or TypeScript module with `@babel/parser`. It
+  marks each component that the module defines at its top level, under a name
+  or as its default export, as one that Mokly compiles, each class included.
+  Each mark gives the runtime the defining module and the binding name of the
+  component. It adds a hook at the definition of that component, so that each
+  render of the component runs through the story use runtime. The binding of
+  a marked component keeps its original value. A top-level `const` whose value
+  comes from a call, such as `memo(Imported)`, takes that value through
+  `binding` of the runtime, with its module and its name. The transform only
+  inserts text and adds no line. It puts its own statement at the first
+  statement of the module, so leading comments, such as a `@jsxImportSource`
+  pragma, stay first. It gives the runtime the authored column of each JSX
+  tag. Its required module form argument tells whether a CommonJS script loads
+  the runtime with `require`. `transformEsbuildStoryBodies` applies it with
+  the source form in the load callback of `consumerPlugins`, and the
+  `transform` hook of `moklyVitePlugin` applies it with the ES module form
+  under Vite. `storyBodySource` gives the file names that the transform reads.
+- [`src/sidecar/story-body-functions.ts`](./story-body-functions.ts) holds
+  the hook of one definition. `instrumentFunction` runs the body of a
+  function through `body` of the runtime, with its parameters, its `this`,
+  and `new.target`. `instrumentClass` adds a private field that gives each new
+  instance to `classRender` of the runtime. `componentLiteral` finds the
+  function inside a `memo` or `forwardRef` call.
+- [`src/sidecar/story-body-edits.ts`](./story-body-edits.ts) holds
+  `StoryBodyEdits`, which applies the insertions of the transform. It also
+  maps the compiled column of each JSX tag to its authored column.
+- [`src/sidecar/story-use.ts`](./story-use.ts) holds `StoryUses`, the story
+  use runtime. Evaluation makes one for each graph. The JSX shims and the
+  transformed modules call it as `moklyStory`. `element` takes each element
+  that a JSX shim creates, with the factory that the shim selects. An element
+  whose type is not a story component stays unchanged. An element of a story
+  component that Mokly compiles keeps its type and carries its use in a hidden
+  prop. When the factory copies the props without that prop, the runtime keeps
+  the use for the copy. When the factory replaces the type, such as for
+  Emotion's `css` prop, the element records no use. A use of a story component
+  that Mokly does not compile renders through a Mokly element of its own.
+  `body` runs the render of a marked function, and `classRender` gives each
+  class instance to `StoryClassRenders`. Both find the use of the render,
+  prepare it once for each component instance, and put the output in its
+  instance and slot regions. `mark` keeps each component that the transform
+  marks. `mark` and `binding` give the defining module and the binding name of
+  a component to `StoryComponents`. `binding` gives a marked wrapper to a
+  component that Mokly does not compile. `sites` and `source` give an
+  invocation source its authored column.
+- [`src/sidecar/story-class-renders.ts`](./story-class-renders.ts) holds
+  `StoryClassRenders`, which wraps the render function that a React class
+  instance exposes: a method, a field, or a `render` of a base class. It reads
+  the class of the instance from its prototype, wraps each render function
+  once, and prepares the use of each instance once. The private field that
+  the transform adds to each top-level class calls it through `classRender`.
+- [`src/sidecar/story-use-instance.ts`](./story-use-instance.ts) holds
+  `prepareStoryUse`, which prepares one use in a render session. It selects
+  the stories entry of the use, and it gives the use its id and its placement.
+  It records the instance with its recorded props and its invocation source.
+  The component receives the props of the use with implicit slots from
+  `storyUseContent`, or the caller's props when the entry sets `contentSlots`
+  to `false`. Outside a render session, it only removes the hidden prop.
+- [`src/sidecar/story-use-content.ts`](./story-use-content.ts) holds
+  `storyUseContent`, which gives each element in the content of a use its
+  implicit slot and its slot name. An element of a component that Mokly
+  compiles keeps its type and carries its slot in the hidden prop. Every other
+  supplied element renders through a Mokly element that places its slot
+  region. An element that already carries a slot of another use forwards that
+  slot. `originalSlot` gives the input owner of a use that arrives as content.
+- [`src/sidecar/story-content-values.ts`](./story-content-values.ts) holds
+  `projectStoryContent`, which finds each element in a prop value: the whole
+  value, or a member of an array, a plain object, a `Map`, or a `Set`, at any
+  depth. It gives each element its position name. It copies each container on
+  the path to a changed element, with the prototype of the original, so an
+  array subclass keeps its methods. It keeps every other value. It visits each
+  container once, also in a cycle.
+- [`src/sidecar/story-components.ts`](./story-components.ts) holds
+  `StoryComponents`, the story components of a generation. It keeps one
+  registration record for each story registration, and the lookup reads only
+  these records. `describeStoryFile` registers the `component` of each stories
+  meta with the handle of its entry and its `contentSlots` value. `declare`
+  keeps the defining module and the binding name of each marked component.
+  `registrationInputs` completes each record with its identity and its module
+  lists for the definitions. `bind` gives each record the resolved path of its
+  handle at each `bindings` request, and after `describe` when the bindings
+  are already known. `has` tells whether
+  a type is a story component of a Storybook folder, also through `memo` and
+  `forwardRef`. After registration, it also matches a type of another folder
+  graph by the keys of each record. `entry` selects the record whose path
+  sorts first, and it gives no entry on the pages of the component's own
+  entry. `storyComponentType` excludes `defineComponent` wrappers.
+- [`src/sidecar/story-registration-inputs.ts`](./story-registration-inputs.ts)
+  holds `storyRegistrationInputs`, which builds the `StoryRegistration` record
+  of each story registration. The identity of the component comes from the
+  defining module and the binding name of each marked component, and from its
+  export paths outside stories files. A component without either takes an
+  identity from the generation and the handle. The module lists give, for each
+  graph that can reach the component, the modules that define or export it.
+  One `DeclaringPathIndex` of [`src/sidecar/registry-paths.ts`](./registry-paths.ts)
+  for each graph serves every registration.
+- [`src/sidecar/story-use-bindings.ts`](./story-use-bindings.ts) holds
+  `BodyBindings`, which keeps the marked components and the binding wrappers
+  of a graph. It tells whether Mokly compiles a type, also through `memo` and
+  `forwardRef`. `mirrorStatics` makes the type of a Mokly element, which sends
+  each read of a static field to the original type. `mirroredType` gives that
+  original type. `refComponentKind` tells a `forwardRef` component from a
+  class component.
+- [`src/sidecar/story-use-invocation.ts`](./story-use-invocation.ts) holds
+  `storyInvocation`, the Symbol key of the hidden prop. That prop carries an
+  `Invocation`: the type, the key, the invocation source, and the slots of a
+  use. `invocation` reads it from props, and it gives no use when the factory
+  replaced the type of the element.
+- [`src/sidecar/story-use-refs.ts`](./story-use-refs.ts) holds
+  `StoryUseRefs`, which finds the use of a `forwardRef` render with an
+  explicit `ref`. React gives that render neither the hidden prop nor the
+  `ref` in its props. So `record` keeps each such use by its ref value, and
+  `match` takes the one use whose props equal the props of the render. No
+  match, or more than one, gives no use. In one render session, `match` keeps
+  its first answer for each props object, so a render that React calls again
+  gets the same answer.
+- [`src/sidecar/jsx-sources-plugin.ts`](./jsx-sources-plugin.ts) holds
+  `jsxSourcesPlugin`, which `consumerPlugins` adds on the esbuild path. It
+  sends each `{source}/jsx-runtime` or `{source}/jsx-dev-runtime` import of a
+  repository module, other than React's, to a JSX shim from `jsxModuleSource`
+  when that import resolves outside the repository. The shim imports the real
+  factory through the original resolution, which can be the style adapter of
+  `@emotion/react`.
+- [`src/sidecar/vite-jsx-sources.ts`](./vite-jsx-sources.ts) holds
+  `ViteJsxSources`, which keeps the Vite JSX shims of the kept setup. Its
+  `wrap` gives the same kind of import a virtual id under Vite, and its
+  `source` gives the shim code of that id, with the original module as its
+  factory. The `load` hook of `moklyVitePlugin` serves that code.
+- [`src/sidecar/story-use-props.ts`](./story-use-props.ts) holds
+  `storyUseDataProps`, which gives the
+  [recorded props](../../../../docs/protocol/mokly-story-component-uses.md#recorded-props)
+  of a use. It keeps them inside the depth and node bounds of plain data.
+  [`src/sidecar/story-prop-values.ts`](./story-prop-values.ts) holds the
+  value forms that it uses: `scalar` for primitives and tagged texts,
+  `dateText` for a valid `Date`, and `propDigest`, which hashes the canonical
+  form of every other value without recursion.
+- [`src/sidecar/story-element-props.ts`](./story-element-props.ts) holds
+  `storyElement`, which recognizes a React element, and
+  `elementDescription`, which gives the canonical form of a supplied element:
+  its type name, its key, and its data props. The type name follows a Mokly
+  element, `memo`, and `forwardRef` to the original type.
+
 ## Related Docs
 
+- [Story component uses](../../../../docs/protocol/mokly-story-component-uses.md)
 - [Sidecar module sources](../../../../docs/protocol/mokly-sidecar-modules.md)
 - [Compiled recipes and release](../../../../docs/protocol/mokly-sidecar-recipes.md)
 - [Vite adapter](../../../../docs/protocol/mokly-vite-adapter.md)

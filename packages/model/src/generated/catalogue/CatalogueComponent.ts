@@ -30,10 +30,6 @@ slots: Array<string>,
  */
 suppliedSlots: Array<string>,
 /**
- * Whether this component entry comes from a stories file.
- */
-fromStories?: boolean,
-/**
  * The story shown on this page, for entries from stories files.
  */
 story?: CatalogueStory,

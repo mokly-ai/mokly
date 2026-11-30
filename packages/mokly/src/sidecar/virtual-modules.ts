@@ -39,54 +39,13 @@ export function runtimeImportAllowed(
   return specifier.startsWith(cssModulePrefix)
     ? namespace === "mokly-css"
     : specifier === "mokly:runtime" &&
-        ["mokly-authoring", "mokly-css", "mokly-style", "mokly-jsx"].includes(
-          namespace,
-        );
-}
-
-/** Build the JSX shim with call-site paths resolved from the configuration. */
-export function jsxModuleSource(
-  root: string,
-  configurationDirectory: string,
-  recordStoryUses: boolean,
-  mode: "development" | "production",
-): string {
-  const entryPoints =
-    mode === "development"
-      ? `export function jsxDEV(type, props, key, staticChildren, source) {
-          return record(staticChildren ? reactJsx.jsxs : reactJsx.jsx, type, props, key, source);
-        }`
-      : `export * from "react/jsx-runtime";
-        export default reactJsx.default;
-        export function jsx(type, props, key) {
-          return record(reactJsx.jsx, type, props, key);
-        }
-        export function jsxs(type, props, key) {
-          return record(reactJsx.jsxs, type, props, key);
-        }`;
-  return `import * as reactJsx from "react/jsx-runtime";
-        import { resolve } from "node:path";
-        ${recordStoryUses ? 'import runtime from "mokly:runtime";\n        export const moklyStory = runtime.storyUses;' : ""}
-        export const Fragment = reactJsx.Fragment;
-        const locate = source => ({...source, fileName: resolve(${JSON.stringify(path.resolve(root, configurationDirectory))}, source.fileName)});
-        function record(create, type, props, key, source) {
-          if (props && Object.hasOwn(props, "key")) {
-            const { key: spread, ...supplied } = props;
-            props = supplied;
-            if (spread !== undefined) key = spread;
-          }
-          let site = source && typeof source.fileName === "string" ? locate(source) : undefined;
-          ${recordStoryUses ? "site = moklyStory.source(site);" : ""}
-          if (type && type[Symbol.for("mokly.component")])
-            return create(type, {...props, __moklyKey: key,
-              ...(site ? {__moklySource: site} : {})}, key);
-          ${
-            recordStoryUses
-              ? "return moklyStory.element(create, type, props, key, site);"
-              : "return create(type, props, key);"
-          }
-        }
-        ${entryPoints}`;
+        [
+          "mokly-authoring",
+          "mokly-css",
+          "mokly-style",
+          "mokly-jsx",
+          "mokly-jsx-source",
+        ].includes(namespace);
 }
 
 /** Build the CSS Modules stub with caller-selected runtime and class imports. */

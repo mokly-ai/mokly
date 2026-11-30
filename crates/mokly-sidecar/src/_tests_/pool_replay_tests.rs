@@ -27,6 +27,7 @@ fn definitions() -> MethodResult {
         folders: Vec::new(),
         components: Vec::new(),
         stories: Vec::new(),
+        story_registrations: None,
         diagnostics: Vec::new(),
     })
 }

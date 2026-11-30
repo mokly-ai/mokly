@@ -78,25 +78,10 @@ export function instrumentFunction(
 export function instrumentClass(
   edits: StoryBodyEdits,
   node: ClassDeclaration | ClassExpression,
-  self: string,
   helper: string,
-): boolean {
-  const render = node.body.body.find(
-    (member) =>
-      member.type === "ClassMethod" &&
-      !member.static &&
-      member.kind === "method" &&
-      !member.generator &&
-      !member.async &&
-      (member.key.type === "Identifier" && !member.computed
-        ? member.key.name === "render"
-        : member.key.type === "StringLiteral" && member.key.value === "render"),
-  );
-  if (!render || render.type !== "ClassMethod") return false;
+): void {
   edits.insert(
-    render.body.start! + 1,
-    `return ${helper}.classBody(${self},this,()=>{`,
+    node.body.end! - 1,
+    `;#${helper}Render=${helper}.classRender(this);`,
   );
-  edits.insert(render.body.end! - 1, "});");
-  return true;
 }

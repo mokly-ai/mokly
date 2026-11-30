@@ -133,7 +133,7 @@ The development server, on-demand rendering, the watcher, live controls, termina
 - [On-demand Serve Background Pass](./mokly-on-demand-background.md)
 - [Startup Diagnostics And Scale Fixtures](./mokly-timings.md)
 - [Watch Runtime And Recovery](./mokly-watch-runtime.md)
-- [Watched Catalogue Development](./mokly-watch.md)
+- [Watched Catalogue Development](./mokly-watch.md) and its [denial rules](./mokly-watch-denial.md)
 
 ## Static Build And Publish
 

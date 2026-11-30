@@ -36,7 +36,7 @@ pub(crate) struct Prepared<'a> {
 }
 
 impl<'a> Prepared<'a> {
-    pub(crate) fn new(inputs: &RenderInputs<'a>) -> serde_json::Result<Self> {
+    pub(crate) fn new(inputs: &RenderInputs<'a>, folder: &str) -> serde_json::Result<Self> {
         let generation = inputs.generation;
         let graph = &generation.modules;
         let stories: BTreeMap<_, _> = inputs
@@ -89,17 +89,11 @@ impl<'a> Prepared<'a> {
             .map(|(handle, binding)| (handle, &binding.path, &binding.title))
             .collect();
         let shared = (&generation.environment, shared, unattributed);
-        // Story parameters affect uses even when a consumer imports only the component module.
-        let without_slots: Vec<_> = inputs
-            .entries
-            .iter()
-            .filter(|(_, source)| source.content_slots_disabled())
-            .map(|(path, source)| (path, &source.handle))
-            .collect();
-        let shared = digest(&if without_slots.is_empty() {
+        let shared_stories = story_bindings(&mut records, inputs, folder)?;
+        let shared = digest(&if shared_stories.is_empty() {
             to_vec(&shared)?
         } else {
-            to_vec(&(shared, without_slots))?
+            to_vec(&(shared, shared_stories))?
         });
         let unnamed_renderer = inputs
             .renderer
@@ -161,6 +155,46 @@ impl<'a> Prepared<'a> {
             Some((module, common))
         })
     }
+}
+
+fn story_bindings<'a>(
+    records: &mut Records<'a>,
+    inputs: &RenderInputs<'a>,
+    folder: &str,
+) -> serde_json::Result<Vec<Vec<u8>>> {
+    let mut shared = Vec::new();
+    for story in inputs.generation.story_registrations.iter() {
+        let Some(binding) = inputs.bindings.get(&story.handle) else {
+            continue;
+        };
+        let encoded = to_vec(&(
+            "story",
+            &story.handle,
+            &story.identity,
+            &binding.path,
+            &binding.title,
+            story.content_slots,
+        ))?;
+        if story.modules.is_empty() {
+            shared.push(encoded);
+        } else if let Some(modules) = story.modules.get(folder) {
+            let mut found = false;
+            for module in modules {
+                if let Some((path, _)) = inputs.generation.modules.get_key_value(module) {
+                    records
+                        .bindings
+                        .entry(path)
+                        .or_default()
+                        .push(encoded.clone());
+                    found = true;
+                }
+            }
+            if !found {
+                shared.push(encoded);
+            }
+        }
+    }
+    Ok(shared)
 }
 
 /// A non-React runtime manifest enters a key only through a consumed module chain.

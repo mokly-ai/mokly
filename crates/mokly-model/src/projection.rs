@@ -134,7 +134,6 @@ pub fn index(model: &CatalogueModel, keys: &[ViewKey], state: &Publication) -> C
                 visual,
                 slots,
                 supplied_slots,
-                from_stories,
                 story,
                 ..
             } => result.components.push(CatalogueComponent {
@@ -144,7 +143,6 @@ pub fn index(model: &CatalogueModel, keys: &[ViewKey], state: &Publication) -> C
                 variant_of: entry.metadata.variant_of.clone(),
                 slots: slots.clone(),
                 supplied_slots: supplied_slots.clone(),
-                from_stories: *from_stories,
                 story: story.clone(),
                 comparison: projection_records::comparison(state.changes_status),
             }),

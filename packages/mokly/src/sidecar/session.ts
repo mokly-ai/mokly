@@ -189,6 +189,7 @@ export class Session {
       case "bindings": {
         const generation = this.generation(request.params.generation);
         generation.bindings = request.params.entries;
+        generation.storyComponents.bind(request.params.entries);
         for (const registration of generation.registrations.values())
           Object.assign(
             registration,

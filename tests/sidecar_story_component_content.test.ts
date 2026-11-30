@@ -36,18 +36,67 @@ const cases = [
   ["spread", ["children-With spread"], ["Tabs", "Tab-with-spread"]],
 ] as const;
 
+const installedBase = `const React = require("react");
+exports.InstalledBase = class extends React.Component {
+  render() { return React.createElement("b", null, "Inherited tab"); }
+};`;
+
+const extraCases = [
+  ["arraySubclass", ["items-0"], ["ArraySubclass"]],
+  ["fieldContent", ["children-0"], ["FieldTabs", "FieldTab"]],
+  ["shadow", [], ["ShadowTab"]],
+  ["inherited", [], ["InheritedTab"]],
+] as const;
+
 for (const vite of [false, true]) {
   test(`${vite ? "Vite" : "esbuild"} keeps React content semantics and records implicit slots`, async (context) => {
     const fixture = await storyUseFixture(context, {
       "content.tsx": contentComponents,
       "screen.mockup.tsx": contentScreen,
+      "installed/base.ts":
+        'export { InstalledBase } from "fixture-story-base";',
+      "installed/node_modules/fixture-story-base/package.json":
+        '{"main":"index.cjs"}',
+      "installed/node_modules/fixture-story-base/index.cjs": installedBase,
       "Installed.stories.tsx": `import { Slottable } from "@radix-ui/react-slot";
         export default { title: "Installed", component: Slottable };
         export const Primary = { render: () => <Slottable><a>Story</a></Slottable> };`,
       ...storyMetas("./content.js", contentNames),
+      ...storyMetas("./content.js", ["ArraySubclass", "FieldTabs"]),
     });
     const plain = await fixture.compile(vite, false);
     const recorded = await fixture.compile(vite);
+    const useOnly = await fixture.compile(vite, ["FieldTab.stories.tsx"]);
+    await context.test(
+      "render-field class keeps its type in a non-story receiver",
+      async () => {
+        const result = await useOnly.screen({ scenario: "fieldUse" });
+        assert.equal(
+          withoutUsageMarkers(result.html),
+          "<section><b>Field tab</b></section>",
+        );
+        assert.deepEqual(
+          result.instances.map(({ id }) => id),
+          ["FieldTab"],
+        );
+      },
+    );
+    for (const [scenario, slots, ids] of extraCases)
+      await context.test(scenario, async () => {
+        const result = await recorded.screen({ scenario });
+        assert.equal(
+          withoutUsageMarkers(result.html),
+          (await plain.screen({ scenario })).html,
+        );
+        assert.deepEqual(
+          result.instances.map(({ id }) => id),
+          ids,
+        );
+        assert.deepEqual(
+          result.slots.map(({ name, regionIds }) => [name, regionIds.length]),
+          slots.map((name) => [name, 1]),
+        );
+      });
     for (const [scenario, slots, ids] of cases) {
       const props = { scenario };
       const [original, result] = await Promise.all([

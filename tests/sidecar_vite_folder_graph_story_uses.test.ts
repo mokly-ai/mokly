@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import type { EntryDetailV4 } from "../packages/model/dist/index.js";
+import type { Definitions } from "../packages/mokly/src/generated/sidecar/Definitions.js";
 import type { RenderResult } from "../packages/mokly/src/generated/sidecar/RenderResult.js";
 
 import {
@@ -72,6 +73,12 @@ test("a Vite screen records another folder's story components by their declaring
     [`${tagStory}#default`]: { path: "a/tag", title: "Tag" },
     [`${uiStory}#default`]: { path: "z/tag", title: "Tag" },
   });
+  const described = await sidecar.call<Definitions>("describe", { generation });
+  const card = described.storyRegistrations?.find(
+    ({ handle }) => handle === `${appStory}#default`,
+  );
+  assert.deepEqual(card?.modules[app], ["shared/cards.tsx"]);
+  assert.deepEqual(card?.modules[central], ["shared/cards.tsx"]);
   const result = await sidecar.call<RenderResult>("renderScreen", {
     generation,
     handle,

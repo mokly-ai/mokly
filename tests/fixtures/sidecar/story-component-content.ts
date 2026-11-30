@@ -10,11 +10,16 @@ export const contentNames = [
   "TabsClone",
   "TabsRecreate",
   "Twice",
+  "FieldTab",
+  "MethodTab",
+  "ShadowTab",
+  "InheritedTab",
 ];
 
 export const contentComponents = `
 import React from "react";
 import { Slot } from "@radix-ui/react-slot";
+import { InstalledBase } from "./installed/base.js";
 export function LinkButton({ children }) {
   return <Slot className="trigger" data-injected="true">{children}</Slot>;
 }
@@ -31,11 +36,28 @@ export function NestedProp({ item }) {
   if (item instanceof Map) return <aside>{item.get("label")}{item.get("icon")}</aside>;
   return <aside data-self={String(item.self === item)}>{item.label}{item.icon}</aside>;
 }
+export class IconList extends Array {
+  first() { return this[0]; }
+}
+export function ArraySubclass({ items }) { return <aside>{items.first()}</aside>; }
 export function Tab({ label, children, selected }) {
   return <article data-selected={selected}>{label}{children}</article>;
 }
 export function Tabs({ children }) {
   return <section>{React.Children.toArray(children).filter((child) => child.type === Tab)}</section>;
+}
+export class FieldTab extends React.Component {
+  render = () => <b>Field tab</b>;
+}
+export class MethodTab extends React.Component {
+  render() { return <b>Base tab</b>; }
+}
+export class ShadowTab extends MethodTab {
+  render = () => <b>Shadow tab</b>;
+}
+export class InheritedTab extends InstalledBase {}
+export function FieldTabs({ children }) {
+  return <section>{React.Children.toArray(children).filter((child) => child.type === FieldTab)}</section>;
 }
 export function ParentFilter({ children }) {
   return <section>{React.Children.toArray(children).filter((child) => child.type === Tab)}</section>;
@@ -59,7 +81,7 @@ export function ForwardContent({ children }) {
 export const contentScreen = `
 import { defineScreen } from "@mokly/mokly";
 import { Slottable as Installed } from "@radix-ui/react-slot";
-import { ${[...contentNames, "ParentFilter"].join(", ")} } from "./content.js";
+import { ${[...contentNames, "ParentFilter", "IconList", "ArraySubclass", "FieldTabs"].join(", ")} } from "./content.js";
 const saved = <Installed><a href="/saved">Saved</a></Installed>;
 const cases = {
   installed: () => saved,
@@ -78,6 +100,14 @@ const cases = {
     return <NestedProp item={item} />;
   },
   map: () => <NestedProp item={new Map([["label", "An icon"], ["icon", <i>!</i>]])} />,
+  arraySubclass: () => <ArraySubclass items={new IconList(<i>Icon</i>)} />,
+  fieldUse: () => <FieldTabs><FieldTab /></FieldTabs>,
+  fieldContent: () => <FieldTabs><FieldTab /></FieldTabs>,
+  shadow: () => <ShadowTab />,
+  inherited: () => {
+    const child = <InheritedTab />;
+    return <section data-original={String(child.type === InheritedTab)}>{child}</section>;
+  },
   repeat: () => <Twice><Tab key="b" label="Twice" /></Twice>,
   forward: () => <ForwardContent><Tab key="a" label="Forward" /></ForwardContent>,
   spread: () => <Tabs><Tab {...{ key: "With spread", label: "Spread" }} /></Tabs>,

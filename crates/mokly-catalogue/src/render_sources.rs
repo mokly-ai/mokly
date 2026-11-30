@@ -55,6 +55,21 @@ pub struct JavaScriptGeneration {
     /// Handles of the definitions that the unattributed API made, whose declaring module
     /// the sidecar does not report.
     pub unattributed: BTreeSet<String>,
+    /// Story component registration inputs, in handle order.
+    pub story_registrations: Arc<[StoryRegistration]>,
+}
+
+/// One story component lookup and the module closures that can observe it.
+#[derive(Clone, Debug)]
+pub struct StoryRegistration {
+    /// The stories entry whose binding supplies the resolved path and title.
+    pub handle: String,
+    /// Component identity within the evaluated module or generation.
+    pub identity: String,
+    /// Whether a use receives implicit content slots.
+    pub content_slots: bool,
+    /// Declaring modules by graph. An empty map addresses the shared render input.
+    pub modules: BTreeMap<String, Vec<String>>,
 }
 
 /// Private render inputs of the Vite folder that owns a set of entries.
@@ -105,15 +120,6 @@ pub struct RenderSource {
     pub slots: BTreeMap<String, String>,
     /// Config-relative public component CSS declarations.
     pub stylesheets: Vec<String>,
-    /// Composed content slot setting on a parent story. Absence uses the default.
-    pub content_slots: Option<bool>,
-}
-
-impl RenderSource {
-    /// Whether uses of this entry have implicit slots disabled.
-    pub fn content_slots_disabled(&self) -> bool {
-        self.method == RenderMethod::Story && self.content_slots == Some(false)
-    }
 }
 
 /// JavaScript metadata stays private and never enters the read model.

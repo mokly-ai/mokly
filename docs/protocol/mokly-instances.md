@@ -53,27 +53,28 @@ owner and the region that contains the output can differ.
 ## Stability Rule
 
 A digest changes if and only if its serialized preimage changes, subject to the
-usual SHA-256 collision assumption. Edits that change it are:
+usual SHA-256 collision assumption. So it changes when one of these inputs
+changes:
 
-- Changing the effective instance id, including changing the final component
-  path segment when the id comes from it.
-- Changing the `key` or the naming prop that gives the id, under the
-  [instance id rules](./mokly-instance-ids.md#ids).
-- For a numbered id, an edit of the earlier instances of its input scope that
-  changes its number, under the
+- The effective instance id, under the
+  [instance id rules](./mokly-instance-ids.md#ids) and the
   [numbered id rules](./mokly-instance-ids.md#numbered-ids).
-- Changing input ownership between entry and instance, or moving the use to a
-  parent with a different instance key.
-- Changing the original receiving slot key, including entering or leaving a
-  slot, renaming its declared slot, or changing its receiving instance's key.
-- Changing an ancestor input key when that change propagates into this
-  instance's owner key or slot key.
+- The input owner: the entry, or an instance with its instance key.
+- The original receiving slot key, or its absence. That key is the digest of
+  the key of the receiving instance and the slot name, under
+  [identity and scope](#identity-and-scope). The slot name is a declared slot
+  name or the name of an
+  [implicit slot](./mokly-story-component-uses.md#content).
 
 Edits that keep it, provided those inputs stay the same, are:
 
 - Editing data props, slot content, component implementation, styles or assets.
 - Reordering siblings, or inserting or removing other siblings with distinct
-  ids, when no number changes.
+  ids, when no number changes and no slot name changes. In the content of a
+  story component use, an element without a `key` takes the name of its
+  implicit slot from its position. So an edit that changes the position of
+  such an element, such as a reorder of a list, renames its slot. That edit
+  changes the digest of each instance in that slot.
 - Changing source filename, invocation line or column, comments or formatting.
 - Renaming an entry title or folder title, or moving the containing entry;
   moving between entry scopes can keep the digest but changes the scoped

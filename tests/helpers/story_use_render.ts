@@ -63,7 +63,7 @@ export async function storyUseFixture(
     root,
     async compile(
       vite: boolean,
-      stories = true,
+      stories: boolean | string[] = true,
       renderer: string | null = null,
     ) {
       const sidecar = await start();
@@ -72,7 +72,11 @@ export async function storyUseFixture(
         vite,
         renderer,
         entryFiles,
-        storiesFiles: stories ? storyFiles : [],
+        storiesFiles: Array.isArray(stories)
+          ? stories
+          : stories
+            ? storyFiles
+            : [],
       };
       const bundle = await sidecar.call<BundleResult>("bundle", settings);
       const { generation } = bundle;

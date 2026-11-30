@@ -23,11 +23,15 @@ element. So an edit of the type, the key, or a data prop of a supplied element
 changes the props digest of the use.
 
 Neither the core nor a reader validates the props of a use against the prop
-schema of its stories entry. The catalogue record of a stories entry marks it
-as one, and the instances of every other component keep the schema check.
-Decision: the schema does not validate a use, because it describes the
-stories' args, not every prop of the component. A product use also cannot
-change its props for Mokly.
+schema of its stories entry. The
+[`story` field](./mokly-storybook-links.md#the-story-field) of a catalogue
+record marks a stories entry. The instances of every other component keep the
+schema check. Decision: the schema does not validate a use, because it
+describes the stories' args, not every prop of the component. A product use
+also cannot change its props for Mokly. Decision: the `story` field is the
+only sign of a stories entry, so display and validation read one fact. A
+separate sign for validation was rejected, because a record could then carry
+one sign without the other.
 
 ## Transparent Regions
 

@@ -41,8 +41,17 @@ pub(crate) fn build(
     if !inputs.generation.folder_graphs.is_empty() {
         return build_folders(inputs, workers);
     }
+    build_graph(inputs, workers, mode, "")
+}
+
+fn build_graph(
+    inputs: &RenderInputs<'_>,
+    workers: Option<&dyn RenderWorkers>,
+    mode: Mode<'_>,
+    folder: &str,
+) -> serde_json::Result<Built> {
     let graph = &inputs.generation.modules;
-    let prepared = Prepared::new(inputs)?;
+    let prepared = Prepared::new(inputs, folder)?;
     let common = CommonParts::new(&prepared, graph);
     let Mode::Reuse(previous) = mode else {
         let jobs = prepared
@@ -115,6 +124,7 @@ fn build_folders(
             storybook_previews: shared.storybook_previews.clone(),
             runtime_packages: shared.runtime_packages.clone(),
             unattributed: shared.unattributed.clone(),
+            story_registrations: shared.story_registrations.clone(),
             ..Default::default()
         };
         let scoped = RenderInputs {
@@ -125,7 +135,7 @@ fn build_folders(
             storybook_folders: inputs.storybook_folders,
             declarations: inputs.declarations,
         };
-        let keys = build(&scoped, workers, Mode::Full)?;
+        let keys = build_graph(&scoped, workers, Mode::Full, &graph.folder)?;
         modules.extend(
             keys.modules
                 .into_iter()
@@ -140,7 +150,7 @@ fn build_folders(
 
 /// Recreate temporary full-algorithm records without scheduling an exporter job.
 pub(crate) fn facts(inputs: &RenderInputs<'_>) -> serde_json::Result<Facts> {
-    let prepared = Prepared::new(inputs)?;
+    let prepared = Prepared::new(inputs, "")?;
     let common = CommonParts::new(&prepared, &inputs.generation.modules);
     Facts::new(&prepared, &common.renderer, &common.previews)
 }

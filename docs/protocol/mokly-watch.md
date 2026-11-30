@@ -35,8 +35,8 @@ resources of every document. Under the Vite adapter, the files that a
 `rebuild` rule matches are also
 [inputs of a Vite compile](./mokly-vite-adapter-inputs.md#inputs-and-serve).
 Package-owned classifications take precedence over rules: a rule cannot
-override the source, module, and stylesheet inputs above or the denied names
-below.
+override the source, module, and stylesheet inputs above or the
+[denied names](./mokly-watch-denial.md#denied-directories).
 
 ## Invalidation Through The Render Graph
 
@@ -73,6 +73,14 @@ inputs changes, and only then:
   every class map moves only stylesheet keys;
 - the path or title of a definition that a closure module exports or
   declares, also when an entry module only re-exports it;
+- the [story registration](./mokly-sidecar-definitions.md#story-registrations)
+  of a component that a closure module defines or exports: the identity of the
+  component, the handle, path, and title of its stories entry, and its
+  `contentSlots` value. A registration whose component no known module
+  defines or exports moves every key of the graph. So an edit of the
+  `component`, the title, or `contentSlots` of a stories file, and an added or
+  removed stories file, move the keys of the entries that render the
+  component;
 - a `package.json` or `tsconfig.json` candidate in the directory of a
   closure module or of its parents, up to its source or dependency root. A
   resolution file outside all of these directories, such as the React
@@ -95,7 +103,11 @@ With several Vite
 the closure and the class maps of an entry module or a stories file are those
 of its own graph, and the
 [setup inputs](./mokly-vite-adapter-inputs.md#inputs-and-serve) of that graph
-move its key.
+move its key. A story registration counts in the graph of its stories file
+and in each other graph where a
+[key](./mokly-vite-adapter-folder-graphs.md#one-entry-for-each-value) of its
+component leads to a value. In each such graph, the modules that define or
+export that value decide which keys the registration moves.
 
 When the module graph does not name the configured renderer, every entry
 module uses the whole bundle as its key. A stories file also uses the whole
@@ -123,50 +135,9 @@ of the setup writes is a watched change like any other edit.
 
 ## Denial Rules
 
-Broad traversal prunes these directory names at every depth below a root:
-`.git`, `node_modules`, `dist`, `coverage`, `target`, `test-results`,
-`playwright-report`, and `.context`. The output directory of `build`,
-`mokly-static/` by default, and its transaction paths are pruned by path
-whatever their names. The operating system's cache directory is outside the
-repository and never watched.
-
-- A root directory is a traversal waypoint, not an exemption for its whole
-  subtree. A candidate that is an ancestor of, or equal to, a root is never
-  pruned. Descendants are evaluated relative to the deepest containing root,
-  so an explicit `dist/specs` root is reachable while `src/dist` and
-  `src/node_modules` are pruned beneath a `src` root, and a root at the
-  repository root still prunes top-level `.git` and `node_modules`.
-- Only directory segments are denied: a regular file named `target` is an
-  ordinary file, and deleting it rebuilds like any other matched file. A
-  denied leaf is pruned only when it is a directory.
-- Exact required files, including the configuration,
-  inventoried sources, the renderer module, the sidecar's reported modules,
-  and configured stylesheets, keep their ancestor path and the file itself
-  even when nested beneath a denied directory. Denied names apply to
-  discovery and directory scans, not to inventoried files or their
-  ancestors. A created path beneath a denied directory is ignored because
-  discovery cannot accept it.
-  A required ancestor's move or removal invalidates its required descendants.
-  Each confined ancestor remains observed so directory repairs are visible.
-  An exact input inside a
-  [selected dependency root](./mokly-sidecar-modules.md#source-and-dependency-files)
-  is confined to that root, also outside the repository. The same holds for
-  a nested `node_modules` directory that package lookup reaches. The cache
-  directory rule above and the escaped-target rule for public watch inputs
-  below still apply. When Serve cannot resolve the cache directory, it
-  watches no such input outside the repository.
-- Package source under `node_modules` or an npx cache is never consumer
-  source.
-
-Resource discovery follows the portable HTML and CSS URL rules of the
-[comparison contract](./mokly-comparison.md#resources), including transitive
-imports and embedded documents, reading shared edges once per pass and
-visiting cycles once. External URLs and resource hints are excluded.
-Ignored-region resources are in the watch graph, so rendered chrome refreshes
-even when Changes is empty. Only confined regular files are public watch
-inputs: resource watchers do not follow symlinks, but the lexical path of a
-dangling or escaped alias stays observable so it can be repaired as a regular
-file, and the escaped target is never watched.
+The [watch denial rules](./mokly-watch-denial.md) give the directories that
+watch traversal prunes, the exact inputs that it keeps below them, and the
+resources that it discovers.
 
 ## Watch Targets And Readiness
 

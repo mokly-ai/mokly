@@ -9,6 +9,7 @@ export interface Invocation {
   key: unknown;
   source: unknown;
   slots: readonly SlotPlacement[];
+  replaced?: boolean;
 }
 
 export type Props = Record<string, unknown> & {
@@ -28,7 +29,9 @@ export type CreateSuppliedElement = (
 ) => Element;
 
 export function invocation(value: unknown): Invocation | undefined {
-  return value && typeof value === "object"
-    ? (value as Props)[storyInvocation]
-    : undefined;
+  const use =
+    value && typeof value === "object"
+      ? (value as Props)[storyInvocation]
+      : undefined;
+  return use?.replaced ? undefined : use;
 }

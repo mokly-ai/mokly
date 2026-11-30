@@ -51,6 +51,11 @@
 - **Wider fix:** C. It covers every class use whose props differ from its
   siblings.
 - **Previous examples:** Design call I17, the `forwardRef` lookup by ref.
+- **Related:**
+  - [story-uses-with-empty-refs.md](./story-uses-with-empty-refs.md) asks how
+    `forwardRef` uses keep their records through the props copy of React,
+    also with an empty ref. A class element with `ref={null}` falls under the
+    limit of this item today, so a rule for empty refs there can cover it.
 - **Recommendation:** C. It keeps the element type and records the common
   case.
 - **Action:** fix after merge, apply C, because the use renders correctly

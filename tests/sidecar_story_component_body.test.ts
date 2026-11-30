@@ -17,6 +17,27 @@ import {
   withoutUsageMarkers,
 } from "./helpers/story_use_render.js";
 
+for (const vite of [false, true]) {
+  test(`${vite ? "Vite" : "esbuild"} evaluates a side-effect script with a story body transform`, async (context) => {
+    const fixture = await storyUseFixture(context, {
+      "initialize.js": `function Initialize() { globalThis.fixtureInitialized = "Ready"; }
+        Initialize();`,
+      "Badge.tsx": `export function Badge() { return <b>{globalThis.fixtureInitialized}</b>; }`,
+      "screen.mockup.tsx": `import "./initialize.js";
+        import { defineScreen } from "@mokly/mokly";
+        import { Badge } from "./Badge.js";
+        export default defineScreen({ title: "Ready", description: "", relatedDocs: [], render: () => <Badge /> });`,
+      ...storyMetas("./Badge.js", ["Badge"]),
+    });
+    const result = await (await fixture.compile(vite)).screen();
+    assert.equal(withoutUsageMarkers(result.html), "<b>Ready</b>");
+    assert.deepEqual(
+      result.instances.map(({ id }) => id),
+      ["Badge"],
+    );
+  });
+}
+
 const components = `
 import React, { useId, useState } from "react";
 import { createPortal } from "react-dom";

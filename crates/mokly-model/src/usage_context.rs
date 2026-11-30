@@ -72,7 +72,7 @@ pub fn validate_with(
         if material::props_key(&props) != instance.props_key {
             return Err(invalid(ContractViolation::UsageKey));
         }
-        if !component.from_stories {
+        if component.story.is_none() {
             schemas.validate(&instance.component_id, &props)?;
         }
         if instance.source.as_ref().is_some_and(|source| {
@@ -133,3 +133,7 @@ fn safe_path(path: &str) -> bool {
 #[cfg(test)]
 #[path = "_tests_/usage_context_tests.rs"]
 mod usage_context_tests;
+
+#[cfg(test)]
+#[path = "_tests_/usage_story_marker_tests.rs"]
+mod usage_story_marker_tests;

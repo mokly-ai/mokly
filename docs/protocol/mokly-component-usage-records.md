@@ -107,6 +107,8 @@ duplicate records, invalid source locations, and owners absent from the view.
 It also rejects a slot whose receiving component does not declare its name.
 An instance of a stories entry accepts every slot name, because its
 [implicit slots](./mokly-story-component-uses.md#content) take their names from
-its content. The check ignores unknown fields, under the
-[serialization contract](./mokly-catalogue-serialization.md#versions). The
+its content. The
+[`story` field](./mokly-storybook-links.md#the-story-field) of the component's
+catalogue record marks a stories entry. The check ignores unknown fields, under
+the [serialization contract](./mokly-catalogue-serialization.md#versions). The
 viewer trusts the usage records of a detail of its version.

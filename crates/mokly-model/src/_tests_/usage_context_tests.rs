@@ -11,7 +11,7 @@ use crate::wire_decode;
 
 use super::validate;
 
-fn fixture() -> (
+pub(super) fn fixture() -> (
     CatalogueUsage,
     Vec<crate::public_records::CatalogueComponent>,
 ) {
@@ -112,52 +112,6 @@ fn derived_instance_ids_keep_the_component_path_spelling() {
 }
 
 #[test]
-fn story_uses_keep_the_path_segment_and_verify_props_without_the_story_schema() {
-    let (mut usage, mut components) = fixture();
-    let props = serde_json::from_value(serde_json::json!({"outsideStory": true})).unwrap();
-    let CatalogueUsage::Ready { instances, .. } = &mut usage else {
-        unreachable!()
-    };
-    instances[0].props = crate::wire_props::encode(&props);
-    instances[0].props_key = material::props_key(&props);
-    assert!(matches!(
-        validate(&usage, EntryKind::Screen, &components),
-        Err(crate::readers::ReadError::Contract {
-            message: crate::read_contract::ContractViolation::UsageProps,
-            ..
-        })
-    ));
-
-    components[0].from_stories = true;
-    components[0].entry.path = "components/Action_Button".into();
-    let CatalogueUsage::Ready {
-        instances, ranges, ..
-    } = &mut usage
-    else {
-        unreachable!()
-    };
-    let instance = &mut instances[0];
-    instance.component_id = components[0].entry.path.clone();
-    instance.id = "Action_Button-save-2".into();
-    instance.key = material::instance_key(&instance.owner, None, &instance.id);
-    ranges[0].target = ComponentRangeTarget::Instance {
-        instance_key: instance.key.clone(),
-    };
-    validate(&usage, EntryKind::Screen, &components).unwrap();
-    let CatalogueUsage::Ready { instances, .. } = &mut usage else {
-        unreachable!()
-    };
-    instances[0].props.clear();
-    assert!(matches!(
-        validate(&usage, EntryKind::Screen, &components),
-        Err(crate::readers::ReadError::Contract {
-            message: crate::read_contract::ContractViolation::UsageKey,
-            ..
-        })
-    ));
-}
-
-#[test]
 fn recorded_material_requires_matching_keys_schema_and_complete_regions() {
     let (usage, components) = fixture();
     validate(&usage, EntryKind::Screen, &components).unwrap();
@@ -192,36 +146,6 @@ fn recorded_material_requires_matching_keys_schema_and_complete_regions() {
         );
     }
     assert!(validate(&usage, EntryKind::Component, &components).is_err());
-}
-
-#[test]
-fn implicit_slots_require_a_story_component() {
-    let (mut usage, mut components) = fixture();
-    let CatalogueUsage::Ready {
-        instances, slots, ..
-    } = &mut usage
-    else {
-        unreachable!()
-    };
-    let name = "children-save";
-    let instance_key = instances[0].key.clone();
-    slots.push(crate::usage::ComponentSlotRecord {
-        key: material::slot_key(&instance_key, name),
-        instance_key,
-        name: name.into(),
-        owner: ComponentInputOwner::Entry,
-        source_slot_key: None,
-    });
-    components[0].from_stories = true;
-    assert!(validate(&usage, EntryKind::Screen, &components).is_ok());
-    components[0].from_stories = false;
-    assert!(matches!(
-        validate(&usage, EntryKind::Screen, &components),
-        Err(crate::readers::ReadError::Contract {
-            message: crate::read_contract::ContractViolation::UsageReference,
-            ..
-        })
-    ));
 }
 
 #[test]

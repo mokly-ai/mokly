@@ -47,7 +47,6 @@ pub(crate) fn entry(definition: &Definition, kind: EntryKind, story: bool) -> Pr
         method,
         slots: BTreeMap::new(),
         stylesheets: definition.stylesheets.clone(),
-        content_slots: definition.content_slots,
     };
     rendering.entries.insert(String::new(), parent.clone());
     rendering.use_cases.insert(
@@ -77,7 +76,6 @@ pub(crate) fn entry(definition: &Definition, kind: EntryKind, story: bool) -> Pr
     let mut variants = Vec::new();
     for variant in &definition.variants {
         let mut source = parent.clone();
-        source.content_slots = None;
         source.slots = variant.slots.clone();
         if story {
             source.handle = format!("{exporting_file}#{}", variant.slug);

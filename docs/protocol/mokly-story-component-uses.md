@@ -43,6 +43,13 @@ wrapper under the [instance contract](./mokly-instances.md#optional-invocation-s
 Production JSX that a project's Vite plugin still emits for a repository
 module reaches the same shim without invocation sources.
 
+A repository module records uses when its JSX import source is React or an
+installed JSX runtime, such as `@emotion/react`, on both compile paths. A
+`@jsxImportSource` comment selects the import source. Under the
+[Vite adapter](./mokly-vite-adapter.md), the setup can also select it, such as
+with the `jsxImportSource` option of the Vite React plugin. The selected
+runtime still creates each element and applies its styling.
+
 An element from a `createElement` call is not a use, and neither is JSX that
 an installed package ships compiled. An element whose `key` follows a spread,
 such as `<Card {...item} key={item.id} />`, is not a use either, because the
@@ -55,6 +62,12 @@ An element of these three kinds still becomes a use when another use receives
 it as [content](#content) and Mokly [compiles](#rendering) its story component.
 An element that records no use gets no instance region. So its output stays in
 the comparison of the screen or the component that renders it.
+
+An element whose type the selected runtime replaces, such as an element with
+Emotion's `css` prop, records no use, also as content. Decision: such an
+element records no use, because a record needs a third kind of Mokly element.
+That kind waits for the user in the
+[replaced JSX types item](../../plans/follow-ups/story-uses-with-replaced-jsx-types.md).
 
 ## Explicit Refs
 
@@ -157,11 +170,26 @@ because a slot around text changes what the component receives, such as for a
 A stories entry can set the field
 [`contentSlots`](./mokly-storybook-setup.md#globals-for-views) of its `mokly`
 parameter to `false`. Each use that is an instance of the entry then gets no
-implicit slots and no Mokly elements around its content. So its content
-renders exactly as in the product. Each use keeps its instance region and its
-usage record, so the component's page still lists the screens that use it. In
-the caller's comparison, that region is
+implicit slots. Mokly puts no element around its content. So the component
+receives each element of its content as the caller passed it. Each use keeps
+its instance region and its usage record, so the component's page still lists
+the screens that use it. In the caller's comparison, that region is
 [transparent](./mokly-story-component-changes.md#transparent-regions).
+
+The switch removes only the Mokly elements that the content slots of the
+entry's own uses add. Two kinds of Mokly element from other story component
+uses can still reach the component in its content, under the
+[rendering rules](#rendering). Each kind has its own author action:
+
+- A use of a story component that Mokly does not compile renders through its
+  own Mokly element. To keep the child's type, make its story component one
+  that Mokly compiles.
+- A use whose stories entry keeps content slots puts a Mokly element around a
+  supplied HTML element. It also puts one around a supplied element of a
+  component that Mokly does not compile. Its component can pass that Mokly
+  element on to a use of the entry. To keep the child's type, also set
+  `contentSlots: false` on the stories entry of each component that passes it
+  on.
 
 Decision: the switch serves a component that a Mokly element in its content
 breaks, such as one that keeps only its `a` children. A switch that stops the

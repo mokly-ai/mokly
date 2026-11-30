@@ -5018,6 +5018,10 @@ own lines of this plan.
   [story-class-uses-with-refs.md](follow-ups/story-class-uses-with-refs.md)
   records that limit. Reason: a wrong attribution is worse than a missing
   use, and a missing use keeps its output in the screen's comparison.
+  Changed on 2026-11-30 by the review of Milestone 36: the first answer for
+  each props object holds for the whole render, a miss included, because
+  React calls a render again with the same props when it updates state
+  during the render, and a second answer would change the hook order.
 - I18. Made on 2026-11-30 for the answer D to track I decision 10. The
   canonical form of a supplied element is its type name, its key, its data
   props in the forms of the answer E to track I decision 2, and the same form
@@ -5034,6 +5038,16 @@ own lines of this plan.
   placement, the output and `ReviewIgnore` placements included. Reason: an
   unrendered branch has no record, and a use whose content Suspense replaces
   keeps every edit of that content in the screen's comparison.
+- I20. Made on 2026-11-30 by the review of Milestone 36. A repository module
+  records its story component uses whatever JSX import source it selects,
+  such as `@emotion/react`, on both compile paths. The selected runtime
+  still creates each element and applies its styling. An element whose type
+  that runtime replaces, such as an element with Emotion's `css` prop,
+  records no use. Reason: usage must not depend on the JSX runtime of a
+  module, and a use of a replaced type needs a third kind of Mokly element,
+  which no requirement covers.
+  [story-uses-with-replaced-jsx-types.md](follow-ups/story-uses-with-replaced-jsx-types.md)
+  holds that question for the user.
 - I10. Track I decision 3 settles how a use renders its content. Changed on
   2026-11-28: its outcome is J, in the form of the spike check's variant
   `b`. Milestone 35 builds it, with the answers D to track I decision 10 and
@@ -5832,7 +5846,8 @@ Screens that render a story component record its use, as decision 13 says.
 
 Depends on: 34, 35
 
-- [ ] Remove each status line whose page this track completes.
+- [x] Remove each status line whose page this track completes.
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
 - [ ] Run the targeted tests and `cargo xtask check`.
 - [ ] Commit, push, review against this branch, give the findings to the
       user, apply the fix rule, and open a pull request into this branch.

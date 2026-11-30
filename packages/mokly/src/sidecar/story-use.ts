@@ -3,7 +3,9 @@ import type { ReactNode } from "react";
 import { withAuthoringErrors } from "../authoring/errors.js";
 
 import type { Generation } from "./bundle.js";
+import { logical } from "./path-scope.js";
 import type { StorySite } from "./story-body-edits.js";
+import { StoryClassRenders } from "./story-class-renders.js";
 import { storyComponentType } from "./story-components.js";
 import {
   BodyBindings,
@@ -39,9 +41,10 @@ interface JsxSource {
 export class StoryUses {
   private readonly bodies = new BodyBindings();
   private readonly early = new WeakMap<object, Invocation>();
+  private readonly factoryCopies = new WeakMap<object, Invocation>();
   private readonly refs = new StoryUseRefs();
   private readonly columns = new Map<string, Map<string, number>>();
-  private readonly classes = new WeakMap<object, PreparedStoryUse>();
+  private readonly classes = new StoryClassRenders();
   private factory?: CreateElement;
 
   constructor(
@@ -70,13 +73,24 @@ export class StoryUses {
       this.recordRefUse(
         element,
         use,
-        invocation(original.props) ?? this.early.get(original.props),
+        this.readInvocation(original.props) ?? this.early.get(original.props),
       );
     return element;
   };
 
-  mark(type: object, name?: string): void {
-    this.bodies.mark(type, name);
+  private readonly readInvocation = (props: object): Invocation | undefined =>
+    invocation(props) ?? this.factoryCopies.get(props);
+
+  mark(type: object, file: string, binding: string, display?: string): void {
+    this.bodies.mark(type, display);
+    this.declare(type, file, binding);
+  }
+
+  private declare(type: object, file: string, name: string): void {
+    this.generation.storyComponents.declare(this.scope.folder, type, {
+      module: logical(this.generation.params.sourceRoot, file),
+      name,
+    });
   }
 
   sites(file: string, sites: StorySite[]): void {
@@ -99,8 +113,8 @@ export class StoryUses {
     return columnNumber === undefined ? undefined : { ...site, columnNumber };
   }
 
-  binding(value: unknown): unknown {
-    return this.bodies.binding(value, (original) => {
+  binding(value: unknown, file: string, name: string): unknown {
+    const bound = this.bodies.binding(value, (original) => {
       const type = original as Element["type"];
       const direct = typeof original === "function" && !reactClass(original);
       const run = this.body.bind(this);
@@ -115,6 +129,8 @@ export class StoryUses {
       }, original);
       return wrapper;
     });
+    if (storyComponentType(bound)) this.declare(bound, file, name);
+    return bound;
   }
 
   element(
@@ -125,7 +141,7 @@ export class StoryUses {
     source: unknown,
   ): Element {
     if (!storyComponentType(type)) return create(type, props, key);
-    const carried = invocation(props);
+    const carried = this.readInvocation(props);
     const retained =
       carried?.type === type && carried.slots.length ? carried : undefined;
     const known = this.hasStory(type);
@@ -144,11 +160,18 @@ export class StoryUses {
         known || retained ? { ...props, [storyInvocation]: use } : props,
         key,
       );
+      if (element?.type !== type) {
+        use.replaced = true;
+        return element;
+      }
       if (!known && !retained) this.early.set(element.props, use);
+      else if (!invocation(element.props))
+        this.factoryCopies.set(element.props, use);
       if (refKind === "forwardRef") this.recordRefUse(element, use, retained);
       return element;
     }
     const element = create(type, props, key);
+    if (element?.type !== type) return element;
     const StoryUse = mirrorStatics((input) => {
       const prepared = this.prepare(input, use);
       return withAuthoringErrors(() =>
@@ -179,28 +202,11 @@ export class StoryUses {
     return withAuthoringErrors(() => prepared.finish(output));
   }
 
-  classBody(
-    self: object,
-    instance: { props: Props },
-    original: () => ReactNode,
-  ): ReactNode {
-    const use = this.forBody(self, instance.props);
-    if (!use) return original();
-    let prepared = this.classes.get(instance);
-    if (!prepared) {
-      prepared = this.prepare(instance.props, use);
-      this.classes.set(instance, prepared);
-    }
-    const saved = instance.props;
-    const output = prepared.run(() => {
-      instance.props = prepared.props;
-      try {
-        return original();
-      } finally {
-        instance.props = saved;
-      }
+  classRender(instance: { props: Props; render: Body }): void {
+    this.classes.attach(instance, (type, props) => {
+      const use = this.forBody(type, props);
+      return use && this.prepare(props, use);
     });
-    return withAuthoringErrors(() => prepared.finish(output));
   }
 
   private recordRefUse(
@@ -222,7 +228,7 @@ export class StoryUses {
     ref?: unknown,
   ): Invocation | undefined {
     if (!props || typeof props !== "object") return;
-    let use = invocation(props) ?? this.early.get(props);
+    let use = this.readInvocation(props) ?? this.early.get(props);
     if (!use && ref != null)
       use = this.refs.match(
         props,
@@ -251,6 +257,7 @@ export class StoryUses {
         use,
         (type) => this.bodies.instrumented(type),
         this.createSupplied,
+        this.readInvocation,
       ),
     );
   }
