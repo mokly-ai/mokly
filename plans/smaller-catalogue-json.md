@@ -1,6 +1,6 @@
 # Smaller Catalogue JSON
 
-Status: Active, on the branch `calummoore/json-optimisation-plan-4bg8`. No pull request is open yet. The pull request that completes the work deletes this plan, as the `plans` skill says. On 2026-11-30 the user answered items 1 to 5, and the milestones follow the answers. Items 6 to 10, from the plan review of 2026-11-30, wait for the user, and no implementation is approved.
+Status: Active, on the branch `calummoore/json-optimisation-plan-4bg8`. No pull request is open yet. The pull request that completes the work deletes this plan, as the `plans` skill says. On 2026-11-30 the user answered items 1 to 5, 7, 8 and 10, and the milestones follow the answers. Items 6 and 9, from the plan review of 2026-11-30, wait for the user, and no implementation is approved.
 
 Mokly writes one catalogue index, `mokly-viewer/index.json`, and one entry detail for each entry, `mokly-viewer/entries/{path}.json`. On `main` the catalogue of `Firna-AI/conductive` has 433.9 MB of this JSON. Its 20.8 MB index has 2,157,574 JSON nodes, and every page load and every Serve publication parses all of it. Most of the bytes repeat other bytes. Each variant copies its parent's prop schema into the index, each view repeats the usage records of the other views, and each usage link repeats its consumer.
 
@@ -126,6 +126,7 @@ Schema file version 1:
 Entry detail version 5 has two shapes, one current and one historical. Both share the record table and the entries.
 
 - **Current family file:** one file for each family, at `mokly-viewer/entries/{parent path}.json`. The head holds `schemaVersion`, `identity`, `detailId`, `revision`, `kind` and `path` once. A component family adds `propSchema`, `controls` and `controlOrder`. Serve fills `revision` at delivery.
+- **The file ceiling:** a current family file must fit the 64 MiB ceiling of every layer, as item 8 D chose. The shared encoder warns in `build` and in Serve when a family file passes half the ceiling. The build error names the family and the fix: move variants to another entry, or pass less nested data.
 - **Historical file:** one file for each removed entry, a family of one, at `entries/{path}.json` inside its comparison generation. The head holds `schemaVersion`, `identity`, `detailId`, `snapshotId`, `kind` and `path`, and no `revision`, because the files of a generation never change. It carries its own `propSchema`, `controls` and `controlOrder`, also for a screen or a variant, and names no schema file, because a later build can drop a current schema file.
 - `records` holds the record table: `instances`, `slots` and `ranges`, each in first-seen order.
 - `entries` holds the parent, then the variants in authored order, or the one removed entry. Each entry has `path`, `props`, `details`, `before`, `reasons`, `resourceEvidence` and `views`, and the workspace fields `comparisonEligible`, `relatedComponents` and `inputChanges`. Each view holds its document key, and it names its records by position.
@@ -154,28 +155,33 @@ Pull-request snapshots, item 5 C of W-404:
 - `mokly build` keeps its after side for generic hosts, and Serve keeps its own.
 - Each pane side has one root, which gives both the address of a pane document and the rule that admits it. The before root is `snapshots/before/` of the generation. The after root is `snapshots/after/` of the generation, or `static/` of the source origin when the index says that the after pane reads the current document. The address is the root, then `mokly-generated/`, then the view route, because `snapshots/{side}/` mirrors `static/`. The pane loader admits a non-root address beneath the root of its side, on the source origin, with today's response checks and the script-disabled `srcdoc` presentation.
 
-Old publications, item 3 E:
+Static hosts, item 10 B:
+
+- A static host that serves the catalogue to another origin sends `Access-Control-Allow-Origin` with the exact app origin, `Vary: Origin` and `nosniff` on every response of the dedicated catalogue origin. The host rule names no list of paths, so a later public file needs no host change.
+
+Old publications, items 3 E and 7 B:
 
 - The shared stored-index read keeps an older index version apart from invalid data. The screens list answers 503 `operation-unavailable` for an older version, and an internal error for invalid data, as today.
 - The check render gives an older version the neutral result of a current-only publication, at a rerequest, at a Ready event that arrives after the deploy, and at a build check. Invalid data keeps today's permanent failure.
+- Complete answers an older version with HTTP 426 `upload-unsupported-version`, as Plan does, and closes the refused attempt with the failure `unsupported-version`, as item 7 B chose. Invalid data keeps today's HTTP 500.
 - When the screens list answers `operation-unavailable`, the Share panel hides its Screen group, as it does for a publication without a comparison. It shows no new state. Any other failure still shows "Screens couldn’t load" with **Try again**.
 
 ## Decisions
 
-The user answered items 1 to 5 on 2026-11-30. Items 6 to 10 come from the plan review of 2026-11-30, and they wait for the user. The options check of 2026-11-30 added options to each item, and it changed the recommendation of items 1, 3, 4 and 5 before the answers. The report of the options check is in `.context/smaller-catalogue-json/options-check-report.md`.
+The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30. Items 6 to 10 come from the plan review of 2026-11-30, and items 6 and 9 wait for the user. The options check of 2026-11-30 added options to each item, and it changed the recommendation of items 1, 3, 4 and 5 before the answers. The report of the options check is in `.context/smaller-catalogue-json/options-check-report.md`.
 
-| #   | Item                                                    | Source | Severity | Effort | Answer of 2026-11-30                                                     |
-| --- | ------------------------------------------------------- | ------ | -------- | ------ | ------------------------------------------------------------------------ |
-| 1   | Two plans change the same formats                       | Design | Medium   | Small  | B: one plan, with the snapshots of W-404                                 |
-| 2   | Usage records repeat across views and variants          | Design | Medium   | Large  | D: one file for each family, with one record table                       |
-| 3   | Old publications break the screens list                 | Design | Medium   | Medium | E: a 503 answer, and Share hides its Screen group                        |
-| 4   | The index keeps fields that only the routed entry reads | Design | Low      | Medium | D: the display text and the document keys go to the detail               |
-| 5   | Instance records carry fields that readers rebuild      | Design | Low      | Medium | E: readers rebuild them and compute every key                            |
-| 6   | The schema request waits for the family file            | Review | High     | Small  | Open. Recommended C: the index names the schema file                     |
-| 7   | Uploads across the deploy lose the upgrade error        | Review | Medium   | Small  | Open. Recommended B: Complete answers 426 and closes the attempt         |
-| 8   | A family file can pass the file ceiling                 | Review | High     | Large  | Open. Recommended A: an oversized family writes one file for each member |
-| 9   | Serve can drop a schema during navigation               | Review | Low      | Small  | Open. Recommended E: a byte-bounded Serve store of earlier schemas       |
-| 10  | The host CORS rule lists paths one by one               | Review | Medium   | Small  | Open. Recommended B: one rule for the whole catalogue origin             |
+| #   | Item                                                    | Source | Severity | Effort | Answer of 2026-11-30                                                           |
+| --- | ------------------------------------------------------- | ------ | -------- | ------ | ------------------------------------------------------------------------------ |
+| 1   | Two plans change the same formats                       | Design | Medium   | Small  | B: one plan, with the snapshots of W-404                                       |
+| 2   | Usage records repeat across views and variants          | Design | Medium   | Large  | D: one file for each family, with one record table                             |
+| 3   | Old publications break the screens list                 | Design | Medium   | Medium | E: a 503 answer, and Share hides its Screen group                              |
+| 4   | The index keeps fields that only the routed entry reads | Design | Low      | Medium | D: the display text and the document keys go to the detail                     |
+| 5   | Instance records carry fields that readers rebuild      | Design | Low      | Medium | E: readers rebuild them and compute every key                                  |
+| 6   | The schema request waits for the family file            | Review | High     | Small  | Open. Recommended C: the index names the schema file; new E: the schema inline |
+| 7   | Uploads across the deploy lose the upgrade error        | Review | Medium   | Small  | B: Complete answers 426 and closes the attempt                                 |
+| 8   | A family file can pass the file ceiling                 | Review | High     | Small  | D: one file for each family, within the 64 MiB ceiling                         |
+| 9   | Serve can drop a schema during navigation               | Review | Low      | Small  | Open. Recommended E: a byte-bounded Serve store of earlier schemas             |
+| 10  | The host CORS rule lists paths one by one               | Review | Medium   | Small  | B: one rule for the whole catalogue origin                                     |
 
 ### 1. Two plans change the same formats
 
@@ -356,7 +362,7 @@ The user answered items 1 to 5 on 2026-11-30. Items 6 to 10 come from the plan r
 ### 6. The schema request waits for the family file
 
 - **Severity:** High. **Effort:** Small.
-- **Source:** Review: finding 3 of the plan review of 2026-11-30, checked again after the fixes of that day.
+- **Source:** Review: finding 3 of the plan review of 2026-11-30, checked again after the fixes of that day. On 2026-11-30 the user asked why the schema cannot go in the family file, and option E brings that approach back from Left out.
 - **Category:** Docs or spec.
 - **Location:** the schema reference of the Design and the schema TODO of Milestone 3 of this plan, and `packages/viewer/src/shell/data_requests.ts:44-84`.
 - **Terms:**
@@ -364,35 +370,36 @@ The user answered items 1 to 5 on 2026-11-30. Items 6 to 10 come from the plan r
 - **Background:**
   - The viewer plans every request of a route from the index and the route, on navigation and on refresh, in `data_requests.ts:44` and `:198`. Its fence, refresh and retry code assumes this, in `packages/viewer/src/shell/data_store.ts:96-97`.
   - The plan leaves open whether the family head or the index names the schema file of a current screen.
-  - The 444 base screens of conductive share 33 schema files, and 0 of its 510 screen variants have a schema of their own. The shell keeps a loaded schema for the life of the page, so a dependent request costs a round trip only on a cold deep link and on the first screen of each schema.
+  - The 444 base screens of conductive share 33 schema files, and 0 of its 510 screen variants have a schema of their own. One schema of 31.4 KB, 5.5 KB with gzip, serves 170 families. The shell keeps a loaded schema for the life of the page, so a dependent request costs a round trip only on a cold deep link and on the first screen of each schema.
+  - A component family and a historical file already hold their own schema inline.
 - **Problem:** When the family head names the schema file, the route cannot plan the schema request until the family file arrives. It then needs a second, dependent request with its own readiness, retry, refresh and cancellation.
 - **Impact if no action:** A screen's Props can stay without its controls after the family file arrives, or a late schema answer can outlive its route.
-- **Root question:** How does a screen route load its shared schema file together with its family file, under the route's readiness, retry, refresh and cancellation rules?
+- **Root question:** How does a screen route load its shared schema together with its family file, under the route's readiness, retry, refresh and cancellation rules?
 - **Shared assumptions:**
-  - Each distinct schema is written once, and a reader may fetch more files after the first fetch. Source: the answer 4 F of W-404 of 2026-11-28. Every option keeps it.
+  - Each distinct schema is written once, and a reader may fetch more files after the first fetch. Source: the answer 4 F of W-404 of 2026-11-28. E drops it.
   - Props shows its fields at once and in their order, so the schema is part of route readiness. Source: `docs/protocol/mokly-shell-fences.md:10-11` and `docs/protocol/mokly-component-controls.md:36-41`. D drops it.
 - **Options:**
   - **A.** The family head names the schema file. The route controller makes a second request after the family arrives, inside route readiness, cancellation and retry. Effort: Small.
   - **B.** The family head names the schema file. One shared family load fetches the family and then its schema before it returns a complete screen detail, for navigation and refresh. Effort: Small.
   - **C.** The index names the schema file of each base screen, by position in one list of the distinct digests, and a variant uses its parent's. The family head names none, and `routeDetailRequests` plans both files at once. The index grows by 7,268 bytes, or 1,983 bytes with gzip. Effort: Small.
   - **D.** A, and only Props waits for the schema. The stage and Usage are ready when the family file arrives. It changes two readiness rules and adds a separate delivery state, which `docs/protocol/mokly-shell-fences.md:41-42` rejected for Usage. Effort: Medium.
+  - **E.** Each screen family file holds its own schema inline, as a component family and a historical file already do. No schema file, no schema path and no schema reference exist, so a route fetches one file and item 9 goes away. The JSON of conductive grows by 6.28 MB, or 1.13 MB with gzip, because 444 files copy 33 schemas. Each of the 170 pages of the main schema carries 5.5 KB more with gzip on each visit. An edit of a shared schema changes every family file that holds it. Effort: Small.
 - **Left out:**
-  - A copy of the schema in each screen family, and one shared file of all schemas. Both break the answer 4 F of W-404: "avoid duplicating things into multiple files".
+  - One shared file of all schemas. It breaks the answer 4 F of W-404: "avoid duplicating things into multiple files".
   - A table of the distinct schemas inside the index. It breaks the answer 4 F, which the user chose over the index tables of W-404.
   - A map file beside the index, and a fetch of every schema after the index. C is better on every point.
   - A host `detail` source that joins the schema into the family. B is better on every point: the same round trip, one rule in the viewer, and no more host work.
-- **Wider fix:** C, with one rule in `docs/protocol/mokly-shell-fences.md`: the index addresses every file that a route fetches. State the rule together with the answer to item 8.
+- **Wider fix:** C, with one rule in `docs/protocol/mokly-shell-fences.md`: the index addresses every file that a route fetches. E removes the dependent file instead.
 - **Previous examples:** None found.
 - **Related:**
-  - Item 8: the rule of C excludes its options B and C, unless the index names their files. Answer both items together.
-  - Item 9: under A and B, the recovery of its option D needs its own restart.
+  - Item 8: its answer D keeps one file for each family, so the rule of C holds for every route.
+  - Item 9: under E, item 9 goes away. Under A and B, the recovery of its option D needs its own restart.
   - Item 4: its answer D keeps the index to a minimum, and C adds a field to it.
 - **Recommendation:** C, changed from B by the check of 2026-11-30.
   - Every request of a route stays plannable from the index, so today's fence, refresh and retry code needs no second round.
-  - Under A, B and D, an edit of a shared schema changes every family that names it. On conductive, 170 of the 444 screen families share one schema, so Serve encodes them again and the viewer fetches them again.
-  - Under B, the text of the inspector head also waits for the schema.
-  - B keeps the index smallest, which the answer 4 D and the words "multiple fetches after the initial fetch, that's okay" allow.
-- **Action:** ask the user, because C adds an index field right after the answer 4 D, and B and C trade about 2 KB of index against a dependent request.
+  - A visit to several screens of the main schema loads its 5.5 KB once, where E loads it on each page. Under A, B, D and E, an edit of a shared schema changes every family that names or holds it.
+  - E is the simplest option: one file for each route, no schema file kind, and no item 9, for 1.13 MB more gzip JSON and copies that the answer 4 F asked to avoid.
+- **Action:** ask the user, because C adds an index field right after the answer 4 D, and E reverses the no-copies rule of the answer 4 F for screens.
 
 ### 7. Uploads across the deploy lose the upgrade error
 
@@ -421,6 +428,7 @@ The user answered items 1 to 5 on 2026-11-30. Items 6 to 10 come from the plan r
 - **Previous examples:** Plan already keeps this distinction, `plans/follow-ups/upload-plan-index-version-status.md`.
 - **Recommendation:** B. The installed CLI then stops at once with its version error, and a cloud build settles as rejected instead of running again. E keeps the rule in force at no cost, for a case that only an upload in flight meets.
 - **Action:** ask the user, because B changes the completion rule of `publication-upload-exchange.md:165-167` and the Complete reasons of the API, and no answer covers them.
+- **Decision:** B, chosen by the user on 2026-11-30: "7 = B".
 
 ### 8. A family file can pass the file ceiling
 
@@ -452,9 +460,10 @@ The user answered items 1 to 5 on 2026-11-30. Items 6 to 10 come from the plan r
   - A cap on nested props. It rejects catalogues that build today.
 - **Wider fix:** E. It bounds every detail file, whatever its shape.
 - **Previous examples:** The index met the same class of limit, `plans/follow-ups/index-room-under-file-ceiling.md`.
-- **Related:** Item 6: its option C states that the index addresses every file that a route fetches. A and E fit that rule. B and C do not, unless the index names their files. Answer both items together.
+- **Related:** Item 6: its option C states that the index addresses every file that a route fetches. A, D and E fit that rule. B and C do not, unless the index names their files.
 - **Recommendation:** A. Every measured family keeps its one file, a rare oversized family still builds, and the layout needs no index field. D is the cheapest if a rare new build failure is acceptable.
 - **Action:** ask the user, because every option except D changes the one-file-for-each-family format of answer 2 D, and D adds a build failure.
+- **Decision:** D, chosen by the user on 2026-11-30: "8 = D". A family file must fit the 64 MiB ceiling, the encoder warns at half of it, and the build error names the family and the fix.
 
 ### 9. Serve can drop a schema during navigation
 
@@ -483,7 +492,7 @@ The user answered items 1 to 5 on 2026-11-30. Items 6 to 10 come from the plan r
   - A family answer in Serve that holds the schema. It breaks answer 4 F of W-404 and the one shared encoder.
 - **Wider fix:** E, stated as one Serve rule for every file that a publication names by its content address.
 - **Previous examples:** Serve keeps replaced comparison files for requests that still name them, `docs/protocol/mokly-comparison-serving.md:28`.
-- **Related:** Item 6: under its options A and B, the recovery of D needs its own restart. A, C and E do not wait for item 6.
+- **Related:** Item 6: under its option E no schema file exists, so this item goes away. Under its options A and B, the recovery of D needs its own restart. A, C and E here do not wait for item 6.
 - **Recommendation:** E. It removes the brief failure for each reference that the refresh did not replace yet, and it keeps Serve memory bounded, as the other Serve stores are. D is the smallest change.
 - **Action:** ask the user, because E adds a lifetime rule to a new Serve route, and D and E trade a small store against a brief failure.
 
@@ -509,6 +518,7 @@ The user answered items 1 to 5 on 2026-11-30. Items 6 to 10 come from the plan r
 - **Previous examples:** #224 added the deployment file to the host list.
 - **Recommendation:** B. A later public file then needs no host change, and the static output holds no file that the rule must protect.
 - **Action:** ask the user, because B changes a requirement of the published host contract.
+- **Decision:** B, chosen by the user on 2026-11-30: "10 = B".
 
 ## Plan Review
 
@@ -529,6 +539,7 @@ The user answered items 1 to 5 on 2026-11-30. Items 6 to 10 come from the plan r
   - One list of public paths serves the host rule, and the schema path joins it and the route tables.
   - The upload figures give one sent estimate for each receiver, and the post-merge follow-up measures them.
 - Items 7 to 10 wait for the user: three findings whose recommended option changes a rule in force or adds a new rule at a boundary, and one wider fix of a class that occurred twice.
+- 2026-11-30: the user answered 7 B, 8 D and 10 B, and asked why the schema cannot go in the family file. Option E of item 6 brings that approach back from Left out, with its measured cost in `.context/smaller-catalogue-json/results/inline-schema.txt`.
 
 ## Design Calls
 
@@ -553,7 +564,7 @@ Each call is mine, made on 2026-11-30 under the decision test, unless it names a
 
 - Milestone 1 draws the mockups before any other work, because item 4 D changes what the inspector shows while a detail loads.
 - Milestones 3 and 6 to 9 run one after the other, because each changes the index or detail types and the fixtures. Milestones 4 and 5 can run beside them after Milestone 3.
-- Milestone 2 waits for the answers to items 6 to 10, Milestone 3 for items 6, 7 and 9, and Milestone 7 for item 8.
+- Milestones 2 and 3 wait for the answers to items 6 and 9.
 - The milestones that change `crates/mokly-static` or `crates/mokly-publish` start after the bounded-memory pull request of W-403 merges, as a design call says. Milestone 3 is the first of them.
 - One pull request carries every milestone, and a release follows it, as item 8 A of W-404 chose.
 
@@ -581,7 +592,7 @@ Item 4 D moves the description, the rationale and the related docs out of the in
 
 ## Milestone 2: Documentation and protocol
 
-Depends on: 1, and the answers to items 6 to 10
+Depends on: 1, and the answers to items 6 and 9
 
 State the chosen requirements before any code changes. Each page whose behaviour waits gets a status line that links the milestone that builds it.
 
@@ -593,8 +604,8 @@ State the chosen requirements before any code changes. Each page whose behaviour
 - [ ] Restate the list rule of `docs/protocol/mokly-shell-delivery.md:159-167` for the file head, with its upload check. Restate the reuse rule of `mokly-shell-delivery.md:201-202` for family files: a family whose content does not change keeps its `detailId` and its payload, apart from `revision`.
 - [ ] State where the schema reference lives, as item 6 decides, in `docs/protocol/mokly-shell-fences.md` and `mokly-shell-delivery.md`.
 - [ ] State the record shape of item 5 E in `docs/protocol/mokly-component-usage-records.md` and `mokly-instances.md`, and the usage rows in `mokly-live-evidence.md`. Restate the order rule of `mokly-catalogue-serialization.md:21`, "Instances and slots sort by key", and of `mokly-component-usage-records.md:43` for the encoded list. State in `mokly-component-usage-records.md:103-108` that the viewer stops on a bad position or a cycle, as an exception to "The viewer trusts the usage records".
-- [ ] Add the schema files to the public paths of `docs/protocol/mokly-viewer-namespace.md`. In `docs/protocol/mokly-export-delivery.md:104-108`, replace the copy of that list with a link to it, or with the origin rule of item 10. Add the schema files to the Routes tables of `docs/protocol/mokly-shell-delivery.md:18-29` and `mokly-export-delivery.md:43-55`, the routes of `docs/protocol/cloud/catalogue-hosting.md` and `viewer-catalogue.md`, the data sources of `docs/protocol/mokly-viewer-api.md`, and the fetched files of `packages/viewer/docs/deployment/README.md`.
-- [ ] State the answer to item 7 at `docs/protocol/cloud/publication-upload-exchange.md:165-167`, the answer to item 8 in `docs/protocol/mokly-catalogue-serialization.md`, the answer to item 9 beside the Serve update rules of `docs/protocol/mokly-shell-delivery.md`, and the answer to item 10 in `docs/protocol/mokly-export-delivery.md:104-113`.
+- [ ] Add the schema files to the public paths of `docs/protocol/mokly-viewer-namespace.md`. In `docs/protocol/mokly-export-delivery.md:104-113`, replace the path list of the host rule with the origin rule of item 10 B, and state the same rule at `packages/viewer/docs/deployment/README.md:21-28`. Add the schema files to the Routes tables of `docs/protocol/mokly-shell-delivery.md:18-29` and `mokly-export-delivery.md:43-55`, the routes of `docs/protocol/cloud/catalogue-hosting.md` and `viewer-catalogue.md`, the data sources of `docs/protocol/mokly-viewer-api.md`, and the fetched files of `packages/viewer/docs/deployment/README.md`.
+- [ ] State the Complete answer of item 7 B as a change to the rule of `docs/protocol/cloud/publication-upload-exchange.md:165-167`. State the 64 MiB bound of a family file of item 8 D in `docs/protocol/mokly-catalogue-serialization.md`. State the answer to item 9 beside the Serve update rules of `docs/protocol/mokly-shell-delivery.md`.
 - [ ] Move the reload rule from the index to the details in `docs/protocol/mokly-shell-delivery.md:209-217`, `mokly-live-evidence.md:5-9` and `mokly-viewer-selection.md:103`.
 - [ ] State the snapshot rules of item 5 C of W-404 in `docs/protocol/mokly-changes-serving.md`, `mokly-export-delivery.md`, `mokly-comparison-panes.md`, `mokly-artifact-paths.md`, `mokly-comparison-serving.md`, `mokly-selected-comparisons.md` and `docs/protocol/cloud/catalogue-hosting.md`. State the receiver rule of an origin whose files never change in `docs/protocol/mokly-upload-exchange.md`. State the root of each pane side in `docs/protocol/mokly-comparison-panes.md`, with its Embedded Fetch Set at lines 189-200, and in `docs/protocol/cloud/catalogue-hosting.md:128-132`.
 - [ ] State item 6 A of W-404, and that the checks read the real `publish` output, in `docs/protocol/cloud/mokly-fixture-regeneration.md`, `docs/ops/publish-smoke.md` and `crates/mkc-mokly-contract/fixtures/README.md`.
@@ -605,7 +616,7 @@ State the chosen requirements before any code changes. Each page whose behaviour
 
 ## Milestone 3: Index version 10
 
-Depends on: 2, the answers to items 6, 7 and 9, and the merge of the bounded-memory pull request of W-403
+Depends on: 2, the answers to items 6 and 9, and the merge of the bounded-memory pull request of W-403
 
 Rows 1, 2 and 6 of the table: the index of conductive falls from 20.8 MB to about 1.4 MB. Until Milestone 4, the inspector head shows the moved text when the detail arrives, without the drawn waiting state.
 
@@ -620,7 +631,7 @@ Rows 1, 2 and 6 of the table: the index of conductive falls from 20.8 MB to abou
 - [ ] Add the schema source to the data API of the viewer, and to `packages/app/src/viewer/catalogue-source.web.ts`.
 - [ ] Accept index version 10 in `crates/mkc-mokly-contract/src/index.rs`, and serve `/mokly-viewer/schemas/**` in the catalogue server.
 - [ ] Give the capture and smoke tools one generated version record, and the fixtures names without a number. Apply item 6 A of W-404 to `scripts/cloud/publication_smoke_cli.py`, and item 8 A to the HTTP 426 text in `crates/mkc-api/src/upload_error.rs`.
-- [ ] Keep an older index version apart from invalid data in the shared stored-index read, `crates/mkc-publications/src/stored_index.rs`. Let the screens list answer 503 `operation-unavailable` for an older version in `crates/mkc-api/src/viewer/service.rs`, and keep the internal error for invalid data, which the test at `crates/mkc-api/src/viewer/_tests_/service_tests.rs:182-186` checks. Let Complete, `crates/mkc-publications/src/completion.rs`, answer an older version as the answer to item 7 says.
+- [ ] Keep an older index version apart from invalid data in the shared stored-index read, `crates/mkc-publications/src/stored_index.rs`. Let the screens list answer 503 `operation-unavailable` for an older version in `crates/mkc-api/src/viewer/service.rs`, and keep the internal error for invalid data, which the test at `crates/mkc-api/src/viewer/_tests_/service_tests.rs:182-186` checks. Let Complete, `crates/mkc-publications/src/completion.rs`, answer an older version with HTTP 426 `upload-unsupported-version` and close the attempt with the failure `unsupported-version`. Add the reason to the Complete reasons in `crates/mkc-api/src/contract/uploads.rs:115-127`, and run `cargo xtask openapi`. Keep the test `an_invalid_stored_index_fails_before_the_ready_transaction`, and add a test of a stored version 9 attempt at Complete.
 - [ ] Let the check render give an older version the neutral current-only result in `crates/mkc-publications/src/check_delivery.rs`, at a rerequest, at a Ready event after the deploy and at a build check. Keep the permanent failure for invalid data, and split the test at `crates/mkc-publications/src/_tests_/check_index_tests.rs:26`, which groups the two cases today.
 - [ ] Run `cargo xtask mokly-fixtures`, and rewrite the reader fixtures under `docs/protocol/fixtures/`.
 - [ ] Delete `plans/follow-ups/variant-prop-schema-copies.md` and `index-room-under-file-ceiling.md`.
@@ -666,11 +677,11 @@ Row 3 of the table: the details of conductive lose 72.7 MB, and the largest deta
 
 ## Milestone 7: One file for each family
 
-Depends on: 6, and the answer to item 8
+Depends on: 6
 
 Row 4 of the table: the details of conductive fall from 342.8 MB in 1,746 files to 103.2 MB in 751 files.
 
-- [ ] Write the current and the historical file in one detail encoder that `build` and Serve share, with the content id of each file. Write a family whose file would pass the file ceiling as the answer to item 8 says. Write `usedBy` and `affected` once in the head of each file, and let each reader put them where they are today. Drop the `detailId` of each current variant record from the index, and keep the `detailId` and the `snapshotId` of each removed record.
+- [ ] Write the current and the historical file in one detail encoder that `build` and Serve share, with the content id of each file. Warn when a family file passes half the 64 MiB ceiling, in `build` and in Serve, and let the build error name the family and the fix. Test the warning and the error. Write `usedBy` and `affected` once in the head of each file, and let each reader put them where they are today. Drop the `detailId` of each current variant record from the index, and keep the `detailId` and the `snapshotId` of each removed record.
 - [ ] Decode it into today's in-memory types in the Rust strict and lenient readers and in the viewer's `detail_reader.ts`.
 - [ ] Add one round-trip test in Rust and one in TypeScript. Cover a view that differs, two views that share records and a variant that adds a record. Assert the exact decoded record of each view.
 - [ ] Fetch and fence one file for each family in `delivery_paths.ts`, `data_requests.ts` and `detail_fences.ts`. Fence a historical file by identity, path, `snapshotId` and `detailId`. Keep the fence test of the removed screen variant `product/browse/home/retired` of a surviving parent, `packages/viewer/tests/detail_fences.test.ts:123`. Let the `detail` source of the viewer API and the app's catalogue source answer a family.
@@ -727,7 +738,7 @@ Conductive is the large example catalogue. No change goes to its repository, and
 - [ ] Require a before pane for every view of the published pull-request index, a marker entry for each pane document, and a successful load of each pane file.
 - [ ] Record the JSON bytes, the gzip bytes, the files, the index nodes, the index parse time, the bytes of a page, the build time and the peak RSS. Compare them with the tables of this plan. Item 9 A of W-404 sets no time target.
 - [ ] Open both catalogues in the viewer. Check Browse, Props of a screen variant and of a component, Used by, Inspect, a use case and each comparison mode. Save the screenshots under `.context/smaller-catalogue-json/`.
-- [ ] Add the upgrade section for index version 10 and entry detail version 5 to `docs/guides/start/upgrade.md`, with the `external docs implementor` action. Give cross-origin hosts the step for the schema path, or the origin rule of item 10.
+- [ ] Add the upgrade section for index version 10 and entry detail version 5 to `docs/guides/start/upgrade.md`, with the `external docs implementor` action. Give cross-origin hosts the one origin rule of item 10 B, also in `docs/guides/catalogue/export-and-host.md:37`, and state the 64 MiB bound of a family file of item 8 D.
 
 ## Milestone 11: Verification, commit, review, and pull request
 
