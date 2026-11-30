@@ -101,9 +101,9 @@ source package override, merged into `main`, and this branch merged `main`
 again. Pull request #597 applied answer B of track D decision 6. On
 2026-11-28 pull request #613 finished track E, and on 2026-11-29 pull
 requests #617 and #618 finished tracks G and H. On 2026-11-30 pull request
-#625 applied the user's answer on the reads of `main.*`. Tracks H and I run
-on their own branches. This section tells the next agent what is done, what
-waits for the user, and how to continue.
+#625 applied the user's answer on the reads of `main.*`, and pull request
+#628 finished track I. Track H runs on its own branch. This section tells the
+next agent what is done, what waits for the user, and how to continue.
 
 | Track                    | Pull request                 | Done                                      | Open                                                                                                    |
 | ------------------------ | ---------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------- |
@@ -116,7 +116,7 @@ waits for the user, and how to continue.
 | F. Failed stories        | #524, merged                 | Milestones 23 to 25                       | Two follow-up items that wait for the user                                                              |
 | G. Storybook links       | #617 and #625, merged        | Milestones 26 to 29                       | Six follow-up items of #617 and #625 that wait for the user                                             |
 | H. Setup on Vite         | #618, merged                 | Milestones 30, 31, and 33, and most of 32 | The rest of Milestone 32, on the track H branch, and track H decisions 2 and 3, which wait for the user |
-| I. Story component usage | Not yet                      | In progress                               | Milestones 34 to 36                                                                                     |
+| I. Story component usage | #628, merged                 | Milestones 34 to 36                       | 15 follow-up items of #628 that wait for the user, and 8 to fix after the merge                         |
 | All                      | None                         | Nothing                                   | Milestone 38, which ends with the pull request into `main`                                              |
 
 ### Answers of 2026-11-25
@@ -160,16 +160,16 @@ A branch from this branch applies each answer and deletes the file.
 ### Decisions that wait for the user
 
 On 2026-11-30 the user answered the seven items that blocked work. Track I
-decision 10 is D and decision 11 is B, recorded in the plan on the track I
-branch.
+decision 10 is D and decision 11 is B.
 [Decision 18e-6](#18e-6-owner-aliases-split-one-module-inside-a-graph) is F,
 [decision 18e-7](#18e-7-shared-stylesheets-when-several-graphs-link-them) is
 F, and
 [track H decision 1](#track-h-decision-1-nextfont-in-nextjs-code-under-vite)
 is E. The follow-up item `optional-main-read-contradicts-protocol.md` is B,
 and `vite-version-range-ci.md` is D for the floor of each range. Pull request
-#625 applied the answer B. Tracks H and I apply the other answers. Track H
-decisions 2 and 3, recorded on the track H branch, wait for the user. The
+#625 applied the answer B, and pull request #628 applied track I decisions 10
+and 11. Track H applies the other answers. Track H decisions 2 and 3,
+recorded on the track H branch, wait for the user. The
 user chose to decide the other follow-up items after this branch merges into
 `main`. On 2026-11-28 the user answered track E decision 1 with F, and track
 I decision 3 with a spike of its option J, with option I as the fallback. The
@@ -233,6 +233,38 @@ milestone.
 - [vite-storybook-setup-file-reads.md](follow-ups/vite-storybook-setup-file-reads.md):
   the Vite input rules do not name the files that a Storybook setup load
   reads.
+
+The review of pull request #628, track I, found these problems. Each file
+holds the full item and its recommended option. They block no milestone, and
+the user chose to decide them after this branch merges into `main`.
+
+- [story-ref-ambiguity-rule.md](follow-ups/story-ref-ambiguity-rule.md): a
+  forwarded-ref use can drop another use and its slot region.
+- [story-uses-in-module-scope-jsx.md](follow-ups/story-uses-in-module-scope-jsx.md):
+  JSX in a module-level constant can change its type or lose its use.
+- [story-uses-with-empty-refs.md](follow-ups/story-uses-with-empty-refs.md):
+  an empty forwarded ref can lose a use or a slot region.
+- [story-use-implementation-proof.md](follow-ups/story-use-implementation-proof.md):
+  a callback edit of a screen can mark the story component as changed.
+- [renderer-story-uses-on-component-pages.md](follow-ups/renderer-story-uses-on-component-pages.md):
+  a story use of the renderer can break a component page.
+- [story-slot-placements-with-different-inputs.md](follow-ups/story-slot-placements-with-different-inputs.md):
+  cloned supplied content with different props stops the build.
+- [story-lookup-across-folder-graphs.md](follow-ups/story-lookup-across-folder-graphs.md):
+  a copy in another folder graph can match the wrong story.
+- [usage-record-format-versions.md](follow-ups/usage-record-format-versions.md):
+  released readers reject the new usage records.
+- [public-reader-depth-limit.md](follow-ups/public-reader-depth-limit.md),
+  [story-content-container-copies.md](follow-ups/story-content-container-copies.md),
+  [content-slots-switch-and-mokly-elements.md](follow-ups/content-slots-switch-and-mokly-elements.md),
+  [story-uses-with-replaced-jsx-types.md](follow-ups/story-uses-with-replaced-jsx-types.md),
+  and
+  [story-element-type-identity.md](follow-ups/story-element-type-identity.md):
+  the wider fixes of five review findings.
+- [story-registration-keys-for-late-loaded-modules.md](follow-ups/story-registration-keys-for-late-loaded-modules.md)
+  and
+  [story-compile-rule-for-lowercase-bindings.md](follow-ups/story-compile-rule-for-lowercase-bindings.md):
+  two new problems that the finding checks found.
 
 The review of pull request #613, track E, found these problems. Each file
 holds the full item and its recommended option. They block no milestone.
