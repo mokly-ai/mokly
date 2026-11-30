@@ -11,7 +11,7 @@ use diesel::sql_types::{Binary, Text};
 use mkc_db::schema::publication_screens::publication_screen_views;
 use mkc_domain::ids::PublicationId;
 use mkc_store_interface::error::{ErrorResultExt, Result};
-use mkc_store_interface::publication_screens::{PublicationScreens, ScreenView, Selection};
+use mkc_store_interface::publication_screens::{PublicationScreens, ScreenViews, Selection};
 
 use crate::queries::PgQueries;
 
@@ -27,22 +27,25 @@ impl PublicationScreens for PgQueries<'_> {
     fn insert_publication_screen_views(
         &mut self,
         publication: PublicationId,
-        views: &[ScreenView],
+        screens: &[ScreenViews],
     ) -> Result<()> {
-        for chunk in views.chunks(1000) {
-            let rows: Vec<_> = chunk
-                .iter()
-                .map(|view| {
+        let mut rows = screens
+            .iter()
+            .flat_map(|screen| {
+                screen.views().map(move |(viewport, scheme)| {
                     (
                         publication_screen_views::publication_id.eq(publication.0),
-                        publication_screen_views::screen_path.eq(view.screen_path.as_str()),
-                        publication_screen_views::viewport.eq(view.viewport.as_str()),
-                        publication_screen_views::scheme.eq(view.scheme.as_str()),
+                        publication_screen_views::screen_path.eq(screen.screen_path.as_str()),
+                        publication_screen_views::viewport.eq(viewport.as_str()),
+                        publication_screen_views::scheme.eq(scheme.as_str()),
                     )
                 })
-                .collect();
+            })
+            .peekable();
+        while rows.peek().is_some() {
+            let batch: Vec<_> = rows.by_ref().take(1_000).collect();
             diesel::insert_into(publication_screen_views::table)
-                .values(rows)
+                .values(batch)
                 .execute(self.connection)
                 .context("retain validated screen selections")?;
         }

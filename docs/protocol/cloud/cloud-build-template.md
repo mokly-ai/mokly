@@ -59,6 +59,11 @@ The template has the non-root workload `user`, which owns `/workspace`. It sets
 so the runner's [credential write](./cloud-build-runner.md#steps) creates a new
 0600 file rather than keeping a pre-existing mode.
 
+The workload user can run `sudo -n` without a password. The kernel and the
+root file system support a swap file. The runner needs both to turn on
+[swap](./cloud-build-sandbox.md#swap). In a template without them, builds still
+run, but without swap.
+
 E2B sets the process `PATH`. A build command gets the template environment with
 its own entries added, not replaced.
 

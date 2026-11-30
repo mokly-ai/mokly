@@ -26,5 +26,6 @@
 - **Left out:** Parse the free text after `[mokly/cli-invalid]` to give one message per cause. The text is not a documented interface, so a release can change it.
 - **Wider fix:** B, because a typed cause keeps each failure apart for every reader of the build record.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/process-driver-owns-attempt-ending-outcomes.md`: option C here falls back when the repository's CLI cannot start, so the `--version` probe becomes a call site that ignores a nonzero exit. That item makes the process driver end the attempt on each attempt-ending error at such a call site.
 - **Recommendation:** B. The reader gets the right recovery step, and the cause stays typed for the API and the app.
 - **Action:** ask the user, because B adds a new stored cause and new behaviour at the API boundary that no requirement covers.
