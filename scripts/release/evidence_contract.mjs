@@ -1,7 +1,7 @@
 import { suiteRuntimes } from "../verification/aggregate.mjs";
 import ciShards from "../verification/ci-shards.json" with { type: "json" };
 
-const CI_WORKFLOW_PATH = ".github/workflows/ci.yml";
+export const CI_WORKFLOW_PATH = ".github/workflows/ci.yml";
 export const REQUIRED_CI_JOB_NAME = "Required CI";
 export const VERIFICATION_ARTIFACT_PATTERN = /^verification-/;
 export const RELEASE_VERIFICATION_RUNTIMES = Object.freeze([
