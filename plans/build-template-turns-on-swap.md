@@ -67,6 +67,24 @@ list, with a release check, or to keep the sentence with a status line. The
 follow-up item `build-code-can-replace-template-node.md` goes, because the
 decision accepts its risk.
 
+User decisions, 2026-11-30, on review findings 2 and 3:
+
+- Finding 2: option D. Main-preview moves to the `mokly-build-v11` build
+  reference before the merge, with the runner of `main`. Its builds then log a
+  failed `sudo -n fallocate` and a failed cleanup `sudo -n rm -f /swapfile`,
+  and they continue with the template's swap. One smoke pull request build
+  proves v11 there. Production moves to the same reference just before the
+  merge, so the merge deploys the new runner and v11 together. The
+  alternatives were to move both environments first, to move both at the
+  merge, to pair the runner and the reference in a release record, to keep the
+  runner swap code for one more release, or to add a list of allowed
+  references to the deploy.
+- Finding 3: option H. The template does not change. The template contract and
+  the runbook say that the removal of the `NOPASSWD` rule matches only the exact
+  line, and that the candidate assertion cannot read the `sudo` rules under
+  `nosuid`. The alternatives added a root check, a fail-closed `sed`, a
+  Mokly-owned `sudoers` file, or a purge of `sudo`, each with a new release.
+
 Design calls, all my calls on 2026-11-30:
 
 - The start command creates the swap file, not a Dockerfile step. A Dockerfile
@@ -87,12 +105,10 @@ Design calls, all my calls on 2026-11-30:
   later `setUser`.
 - The swap file keeps the path `/swapfile` and the `fallocate` size 4 GiB of
   the runner setup. `/tmp` is a 2 GB tmpfs and cannot hold it.
-- Rollout order: the runner change merges first, and each environment moves
-  to `mokly-build-v11` after the merge. Builds on `mokly-build-v10` then have
-  no swap for a short time. Its 8 GiB covers the largest known peak of
-  6,802 MiB. The other order makes each build of the old runner on
-  `mokly-build-v11` log a failed `sudo -n fallocate` and its `exit` line until
-  the merge.
+- Rollout order: replaced by the user decision on review finding 2 below. My
+  first call was to merge the runner first and move each environment after the
+  merge. The review showed that both environments ran `mokly-build-v10`, so
+  builds would run with no swap between the two steps.
 - After an environment moves to `mokly-build-v11`, no earlier release meets the
   template contract, so a rollback disables builds. The decision of 2026-11-26
   in `docs/ops/build-template.md` already accepts this fallback.
@@ -261,6 +277,26 @@ Depends on: every other milestone
       design calls of this plan with their dates, a permalink to this plan,
       and the follow-up items that the change adds.
 
+## Milestone 7: Rollout before the merge
+
+Depends on: 3
+
+Move each environment to `mokly-build-v11` so that no build runs without swap,
+as the user decision on review finding 2 says. The GitHub Actions variables
+`MKC_MAIN_PREVIEW_APP_CONFIG` and `MKC_PRODUCTION_APP_CONFIG` hold the build
+references.
+
+- [x] Set `builds.template` of main-preview to
+      `5m5gmbz75fhg259ko8nj:02c96cec-0e8d-44bf-a107-fba1e63724d8`, and start a
+      Deploy run of `main`. Evidence:
+      `.context/build-template-turns-on-swap/rollout/`.
+- [ ] Prove one pull request build of the smoke repository on main-preview:
+      the check says "Catalogue ready to review.", and the build log shows
+      the failed swap commands of the old runner and no other failure. Record
+      it under `### Environments` of the runbook.
+- [ ] Just before the merge, set `builds.template` of production to the same
+      reference. The pull request description repeats this step.
+
 ## Decisions
 
 ### 1. Build code can still become root
@@ -332,8 +368,6 @@ Depends on: every other milestone
 
 ## Post-merge follow-up (non-blocking)
 
-- [ ] Move main-preview builds to the `mokly-build-v11` build reference, as
-      `## Rotate, Roll Back And Disable` of the runbook says. Prove one pull
-      request build of the smoke repository, and check that its log has no
-      swap lines. Record the proof under `## Live Evidence`.
-- [ ] Do the same for production.
+- [ ] After the merge, check one build in each environment: its log has no
+      swap commands, and it publishes. Record it under `### Environments` of
+      the runbook.

@@ -88,7 +88,11 @@ group, and an empty password. The start command removes the rule and the group
 membership, and it locks the password. It also remounts the root file system
 `/` with `nosuid`. The kernel then ignores the set-user-ID bit of each program
 on `/`, so no program, such as `sudo`, gets more rights than the user that
-starts it. A failed removal or remount fails the template build.
+starts it. A start command step that exits nonzero fails the template build.
+The removal of the `NOPASSWD` rule matches the exact line that E2B writes, so it
+also exits zero when the line has another form. The candidate assertion proves
+the `nosuid` mount and that `sudo` fails for the workload user. It cannot read
+the `sudo` rules, because `nosuid` stops `sudo` before `sudo` reads them.
 
 Root inside the sandbox is not a security boundary. E2B's template build leaves
 files that root runs, such as E2B's agent, writable by every user, so build code

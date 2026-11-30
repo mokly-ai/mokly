@@ -122,8 +122,10 @@ unset E2B_API_KEY
 
 The release script also sets a ready command, which passes only after every
 step of the start command succeeds. E2B waits for the ready command before it
-takes the snapshot of the candidate. A failed step fails the build, so no
-candidate holds only a part of the setup.
+takes the snapshot of the candidate. A step that exits nonzero fails the build.
+The removal of the `NOPASSWD` line exits zero also when it finds no line, as the
+[template contract](../protocol/cloud/cloud-build-template.md#workload-user-and-environment)
+says.
 
 The command must exit zero and report the candidate ready with its build
 reference. Read `build_reference` from the generated
