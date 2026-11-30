@@ -2,8 +2,8 @@
 
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
-- **Added:** 2026-11-28, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, design call I17.
-- **Location:** `packages/mokly/src/sidecar/story-use.ts`, the `classBody` method, and `packages/mokly/src/sidecar/virtual-modules.ts`, the JSX development shim.
+- **Added:** 2026-11-28, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, design call I17. Updated on 2026-11-30 from the re-check of finding 7 in review round 2.
+- **Location:** `packages/mokly/src/sidecar/story-use.ts:222-227`, the `classRender` method, and `:170`, the class case of the `element` method, `packages/mokly/src/sidecar/story-class-renders.ts:16-61`, the `attach` method, and `packages/mokly/src/sidecar/jsx-module-source.ts:10-58`, the JSX development shim in `jsxModuleSource`.
 - **Reason:** The use renders correctly and its output stays in the screen's comparison, and the case is rare in React 19 code.
 
 - **Source:** Implementation.
@@ -55,7 +55,12 @@
   - [story-uses-with-empty-refs.md](./story-uses-with-empty-refs.md) asks how
     `forwardRef` uses keep their records through the props copy of React,
     also with an empty ref. A class element with `ref={null}` falls under the
-    limit of this item today, so a rule for empty refs there can cover it.
+    limit of this item today. The recommended option there removes an empty
+    ref only for `forwardRef` components, so this item keeps the class case.
+  - [story-class-render-assignments.md](./story-class-render-assignments.md)
+    shares code: the class render tracking of `StoryClassRenders`. Its
+    option C gives each class instance a `render` accessor, and option C here
+    instruments the class constructor. Build both on one class hook.
 - **Recommendation:** C. It keeps the element type and records the common
   case.
 - **Action:** fix after merge, apply C, because the use renders correctly

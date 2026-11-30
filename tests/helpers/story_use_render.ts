@@ -39,6 +39,7 @@ export async function storyUseFixture(
     const bindings = await installBindings(sidecar, generation);
     const axes = { generation, viewport: "mobile", colorScheme: "light" };
     return {
+      title: (handle: string) => bindings[handle]?.title,
       screen: (props: Record<string, unknown> = {}) =>
         sidecar.call<RenderResult>("renderScreen", {
           ...axes,

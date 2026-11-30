@@ -29,7 +29,7 @@ and change snapshot, and the rule for an unsupported version.
 
 How a catalogue is written: paths and roots, entry modules, HTML screens and components, props and variants, pages, documents, configuration, links, and the guides.
 
-- [Component Instance Identity](./mokly-instances.md)
+- [Component Instance Identity](./mokly-instances.md) and the [recorded props of story component uses](./mokly-story-component-recorded-props.md)
 - [Component Prop Schema](./mokly-component-props.md)
 - [Component Stylesheets](./mokly-component-stylesheets.md)
 - [Entry Modules](./mokly-entry-modules.md)

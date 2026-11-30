@@ -75,7 +75,8 @@ pub struct SlotDraft {
     pub key: String,
     /// Receiving logical instance key.
     pub instance_key: String,
-    /// Declared slot name.
+    /// Name of a declared slot or an implicit slot of a story component use.
+    /// See docs/protocol/mokly-component-usage-records.md.
     pub name: String,
     /// Original input owner.
     pub owner: InputOwner,

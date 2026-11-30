@@ -8,8 +8,10 @@ import { mirrorStatics } from "../packages/mokly/src/sidecar/story-use-bindings.
 import { storyUseDataProps } from "../packages/mokly/src/sidecar/story-use-props.js";
 
 const digestText = /^mokly:digest:[a-f0-9]{64}$/u;
-const contentRecord = (value: unknown) =>
-  storyUseDataProps({ value }, isValidElement).value;
+const contentRecord = (
+  value: unknown,
+  declaredName?: (type: object) => string | undefined,
+) => storyUseDataProps({ value }, isValidElement, declaredName).value;
 
 test("supplied elements record type names, keys, and nested data props", () => {
   const Panel = forwardRef(function PanelBody() {
@@ -39,6 +41,43 @@ test("supplied elements record type names, keys, and nested data props", () => {
       ],
     },
   });
+});
+
+test("supplied elements fall back to private declarations and keep runtime names", () => {
+  const Anonymous = forwardRef(() => null);
+  const Mirrored = mirrorStatics(() => null, Anonymous);
+  const Other = memo(() => null);
+  const Default = Object.defineProperty(() => null, "name", {
+    value: "default",
+  });
+  const Named = memo(function ProductName() {
+    return null;
+  });
+  const Displayed = memo(() => null);
+  Displayed.displayName = "Product display name";
+  const declarations = new Map<object, string>([
+    [Mirrored, "Factory"],
+    [Other, "Other"],
+    [Default, "views/default.tsx"],
+    [Named, "views/named.tsx"],
+    [Displayed, "LocalDisplay"],
+  ]);
+  const declaredName = (type: object) => declarations.get(type);
+  for (const [type, name] of [
+    [Mirrored, "Factory"],
+    [Default, "views/default.tsx"],
+    [Named, "ProductName"],
+    [Displayed, "Product display name"],
+  ] as const)
+    assert.deepEqual(contentRecord(createElement(type), declaredName), {
+      type: name,
+      key: null,
+      props: {},
+    });
+  assert.notEqual(
+    contentRecord(new Set([createElement(Mirrored)]), declaredName),
+    contentRecord(new Set([createElement(Other)]), declaredName),
+  );
 });
 
 test("supplied elements retain canonical data in opaque and bounded prop values", () => {

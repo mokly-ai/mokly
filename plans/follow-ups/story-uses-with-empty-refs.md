@@ -2,8 +2,8 @@
 
 - **Severity:** High. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 7.
-- **Location:** `packages/mokly/src/sidecar/story-use-refs.ts:31-53`, the `record` method, and `:55-98`, the `match` and `find` methods, `packages/mokly/src/sidecar/story-use.ts:57-75`, `createSupplied`, `:134-153`, the `element` method, and `:207-227`, the `forBody` method, and `docs/protocol/mokly-story-component-uses.md:59-73`, section "Explicit Refs".
+- **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 7. Updated on 2026-11-30 from the re-check of finding 7 in review round 2.
+- **Location:** `packages/mokly/src/sidecar/story-use-refs.ts:31-53`, the `record` method, and `:55-98`, the `match` and `find` methods, `packages/mokly/src/sidecar/story-use.ts:59-79`, `createSupplied`, `:153-201`, the `element` method, and `:242-262`, the `forBody` method, and `docs/protocol/mokly-story-component-uses.md`, section "Explicit Refs".
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option adds a rule at the boundary, that an empty ref counts as no ref, and no requirement covers it.
 
 - **Source:** Review.
@@ -31,9 +31,10 @@
     I17 of track I, of 2026-11-28.
   - A weak map key must be an object or a function. So `record` keeps nothing
     for `ref={null}` or `ref={undefined}`, at `story-use-refs.ts:37-39`, and
-    `match` gives no use for them, at `:66`.
+    `match` gives no use for them, at `:66`. `forBody` skips the lookup for a
+    null ref, at `story-use.ts:249`.
   - The body accepts a use when the use carries a slot or when its type has a
-    story, in `forBody` at `story-use.ts:221-226`. This is the `forBody`
+    story, in `forBody` at `story-use.ts:256-261`. This is the `forBody`
     rule. The ref lookup keeps only a candidate whose type has a story, at
     `story-use-refs.ts:91`.
   - The section "Explicit Refs" of the story uses page gives the rule. A use
@@ -44,7 +45,7 @@
       `cloneElement`.
   - The section "Explicit Refs" also says that an element of a class
     component with an explicit `ref` records no use.
-  - The fix round of 2026-11-30 made the ref lookup keep its first result for
+  - Fix round 1 of 2026-11-30 made the ref lookup keep its first result for
     each props object of a render. A retried render then gets the same
     answer.
 - **Problem:**
@@ -58,7 +59,10 @@
     the slot placement of `Box`. The same probe confirmed each case.
   - A class story component element with an empty ref records no use either.
     The shim treats every `ref` key as an explicit ref, at
-    `story-use.ts:134-137`.
+    `story-use.ts:167-170`.
+  - The re-check of 2026-11-30, after the first fix round, reproduced every
+    case on esbuild and on Vite. The HTML equaled the plain render in each
+    case.
 - **Impact if no action:** Changes can treat a rendered slot as unplaced. The
   use of `Box` then becomes transparent, so the edits of its own render show
   as changes of each consumer. Optional refs also remove uses from the
@@ -84,8 +88,9 @@
   - **F.** Pass the `forBody` rule into the matcher. Leave out a `ref` key
     whose value is `null` or `undefined` when Mokly creates an element of a
     compiled `forwardRef` component. Do this on the JSX path and in
-    `createSupplied`. State that an empty ref counts as no ref. Effort:
-    Small.
+    `createSupplied`. State that an empty ref counts as no ref. F removes an
+    empty ref only for `forwardRef` components, so a class element with an
+    empty ref still records no use, at `story-use.ts:170`. Effort: Small.
 - **Left out:**
   - Treat the missing records as unrendered content. React renders the
     elements in both cases.
@@ -94,13 +99,22 @@
 - **Wider fix:** C. One copy-safe carrier serves every forwarded ref.
 - **Previous examples:** The spike of track I found that Radix passes
   `ref: null` when it clones an element. The ref test at
-  `tests/sidecar_story_component_refs.test.ts:95-108` registers every
+  `tests/sidecar_story_component_refs.test.ts:104-119` registers every
   projected `Forward` as a story, so it misses a compiled child without a
   story.
 - **Related:**
   - [story-uses-in-module-scope-jsx.md](./story-uses-in-module-scope-jsx.md)
-    shares code: the ref lookup and the content step read the pending weak
-    map of early elements. The fix here must also work before registration.
+    shares code: `forBody` and `createSupplied` read the pending weak map of
+    early elements, at `story-use.ts:248` and `:76`. The content step does not
+    read it. The fix here must also work before registration.
+  - [story-ref-ambiguity-rule.md](./story-ref-ambiguity-rule.md) has the same
+    cause and a shared wider fix. Its option D is the matcher half of D and F
+    here, and its option C is C or E here. Option E here removes the sentence
+    of the section "Explicit Refs" that its options A, B, and D change.
+    Decide both items together.
+  - [story-ref-candidates-from-unrendered-elements.md](./story-ref-candidates-from-unrendered-elements.md)
+    waits for the carrier of C or E here, its wider fix. D here would meet
+    its ambiguity after a discarded render pass.
   - [story-slot-placements-with-different-inputs.md](./story-slot-placements-with-different-inputs.md)
     has options that conflict with this item at the rule level. The section
     "Explicit Refs" says that a changed clone records nothing. Options A, B,
@@ -116,7 +130,8 @@
     prop.
   - [story-class-uses-with-refs.md](./story-class-uses-with-refs.md) records
     that a class story component use with a `ref` records nothing. An empty
-    ref on a class element falls under that limit today.
+    ref on a class element falls under that limit today. F here does not
+    cover the class case, so that item keeps it.
 - **Recommendation:** F. B needs a carrier that survives the `for...in` props
   copy of React. Such a carrier is either visible to parents or depends on an
   internal detail of React.

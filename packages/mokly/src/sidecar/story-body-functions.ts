@@ -2,7 +2,6 @@ import type {
   ArrowFunctionExpression,
   ClassDeclaration,
   ClassExpression,
-  Expression,
   FunctionDeclaration,
   FunctionExpression,
 } from "@babel/types";
@@ -11,31 +10,6 @@ import type { StoryBodyEdits } from "./story-body-edits.js";
 
 type Literal = ArrowFunctionExpression | FunctionExpression;
 type ComponentFunction = Literal | FunctionDeclaration;
-
-export function componentLiteral(value: Expression): Literal | undefined {
-  if (
-    value.type === "FunctionExpression" ||
-    value.type === "ArrowFunctionExpression"
-  )
-    return value;
-  if (value.type === "CallExpression") {
-    const callee = value.callee;
-    const name =
-      callee.type === "Identifier"
-        ? callee.name
-        : callee.type === "MemberExpression" &&
-            callee.property.type === "Identifier"
-          ? callee.property.name
-          : undefined;
-    const first = value.arguments[0];
-    if ((name === "memo" || name === "forwardRef") && first)
-      if (
-        first.type !== "SpreadElement" &&
-        first.type !== "ArgumentPlaceholder"
-      )
-        return componentLiteral(first);
-  }
-}
 
 /** Move the original parameter list and body together. Only insert text. */
 export function instrumentFunction(

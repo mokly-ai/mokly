@@ -9,10 +9,15 @@ import {
   comparePaths,
   componentValues,
   DeclaringPathIndex,
+  matchesComponentChain,
   valueAtPath,
   walkDeclaringPaths,
 } from "./registry-paths.js";
-import type { DeclaringExports, ValueKey } from "./registry-paths.js";
+import type {
+  ComponentChain,
+  DeclaringExports,
+  ValueKey,
+} from "./registry-paths.js";
 
 export interface StyleAdapters {
   styled?: unknown;
@@ -113,11 +118,6 @@ export class RegistryBridge {
     );
   }
 
-  storyIndex(graph: string): DeclaringPathIndex | undefined {
-    const modules = this.modules.get(graph);
-    if (modules) return new DeclaringPathIndex(modules);
-  }
-
   private declaringKeys(
     graph: string,
     values: ReadonlySet<object>,
@@ -134,12 +134,13 @@ export class RegistryBridge {
   }
 
   /** Test registered keys against the component's live bindings in this graph. */
-  componentMatcher(graph: string, value: unknown) {
+  componentMatcher(graph: string, type: object, chain: ReadonlySet<object>) {
     const modules = this.modules.get(graph);
     if (!modules) return;
-    const values: ReadonlySet<unknown> = componentValues(value);
-    return (keys: readonly ValueKey[]) =>
-      keys.some((key) => values.has(valueAtPath(modules, key)));
+    return (keys: ComponentChain<ValueKey>) =>
+      matchesComponentChain(type, chain, keys, (key) =>
+        valueAtPath(modules, key),
+      );
   }
 
   private registrationKeys(graph: string, value: object): ValueKey[] {

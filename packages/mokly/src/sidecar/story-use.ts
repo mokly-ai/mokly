@@ -81,15 +81,27 @@ export class StoryUses {
   private readonly readInvocation = (props: object): Invocation | undefined =>
     invocation(props) ?? this.factoryCopies.get(props);
 
-  mark(type: object, file: string, binding: string, display?: string): void {
-    this.bodies.mark(type, display);
-    this.declare(type, file, binding);
+  mark(
+    type: object,
+    file: string,
+    binding: string,
+    restoreName?: "default",
+    offset?: number,
+  ): void {
+    this.bodies.mark(type, restoreName);
+    this.declare(type, file, binding, offset);
   }
 
-  private declare(type: object, file: string, name: string): void {
+  private declare(
+    type: object,
+    file: string,
+    name: string,
+    offset?: number,
+  ): void {
     this.generation.storyComponents.declare(this.scope.folder, type, {
       module: logical(this.generation.params.sourceRoot, file),
       name,
+      ...(offset === undefined ? {} : { offset }),
     });
   }
 
@@ -113,7 +125,12 @@ export class StoryUses {
     return columnNumber === undefined ? undefined : { ...site, columnNumber };
   }
 
-  binding(value: unknown, file: string, name: string): unknown {
+  binding(
+    value: unknown,
+    file: string,
+    name: string,
+    offset?: number,
+  ): unknown {
     const bound = this.bodies.binding(value, (original) => {
       const type = original as Element["type"];
       const direct = typeof original === "function" && !reactClass(original);
@@ -129,7 +146,7 @@ export class StoryUses {
       }, original);
       return wrapper;
     });
-    if (storyComponentType(bound)) this.declare(bound, file, name);
+    if (storyComponentType(bound)) this.declare(bound, file, name, offset);
     return bound;
   }
 

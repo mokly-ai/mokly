@@ -286,8 +286,10 @@ and `argTypes.if` omits args whose conditions are false.
 ## Use story components in screens
 
 Mokly records a use when a screen, product component, or story renders the
-`component` from a stories meta in JSX that Mokly compiles. This also works
-through `memo` or `forwardRef`. Use the same JSX as in the product.
+`component` from a stories meta in JSX that Mokly compiles. The JSX type and
+the meta's component match when either wraps the other through any number of
+`memo` or `forwardRef` wrappers. Sibling wrappers such as `memo(Button)` and
+`forwardRef(Button)` do not match. Use the same JSX as in the product.
 A stories entry's own pages record only uses of other story components.
 For a `defineComponent` wrapper, follow the [wrapper rules](/docs/authoring/components/#use-the-wrapper).
 
@@ -401,10 +403,13 @@ An element in the first three cases can still record a use as content of
 another use.
 Mokly must compile its story component and keep content slots enabled.
 
-A class component with an explicit `ref` records no use. With an explicit
-`ref`, a compiled `forwardRef` use has no record if it shares that ref and
-equal props with another use. It also has no record if other code changes its
-props before it renders.
+A class component with an explicit `ref` records no use. Mokly also records
+no use if the instance's own `render` is already an accessor or a property
+that Mokly can neither write to nor redefine.
+
+With an explicit `ref`, a compiled `forwardRef` use has no record if it
+shares that ref and equal props with another use. It also has no record if
+other code changes its props before it renders.
 
 These elements render normally. Their output stays in the comparison of the
 screen or component that renders them.

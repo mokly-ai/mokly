@@ -12,8 +12,32 @@ function story(component: "Badge" | "Pill") {
     export const Primary = { render: () => <Badge /> };`;
 }
 
-for (const vite of [false, true]) {
-  test(`${vite ? "Vite" : "esbuild"} Changes removes a use when the story registration targets another component`, async (context) => {
+const functions = `
+  export function Badge() { return <b>Status</b>; }
+  export function Pill() { return <b>Status</b>; }`;
+const reassigned = `
+  export let Pill = () => <b>Status</b>;
+  export const Badge = Pill;
+  Pill = () => <b>Status</b>;`;
+
+for (const [name, vite, components] of [
+  [
+    "esbuild Changes removes a use when the story registration targets another component",
+    false,
+    functions,
+  ],
+  [
+    "Vite Changes removes a use when the story registration targets another component",
+    true,
+    functions,
+  ],
+  [
+    "esbuild Changes removes a use when a story retargets between retained values of one mutable binding",
+    false,
+    reassigned,
+  ],
+] as const) {
+  test(name, async (context) => {
     const { root } = await viteFixture(context);
     await write(root, ".gitignore", "node_modules/\n.context/\n");
     await write(
@@ -25,13 +49,7 @@ for (const vite of [false, true]) {
         review: { base: "fixture-base" },
       }),
     );
-    await write(
-      root,
-      "usage/components.tsx",
-      `
-      export function Badge() { return <b>Status</b>; }
-      export function Pill() { return <b>Status</b>; }`,
-    );
+    await write(root, "usage/components.tsx", components);
     const storyFile = "usage/Status.stories.tsx";
     await write(root, storyFile, story("Badge"));
     await write(

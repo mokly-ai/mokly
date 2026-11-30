@@ -146,8 +146,13 @@ key: a declaring module, an export name, and a member path.
 Each lookup that ties a value to its entry uses these keys: the `Component`
 wrapper of a registered component, each definition reference in metadata or
 in a link, at describe time and at render time, and the `component` of a
-stories meta, also inside `memo` and `forwardRef`. A lookup reads the exports
-that the graph of the copy has at the time of the lookup. So a key also counts
+stories meta. For a `component`, the keys apply the
+[use relation](./mokly-story-component-uses.md#story-components): a key of
+the `component`, or of a component in its wrapper chain, leads to the
+rendered type, or a key of the `component` leads to a component in the
+wrapper chain of the rendered type. So `forwardRef(X)` does not match the
+`component` `memo(X)`. A lookup reads the exports that the graph of the copy
+has at the time of the lookup. So a key also counts
 when a story loader first imports its declaring module, or when later code
 adds the own data property that the key names. Each render uses the copy of
 its own graph, as each Storybook does. The

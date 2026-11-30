@@ -1,9 +1,11 @@
 # Story Component Uses
 
 This page continues the [instance contract](./mokly-instances.md). It defines
-the uses of story components, how they render, and the props and the slots
-that each use records. The [instance id rules](./mokly-instance-ids.md) give
-the id of each use.
+the uses of story components, how they render, and the slots that each use
+records. The [instance id rules](./mokly-instance-ids.md) give the id of each
+use, and the
+[recorded props rules](./mokly-story-component-recorded-props.md) give its
+props.
 
 ## Story Components
 
@@ -12,9 +14,21 @@ A story component is the `component` of the meta of a
 [form of stories file](./mokly-storybook.md#stories-files) that Mokly reads. A
 use of a story component is a rendered JSX element, in a module that Mokly
 compiles with esbuild or under the [Vite adapter](./mokly-vite-adapter.md),
-whose type is the component. An element is also a use when its type or the
-story component is a `memo` or `forwardRef` object whose inner component is
-the other one, such as `memo(Button)` for the story component `Button`.
+whose type is the component.
+
+The wrapper chain of a component is the component and each component inside
+it through `memo` and `forwardRef`, at any depth. Mokly reads a wrapper only
+through its own data properties, and it stops at a proxy. An element is also
+a use when the wrapper chain of its type holds the story component, or when
+the wrapper chain of the story component holds its type. So `memo(Button)` is
+a use of the story component `Button`, and `Body` is a use of the story
+component `memo(forwardRef(Body))`. A sibling wrapper of the same inner
+component is not a use, such as `forwardRef(X)` for the story component
+`memo(X)`. The rule is the same in each graph and across
+[folder graphs](./mokly-vite-adapter-folder-graphs.md#one-entry-for-each-value).
+Decision: the lookup in one graph and the lookup across folder graphs apply
+this one rule. A rule for each lookup was rejected, because a component could
+then record a use from another folder graph and miss it in its own graph.
 
 Each use is an instance of the stories entry under the
 [instance contract](./mokly-instances.md#identity-and-scope), in the render
@@ -85,6 +99,18 @@ Decision: a use that Mokly cannot match to one invocation records nothing,
 because a wrong instance is worse than a missing one. A missing instance keeps
 its output in the comparison that contains it.
 
+## Class Renders
+
+Apart from an element with an explicit `ref`, a use of a class component that
+Mokly compiles records its instance, whether the class supplies `render` as a
+method, as a class field, or through its base class. When an instance already
+has its own `render` accessor, or its own `render` that is neither
+configurable nor writable, as its class fields initialize, Mokly leaves the
+instance unchanged. Such an instance renders as in the product, and its use
+records nothing. Decision: such a use records nothing, because Mokly cannot
+replace that `render` without an error. A failed render was rejected, because
+a screen that renders in the product would then fail.
+
 ## Rendering
 
 A component that Mokly compiles keeps its own type, its static fields, and its
@@ -143,9 +169,9 @@ A slot keeps its element in the caller's comparison, under the
 A component that passes its content on to another use forwards the slot,
 under the
 [usage record rules](./mokly-component-usage-records.md#ownership-and-ordering).
-Each prop value also stays in the use's [recorded props](#recorded-props),
-with each element in its canonical form and the text of the content in its
-order.
+Each prop value also stays in the use's
+[recorded props](./mokly-story-component-recorded-props.md), with each element
+in its canonical form and the text of the content in its order.
 
 An implicit slot has no placement region when its element never renders, such
 as when the component reads the element's props and renders their content
@@ -198,46 +224,10 @@ usage list.
 
 ## Recorded Props
 
-A use records every prop value without a failure. Its record holds only data
-in the [wire form](./mokly-component-props.md#canonical-wire-props), so the
-core can read it and check its props digest. Each value records in the first
-of these forms that fits it.
-
-- A string, a boolean, a finite number, and `null` record unchanged.
-- A function prop stays out of the record. A function inside an object or an
-  array records as one fixed text.
-- An element records as its canonical form: its type name, its key, and its
-  props in these forms. The type name is the tag of an HTML element, or the
-  `displayName` or else the name of a component, also through `memo` and
-  `forwardRef`. So each element in its props takes the same form, and its
-  function props stay out. This holds also when the stories entry sets
-  [`contentSlots`](#content-without-slots) to `false`.
-- `undefined` records as a missing key in an object and as `null` in an
-  array. So an `undefined` prop records as an absent prop.
-- `NaN`, `Infinity`, `-Infinity`, and a bigint record as a tagged text: a
-  text that marks the value as not data and names it.
-- A `Date` with a valid time records as its ISO text.
-- An array, and an object with the shape that the
-  [plain data rule](./mokly-component-props.md#plain-data) allows, record each
-  member in these forms, unless they contain themselves.
-- Every other value records as a text that holds the digest of its canonical
-  form, such as a `Map`, a `Set`, another class instance, and a value that
-  contains itself. The canonical form holds the constructor name and the own
-  enumerable fields in these forms, and the entries of a `Map` or a `Set` in
-  their order.
-
-A prop value whose record would pass the nesting or node bounds of the plain
-data rule also records as a digest text, so the record of a use stays inside
-them. A value that changes on each render, such as `new Date()`, gives a new
-record on each render. The entry that renders the use then shows a change in
-each comparison.
-
-Decision: every value records without a failure, because a product use cannot
-change its props for Mokly. A failure was rejected, because a screen that
-renders in the product would then fail. A warning for each such value was
-rejected, because `--strict` would then fail on ordinary props, such as
-`items` with an `onClick`. Leaving such values out was rejected, because their
-edits would then drop out of Changes.
+Each use records its props under the
+[story component recorded props rules](./mokly-story-component-recorded-props.md).
+A use records every prop value without a failure, and each element in its
+props records in its canonical form.
 
 ## Related Docs
 
@@ -247,4 +237,5 @@ edits would then drop out of Changes.
 - [Storybook story setup](./mokly-storybook-setup.md)
 - [Component change attribution](./mokly-component-changes.md)
 - [Story component uses in Changes](./mokly-story-component-changes.md)
+- [Story component recorded props](./mokly-story-component-recorded-props.md)
 - [Component prop schema](./mokly-component-props.md)

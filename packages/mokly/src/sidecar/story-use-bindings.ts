@@ -1,10 +1,12 @@
 import type { ReactNode } from "react";
 
 import {
+  componentValues,
   forwardRefType,
   innerType,
-  storyComponentType,
-} from "./story-components.js";
+  reactType,
+} from "./registry-paths.js";
+import { storyComponentType } from "./story-components.js";
 import type { Props } from "./story-use-invocation.js";
 
 const mirrors = new WeakMap<object, unknown>();
@@ -28,24 +30,11 @@ export function reactClass(type: object): boolean {
   return classPrototype(type) !== undefined;
 }
 
-function* componentTypes(type: object): Generator<object> {
-  const seen = new Set<object>();
-  for (
-    let current: object | undefined = type;
-    current && !seen.has(current);
-    current = innerType(current)
-  ) {
-    seen.add(current);
-    yield current;
-  }
-}
-
 export function refComponentKind(
   type: object,
 ): "forwardRef" | "class" | undefined {
-  for (const component of componentTypes(type)) {
-    if ("$$typeof" in component && component.$$typeof === forwardRefType)
-      return "forwardRef";
+  for (const component of componentValues(type)) {
+    if (reactType(component) === forwardRefType) return "forwardRef";
     if (reactClass(component)) return "class";
   }
 }
@@ -54,21 +43,20 @@ export class BodyBindings {
   private readonly marked = new WeakSet<object>();
   private readonly wrappers = new WeakMap<object, object>();
 
-  mark(type: object, name?: string): void {
-    if (name) Object.defineProperty(type, "name", { value: name });
+  mark(type: object, restoreName?: "default"): void {
+    if (restoreName)
+      Object.defineProperty(type, "name", { value: restoreName });
     this.marked.add(type);
   }
 
   instrumented(type: object): boolean {
-    for (const candidate of componentTypes(type))
+    for (const candidate of componentValues(type))
       if (this.marked.has(candidate)) return true;
     return false;
   }
 
   matches(type: object, body: object): boolean {
-    for (const candidate of componentTypes(type))
-      if (candidate === body) return true;
-    return false;
+    return componentValues(type).has(body);
   }
 
   binding(value: unknown, make: (original: object) => object): unknown {

@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 43, with the problem outside the scope that its check found.
-- **Location:** `packages/mokly/src/sidecar/component-output.ts:14-44`, `packages/mokly/src/sidecar/render-markup.ts:67`, `packages/mokly/src/authoring/usage.ts:31-55`, the `instancePlacement` function, `packages/mokly/src/authoring/components.ts:51`, `crates/mokly-html/src/component_root.rs:49-62`, `crates/mokly-model/src/usage_references.rs:115-124`, `packages/frame/src/probe/ranges.ts:31-36`, and `docs/protocol/mokly-component-usage-records.md:63-84`, section "Root Output Boundary".
+- **Location:** `packages/mokly/src/sidecar/component-output.ts:14-44`, the `componentOutput` and `ensureComponentOutput` functions, `packages/mokly/src/sidecar/render-markup.ts:67`, in the `renderMarkup` function, `packages/mokly/src/authoring/usage.ts:31-55`, the `instancePlacement` function, `packages/mokly/src/authoring/components.ts:51`, in the `Component` function of `componentWrapper`, `crates/mokly-html/src/component_root.rs:49-62`, in the `check` function, `crates/mokly-model/src/usage_references.rs:115-124`, in the `validate` function, `packages/frame/src/probe/ranges.ts:31-36`, in the `documentRanges` function, and `docs/protocol/mokly-component-usage-records.md`, section "Root Output Boundary".
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option changes the protocol rule that the uses in a configured renderer record, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -27,13 +27,17 @@
     renderer outside the root range. Each other range names the root as its
     parent.
   - Three readers require each range inside the root on a component page:
-    - the core, at `crates/mokly-html/src/component_root.rs:49-62`.
+    - the core, at `crates/mokly-html/src/component_root.rs:49-62`, in the
+      `check` function.
     - the Rust usage reader, at
-      `crates/mokly-model/src/usage_references.rs:115-124`.
-    - the frame probe of Browse, at `packages/frame/src/probe/ranges.ts:31-36`.
+      `crates/mokly-model/src/usage_references.rs:115-124`, in the
+      `validate` function.
+    - the frame probe of Browse, at `packages/frame/src/probe/ranges.ts:31-36`,
+      in the `documentRanges` function.
   - A render can drop the output placement, such as when Suspense shows a
     fallback. The sidecar then puts an empty root at the start of the HTML.
-    See `component-output.ts:33-44`, called at `render-markup.ts:67`.
+    See `component-output.ts:33-44`, the `ensureComponentOutput` function.
+    The `renderMarkup` function calls it at `render-markup.ts:67`.
   - Story component uses and `defineComponent` wrappers both record their
     placement through `instancePlacement`, at
     `packages/mokly/src/authoring/usage.ts:31-55`.
@@ -49,8 +53,8 @@
     is `<Box>{node}</Box>` with a story `Box`.
   - A `defineComponent` wrapper that the renderer renders around the output
     records an instance outside the root, at
-    `packages/mokly/src/authoring/components.ts:51`. The base branch has this
-    problem too.
+    `packages/mokly/src/authoring/components.ts:51`, in the `Component`
+    function of `componentWrapper`. The base branch has this problem too.
 - **Impact if no action:** Adding stories for a component that a renderer
   renders can break component pages that were valid. A fallback can also
   give usage records that the Rust usage reader rejects.
@@ -91,8 +95,9 @@
     instance contract.
 - **Wider fix:** E. One recording scope covers every range recorder,
   `defineComponent` wrappers included.
-- **Previous examples:** None found. The fallback test at
-  `tests/sidecar_story_suspense.test.ts:98-112` covers plain HTML outside the
+- **Previous examples:** None found. The fallback test "the core accepts the
+  kept records and compacted orders", at
+  `tests/sidecar_story_suspense.test.ts:98-112`, covers plain HTML outside the
   empty root.
 - **Related:**
   - [usage-record-format-versions.md](./usage-record-format-versions.md) is

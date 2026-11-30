@@ -64,7 +64,7 @@ pub struct JavaScriptGeneration {
 pub struct StoryRegistration {
     /// The stories entry whose binding supplies the resolved path and title.
     pub handle: String,
-    /// Component identity within the evaluated module or generation.
+    /// Component identity, or `opaque` when the core uses the stories closure.
     pub identity: String,
     /// Whether a use receives implicit content slots.
     pub content_slots: bool,

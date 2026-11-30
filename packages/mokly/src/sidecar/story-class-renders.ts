@@ -17,6 +17,13 @@ export class StoryClassRenders {
     instance: Instance,
     prepare: (type: object, props: Props) => PreparedStoryUse | undefined,
   ): void {
+    const ownRender = Object.getOwnPropertyDescriptor(instance, "render");
+    if (
+      ownRender &&
+      (!Object.hasOwn(ownRender, "value") ||
+        (!ownRender.configurable && !ownRender.writable))
+    )
+      return;
     const prototype: object | null = Object.getPrototypeOf(instance);
     const type: unknown =
       prototype &&
@@ -48,7 +55,7 @@ export class StoryClassRenders {
     Object.defineProperty(instance, "render", {
       configurable: true,
       writable: true,
-      ...Object.getOwnPropertyDescriptor(instance, "render"),
+      ...ownRender,
       value: wrapped,
     });
   }

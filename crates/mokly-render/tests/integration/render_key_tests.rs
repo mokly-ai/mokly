@@ -7,6 +7,7 @@ pub(super) use self::fixture::{consumer, dependency, keys, moved, render_calls};
 use super::support::Consumer;
 
 mod fixture;
+mod opaque_registration;
 mod story_registration;
 
 #[test]

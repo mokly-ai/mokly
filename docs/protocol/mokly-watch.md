@@ -77,10 +77,12 @@ inputs changes, and only then:
   of a component that a closure module defines or exports: the identity of the
   component, the handle, path, and title of its stories entry, and its
   `contentSlots` value. A registration whose component no known module
-  defines or exports moves every key of the graph. So an edit of the
-  `component`, the title, or `contentSlots` of a stories file, and an added or
-  removed stories file, move the keys of the entries that render the
-  component;
+  defines or exports is an input of every key of the graph of its stories
+  file. Its identity then comes from the closure of the stories file, so an
+  edit of that closure moves every key of the graph, and an edit outside it
+  keeps this input. So an edit of the `component`, the title, or
+  `contentSlots` of a stories file, and an added or removed stories file, move
+  the keys of the entries that render the component;
 - a `package.json` or `tsconfig.json` candidate in the directory of a
   closure module or of its parents, up to its source or dependency root. A
   resolution file outside all of these directories, such as the React

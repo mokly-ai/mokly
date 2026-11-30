@@ -2,8 +2,8 @@
 
 - **Severity:** High. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 4, with its repeat, finding 83.
-- **Location:** `packages/mokly/src/sidecar/story-use.ts:120-166`, the `element` method, and `:207-227`, the `forBody` method, `packages/mokly/src/sidecar/story-use-content.ts:51`, in `storyUseContent`, `packages/mokly/src/sidecar/describe.ts:219`, `docs/protocol/mokly-story-component-uses.md:75-111`, section "Rendering", and `tests/fixtures/sidecar/story-component-content.ts:85`.
+- **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 4, with its repeat, finding 83. Updated on 2026-11-30 from the re-check of finding 4 in review round 2.
+- **Location:** `packages/mokly/src/sidecar/story-use.ts:153-201`, the `element` method, `:242-262`, the `forBody` method, and `:81-82`, the `readInvocation` field, `packages/mokly/src/sidecar/story-use-content.ts:51`, in `storyUseContent`, `packages/mokly/src/sidecar/story-class-renders.ts:39-40`, in `renderWithUsage` of the `attach` method, `packages/mokly/src/sidecar/describe.ts:219`, the `registrationInputs` call in `describe`, `docs/protocol/mokly-story-component-uses.md`, section "Rendering", `docs/guides/authoring/storybook.md`, sections "Keep React element types" and "JSX that records no use", and `tests/fixtures/sidecar/story-component-content.ts:111`, the `installed` case.
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. No option is clearly best, because each option drops covered uses or depends on a mechanism that nobody built.
 
 - **Source:** Review.
@@ -27,21 +27,28 @@
 - **Background:**
   - Mokly records story component uses only when the generation has
     stories.
-  - Mokly evaluates the modules of a generation first. It calls
-    `finishRegistration()` only at the end of `describe`, at
-    `packages/mokly/src/sidecar/describe.ts:219`.
+  - Mokly evaluates the modules of a generation first. It registers the
+    story components while it describes each stories file, and it finishes
+    the registration in `registrationInputs`, at the end of `describe`.
   - A screen can create JSX in a module-level constant, such as
     `const saved = <Tab />`, and render it later. That JSX runs before
     registration.
+  - Since fix round 1 of 2026-11-30, the JSX of every import source goes
+    through `StoryUses.element`. This includes a module whose JSX import
+    source is an installed runtime, such as `@emotion/react`. Before that
+    round, such modules bypassed the shim.
   - After registration, an element whose type no story names stays a plain
-    element, at `story-use.ts:131-133`.
+    element, at `story-use.ts:164-166`.
   - Before registration, the shim cannot know whether a story names the
     type:
     - An element of a compiled component keeps its type. Its pending use
-      goes into a weak map keyed by the element's props object, at
-      `story-use.ts:151`. The body reads that map in `forBody`.
+      goes into a weak map keyed by the props object of the element, at
+      `story-use.ts:184`. `forBody` reads that map, at `:248`.
     - An element of a component that Mokly does not compile gets a Mokly
-      element around it, at `story-use.ts:155-165`.
+      element around it, at `story-use.ts:190-200`.
+    - Both rules hold unless the selected JSX runtime replaces the type. Then
+      the element gets no Mokly element and no pending use, at
+      `story-use.ts:180-183` and `:191`.
   - The section "Rendering" of `docs/protocol/mokly-story-component-uses.md`
     requires that a compiled component keeps its type, also as a use and as
     content. Only a supplied HTML element, a supplied element of an
@@ -51,7 +58,7 @@
     element, so Mokly cannot change an element after it exists.
   - The `installed` case of `tests/fixtures/sidecar/story-component-content.ts`
     covers a module-level use of an installed story component, the
-    `const saved = <Installed>` line at line 85. Its use and its slot record
+    `const saved = <Installed>` line at line 111. Its use and its slot record
     today.
 - **Problem:**
   - Before registration, the shim puts a Mokly element around each early
@@ -64,15 +71,33 @@
   - A module-level compiled story element loses its invocation source when
     another use receives it as content. The content step, at
     `story-use-content.ts:51`, reads the use through `readInvocation` of the
-    runtime (`story-use.ts:81-82`). That reader checks the hidden invocation
-    prop and the props copies of an installed JSX factory, but not the map of
-    early elements. Check this case again before you start.
-  - The check of 2026-11-30 reproduced the first two symptoms against the
-    built `story-use.js`.
+    runtime, at `story-use.ts:81-82`. That reader checks the hidden
+    invocation prop and the props copies of an installed JSX factory, but not
+    the map of early elements.
+  - The re-check of 2026-11-30 reproduced all three symptoms on esbuild, on
+    Vite, and with an `@emotion/react` import source:
+    - A saved `<Slottable>` that no story names, under a parent that filters
+      by type, rendered `<nav>Late lib</nav>` with use records. The plain
+      render was `<nav>Saved libLate lib</nav>`.
+    - A `cloneElement` copy of a saved compiled `Tab` recorded no instance.
+      The same copy made during the render recorded `Tab-s`.
+    - A saved `Tab` that a screen passes as content to `Tabs` recorded
+      `Tab-s` with no `source`.
+  - A module-level element of a compiled class story component with
+    `static defaultProps` records no use. React gives the class a copy of the
+    props made with `Object.assign`, so the early map does not find it, at
+    `story-class-renders.ts:39-40`. This has the cause of the second symptom.
+    Commit `00527b327`, before fix round 1, had it too.
+  - The sections "Keep React element types" and "JSX that records no use" of
+    `docs/guides/authoring/storybook.md` do not state these limits of
+    module-level JSX.
 - **Impact if no action:** Moving JSX into a module-level constant can change
   the rendered screen or remove a story use from the catalogue. A new stories
   file that names an unrelated component can change a screen's rendered
-  output.
+  output. This holds also in modules whose JSX import source is an installed
+  runtime. There, a parent that filters by type now also drops a saved
+  unrelated child. An early element whose type the runtime replaces gets no
+  Mokly element.
 - **Root question:** How does an element that exists before Mokly knows the
   story components keep the product's type, and keep its use evidence when
   React copies it?
@@ -84,7 +109,8 @@
     Keep compiled and unrelated types intact, and resolve a fallback only for
     a confirmed story type that needs it. Cover both a cloned saved element
     and a filtered unrelated child. The check of 2026-11-30 found that A and
-    B are one approach. Effort: Medium.
+    B are one approach. Every JSX import source now goes through
+    `StoryUses.element`, so the single path of B exists. Effort: Medium.
   - **C.** Resolve the story component registrations before Mokly evaluates
     the consumer elements. Keep undecided elements in their original type
     while Mokly resolves shared dependencies and cycles. This changes module
@@ -94,14 +120,20 @@
     Keep the deferred record for instrumented bodies, and carry the pending
     data in the copyable hidden invocation prop. Document the limit: an early
     use of a story component that Mokly does not compile records nothing.
-    This removes coverage that the `installed` fixture case tests. Effort:
-    Medium.
+    Also document that a runtime that copies the props loses the pending data.
+    Put that limit next to the rule for replaced types in the section
+    "Compiled JSX Only" of `docs/protocol/mokly-story-component-uses.md`. This
+    removes coverage that the `installed` fixture case tests. Effort: Medium.
   - **E.** Return a Mokly-owned unfrozen copy for each element made before
-    registration. After `finishRegistration()`, give each copy the result
-    that the same JSX gets after registration. React 19.2.3 renders such a
-    copy without a warning. Effort: Medium.
+    registration. After registration, give each copy the result that the
+    same JSX gets after registration. That late result includes the two
+    factory cases: a runtime that replaces the type, and a runtime that
+    copies the props. React 19.2.3 renders such a copy without a warning.
+    Effort: Medium.
   - **F.** Read the `component` import of each stories file statically before
     compilation. Effort: Large.
+  - **G.** Make `readInvocation` also read the map of early elements. G fixes
+    only the third symptom, and it fits every other option. Effort: Small.
 - **Left out:**
   - Drop all module-level uses. The feature already supports saved elements,
     a saved installed story component included.
@@ -124,8 +156,9 @@
     waits for this answer. It changes the same code and the same guide
     section. Build its option D on the one element path of this answer.
   - [story-uses-with-empty-refs.md](./story-uses-with-empty-refs.md) shares
-    code: the ref lookup reads the same pending weak map. Its fix must also
-    work before registration.
+    code. `createSupplied` reads the map of early elements when it records a
+    ref use, and the ref lookup keeps its own candidates of module-level
+    elements. Its fix must also work before registration.
   - [story-slot-placements-with-different-inputs.md](./story-slot-placements-with-different-inputs.md)
     shares code: its rule must not depend on how a `cloneElement` copy got
     its invocation.
@@ -135,8 +168,22 @@
   - [story-lookup-across-folder-graphs.md](./story-lookup-across-folder-graphs.md)
     shares code: the story lookup decides whether an early element gets a
     Mokly element.
+  - [story-uses-from-props-copying-jsx-runtimes.md](./story-uses-from-props-copying-jsx-runtimes.md)
+    has the same class of key. Its table of factory copies is also keyed by
+    the props object, so a `cloneElement` copy loses its use. A fix that
+    carries each use in the element itself serves both items.
+  - [story-class-render-assignments.md](./story-class-render-assignments.md)
+    shares code: the `static defaultProps` case reads the early map in the
+    same wrapped class render.
+  - [story-compile-rule-for-lowercase-bindings.md](./story-compile-rule-for-lowercase-bindings.md)
+    shares the code path. A component with a lowercase binding is not
+    compiled, so its module-level elements get Mokly elements here.
+  - [story-ref-candidates-from-unrendered-elements.md](./story-ref-candidates-from-unrendered-elements.md)
+    and [story-ref-ambiguity-rule.md](./story-ref-ambiguity-rule.md) share
+    code: the ref lookup also matches the candidates of module-level
+    elements.
 - **Recommendation:** E. It gives each early element the late result when
-  Mokly knows the story components, fixes both symptoms, and keeps the
+  Mokly knows the story components, fixes all three symptoms, and keeps the
   fallback for installed story components.
 - **Action:** ask the user, because no option is clearly best. B and D drop
   the module-level uses of installed story components that the `installed`

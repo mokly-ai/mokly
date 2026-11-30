@@ -7,7 +7,7 @@ export type StoryRegistration = {
  */
 handle: string,
 /**
- * The portable component identity, or a generation identity for an opaque component.
+ * The portable component digest, or `opaque` when the core uses the stories closure.
  */
 identity: string,
 /**

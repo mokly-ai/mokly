@@ -4,7 +4,7 @@ import { types } from "node:util";
 import {
   elementDescription,
   storyElement,
-  type IsElement,
+  type StoryElementReader,
 } from "./story-element-props.js";
 
 export type Scalar = boolean | number | string | null;
@@ -94,7 +94,10 @@ function digestFields(value: object, length: number | null) {
 }
 
 /** Hash the object graph without recursing through the input. */
-export function propDigest(input: unknown, isElement: IsElement): string {
+export function propDigest(
+  input: unknown,
+  { isElement, declaredName }: StoryElementReader,
+): string {
   const hash = createHash("sha256");
   const append = (token: unknown) => hash.update(JSON.stringify(token) + "\n");
   const ids = new Map<object, number>();
@@ -125,7 +128,7 @@ export function propDigest(input: unknown, isElement: IsElement): string {
     try {
       const element = storyElement(value, isElement);
       if (element) {
-        const { type, key, props } = elementDescription(element);
+        const { type, key, props } = elementDescription(element, declaredName);
         append(["element", type, key, reference(props)]);
         continue;
       }

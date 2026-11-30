@@ -4889,7 +4889,13 @@ own lines of this plan.
   one component, the use records the entry whose path sorts first. A
   `defineComponent` wrapper keeps its own rule, also when a meta names it.
   Reason: both sides of a comparison choose the same entry, and a wrapper
-  already records its own instance.
+  already records its own instance. Changed on 2026-11-30 by the review of
+  Milestone 36: the inner component can sit behind any number of `memo` and
+  `forwardRef` wrappers, such as `Body` for `memo(forwardRef(Body))`, in one
+  graph and across folder graphs. A sibling wrapper of the same inner
+  component, such as `forwardRef(X)` for `memo(X)`, is not a use. Reason: the
+  local lookup and the lookup across folder graphs disagreed on depth and on
+  siblings.
 - I2. Only JSX that Mokly compiles records a use: the JSX development shim
   sees each `jsxDEV` call of the modules that Mokly compiles, with esbuild and
   under the Vite adapter. `createElement` calls and the compiled JSX of
@@ -4961,6 +4967,11 @@ own lines of this plan.
   checks. Track G adds story fields to the same record in Milestone 27, so
   the merge of the two tracks keeps one sign of a stories entry. Reason: a
   forged record keeps failing validation, and one field carries both rules.
+  Changed on 2026-11-30 by the review of Milestone 36: track G's `story`
+  field is that sign, and the separate `fromStories` field of the merge is
+  gone. The render inputs keep a private classification. Reason: display and
+  validation must read one fact, and a record could carry one sign without
+  the other.
 - I11. Made on 2026-11-26 for the answer E to track I decision 2. A `Map`
   or a `Set` puts its entries into its canonical form. An object with a
   reserved key, such as `__proto__`, a value that contains itself, a value
@@ -4982,7 +4993,15 @@ own lines of this plan.
   component in another form, such as a destructured binding, a definition
   inside a function, or an object member, counts as one that Mokly does not
   compile. Reason: both compile paths then mark the same components, and
-  installed code runs as the package ships it.
+  installed code runs as the package ships it. Changed on 2026-11-30 by the
+  review of Milestone 36: a top-level `let` or `var` binding, a value inside a
+  TypeScript-only assertion such as `as` or `satisfies`, and a top-level
+  assignment to such a binding count as top-level definitions too. A class
+  instance that already has an own accessor `render`, or an own `render` that
+  is neither configurable nor writable, gets no hook: it renders as in the
+  product and records no use. Reason: the declaration keyword and type-only
+  syntax must not change the rendered result, and a hook must never stop a
+  render.
 - I14. Made on 2026-11-28. A story component that Mokly does not compile
   keeps a Mokly element of its own type around each use, as today. Reason:
   only an instrumented body can write the markers of its own output.
@@ -5031,6 +5050,14 @@ own lines of this plan.
   also when its stories entry sets `contentSlots: false`. Reason: the answer
   names each supplied element, one rule for the recorded props is simpler,
   and it keeps the evidence of a prop edit that the component never renders.
+  Changed on 2026-11-30 by the review of Milestone 36: an empty name and the
+  name `default` count as absent; the type name is then the name of the
+  binding that declares the component in its module, or the module path for
+  a default export. The transform no longer gives a default-exported `memo`
+  or `forwardRef` object a name. Reason: two unnamed components recorded the
+  same form, so a swap of one for the other left the props digest equal.
+  [story-element-type-identity.md](follow-ups/story-element-type-identity.md)
+  holds same-named components from two modules for the user.
 - I19. Made on 2026-11-30 for the answer B to track I decision 11. A dropped
   instance also drops its slot records. A slot whose only placement drops
   keeps its record without a region, so its use becomes transparent under
@@ -5048,6 +5075,16 @@ own lines of this plan.
   which no requirement covers.
   [story-uses-with-replaced-jsx-types.md](follow-ups/story-uses-with-replaced-jsx-types.md)
   holds that question for the user.
+- I21. Made on 2026-11-30 by the review of Milestone 36. One registration
+  record for each story registration serves the story lookup and the render
+  keys: the identity of the component, the entry handle, and `contentSlots`.
+  It attaches to the modules that define or export the component in each
+  folder graph. A registration whose component has no known module, such as
+  an installed component, takes its identity from its handle and the import
+  closure of its stories module in the graph of its stories file, and it
+  joins the shared input of every key of that graph. Reason: an edit of a
+  stories file must render its consumers again, and an unrelated edit must
+  keep every key, so an identity of the whole bundle was rejected.
 - I10. Track I decision 3 settles how a use renders its content. Changed on
   2026-11-28: its outcome is J, in the form of the spike check's variant
   `b`. Milestone 35 builds it, with the answers D to track I decision 10 and

@@ -96,10 +96,16 @@ list is absent when no stories entry names one. Each record has these fields:
 - `handle`: the handle of the stories entry. The path and title of the entry
   come from the resolved handle table.
 - `identity`: a digest that identifies the component across generations. It
-  comes from the modules and the binding names that define the component, and
-  from the export paths of the component outside stories files. A component
-  without either takes an identity of its generation and its handle, so its
-  record changes with each bundle generation.
+  comes from the module and the name of each binding that defines the
+  component or a component inside it through `memo` and `forwardRef`, with the
+  position of the value for a `let` or `var` binding. It also comes from the
+  export paths of these components outside stories files. A component
+  without either, such as one from an installed package, has the identity
+  `opaque`. The core then takes the identity from the handle and from the
+  closure of the stories file in the graph of that file: the stories file and
+  each module that it imports, directly or through other modules. The closure
+  counts with the module and resolution inputs of a
+  [render input key](./mokly-watch.md#invalidation-through-the-render-graph).
 - `contentSlots`: the
   [`contentSlots`](./mokly-storybook-setup.md#globals-for-views) value of the
   entry.
@@ -114,4 +120,9 @@ record an input of the
 Decision: one record serves the lookup and the render keys, so each change
 that the lookup can see also moves the keys of the renders that can read it.
 A shared input of every key was rejected, because each registration edit then
-renders every entry again.
+renders every entry again. Decision: the closure of the stories file gives an
+`opaque` identity, because a retarget of the meta's `component` changes that
+closure. The handle alone was rejected, because a retarget to another
+installed component would then keep the record. The generation was rejected,
+because each JavaScript edit would then move every render input key of the
+graph.

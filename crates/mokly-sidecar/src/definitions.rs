@@ -196,7 +196,7 @@ pub struct Story {
 pub struct StoryRegistration {
     /// The stories entry whose binding supplies the resolved path.
     pub handle: String,
-    /// The portable component identity, or a generation identity for an opaque component.
+    /// The portable component digest, or `opaque` when the core uses the stories closure.
     pub identity: String,
     /// Whether the registered component receives implicit content slots.
     pub content_slots: bool,

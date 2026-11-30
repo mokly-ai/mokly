@@ -86,7 +86,11 @@ export function prepareStoryUse(
     draft = {
       ...placement,
       componentPath,
-      ...instanceProps(storyUseDataProps(clean, React.isValidElement)),
+      ...instanceProps(
+        storyUseDataProps(clean, React.isValidElement, (type) =>
+          generation.storyComponents.declaredName(folder, type),
+        ),
+      ),
       ...(numbered ? { numbered } : {}),
       ...(source ? { source } : {}),
     };

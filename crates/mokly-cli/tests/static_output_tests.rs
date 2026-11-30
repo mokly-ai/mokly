@@ -176,7 +176,6 @@ export const Main = { render: () => <Badge><span>Label</span></Badge> };"#,
         .unwrap();
     assert_eq!(badge["story"]["name"], "Main");
     assert_eq!(badge["slots"], serde_json::json!([]));
-    badge.as_object_mut().unwrap().remove("fromStories");
 
     let index = readers::index(&index.to_string()).unwrap();
     let text =

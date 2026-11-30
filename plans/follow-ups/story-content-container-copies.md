@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 8, its wider fix: options D and E of its check.
-- **Location:** `packages/mokly/src/sidecar/story-content-values.ts:32-54`, the `shape` function, and `:92-103`, the `copy` function, `packages/mokly/src/sidecar/story-use-props.ts:137-162`, and `docs/protocol/mokly-story-component-uses.md:113-118`, section "Content".
+- **Location:** `packages/mokly/src/sidecar/story-content-values.ts:32-54`, the `shape` function, and `:92-103`, the `copy` function, `packages/mokly/src/sidecar/story-use-props.ts:136-160`, the `copyContainer` function, and `docs/protocol/mokly-story-component-uses.md`, section "Content".
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. Options D and E narrow the content rule of the answer E to track I decision 2, which the user chose on 2026-11-26.
 
 - **Source:** Review.
@@ -28,11 +28,12 @@
     get no slot.
   - On 2026-11-30 the track I branch applied option A below. The copy of an array
     now keeps the prototype of the source array, at
-    `story-content-values.ts:97`. So an `IconList extends Array` keeps its
-    `first()` method and its `instanceof` checks.
+    `story-content-values.ts:97`, in the `copy` function. So an
+    `IconList extends Array` keeps its `first()` method and its `instanceof`
+    checks.
   - The recorded props keep an array subclass as an array. Each element in it
     records its canonical form: its type name, its key, and its data props.
-    See `story-use-props.ts:137-162`.
+    See `story-use-props.ts:136-160`, the `copyContainer` function.
   - On 2026-11-26 the user chose answer E to track I decision 2. Every prop
     value records without a failure, and an element inside a value gets its
     own implicit slot. The section "Content" of the story uses page lists the
@@ -84,8 +85,9 @@
   rebuild exactly. E keeps that rule and adds the transparent region.
 - **Previous examples:** None found. The `array` and `map` cases of
   `tests/fixtures/sidecar/story-component-content.ts` cover plain arrays and
-  a `Map`. `packages/mokly/src/sidecar/story-reader.ts:215` already keeps the
-  prototype when it copies a value.
+  a `Map`. `packages/mokly/src/sidecar/story-reader.ts:215`, in the
+  `wrapStoryHooks` function, already keeps the prototype when it copies a
+  value.
 - **Related:**
   - [story-use-implementation-proof.md](./story-use-implementation-proof.md):
     D and E wait for its answer. They leave the elements of an uncopied

@@ -2,8 +2,8 @@
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 87, its wider fix: option D of its check, with options E and F.
-- **Location:** `packages/mokly/src/sidecar/story-use.ts:155-165`, `packages/mokly/src/sidecar/story-use-content.ts:79-93`, `packages/mokly/src/sidecar/story-use-instance.ts:74-84`, `packages/mokly/src/authoring/components.ts:116-143`, the `wrapSlot` function, `docs/protocol/mokly-story-component-uses.md:92-102` and `:155-185`, sections "Rendering" and "Content Without Slots", `docs/protocol/mokly-storybook-setup.md:92-96`, and `docs/guides/authoring/storybook.md:361`, section "Keep React element types".
+- **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 87, its wider fix: option D of its check, with options E and F. Updated on 2026-11-30 from the re-check of finding 4 in review round 2.
+- **Location:** `packages/mokly/src/sidecar/story-use.ts:190-200`, the Mokly element path of the `element` method, `packages/mokly/src/sidecar/story-use-content.ts:79-93`, `packages/mokly/src/sidecar/story-use-instance.ts:73-84`, in `prepareStoryUse`, `packages/mokly/src/authoring/components.ts:116-143`, the `wrapSlot` function, `docs/protocol/mokly-story-component-uses.md`, sections "Rendering" and "Content Without Slots", `docs/protocol/mokly-storybook-setup.md`, section "Globals For Views", and `docs/guides/authoring/storybook.md`, section "Keep React element types".
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option changes the Rendering rule of the story uses page, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -34,11 +34,11 @@
     component. The region of each use of an entry with `contentSlots: false`
     is transparent in the caller's comparison.
   - The switch only skips the slots that the use of the entry itself would
-    add, at `story-use-instance.ts:74-84`.
-  - Three kinds of Mokly element can still reach a component whose entry sets
+    add, at `story-use-instance.ts:73-84`.
+  - Four kinds of Mokly element can still reach a component whose entry sets
     `contentSlots: false`:
     - A use of a story component that Mokly does not compile renders through
-      its own Mokly element, at `story-use.ts:155-165`. Design call I14 of
+      its own Mokly element, at `story-use.ts:190-200`. Design call I14 of
       2026-11-28 keeps that element.
     - A use whose entry keeps content slots puts a slot Mokly element around
       a supplied HTML element. It does the same for a supplied element of an
@@ -49,6 +49,11 @@
       `packages/mokly/src/authoring/components.ts:116-143`. When the wrapper
       passes that slot on to a use of the entry, the receiving component
       sees the `Slot` element.
+    - Before registration, the shim puts a Mokly element around each
+      module-level element of an uncompiled component. It does so also when
+      no story names its type. When a screen passes such a saved
+      element to a use of the entry, the receiving component sees the Mokly
+      element. The re-check of 2026-11-30 found this kind.
   - A check of 2026-11-30 reproduced the second kind. A type-checking
     receiver with `contentSlots: false` matched 0 children with stories and 1
     without.
@@ -61,6 +66,8 @@
       that passes the content on.
   - The docs do not name the third kind. It has no clean author action,
     because a wrapper takes React content only through declared slots.
+  - The docs do not name the fourth kind either. Its author action is to
+    create the element during the render, not at module level.
   - Design call I13 of 2026-11-28 limits the compiled components. Mokly
     compiles only a component that a repository-owned module defines at its
     top level, under a name or as its default export.
@@ -91,7 +98,7 @@
   - **D.** One helper records the original of each Mokly element, and a
     receiver with `contentSlots: false` restores the originals. A restored
     element writes no markers, so it records no use and no slot placement in
-    that receiver. D covers all three kinds. This changes the Rendering rule
+    that receiver. D covers all four kinds. This changes the Rendering rule
     and design call I14. Effort: Medium.
   - **E.** Instrument top-level object members as components too. This
     changes design call I13. It covers only part of the first kind. Effort:
@@ -110,14 +117,20 @@
 - **Related:**
   - [story-uses-in-module-scope-jsx.md](./story-uses-in-module-scope-jsx.md)
     is work that this item waits for. It changes the same code and the same
-    guide section. Build D on the one element path of its answer.
+    guide section. Build D on the one element path of its answer. Its answer
+    also decides whether the fourth kind stays: its option E gives a saved
+    element whose type no story names no Mokly element.
   - [story-content-container-copies.md](./story-content-container-copies.md)
     shares code with D, which also reads the content copies.
   - [story-uses-with-replaced-jsx-types.md](./story-uses-with-replaced-jsx-types.md)
     changes the same docs: its option E adds another kind of Mokly element.
-- **Recommendation:** D. It makes the switch keep its promise for all three
-  kinds, with no author action. If the user keeps C, add the third kind to
-  the three pages, with the fact that it has no author action.
+  - [story-compile-rule-for-lowercase-bindings.md](./story-compile-rule-for-lowercase-bindings.md)
+    has the same effect. A component with a lowercase binding is not
+    compiled, so its elements reach such a receiver as Mokly elements.
+- **Recommendation:** D. It makes the switch keep its promise for all four
+  kinds, with no author action. If the user keeps C, add the third and the
+  fourth kind to the three pages. Say that the third kind has no author
+  action, and give the action of the fourth kind.
 - **Action:** ask the user, because D changes the Rendering rule of the story
   uses page, and no recorded user decision covers that change. E changes
   design call I13, and F adds a warning.

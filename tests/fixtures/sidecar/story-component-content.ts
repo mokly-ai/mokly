@@ -14,18 +14,37 @@ export const contentNames = [
   "MethodTab",
   "ShadowTab",
   "InheritedTab",
+  "AccessorTab",
+  "LockedTab",
 ];
 
+export const contentTypeFiles = {
+  "first.tsx":
+    'import { forwardRef } from "react"; export default forwardRef(() => <i>Same</i>);',
+  "second.tsx":
+    'import { forwardRef } from "react"; export default forwardRef(() => <i>Same</i>);',
+  "named-first.tsx":
+    'import { memo } from "react"; export default memo(function NamedFirst() { return <i>Same</i>; });',
+  "named-second.tsx":
+    'import { memo } from "react"; export default memo(function NamedSecond() { return <i>Same</i>; });',
+  "Panel.stories.tsx":
+    'import Panel from "./first.js"; export default { component: Panel }; export const Primary = {};',
+};
+
 export const contentComponents = `
-import React from "react";
+import React, { forwardRef, memo } from "react";
 import { Slot } from "@radix-ui/react-slot";
-import { InstalledBase } from "./installed/base.js";
+import { AccessorBase, InstalledBase, LockedBase } from "./installed/base.js";
 export function LinkButton({ children }) {
   return <Slot className="trigger" data-injected="true">{children}</Slot>;
 }
 export function Count({ children }) {
   return <div data-count={React.Children.toArray(children).length}>{children}</div>;
 }
+export const ForwardFirst = forwardRef(() => <i>Same</i>);
+export const ForwardSecond = forwardRef(() => <i>Same</i>);
+export const MemoFirst = memo(() => <i>Same</i>);
+export const MemoSecond = memo(() => <i>Same</i>);
 export function StringCase({ children }) {
   return <output data-is-string={String(typeof children === "string")}>{children}</output>;
 }
@@ -56,6 +75,8 @@ export class ShadowTab extends MethodTab {
   render = () => <b>Shadow tab</b>;
 }
 export class InheritedTab extends InstalledBase {}
+export class AccessorTab extends AccessorBase {}
+export class LockedTab extends LockedBase {}
 export function FieldTabs({ children }) {
   return <section>{React.Children.toArray(children).filter((child) => child.type === FieldTab)}</section>;
 }
@@ -81,7 +102,12 @@ export function ForwardContent({ children }) {
 export const contentScreen = `
 import { defineScreen } from "@mokly/mokly";
 import { Slottable as Installed } from "@radix-ui/react-slot";
-import { ${[...contentNames, "ParentFilter", "IconList", "ArraySubclass", "FieldTabs"].join(", ")} } from "./content.js";
+import { ${[...contentNames, "ParentFilter", "IconList", "ArraySubclass", "FieldTabs", "ForwardFirst", "ForwardSecond", "MemoFirst", "MemoSecond"].join(", ")} } from "./content.js";
+import DefaultFirst from "./first.js";
+import DefaultSecond from "./second.js";
+import NamedFirst from "./named-first.js";
+import NamedSecond from "./named-second.js";
+const suppliedTypes = { ForwardFirst, ForwardSecond, MemoFirst, MemoSecond, DefaultFirst, DefaultSecond, NamedFirst, NamedSecond };
 const saved = <Installed><a href="/saved">Saved</a></Installed>;
 const cases = {
   installed: () => saved,
@@ -108,9 +134,17 @@ const cases = {
     const child = <InheritedTab />;
     return <section data-original={String(child.type === InheritedTab)}>{child}</section>;
   },
+  accessorRender: () => <AccessorTab />,
+  lockedRender: () => <LockedTab />,
   repeat: () => <Twice><Tab key="b" label="Twice" /></Twice>,
   forward: () => <ForwardContent><Tab key="a" label="Forward" /></ForwardContent>,
   spread: () => <Tabs><Tab {...{ key: "With spread", label: "Spread" }} /></Tabs>,
+  typeSwap: (name) => {
+    const Supplied = suppliedTypes[name];
+    return <Count><Supplied /></Count>;
+  },
+  defaultNames: () => <output>{[DefaultFirst, DefaultSecond, NamedFirst, NamedSecond]
+    .map((type) => String(Object.hasOwn(type, "name"))).join(",")}</output>,
 };
 export default defineScreen({
   title: "Content", description: "", relatedDocs: [],

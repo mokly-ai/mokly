@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 44, its wider fix: option D of its check, with the problem outside the scope that D also fixes.
-- **Location:** `crates/mokly-model/src/public_privacy.rs:62-65`, `crates/mokly-model/src/readers.rs:132-145`, `crates/mokly-model/src/bounded_json.rs:5`, `crates/mokly-model/src/public_index.rs:13-55`, `crates/mokly-model/README.md:93`, and `plans/follow-ups/receiver-read-model-validation.md:79`.
+- **Location:** `crates/mokly-model/src/public_privacy.rs:62-65`, in the `validate` function, `crates/mokly-model/src/readers.rs:132-145`, in the `decode_with_mode` function, `crates/mokly-model/src/bounded_json.rs:5`, the `MAX_JSON_DEPTH` constant, `crates/mokly-model/src/public_index.rs:13-55`, the `CatalogueNode` enum, `crates/mokly-model/README.md`, section "What This Crate Does", and `plans/follow-ups/receiver-read-model-validation.md`, its **Background**.
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option deletes the 128-level depth check of the privacy walk, which `origin/main` has, and that needs the user's approval.
 
 - **Source:** Review.
@@ -20,21 +20,22 @@
 - **Background:**
   - Both lenient readers decode the JSON with a 256-level bound,
     `MAX_JSON_DEPTH` at `bounded_json.rs:5`. Then they check the version, and
-    they run the privacy walk, at `readers.rs:132-145`.
+    they run the privacy walk, at `readers.rs:132-145`, in the
+    `decode_with_mode` function.
   - The walk uses its own stack, with no recursion. It stops at 5,000,000
     visited values.
   - Mokly allows 64 levels of logical prop data. In tagged props, that can
     need about 192 JSON levels.
   - On 2026-11-30 the track I branch applied option B below. The walk gives the
     values under a `props`, `before`, or `after` key the 256-level bound of
-    the decoder, at `public_privacy.rs:62`. The rest of the record keeps the
-    128-level bound. A detail with 63 nested prop objects now passes
-    `detail_lenient`.
+    the decoder, at `public_privacy.rs:62`, in the `validate` function. The
+    rest of the record keeps the 128-level bound. A detail with 63 nested
+    prop objects now passes `detail_lenient`.
   - `origin/main` has the 128-level depth check of the walk.
   - The catalogue index holds its entries in a tree, at
-    `crates/mokly-model/src/public_index.rs:13-55`. Each folder of an entry
-    path is a node with a `children` array, so each path segment adds two
-    JSON levels.
+    `crates/mokly-model/src/public_index.rs:13-55`, the `CatalogueNode` enum.
+    Each folder of an entry path is a node with a `children` array, so each
+    path segment adds two JSON levels.
   - The section "Segment Grammar" of `docs/protocol/mokly-paths.md` sets no
     limit on the number of segments in a path.
 - **Problem:** Outside prop data, the walk still keeps its own limit of 128
@@ -63,8 +64,9 @@
     - Remove the depth check of the walk. Keep its node limit and its privacy
       rules.
     - Add the 63-object detail case to a `detail_lenient` test.
-    - Replace the depth text in `crates/mokly-model/README.md:93` and in
-      `plans/follow-ups/receiver-read-model-validation.md:79`.
+    - Replace the depth text in `crates/mokly-model/README.md`, section
+      "What This Crate Does", and in the **Background** of
+      `plans/follow-ups/receiver-read-model-validation.md`.
     - The walk no longer recurses, and its node limit bounds the work.
     - Effort: Small.
 - **Left out:**

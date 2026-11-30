@@ -16,6 +16,23 @@ export const identityNames = [
   "Cycle",
 ];
 
+export const factoryNames = [
+  "MutableLet",
+  "MutableVar",
+  "Asserted",
+  "AssertedForward",
+  "AssertedClass",
+  "Reassigned",
+  "AssignedLiteral",
+  "SavedLiteral",
+  "AssertedDefault",
+];
+
+export const assertedDefault = `
+import React from "react";
+export default <React.FC>(() => React.createElement("b", null, "asserted default"));
+`;
+
 export const identityComponents = `
 import React, { forwardRef, memo } from "react";
 const captured = Declared;
@@ -39,6 +56,20 @@ export class ClassView extends React.Component {
 }
 function makeView(text) { return () => <b>{text}</b>; }
 export const Hoc = makeView("hoc");
+export let MutableLet = makeView("let");
+export var MutableVar = makeView("var");
+export const Asserted = ((makeView("asserted") as React.FC) satisfies React.FC)!;
+export const AssertedForward = forwardRef((() => <b>asserted forward</b>) as React.ForwardRefRenderFunction<unknown>) as React.FC;
+export const AssertedClass = (class extends React.Component {
+  render() { return <b>asserted class</b>; }
+}) satisfies typeof React.Component;
+export let Reassigned;
+Reassigned = makeView("reassigned");
+export let AssignedLiteral;
+AssignedLiteral = (() => <b>assigned literal</b>) satisfies React.FC;
+export let ActiveLiteral = () => <b>saved literal</b>;
+export const SavedLiteral = ActiveLiteral;
+ActiveLiteral = () => <b>replacement literal</b>;
 function Root({ children }) { return <div>{children}</div>; }
 export function Item() { return <b>item</b>; }
 export const Compound = Object.assign(Root, { Item });
@@ -73,11 +104,16 @@ export function localChecks() {
 `;
 
 export const identityScreen = `
+import { Children } from "react";
 import { defineScreen } from "@mokly/mokly";
-import { ${identityNames.join(", ")} } from "./barrel.js";
+import { ${[...identityNames, ...factoryNames].join(", ")} } from "./barrel.js";
 import * as secondImport from "./barrel.js";
 import { Constant, Record, Helper, Utility, localChecks } from "./components.js";
 import { seesSame } from "./cycle.js";
+const factoryTypes = new Set([${factoryNames.join(", ")}]);
+function KeepFactories({ children }) {
+  return <section>{Children.toArray(children).filter((child) => factoryTypes.has(child.type))}</section>;
+}
 export default defineScreen({
   title: "Identity", description: "", relatedDocs: [],
   render() {
@@ -95,6 +131,7 @@ export default defineScreen({
       data-statics={[secondImport.Declared.displayName, Declared.late, secondImport.ClassView.count].join(",")}
       data-utility={[Constant, Record.number, ordinary instanceof Utility, ordinary.render(), Helper.length, Helper.call({ tag: "tag" }, 3).join(":")].join(",")}>
       ${identityNames.map((name) => `<${name} />`).join("\n")}
+      <KeepFactories>${factoryNames.map((name) => `<${name} />`).join("\n")}</KeepFactories>
     </main>;
   },
 });

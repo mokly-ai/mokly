@@ -115,7 +115,7 @@ test("matches a story component by a shared declaring path inside React wrappers
   assert.equal(bridge.get(memo(forwardRef(app)), "app"), registration);
 });
 
-test("walks each foreign story graph once and keeps local identity lookup lazy", () => {
+test("indexes both story graphs once during describe and keeps lookups free of new walks", () => {
   const bridge = new RegistryBridge();
   const stories = new StoryComponents(bridge);
   const appCard = () => null;
@@ -126,6 +126,7 @@ test("walks each foreign story graph once and keeps local identity lookup lazy",
   const uiLabel = () => null;
   let appWalks = 0;
   let uiWalks = 0;
+  const walks: [number, number][] = [];
   loadModules(bridge, "app", [
     {
       module: "cards.ts",
@@ -134,6 +135,7 @@ test("walks each foreign story graph once and keeps local identity lookup lazy",
         Badge: appBadge,
         get Unrelated() {
           appWalks++;
+          walks.push([appWalks, uiWalks]);
           return null;
         },
       },
@@ -148,6 +150,7 @@ test("walks each foreign story graph once and keeps local identity lookup lazy",
         Label: uiLabel,
         get Unrelated() {
           uiWalks++;
+          walks.push([appWalks, uiWalks]);
           return null;
         },
       },
@@ -159,13 +162,21 @@ test("walks each foreign story graph once and keeps local identity lookup lazy",
   assert.deepEqual([appWalks, uiWalks], [0, 0]);
 
   assert.equal(stories.has("ui", uiCard), false);
-  stories.finishRegistration();
   assert.equal(stories.has("app", appCard), true);
   assert.deepEqual([appWalks, uiWalks], [0, 0]);
 
+  const records = stories.registrationInputs([]);
+  assert.deepEqual(
+    records.map(({ handle }) => handle),
+    ["badge", "card", "label"],
+  );
+  assert.deepEqual(walks, [
+    [1, 0],
+    [1, 1],
+  ]);
   assert.equal(stories.has("ui", uiCard), true);
   assert.equal(stories.has("ui", uiBadge), true);
-  assert.deepEqual([appWalks, uiWalks], [1, 0]);
+  assert.deepEqual([appWalks, uiWalks], [1, 1]);
 
   assert.equal(stories.has("app", appLabel), true);
   assert.equal(stories.has("ui", uiCard), true);

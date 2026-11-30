@@ -2,8 +2,8 @@
 
 - **Severity:** High. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 82.
-- **Location:** `packages/mokly/src/sidecar/story-use-content.ts:112-117`, the `originalSlot` function, `packages/mokly/src/authoring/supplied-slots.ts:84`, `packages/mokly/src/sidecar/story-use-instance.ts:66-72`, `crates/mokly-render/src/fragments.rs:105-110`, `crates/mokly-html/src/instance_names.rs:22-49`, `docs/protocol/mokly-instances.md:89-93`, and `docs/protocol/mokly-instance-ids.md:69-89`, section "Numbered Ids".
+- **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 82. Updated on 2026-11-30 from the re-check of finding 82 in review round 2.
+- **Location:** `packages/mokly/src/sidecar/story-use-content.ts:112-117`, the `originalSlot` function, `packages/mokly/src/authoring/supplied-slots.ts:84`, `packages/mokly/src/sidecar/story-use-instance.ts:65-71`, the `resolveInstanceId` call in `prepareStoryUse`, `crates/mokly-render/src/fragments.rs:104-110`, `crates/mokly-html/src/instance_names.rs:22-50`, the `numbered_warning` function, `docs/protocol/mokly-instances.md`, section "Stability Rule", and `docs/protocol/mokly-instance-ids.md`, section "Numbered Ids".
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option changes the warning rule that the user chose on 2026-11-19 and the replay rule of two protocol pages.
 
 - **Source:** Review.
@@ -35,19 +35,19 @@
     key. When their props agree, the core treats the second placement as a
     replay of the same use.
   - When their props differ, the core stops the build with
-    `[mokly-render/build-invalid] conflicting fragment input {key}`, at
-    `crates/mokly-render/src/fragments.rs:105-110`.
+    `[mokly/build-invalid] conflicting fragment input {key}`, at
+    `crates/mokly-render/src/fragments.rs:104-110`.
   - Under the instance rules, a repeated placement comes only from slot
     content that a component renders more than once with the same logical
-    inputs. Such a placement repeats no id. See
-    `docs/protocol/mokly-instances.md:89-93` and the section "Numbered Ids"
-    of `docs/protocol/mokly-instance-ids.md`.
+    inputs. Such a placement repeats no id. See the section "Stability Rule"
+    of `docs/protocol/mokly-instances.md` and the section "Numbered Ids" of
+    `docs/protocol/mokly-instance-ids.md`.
   - The id of a story component use comes from its `key`, then from the
     naming props, then from the path segment of its stories entry. Its `key`
-    is the key that the JSX shim recorded, at `story-use-instance.ts:66-72`.
+    is the key that the JSX shim recorded, at `story-use-instance.ts:65-71`.
   - A repeated id in one input scope takes the next free number, such as
     `button-2`, with the `instance-numbered` warning. `--strict` counts it.
-    Its message is in `crates/mokly-html/src/instance_names.rs:22-49`, and
+    Its message is in `crates/mokly-html/src/instance_names.rs:22-50`, and
     it ends with this text:
 
     ```text
@@ -64,18 +64,30 @@
   - The check of 2026-11-30 reproduced this through the built sidecar on
     esbuild. Labels A and B gave one key with two props digests. Identical
     clones replayed.
+  - The re-check of 2026-11-30, after the first fix round, reproduced every
+    case on esbuild and on Vite. A full `mokly build --strict` of the changed
+    clones exited with 1 and this error. Identical clones exited with 0.
+
+    ```text
+    [mokly/build-invalid] conflicting fragment input 9aed32c4363f6e1ae5e0f1205d73db174947295d1ccd7a54f0e64f5774972963
+    ```
+
   - A pure child can pass a `useId` value to a story component. When a story
     receiver places that child twice, the build stops in the same way with no
     clone, at `supplied-slots.ts:84`. `useId` gives each placement a new
     value.
   - A `cloneElement` key never names a clone, because the hidden invocation
-    prop keeps the key that the shim recorded, at `story-use-instance.ts:66`.
+    prop keeps the key that the shim recorded, at `story-use-instance.ts:68`.
     So the advice of the `instance-numbered` warning cannot clear a numbered
     clone.
 - **Impact if no action:** A screen that React renders can stop a Mokly
   build. The existing tests cover one changed clone and two identical
   placements only separately, in the `clone` and `repeat` cases of
-  `tests/fixtures/sidecar/story-component-content.ts`.
+  `tests/fixtures/sidecar/story-component-content.ts`. Since commit
+  `091e8263b`, a module whose JSX import source is not React, such as
+  `@emotion/react`, records story uses too. So its screens also stop the
+  build. A screen with an Emotion pragma and two changed clones gave the
+  same error on both compilers.
 - **Root question:** When one supplied slot places a story component use more
   than once with different inputs, which identity lets every build,
   `--strict` included, accept it?
@@ -91,9 +103,12 @@
     the next free number. A number that only separates placements of one slot
     gives no warning. Update `docs/protocol/mokly-instances.md` and
     `docs/protocol/mokly-instance-ids.md`. Test changed clones, a `useId`
-    child, identical clones, and a `--strict` build. Effort: Medium.
+    child, identical clones, a screen with an Emotion pragma, and a
+    `--strict` build. Effort: Medium.
   - **D.** Record nothing for a placement whose inputs differ from an earlier
-    placement with the same key, as the ref path does. Effort: Medium.
+    placement with the same key, as the ref path does. D can copy the rule of
+    design call I17 that keeps the first answer for each props object.
+    Effort: Medium.
 - **Left out:**
   - Keep one record for different inputs. It loses evidence.
   - Remove the conflict check of the core. It also accepts inconsistent
@@ -119,6 +134,10 @@
     that a changed clone with a `ref` records nothing. A, B, and C here
     number such a clone on the path of the hidden invocation prop, and D
     uses one rule for both paths.
+  - [story-uses-from-props-copying-jsx-runtimes.md](./story-uses-from-props-copying-jsx-runtimes.md)
+    shares the clone path. Its option A makes a clone from a props-copying
+    runtime record as a React clone does. Two changed clones of that kind
+    then also stop the build.
 - **Recommendation:** C. With A or B, every `--strict` build of such a screen
   still fails on a warning that the author cannot clear. A `cloneElement` key
   never reaches the id.

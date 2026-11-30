@@ -1099,7 +1099,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `useModules` takes the live map of the evaluated modules of one graph: the
   export object and the declaring export names of each module, by its module
   name with its query variant. `componentKeys` gives every declaring path of a
-  value and of its `memo` and `forwardRef` inner types. `register` stores a
+  value and of its `memo` and `forwardRef` inner types. `storyIndexes` gives
+  one `DeclaringPathIndex` for each graph, which every story registration
+  shares. `componentMatcher` tests the keys of a story registration against a
+  rendered type in the live exports of a graph, with `matchesComponentChain`.
+  `register` stores a
   registration by object in its graph, and with its declaring paths under its
   defining module. Inside `registerEntries`, the registrations share one path
   walk of each graph. `get` matches a value by object inside its graph. Else
@@ -1116,10 +1120,15 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`src/sidecar/registry-paths.ts`](./registry-paths.ts) holds the path
   helpers of the bridge. `walkDeclaringPaths` visits, in sorted order, every
   path of at most three own data properties from each declaring export, and it
-  reads the properties of each object once in a walk. `valueAtPath` reads one
-  path, `componentValues` gives a value and its inner React types, and
-  `comparePaths` gives the sorted order. Below each export, the helpers read
-  only own data properties and stop at a proxy, so no getter runs.
+  reads the properties of each object once in a walk. `DeclaringPathIndex`
+  keeps the declaring paths of each value of one graph from one walk.
+  `valueAtPath` reads one path, and `comparePaths` gives the sorted order.
+  `innerType` gives the type inside one `memo` or `forwardRef` object, and
+  `componentValues` gives the wrapper chain of a value: the value and each
+  type inside it. `matchesComponentChain` is the one relation of a story use,
+  which both story lookups use: one wrapper chain holds the first member of
+  the other. Below each export, and in a wrapper chain, the helpers read only
+  own data properties and stop at a proxy, so no getter runs.
   [`src/sidecar/render-session.ts`](./render-session.ts) holds `renderScope`,
   which gives a render the runtime, the exports, and the bridge lookups of the
   graph of its entry.
@@ -1188,13 +1197,22 @@ the catalogue has stories files.
   repository-owned JavaScript or TypeScript module with `@babel/parser`. It
   marks each component that the module defines at its top level, under a name
   or as its default export, as one that Mokly compiles, each class included.
-  Each mark gives the runtime the defining module and the binding name of the
-  component. It adds a hook at the definition of that component, so that each
-  render of the component runs through the story use runtime. The binding of
-  a marked component keeps its original value. A top-level `const` whose value
-  comes from a call, such as `memo(Imported)`, takes that value through
-  `binding` of the runtime, with its module and its name. The transform only
-  inserts text and adds no line. It puts its own statement at the first
+  It reads a top-level binding whose name starts with an uppercase letter, or
+  that the module exports under such a name or as its default export. It
+  classifies the value of each such `const`, `let`, or `var` binding, of each
+  top-level assignment to such a `let` or `var` binding, and of the default
+  export with `componentValue`. A function, also inside `memo` or
+  `forwardRef`, gets a hook at its definition, and a class gets the class
+  hook, so that each render of the component runs through the story use
+  runtime. A call result, such as `memo(Imported)`, takes its value through
+  `binding` of the runtime, with its module and its name. The binding of a
+  marked component keeps its original value. Each mark gives the runtime the
+  defining module and the binding name of the component, and the position of
+  the value for a `let` or `var` binding, so that the values of two
+  assignments stay apart. A mark restores the `name` `default` only on an
+  anonymous default function or class that the transform named, so it adds no
+  `name` to a default-exported `memo` or `forwardRef` object. The transform
+  only inserts text and adds no line. It puts its own statement at the first
   statement of the module, so leading comments, such as a `@jsxImportSource`
   pragma, stay first. It gives the runtime the authored column of each JSX
   tag. Its required module form argument tells whether a CommonJS script loads
@@ -1202,39 +1220,55 @@ the catalogue has stories files.
   the source form in the load callback of `consumerPlugins`, and the
   `transform` hook of `moklyVitePlugin` applies it with the ES module form
   under Vite. `storyBodySource` gives the file names that the transform reads.
+- [`src/sidecar/story-body-values.ts`](./story-body-values.ts) holds
+  `componentValue`, which classifies one top-level value for the transform
+  after `runtimeExpression` removes the TypeScript-only syntax around it:
+  `as`, `satisfies`, `!`, and angle-bracket assertions. A function or an
+  arrow, also inside a `memo` or `forwardRef` call, is a function value. A
+  class expression is a class value. A call, an optional call, or a tagged
+  template is a binding value. It also tells whether a function or a class is
+  anonymous, so that the transform restores only a standard `name`.
 - [`src/sidecar/story-body-functions.ts`](./story-body-functions.ts) holds
   the hook of one definition. `instrumentFunction` runs the body of a
   function through `body` of the runtime, with its parameters, its `this`,
   and `new.target`. `instrumentClass` adds a private field that gives each new
-  instance to `classRender` of the runtime. `componentLiteral` finds the
-  function inside a `memo` or `forwardRef` call.
+  instance to `classRender` of the runtime.
 - [`src/sidecar/story-body-edits.ts`](./story-body-edits.ts) holds
   `StoryBodyEdits`, which applies the insertions of the transform. It also
   maps the compiled column of each JSX tag to its authored column.
 - [`src/sidecar/story-use.ts`](./story-use.ts) holds `StoryUses`, the story
   use runtime. Evaluation makes one for each graph. The JSX shims and the
   transformed modules call it as `moklyStory`. `element` takes each element
-  that a JSX shim creates, with the factory that the shim selects. An element
-  whose type is not a story component stays unchanged. An element of a story
-  component that Mokly compiles keeps its type and carries its use in a hidden
-  prop. When the factory copies the props without that prop, the runtime keeps
-  the use for the copy. When the factory replaces the type, such as for
-  Emotion's `css` prop, the element records no use. A use of a story component
-  that Mokly does not compile renders through a Mokly element of its own.
-  `body` runs the render of a marked function, and `classRender` gives each
-  class instance to `StoryClassRenders`. Both find the use of the render,
-  prepare it once for each component instance, and put the output in its
-  instance and slot regions. `mark` keeps each component that the transform
-  marks. `mark` and `binding` give the defining module and the binding name of
-  a component to `StoryComponents`. `binding` gives a marked wrapper to a
-  component that Mokly does not compile. `sites` and `source` give an
-  invocation source its authored column.
+  that a JSX shim creates, with the factory that the shim selects. After
+  `describe` has registered the story components, an element whose type is
+  not a story component stays unchanged. An element of a story component that
+  Mokly compiles keeps its type and carries its use in a hidden prop. When the
+  factory copies the props without that prop, the runtime keeps the use for
+  the copy. When the factory replaces the type, such as for Emotion's `css`
+  prop, the element records no use. A use of a story component that Mokly
+  does not compile renders through a Mokly element of its own. JSX that runs
+  before the registration, such as module-level JSX, cannot tell a story
+  component yet. Then an element of any component that Mokly does not compile
+  renders through a Mokly element, also when no stories entry names the
+  component. An element of a compiled component keeps its pending use under
+  its props object, where `body` finds it. `body` runs the render of a marked
+  function, and `classRender` gives each class instance to
+  `StoryClassRenders`. Both find the use of the render, prepare it once for
+  each component instance, and put the output in its instance and slot
+  regions. `mark` keeps each component that the transform marks. `mark` and
+  `binding` give the defining module, the binding name, and the position of a
+  `let` or `var` value of a component to `StoryComponents`. `binding` gives a
+  marked wrapper to a component that Mokly does not compile. `sites` and
+  `source` give an invocation source its authored column.
 - [`src/sidecar/story-class-renders.ts`](./story-class-renders.ts) holds
   `StoryClassRenders`, which wraps the render function that a React class
   instance exposes: a method, a field, or a `render` of a base class. It reads
   the class of the instance from its prototype, wraps each render function
   once, and prepares the use of each instance once. The private field that
   the transform adds to each top-level class calls it through `classRender`.
+  It attaches nothing to an instance whose own `render` is an accessor, or is
+  neither configurable nor writable, because it cannot replace such a
+  `render`. Such an instance renders as in the product and records no use.
 - [`src/sidecar/story-use-instance.ts`](./story-use-instance.ts) holds
   `prepareStoryUse`, which prepares one use in a render session. It selects
   the stories entry of the use, and it gives the use its id and its placement.
@@ -1260,26 +1294,35 @@ the catalogue has stories files.
   `StoryComponents`, the story components of a generation. It keeps one
   registration record for each story registration, and the lookup reads only
   these records. `describeStoryFile` registers the `component` of each stories
-  meta with the handle of its entry and its `contentSlots` value. `declare`
-  keeps the defining module and the binding name of each marked component.
-  `registrationInputs` completes each record with its identity and its module
-  lists for the definitions. `bind` gives each record the resolved path of its
-  handle at each `bindings` request, and after `describe` when the bindings
-  are already known. `has` tells whether
-  a type is a story component of a Storybook folder, also through `memo` and
-  `forwardRef`. After registration, it also matches a type of another folder
-  graph by the keys of each record. `entry` selects the record whose path
-  sorts first, and it gives no entry on the pages of the component's own
-  entry. `storyComponentType` excludes `defineComponent` wrappers.
+  meta with the handle of its entry and its `contentSlots` value. Each record
+  keeps the wrapper chain of its component, and its graph indexes the record
+  under each member of that chain. `declare` keeps the defining module and
+  the binding name of each marked component. `declaredName` gives that name,
+  or the module path for a default export, to the type names of the recorded
+  props. `registrationInputs` completes each record with its identity, its
+  module lists, and its keys, and it ends the registration. `bind` gives each
+  record the resolved path of its handle at each `bindings` request, and after
+  `describe` when the bindings are already known. `has` and `entry` match a
+  rendered type with `matchesComponentChain`: in the graph of a record by
+  object, and after the registration in another folder graph by the keys of
+  the record. `entry` selects the record whose path sorts first, and it gives
+  no entry on the pages of the component's own entry. `storyComponentType`
+  excludes `defineComponent` wrappers.
 - [`src/sidecar/story-registration-inputs.ts`](./story-registration-inputs.ts)
   holds `storyRegistrationInputs`, which builds the `StoryRegistration` record
-  of each story registration. The identity of the component comes from the
-  defining module and the binding name of each marked component, and from its
-  export paths outside stories files. A component without either takes an
-  identity from the generation and the handle. The module lists give, for each
-  graph that can reach the component, the modules that define or export it.
-  One `DeclaringPathIndex` of [`src/sidecar/registry-paths.ts`](./registry-paths.ts)
-  for each graph serves every registration.
+  of each story registration. The identity of the component is a digest of
+  the defining module, the binding name, and the position of a `let` or `var`
+  value of each marked member of its wrapper chain, and of its export paths
+  outside stories files. A component without either gets the identity
+  `opaque`. The core then derives the identity from the handle and the
+  closure of the stories file, in
+  [`crates/mokly-graph/src/render_preparation.rs`](../../../../crates/mokly-graph/src/render_preparation.rs).
+  The module lists give, for each graph that can reach the component, the
+  modules that define or export it. The keys hold the declaring paths of the
+  registered component and of each member of its wrapper chain, which the
+  lookup across folder graphs reads. One `DeclaringPathIndex` of
+  [`src/sidecar/registry-paths.ts`](./registry-paths.ts) for each graph serves
+  every registration.
 - [`src/sidecar/story-use-bindings.ts`](./story-use-bindings.ts) holds
   `BodyBindings`, which keeps the marked components and the binding wrappers
   of a graph. It tells whether Mokly compiles a type, also through `memo` and
@@ -1314,7 +1357,7 @@ the catalogue has stories files.
   factory. The `load` hook of `moklyVitePlugin` serves that code.
 - [`src/sidecar/story-use-props.ts`](./story-use-props.ts) holds
   `storyUseDataProps`, which gives the
-  [recorded props](../../../../docs/protocol/mokly-story-component-uses.md#recorded-props)
+  [recorded props](../../../../docs/protocol/mokly-story-component-recorded-props.md)
   of a use. It keeps them inside the depth and node bounds of plain data.
   [`src/sidecar/story-prop-values.ts`](./story-prop-values.ts) holds the
   value forms that it uses: `scalar` for primitives and tagged texts,
@@ -1324,11 +1367,19 @@ the catalogue has stories files.
   `storyElement`, which recognizes a React element, and
   `elementDescription`, which gives the canonical form of a supplied element:
   its type name, its key, and its data props. The type name follows a Mokly
-  element, `memo`, and `forwardRef` to the original type.
+  element, `memo`, and `forwardRef` to the original type. It takes the first
+  `displayName` or `name` on that chain, where an empty name and the `name`
+  `default` count as absent. Without one, it takes the declared name of the
+  first member that a module declares, from `StoryComponents.declaredName`,
+  else `anonymous`. A `StoryElementReader` carries `isElement` and that
+  declared-name reader through the props copy of `storyUseDataProps` and the
+  digest of `propDigest`.
 
 ## Related Docs
 
 - [Story component uses](../../../../docs/protocol/mokly-story-component-uses.md)
+  and their
+  [recorded props](../../../../docs/protocol/mokly-story-component-recorded-props.md)
 - [Sidecar module sources](../../../../docs/protocol/mokly-sidecar-modules.md)
 - [Compiled recipes and release](../../../../docs/protocol/mokly-sidecar-recipes.md)
 - [Vite adapter](../../../../docs/protocol/mokly-vite-adapter.md)

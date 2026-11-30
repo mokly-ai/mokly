@@ -7,6 +7,7 @@ import {
   contentComponents,
   contentNames,
   contentScreen,
+  contentTypeFiles,
 } from "./fixtures/sidecar/story-component-content.js";
 import {
   storyMetas,
@@ -39,6 +40,25 @@ const cases = [
 const installedBase = `const React = require("react");
 exports.InstalledBase = class extends React.Component {
   render() { return React.createElement("b", null, "Inherited tab"); }
+};
+exports.AccessorBase = class extends React.Component {
+  constructor(props) {
+    super(props);
+    let render = () => React.createElement("b", null, "Accessor tab");
+    Object.defineProperty(this, "render", {
+      configurable: true,
+      get: () => render,
+      set: (value) => { render = value; },
+    });
+  }
+};
+exports.LockedBase = class extends React.Component {
+  constructor(props) {
+    super(props);
+    Object.defineProperty(this, "render", {
+      value: () => React.createElement("b", null, "Locked tab"),
+    });
+  }
 };`;
 
 const extraCases = [
@@ -48,13 +68,39 @@ const extraCases = [
   ["inherited", [], ["InheritedTab"]],
 ] as const;
 
+const typeSwaps = [
+  [
+    "anonymous forwardRef",
+    "ForwardFirst",
+    "ForwardSecond",
+    "ForwardFirst",
+    "ForwardSecond",
+  ],
+  ["anonymous memo", "MemoFirst", "MemoSecond", "MemoFirst", "MemoSecond"],
+  [
+    "anonymous defaults",
+    "DefaultFirst",
+    "DefaultSecond",
+    "first.tsx",
+    "second.tsx",
+  ],
+  [
+    "default memo with named bodies",
+    "NamedFirst",
+    "NamedSecond",
+    "NamedFirst",
+    "NamedSecond",
+  ],
+] as const;
+
 for (const vite of [false, true]) {
   test(`${vite ? "Vite" : "esbuild"} keeps React content semantics and records implicit slots`, async (context) => {
     const fixture = await storyUseFixture(context, {
       "content.tsx": contentComponents,
       "screen.mockup.tsx": contentScreen,
+      ...contentTypeFiles,
       "installed/base.ts":
-        'export { InstalledBase } from "fixture-story-base";',
+        'export { AccessorBase, InstalledBase, LockedBase } from "fixture-story-base";',
       "installed/node_modules/fixture-story-base/package.json":
         '{"main":"index.cjs"}',
       "installed/node_modules/fixture-story-base/index.cjs": installedBase,
@@ -67,6 +113,41 @@ for (const vite of [false, true]) {
     const plain = await fixture.compile(vite, false);
     const recorded = await fixture.compile(vite);
     const useOnly = await fixture.compile(vite, ["FieldTab.stories.tsx"]);
+    await context.test(
+      "anonymous default wrapper keeps its own properties and story title",
+      async () => {
+        assert.equal(recorded.title("Panel.stories.tsx#default"), "Panel");
+        assert.equal(
+          (await recorded.screen({ scenario: "defaultNames" })).html,
+          "<output>false,false,false,false</output>",
+        );
+      },
+    );
+    for (const [kind, first, second, firstType, secondType] of typeSwaps)
+      await context.test(
+        `swapping supplied ${kind} changes the props key`,
+        async () => {
+          const [before, after] = await Promise.all([
+            recorded.screen({ scenario: "typeSwap", label: first }),
+            recorded.screen({ scenario: "typeSwap", label: second }),
+          ]);
+          const original = before.instances.find(({ id }) => id === "Count");
+          const changed = after.instances.find(({ id }) => id === "Count");
+          assert.notEqual(original?.propsKey, changed?.propsKey);
+          assert.deepEqual(
+            original?.props.children,
+            encodeData({ type: firstType, key: null, props: {} }),
+          );
+          assert.deepEqual(
+            changed?.props.children,
+            encodeData({ type: secondType, key: null, props: {} }),
+          );
+          assert.equal(
+            withoutUsageMarkers(before.html),
+            withoutUsageMarkers(after.html),
+          );
+        },
+      );
     await context.test(
       "render-field class keeps its type in a non-story receiver",
       async () => {
@@ -81,6 +162,21 @@ for (const vite of [false, true]) {
         );
       },
     );
+    for (const [scenario, name, html] of [
+      ["accessorRender", "an own accessor", "<b>Accessor tab</b>"],
+      ["lockedRender", "a locked own property", "<b>Locked tab</b>"],
+    ] as const)
+      await context.test(
+        `a class story with ${name} render keeps its markup`,
+        async () => {
+          const props = { scenario };
+          const original = await plain.screen(props);
+          assert.equal(original.html, html);
+          const recordedRender = await recorded.screen(props);
+          assert.equal(recordedRender.html, original.html);
+          assert.deepEqual(recordedRender.instances, []);
+        },
+      );
     for (const [scenario, slots, ids] of extraCases)
       await context.test(scenario, async () => {
         const result = await recorded.screen({ scenario });

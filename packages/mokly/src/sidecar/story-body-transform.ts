@@ -3,11 +3,8 @@ import type { Program } from "@babel/types";
 
 import type { ModulePaths } from "./module-paths.js";
 import { StoryBodyEdits } from "./story-body-edits.js";
-import {
-  componentLiteral,
-  instrumentClass,
-  instrumentFunction,
-} from "./story-body-functions.js";
+import { instrumentClass, instrumentFunction } from "./story-body-functions.js";
+import { componentValue, runtimeExpression } from "./story-body-values.js";
 
 export function storyBodySource(file: string): boolean {
   return /\.(?:[cm]?[jt]s|[jt]sx)$/u.test(file) && !/\.d\.[cm]?ts$/u.test(file);
@@ -40,14 +37,16 @@ function exportedComponents({ body }: Program): Set<string> {
   const names = new Set<string>();
   for (const node of body) {
     if (node.type === "ExportDefaultDeclaration") {
-      if (node.declaration.type === "Identifier")
-        names.add(node.declaration.name);
-      else if (
-        (node.declaration.type === "FunctionDeclaration" ||
-          node.declaration.type === "ClassDeclaration") &&
-        node.declaration.id
-      )
-        names.add(node.declaration.id.name);
+      const value = node.declaration;
+      if (
+        value.type === "FunctionDeclaration" ||
+        value.type === "ClassDeclaration"
+      ) {
+        if (value.id) names.add(value.id.name);
+      } else if (value.type !== "TSDeclareFunction") {
+        const expression = runtimeExpression(value);
+        if (expression.type === "Identifier") names.add(expression.name);
+      }
     }
     if (
       node.type !== "ExportNamedDeclaration" ||
@@ -109,19 +108,75 @@ export function transformStoryBodies(
   const defaultName = unique("__moklyDefault");
   const edits = new StoryBodyEdits(source, ast.tokens ?? []);
   const declarations: string[] = [];
+  const captures: string[] = [];
+  const mutable = new Set<string>();
   const location = (name: string) =>
     `${JSON.stringify(file)},${JSON.stringify(name)}`;
-  const mark = (name: string, display?: string) =>
-    `;${helper}.mark(${name},${location(display ?? name)}${display ? `,${JSON.stringify(display)}` : ""});`;
+  const mark = (
+    name: string,
+    binding = name,
+    restoreName = false,
+    offset?: number,
+  ) => {
+    const args = [name, location(binding)];
+    if (restoreName || offset !== undefined)
+      args.push(restoreName ? '"default"' : "void 0");
+    if (offset !== undefined) args.push(String(offset));
+    return `;${helper}.mark(${args.join(",")});`;
+  };
 
-  for (const statement of program.body) {
-    const defaultExport = statement.type === "ExportDefaultDeclaration";
-    const node =
-      defaultExport || statement.type === "ExportNamedDeclaration"
+  const instrumentValue = (
+    value: NonNullable<ReturnType<typeof componentValue>>,
+    name: string,
+    end: number,
+    binding = name,
+  ) => {
+    const offset = mutable.has(name) ? value.node.start! : undefined;
+    if (value.kind === "binding") {
+      edits.insert(value.node.start!, `${helper}.binding(`);
+      const args = offset === undefined ? "" : `,${offset}`;
+      edits.insert(value.node.end!, `,${location(binding)}${args})`);
+      return;
+    }
+    let save = "";
+    if (value.kind === "class") {
+      instrumentClass(edits, value.node, helper);
+    } else if (offset !== undefined) {
+      const captured = unique(`${helper}Binding${captures.length}`);
+      captures.push(captured);
+      instrumentFunction(edits, value.node, `${captured}??${name}`, helper);
+      save = `;${captured}=${name};`;
+    } else {
+      instrumentFunction(edits, value.node, name, helper);
+    }
+    edits.insert(
+      end,
+      save +
+        mark(name, binding, binding === "default" && value.anonymous, offset),
+    );
+  };
+  const statements = program.body.map((statement) => ({
+    statement,
+    node:
+      statement.type === "ExportDefaultDeclaration" ||
+      statement.type === "ExportNamedDeclaration"
         ? statement.declaration
-        : statement;
+        : statement,
+  }));
+  for (const { node } of statements)
+    if (
+      node?.type === "VariableDeclaration" &&
+      !node.declare &&
+      (node.kind === "let" || node.kind === "var")
+    )
+      for (const { id } of node.declarations)
+        if (id.type === "Identifier" && include(id.name)) mutable.add(id.name);
+
+  for (const { statement, node } of statements) {
+    const defaultExport = statement.type === "ExportDefaultDeclaration";
     if (!node || ("declare" in node && node.declare)) continue;
-    if (node.type === "FunctionDeclaration" && !node.generator) {
+    if (node.type === "FunctionDeclaration") {
+      if (node.generator) continue;
       const name = node.id?.name ?? defaultName;
       if (!defaultExport && !include(name)) continue;
       if (!node.id)
@@ -130,7 +185,7 @@ export function transformStoryBodies(
           ` ${name}`,
         );
       instrumentFunction(edits, node, name, helper);
-      declarations.push(mark(name, node.id ? undefined : "default"));
+      declarations.push(mark(name, defaultExport ? "default" : name, !node.id));
     } else if (node.type === "ClassDeclaration") {
       const name = node.id?.name ?? defaultName;
       if (!defaultExport && !include(name)) continue;
@@ -140,47 +195,49 @@ export function transformStoryBodies(
           edits.token("class", node.start!, node.body.start!).end,
           ` ${name}`,
         );
-      edits.insert(statement.end!, mark(name, node.id ? undefined : "default"));
+      edits.insert(
+        statement.end!,
+        mark(name, defaultExport ? "default" : name, !node.id),
+      );
     } else if (node.type === "VariableDeclaration") {
       for (const { id, init } of node.declarations) {
         if (id.type !== "Identifier" || !init || !include(id.name)) continue;
-        const literal = componentLiteral(init);
-        if (literal && !literal.generator) {
-          instrumentFunction(edits, literal, id.name, helper);
-          edits.insert(statement.end!, mark(id.name));
-        } else if (init.type === "ClassExpression") {
-          instrumentClass(edits, init, helper);
-          edits.insert(statement.end!, mark(id.name));
-        } else if (
-          node.kind === "const" &&
-          (init.type === "CallExpression" ||
-            init.type === "TaggedTemplateExpression")
-        ) {
-          edits.insert(init.start!, `${helper}.binding(`);
-          edits.insert(init.end!, `,${location(id.name)})`);
-        }
+        const value = componentValue(init);
+        if (value) instrumentValue(value, id.name, statement.end!);
       }
-    } else if (
-      defaultExport &&
-      (node.type === "ArrowFunctionExpression" ||
-        node.type === "FunctionExpression" ||
-        node.type === "CallExpression")
-    ) {
-      const literal = componentLiteral(node);
-      const keyword = edits.token("default", statement.start!, node.start!);
+    } else if (node.type === "ExpressionStatement") {
+      const { expression } = node;
+      if (
+        expression.type === "AssignmentExpression" &&
+        expression.operator === "=" &&
+        expression.left.type === "Identifier" &&
+        mutable.has(expression.left.name)
+      ) {
+        const value = componentValue(expression.right);
+        if (value) instrumentValue(value, expression.left.name, statement.end!);
+      }
+    } else if (statement.type === "ExportDefaultDeclaration") {
+      const expression = statement.declaration;
+      if (
+        expression.type === "ClassDeclaration" ||
+        expression.type === "FunctionDeclaration" ||
+        expression.type === "TSDeclareFunction"
+      )
+        continue;
+      const value = componentValue(expression);
+      if (!value) continue;
+      const keyword = edits.token(
+        "default",
+        statement.start!,
+        expression.start!,
+      );
       edits.replace(
         statement.start!,
         statement.start! + "export".length,
         `const ${defaultName}`,
       );
       edits.replace(keyword.start, keyword.end, "=");
-      if (literal && !literal.generator) {
-        instrumentFunction(edits, literal, defaultName, helper);
-        edits.insert(statement.end!, mark(defaultName, "default"));
-      } else if (node.type === "CallExpression") {
-        edits.insert(node.start!, `${helper}.binding(`);
-        edits.insert(node.end!, `,${location("default")})`);
-      }
+      instrumentValue(value, defaultName, statement.end!, "default");
       edits.insert(statement.end!, `;export default ${defaultName};`);
     }
   }
@@ -191,9 +248,10 @@ export function transformStoryBodies(
   const requireHelper = commonjs
     ? `const ${helper}=require("${runtime}").moklyStory;`
     : "";
+  const captureBindings = captures.length ? `let ${captures.join(",")};` : "";
   edits.insert(
     start,
-    `;${requireHelper}${helper}.sites(${JSON.stringify(file)},${locations}());${declarations.join("")}`,
+    `;${requireHelper}${captureBindings}${helper}.sites(${JSON.stringify(file)},${locations}());${declarations.join("")}`,
   );
   const { code, sites } = edits.finish();
   const importHelper = commonjs

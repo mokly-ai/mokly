@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 46.
-- **Location:** `packages/mokly/src/sidecar/marker-tokens.ts:13-27`, the `checkMarkerTokens` function, `packages/mokly/src/sidecar/markup.ts:111`, `packages/mokly/src/sidecar/story-use-instance.ts:46-50`, `docs/protocol/mokly-sidecar-render-records.md:41-53`, and `tests/sidecar_story_suspense.test.ts:78-86`.
+- **Location:** `packages/mokly/src/sidecar/marker-tokens.ts:13-27`, the `checkMarkerTokens` function, `packages/mokly/src/sidecar/markup.ts:111`, in the `finishMarkup` function, `packages/mokly/src/sidecar/story-use-instance.ts:46-50`, in the `prepareStoryUse` function, `docs/protocol/mokly-sidecar-render-records.md`, section "Results", and `tests/sidecar_story_suspense.test.ts:78-86`, the test "a nested wrapper token that leaks as text fails".
 - **Reason:** The case needs a nested render whose markup returns as encoded text, so it is rare, and the fix costs the same after the merge.
 
 - **Source:** Review.
@@ -18,20 +18,22 @@
     markup into its output, as HTML or as an attribute value.
 - **Background:**
   - Each Mokly marker is a `template` element with a boundary token, at
-    `marker-tokens.ts:5-11`.
+    `marker-tokens.ts:5-11`, the token constants and the `markerToken`
+    function.
   - On 2026-11-30 the user chose answer B to track I decision 11. When
     neither token of a placement reaches the output, the placement has no
     records. When only one token reaches the output, the render fails. A
     token that reaches the output as text also fails the render. See
-    `docs/protocol/mokly-sidecar-render-records.md:41-53`.
+    `docs/protocol/mokly-sidecar-render-records.md`, section "Results".
   - The leak check searches only the raw HTML for literal tokens, at
-    `marker-tokens.ts:13-27`, called at `markup.ts:111`.
+    `marker-tokens.ts:13-27`, the `checkMarkerTokens` function. The
+    `finishMarkup` function calls it at `markup.ts:111`.
   - `defineComponent` wrappers and their slots, `MockLink asChild` links, and
     `ReviewIgnore` regions read the render session outside React context. So
     they write tokens in a nested render.
   - A story component use reads its session from React context. In a nested
     render that context is absent, so the use records nothing, at
-    `story-use-instance.ts:46-50`.
+    `story-use-instance.ts:46-50`, in the `prepareStoryUse` function.
 - **Problem:**
   - Nested markup can return its tokens as HTML character references, in
     text, in an attribute, or in a `textarea`. The parser recovers the
@@ -84,7 +86,8 @@
   that no requirement covers.
 - **Previous examples:** The existing nested-render test covers a token that
   stays literal inside a URL value. See the `nestedWrapper` case at
-  `tests/fixtures/sidecar/story-suspense.ts:89-92` and its test at
+  `tests/fixtures/sidecar/story-suspense.ts:89-92` and its test "a nested
+  wrapper token that leaks as text fails" at
   `tests/sidecar_story_suspense.test.ts:78-86`. That case uses
   `encodeURIComponent`, which keeps the token literal.
 - **Recommendation:** D. One change covers every HTML form, also in content

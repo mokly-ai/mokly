@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 6, its option E.
-- **Location:** `packages/mokly/src/sidecar/story-use.ts:141-156`, the `element` method, `packages/mokly/src/sidecar/jsx-module-source.ts`, `packages/mokly/src/sidecar/jsx-sources-plugin.ts`, `packages/mokly/src/sidecar/vite-jsx-sources.ts`, and `docs/protocol/mokly-story-component-uses.md:35-57` and `:92-102`, sections "Compiled JSX Only" and "Rendering".
+- **Location:** `packages/mokly/src/sidecar/story-use.ts:174-191`, in the `element` method, `packages/mokly/src/sidecar/jsx-module-source.ts`, `packages/mokly/src/sidecar/jsx-sources-plugin.ts`, `packages/mokly/src/sidecar/vite-jsx-sources.ts`, and `docs/protocol/mokly-story-component-uses.md`, sections "Compiled JSX Only" and "Rendering".
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option adds a third kind of Mokly element, behaviour at the boundary that no requirement covers.
 
 - **Source:** Review.
@@ -45,7 +45,7 @@
   - When the returned element has another type than the requested one,
     Mokly returns that element unchanged. The use records nothing, and an
     uncompiled story component gets no Mokly element. See
-    `story-use.ts:141-156`.
+    `story-use.ts:174-191`, in the `element` method.
   - The section "Rendering" of the story uses page names two kinds of Mokly
     element:
     - one around a supplied HTML element, or around a supplied element of an
@@ -91,9 +91,11 @@
     that the package compiled itself.
 - **Wider fix:** E. It covers every factory that replaces a type.
 - **Previous examples:** The style adapter already handles the JSX subpath of
-  Emotion apart from the ordinary React runtime, as
-  `tests/sidecar_style_wrappers.test.ts:47` shows. Design call I17 of track I,
-  of 2026-11-28, handles the same props copy for `forwardRef` components.
+  Emotion apart from the ordinary React runtime. The test "jsxImportSource
+  captures the Emotion registry beside its JSX runtime", at
+  `tests/sidecar_style_wrappers.test.ts:47`, shows it. Design call I17 of
+  track I in `plans/storybook-support.md`, of 2026-11-28, handles the same
+  props copy for `forwardRef` components.
 - **Related:**
   - [story-uses-with-empty-refs.md](./story-uses-with-empty-refs.md) has the
     same cause: a `for...in` props copy drops the hidden invocation prop.
@@ -102,6 +104,10 @@
   - [content-slots-switch-and-mokly-elements.md](./content-slots-switch-and-mokly-elements.md)
     changes the same docs. E adds a kind of Mokly element that the switch
     does not remove either.
+  - [story-uses-from-props-copying-jsx-runtimes.md](./story-uses-from-props-copying-jsx-runtimes.md)
+    shares code: the Mokly JSX module and the `element` method. A runtime
+    that keeps the type but copies the props loses the use of a
+    `cloneElement` copy there.
 - **Recommendation:** E. The element of the factory already hides the type of
   the component from a parent, so a Mokly element in its place costs little.
   The use then keeps its usage link, and an edit of the component shows once

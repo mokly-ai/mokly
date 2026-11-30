@@ -1,10 +1,16 @@
 import type { isValidElement } from "react";
 
-import { innerType } from "./story-components.js";
+import { innerType } from "./registry-paths.js";
 import { mirroredType } from "./story-use-bindings.js";
 import type { Element, Props } from "./story-use-invocation.js";
 
 export type IsElement = typeof isValidElement;
+export type DeclaredTypeName = (type: object) => string | undefined;
+
+export interface StoryElementReader {
+  isElement: IsElement;
+  declaredName: DeclaredTypeName | undefined;
+}
 
 export function storyElement(
   value: unknown,
@@ -22,9 +28,12 @@ export function storyElement(
   }
 }
 
-export function elementDescription({ type, key, props }: Element) {
+export function elementDescription(
+  { type, key, props }: Element,
+  declaredName?: DeclaredTypeName,
+) {
   return {
-    type: typeName(type),
+    type: typeName(type, declaredName),
     key,
     props: Object.fromEntries(
       dataPropEntries(props).filter(
@@ -40,8 +49,9 @@ export function dataPropEntries(props: Record<string, unknown>) {
   );
 }
 
-function typeName(type: unknown): string {
+function typeName(type: unknown, declaredName?: DeclaredTypeName): string {
   const seen = new Set<object>();
+  let declared: string | undefined;
   let current = type;
   while (current != null) {
     if (typeof current === "string") return current;
@@ -50,6 +60,7 @@ function typeName(type: unknown): string {
     if (typeof current !== "function" && typeof current !== "object") break;
     if (seen.has(current)) break;
     seen.add(current);
+    declared ??= declaredName?.(current);
     const original = mirroredType(current);
     if (original !== undefined) {
       current = original;
@@ -61,9 +72,9 @@ function typeName(type: unknown): string {
       current.displayName
     )
       return current.displayName;
-    if ("name" in current && typeof current.name === "string" && current.name)
-      return current.name;
+    const name = "name" in current ? current.name : undefined;
+    if (typeof name === "string" && name && name !== "default") return name;
     current = innerType(current);
   }
-  return "anonymous";
+  return declared ?? "anonymous";
 }

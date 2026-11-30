@@ -27,7 +27,7 @@
     - Story component uses.
   - The README has 549 lines on `origin/main` and 1144 lines on the
     Storybook branch. Track I adds the entries of its sidecar modules on
-    2026-11-30, so it has about 1270 lines after that change.
+    2026-11-30, so it has more than 1300 lines after that change.
   - The always-on rules say to target about 200 lines for a file, and to
     split a file that passes 300 lines.
   - The repository gate caps changed TypeScript and JavaScript files at 300
@@ -35,12 +35,12 @@
   - The sidecar folder holds about 240 TypeScript modules in one flat
     folder.
   - Commit `fd6ca25c8` of 2026-11-24 split `crates/mokly-graph/README.md`
-    into an index README and linked topic pages beside it, such as
-    `rendering.md` and `workers.md`.
-- **Problem:** The README is about four times the split limit of 300 lines.
-  Each new sidecar module makes it longer.
+    into an index README and the linked topic pages `rendering.md` and
+    `delivery.md`. The topic page `workers.md` beside them is older.
+- **Problem:** The README is more than four times the split limit of 300
+  lines. Each new sidecar module makes it longer.
 - **Impact if no action:** Agents and engineers find an entry point slowly in
-  one file of about 1270 lines. Parallel branches that add modules edit the
+  one file of more than 1300 lines. Parallel branches that add modules edit the
   same file and conflict more often.
 - **Root question:** How does the render sidecar keep the documentation of
   its entry points short enough to read and to edit?
