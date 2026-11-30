@@ -5,8 +5,6 @@ database:
   mode: namespace
 api:
   trustedProxyHops: 2
-  # PR previews list gzip Blob bodies first; see docs/ops/publish-smoke.md.
-  uploadBlobGzip: true
   # The shared cloudflare.trustedProxyCidrs are appended by the helper.
   trustedProxyCidrs:
     - 10.24.0.0/14

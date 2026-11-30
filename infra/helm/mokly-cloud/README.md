@@ -135,7 +135,7 @@ the network access of the maintenance pods.
 | ------------------------- | --------- | ----------- | -------------------------- |
 | `api.ingestWorkers`       | API       | `8`         | Integer 1–32               |
 | `api.uploadMemoryBytes`   | API       | `536870912` | Integer 1–9007199254740991 |
-| `api.uploadBlobGzip`      | API       | `false`     | Boolean                    |
+| `api.uploadBlobGzip`      | API       | `true`      | Boolean                    |
 | `catalogue.hotCacheBytes` | Catalogue | `134217728` | Integer 0–9007199254740991 |
 
 The chart renders these values as exact quoted decimal environment variables
