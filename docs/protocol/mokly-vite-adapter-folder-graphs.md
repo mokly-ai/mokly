@@ -106,9 +106,11 @@ owner. The owner aliases of the package are the `resolve.alias` entries of the
 setup of that folder. For an importer inside the package, a graph first
 applies the owner aliases, and then its own aliases, to a specifier that names
 no package, such as `@/Button`. A specifier names a package when Node package
-lookup from its importer finds an installed or workspace package for it, such
-as `lodash` or `lodash/merge`. Each directory and `package.json` that this lookup
-probes, present or absent, is a compile input. The plugins of the owner's setup do
+lookup from its importer finds an installed or workspace package for it, such as
+`lodash` or `lodash/merge`. Each directory and `package.json` that this lookup
+probes, present or absent, is a compile input. A `package.json` input uses the
+requested path and its state at lookup time, so the removal of a package link
+changes it also when the link target stays. The plugins of the owner's setup do
 not apply. Every other import of a graph uses only the aliases of its own graph.
 
 Decision: an owner alias applies only to a specifier that names no package, so
@@ -152,15 +154,14 @@ key: a declaring module, an export name, and a member path.
   `forwardRef` type, then the first key in sorted order.
 
 Each lookup that ties a value to its entry uses these keys: the `Component`
-wrapper of a registered component, each definition reference in metadata or
-in a link, at describe time and at render time, and the `component` of a
-stories meta, also inside `memo` and `forwardRef`. A lookup reads the exports
-that the graph of the copy has at the time of the lookup. So a key also counts
-when a story loader first imports its declaring module, or when later code
-adds the own data property that the key names. Each render uses the copy of
-its own graph, as each Storybook does. The
-[style collection](./mokly-sidecar.md#style-collection) of a render reads the
-style libraries of its own graph.
+wrapper of a registered component, each definition reference in metadata or in a
+link, at describe time and at render time, and the `component` of a stories
+meta, also inside `memo` and `forwardRef`. A lookup reads the exports that the
+graph of the copy has at the time of the lookup. So a key also counts when a
+story loader first imports its declaring module, or when later code adds the own
+data property that the key names. Each render uses the copy of its own graph, as
+each Storybook does. The [style collection](./mokly-sidecar.md#style-collection)
+of a render reads the style libraries of its own graph.
 
 A value has no key when no export leads to it through own data properties,
 for example a value from a cache or from a call at render time. Such a value
@@ -198,8 +199,7 @@ no warning. These errors can come from a split:
 When one of these errors occurs, and an import request that reaches the file
 of the failing value resolves in another graph to the file that declares the
 registered definition, the message of the error also names both files and
-both folders. The error keeps its code, and its message ends with this
-clause:
+both folders. The error keeps its code, and its message ends with this clause:
 
 ```text
 ; the import {specifier} gives {file} in the Storybook folder {folder} and {other file} in {other folder}

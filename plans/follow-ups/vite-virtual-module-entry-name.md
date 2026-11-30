@@ -106,8 +106,8 @@
     plugin release 10.6.2.
   - The server form applies only when `serverFontSource` finds the module
     shape that it expects, at
-    `packages/mokly/src/sidecar/storybook-vite-next-fonts.ts:71-125`. Else it
-    returns at line 82 or line 99, line 43 keeps the browser form, and the
+    `packages/mokly/src/sidecar/storybook-vite-next-fonts.ts:141-193`. Else it
+    returns at line 152 or line 169, line 72 keeps the browser form, and the
     failure comes back.
 - **Problem:** A failure in the virtual module of a plugin names no file that
   the author can open. A transform or resolution failure, or a message that

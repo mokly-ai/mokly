@@ -825,11 +825,24 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   package: the importer's own package when its manifest has `exports`, or a
   package directory with a `package.json` that Node lookup or a dependency
   root finds. Each package directory that it checks, and its parent, become
-  lookup directories. The `package.json` that it probes in each such directory
-  becomes a metadata input of the request, also when it is absent. A
-  stylesheet result reports its metadata inputs, but no lookup directories. So
-  this file is the stylesheet input that changes when the package is added or
-  removed.
+  lookup directories. It records the `package.json` that it probes in each
+  such directory in `ViteLookup.ownerAliasManifests`, at the requested path
+  and not at the target of a link. The record holds the digest of the file, or
+  `null` when it is absent, at the time of the lookup. A later probe of the
+  same path that reads another digest fails the request. A bundle request
+  keeps the records of the last bundle of its setup, because a cached
+  JavaScript transform can keep an owner alias with no new lookup. A
+  stylesheet request starts with no records. `viteMetadata` adds each record
+  to the metadata inputs of the request. Before a bundle builds its recipe,
+  `verifyOwnerAliasManifests` reads each recorded path again. A stylesheet
+  transform reads each metadata input again before it returns. A changed file
+  fails the request with "changed during Vite compilation". The snapshots of
+  the last bundle and of each stylesheet keep the records. At the start of
+  each later request, `changedViteInputs` reads each recorded path again. So
+  these checks see the removal of a package link also when its target stays.
+  A stylesheet result reports its metadata inputs, but no lookup directories.
+  So the `package.json` is the stylesheet input that changes when the package
+  is added or removed.
 - [`vite-peers.ts`](./vite-peers.ts) runs one esbuild peer lookup for Vite and
   peers other than React, then loads Vite and finds its real package path.
   The lookup itself loads no `main.*`, so the reuse probe and the stylesheet

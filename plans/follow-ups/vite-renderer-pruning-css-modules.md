@@ -103,7 +103,7 @@
       `@import`, as in the project's own Vite build.
     - B reverses the assertion at `tests/vite_stylesheets.test.ts:87`.
     - B changes the design call on the renderer's closure,
-      `docs/protocol/mokly-vite-adapter-styles.md:62` to line 70,
+      `docs/protocol/mokly-vite-adapter-styles.md:64` to line 72,
       `docs/guides/authoring/styles.md:28` to line 33, and
       `docs/guides/authoring/vite.md:102` to line 105.
     - B deletes the extra renderer compile at

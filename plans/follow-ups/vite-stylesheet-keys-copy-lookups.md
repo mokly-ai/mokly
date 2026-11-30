@@ -13,22 +13,22 @@
   the fix of this item. A fresh check of the item on the same day corrected
   its terms, its rules, and its grades, and added the related items.
 - **Location:**
-  - `packages/mokly/src/sidecar/vite-resolution.ts:49-53`,
+  - `packages/mokly/src/sidecar/vite-resolution.ts:50-54`,
     `ViteLookup.updatePaths`, the copy.
   - `packages/mokly/src/sidecar/resolution-inputs.ts:74` and `:91-100`, the
     lookup files and the lookup directories of a request.
-  - `packages/mokly/src/sidecar/vite-metadata.ts:44-61`, `viteMetadata`, and
-    `packages/mokly/src/sidecar/vite-css-transform.ts:152-160`, the
+  - `packages/mokly/src/sidecar/vite-metadata.ts:44-66`, `viteMetadata`, and
+    `packages/mokly/src/sidecar/vite-css-transform.ts:154-162`, the
     stylesheet result.
   - `packages/mokly/src/sidecar/vite-stylesheet-lookup.ts:17-56`,
     `resolveViteStylesheet`, and
-    `packages/mokly/src/sidecar/vite-owner-aliases.ts:85-88`, the owner alias
+    `packages/mokly/src/sidecar/vite-owner-aliases.ts:84-91`, the owner alias
     probe.
-  - `packages/mokly/src/sidecar/vite-context.ts:203-218`, the reuse of the
+  - `packages/mokly/src/sidecar/vite-context.ts:207-222`, the reuse of the
     transformed modules of a setup.
   - `crates/mokly-sidecar/src/results.rs:143`, `ViteCss`, which generates
     `packages/mokly/src/generated/sidecar/ViteCssResult.ts`.
-  - `crates/mokly-render/src/vite_stylesheets.rs:183-191`, the mapping into
+  - `crates/mokly-render/src/vite_stylesheets.rs:193-201`, the mapping into
     the `Stylesheet` struct of `crates/mokly-css/src/vite.rs:15-30`.
   - `crates/mokly-css/src/vite.rs:127`, `crates/mokly-css/src/types.rs:120`,
     `crates/mokly-render/src/stylesheet_record.rs:162-163`,
@@ -61,7 +61,7 @@
   - Each Vite setup keeps one `ViteLookup` for its requests.
     `ViteLookup.updatePaths` copies every earlier lookup file and directory
     of the setup into the paths of each later request, at
-    `packages/mokly/src/sidecar/vite-resolution.ts:49-53`.
+    `packages/mokly/src/sidecar/vite-resolution.ts:50-54`.
   - The metadata of a request lists each lookup file, at
     `packages/mokly/src/sidecar/resolution-inputs.ts:74`. On the stylesheet
     path, each metadata input becomes a resolution file, and each present
@@ -75,14 +75,14 @@
       `metadataDirectories`, at
       `packages/mokly/src/sidecar/resolution-inputs.ts:91-100`.
     - `viteMetadata` returns them on the stylesheet path too, at
-      `packages/mokly/src/sidecar/vite-metadata.ts:44-61`.
+      `packages/mokly/src/sidecar/vite-metadata.ts:44-66`.
     - The stylesheet result reports its lookup files as `metadataInputs`,
       but it has no field for lookup directories, at
-      `packages/mokly/src/sidecar/vite-css-transform.ts:152-160`.
+      `packages/mokly/src/sidecar/vite-css-transform.ts:154-162`.
     - `ViteCss` at `crates/mokly-sidecar/src/results.rs:143` and the
       `Stylesheet` struct at `crates/mokly-css/src/vite.rs:15-30` have no
       such field either. So the mapping at
-      `crates/mokly-render/src/vite_stylesheets.rs:183-191` carries none.
+      `crates/mokly-render/src/vite_stylesheets.rs:193-201` carries none.
     - The stamp reads directories only from `Bundle.directories`, at
       `crates/mokly-css/src/types.rs:120` and
       `crates/mokly-render/src/stylesheet_record.rs:162`.
@@ -95,17 +95,18 @@
       reported file, the file list and the file contents of each reported
       directory, and its private read evidence are unchanged. No rule makes
       the lookups of another request an input of a stylesheet.
-    - `docs/protocol/mokly-vite-adapter-folder-graphs.md:108-111` says that
+    - `docs/protocol/mokly-vite-adapter-folder-graphs.md:110-113` says that
       each directory and `package.json` that the package lookup of an owner
-      alias probes, present or absent, is a compile input. A stylesheet does
-      not meet the directory part yet. The status line of that page links
-      this item.
+      alias probes, present or absent, is a compile input. It also says that
+      a `package.json` input uses the requested path and its state at lookup
+      time. A stylesheet does not meet the directory part yet. The status
+      line of that page links this item.
   - The copy can be a deliberate cover for Vite's package cache. A later
     request can reuse a package that an earlier request resolved, without a
     new probe of its manifest.
   - A setup also keeps the modules that it transformed across requests. It
     drops the resolutions of changed files, or all of them when a directory
-    changes, at `packages/mokly/src/sidecar/vite-context.ts:203-218`. So a
+    changes, at `packages/mokly/src/sidecar/vite-context.ts:207-222`. So a
     later request does not resolve the imports of a kept module again.
   - Today the copy also gives Serve a watch of the manifest of an installed
     JavaScript package at its real path, through the stylesheet watch
@@ -115,19 +116,40 @@
     JavaScript watch inputs of installed modules lack such a mapping.
   - The owner alias check asks whether Node package lookup finds a package
     for the specifier. `hasInstalledPackage` in
-    `packages/mokly/src/sidecar/vite-owner-aliases.ts:70-95` records each
+    `packages/mokly/src/sidecar/vite-owner-aliases.ts:69-95` records each
     candidate package directory and its parent as lookup directories, at
-    lines 85 and 86. Before commit `6a183eebf` of 2026-11-30, it recorded no
+    lines 84 and 85. Before commit `6a183eebf` of 2026-11-30, it recorded no
     lookup file. So a stylesheet that an owner alias resolved did not report
     the manifest that decided the alias. When that package appeared later,
     the stylesheet cache could reuse the old result.
   - Commit `6a183eebf` made the probe report each probed `package.json`, also
-    an absent one, as a metadata input of the request. The test "a
-    stylesheet records the absent package manifest that controls its owner
-    alias" in `tests/sidecar_vite_folder_graph_aliases.test.ts` covers it. The
-    other package probes already record the manifest beside the directories,
-    at `packages/mokly/src/sidecar/vite-lookup-paths.ts:24-26` and
-    `packages/mokly/src/sidecar/package-directory.ts:112-114`.
+    an absent one, as a metadata input of the request, through
+    `lookupFiles`. Commit `480162b2a` of the same day moved these manifests
+    out of `lookupFiles` into their own map, `ViteLookup.ownerAliasManifests`,
+    at `packages/mokly/src/sidecar/vite-resolution.ts:41`:
+    - The probe records each manifest at the requested path, not at the
+      target of a link, with its digest, or `null` when it is absent, at the
+      time of the lookup, at lines 86 to 91 of `vite-owner-aliases.ts`. A
+      later probe of the same path that reads another digest fails the
+      request.
+    - `viteMetadata` adds each record to the metadata inputs of the request,
+      at `packages/mokly/src/sidecar/vite-metadata.ts:61-65`. A bundle reads
+      each recorded path again before it builds its recipe, at
+      `packages/mokly/src/sidecar/vite-compiler.ts:97-98`. A stylesheet reads
+      each metadata input again at the end of its transform, at
+      `packages/mokly/src/sidecar/vite-css-transform.ts:141-146`. A changed
+      file fails the request with "changed during Vite compilation".
+    - `updatePaths` does not copy these records. A bundle request starts from
+      the records of the last bundle of its setup, because a cached
+      JavaScript transform can keep an owner alias with no new lookup. A
+      stylesheet request starts with no records. Both rules are at
+      `packages/mokly/src/sidecar/vite-context.ts:198-201`.
+    - The tests of `tests/sidecar_vite_folder_graph_aliases.test.ts` cover an
+      absent manifest, a package link whose target stays, and a manifest that
+      appears during a stylesheet transform or a bundle compile.
+  - The other package probes record the manifest in `lookupFiles` beside the
+    directories, at `packages/mokly/src/sidecar/vite-lookup-paths.ts:24-26`
+    and `packages/mokly/src/sidecar/package-directory.ts:112-114`.
 - **Problem:** A Vite stylesheet result reports the lookups of earlier
   JavaScript requests, such as
   `node_modules/.mokly-roots/1/fixture-native/package.json`, so an edit of a
