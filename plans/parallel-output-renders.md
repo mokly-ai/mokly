@@ -55,11 +55,18 @@ Contract owners:
   first failed consumption. A new scheduler would repeat it. The capture
   window was not chosen, because it releases slots by completion and needs an
   extra reorder buffer for in-order writes.
-- My call, 2026-11-30: a ring of slots, one for each window position, holds
-  each rendered result until assembly consumes it. Memory then holds at most
-  twice the worker count of rendered views.
-- My call, 2026-11-30: each task checks cancellation before it renders, and
-  assembly keeps its stage-writer checkpoint before each write.
+- My call, 2026-11-30, changed during Milestone 2: a map keyed by route index
+  holds each rendered result until assembly writes it, in place of a fixed
+  ring. It does not assume the window size of the stream. The stream admits at
+  most twice the worker count, so memory holds at most that many views.
+- My call, 2026-11-30, changed during Milestone 2: assembly keeps its
+  stage-writer checkpoint before each write. After a failed write, tasks that
+  have not started skip their render. The graph's render path keeps its own
+  cancellation checks. A cancellation check in each task was dropped, because
+  `check_cancelled` has no default and every generation mock would need it.
+- My call, 2026-11-30: when the stream ends before it supplies every
+  document, assembly fails with the internal error `IncompleteDocuments`
+  instead of writing a partial catalogue. No product path reaches it today.
 - My call, 2026-11-30: the first failed render in route order is the error
   that assembly returns, as today. Renders that started after it finish and
   are dropped.
@@ -74,11 +81,11 @@ Depends on: none
 
 State the output read rule and its decision.
 
-- [ ] In `docs/protocol/mokly-comparison-serving.md`, state that the output
+- [x] In `docs/protocol/mokly-comparison-serving.md`, state that the output
       reads its views in route order through a window of twice the worker
       count, and that the sidecar capacity limits the renders. Record the
       decision with its rejected options.
-- [ ] Update the `mokly-static` README: assembly reads views through the
+- [x] Update the `mokly-static` README: assembly reads views through the
       generation's ordered stream.
 
 ## Milestone 2: Parallel output reads
@@ -87,17 +94,17 @@ Depends on: 1
 
 Read assembly's views through the ordered stream.
 
-- [ ] Move the view loop of `CatalogueAssembler::assemble` to a new module
-      that implements `ComparisonTask` and `ComparisonConsumer` with a slot
-      ring, and keep `assembly.rs` under 200 lines.
-- [ ] Test: views are written in route order with the same bytes and usage
+- [x] Move the view loop of `CatalogueAssembler::assemble` to a new module
+      that implements `ComparisonTask` and `ComparisonConsumer`, and keep `assembly.rs` under 200 lines.
+- [x] Test: views are written in route order with the same bytes and usage
       when the stream completes them out of order.
-- [ ] Test: the first failed render in route order is the returned error,
+- [x] Test: the first failed render in route order is the returned error,
       and later results are not written.
-- [ ] Test: cancellation before a write stops assembly with the cancellation
+- [x] Test: cancellation before a write stops assembly with the cancellation
       error.
-- [ ] Test: the window holds at most the stream's admitted views.
-- [ ] Run `cargo nextest run -p mokly-static` and the tests of every crate
+- [x] Test: a stream that ends before every document fails with an
+      internal error and writes no partial catalogue.
+- [x] Run `cargo nextest run -p mokly-static` and the tests of every crate
       whose mocks need a new clause.
 
 ## Milestone 3: Measurement
@@ -106,11 +113,13 @@ Depends on: 2
 
 Show the time gain and the byte identity on conductive.
 
-- [ ] Build conductive at `3371d05f2` with `--no-changes` with the old and
+- [x] Build conductive at `3371d05f2` with `--no-changes` with the old and
       the new CLI, alternating, two runs each, on this computer.
-- [ ] Compare every output file of the old and the new build by SHA-256.
-- [ ] Record the wall time, the time after the capture, and the peak RSS
+- [x] Compare every output file of the old and the new build by SHA-256.
+- [x] Record the wall time, the time after the capture, and the peak RSS
       under `.context/parallel-output-renders/`, and name the file here.
+
+Evidence: `.context/parallel-output-renders/measurements.md`.
 
 ## Milestone 4: Verification, commit, review, and pull request
 

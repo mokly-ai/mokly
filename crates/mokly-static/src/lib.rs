@@ -12,6 +12,7 @@ mod ownership;
 mod reservation;
 
 pub mod assembly;
+mod assembly_views;
 pub mod changes;
 mod comparison_details;
 mod comparison_files;
@@ -100,3 +101,7 @@ mod stage_support;
 #[cfg(test)]
 #[path = "_tests_/stage_writer_tests.rs"]
 mod stage_writer_tests;
+
+#[cfg(test)]
+#[path = "_tests_/assembly_views_tests.rs"]
+mod assembly_views_tests;

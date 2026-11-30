@@ -161,6 +161,14 @@ is tight. The default [large fixture](./mokly-timings.md#scale-fixture) does not
 need that pass, because each side keeps every view within about a third of the
 bound.
 
+The output reads the head views through a window of twice the worker count. A
+view that neither the capture nor the render cache holds renders on a worker,
+and the sidecar capacity limits how many render at once. The output writes the
+views in route order, so its bytes and its first error do not depend on the
+window. Decision: the output reads its views in a window. One view at a time
+was rejected, because most views of a large catalogue then render on one
+sidecar.
+
 ## View Comparison Reuse
 
 Serve keeps the view comparisons of one classification, its last accepted
