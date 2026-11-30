@@ -17,7 +17,7 @@ import {
   webFolder,
   webStylesheet,
 } from "./fixtures/storybook_stylesheet_setups.js";
-import { reactViteMain } from "./fixtures/storybook_vite.js";
+import { reactViteMain, storySource } from "./fixtures/storybook_vite.js";
 import { viteFixtureWorker } from "./fixtures/vite/support.js";
 import {
   component,
@@ -70,6 +70,69 @@ test("configured and declared stylesheets use root ownership, folder parents, an
   }
   const card = await generated(root, "card/index.mobile.html");
   assert.match(card, /href="\.\.\/styles\/shared\/declared\.css"/u);
+});
+
+test("a configured stylesheet falls back when two discovery roots share its directory", async (context) => {
+  const alternate = "packages/alternate/.storybook";
+  const shared = "shared/specs";
+  const stylesheet = `${shared}/theme.css`;
+  const stories = [
+    [uiFolder, `${shared}/first.stories.tsx`],
+    [alternate, `${shared}/second.stories.tsx`],
+  ] as const;
+  const root = await consumer(context, {
+    ...folderStylesheets(),
+    "mokly.config.json": JSON.stringify({
+      vite: true,
+      roots: [roots[0], ...stories.map(([storybook]) => ({ storybook }))],
+      stylesheets: [{ match: "**", stylesheets: [stylesheet] }],
+    }),
+    [stylesheet]: css,
+    ...Object.fromEntries(
+      stories.flatMap(([folder, file]) => [
+        [
+          `${folder}/main.ts`,
+          `export default { framework: '@storybook/react-vite', stories: [${JSON.stringify(path.posix.relative(folder, file))}] };`,
+        ],
+        [file, storySource('"Story"')],
+      ]),
+    ),
+  });
+  await build(
+    root,
+    ["--sidecars=1", "--no-changes", "--strict"],
+    "plain",
+    context.signal,
+  );
+  assert.equal(
+    await generated(root, `styles/${stylesheet}`),
+    ".theme {\n  color: teal;\n}\n",
+  );
+});
+
+test("a stylesheet request falls back when the deepest Storybook folders share a parent", async (context) => {
+  const alternate = `${ui}/.storybook-alt`;
+  const root = await consumer(context, {
+    ...folderStylesheets(),
+    [`${alternate}/main.ts`]: reactViteMain,
+  });
+  const { sidecar } = await viteFixtureWorker(context, root);
+  const result = await sidecar.call<ViteCssResult>("transformViteCss", {
+    setup: bundleParams({
+      vite: true,
+      sourceRoot: root,
+      entryFiles: [],
+      storiesFiles: [],
+      renderer: null,
+      viteInputs: {
+        rebuildFiles: [],
+        storybookFolders: [webFolder, uiFolder, alternate],
+      },
+    }),
+    stylesheet: uiStylesheet,
+    file: path.join(root, uiStylesheet),
+  });
+  assert.equal(result.text, ".theme { color: teal }");
 });
 
 test("a fresh or warm stylesheet request uses the same Storybook setup", async (context) => {

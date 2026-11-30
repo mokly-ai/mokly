@@ -25,6 +25,7 @@ export const localPackage = "packages/ui/src/node_modules/fixture-local";
 interface OwnerAliasFixture {
   root: string;
   params: BundleParams;
+  replaceWorker(): Promise<void>;
   compile(): Promise<BundleResult>;
   render(
     result: BundleResult,
@@ -72,11 +73,13 @@ export async function ownerAliasSidecar(
     [`${app}/main.ts`]: main({
       "@": "../src",
       "fixture-local": "../src/Button.ts",
+      "fixture-palette": "../src/palette.css",
     }),
     [`${ui}/main.ts`]: main(
       {
         "@": "../src",
         "fixture-local": "../src/Button.ts",
+        "fixture-palette": "../src/palette.css",
         "@spike/shared": "../../shared/alternate.tsx",
         lodash: "../src/lodash.ts",
       },
@@ -109,7 +112,7 @@ export async function ownerAliasSidecar(
       "junction",
     );
 
-  const { sidecar } = await viteFixtureWorker(context, root);
+  const worker = await viteFixtureWorker(context, root);
   const params = bundleParams({
     sourceRoot: root,
     vite: true,
@@ -125,19 +128,23 @@ export async function ownerAliasSidecar(
   return {
     root,
     params,
+    replaceWorker: worker.replaceWorker,
     compile: () =>
-      sidecar.call<BundleResult>("bundle", { ...params, capture: "serveEdit" }),
+      worker.sidecar.call<BundleResult>("bundle", {
+        ...params,
+        capture: "serveEdit",
+      }),
     async render(
       { generation }: BundleResult,
       file = appStory,
-      worker = sidecar,
+      sidecar = worker.sidecar,
     ) {
-      await worker.call("cssModules", { generation, classMaps: {} });
-      await installBindings(worker, generation);
-      return renderGraphStory(worker, generation, file);
+      await sidecar.call("cssModules", { generation, classMaps: {} });
+      await installBindings(sidecar, generation);
+      return renderGraphStory(sidecar, generation, file);
     },
     transformStylesheet: (stylesheet: string) =>
-      sidecar.call<ViteCssResult>("transformViteCss", {
+      worker.sidecar.call<ViteCssResult>("transformViteCss", {
         setup: params,
         storybookFolder: app,
         stylesheet,

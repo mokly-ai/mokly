@@ -46,7 +46,7 @@ export function fontFixture(context: TestContext) {
       });
       export const Fonts = () => <section>
         <p className={google.className}>Google</p>
-        <p className={local.className + ' ' + local.variable}>Local</p>
+        <p className={local.className + ' ' + local.variable} style={local.style}>Local</p>
       </section>;
       export const Inline = () => <p style={inline.style}>Inline</p>;
       export const Plain = () => <p data-font={unused.style.fontFamily}>Plain</p>;`,

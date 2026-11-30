@@ -3,6 +3,7 @@ import { once } from "node:events";
 import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
+import type { TestContext } from "node:test";
 
 import postcss from "postcss";
 
@@ -45,9 +46,10 @@ function checkFonts(
   asset: (file: string) => string,
 ) {
   assert.match(html, /class="open-sans-normal-400">Google<\/p>/u);
-  const local = /class="(font-[\da-f]{6}) __variable_\1">Local<\/p>/u.exec(
-    html,
-  )?.[1];
+  const local =
+    /class="(font-[\da-f]+) __variable_\1" style="font-family:\1">Local<\/p>/u.exec(
+      html,
+    )?.[1];
   assert.ok(local, html);
   const sheet = postcss.parse(css);
   const classes = new Map<string, string[]>();
@@ -191,8 +193,7 @@ test("Next.js fonts follow the rendered classes and inline family through recipe
   assert.deepEqual(await snapshot(), replayBefore);
 });
 
-test("a Next.js story and screen put font CSS in the head and deliver local font assets", async (context) => {
-  const root = await fontFixture(context);
+async function buildFontDocuments(context: TestContext, root: string) {
   const result = await command(
     root,
     "build",
@@ -202,6 +203,7 @@ test("a Next.js story and screen put font CSS in the head and deliver local font
     context.signal,
   ).result;
   assert.equal(result.code, 0, result.stderr);
+  const documents = [];
   for (const entry of ["card", "fonts"]) {
     const html = await generated(root, `${entry}/index.mobile.html`);
     const head = /<head>([\s\S]+?)<\/head>/u.exec(html)?.[1];
@@ -211,7 +213,22 @@ test("a Next.js story and screen put font CSS in the head and deliver local font
       .join("\n");
     checkFonts(html, css, (file) => `../assets/${file}`);
     assert.doesNotMatch(html, /\/@fs\/|mokly-asset:/u);
+    documents.push({ html, css });
   }
   for (const [file, contents] of Object.entries(fontSources))
     assert.equal(await generated(root, `assets/${file}`), contents);
+  return documents;
+}
+
+test("Next.js stories and screens deliver local fonts and produce equal documents across checkouts", async (context) => {
+  const first = await buildFontDocuments(context, await fontFixture(context));
+  const second = await buildFontDocuments(context, await fontFixture(context));
+  assert.deepEqual(
+    second.map(({ css }) => css),
+    first.map(({ css }) => css),
+  );
+  assert.deepEqual(
+    second.map(({ html }) => html),
+    first.map(({ html }) => html),
+  );
 });

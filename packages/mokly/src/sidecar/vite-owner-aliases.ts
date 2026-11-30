@@ -84,12 +84,12 @@ async function hasInstalledPackage(
       continue;
     paths.lookupDirectories.add(candidate);
     paths.lookupDirectories.add(path.dirname(candidate));
-    const manifest = await fs
-      .stat(path.join(candidate, "package.json"))
-      .catch((error: unknown) => {
-        if (!missingFile(error)) throw error;
-      });
-    if (manifest?.isFile()) return true;
+    const manifest = path.join(candidate, "package.json");
+    paths.lookupFiles.add(manifest);
+    const info = await fs.stat(manifest).catch((error: unknown) => {
+      if (!missingFile(error)) throw error;
+    });
+    if (info?.isFile()) return true;
   }
   return false;
 }

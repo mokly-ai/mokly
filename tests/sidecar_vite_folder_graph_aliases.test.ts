@@ -55,6 +55,32 @@ test("a stylesheet request uses the workspace owner's alias on fresh and warm wo
   );
 });
 
+test("a stylesheet records the absent package manifest that controls its owner alias", async (context) => {
+  const fixture = await ownerAliasSidecar(context, buttonImport);
+  const stylesheet = "packages/ui/src/button.css";
+  const installed = "packages/ui/src/node_modules/fixture-palette";
+  const manifest = `${installed}/package.json`;
+  await write(fixture.root, stylesheet, '@import "fixture-palette";');
+
+  const before = await fixture.transformStylesheet(stylesheet);
+  assert.equal(before.text, ".ui { color: teal }");
+  assert.equal(before.metadataInputs[manifest], null);
+
+  const contents = '{"name":"fixture-palette","exports":"./index.css"}';
+  await write(fixture.root, manifest, contents);
+  await write(
+    fixture.root,
+    `${installed}/index.css`,
+    ".installed { color: gray }",
+  );
+  const after = await fixture.transformStylesheet(stylesheet);
+  assert.equal(after.text, ".app { color: red }");
+  assert.equal(
+    after.metadataInputs[manifest],
+    createHash("sha256").update(contents).digest("hex"),
+  );
+});
+
 test("folder graph shares a workspace package's React context across importers", async (context) => {
   const fixture = await ownerAliasSidecar(
     context,
@@ -116,6 +142,8 @@ test("folder graph reuse notices a package directory added or removed from the o
     `${localPackage}/index.js`,
     'module.exports = "installed";',
   );
+  await assert.rejects(fixture.compile(), { code: "fresh-worker-required" });
+  await fixture.replaceWorker();
   const afterAdd = await fixture.compile();
   assert.notEqual(afterAdd.generation, before.generation);
   assert.deepEqual(afterAdd.compiled.inputDirectories[directory], [
@@ -125,6 +153,8 @@ test("folder graph reuse notices a package directory added or removed from the o
   assert.equal(await render(afterAdd), "<output>app button</output>");
 
   await fs.rm(directory, { recursive: true });
+  await assert.rejects(fixture.compile(), { code: "fresh-worker-required" });
+  await fixture.replaceWorker();
   const afterRemove = await fixture.compile();
   assert.notEqual(afterRemove.generation, afterAdd.generation);
   assert.equal(await render(afterRemove), "<output>ui button</output>");

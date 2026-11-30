@@ -1,9 +1,18 @@
+import { createHash } from "node:crypto";
 import path from "node:path";
 
 import { parse } from "@babel/parser";
 import type { Plugin, PluginOption } from "vite";
 
+import { isRecord } from "./load-storybook-main.js";
+import type { ModulePaths } from "./module-paths.js";
+import { viteConfigLookup } from "./vite-config-resolution.js";
+import { viteFile } from "./vite-urls.js";
+
 export const nextFontModulePrefix = "\0virtual:next-font:";
+
+const localFontTarget = /(?:^|[/\\])next[/\\]font[/\\]local[/\\]target\.css$/u;
+const localFontUrls = /(^[ \t]*src: url\()(\/@fs\/[^\r\n]*)(?=\);[ \t]*$)/gmu;
 
 /** Keep the framework's font resolution and default export in the server graph. */
 export function withNextFonts(
@@ -24,13 +33,33 @@ export function withNextFonts(
       return plugin;
     return {
       ...fontPlugin,
-      resolveId(source, importer, options) {
-        return resolveId.call(
+      async resolveId(source, importer, options) {
+        const queryAt = source.indexOf("?");
+        const local =
+          queryAt >= 0 && localFontTarget.test(source.slice(0, queryAt));
+        const result = await resolveId.call(
           this,
-          localFontRequest(source, project),
+          local ? localFontRequest(source, queryAt, project) : source,
           importer,
           options,
         );
+        if (
+          !local ||
+          typeof result !== "object" ||
+          !result ||
+          this.environment.config.consumer !== "server"
+        )
+          return result;
+        const paths = viteConfigLookup()?.paths;
+        const declaration =
+          paths &&
+          (await portableLocalFont(result.meta?.fontFaceDeclaration, paths));
+        return declaration
+          ? {
+              ...result,
+              meta: { ...result.meta, fontFaceDeclaration: declaration },
+            }
+          : result;
       },
       async load(id, options) {
         const result = await load.call(this, id, options);
@@ -47,14 +76,14 @@ export function withNextFonts(
 }
 
 /** SWC writes a project-relative path and the font plugin resolves it from cwd. */
-function localFontRequest(source: string, project: string): string {
+function localFontRequest(
+  source: string,
+  queryAt: number,
+  project: string,
+): string {
   const cwd = process.cwd();
   if (cwd === project) return source;
-  const queryAt = source.indexOf("?");
-  if (queryAt < 0) return source;
   const target = source.slice(0, queryAt);
-  if (!/(?:^|[/\\])next[/\\]font[/\\]local[/\\]target\.css$/u.test(target))
-    return source;
   const query: unknown = JSON.parse(source.slice(queryAt + 1));
   if (
     !query ||
@@ -65,6 +94,47 @@ function localFontRequest(source: string, project: string): string {
     return source;
   const file = path.relative(cwd, path.resolve(project, query.path));
   return `${target}?${JSON.stringify({ ...query, path: file })}`;
+}
+
+/** Let Storybook derive the exported names and rules from one portable family. */
+async function portableLocalFont(declaration: unknown, paths: ModulePaths) {
+  if (!isRecord(declaration)) return;
+  const { id, fontFamily, fontFaceCSS, styles, weights, variable } =
+    declaration;
+  if (
+    typeof id !== "string" ||
+    id !== fontFamily ||
+    typeof fontFaceCSS !== "string"
+  )
+    return;
+  const urls = new Set(
+    Array.from(fontFaceCSS.matchAll(localFontUrls), (match) => match[2]!),
+  );
+  if (!urls.size) return;
+  const files = new Map<string, string>();
+  for (const url of urls)
+    files.set(url, paths.name(await paths.resolve(viteFile(url)!)));
+
+  const withFamily = (family: string) =>
+    fontFaceCSS.replace(
+      /^([ \t]*font-family: )([^;\r\n]+)(?=;[ \t]*$)/gmu,
+      (match, prefix: string, name: string) =>
+        name === id ? prefix + family : match,
+    );
+  const logicalFaces = withFamily("").replace(
+    localFontUrls,
+    (_, prefix: string, url: string) => prefix + JSON.stringify(files.get(url)),
+  );
+  const digest = createHash("sha256")
+    .update(JSON.stringify([logicalFaces, styles, weights, variable]))
+    .digest("hex");
+  const family = `font-${digest}`;
+  return {
+    ...declaration,
+    id: family,
+    fontFamily: family,
+    fontFaceCSS: withFamily(family),
+  };
 }
 
 /** Read the CSS literals and export from the installed plugin's generated module. */
@@ -100,9 +170,7 @@ function serverFontSource(source: string): string | undefined {
   const imports = new Map<string, string>();
   const css: string[] = [];
   let offset = 0;
-  for (const match of faces.matchAll(
-    /(^[ \t]*src: url\()(\/@fs\/[^\r\n]*)(?=\);[ \t]*$)/gmu,
-  )) {
+  for (const match of faces.matchAll(localFontUrls)) {
     const file = match[2]!;
     const binding = imports.get(file) ?? `fontAsset${imports.size}`;
     imports.set(file, binding);
