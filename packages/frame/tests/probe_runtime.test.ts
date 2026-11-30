@@ -73,6 +73,34 @@ test("hover and click choose the innermost reportable range in every mode", (t) 
   assert.deepEqual(events.at(-1), { type: "hover", key: null, boxes: [] });
 });
 
+test("hover and click reuse the measured boxes until a geometry event", (t) => {
+  const fixture = runtimeFixture(t);
+  const { runtime, events, doc, win } = fixture;
+  runtime.__subscribe(["hover", "click"]);
+  const report = () => {
+    events.length = 0;
+    fixture.point("pointermove");
+    fixture.flush();
+    fixture.point("click");
+    return events;
+  };
+  const reported = (boxes: readonly object[]) => [
+    { type: "hover", key: inner, boxes },
+    { type: "click", key: inner, boxes },
+  ];
+  assert.deepEqual(report(), reported([innerBox, repeatedBox]));
+  const moved = new win.DOMRect(22, 20, 20, 20);
+  const button = doc.querySelector<HTMLElement>('[data-box="inner"]')!;
+  button.getClientRects = () => Object.assign([moved], { item: () => moved });
+  button.getBoundingClientRect = () => moved;
+  assert.deepEqual(report(), reported([innerBox, repeatedBox]));
+  fixture.changed();
+  assert.deepEqual(
+    report(),
+    reported([{ x: 22, y: 20, width: 20, height: 20 }, repeatedBox]),
+  );
+});
+
 test("the core uses the supplied link classifier and pick takes precedence", (t) => {
   const navigation = {
     screenPath: "details",

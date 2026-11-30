@@ -36,6 +36,10 @@ export const probeRuntime = (
   let pointer: MouseEvent | null | false = false;
   let focusPending = false;
   let lastFocus: boolean | null | undefined;
+  // Hover and click reuse the last list until the next geometry event,
+  // because one list of a large page can take longer than a frame.
+  let listed: readonly InstanceBoundary[] | undefined;
+  const list = () => (listed ??= reader.__list());
   const emit = (event: Exclude<ProbeRuntimeEvent, { type: "error" }>) => {
     if (events.includes(event.type)) send(event);
   };
@@ -52,7 +56,7 @@ export const probeRuntime = (
     send({ type: "error", code: inspectionError(error) });
   };
   const point = (event: MouseEvent | null) => {
-    const boundaries = reader.__list();
+    const boundaries = list();
     let boundary: InstanceBoundary | undefined;
     let deepest = -1;
     if (event) {
@@ -94,7 +98,7 @@ export const probeRuntime = (
     let hover: ReturnType<typeof point> | undefined;
     try {
       if (pointer !== false && events.includes("hover")) hover = point(pointer);
-      else if (active) reader.__list();
+      else if (active) list();
     } catch (error) {
       pointer = false;
       fail(error);
@@ -142,6 +146,7 @@ export const probeRuntime = (
     events = subscribed;
   };
   const changed = () => {
+    listed = undefined;
     dirty = true;
     schedule();
   };
@@ -227,7 +232,7 @@ export const probeRuntime = (
   };
   win.addEventListener("pagehide", dispose, options);
   return {
-    __list: () => run(reader.__list),
+    __list: () => run(() => (listed = reader.__list())),
     __highlight: (
       requested: readonly string[],
       mode: "off" | "highlight" | "pick",
@@ -235,7 +240,7 @@ export const probeRuntime = (
       run(() => {
         if (mode !== "off") {
           reader.__keys(requested);
-          reader.__list();
+          listed = reader.__list();
         }
         keys = requested;
         active = mode !== "off";
