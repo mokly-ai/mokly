@@ -1,5 +1,7 @@
 # Catalogue Upload v3
 
+Status: Blobs do not read files back yet. [Milestone 3: Publish reads files from the installed output](../../plans/stream-static-output.md#milestone-3-publish-reads-files-from-the-installed-output) builds it.
+
 ## Boundary
 
 Receivers, hosted or self-hosted, need only the published `@mokly/mokly`
@@ -189,8 +191,10 @@ publication metadata, so it is excluded from the deployment identity while
 remaining an owned file whose exact bytes are hashed in the ownership marker.
 Changing only publication metadata therefore changes the marker without
 changing `deploymentId`, the index, the deployment file, or any detail. The Plan
-archive and every Blob request use the same finalized byte snapshot as the
-installed output, never a later walk of mutable output.
+archive and every Blob request send the bytes that the build finalized. A
+Blob reads its file back from the installed output and checks it under the
+[publication snapshot rule](./mokly-publication.md#consistent-publication-snapshot).
+Publish never walks the output directory to find files.
 
 ## Output
 

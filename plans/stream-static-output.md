@@ -2,7 +2,8 @@
 
 Status: Active. On branch `calummoore/parallel-rendering-rpdj`, no pull
 request yet. The pull request that completes the work deletes this plan, as
-the `plans` skill says. Decision 2 waits for the user.
+the `plans` skill says. The code milestones wait for the user's approval of
+this plan.
 
 `mokly build` and `mokly publish` render the head and the base, compare them,
 and then assemble the static output. Assembly puts the bytes of every output
@@ -44,7 +45,8 @@ base and the head together, and it does not prepare the base early in
    changes no render order and no strict rule. Cal said that D and C can
    follow later.
 
-2. **How `publish` gets the bytes of a file for its upload.** Open.
+2. **How `publish` gets the bytes of a file for its upload.** Cal chose
+   **D with E** on 2026-11-30.
    - **Background:** Today `Prepared` keeps the bytes of every file, keyed by
      digest, and uploads the bytes that the receiver lists as missing.
      [Consistent publication snapshot](../docs/protocol/mokly-publication.md#consistent-publication-snapshot)
@@ -101,8 +103,9 @@ base and the head together, and it does not prepare the base early in
      report is in `.context/stream-static-output/options-check-report.md`.
      The cost is one more SHA-256 pass for each uploaded file, small next
      to the network.
-   - **Action:** Ask the user, because D adds a new publication failure and
-     changes a protocol rule.
+   - **Action:** Asked the user, because D adds a new publication failure
+     and changes a protocol rule. The failure uses the existing
+     `upload-invalid-bundle` code, and its detail names the file.
 
 ## Design
 
@@ -172,22 +175,23 @@ Replaced ways:
 
 ## Milestone 1: Documentation and protocol
 
-Depends on: decision 2
+Depends on: none
 
 State the memory requirement and the publish byte source in the protocol
 docs.
 
-- [ ] In `docs/protocol/mokly-export.md`, under "Output Transaction", state
+- [x] In `docs/protocol/mokly-export.md`, under "Output Transaction", state
       that `build` writes each output file to the private stage as it
       assembles it, and that the memory of assembly does not grow with the
       size of the output. Record decision 1.
-- [ ] In `docs/protocol/mokly-export-recovery.md`, merge "Output assembly"
-      and "Staging" in the list of the cancellation window.
-- [ ] In `docs/protocol/mokly-publication.md`, replace "Installed output is
+- [x] Check the cancellation window list of
+      `docs/protocol/mokly-export-recovery.md`. No change: it lists output
+      assembly and staging, and both stay inside the window.
+- [x] In `docs/protocol/mokly-publication.md`, replace "Installed output is
       never read back" with the rule of decision 2.
-- [ ] In `docs/protocol/mokly-upload.md`, change "never a later walk of
+- [x] In `docs/protocol/mokly-upload.md`, change "never a later walk of
       mutable output" to the same rule.
-- [ ] Run the Markdown check named in `AGENTS.md`.
+- [x] Run the Markdown check named in `AGENTS.md`.
 
 ## Milestone 2: Baseline measurement
 
@@ -195,9 +199,11 @@ Depends on: none
 
 Measure the current peak memory, so that the change can show its effect.
 
-- [ ] Run `npm run benchmark:large` on `origin/main` for the HTML and the
+- [x] Run `npm run benchmark:large` on `origin/main` for the HTML and the
       React variants. Save the `build` peak resident size of the core and
-      the sidecars under `.context/stream-static-output/`.
+      the sidecars under `.context/stream-static-output/`. Results:
+      `.context/stream-static-output/baseline-html.json` and
+      `baseline-react.json`.
 
 ## Milestone 3: Publish reads files from the installed output
 

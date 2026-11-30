@@ -1,5 +1,7 @@
 # Static Build
 
+Status: The build still holds the complete output in memory before it writes. [Milestone 4: Stream static assembly to the stage](../../plans/stream-static-output.md#milestone-4-stream-static-assembly-to-the-stage) builds the streaming output.
+
 ## Scope
 
 `mokly build` validates the catalogue, renders every view in memory, and
@@ -122,6 +124,14 @@ reserves the resolved output against concurrent writers under the
 [safety contract](./mokly-export-safety.md), before it resolves Git or
 renders. It resolves the base commit without changing the checkout. With
 `--strict`, a warning fails the build before any write.
+
+`build` writes each output file to its private stage as soon as it makes the
+file, and keeps no file's bytes after that write. The memory of output
+assembly therefore does not grow with the size of the output. The stage
+becomes the output only at installation. Decision: the build streams its
+output to the stage. Holding the complete output in memory before the first
+write was rejected, because that memory grows with the catalogue and has no
+limit.
 
 ### Input Fingerprint
 
