@@ -7,6 +7,7 @@ import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 import { cssModulePrefix } from "./css-modules.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside } from "./path-scope.js";
+import { nextFontModulePrefix } from "./storybook-vite-next-fonts.js";
 import {
   authoringModulePath,
   authoringModuleSource,
@@ -92,7 +93,8 @@ export function moklyViteFirstPlugin(
         ) {
           const namespace = importer?.startsWith("\0mokly-authoring:")
             ? "mokly-authoring"
-            : importer?.startsWith("\0mokly-style:")
+            : importer?.startsWith("\0mokly-style:") ||
+                importer?.startsWith(nextFontModulePrefix)
               ? "mokly-style"
               : importer && viteStylesheet(viteFile(importer) ?? "")
                 ? "mokly-css"
