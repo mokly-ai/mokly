@@ -11,6 +11,9 @@ under [follow-ups](./follow-ups/).
 - [Loading states match their content](./loading-states-match-content.md) —
   draw each wait of the app in the layout that it waits for, and show each
   write's wait on its own control.
+- [Stream static output to disk](./stream-static-output.md) — write each
+  output file to the private stage as the build assembles it, and let
+  `publish` read each file back for its upload.
 
 ## Completed Plans
 
