@@ -292,8 +292,8 @@ can live inside native `details` panels. `../parts/nav_data.ts` is the canonical
 catalogue-navigation fixture for both the saved All example and the artboards,
 so those views stay aligned; the Canvas artboards retarget its rows to Canvas
 artboards in `../canvas/parts/nav_rows.ts`. `../parts/account_nav_data.ts` adds
-its Account area, the Profile folder's own screen with its `contents` list of
-variant and members, the moved Changes rows, and Profile's Changes rows, and
+its Account area, the Profile folder with its own screen as its first `index`
+row, the moved Changes rows, and Profile's Changes rows, and
 `../parts/variant_nav_data.ts` holds Welcome's Changes-filtered variant rows and
 the removed variant's rows. `../parts/entry_paths.ts` owns the depicted paths
 that path chips show. `../parts/component_nav_data.ts` owns component parent and

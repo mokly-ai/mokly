@@ -194,7 +194,7 @@ export const NAV_TREE: NavigationRows = catalogueTree("closed");
 /** The same catalogue with Welcome's variant list disclosed. */
 export const NAV_TREE_VARIANTS_OPEN: NavigationRows = catalogueTree("open");
 
-/** The same catalogue with the Profile folder's screen row disclosed. */
+/** The same catalogue with the Profile folder open. */
 export const NAV_TREE_PROFILE_OPEN: NavigationRows = catalogueTree(
   "closed",
   "open",

@@ -28,9 +28,7 @@ export interface NavigationRecordContext {
 /**
  * Build the depicted tree. Folders nest by depth; a variant row belongs to
  * the leaf it follows rather than to that leaf's folder, so a parent keeps
- * its variants and a folder never counts them as children. A folder's own
- * screen with `contents` also holds the deeper rows after its variants: the
- * folder's other members, which its list discloses after the variants.
+ * its variants and a folder never counts them as children.
  */
 function navigationForest(rows: readonly NavigationRow[]): NavigationBranch[] {
   const roots: NavigationBranch[] = [];
@@ -45,8 +43,7 @@ function navigationForest(rows: readonly NavigationRow[]): NavigationBranch[] {
     while ((parents.at(-1)?.depth ?? -1) >= row.depth) parents.pop();
     const parent = parents.at(-1)?.branch;
     (parent?.children ?? roots).push(branch);
-    if (row.kind === "folder" || row.contents)
-      parents.push({ branch, depth: row.depth });
+    if (row.kind === "folder") parents.push({ branch, depth: row.depth });
     leaf = row.kind === "folder" ? undefined : branch;
   }
   return roots;
@@ -110,7 +107,7 @@ function rowLink(
     entry: row.key,
     hidden: false,
     href: row.to === undefined ? undefined : mockLink(row.to),
-    index: row.contents === true,
+    index: row.index === true,
     key: row.key,
     kind: entryKind(row),
     label: row.moved ? `${row.label} · Moved` : row.label,
@@ -142,12 +139,6 @@ function treeRow(
     };
   const link = rowLink(row, context);
   if (row.variants === undefined) return { kind: "leaf", link };
-  const variants = branch.children.filter(
-    (child) => child.row.kind === "variant",
-  );
-  const members = branch.children.filter(
-    (child) => child.row.kind !== "variant",
-  );
   return {
     kind: "leaf",
     link,
@@ -156,9 +147,9 @@ function treeRow(
       hidden: false,
       id: `${context.id}${section}-${row.key}`,
       open: row.variants === "open",
-      rows: members.map((member) => treeRow(member, section, context)),
+      rows: [],
       title: row.label,
-      variants: variants.map((variant) => rowLink(variant.row, context)),
+      variants: branch.children.map((variant) => rowLink(variant.row, context)),
     },
   };
 }

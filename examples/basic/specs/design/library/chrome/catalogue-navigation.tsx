@@ -45,7 +45,7 @@ const propSchema = {
           moved: flag,
           open: flag,
           variants: { enum: ["open", "closed"] },
-          contents: flag,
+          index: flag,
           variantParentKind: { enum: ["screen", "component"] },
           to: destination,
         },
@@ -177,7 +177,7 @@ export const catalogueNavigation = defineComponent({
       props: { ...sample, changedOnly: true, changesStatus: "unavailable" },
     },
     // No Canvas artboard shows a Welcome variant, Welcome's changed variant,
-    // or Profile's members selected, nor these states in the other filter,
+    // or a Profile folder member selected, nor these states in the other filter,
     // so those rows and filters are pictures.
     {
       slug: "variants",

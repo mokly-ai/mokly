@@ -87,15 +87,21 @@ Account folder as an entry row that lists its variant and then the
 Notifications and Security screens. They change to an Account folder row
 whose first child is the Profile row with its variant.
 
-- [ ] Update `examples/basic/specs/design/parts/account_nav_data.ts` and the
+- [x] Update `examples/basic/specs/design/parts/account_nav_data.ts` and the
       states that use it in
       `examples/basic/specs/design/library/chrome/catalogue-navigation.tsx`.
-- [ ] Check the other design rows under `examples/basic/specs/design` for a
+- [x] Check the other design rows under `examples/basic/specs/design` for a
       screen or component row that lists folder members.
-- [ ] Run the mockup check named in `AGENTS.md`. Smoke-test the changed
+- [x] Run the mockup check named in `AGENTS.md`. Smoke-test the changed
       pages.
-- [ ] Update the design and the TODOs of this plan for each problem that the
+- [x] Update the design and the TODOs of this plan for each problem that the
       mockups show.
+
+Evidence: `.context/screen-index-folders/mockup-check-m1.log`. The design
+rows also drop the list `rows` of a screen row, and Milestone 5 removes the
+empty `rows` field with `NavigationList.rows`. The browser smoke test of the
+changed pages runs with the Milestone 5 smoke test, because the shell rows
+change there.
 
 ## Milestone 2: Documentation and protocol
 

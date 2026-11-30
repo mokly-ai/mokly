@@ -3,30 +3,38 @@ import type { CatalogueNavigationProps } from "../library/chrome/catalogue-navig
 
 type NavigationRows = CatalogueNavigationProps["rows"];
 
-/** Whether the Profile row's list of variants and members is disclosed. */
+/** Whether the Profile folder is open. */
 export type ProfileList = "closed" | "open";
 
 /**
- * The Profile screen is its folder's own page, so it renders as the folder's
- * row: a link beside a disclosure whose list holds its Unverified email
- * variant and then the folder's other members, Notifications and Security.
- * Profile opens its Canvas artboard. No artboard depicts the members or the
- * variant, so those rows stay depictions.
+ * The Profile screen is its folder's own page, so the Profile folder stays a
+ * folder row and the screen is its first child. The screen's row has the
+ * folder's name and discloses only its Unverified email variant. The
+ * folder's other members, Notifications and Security, follow it. Profile
+ * opens its Canvas artboard. No artboard depicts the members or the variant,
+ * so those rows stay depictions.
  */
-function profileRows(list: ProfileList): NavigationRows {
+function profileRows(folder: ProfileList): NavigationRows {
   return [
     {
-      key: "profile",
-      contents: true,
+      key: "account-profile",
       depth: 1,
+      kind: "folder",
+      label: "Profile",
+      open: folder === "open",
+    },
+    {
+      key: "profile",
+      index: true,
+      depth: 2,
       kind: "screen",
       label: "Profile",
       to: CANVAS_PAGES.unchanged,
-      variants: list,
+      variants: "closed",
     },
     {
       key: "profile-unverified",
-      depth: 2,
+      depth: 3,
       kind: "variant",
       label: "Unverified email",
       variantParentKind: "screen",
@@ -51,8 +59,8 @@ function profileRows(list: ProfileList): NavigationRows {
  * its slug; `Billing & Payments` takes its title from its folder record,
  * because its slug, `billing`, cannot spell it. Billing holds the Invoice screen
  * with its Overdue variant and the Payment terms document. No artboard depicts
- * Invoice from All, so its row stays a depiction. Profile follows Billing
- * because a folder row sorts before an entry row.
+ * Invoice from All, so its row stays a depiction. Billing and Profile are
+ * both folder rows, so they sort by title.
  */
 export function accountBranch(profile: ProfileList): NavigationRows {
   return [
@@ -96,10 +104,9 @@ export function accountBranch(profile: ProfileList): NavigationRows {
 }
 
 /**
- * Changes on a branch where only Security changed. Profile is unmodified and
- * its only changed row is a folder member, not a variant, so its row stays a
- * container with no change dot. No artboard depicts the changed member, so
- * both rows are pictures.
+ * Changes on a branch where only Security changed. Profile is unmodified, so
+ * Changes keeps the Profile folder only as the ancestry of Security. No
+ * artboard depicts the changed member, so its row is a picture.
  */
 export const PROFILE_CHANGES_ROWS: NavigationRows = [
   {
@@ -110,12 +117,11 @@ export const PROFILE_CHANGES_ROWS: NavigationRows = [
     open: true,
   },
   {
-    key: "profile",
-    contents: true,
+    key: "account-profile",
     depth: 1,
-    kind: "screen",
+    kind: "folder",
     label: "Profile",
-    variants: "open",
+    open: true,
   },
   {
     key: "profile-security",
