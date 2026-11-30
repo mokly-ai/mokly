@@ -2,7 +2,7 @@
 
 `mokly-publish` prepares immutable static output for Mokly Cloud and implements
 the public upload exchange. Callers use its traits for the exchange, Git
-checks, output snapshots, HTTP, timing, cancellation, and reporting. The CLI
+checks, file reads, HTTP, timing, cancellation, and reporting. The CLI
 owns publication orchestration and the static output adapter.
 
 ## Responsibilities
@@ -16,13 +16,14 @@ owns publication orchestration and the static output adapter.
 ## What This Crate Does
 
 `mokly_model::output` owns the shared upload and ownership formats. The CLI
-adapter constructs `Finalized` after installation and supplies a `BlobSource`
-for that directory. Repeated `OutputSnapshot::capture` calls share typed
-metadata, finalized hashes, and the compressed Plan body. Preparation rebuilds
-the manifest and marker from finalized data and reads the index through the
-source. The Plan archive carries those three files, so a receiver reads Changes
-from the index without another request. Preparation releases the raw marker
-bytes after archive creation. Progress uses the raw sizes of the archived files.
+build adapter constructs `Prepared` from the installed artifact and its
+`BlobSource`, then returns `Arc<Prepared>` to the command. `Prepared` holds the
+typed metadata, finalized hashes, and compressed Plan body for all upload
+rounds. Preparation rebuilds the manifest and marker from finalized data and
+reads the index through the source. The Plan archive carries those three files,
+so a receiver reads Changes from the index without another request.
+Preparation releases the raw marker bytes after archive creation. Progress
+uses the raw sizes of the archived files.
 The installed index and every generation file enter the same upload inventory.
 Disabled or unavailable Changes has no generation and null comparison metadata.
 The index still records unavailable Changes and its selected base ref.
@@ -92,8 +93,8 @@ trait mocks to downstream tests.
 - [`src/exchange.rs`](./src/exchange.rs) defines `Exchange` and `Client`,
   which send Plan, the missing Blobs, and Complete with bounded retries.
 - [`src/snapshot.rs`](./src/snapshot.rs) defines `BlobSource`, the checked read
-  boundary, and `Finalized`, `Prepared`, and `OutputSnapshot`, which prepare
-  and share the Plan archive and the index of ownership entries by digest.
+  boundary, and `Prepared`, which holds the Plan archive and the ownership
+  entries indexed by digest.
 - [`src/settings.rs`](./src/settings.rs) defines `Settings`, the validated
   endpoint, credential, and concurrency, and `Token`, which wraps a `Secret`
   after the bearer-token grammar check. `Settings::new` takes a `Secret`.

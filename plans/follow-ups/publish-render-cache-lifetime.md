@@ -57,7 +57,6 @@
   not measure publish.
 - **Related:**
   - `plans/follow-ups/publish-cleanup-waits-for-reads.md`: the same `command.rs` block and adapter. Both are about what the build keeps alive during the upload.
-  - `plans/follow-ups/publish-snapshot-wrapper.md`: the same adapter return.
 - **Recommendation:** B. It uses evidence and ends ownership at
   the last consumer. C frees the memory with less code, but it changes the
   cache without a measured need.

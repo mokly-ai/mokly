@@ -118,8 +118,7 @@ impl Publish for Command {
             publication,
         };
         let receipt = {
-            let snapshot = self.output.build(&request, cancellation)?;
-            let finalized = snapshot.capture().publication()?;
+            let prepared = self.output.build(&request, cancellation)?;
             let final_state = self
                 .checkout
                 .inspect(&initial.root, &options.owned_paths, cancellation)
@@ -135,7 +134,7 @@ impl Publish for Command {
                 });
             }
             self.exchange
-                .publish(finalized.prepared(), settings, cancellation)
+                .publish(prepared.as_ref(), settings, cancellation)
                 .await
                 .publication()?
         };

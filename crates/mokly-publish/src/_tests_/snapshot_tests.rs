@@ -1,4 +1,4 @@
-//! Finalized byte snapshots, required artifacts and Plan archive structure.
+//! Prepared uploads, required artifacts, and Plan archive structure.
 
 use std::collections::BTreeMap;
 use std::io::Read;
@@ -12,7 +12,7 @@ use mokly_model::output::validation::{
 use unimock::Unimock;
 
 use crate::error::{Error, OutputResult};
-use crate::snapshot::{Finalized, OutputSnapshot, Prepared};
+use crate::snapshot::Prepared;
 
 use super::support::{artifact, catalogue, inventory, prepare, publication, source, with_files};
 
@@ -47,14 +47,8 @@ fn plan_archive_has_only_exact_finalized_files_in_fixed_order() {
             assert_eq!(bytes, output.files[&path]);
         }
         assert_eq!(prepared.archive, prepare(&output).archive);
-        let finalized = Finalized::new(output.artifact.clone(), source(&output)).unwrap();
-        let captured = finalized.capture().unwrap();
-        assert_eq!(captured.prepared().directory, output.artifact.directory);
-        assert_eq!(
-            captured.prepared().ownership.files,
-            output.artifact.ownership.files
-        );
-        assert!(std::ptr::eq(finalized.prepared(), captured.prepared()));
+        assert_eq!(prepared.directory, output.artifact.directory);
+        assert_eq!(prepared.ownership.files, output.artifact.ownership.files);
     }
 }
 

@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use mokly_model::output::upload::Publication;
 use mokly_publish::runtime::Cancellation;
-use mokly_publish::snapshot::OutputSnapshot;
+use mokly_publish::snapshot::Prepared;
 
 use crate::publication::error::{DirectoryFailure, Error, Result};
 
@@ -40,7 +40,7 @@ pub trait StaticOutput: Send + Sync {
         &self,
         request: &BuildRequest,
         cancellation: &dyn Cancellation,
-    ) -> Result<Arc<dyn OutputSnapshot>>;
+    ) -> Result<Arc<Prepared>>;
 }
 
 /// Private build allocation and cleanup after a confirmed publication.

@@ -37,7 +37,7 @@
   - **B.** Keep relying on the allocation regressions of `crates/mkc-mokly-contract/tests/memory.rs`, and add one for each new decode shape. A regression catches only the shape that it builds. Effort: Small.
   - **C.** Add an ast-grep rule under `rules/rust`, with its test under `rules/_tests_`. It rejects `serde_json::Value`, `serde_json::Map`, `#[serde(untagged)]`, `#[serde(tag = ...)]` and `#[serde(flatten)]` in `crates/mkc-mokly-contract/src`, with `files` for the crate and `ignores` for `_tests_`. It matches the `use` declarations, aliases and full paths, and it allows `Number` and the borrowed `RawValue`. The gate already runs `ast-grep scan crates`. It is a new lint, which needs the user. Effort: Small.
 - **Left out:**
-  - A `clippy.toml` with `disallowed-types` for `serde_json::Value` and `serde_json::Map`. It cannot name the serde attributes, and it also flags the tests that build inputs, so C covers more. `plans/follow-ups/windows-canonical-paths.md` and `plans/follow-ups/rust-tests-have-no-hang-guard.md` would create the first `clippy.toml`.
+  - A `clippy.toml` with `disallowed-types` for `serde_json::Value` and `serde_json::Map`. It cannot name the serde attributes, and it also flags the tests that build inputs, so C covers more. `plans/follow-ups/windows-canonical-paths.md` would create the first `clippy.toml`.
   - An allocation budget for each parse in production. It needs a hook in the global allocator of the API, which costs every allocation.
 - **Wider fix:** C. It is the detection fix for the class. No structural fix was found, because serde buffers each tagged, untagged and flattened shape by design.
 - **Previous examples:**

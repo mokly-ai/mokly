@@ -26,7 +26,7 @@ use crate::terminal::TerminalMock;
 
 use super::{Lines, State};
 
-fn prepared() -> Prepared {
+fn prepared() -> Arc<Prepared> {
     let publication = Publication {
         mokly_version: "0.14.0".into(),
         repository: Repository::parse("example.com/team/site").unwrap(),
@@ -80,7 +80,7 @@ fn prepared() -> Prepared {
         },
         metadata: Some(metadata),
     };
-    Prepared::new(artifact, source).unwrap()
+    Arc::new(Prepared::new(artifact, source).unwrap())
 }
 
 fn response(status: u16) -> Response {
@@ -197,9 +197,10 @@ async fn exercise(empty: bool) {
             .each_call(matching!())
             .answers(&|_| Box::pin(std::future::pending())),
     ));
+    let upload = prepared();
     let receipt = client
         .publish(
-            &prepared(),
+            upload.as_ref(),
             &Settings::new("https://example.com/plan", Secret::new("synthetic"), 1).unwrap(),
             &cancellation,
         )

@@ -12,7 +12,7 @@ use mokly_model::output::validation::{INDEX, MANIFEST, digest};
 use mokly_model::versions::EXPORT_OWNERSHIP;
 use mokly_publish::redaction::Secret;
 use mokly_publish::settings::Settings;
-use mokly_publish::snapshot::{BlobSourceMock, Finalized};
+use mokly_publish::snapshot::{BlobSourceMock, Prepared};
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
@@ -37,7 +37,7 @@ pub(super) fn inventory(comparison: bool) -> BuildInventory {
     }
 }
 
-pub(super) fn finalized(comparison: bool) -> Finalized {
+pub(super) fn prepared(comparison: bool) -> Arc<Prepared> {
     let inventory = inventory(comparison);
     let index = match &inventory.comparison {
         Some(comparison) => {
@@ -75,7 +75,7 @@ pub(super) fn finalized(comparison: bool) -> Finalized {
             .some_call(matching!((entry) if entry.path == INDEX))
             .returns(Ok(index)),
     ));
-    Finalized::new(artifact, source).unwrap()
+    Arc::new(Prepared::new(artifact, source).unwrap())
 }
 
 pub(super) fn settings(concurrency: u8) -> Settings {

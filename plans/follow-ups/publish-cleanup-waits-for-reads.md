@@ -11,7 +11,7 @@
   - `crates/mokly-cli/src/publication_runtime.rs:70-71`: the build adapter that creates `InstalledBlobs`.
   - `crates/mokly-cli/src/publication/command.rs:120-145`: the command drops the prepared upload, then removes the private directory.
   - `crates/mokly-cli/src/publication/build.rs:99-104`: `remove` calls `std::fs::remove_dir_all`.
-- **Reason:** The rule of the branch that found it defers a rare product bug that is not High, and the fix changes the build adapter's return, which `plans/follow-ups/publish-snapshot-wrapper.md` may also change.
+- **Reason:** The rule of the branch that found it defers a rare product bug that is not High.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -38,7 +38,6 @@
 - **Wider fix:** D, because it waits on the handle itself, so any future holder of the source is covered, while B must know that every holder is a task of the round.
 - **Previous examples:** `plans/follow-ups/serve-file-delivery-shutdown.md` records disk work that outlives cancelled requests in Serve.
 - **Related:**
-  - `plans/follow-ups/publish-snapshot-wrapper.md`: the same build adapter return. D adds a value to that return, so do both together or settle the wrapper first.
   - `plans/follow-ups/runtime-write-rule-temporary-storage.md`: the same private directory and its `SystemDirectories` cleanup in `crates/mokly-cli/src/publication/build.rs`.
   - `plans/follow-ups/publish-render-cache-lifetime.md`: the same `command.rs` block and adapter. Both are about what the build keeps alive during the upload.
 - **Recommendation:** D. It fixes the visible defect at the resource that causes it, in the files that hold the source.

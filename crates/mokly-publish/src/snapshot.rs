@@ -22,39 +22,6 @@ pub trait BlobSource: Send + Sync {
     fn read(&self, entry: &Entry) -> Result<Vec<u8>>;
 }
 
-/// Installed output with its prepared upload shared across captures.
-#[derive(Clone)]
-pub struct Finalized {
-    prepared: Arc<Prepared>,
-}
-
-impl Finalized {
-    /// Prepare a finalized model artifact once, before returning it from the build adapter.
-    pub fn new(artifact: Artifact, source: Arc<dyn BlobSource>) -> Result<Self> {
-        Ok(Self {
-            prepared: Arc::new(Prepared::new(artifact, source)?),
-        })
-    }
-
-    /// Finalized hashes, typed metadata and compressed Plan body.
-    pub fn prepared(&self) -> &Prepared {
-        &self.prepared
-    }
-}
-
-/// Finished output boundary; captures share prepared bytes without hashing or compression.
-#[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = OutputSnapshotMock))]
-pub trait OutputSnapshot: Send + Sync {
-    /// Return the already prepared upload for the installed output.
-    fn capture(&self) -> Result<Finalized>;
-}
-
-impl OutputSnapshot for Finalized {
-    fn capture(&self) -> Result<Finalized> {
-        Ok(self.clone())
-    }
-}
-
 /// Validated immutable exchange input.
 pub struct Prepared {
     /// Output directory retained for the caller.
