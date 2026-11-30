@@ -340,6 +340,11 @@
     prepared catalogue, not the directories that the renders record. D here
     keeps that check after the renders for the old read. Neither item waits
     for the other.
+  - [bundle-reply-resends-preparation.md](./bundle-reply-resends-preparation.md)
+    covers the same preparation on the bundling process. After a `bundle`
+    reply that returns a held generation, the pool sends that process its
+    class maps, a `describe`, and its bindings again. This item measured the
+    processes that did not bundle. Neither item waits for the other.
 - **Decisions:**
   - 2026-11-22, the performance orchestrator chose B of the first decision of
     this item: split the serial work after the last view with the same probe,

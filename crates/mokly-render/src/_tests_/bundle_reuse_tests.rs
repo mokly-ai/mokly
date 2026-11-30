@@ -41,6 +41,7 @@ fn fresh() -> results::Bundle {
         plan: None,
         generation: "fresh".into(),
         epoch: 9,
+        already_described: false,
         cache: None,
         compile_count: 1,
         modules: Default::default(),

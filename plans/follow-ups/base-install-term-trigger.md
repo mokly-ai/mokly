@@ -102,10 +102,16 @@
   review of that branch found that one copy led its smoke task to an
   HTML-only catalogue, which starts no install.
 - **Related:**
-  - `plans/follow-ups/early-lease-rule-omits-main-reads.md`: the same base
-    preparation page and the same `configured_sidecar` facts. That item
-    corrects the early-lease rule, and this item corrects the term in the
-    lockfile items. The two changes do not conflict.
+  - `plans/follow-ups/configured-sidecar-storybook-term-unused.md`: the same
+    function, `configured_sidecar`. Its option A removes the term for a read
+    of `main.*` before discovery. A base configuration with such a read then
+    sets `needs_sidecar` through its missing inventory, not through
+    `configured_sidecar`. The branch that lands second corrects the first
+    case of the list in the **Background** above. When A here lands first,
+    that case is in the copies that A writes into
+    `plans/follow-ups/typed-lockfile-model.md` and
+    `plans/follow-ups/yarn-tls-file-confinement.md`, so correct it there.
+    The two changes do not conflict.
 - **Recommendation:** A. It makes each item true and keeps the conditions
   that a real run needs, at the same effort as B.
 - **Action:** fix after merge, apply A, because the branch that found the

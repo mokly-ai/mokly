@@ -49,6 +49,7 @@ pub(super) fn process(
                         plan: None,
                         generation: params.params.entry_files[0].clone(),
                         epoch: 0,
+                        already_described: false,
                         cache: None,
                         compile_count: 1,
                         compiled: Arc::new(compiled(&params.params.entry_files[0])),

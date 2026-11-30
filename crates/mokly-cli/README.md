@@ -249,12 +249,15 @@ source wait. Otherwise discovery, the extraction, and the identity reads wait
 through `SourceAdmission` until `ServeServices::head_published` reports the
 first successful readiness. The attempts after that readiness do not wait. The
 source phase stops after the pin when the key matches the kept base. The
-adopted head, after any watch recheck, starts the validation
-phase: dependency selection, the install, the load of the base `main.*` and
-the deferred discovery, and graph validation. With a kept
-base of another key, that phase also waits for the classification.
-`ProvenValidation` holds graph validation until adoption when it cannot prove
-the working installation. The work keeps its statuses, steps, cache notices, warnings, and the sidecar text of its base
+adopted head, after any watch recheck, starts the validation phase. That
+phase runs the dependency step, with
+[any base install](../../docs/protocol/mokly-comparison-packages.md#javascript-package-selection),
+then the graph-preparation admission. After that admission come the load of
+the base `main.*` and the deferred discovery, and then graph validation. With
+a kept base of another key, that phase also waits for the classification.
+`ProvenValidation` is the graph-preparation admission of this work. When it
+cannot prove the working installation, it holds the rest of the phase until
+adoption. The work keeps its statuses, steps, cache notices, warnings, and the sidecar text of its base
 source root in one `OrderedEvents` record. `Source::pending` hands the work to
 the usage pass of its state. The classification adopts it through
 `AdoptingBase` only when the key, the head dependency evidence, and the
@@ -486,8 +489,11 @@ changed.
   base configuration, it selects the dependency step, as a discovered entry
   module or stories file does. For a base configuration that reads `main.*`
   before discovery, the source phase returns no inventory. `validate_sources`
-  then runs `Runtime::expand_storybook_roots` with the base runtime after the
-  install, and it discovers after that.
+  then runs the dependency step, with
+  [any base install](../../docs/protocol/mokly-comparison-packages.md#javascript-package-selection),
+  and the graph-preparation admission when the preparation has one. After
+  them, it runs `Runtime::expand_storybook_roots` with the base runtime, and
+  then it discovers.
   `NativeBase::source_generation` in that file loads the base configuration
   and keeps the working `sourcePackages` entries beside it, in
   `ResolvedModules.working_source_packages`.

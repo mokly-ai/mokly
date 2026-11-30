@@ -82,10 +82,7 @@ impl Results {
             pool
         };
         Self {
-            inner: Arc::new(PlanPool::new(CapturedPool {
-                calls: Mutex::new(vec![]),
-                inner: Arc::new(pool),
-            })),
+            inner: Arc::new(PlanPool::new(CapturedPool::new(Arc::new(pool)))),
             last: Mutex::new(None),
         }
     }

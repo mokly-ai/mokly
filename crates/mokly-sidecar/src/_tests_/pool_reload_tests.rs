@@ -53,6 +53,7 @@ fn worker(expected: &[&str], calls: usize) -> Unimock {
                         plan: None,
                         unmapped_dependency_directories: None,
                         epoch: 0,
+                        already_described: false,
                         cache: None,
                         compile_count: 1,
                         compiled: Arc::new(compiled("g")),

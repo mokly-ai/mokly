@@ -145,10 +145,14 @@ pub(crate) fn describe(
         )?,
     };
     let class_maps_digest = maps.fingerprint();
-    if live_leases
-        .get(&result.generation)
-        .is_some_and(|previous| previous.class_maps_digest != class_maps_digest)
-    {
+    let needs_evaluation = match live_leases.get(&result.generation) {
+        Some(previous) => previous.class_maps_digest != class_maps_digest,
+        None => {
+            result.already_described
+                && prepared_digest.as_deref() != Some(class_maps_digest.as_str())
+        }
+    };
+    if needs_evaluation {
         params.evaluation = Some(evaluation(&class_maps_digest));
         (result, epoch) = bundle_attempt::request(runtime, &params, None)?;
         record_usage(runtime, &side, &result);

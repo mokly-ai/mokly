@@ -67,6 +67,9 @@
       `packages/mokly/src/sidecar/storybook-vite.ts:105` calls it.
     - That function fails for a framework without Storybook's Vite builder.
       So the load before discovery cannot call it as it is.
+    - Storybook's `loadPreset` copies the fields of `main.*` with an object
+      rest pattern, so B as written runs the `framework` getter in a read
+      before discovery. The rule in **Related** then asks the user first.
   - **C.** Call a function `stories` with an empty list, without presets.
     Entries that presets add stay out. Effort: Small.
 - **Left out:** Parsing `main.*` without running it: decision 20 rejected it.
@@ -84,6 +87,13 @@
   - `plans/follow-ups/storybook-main-exit-loses-inputs.md`: the same worker
     file. Its option C makes the parent of the worker own each read record.
     The preset load of B must then send its reads to the parent too.
+  - `plans/follow-ups/storybook-discovery-reads-framework.md`: options that
+    conflict. That item stops each read before discovery from reading the
+    `framework` field of `main.*`. Storybook 10.6.2's `loadPreset` copies
+    the fields of `main.*` with an object rest pattern, which runs a
+    `framework` getter. Rule: the preset load of B must not run the
+    `framework` getter in a read before discovery, or the work must ask the
+    user first.
 - **Recommendation:** B. It meets decision 20 and design call 13, and it
   gives the same list as Storybook.
 - **Action:** fix after merge, apply B, because the form is rare and the

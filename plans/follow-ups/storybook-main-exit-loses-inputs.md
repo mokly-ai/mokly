@@ -118,6 +118,11 @@
     function, `readStorybook`. Its option D changes which main candidates the
     parent reads, and C here changes how the reads of the load reach the
     parent. They do not conflict.
+  - `plans/follow-ups/storybook-discovery-reads-framework.md`: the same
+    worker function, `read`. That item gives the worker request and result
+    a `stories` variant and a `framework` variant. C here adds a message
+    from the worker to its parent. The two changes do not conflict. Do both in one
+    branch when both are open.
 - **Recommendation:** C. It keeps the load inputs on every outcome, also a
   worker exit, with one change in the parent.
 - **Action:** fix after merge, apply C, because the defect needs a rare

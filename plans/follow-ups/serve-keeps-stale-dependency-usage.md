@@ -153,12 +153,17 @@
   selection to the adopted head preparation. Partial dependency evidence
   could select the wrong installation. The section "Start" of
   `docs/protocol/mokly-eager-base-preparation.md` records that decision.
-- **Related:** `plans/follow-ups/serve-edit-background-pass-split.md`: the
-  same read site, `crates/mokly-cli/src/serve_base.rs:124`. That item keeps
-  the kept-base check after the renders of the pass, because the check reads
-  the directories that the renders record. Under C, the check reads the
-  evidence of the prepared catalogue instead. Neither item waits for the
-  other.
+- **Related:**
+  - `plans/follow-ups/serve-edit-background-pass-split.md`: the same read
+    site, `crates/mokly-cli/src/serve_base.rs:124`. That item keeps the
+    kept-base check after the renders of the pass, because the check reads
+    the directories that the renders record. Under C, the check reads the
+    evidence of the prepared catalogue instead. Neither item waits for the
+    other.
+  - `plans/follow-ups/storybook-discovery-reads-framework.md`: the same
+    dependency directories of discovery. A `framework` getter in `main.*`
+    can add framework-only directories to them, and Serve then keeps those
+    directories until a restart. Neither item waits for the other.
 - **Recommendation:** B. It fixes the reported case at Medium effort, and C
   is Large. C best protects the codebase, because it also ends the bundle and
   stylesheet case.

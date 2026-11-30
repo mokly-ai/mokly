@@ -634,6 +634,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   The pool uses that context for its slot affinity and its release.
   `results::Bundle` carries the optional `plan` beside `compiled`. Pool state,
   store calls, and restore requests take only the `Bundle` settings.
+  [`src/pool_requests.rs`](./src/pool_requests.rs) assigns the returned
+  bundle's new epoch and records whether the replying worker already
+  described that generation. The epoch and description flag stay in Rust.
   `Bundle::vite` selects the Vite compile path. It is omitted when false, so
   the settings of an esbuild compile keep their bytes. A successful `Response`
   keeps its result as owned raw JSON until `decode_result` decodes the type of

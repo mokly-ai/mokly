@@ -473,8 +473,11 @@ view after the edit and counts real process starts and hello calls.
   [`src/render_call.rs`](./src/render_call.rs) builds the wire call once, for a
   render and for a record.
 - [`src/bundle.rs`](./src/bundle.rs) bundles only changed JavaScript and
-  isolates class maps across retained graphs. It sends the served-generation
-  notice only at its direct return of a retained state. Its `BundleState`
+  isolates class maps across retained graphs. When the pool reports a prior
+  description and the runtime has no live lease for the generation, it
+  requests a bundle keyed by the final class-map digest if the first request
+  lacked that digest. It sends the served-generation notice only at its
+  direct return of a retained state. Its `BundleState`
   shares the reuse evidence of the actual result through an `Arc` and keeps
   its toolchain identity. It reuses compiled generations across changes to
   the normalized Storybook entries and sends a fresh `describe` when those

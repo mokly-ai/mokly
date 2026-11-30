@@ -133,6 +133,10 @@
     worker on every outcome, also a worker exit before its reply. This item
     decides which reads Mokly promises to track. Neither waits for the
     other.
+  - `plans/follow-ups/storybook-discovery-reads-framework.md`: the same read
+    records of the worker. That item removes the reads of the `framework`
+    getter from the reads before discovery, and this item decides which
+    reads Mokly promises to track. Neither waits for the other.
   - `plans/follow-ups/unused-main-candidate-fails-reads.md`: the same input
     rule, in the section "Inputs" of `docs/protocol/mokly-storybook-main.md`.
     Its option D removes the candidate names after the selected `main.*` from

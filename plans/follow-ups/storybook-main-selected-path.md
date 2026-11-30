@@ -121,6 +121,10 @@
     file repository-relative. D here names the selected file in the error
     message, so the formatter of that item must also write that message. Do
     both in one branch when both are open.
+  - `plans/follow-ups/storybook-discovery-reads-framework.md`: the same
+    worker request. That item splits the request into a `stories` variant
+    and a `framework` variant, and the options here change the file that the
+    worker loads. The two changes do not conflict.
 - **Recommendation:** D, changed from A by the orchestrator on 2026-11-28.
   D keeps the rule that Mokly finds `main.*` as Storybook does, so the
   reported layout fails as it does in Storybook and the message names the

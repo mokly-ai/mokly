@@ -211,6 +211,10 @@
     G9, which the **Background** above describes, leaves out the literal
     `parameters.__id` override. That item adds it. Neither waits for the
     other.
+  - `plans/follow-ups/storybook-discovery-reads-framework.md`: the same
+    class of cause and the same sections "Failures" and "Inputs". There an
+    unused `framework` field decides the outcome of a read before discovery,
+    and here an unused candidate does. Neither waits for the other.
 - **Recommendation:** D. Every read then follows the file that Storybook
   loads, at Small effort, under the rule that Mokly finds `main.*` as
   Storybook does. If the user keeps the input rules, C.
