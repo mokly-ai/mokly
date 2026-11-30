@@ -3,6 +3,7 @@ import path from "node:path";
 import test from "node:test";
 
 import { runReleaseEvidence } from "../scripts/release/evidence.mjs";
+import type { EvidenceGithub } from "../scripts/release/evidence_github.mjs";
 
 import {
   browserInventory,
@@ -36,7 +37,7 @@ function fakeClock() {
 
 async function runWith(
   root: string,
-  github: ReturnType<typeof githubFixture>,
+  github: EvidenceGithub,
   clock: ReturnType<typeof fakeClock>,
 ) {
   const reports = releaseReports();
