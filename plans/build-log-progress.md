@@ -180,6 +180,16 @@ Design calls, mine, 2026-11-30:
   product is right and the fixture changes.
 - The terminal output page is at its 250-line cap, so a new page,
   `docs/protocol/mokly-terminal-progress.md`, owns the progress rules.
+- Milestone 1 kept the proposed words. A count says `document` when its total
+  is one. The comparison ends with the rich Changes line without its glyph,
+  such as `Changes ready · 2 changes (3m 40s)`. Plain stdout now holds `…`
+  and `·`, as the rich labels do.
+- The published drawing keeps its elision line above the first view of the
+  Output box, because a long real log also opens on its newest line.
+- A rich base count line can pass 80 columns. The width rule cuts it, and
+  Milestone 4 tests that case.
+- The drawings keep `mokly --version` at `0.18.0` until the release that
+  prints progress exists. A post-merge TODO draws that release.
 
 ## Milestone 1: Mockups
 
@@ -190,21 +200,25 @@ Depends on: none
 The mocked output of the cloud build card changes: the publish step shows its
 progress, and each redrawn line shows in its final state.
 
-- [ ] Read the `mockups` and `product-ui` skills. Settle the words of the
+- [x] Read the `mockups` and `product-ui` skills. Settle the words of the
       start, count, step, and end lines.
-- [ ] Draw the progress lines in `docs/mockups/src/fixtures/build-output.ts`:
-      `publishingOutput` with the head count and, when compared, the base
-      step, `publishStoppedOutput` with its last count, and `publishedOutput`
-      with each end line. Start each publish output with the
+- [x] Draw the progress lines in the new
+      `docs/mockups/src/fixtures/build-publish-output.ts`, split from
+      `build-output.ts`: `publishingOutput` with the head count,
+      `publishStoppedOutput` with the base step's last count, and
+      `publishedOutput` with each end line. Start each publish output with the
       `Mokly publish build: {directory}` line. Draw each redrawn line in its
-      final state, also in `fetched`.
-- [ ] Update the fixture comments, the fixture README, and the patterns of
+      final state. `fetched` already did.
+- [x] Update the fixture comments, the fixture README, and the patterns of
       `docs/mockups/src/_tests_/build-fixtures.test.ts` when they change.
-- [ ] Run `npm run mockups:test`, `npm run mockups:typecheck`, and
+- [x] Run `npm run mockups:test`, `npm run mockups:typecheck`, and
       `npm run mockups:check`. Smoke-test the running, timed-out, and
       published build pages in their web and mobile variants.
-- [ ] Update the design and the TODOs of this plan for each problem that
+- [x] Update the design and the TODOs of this plan for each problem that
       the mockups show.
+
+Evidence: `.context/build-log-progress/m1-report.md` and the screenshots in
+`.context/build-log-progress/mockups/`.
 
 ## Milestone 2: Documentation and protocol
 
@@ -224,8 +238,9 @@ Depends on: 1
 - [ ] State the new hold rule in the Output section of
       `docs/protocol/cloud/cloud-build-sandbox.md`.
 - [ ] State the redraw rule in the cloud build API, viewer builds, and
-      Changes check pages, and in the OpenAPI description of the log text
-      when it states the old rule.
+      Changes check pages.
+- [ ] Give each changed page whose behaviour is not built yet a status line
+      that links the heading of the milestone that builds it.
 
 ## Milestone 3: Render counts
 
@@ -239,13 +254,14 @@ Depends on: 2
       decorator.
 - [ ] Unit-test the head and base counts, parallel completion, the early base
       renders, and no count outside a pass.
+- [ ] Remove or narrow each status line that links this milestone.
 
 ## Milestone 4: Progress lines, spinner counts, and redraws
 
 Depends on: 3
 
 - [ ] Rich: show the render count on the spinner label of the head render
-      and of the base render step.
+      and of the base render step. Test a base count line at 80 columns.
 - [ ] Plain: print the start, step, count, and end lines on stdout, with the
       count schedule on the injected clock of `one_shot::Lines`. Keep the
       cache line, warnings, errors, and result lines as they are.
@@ -260,6 +276,7 @@ Depends on: 3
 - [ ] Smoke-test `build` of `examples/basic` in a terminal, with `CI=1`, and
       with `CI=1 MOKLY_PROGRESS=redraw`. Save the outputs under
       `.context/build-log-progress/`.
+- [ ] Remove or narrow each status line that links this milestone.
 
 ## Milestone 5: Guides
 
@@ -278,6 +295,7 @@ Depends on: 2
 - [ ] Keep every split-token test. Change the test that pins the hold, and
       test that a complete line and a line that ends with a carriage return
       show at once.
+- [ ] Remove or narrow each status line that links this milestone.
 
 ## Milestone 7: Cloud output redraws, backend
 
@@ -288,7 +306,11 @@ Depends on: 4
       output tail of the GitHub check.
 - [ ] Set `MOKLY_PROGRESS=redraw` in the environment of the publish step in
       `crates/mkc-build-sandbox`.
+- [ ] Change the log text description in `crates/mkc-api/src/builds/views.rs`
+      and run `cargo xtask openapi`, which regenerates the OpenAPI document
+      and the TypeScript client.
 - [ ] Test the normalizer, the tail, and the step environment.
+- [ ] Remove or narrow each status line that links this milestone.
 
 ## Milestone 8: Cloud output redraws, viewer
 
@@ -300,6 +322,7 @@ Depends on: 7
       `packages/app/src/viewer/build-log.ts`, also across chunks. Test a
       redraw split over two chunks, a carriage return before a newline, and
       a redraw after a line of the other stream.
+- [ ] Remove or narrow each status line that links this milestone.
 
 ## Milestone 9: Verification, commit, review, and pull request
 
@@ -322,3 +345,5 @@ Depends on: every other milestone
 
 - [ ] After the next release, run a cloud build of a large catalogue. Check
       that the build card shows the progress lines.
+- [ ] Draw the version of that release in the `mokly --version` lines of the
+      build output mockups, in place of `0.18.0`.
