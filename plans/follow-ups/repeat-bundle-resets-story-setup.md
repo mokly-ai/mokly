@@ -4,10 +4,10 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-28, from review round 1 of the branch
   `calummoore/storybook-track-e-storybook-folders-87sk`, finding 103.
-- **Location:** `packages/mokly/src/sidecar/session.ts:144`, where the session
+- **Location:** `packages/mokly/src/sidecar/session.ts:157`, where the session
   stores each `bundle` result under its generation ID.
-  `packages/mokly/src/sidecar/compiled.ts:159`, the candidate loop of
-  `reuse`, and line 196, where it restores a new object for the requested ID.
+  `packages/mokly/src/sidecar/compiled.ts:164`, the candidate loop of
+  `reuse`, and line 211, where it restores a new object for the requested ID.
   `packages/mokly/src/sidecar/story-setup.ts:20`, where the active setup is
   compared with the story's generation by object identity.
 - **Reason:** No render fails, because the pool sends the preparation again,
@@ -105,6 +105,12 @@
 - **Previous examples:** Commit `249fa1aa5` set how reuse replies keep the
   selected restored source. The evaluation-only reuse test in
   `tests/sidecar_generation_reuse.test.ts` exercises distinct live IDs.
+- **Related:**
+  - `plans/follow-ups/bundle-reply-resends-preparation.md`: work that waits
+    for this item. Its option A keeps the preparation records of the pool
+    across a `bundle` reply that returns a held ID. That is safe only after
+    C here. Until then, a replaced object gets its preparation only because
+    the pool clears those records.
 - **Recommendation:** C. It keeps the one-owner rule of B in the step that
   installs every bundle result, so it also covers results that do not come
   from reuse, and it costs less than B.

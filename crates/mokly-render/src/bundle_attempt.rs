@@ -13,7 +13,7 @@ use mokly_sidecar::results;
 use crate::bundle::BundleState;
 use crate::error::{RenderError, Result};
 use crate::input_stamp::InputStamp;
-use crate::leases::BundleLease;
+use crate::leases::BundleEpoch;
 use crate::plan_inputs;
 use crate::runtime::Runtime;
 
@@ -22,7 +22,7 @@ pub(crate) fn request(
     runtime: &Runtime,
     params: &Bundle,
     preparation: Option<PostcssPreparation>,
-) -> Result<(results::Bundle, Arc<BundleLease>)> {
+) -> Result<(results::Bundle, BundleEpoch)> {
     let span = tracing::info_span!(
         "catalogue.bundle",
         status = "error",
@@ -53,12 +53,12 @@ pub(crate) fn request(
             .unwrap_or_else(|error| error.into_inner())
             .insert(params, plan.clone(), result.compiled.reuse_evidence.clone());
     }
-    let lease = Arc::new(BundleLease {
-        epoch: result.epoch,
+    let epoch = BundleEpoch {
+        number: result.epoch,
         id: result.generation.clone(),
         pool: runtime.pool.clone(),
-    });
-    Ok((result, lease))
+    };
+    Ok((result, epoch))
 }
 
 fn edit_plan(runtime: &Runtime, params: &Bundle) -> Option<Arc<ResolutionPlan>> {
@@ -79,9 +79,9 @@ fn edit_plan(runtime: &Runtime, params: &Bundle) -> Option<Arc<ResolutionPlan>> 
 }
 
 /// Apply disk publication when the core serves a retained state directly.
-pub(crate) fn served(runtime: &Runtime, lease: &BundleLease) {
+pub(crate) fn served(runtime: &Runtime, epoch: &BundleEpoch) {
     if runtime.bundle_capture == BundleCapture::Full {
-        runtime.pool.served_generation(&lease.id, lease.epoch);
+        runtime.pool.served_generation(&epoch.id, epoch.number);
     }
 }
 /// Find a retained evaluated state without extending the registry lifetime.
@@ -99,7 +99,7 @@ pub(crate) fn remember(runtime: &Runtime, bundle: &Arc<BundleState>) {
     bundles.retain(|_, value| value.strong_count() > 0);
     bundles.insert(bundle.settings.clone(), Arc::downgrade(bundle));
     bundles.insert(
-        format!("generation:{}", bundle.lease.id),
+        format!("generation:{}", bundle.lease.id()),
         Arc::downgrade(bundle),
     );
 }

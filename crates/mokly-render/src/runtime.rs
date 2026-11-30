@@ -25,7 +25,7 @@ use mokly_source_interface::tree::SourceTree;
 use crate::bundle::BundleState;
 use crate::dependency_usage::{DependencyUsage, UsedDependencies};
 use crate::edit_plans::Records;
-use crate::leases::{ContextLease, PreparedLease};
+use crate::leases::{BundleLeases, ContextLease, PreparedLease};
 use crate::physical_inputs::PhysicalInputs;
 use crate::postcss_cache::CssCache;
 use crate::side;
@@ -77,11 +77,12 @@ pub struct Runtime {
     /// `for_base` made this base runtime from a Serve head.
     pub(crate) from_serve_head: bool,
     pub(crate) watch_stylesheets: bool,
-    /// One lock shared by every clone. `describe` holds it for the whole attempt, so two
-    /// descriptions never interleave their bundle registry checks and sidecar calls.
+    /// Serialize description attempts across runtime clones.
     pub(crate) describing: Arc<Mutex<()>>,
     pub(crate) css: Arc<Mutex<CssCache>>,
     pub(crate) bundles: Arc<Mutex<BTreeMap<String, Weak<BundleState>>>>,
+    /// Installed class maps of live generations, shared by runtime clones.
+    pub(crate) bundle_leases: Arc<BundleLeases>,
     pub(crate) edit_plans: Option<Arc<Mutex<Records>>>,
     pub(crate) render_keys: Option<Arc<Mutex<Weak<RenderKeys>>>>,
     pub(crate) vite_base_env: Option<Arc<WorkingEnvInputs>>,
@@ -232,6 +233,7 @@ impl Runtime {
             describing: Arc::new(Mutex::new(())),
             css: Arc::new(Mutex::new(CssCache::default())),
             bundles: Arc::new(Mutex::new(BTreeMap::new())),
+            bundle_leases: Arc::default(),
             edit_plans: None,
             render_keys: None,
             vite_base_env: None,

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use mokly_catalogue::storybook_roots::{
-    self, StorybookEntry, StorybookInputs, StorybookMain, StorybookReaderMock, StorybookStories,
+    self, StorybookEntry, StorybookInputs, StorybookReaderMock, StorybookStories,
 };
 use mokly_source_interface::read_evidence::ReadBaseline;
 use mokly_source_interface::tree::SourceTreeMock;
@@ -43,19 +43,17 @@ fn an_absent_main_candidate_is_rechecked_before_static_output() {
             .some_call(matching!(_))
             .returns(Ok(StorybookStories {
                 main: ".storybook/main.ts".into(),
-                loaded: StorybookMain {
-                    entries: vec![StorybookEntry {
-                        directory: "specs".into(),
-                        files: "*.stories.tsx".into(),
-                        ..Default::default()
-                    }],
+                entries: vec![StorybookEntry {
+                    directory: "specs".into(),
+                    files: "*.stories.tsx".into(),
                     ..Default::default()
-                },
+                }],
                 inputs: storybook_inputs(
                     ".storybook/main.ts",
                     "digest",
                     Some(".storybook/main.js"),
                 ),
+                dependency_directories: Vec::new(),
             })),
     );
     let mut config = config();
@@ -91,15 +89,13 @@ fn conflicting_storybook_folder_reads_stop_static_capture() {
     config.roots.push(second);
     let stories = |folder: &str, digest: &str| StorybookStories {
         main: format!("{folder}/main.ts"),
-        loaded: StorybookMain {
-            entries: vec![StorybookEntry {
-                directory: "specs".into(),
-                files: format!("{folder}.stories.tsx"),
-                ..Default::default()
-            }],
+        entries: vec![StorybookEntry {
+            directory: "specs".into(),
+            files: format!("{folder}.stories.tsx"),
             ..Default::default()
-        },
+        }],
         inputs: storybook_inputs("shared.txt", digest, None),
+        dependency_directories: Vec::new(),
     };
     let reader = Unimock::new((
         StorybookReaderMock::read

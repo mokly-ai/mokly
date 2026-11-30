@@ -15,8 +15,8 @@ rules. Every base read returns checkout-converted bytes.
 
 HTML, Markdown, YAML and CSS need no extraction. A base that needs JavaScript,
 a renderer, consumer PostCSS, or the [Vite adapter](./mokly-vite-adapter-styles.md#catalogues-without-javascript)
-extracts its sources. A root without `dir` needs an extraction before discovery to
-[load `main.*`](./mokly-root-discovery.md#roots-from-main). The archive copies regular
+extracts its sources. A base that [reads `main.*` before discovery](./mokly-storybook-main.md#reads-before-discovery)
+needs that extraction before discovery. The archive copies regular
 files with the pinned commit's checkout conversion, including line endings, smudge
 filters, and Git LFS downloads. Network access is allowed within the preparation
 limits. The disk use of an extraction stays within the source cache capacity.
@@ -64,8 +64,8 @@ The head and the base render with the current Mokly version. One cancellation
 stops both sides of a classification, including Git reads, extraction,
 installation, early renders, comparison, and public resource planning. A base
 that Serve keeps follows the [kept base cancellation rule](#cancellation)
-instead. HTML without a renderer, PostCSS, or the Vite adapter follows the
-[HTML dependency policy](./mokly-comparison.md#html-package-styles).
+instead. A base that needs no extraction under the [source rules](#sources)
+follows the [HTML dependency policy](./mokly-comparison.md#html-package-styles).
 
 Static commands verify their source evidence before early renders start.
 As soon as the fresh base preparation of a classification knows its document keys, it lists each

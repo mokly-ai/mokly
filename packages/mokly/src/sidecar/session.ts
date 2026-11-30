@@ -21,6 +21,7 @@ import { PostcssWorkers } from "./postcss.js";
 import { checkRecipeSize } from "./recipe-size.js";
 import { renderScope, renderSession } from "./render-session.js";
 import { render } from "./render.js";
+import { withStorybookIds } from "./stories.js";
 import { renderStory } from "./story-render.js";
 import { withStorybookIo } from "./storybook-load.js";
 import { readStorybook } from "./storybook-main.js";
@@ -171,9 +172,16 @@ export class Session {
         }
         return null;
       }
-      case "describe":
-        await evaluateVite(this.generation(request.params.generation));
-        return describe(this.generation(request.params.generation));
+      case "describe": {
+        const { generation: id, storybookEntries } = request.params;
+        const generation = this.generation(id);
+        await evaluateVite(generation);
+        return withStorybookIds(
+          generation,
+          await describe(generation),
+          storybookEntries,
+        );
+      }
       case "cssModules": {
         const generation = this.generation(request.params.generation);
         generation.maps = Object.fromEntries(

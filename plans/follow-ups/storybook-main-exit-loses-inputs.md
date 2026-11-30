@@ -9,14 +9,14 @@
   in `packages/mokly/src/sidecar/load-storybook-main.ts`, where a worker
   exit loses every input.
 - **Location:**
-  - `packages/mokly/src/sidecar/load-storybook-main.ts:74`, where `loadMain`
-    turns a rejected `runMain` into `inputs: new Map()`, and `:78`, where it
+  - `packages/mokly/src/sidecar/load-storybook-main.ts:77`, where `loadMain`
+    turns a rejected `runMain` into `inputs: new Map()`, and `:81`, where it
     adds the Storybook manifest.
-  - `packages/mokly/src/sidecar/load-storybook-main.ts:89`, `runMain`, which
+  - `packages/mokly/src/sidecar/load-storybook-main.ts:92`, `runMain`, which
     waits for one message, an `error` event, or an `exit` event of the
     worker.
-  - `packages/mokly/src/sidecar/storybook-main-worker.ts:55`, `read`, which
-    records the reads of the load and returns the result, and `:223`, where
+  - `packages/mokly/src/sidecar/storybook-main-worker.ts:56`, `read`, which
+    records the reads of the load and returns the result, and `:224`, where
     the worker posts that result.
   - `packages/mokly/src/sidecar/storybook-main.ts`, `readStorybook`, which
     goes on after a failed optional load and adds `main.*` itself.
@@ -33,8 +33,8 @@
   - **`main.*`:** The Storybook configuration file of a Storybook folder.
     Mokly runs it in a worker thread with Storybook's loader.
   - **Optional read:** A read of `main.*` that serves only the story links of
-    a root with `dir` and `url`. When it fails, the root's files take their
-    ids from the meta alone, with no error.
+    a root with `dir` and `url`. When its load fails, the root's files take
+    their ids with no matching `stories` entry, with no error.
   - **Load inputs:** The repository files that the load of `main.*` read,
     with their digests. Serve watches them, and static verification checks
     their digests before Mokly installs generated output.
@@ -114,13 +114,15 @@
   - `plans/follow-ups/storybook-main-selected-path.md`: the same worker
     code. Its options give the worker the selected path of `main.*`, and C
     changes the replies of the worker. The two changes do not conflict.
-  - `plans/follow-ups/optional-main-read-contradicts-protocol.md`: the same
-    optional read. Its answer decides when the optional read runs. C serves
-    the read wherever it runs.
   - `plans/follow-ups/unused-main-candidate-fails-reads.md`: the same
     function, `readStorybook`. Its option D changes which main candidates the
     parent reads, and C here changes how the reads of the load reach the
     parent. They do not conflict.
+  - `plans/follow-ups/storybook-discovery-reads-framework.md`: the same
+    worker function, `read`. That item gives the worker request and result
+    a `stories` variant and a `framework` variant. C here adds a message
+    from the worker to its parent. The two changes do not conflict. Do both in one
+    branch when both are open.
 - **Recommendation:** C. It keeps the load inputs on every outcome, also a
   worker exit, with one change in the parent.
 - **Action:** fix after merge, apply C, because the defect needs a rare

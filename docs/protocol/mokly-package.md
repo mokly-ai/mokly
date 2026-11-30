@@ -22,8 +22,8 @@ screens may exist only under examples and test fixtures.
 `@mokly/mokly` lists the five platform packages as exact optional dependencies and depends on the
 exact coordinated `@mokly/viewer` version. It declares `react` and `react-dom` `>=19.0.0` as peer
 dependencies, needed only when screens or components are written in React; an HTML-only catalogue
-runs without them and never starts the sidecar, unless the
-[Vite adapter](./mokly-vite-adapter-styles.md#catalogues-without-javascript) transforms its stylesheets.
+runs without them. The [sidecar start rules](./mokly-sidecar-pool.md#sidecar-pool) say when a
+catalogue starts the sidecar.
 It also declares `vite` `^8.0.0` as an optional peer dependency, needed only for the
 [Vite adapter](./mokly-vite-adapter.md#loading-vite). The shim requires a version in the
 [supported Node range](#node-support) and rejects another version with an actionable error before it
@@ -31,8 +31,8 @@ starts the binary. It resolves the platform package for the current platform, re
 to equal the CLI package version, and runs the binary with inherited standard streams; it never
 falls back to a JavaScript implementation. The binary owns every command and every file write under
 the [Rust core architecture](../architecture/rust-core.md), and it starts the
-[render sidecar](./mokly-sidecar.md) only when a catalogue needs JavaScript or a Vite stylesheet
-transform. The [package boundary](../architecture/package-boundary.md) names what each package may depend on.
+[render sidecar](./mokly-sidecar.md) only under the sidecar start rules.
+The [package boundary](../architecture/package-boundary.md) names what each package may depend on.
 
 ## Node Support
 
@@ -228,11 +228,9 @@ release-managed version literals, and package boundary.
 The shim passes `MOKLY_PACKAGE_ROOT` as the executing `@mokly/mokly` package
 root and `MOKLY_NODE_EXECUTABLE` as its `process.execPath`. The binary starts
 `dist/sidecar.js` from that package with the resolved repository as its working
-directory. An HTML-only catalogue without a renderer, configured PostCSS, or a
-local stylesheet under the Vite adapter needs neither Node nor a sidecar entry.
-Configured PostCSS starts a sidecar when the CSS pipeline processes a
-stylesheet. Under the Vite adapter, a local stylesheet also starts a sidecar.
-Direct binary execution uses `node` from
+directory. A catalogue that starts no sidecar under the
+[sidecar start rules](./mokly-sidecar-pool.md#sidecar-pool) needs neither Node
+nor a sidecar entry. Direct binary execution uses `node` from
 `PATH` when `MOKLY_NODE_EXECUTABLE` is absent. It first checks the adjacent installed package, then
 walks invocation-directory and executable ancestors for
 `node_modules/@mokly/mokly/dist/sidecar.js` or `packages/mokly/dist/sidecar.js`.

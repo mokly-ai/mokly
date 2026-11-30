@@ -156,7 +156,7 @@ test("Storybook reports both versions when main rewrites an input between reads"
       const before = readFileSync(file, "utf8");
       writeFileSync(file, "../second");
       const after = readFileSync(file, "utf8");
-      export default { stories: [before, after] };`,
+      export default { framework: "@storybook/react-vite", stories: [before, after] };`,
     ".storybook/selection.txt": "../first",
     "first/one.stories.tsx": story,
     "second/two.stories.tsx": story,
@@ -185,6 +185,13 @@ test("Storybook reports both versions when main rewrites an input between reads"
       .map((bytes) => createHash("sha256").update(bytes).digest("hex"))
       .sort(),
   );
+  assert.deepEqual(Object.keys(reply).sort(), [
+    "absentInputs",
+    "dependencyDirectories",
+    "entries",
+    "inputs",
+    "main",
+  ]);
   await sidecar.call("shutdown");
 });
 

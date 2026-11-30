@@ -11,8 +11,8 @@ crates; the pages linked below own the exact rules of each subsystem.
 
 The catalogue reads HTML screens, components, pages, use cases, Markdown, folder records,
 entry modules, and stories from its roots. It also reads the configuration file,
-[configuration inputs](./mokly-root-discovery.md#roots-from-main) of roots without
-`dir`, the renderer, and configured stylesheets. Mokly rebuilds the model in memory
+the [inputs of each read of `main.*` before discovery](./mokly-storybook-main.md#inputs),
+the renderer, and configured stylesheets. Mokly rebuilds the model in memory
 at startup and after each watched change. The public model consists of the
 [catalogue index v9](./mokly-shell-delivery.md#catalogue-index) and [entry detail v4](./mokly-shell-delivery.md#entry-detail).
 

@@ -16,7 +16,11 @@ use crate::side;
 impl Runtime {
     /// Resolve Storybook roots with this runtime's source tree and dependencies.
     pub fn expand_storybook_roots(&self, config: &mut ResolvedConfig) -> Result<()> {
-        storybook_roots::expand(config, self.tree.as_ref(), self)
+        storybook_roots::expand(config, self.tree.as_ref(), self)?;
+        for directory in config.storybook_discovery_dependency_directories() {
+            self.dependency_usage.unmapped(directory);
+        }
+        Ok(())
     }
 }
 
@@ -64,9 +68,6 @@ impl StorybookReader for Runtime {
                 });
             }
         };
-        for directory in &result.dependency_directories {
-            self.dependency_usage.unmapped(directory);
-        }
         let mut versions = ReadEvidence::default();
         for input in result.inputs {
             if let Read::WholeFile { path, digest, .. } = input {
@@ -75,12 +76,13 @@ impl StorybookReader for Runtime {
         }
         Ok(StorybookStories {
             main: result.main,
-            loaded: result.loaded,
+            entries: result.entries,
             inputs: StorybookInputs {
                 versions,
                 absent: result.absent_inputs.into_iter().collect(),
                 unreadable: result.unreadable_inputs.into_iter().collect(),
             },
+            dependency_directories: result.dependency_directories,
         })
     }
 }

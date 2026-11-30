@@ -274,18 +274,15 @@ test("indexing a published story ID leaves the Storybook cache directory empty",
       path: "specs/card.stories.tsx",
       source: "export default {}; export const Primary = {};",
     },
-    {
-      entries: [
-        {
-          directory: "./specs",
-          files: "*.stories.tsx",
-          titlePrefix: "Examples",
-          matchSource: "^\\./specs/.*\\.stories\\.tsx$",
-          matchFlags: "",
-        },
-      ],
-      observedInputs: {},
-    },
+    [
+      {
+        directory: "./specs",
+        files: "*.stories.tsx",
+        titlePrefix: "Examples",
+        matchSource: "^\\./specs/.*\\.stories\\.tsx$",
+        matchFlags: "",
+      },
+    ],
   );
 
   assert.deepEqual([...ids], [["Primary", "examples-card--primary"]]);

@@ -616,6 +616,8 @@ spawn the built sidecar and render a component, screen, story, and page. The
   payloads, and the envelopes of the wire protocol. `StoryRender` carries
   the rendered fragment or the story's export ID, display name, and failure
   reason.
+  `Describe::storybook_entries` supplies each loaded folder's normalized
+  entries for published story IDs.
   `ModuleResolution.source_packages` carries the `sourcePackages` maps in
   layout order, typed in
   [`src/methods/source_packages.rs`](./src/methods/source_packages.rs).
@@ -632,6 +634,9 @@ spawn the built sidecar and render a component, screen, story, and page. The
   The pool uses that context for its slot affinity and its release.
   `results::Bundle` carries the optional `plan` beside `compiled`. Pool state,
   store calls, and restore requests take only the `Bundle` settings.
+  [`src/pool_requests.rs`](./src/pool_requests.rs) assigns the returned
+  bundle's new epoch and records whether the replying worker already
+  described that generation. The epoch and description flag stay in Rust.
   `Bundle::vite` selects the Vite compile path. It is omitted when false, so
   the settings of an esbuild compile keep their bytes. A successful `Response`
   keeps its result as owned raw JSON until `decode_result` decodes the type of
@@ -669,7 +674,8 @@ spawn the built sidecar and render a component, screen, story, and page. The
   selects, and the file of that module. A replay restores each graph from
   these fetches.
 - [`src/bundle_params.rs`](./src/bundle_params.rs) defines `Bundle`, the
-  settings of one bundle, which the generated types name `BundleParams`. Under
+  settings of one bundle, which the generated types name `BundleParams`.
+  `Bundle::storybook_folders` maps stories files to their folders. Under
   the Vite adapter, its `ViteSetupInputs` carry the files of `rebuild` watch
   rules, the Storybook folders in root configuration order, and the folder of
   the root of each discovered JavaScript entry. For the base, `ViteBaseEnv`
@@ -692,10 +698,10 @@ spawn the built sidecar and render a component, screen, story, and page. The
   folder.
 - [`src/storybook.rs`](./src/storybook.rs) defines `ReadStorybookParams` and
   `ReadStorybookResult`, the params and the result of a `readStorybook` call,
-  which reads the `stories` entries of one folder before discovery. The reply
-  keeps each observed whole-file digest and lists absent and unreadable
-  candidates. `StorybookFolders` carries the bundle's folder assignments and
-  any main data that discovery already loaded.
+  which reads the `stories` entries of one folder before discovery.
+  `ReadStorybookResult` holds the normalized entries, the dependency
+  directories, and the repository-relative read evidence. The evidence
+  includes each whole-file digest and the absent and unreadable candidates.
   `PreviewSelection` keeps the selected candidate and absent candidates.
   `PreviewModule` gives the selected candidate's real file and graph name.
   `CompiledGeneration::storybook_previews` keeps one selection

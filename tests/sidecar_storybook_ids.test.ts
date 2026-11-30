@@ -57,10 +57,18 @@ test("Storybook links use source-indexed IDs for story exports", async (context)
   assert.ok("entries" in main, JSON.stringify(main));
   const { generation } = await sidecar.call<BundleResult>("bundle", {
     ...params,
-    storybookFolders: { files: {}, mains: { ".storybook": main } },
+    storybookFolders: Object.fromEntries(
+      Object.keys(stories).map((file) => [file, ".storybook"]),
+    ),
   });
+  const unlinked = await sidecar.call<Definitions>("describe", { generation });
+  assert.deepEqual(
+    unlinked.stories.map(({ storybookId }) => storybookId),
+    [undefined, undefined, undefined, undefined, undefined],
+  );
   const definitions = await sidecar.call<Definitions>("describe", {
     generation,
+    storybookEntries: { ".storybook": main.entries },
   });
   assert.deepEqual(
     Object.fromEntries(
@@ -73,6 +81,10 @@ test("Storybook links use source-indexed IDs for story exports", async (context)
       "specs/factory.stories.ts#Primary": "factory-control--primary",
       "specs/factory.stories.ts#Custom": "published--custom",
     },
+  );
+  assert.deepEqual(
+    await sidecar.call<Definitions>("describe", { generation }),
+    unlinked,
   );
   await sidecar.call("shutdown");
 });

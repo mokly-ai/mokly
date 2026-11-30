@@ -34,10 +34,10 @@ are dropped.
 
 ## Configuration Changes
 
-A configuration change is a change of the configuration file or of the
-[configuration inputs](./mokly-root-discovery.md#roots-from-main) of a root
-without `dir`. On a configuration change, Serve loads and validates the
-candidate configuration, loads the `main.*` of each root without `dir` again,
+A configuration change is a change of the configuration file or of an
+[input](./mokly-storybook-main.md#inputs) of a read of `main.*` before
+discovery. On a configuration change, Serve loads and validates the candidate
+configuration, runs each read of `main.*` before discovery again,
 re-runs discovery, builds a replacement watcher over the new watch set and
 waits for its readiness, and validates the candidate catalogue model. It then
 adopts the configuration, the watcher, and the model in one step, closes the

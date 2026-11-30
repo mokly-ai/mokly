@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use mokly_model::storybook::StorybookEntry;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use ts_rs::TS;
@@ -31,6 +32,19 @@ pub struct Empty {}
 pub struct Generation {
     /// Content-addressed generation id.
     pub generation: String,
+}
+
+/// Evaluate and inventory definitions of a loaded bundle.
+#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+#[ts(rename = "DescribeParams")]
+pub struct Describe {
+    /// Content-addressed generation id.
+    pub generation: String,
+    /// Normalized stories entries keyed by repository-relative Storybook folder.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<_>")]
+    pub storybook_entries: BTreeMap<String, Arc<Vec<StorybookEntry>>>,
 }
 
 /// Consumer module resolution settings; list order is meaningful.
@@ -247,7 +261,7 @@ pub enum Call {
     /// Restore an immutable compiled generation in another worker.
     RestoreGeneration(Box<RestoreGeneration>),
     /// Evaluate and inventory definitions.
-    Describe(Generation),
+    Describe(Describe),
     /// Install the resolved handle table after describe.
     Bindings(Bindings),
     /// Render a React screen.

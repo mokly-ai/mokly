@@ -25,6 +25,6 @@ repositoryRoots: Array<string>,
  */
 moduleResolution: ModuleResolution,
 /**
- * Permit missing or unreadable main files when discovery already has a directory.
+ * Permit fallback to empty entries when discovery already has a directory.
  */
 optional?: boolean, };

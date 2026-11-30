@@ -7,8 +7,8 @@ use std::sync::{Arc, Mutex};
 use mokly_platform::processes::SystemProcessGroups;
 use mokly_sidecar::bindings::{Bindings, EntryBinding, SlotInput};
 use mokly_sidecar::methods::{
-    Bundle, BundleRequest, Call, ColorScheme, CssModules, Generation, IgnoreScope,
-    ModuleResolution, Render, RenderComponent, RenderPage, RenderStory,
+    Bundle, BundleRequest, Call, ColorScheme, CssModules, Describe, IgnoreScope, ModuleResolution,
+    Render, RenderComponent, RenderPage, RenderStory,
 };
 use mokly_sidecar::pool::{Pool, SidecarPool};
 use mokly_sidecar::pool_options::{Launch, PoolOptions};
@@ -118,8 +118,9 @@ fn bundles_describes_and_renders_component_screen_story_and_page() {
     }))
     .unwrap();
     let described = pool
-        .request(Call::Describe(Generation {
+        .request(Call::Describe(Describe {
             generation: generation.clone(),
+            storybook_entries: Default::default(),
         }))
         .unwrap();
     let MethodResult::Definitions(described) = described else {

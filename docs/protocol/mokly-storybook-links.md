@@ -65,7 +65,7 @@ takes the auto title of that entry, which Storybook makes from the path of the
 file. When no `stories` entry matches the file, the title is the meta `title`
 alone.
 
-The [Storybook folder rules](./mokly-storybook.md#storybook-folders) say when
+The [Storybook main file rules](./mokly-storybook-main.md) say when
 Mokly reads `main.*` for these entries. In Serve, an edit of that `main.*`, or
 of a local file that its load reads, updates the Storybook ids.
 
