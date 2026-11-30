@@ -91,8 +91,9 @@
     239), and Node has no `document`.
   - A trace of 2026-11-29 with a story that imports a Google font gave
     `Story render failed bundle-failed virtual module: document is not defined`.
-    Track H decision 1 of the Storybook support plan waits for the user
-    since 2026-11-29. It decides how `next/font` works under the adapter.
+    On 2026-11-30 the user answered track H decision 1 of the Storybook
+    support plan with option E, a server form of the font module. It removes
+    this failure when it is built.
 - **Problem:** A failure in the virtual module of a plugin names no file that
   the author can open. A transform or resolution failure, or a message that
   names a virtual id, says "entry module", so the author looks at Mokly's
@@ -152,9 +153,10 @@
     on the esbuild path, where a failed evaluation names every input file.
     The Vite path already names the first module, so the fixes share no
     code.
-  - Track H decision 1: most of its options remove the `next/font`
-    evaluation failure. Its option A keeps it, and this item then decides
-    how that failure reads.
+  - Track H decision 1, answered with option E on 2026-11-30: its server
+    form of the font module removes the `next/font` evaluation failure. So
+    this item does not decide how that failure reads, and other virtual
+    modules still need it.
   - `plans/follow-ups/vite-failed-dynamic-imports.md`: the same messages.
     Its option B records the fetch-failure message of
     `packages/mokly/src/sidecar/vite-fetch.ts:129` in the compiled recipe,

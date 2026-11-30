@@ -1,5 +1,7 @@
 # Render Sidecar
 
+Status: Style collection does not know the font CSS of `next/font` yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds it.
+
 ## Purpose And Boundary
 
 The sidecar runs JavaScript bundles, React, page and Storybook renders, and
@@ -142,19 +144,21 @@ A render keeps style delivery separate from comparison ownership under the
 [render records contract](./mokly-sidecar-render-records.md#results). Emotion
 and styled-components retain one render-local server extraction. Their rules
 name the registered component that used them, in component and screen renders.
-Slot content keeps its supplier. The sidecar also collects `<style>` elements in the fragment. For a persistent registry such
-as the React Native Web sheet from `AppRegistry.getApplication`, it returns
-only rules whose class selectors match the fragment's class tokens, their
-required at-rules and keyframes, and the registry's element-level resets.
-Unused rules and rules used only by earlier renders are excluded. Results
-are independent of render order. Rules keep first-appearance order.
-The binary deduplicates rules by identity across fragments and places them in
-the document head before configured stylesheets. Unknown styling libraries
-contribute only the `<style>` elements in the fragment.
-Comparison applies the shared [style
-ownership](./mokly-comparison.md#style-ownership) rules to those owners and
-emits the shared per-rule evidence, including one excluded record when no
-changed rule is kept.
+Slot content keeps its supplier. The sidecar also collects `<style>` elements
+in the fragment. For a persistent registry, such as the React Native Web sheet
+from `AppRegistry.getApplication` or the font CSS of
+[`next/font`](./mokly-vite-adapter-storybook.md#nextjs-fonts), it returns only
+rules whose class selectors match the fragment's class tokens, their required
+at-rules and keyframes, and the registry's element-level resets. A `style`
+attribute of the fragment that names a `next/font` family also requires its
+`@font-face` rules. Unused rules and rules used only by earlier renders are
+excluded. Results are independent of render order. Rules keep first-appearance
+order. The binary deduplicates rules by identity across fragments and places
+them in the document head before configured stylesheets. Unknown styling
+libraries contribute only the `<style>` elements in the fragment. Comparison
+applies the shared [style ownership](./mokly-comparison.md#style-ownership)
+rules to those owners and emits the shared per-rule evidence, including one
+excluded record when no changed rule is kept.
 
 ## Markers In Fragments
 
@@ -238,13 +242,9 @@ Commands that need neither JavaScript, PostCSS, nor a
 never start a sidecar or fail for these reasons. The `main.*` of a root
 without `dir` counts as JavaScript.
 
-## Security
-
-See [Sidecar Security](./mokly-sidecar-security.md).
-
 ## Related Docs
 
-- [Sidecar head bundle affinity](./mokly-sidecar-head-bundle-affinity.md)
+- [Sidecar security](./mokly-sidecar-security.md), [Sidecar head bundle affinity](./mokly-sidecar-head-bundle-affinity.md)
 - [Sidecar restored reuse](./mokly-sidecar-restored-reuse.md)
 - [Entry props and variants](./mokly-entry-props.md), [Rust core architecture](../architecture/rust-core.md)
 - [HTML screens](./mokly-html-screens.md), [Rendering and document assembly](./mokly-rendering.md)

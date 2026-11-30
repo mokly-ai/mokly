@@ -1,5 +1,7 @@
 # Rendering And Document Assembly
 
+Status: Under folder graphs, every screen, component, and story document still links one renderer stylesheet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) builds the renderer stylesheet links of folder graphs.
+
 This contract defines how the Rust core turns one view of an entry into a
 document: the boundary between the core and the sidecar, the renderer module,
 the stylesheet list of a document and its order, and document assembly. The
@@ -131,6 +133,10 @@ hrefs, in this order:
 2. That rule's scheme-specific list for the view's colour scheme, in the
    same form.
 3. The renderer module's bundled stylesheet, when the renderer imports CSS.
+   Under [folder graphs](./mokly-vite-adapter-folder-graphs.md#folder-graphs),
+   a screen or component document links the
+   [bundled renderer stylesheet of its own graph](./mokly-vite-adapter-styles.md#folder-graphs),
+   and a story document links none.
 4. In a story document only, the bundled stylesheet of the story's
    [preview file](./mokly-storybook.md#storybook-folders), when that preview
    file imports CSS. Screens, other components, and pages link no preview
@@ -141,8 +147,14 @@ hrefs, in this order:
 Decision: a story document links its preview file's bundled stylesheet,
 because the preview file is the stories' version of the renderer.
 Documentation alone was rejected, and so was `preview-head.html` in addition
-to the preview CSS. A story document still links the renderer's stylesheet,
-because its removal would change existing catalogues.
+to the preview CSS. Outside folder graphs, a story document still links the
+renderer's stylesheet, because its removal would change existing catalogues.
+
+Decision: under folder graphs, a story document links no renderer stylesheet,
+as in its own Storybook, because the graphs can bundle the renderer's CSS
+differently. Rejected: the renderer stylesheet of the first graph or of one
+setup in every document, and a renderer stylesheet that the graph of the story
+bundles only for its CSS, whose compile can fail.
 
 A configured local stylesheet is bundled like an imported one, and bundled
 stylesheets exist without a configured rule. The

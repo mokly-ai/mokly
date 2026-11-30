@@ -75,8 +75,8 @@ applies this rule to that file on the head and the base. The rule reads the
 specifier after the setup applies its aliases. For an importer inside a
 workspace package, the
 [aliases of the folder that owns the package](./mokly-vite-adapter-folder-graphs.md#workspace-package-aliases)
-apply first. A setup alias whose target is a path keeps that target, as a
-relative import does. When Node loads a module
+apply first to a specifier that names no package. A setup alias whose target
+is a path keeps that target, as a relative import does. When Node loads a module
 for the Vite config at run time, such as the target of a computed `require`,
 Mokly keeps an existing build file on the selected side, as in step 4.
 `resolveExtensions` has no effect under the adapter, so step 3 tries `.tsx`,

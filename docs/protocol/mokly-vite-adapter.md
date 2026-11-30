@@ -100,7 +100,7 @@ these rules:
 
 Each sidecar process runs one Vite server for each setup of its source root.
 The plugins of each setup keep the consumer build's trust, as consumer PostCSS
-does under the [sidecar security rules](./mokly-sidecar.md#security).
+does under the [sidecar security rules](./mokly-sidecar-security.md).
 
 ## Mokly's Plugin
 

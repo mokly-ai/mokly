@@ -38,6 +38,13 @@
     `.storybook`, in every generated route. No route that worked before
     changes. Mokly's own `node_modules/.mokly-roots/` segment becomes
     `dot-mokly-roots`.
+  - Answer F of decision 18e-7 of the Storybook support plan, which the user
+    chose on 2026-11-30, adds one route form under the Vite adapter. When the
+    roots name several Storybook folders, each folder graph after the first
+    that renders a screen or a component delivers its renderer stylesheet at
+    `styles/{folder path}/{renderer module path}.css`, with both paths in the
+    route form, such as `styles/packages/ui/dot-storybook/src/renderer.tsx.css`.
+    The first such graph keeps the route of the renderer module.
   - Storybook and Vite write flat names with a content hash, such as
     `assets/preview-3f9a1c.css`. Their main reason is caching: a changed file
     gets a new URL, so hosts can cache each file forever.

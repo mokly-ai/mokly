@@ -14,7 +14,7 @@
     10.6.2, where Storybook's automock transform throws.
   - `node_modules/@storybook/builder-vite/dist/_node-chunks/chunk-BJKSML5X.js:627`,
     version 10.6.2, where Storybook's Vite builder logs the same failure.
-  - The section "Mocks" of `docs/protocol/mokly-vite-adapter-storybook.md`
+  - The section "Mocks" of `docs/protocol/mokly-vite-adapter-storybook-mocks.md`
     and the section "Mocks" of `docs/guides/authoring/storybook.md`.
   - The section "Transport" of `docs/protocol/mokly-sidecar.md`, which
     defines the `diagnostic` event.
@@ -57,7 +57,8 @@
     `Error automocking {id}: {error}` with `logger.error`, at
     `chunk-BJKSML5X.js:627`.
   - On 2026-11-29 the branch that found this item stated the limit in the
-    section "Mocks" of `docs/protocol/mokly-vite-adapter-storybook.md` and of
+    section "Mocks" of the Storybook setup protocol, which now lives in
+    `docs/protocol/mokly-vite-adapter-storybook-mocks.md`, and of
     `docs/guides/authoring/storybook.md`. A module that Storybook cannot
     automock runs without a mock, no spy records its calls, and a
     `__mocks__` file of the module replaces it.
@@ -109,7 +110,7 @@
 - **Wider fix:** B, as a detection fix for each module that Storybook cannot
   automock. C removes only the `export *` case.
 - **Previous examples:** The section "Mocks" of
-  `docs/protocol/mokly-vite-adapter-storybook.md` records the CommonJS limit
+  `docs/protocol/mokly-vite-adapter-storybook-mocks.md` records the CommonJS limit
   of automocks and its `__mocks__` way out. Storybook's own builder logs this
   failure at `chunk-BJKSML5X.js:627`.
 - **Related:** `plans/follow-ups/vite-plugin-read-sources.md`: a weak link.

@@ -129,9 +129,10 @@
   - Today no render reaches these paths. The virtual font module that the
     plugin serves for `next/font` calls `document.getElementById`
     (`dist/index.js:239`), and Node has no `document`. A story that imports a
-    Google font fails with `document is not defined`. Track H decision 1 of
-    the Storybook support plan decides how `next/font` works under the
-    adapter.
+    Google font fails with `document is not defined`. On 2026-11-30 the user
+    answered track H decision 1 of the Storybook support plan with option E:
+    the font module gets a server form, and each `next/font/local` file
+    becomes a delivered asset.
   - At commit `3d4b495db`, `frameworkPreset` hides `root` and the PostCSS
     search path from the preset's `viteFinal`, and it adds them back after
     (lines 132 and 143 of `storybook-vite-presets.ts`). So the preset repairs
@@ -241,13 +242,12 @@
     `vite-plugin-storybook-nextjs`.
   - Track H decision 1 of the Storybook support plan, under the heading
     "Track H decision 1: `next/font` in Next.js code under Vite" of
-    `plans/storybook-support.md`, waits for the user since 2026-11-29. It
-    decides how `next/font` works under the adapter.
-    Its options E and F import each local font file as an asset, and its
-    option G contributes a server form of the font module to the same
-    plugin. After A or B, each of them must build the local font paths from
-    `dir`, not from `process.cwd()`. B does not wait for that answer,
-    because `next/font` fails today for every `dir`.
+    `plans/storybook-support.md`, decides how `next/font` works under the
+    adapter. On 2026-11-30 the user chose its option E: the server form of
+    the font module imports each local font file as an asset. After A or B,
+    that server form must build the local font paths from `dir`, not from
+    `process.cwd()`. B does not wait for that work, because `next/font`
+    fails today for every `dir`.
   - `plans/follow-ups/vite-version-range-ci.md`: work that waits for the
     answer. Option C here needs Mokly's tests to cover a new Storybook
     release, and that item decides how the tests cover a Storybook release.

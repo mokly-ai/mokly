@@ -1,6 +1,6 @@
 # Vite Adapter Stylesheets
 
-Status: When the roots name several Storybook folders, the setup of a stylesheet of the renderer, and of a configured or declared stylesheet, is not available yet. It waits for decision 18e-7, and the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes its answer.
+Status: When the roots name several Storybook folders, Mokly does not apply the [folder graph rules](#folder-graphs) of this page yet. It bundles one renderer stylesheet, which every screen, component, and story document links, and it transforms that stylesheet and each configured or declared stylesheet with one setup without a folder. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) builds these rules.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines how the setup of the adapter transforms stylesheets.
@@ -136,10 +136,47 @@ Decision: the setup takes the place of the `postcss` module, so the CSS does
 not change when the catalogue gets its first JavaScript file. Mokly's own
 stylesheet pipeline for a catalogue without JavaScript was rejected.
 
+## Folder Graphs
+
+When the roots name several Storybook folders, each
+[folder graph](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file)
+that renders a screen or a component has its own bundled renderer stylesheet,
+when the renderer imports CSS. It holds the closure of the renderer in that
+graph, with the transforms of the setup of that graph. A graph that renders
+only stories has none. The graphs take the configuration order of the first
+root that names their Storybook folder. The first graph that renders a screen
+or a component delivers its bundled renderer stylesheet at the route of the
+renderer module. Each later one delivers it at the
+[route of its Storybook folder](./mokly-imported-styles.md#routes-and-ownership).
+
+Each screen or component document links the bundled renderer stylesheet of its
+own graph, and a story document links none, under the
+[stylesheet list](./mokly-rendering.md#renderer-stylesheets). The stylesheet
+of a screen or component entry removes the files of the renderer's closure in
+its own graph, under the [import rule](#imports-inside-stylesheets). The
+stylesheets of a preview file and of a stories file remove no file of a
+renderer's closure. A configured or
+declared stylesheet still bundles once, with the setup that the
+[folder graph rules](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file)
+give it. A catalogue with one Storybook folder or none keeps one bundled
+renderer stylesheet, which every screen, component, and story document links.
+
+Decision: each graph that renders a screen or a component bundles the
+renderer's CSS with its own setup, and a story renders without it, as in its
+own Storybook, because Tailwind's source detection and Vite's PostCSS config
+lookup start at the Vite root of each setup, so one stylesheet can give a
+different result in each graph. Rejected: one renderer stylesheet from the
+first graph or from one setup for every document, a failure when the graphs
+give different CSS, a renderer stylesheet in every graph, also in one that
+renders only stories, a renderer module for each folder, and a build in each
+graph of every configured or declared stylesheet.
+
 ## Related Docs
 
-- [Vite adapter](./mokly-vite-adapter.md) and
-  [Vite adapter inputs](./mokly-vite-adapter-inputs.md)
+- [Vite adapter](./mokly-vite-adapter.md),
+  [Vite adapter inputs](./mokly-vite-adapter-inputs.md), and
+  [Vite adapter folder graphs](./mokly-vite-adapter-folder-graphs.md)
+- [Rendering and document assembly](./mokly-rendering.md)
 - [Imported CSS configuration](./mokly-configuration-imported-styles.md)
 - [Imported stylesheet delivery](./mokly-imported-styles.md),
   [CSS Modules](./mokly-imported-styles-modules.md), and

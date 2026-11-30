@@ -1,5 +1,7 @@
 # Imported Stylesheet Delivery
 
+Status: Mokly does not bundle a renderer stylesheet for each folder graph yet, so no renderer stylesheet delivers at the route of a Storybook folder. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) builds these routes and roots.
+
 ## Delivery
 
 A configured or component-declared local stylesheet, and CSS that an entry module, a stories file,
@@ -82,6 +84,23 @@ Mokly Cloud refuse them. A leading `_` was rejected, because static hosts such
 as Jekyll also skip it. The accepted cost is that such a route does not copy
 its exact source path.
 
+Under [folder graphs](./mokly-vite-adapter-folder-graphs.md#folder-graphs),
+each graph that renders a screen or a component has its own
+[bundled renderer stylesheet](./mokly-vite-adapter-styles.md#folder-graphs).
+The first such graph delivers it at the route of the renderer module. Each
+later one delivers it at `styles/<folder path>/<renderer module path>.css`.
+`<folder path>` is the repository-relative path of the Storybook folder of the
+graph, and both paths are in the route form. So with the folder
+`packages/ui/.storybook` and the renderer `src/renderer.tsx`, a later graph
+delivers `styles/packages/ui/dot-storybook/src/renderer.tsx.css`. Such a route
+can equal the route of another bundle, and such a pair fails with the
+[route collision diagnostic](./mokly-imported-styles-errors.md#build-build-invalid).
+Decision: the route of a later graph names its Storybook folder, so it uses
+the route rules in force with no new kind of segment, and a route that names a
+folder appears only when two graphs render screens or components. Rejected: a
+new kind of route segment, and one route for all graphs whose bundles are
+equal, which makes a route depend on the CSS.
+
 Each route segment in the route form starts with a letter, digit, underscore,
 or hyphen; later characters may also be a dot or a tilde. Windows device-name
 stems and trailing dots are invalid. A root module whose file or directory
@@ -93,7 +112,8 @@ identical routes on every platform.
 ## Roots, Collection And Deduplication
 
 The delivery roots are each configured or component-declared local stylesheet,
-the configured renderer module, each
+the configured renderer module, under folder graphs once for each graph that
+renders a screen or a component, each
 [preview file](./mokly-storybook.md#storybook-folders) that reaches CSS, and
 every entry module and stories file that reaches CSS,
 sorted by repository-relative POSIX path within each kind. There are no
@@ -152,6 +172,9 @@ authored file.
 Under the Vite adapter, the
 [import rule of the adapter](./mokly-vite-adapter-styles.md#imports-inside-stylesheets)
 replaces the resolution and the pruning of nested imports in this section.
+Under folder graphs, the
+[folder graph rule](./mokly-vite-adapter-styles.md#folder-graphs) of the
+adapter also sets which roots remove the files of a renderer's closure.
 
 `@import` resolution prepends `style` to the consumer's conditions and main
 fields, or to `main,module` when the consumer sets none, because the `style`

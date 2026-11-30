@@ -1,11 +1,11 @@
 # Vite Adapter Storybook Setup
 
-Status: When the roots name several Storybook folders, the rule that Mokly calls the optional file only once for each folder is not available yet. The stylesheets of the renderer and the configured and declared stylesheets still use a setup without a folder, which calls the optional file once more. Their setup waits for decision 18e-7, and the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes its answer. Under `@storybook/nextjs-vite`, a folder whose parent is not the source root does not get the Next.js dotenv values of its parent yet. When its `main.*` gives no `nextConfigPath`, Next.js loads the config and the dotenv files of the source root. A relative `nextConfigPath` also resolves from the source root. The [Next.js plugin directory item](../../plans/follow-ups/nextjs-vite-config-root.md) fixes both cases.
+Status: When the roots name several Storybook folders, the rule that Mokly calls the optional file only once for each folder is not available yet. The stylesheets of the renderer and the configured and declared stylesheets still use a setup without a folder, which calls the optional file once more. Under `@storybook/nextjs-vite`, the [Next.js font rules](#nextjs-fonts) are not available yet, so an entry that imports a font through `next/font` fails with `bundle-failed`. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) builds these rules. Under `@storybook/nextjs-vite`, a folder whose parent is not the source root does not get the Next.js dotenv values of its parent yet. When its `main.*` gives no `nextConfigPath`, Next.js loads the config and the dotenv files of the source root. A relative `nextConfigPath` also resolves from the source root. The [Next.js plugin directory item](../../plans/follow-ups/nextjs-vite-config-root.md) fixes both cases.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
-defines Storybook's setup under the adapter, the optional file, the mocks of
-`sb.mock()`, and the file writes and the telemetry of Storybook in the sidecar.
-The [folder graph rules](./mokly-vite-adapter-folder-graphs.md)
+defines Storybook's setup under the adapter, the fonts of `next/font`, the
+optional file, and the file writes and the telemetry of Storybook in the
+sidecar. The [folder graph rules](./mokly-vite-adapter-folder-graphs.md)
 define a catalogue whose roots name several
 [Storybook folders](./mokly-storybook.md#storybook-folders).
 
@@ -92,6 +92,33 @@ the whole object was rejected for the server, because it hides the `VITE_*`
 values and `MODE` of each folder, and an object read then gives each value in
 extra quotes.
 
+### Next.js Fonts
+
+Under `@storybook/nextjs-vite`, the font modules of `next/font/google` and
+`next/font/local` have a server form. Each exports the same font object as in
+the folder's own Storybook, with fields such as `className`, `variable`, and
+`style`. The font CSS reaches each document through
+[style collection](./mokly-sidecar.md#style-collection), which keeps each
+`@font-face` rule that a render uses, also for a font that the render uses
+only through its `style` object. Each font file of `next/font/local` is a
+delivered [asset](./mokly-imported-assets.md#asset-urls-in-documents). The CSS
+of a Google font comes from the fetch of the framework's plugin, so a compile
+that loads it needs the network, as in the folder's own Storybook. Its font
+files stay on Google's origin. So a
+[Mokly Cloud publication](./cloud/catalogue-delivery.md#headers-and-cache),
+whose policy loads fonts only from its own origin, shows the fallback font.
+
+Decision: the font CSS goes through style collection, which already filters
+the CSS of style libraries and replaces asset tokens in it, so each document
+shows the font of its own Storybook with no file write. Rejected: the failure,
+and a fallback font with a warning, with or without a time limit on the fetch,
+because the warning fails `--strict`. Also rejected: a stylesheet for the
+fetched CSS, Google's font files as Mokly assets, and a cache of fetched
+fonts, because each needs a new kind of stylesheet, asset, or cache, CSS only
+from the mocked font responses of Next.js, which each project must give, and
+a server form inside the framework's plugin, which waits for a Storybook
+release.
+
 ## The Optional File
 
 `vite.config` names the optional file. Its default export comes from
@@ -117,102 +144,9 @@ merged setup without the optional file was rejected.
 
 ## Mocks
 
-Under Storybook's setup, the `sb.mock()` calls of a folder's preview file
-apply as in the folder's own Storybook. A mock reaches every module that Vite
-compiles for the stories of the folder, also a shared file and an installed
-package that Vite compiles. With one Storybook folder, one
-[setup](./mokly-vite-adapter.md#the-setup) compiles every JavaScript entry. So
-a mock also reaches every module that Vite compiles for a screen or another
-JavaScript entry. A mock reaches no stories of another folder, under the
-[folder graph rules](./mokly-vite-adapter-folder-graphs.md). Storybook's own
-rules find the calls and give the mock of each module:
-
-- A `__mocks__` file that Storybook's rules find for the mocked module
-  replaces that module. As in Storybook, the real path of the resolved file
-  selects where the rules look. For a file in a `node_modules` folder, they
-  look in the `__mocks__` folder of the Vite root under the package name. For
-  each other file, and for an absolute specifier, they look in the
-  `__mocks__` folder beside the file.
-- Without such a file, an automock replaces each export, or a spy wraps each
-  export when the call asks for spies.
-
-Automocks and spies work in Node, as in Storybook's browser runtime. A sidecar
-keeps one spy registry for its process. So `clearAllMocks()` of
-`storybook/test` clears the spies of every folder.
-
-Storybook's automock transform cannot transform every module. An example is a
-module with an `export *` declaration. A module that Storybook cannot automock
-runs without a mock, as in the folder's own Storybook, and no spy records its
-calls. A `__mocks__` file of such a module works, because it replaces the
-module.
-
-Decision: Storybook's own mock rules apply, so stories render with the mocks
-of their own Storybook. A Mokly copy of `sb.mock()` was rejected. Decision:
-one spy registry serves every folder of a process. A registry for each folder
-was rejected, because it needs a change to Storybook's test library.
-
-An installed package that a preview's `sb.mock()` names compiles through the
-setup of the folder, also when the setup would give it to Node. So the mock
-can reach it. The mock applies to the file that the setup of the folder
-resolves for the package name in Mokly's server environment, also when
-Storybook's browser resolution gives another file. So an automock wraps the
-server build of the package, whose exports can differ from its browser build
-in rare packages.
-
-An automock or a spy of a CommonJS package fails to evaluate, because Vite
-cannot run a CommonJS file in its module runner. The failure is
-`bundle-failed`, as for every other
-[evaluation failure](./mokly-sidecar.md#bundling). A `__mocks__` file of such
-a package works, because it replaces the package.
-
-Decision: a mocked package compiles in Vite, because a package that Node
-loads gets no plugin of the setup, and so no mock. A Node loader hook was
-rejected, because Node keeps one copy of a package for the process, so its
-mock would reach the stories of every folder.
-
-Decision: the mock follows the package name to the file of the server, as
-`storybook dev` does for a package that it pre-bundles. So the mock reaches
-each tested package shape, and the server keeps the file that Node can run.
-Rejected: a rule that both resolutions give one file, a warning when they
-differ, the browser file for each mocked package, which can fail in Node, and
-a choice for each package.
-
-No plugin of the setup sees an import inside an installed package that Node
-loads. So a mock does not reach an import of the mocked module inside such a
-package. A project can compile such a package in Vite with `ssr.noExternal` in
-the [optional file](#the-optional-file). Decision: the project chooses the
-packages that compile in Vite, because a Vite compile of each importer of a
-mocked module fails for a CommonJS importer.
-
-When the optional file returns `app()` for a Storybook folder, the setup has
-no mock plugins. So the `sb.mock()` calls of the folder's preview file have no
-effect, and Mokly gives no warning. The
-[`storybook-mock-without-vite`](#mocks-without-the-adapter) warning applies
-only when the Vite adapter is off. Decision: an `app()` setup gives no warning
-for the calls, because a new warning under the adapter fails a `--strict`
-build.
-
-### Mocks Without The Adapter
-
-When the Vite adapter is off, `sb.mock()` calls have no effect. Mokly finds
-the `sb.mock()` calls of each selected preview file without running the file,
-as Storybook's builders find them. Each preview file with at least one call
-gives one `storybook-mock-without-vite` configuration
-[warning](./mokly-build-warnings.md#record). Its subject is the configuration
-file. Its message is:
-
-```text
-preview file {preview} calls sb.mock(), which has no effect without the Vite adapter. Turn on the Vite adapter, or remove the sb.mock() calls.
-```
-
-`{preview}` is the JSON-quoted repository-relative path of the preview file,
-such as `".storybook/preview.ts"`. The
-[strict rule](./mokly-build-warnings.md#strict-mode) counts the warning.
-
-Decision: Mokly finds the calls without running the preview file, because the
-preview file does not run before the bundle. A Mokly copy of `sb.mock()` on
-the esbuild path was rejected, because Storybook's own plugins give
-`sb.mock()` under the adapter.
+The [Storybook mock rules](./mokly-vite-adapter-storybook-mocks.md) define how
+the `sb.mock()` calls of a preview file apply under Storybook's setup, and the
+warning for these calls when the Vite adapter is off.
 
 ## Writes And Telemetry
 

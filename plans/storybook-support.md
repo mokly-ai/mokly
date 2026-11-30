@@ -2087,6 +2087,9 @@ These calls are mine, made on 2026-11-06 unless a call gives another date.
 15. A story document links the preview file's bundled CSS directly after the
     renderer's CSS. Reason: stories already get the renderer's CSS, and
     removing it would change existing catalogues.
+    Changed on 2026-11-30 by answer F of decision 18e-7 and design call H18:
+    under folder graphs, a story document links no renderer stylesheet, and
+    a catalogue with one Storybook folder or none keeps this call.
 16. Mokly delivers the asset types that Vite knows, such as images, fonts,
     and media, as files by default. `moduleResolution.loaders` still wins.
     Reason: these are the imports that Vite and Storybook turn into URLs.
@@ -4644,7 +4647,7 @@ changes only its own lines of this plan.
   importer.
 - H12. Made on 2026-11-29 for decision 12. When the optional file returns
   `app()`, the setup has no mock plugins, so `sb.mock()` calls have no effect,
-  and Mokly gives no warning. The Storybook setup page states it. Reason:
+  and Mokly gives no warning. The Storybook mocks page states it. Reason:
   decision 12 gives the warning only when the Vite adapter is off, and a
   warning under the adapter would be a new warning that fails `--strict`.
 - H13. Made on 2026-11-29 for design call D6 and the inputs of Storybook's
@@ -4688,6 +4691,21 @@ changes only its own lines of this plan.
   otherwise the first match in the sorted order of answer D of decision
   18e-2. Reason: one export can lead to a different definition in each
   graph, and the first match then gave the other definition's entry.
+- H18. Made on 2026-11-30 for answer F of decision 18e-7. The rule that a
+  story document links no renderer stylesheet applies only under folder
+  graphs, when the roots name two or more Storybook folders. A catalogue with
+  one Storybook folder or none keeps design call 15. Reason: option F takes
+  its story rule from option E, which says "Under folder graphs", and a
+  catalogue with one folder has no second graph whose renderer CSS could
+  differ.
+- H19. Made on 2026-11-30 for answer F of decision 18e-7. The renderer
+  stylesheet of each graph after the first that renders a screen or a
+  component delivers at `styles/{folder path}/{renderer module path}.css`,
+  with both paths in the route form of the imported stylesheet rules, such as
+  `styles/packages/ui/dot-storybook/src/renderer.tsx.css`. The existing route
+  collision check catches a clash with a real module root. Reason: the
+  answer requires a route that names the graph, and the folder path names it
+  with the route rules in force and no new kind of segment.
 
 #### Track H decision 1: `next/font` in Next.js code under Vite
 
@@ -4774,6 +4792,11 @@ Depends on: 30
       decision 18e-7: the renderer stylesheet, each configured and declared
       stylesheet, and the renderer files that the preview and entry
       stylesheets of each graph drop.
+- [ ] Give the font modules of `next/font` their server form under
+      `@storybook/nextjs-vite`, as answer E of track H decision 1 says: the
+      same font object, the font CSS through style collection with each
+      `@font-face` rule that a render uses, also through the `style` object,
+      and each `next/font/local` file as a delivered asset.
 - [x] Add the bridge, one shared module with a clear interface. It covers
       every registry lookup: the wrapper, the deferred links, the use
       references, the render-time links, and story components with their
@@ -4811,9 +4834,18 @@ Depends on: 30
       development packages under the dependency rules. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [ ] Test the supported Storybook range in CI with a `react-vite` fixture
       and a `nextjs-vite` fixture. Add the development packages under the
-      dependency rules. This TODO waits for the user's answer to
-      [vite-version-range-ci.md](follow-ups/vite-version-range-ci.md), which
-      chooses the range tests for Vite and for Storybook.
+      dependency rules. This TODO waits for the user's answer for the newest
+      end of each range in
+      [vite-version-range-ci.md](follow-ups/vite-version-range-ci.md): a
+      release smoke or a scheduled job.
+- [ ] Test the floor of the Vite peer range and of the Storybook range, as
+      answer D of 2026-11-30 in
+      [vite-version-range-ci.md](follow-ups/vite-version-range-ci.md) says:
+      run the adapter tests whose result depends on Vite APIs or internals
+      again against `vite@8.0.0` from an npm alias in the workspace lockfile,
+      check their output, and tie the alias version to the floor of the
+      declared peer range and the floor of `testedStorybookRange` to the
+      installed Storybook version.
 - [x] Test that `__mocks__` redirects, automocks, and spies of `sb.mock()`
       render, also for a package whose Node entry differs from its browser
       entry, that a `viteFinal` plugin applies to stories and mockups, that
