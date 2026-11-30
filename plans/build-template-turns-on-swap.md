@@ -170,18 +170,20 @@ This milestone needs the E2B team key. The secret `e2b_key` exists, but this
 workspace cannot read it yet. When a step fails, stop, record the failure as a
 finding, and ask the user before Milestone 4. The runner swap setup then stays.
 
-- [ ] Build `mokly-build-v11` as `## Build And Publish A Candidate` of the
+- [x] Build `mokly-build-v11` as `## Build And Publish A Candidate` of the
       runbook says.
-- [ ] Run the live probe on its build reference. Require the PASS line.
-- [ ] In a fresh sandbox of the candidate, check that `free -m` shows 4095 MiB
+- [x] Run the live probe on its build reference. Require the PASS line.
+- [x] In a fresh sandbox of the candidate, check that `free -m` shows 4095 MiB
       of swap and that `/proc/swaps` lists `/swapfile`. As the workload user,
       check that `sudo -n true` fails, and that `sudo -S true` with empty
       input fails. Check that `/` is mounted `nosuid`, and that E2B's process and file
       operations still work. Build the
       smoke repository
       `mokly-ai/mokly-build-smoke` with `npm ci` and `mokly build --strict`.
-- [ ] Record the release and the checks under `## Live Evidence` of the
+- [x] Record the release and the checks under `## Live Evidence` of the
       runbook. Save the command output under `.context/`.
+      Evidence: `.context/build-template-turns-on-swap/v11-build.log`,
+      `v11-probe.log`, and `v11-check.log`.
 
 ## Milestone 4: Runner without swap
 

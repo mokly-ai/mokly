@@ -539,6 +539,29 @@ lifetimes bound remaining sandboxes. CI publication remains available.
   compiler, `pkg-config`, `libtool` and native build checks, printed
   `PASS live build template: assertion completed and candidate destroyed` at
   2026-11-26T17:49:11Z with the full build reference.
+- `mokly-build-v11`, build reference
+  `5m5gmbz75fhg259ko8nj:02c96cec-0e8d-44bf-a107-fba1e63724d8` (template ID
+  `5m5gmbz75fhg259ko8nj`, build ID `02c96cec-0e8d-44bf-a107-fba1e63724d8`),
+  E2B team `firna`. It was built 2026-11-30T15:44:50Z in 1 min 4 s with
+  `e2b@2.64.0` through `infra/e2b/build/build-template.mjs` at `43d2f4a4c`,
+  which sets the start command. The Dockerfile is the same as for v10. Node
+  24.21.0, checksum
+  `fd8e59d5a511510f6a298afb548f18c7d2b1be404d8b4a27d94fbe49f56cb2d6`, 4 vCPU,
+  8192 MiB, base
+  `debian:trixie-20261123-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0`.
+  The build log marks no step `CACHED`. It shows the start command, the two
+  `mkswap` lines, `Removing user user from group sudo` and
+  `passwd: password changed.`, and then `Template is ready`. The live probe
+  from `43d2f4a4c`, with its swap, `sudo` and `nosuid` checks, printed
+  `PASS live build template: assertion completed and candidate destroyed` at
+  2026-11-30T15:46:28Z with the full build reference. In a fresh sandbox of it
+  from 15:47:30Z to 15:48:05Z, the workload user was only in the group `user`.
+  `/proc/swaps` listed `/swapfile` with 4194300 KiB, `free -m` showed 7956 MiB
+  of memory and 4095 MiB of swap, and `/` had the options
+  `rw,nosuid,relatime,discard`. `sudo -n true` and `sudo -S true` with empty
+  input exited 1. In the smoke repository at `8676aff`, `npm ci` succeeded and
+  `mokly build --strict` built the catalogue. A Python process that held
+  10 GiB of written memory ran to the end, with 3,510 MiB of swap in use.
 
 ### Environments
 
