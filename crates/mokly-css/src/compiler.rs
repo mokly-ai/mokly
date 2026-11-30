@@ -10,7 +10,7 @@ use mokly_source_interface::tree::SourceTree;
 use crate::error::{AssetFailure, CssError, Result, TransformFailure};
 use crate::resolution::Resolution;
 use crate::resolver::ImportResolver;
-use crate::types::{Bundle, CssProcessor, StylesheetBundler, StylesheetRoot};
+use crate::types::{Bundle, CssProcessor, StylesheetBundler, StylesheetRoot, ViteStylesheetFolder};
 use crate::{delivery, modules, paths, syntax};
 
 /// Source-tree compiler with injected resolution and consumer processing.
@@ -53,7 +53,14 @@ impl Compiler {
         root: &'a StylesheetRoot,
         suffix: &str,
     ) -> Result<Preparation<'a>> {
-        let mut route = paths::route("styles", &root.path);
+        let mut route = match root
+            .vite_folder
+            .as_ref()
+            .and_then(ViteStylesheetFolder::route_prefix)
+        {
+            Some(folder) => paths::route("styles", &format!("{folder}/{}", root.path)),
+            None => paths::route("styles", &root.path),
+        };
         if !paths::portable(&route, false) {
             return Err(CssError::RootRoute {
                 path: root.path.clone(),

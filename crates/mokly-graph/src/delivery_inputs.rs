@@ -43,6 +43,8 @@ pub struct DeliveryInputs {
     pub render_keys: Option<Arc<RenderKeys>>,
     /// Renderer, preview, and entry-module CSS roots from the module graph.
     pub stylesheet_roots: Vec<StylesheetRoot>,
+    /// Screen and component source to its renderer folder, when folder graphs are active.
+    pub renderer_folders: Option<BTreeMap<String, String>>,
     /// Stories file to its selected preview module.
     pub story_previews: BTreeMap<String, String>,
     /// Imported assets known before document planning and validation.
@@ -63,6 +65,7 @@ impl Default for DeliveryInputs {
             dependency_aliases: BTreeMap::new(),
             render_keys: None,
             stylesheet_roots: Vec::new(),
+            renderer_folders: None,
             story_previews: BTreeMap::new(),
             imported_assets: Vec::new(),
             component_stylesheets: BTreeMap::new(),

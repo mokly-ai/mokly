@@ -10,6 +10,7 @@ use mokly_css::resolution::Resolution;
 use mokly_css::resolver::{ImportResolver, SourceResolver};
 use mokly_css::types::{
     Bundle, CssProcessor, IdentityProcessor, StylesheetBundler, StylesheetRoot,
+    ViteStylesheetFolder,
 };
 use mokly_css::vite::{self, Transform};
 use mokly_css::watch_inputs::WatchInputs;
@@ -114,7 +115,8 @@ pub(crate) struct ViteRootCompiler {
 
 impl RootCompiler for ViteRootCompiler {
     fn compile(&self, root: &StylesheetRoot) -> Result<Compilation> {
-        let transform = self.transform.for_folder(&root.vite_folder);
+        let folder = root.vite_folder.as_ref().map(ViteStylesheetFolder::path);
+        let transform = self.transform.for_folder(folder);
         let mut compilation = self.base.compile_with(root, Some(&transform))?;
         compilation.capture.stamp.vite_env = self.transform.env_inputs(root);
         Ok(compilation)

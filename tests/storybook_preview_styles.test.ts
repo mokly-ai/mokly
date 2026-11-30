@@ -83,7 +83,7 @@ ${story}
     const entry = "styles/packages/ui/specs/package.stories.tsx.css";
     assert.deepEqual(styleLinks(packageStory), [
       configured,
-      renderer,
+      ...(!vite ? [renderer] : []),
       packagePreview,
       entry,
     ]);
@@ -91,7 +91,11 @@ ${story}
     const previewCss = await generated(root, packagePreview);
     assert.match(previewCss, /\.preview-theme\s*\{[^}]*color: teal/u);
     assert.match(previewCss, /\.preview-tokens\s*\{/u);
-    assert.doesNotMatch(previewCss, /\.renderer-tokens\s*\{/u);
+    assert.equal(
+      [...previewCss.matchAll(/\.renderer-tokens\s*\{/gu)].length,
+      vite ? 1 : 0,
+      previewCss,
+    );
     const cssAsset = /url\("?([^")]+)"?\)/u.exec(previewCss)?.[1];
     assert.ok(cssAsset, previewCss);
     assert.equal(
@@ -121,7 +125,7 @@ ${story}
     const defaultStory = await generated(root, "default/index.mobile.html");
     assert.deepEqual(styleLinks(defaultStory), [
       configured,
-      renderer,
+      ...(!vite ? [renderer] : []),
       rootPreview,
     ]);
     assert.match(

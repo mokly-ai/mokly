@@ -1,11 +1,16 @@
 //! Convert the sidecar's per-folder records into the core's render inputs.
 
-use mokly_catalogue::render_sources::JavaScriptFolderGraph;
+use std::collections::{BTreeMap, BTreeSet};
+
+use mokly_catalogue::config_types::ResolvedConfig;
+use mokly_catalogue::discovery::{Inventory, SourceKind};
+use mokly_catalogue::render_sources::{JavaScriptFolderGraph, RenderMethod, RenderSource};
 use mokly_sidecar::results;
 use mokly_sidecar::vite_folder_graph::ViteRendererState;
 
 use crate::bundle_attempt::selected_previews;
 use crate::bundle_styles::BundleStyles;
+use crate::definition_handle;
 use crate::render_environment::{class_digests, resolution};
 
 pub(crate) fn graphs(result: &results::Bundle) -> Vec<JavaScriptFolderGraph> {
@@ -47,4 +52,49 @@ pub(crate) fn include_styles(graphs: &mut [JavaScriptFolderGraph], styles: &Bund
             graph.class_map_digests = class_digests(&styles.maps, &styles.named_exports);
         }
     }
+}
+
+/// The exporting modules whose documents render with the catalogue renderer.
+pub(crate) fn react_entries(entries: &BTreeMap<String, RenderSource>) -> BTreeSet<&str> {
+    entries
+        .values()
+        .filter(|source| {
+            matches!(
+                source.method,
+                RenderMethod::Screen | RenderMethod::Component
+            )
+        })
+        .map(|source| definition_handle::split(&source.handle).0)
+        .collect()
+}
+
+/// Select the renderer folder of a screen or component, including authored HTML.
+pub(crate) fn renderer_folders(
+    config: &ResolvedConfig,
+    inventory: &Inventory,
+    graphs: &[JavaScriptFolderGraph],
+    react_entries: &BTreeSet<&str>,
+) -> Option<BTreeMap<String, String>> {
+    let first = graphs.first()?.folder.as_str();
+    let available: BTreeSet<_> = graphs.iter().map(|graph| graph.folder.as_str()).collect();
+    let mut folders: BTreeMap<_, _> = graphs
+        .iter()
+        .flat_map(|graph| {
+            graph
+                .roots
+                .iter()
+                .filter(|root| react_entries.contains(root.as_str()))
+                .map(|root| (root.clone(), graph.folder.clone()))
+        })
+        .collect();
+    for file in inventory
+        .files
+        .iter()
+        .filter(|file| matches!(file.kind, SourceKind::Screen | SourceKind::Component))
+    {
+        let folder = config.roots[file.root_index].storybook.as_str();
+        let folder = available.get(folder).copied().unwrap_or(first);
+        folders.insert(file.path.clone(), folder.into());
+    }
+    Some(folders)
 }

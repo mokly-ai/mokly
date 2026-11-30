@@ -50,6 +50,10 @@ impl ViteStylesheets {
     }
 
     pub(crate) fn env_inputs(&self, root: &StylesheetRoot) -> BTreeSet<ViteEnvInput> {
+        let folder = root
+            .vite_folder
+            .as_ref()
+            .map(|folder| folder.path().to_owned());
         let transformed = self
             .transformed
             .lock()
@@ -57,12 +61,12 @@ impl ViteStylesheets {
         root.stylesheets
             .iter()
             .filter(|path| !root.excluded.contains(*path))
-            .filter_map(|path| transformed.get(&root.vite_folder)?.get(path))
+            .filter_map(|path| transformed.get(&folder)?.get(path))
             .flat_map(|result| result.env.iter().cloned())
             .collect()
     }
 
-    pub(crate) fn for_folder<'a>(&'a self, folder: &'a Option<String>) -> FolderStylesheets<'a> {
+    pub(crate) fn for_folder<'a>(&'a self, folder: Option<&'a str>) -> FolderStylesheets<'a> {
         FolderStylesheets {
             stylesheets: self,
             folder,
@@ -72,7 +76,7 @@ impl ViteStylesheets {
 
 pub(crate) struct FolderStylesheets<'a> {
     stylesheets: &'a ViteStylesheets,
-    folder: &'a Option<String>,
+    folder: Option<&'a str>,
 }
 
 impl Transform for FolderStylesheets<'_> {
@@ -82,7 +86,8 @@ impl Transform for FolderStylesheets<'_> {
             .transformed
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        let transformed = transformed.entry(self.folder.clone()).or_default();
+        let folder = self.folder.map(str::to_owned);
+        let transformed = transformed.entry(folder.clone()).or_default();
         if let Some(result) = transformed.get(path) {
             return Ok(result.stylesheet.clone());
         }
@@ -100,7 +105,7 @@ impl Transform for FolderStylesheets<'_> {
         };
         let request = Call::TransformViteCss(TransformViteCss {
             setup: input.setup.clone(),
-            storybook_folder: self.folder.clone(),
+            storybook_folder: folder,
             stylesheet: path.into(),
             file: file.to_string_lossy().into_owned(),
         });

@@ -14,13 +14,39 @@ pub struct StylesheetRoot {
     /// Repository-relative module or CSS path.
     pub path: String,
     /// Vite folder that owns the JavaScript import of this stylesheet root.
-    pub vite_folder: Option<String>,
+    pub vite_folder: Option<ViteStylesheetFolder>,
     /// Direct CSS inputs in first-reachability order.
     pub stylesheets: Vec<String>,
     /// Renderer-owned files pruned at every import depth.
     pub excluded: BTreeSet<String>,
     /// True for a local configured or component-declared stylesheet.
     pub local_css: bool,
+}
+
+/// The Vite transform owner and its effect on the public route.
+#[derive(Clone, Debug)]
+pub enum ViteStylesheetFolder {
+    /// Use this folder's setup and the standard route of the root.
+    Standard(String),
+    /// Use this folder's setup and prefix the renderer route with the folder.
+    PrefixedRenderer(String),
+}
+
+impl ViteStylesheetFolder {
+    /// Repository-relative Storybook folder of the transform.
+    pub fn path(&self) -> &str {
+        match self {
+            Self::Standard(path) | Self::PrefixedRenderer(path) => path,
+        }
+    }
+
+    /// Storybook folder to write before the module path in a later renderer route.
+    pub fn route_prefix(&self) -> Option<&str> {
+        match self {
+            Self::Standard(_) => None,
+            Self::PrefixedRenderer(path) => Some(path),
+        }
+    }
 }
 
 /// Opaque resource identity; no payload is retained during stylesheet preparation.

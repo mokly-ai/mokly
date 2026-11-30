@@ -5,7 +5,9 @@ use std::thread;
 
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::render_sources::JavaScriptFolderGraph;
-use mokly_css::types::{Bundle as CssBundle, StylesheetBundler, StylesheetRoot};
+use mokly_css::types::{
+    Bundle as CssBundle, StylesheetBundler, StylesheetRoot, ViteStylesheetFolder,
+};
 use mokly_model::material::digest;
 use mokly_sidecar::methods::Bundle;
 use mokly_sidecar::vite_css::ViteCssModuleMaps;
@@ -23,6 +25,14 @@ pub(crate) struct BundleStyles {
     pub(crate) inputs: BTreeMap<String, String>,
     pub(crate) preview_inputs: BTreeMap<String, String>,
     pub(crate) folders: BTreeMap<String, BundleStyles>,
+}
+
+enum InputScope<'a> {
+    Ignore,
+    Shared,
+    /// Keep the setup inputs. Linked stylesheet output covers dependencies of the stylesheet.
+    FolderSetup,
+    Preview(&'a str),
 }
 
 impl BundleStyles {
@@ -75,25 +85,29 @@ impl BundleStyles {
         }
     }
 
-    fn add(&mut self, bundle: CssBundle, vite: bool, preview: Option<&str>) {
+    fn add(&mut self, bundle: CssBundle, scope: InputScope<'_>) {
         self.maps.extend(bundle.css_modules);
         self.named_exports.extend(bundle.css_module_named_exports);
-        if vite {
-            let inputs = bundle
-                .read_evidence
-                .inputs
-                .into_iter()
-                .map(|(path, versions)| {
-                    let hash = digest(format!("{versions:?}").as_bytes());
-                    (path, hash)
-                });
-            if let Some(preview) = preview {
+        let inputs = bundle
+            .read_evidence
+            .inputs
+            .into_iter()
+            .filter(|(path, _)| {
+                !matches!(scope, InputScope::FolderSetup)
+                    || !bundle.dependency_digests.contains_key(path)
+            })
+            .map(|(path, versions)| {
+                let hash = digest(format!("{versions:?}").as_bytes());
+                (path, hash)
+            });
+        match scope {
+            InputScope::Ignore => {}
+            InputScope::Shared | InputScope::FolderSetup => self.inputs.extend(inputs),
+            InputScope::Preview(preview) => {
                 let inputs = inputs.collect::<BTreeMap<_, _>>();
                 let encoded = serde_json::to_vec(&inputs)
                     .expect("stylesheet input digests contain only strings and string keys");
                 self.preview_inputs.insert(preview.into(), digest(&encoded));
-            } else {
-                self.inputs.extend(inputs);
             }
         }
     }
@@ -107,7 +121,7 @@ pub(crate) fn local_input_digest(
     let mut styles = BundleStyles::default();
     for root in mokly_graph::styles::local_roots(config, declarations).values() {
         match compiler.bundle(root) {
-            Ok(bundle) => styles.add(bundle, true, None),
+            Ok(bundle) => styles.add(bundle, InputScope::Shared),
             Err(source) => return Err(RenderError::Css { source }),
         }
     }
@@ -135,6 +149,7 @@ pub(crate) fn prepare(
             graphs,
             renderer: params.renderer.as_deref(),
             entries: &entries,
+            react_entries: &BTreeSet::new(),
             previews,
             loaders,
             vite: params.vite,
@@ -147,10 +162,14 @@ pub(crate) fn prepare(
             let preview = (params.renderer.as_deref() != Some(root.path.as_str())
                 && preview_paths.contains(root.path.as_str()))
             .then_some(root.path.as_str());
+            let folder = root.vite_folder.as_ref().map(ViteStylesheetFolder::path);
+            let scope = match (preview, folder) {
+                (Some(preview), _) => InputScope::Preview(preview),
+                (None, Some(_)) => InputScope::FolderSetup,
+                (None, None) => InputScope::Shared,
+            };
             match compiler.bundle(&root) {
-                Ok(bundle) => styles
-                    .for_folder(root.vite_folder.as_deref())
-                    .add(bundle, true, preview),
+                Ok(bundle) => styles.for_folder(folder).add(bundle, scope),
                 Err(source) => return Err(RenderError::Css { source }),
             }
         }
@@ -195,11 +214,16 @@ fn fill_uncovered(
                 path: path.clone(),
                 stylesheets: vec![path.clone()],
                 excluded: Default::default(),
-                vite_folder: folder.map(str::to_owned),
+                vite_folder: folder.map(|folder| ViteStylesheetFolder::Standard(folder.into())),
                 local_css: true,
             };
+            let scope = match (params.vite, folder) {
+                (_, Some(_)) => InputScope::FolderSetup,
+                (true, None) => InputScope::Shared,
+                (false, None) => InputScope::Ignore,
+            };
             match compiler.bundle(&root) {
-                Ok(bundle) => styles.add(bundle, params.vite, None),
+                Ok(bundle) => styles.add(bundle, scope),
                 Err(source) => return Err(RenderError::Css { source }),
             }
         }
