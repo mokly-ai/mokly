@@ -1,0 +1,304 @@
+# Build template turns on swap
+
+Status: Active. On branch `calummoore/mokly-cloud-build-swapfile-ebbe`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says.
+
+Every Mokly Cloud build runs in a one-shot E2B sandbox of the build template
+`mokly-build-v<N>`. Since 2026-11-28, the build runner turns on a 4 GiB swap
+file at the start of the `install` step of each build. It runs four
+`sudo -n` processes: `fallocate`, `chmod`, `mkswap`, and `swapon`. Each one
+shows in the build log of the user, with its `exit` line. The runner also needs
+passwordless `sudo` for the workload user for this setup only. Swap still
+matters on the 8 GiB template `mokly-build-v10`: commit `cd428f0e1` records a
+peak of 6,802 MiB for the build of the `conductive` repository.
+
+This change moves the swap setup into the template. An E2B start command turns
+on the swap file when E2B builds the template. E2B then takes a snapshot of the
+running machine, and each sandbox starts from that snapshot with swap already
+on. The runner then runs no swap commands, and the build log shows none. The
+change also takes away the `sudo` rights that E2B's build gives the workload
+user, and the candidate assertion proves the swap file of each release. It
+does not change the size or the path of the swap file, and it does not change
+Mokly's sidecar memory admission.
+
+E2B's template build runs its own script, `configure.sh`, after the Dockerfile
+steps. That script gives the workload user three `sudo` grants: the line
+`user ALL=(ALL:ALL) NOPASSWD: ALL` in `/etc/sudoers`, membership of the `sudo`
+group, and an empty password from `passwd -d user`. With Debian's rule
+`%sudo ALL=(ALL:ALL) ALL`, the last two still give root when the first is
+gone. The same script also runs `chmod -R 777 /usr/local`. This change does not
+cover that, and Milestone 5 records it as a follow-up item.
+
+User decision, 2026-11-30: the user chose to move swap into the template. The
+alternatives were to keep the swap setup in the runner, or to remove swap. The
+option that the user chose also removes passwordless `sudo` when nothing else
+uses it, and requires that the template check shows `/swapfile` in
+`/proc/swaps`. Nothing else in the runner uses `sudo`: a search of `crates/`
+finds it only in `swap.rs` and its tests. This decision replaces the decision of
+2026-11-28 in `docs/protocol/cloud/cloud-build-sandbox.md`, which rejected a
+start command. That decision gave two reasons. A start command needs a new
+template release. A rollback to an earlier release drops swap. Template
+releases are now routine: `mokly-build-v10` shipped on 2026-11-30. The earlier
+releases also have half the memory, so a rollback to one of them is already a
+step down.
+
+Design calls, all my calls on 2026-11-30:
+
+- The start command creates the swap file, not a Dockerfile step. A Dockerfile
+  step writes the file into an image layer, which can store it as a sparse
+  file, and `swapon` rejects a file with holes. The start command runs in the
+  final machine of the template, on its real root file system.
+- `infra/e2b/build/build-template.mjs` sets the start command and its ready
+  command through the SDK's `setStartCmd`. A Dockerfile `CMD` would also give a
+  start command, but the SDK then waits a fixed 20 seconds and checks nothing.
+- E2B runs the start command and the ready command as the workload user,
+  because the Dockerfile ends with `USER user`. The start command runs one
+  `sudo sh -c` script with `set -e`. The script turns on swap, removes the
+  `sudo` rights that decision 1 names, and then writes a marker file under
+  `/run`. The ready command passes only when the marker exists. So a failed
+  step fails the template build, and E2B takes no snapshot of a machine with
+  a part of the setup. The other way, `setUser('root')` before `setStartCmd`,
+  makes root the default user of the template, because the SDK accepts no
+  later `setUser`.
+- The swap file keeps the path `/swapfile` and the `fallocate` size 4 GiB of
+  the runner setup. `/tmp` is a 2 GB tmpfs and cannot hold it.
+- Rollout order: the runner change merges first, and each environment moves
+  to `mokly-build-v11` after the merge. Builds on `mokly-build-v10` then have
+  no swap for a short time. Its 8 GiB covers the largest known peak of
+  6,802 MiB. The other order makes each build of the old runner on
+  `mokly-build-v11` log a failed `sudo -n fallocate` and its `exit` line until
+  the merge.
+- After an environment moves to `mokly-build-v11`, no earlier release meets the
+  template contract, so a rollback disables builds. The decision of 2026-11-26
+  in `docs/ops/build-template.md` already accepts this fallback.
+
+Contract owners:
+
+- [Cloud build template](../docs/protocol/cloud/cloud-build-template.md).
+- [Cloud build sandbox](../docs/protocol/cloud/cloud-build-sandbox.md).
+- [Cloud build runner](../docs/protocol/cloud/cloud-build-runner.md).
+- The [build template runbook](../docs/ops/build-template.md).
+- The [build sandbox README](../crates/mkc-build-sandbox/README.md).
+
+Replaced ways:
+
+- The runner swap setup in `crates/mkc-build-sandbox/src/swap.rs` → the start
+  command of the template. Consumers under `crates/mkc-build-sandbox/src`:
+  the `SwapFile` in `runner.rs`, the `Swap` field and its `enable()` call in
+  `session.rs`, `mod swap` in `lib.rs`, `_tests_/runner/swap_tests.rs` and
+  `mod swap_tests`, `assert_swap_failure` in `_tests_/runner/logging.rs`, the
+  swap calls in `_tests_/runner/script.rs`, and the `swap()` calls in
+  `checkout_tests.rs`, `install_tests.rs`, `lifecycle_tests.rs`, and
+  `publish_tests.rs`. Other consumers: the crate README, the `## Swap`
+  section, the introduction, and the test list of `cloud-build-sandbox.md`,
+  the `install` row and the swap exception of `cloud-build-runner.md`, the
+  `sudo` rule of `cloud-build-template.md` and of the runbook, and nine
+  follow-up items. Moved in Milestones 1 and 5. Deleted in Milestone 4.
+
+## Milestone 1: Documentation and protocol
+
+Depends on: none
+
+State the template swap and the removed `sudo` as requirements, and remove the
+runner swap setup from the contracts.
+
+- [ ] In `docs/protocol/cloud/cloud-build-template.md`, add a `## Swap` section:
+      the template turns on a 4 GiB swap file at `/swapfile` with its start
+      command, before E2B takes the snapshot. Move the root file system
+      decision and the zram rejection from the sandbox contract. Add the
+      decision of 2026-11-30, with the runner setup as the rejected option and
+      its reason. Keep the sentence that swap does not change the sidecar
+      memory admission.
+- [ ] In the same file, replace the `sudo` paragraph of
+      `## Workload User And Environment`: the workload user cannot become
+      root, through the rights that decision 1 below removes. Add the swap
+      check to `## Candidate Assertion`, and the root checks that decision 1
+      chooses.
+- [ ] In `docs/protocol/cloud/cloud-build-sandbox.md`, delete the `## Swap`
+      section, the swap file of the introduction, and the swap tests of
+      `## Verification`. Point each link to `#swap` in `docs/` and in every
+      `README.md` at the new template section.
+- [ ] In `docs/protocol/cloud/cloud-build-runner.md`, remove the swap commands
+      and the swap cleanup from the `install` row, the swap exception from the
+      nonzero-exit rule, and the swap mentions of the introduction and of the
+      test list.
+- [ ] In `docs/ops/build-template.md`, replace the `sudo` paragraph. Say that
+      the release script sets the start command. Name the new checks under
+      `## Verify The Streaming Boundary`.
+
+## Milestone 2: Template start command and candidate assertion
+
+Depends on: 1
+
+Make the next template release turn on swap and drop `sudo`, and make the
+candidate assertion prove it.
+
+- [ ] In `infra/e2b/build/build-template.mjs`, call `setStartCmd` with the
+      start command and the ready command of the design calls. The script
+      removes the `sudo` rights that decision 1 chooses.
+- [ ] Move the fake SDK and the tests in
+      `infra/tests/test_build_template_release.py` to the start command, with
+      every assertion.
+- [ ] In `infra/e2b/tests/assert_build_template.py`, require a `/swapfile`
+      entry of 4194300 KiB in `/proc/swaps`. The swap header uses one 4 KiB
+      page, so a 4 GiB file shows as 4194300 KiB.
+- [ ] Add the root checks that decision 1 chooses.
+- [ ] Add the regression of each new check. Update the call count of the
+      full-pass test in `infra/tests/test_build_template.py`.
+- [ ] Set `template_name` in `infra/e2b/build/e2b.toml` to `mokly-build-v11`.
+
+## Milestone 3: Release candidate proof
+
+Depends on: 2
+
+Prove on a real candidate that a sandbox starts from the snapshot with swap on.
+This milestone needs the E2B team key. The secret `e2b_key` exists, but this
+workspace cannot read it yet. When a step fails, stop, record the failure as a
+finding, and ask the user before Milestone 4. The runner swap setup then stays.
+
+- [ ] Build `mokly-build-v11` as `## Build And Publish A Candidate` of the
+      runbook says.
+- [ ] Run the live probe on its build reference. Require the PASS line.
+- [ ] In a fresh sandbox of the candidate, check that `free -m` shows 4095 MiB
+      of swap and that `/proc/swaps` lists `/swapfile`. As the workload user,
+      check that `sudo -n true` fails, and that `sudo -S true` with empty
+      input fails. Check the root mount when decision 1 chooses E. Build the
+      smoke repository
+      `mokly-ai/mokly-build-smoke` with `npm ci` and `mokly build --strict`.
+- [ ] Record the release and the checks under `## Live Evidence` of the
+      runbook. Save the command output under `.context/`.
+
+## Milestone 4: Runner without swap
+
+Depends on: 3
+
+Remove the runner swap setup.
+
+- [ ] Delete `crates/mkc-build-sandbox/src/swap.rs`, the `SwapFile` in
+      `runner.rs`, the `Swap` field and its call in `session.rs`, and
+      `mod swap` in `lib.rs`.
+- [ ] Delete `src/_tests_/runner/swap_tests.rs` and `mod swap_tests`, which
+      cover only the removed setup. Delete `assert_swap_failure` in
+      `logging.rs`. Remove the `swap()` calls from the checkout, install,
+      lifecycle, and publish tests. Remove the swap calls from the expected install calls in
+      `src/_tests_/runner/script.rs`, and keep every other assertion.
+- [ ] Update the crate README.
+- [ ] Run `cargo nextest run -p mkc-build-sandbox` and the early repository
+      check.
+
+## Milestone 5: Follow-up items
+
+Depends on: 4
+
+- [ ] Delete `plans/follow-ups/build-template-probe-checks-swap.md`. This
+      change adds the swap check that it asks for.
+- [ ] Delete `plans/follow-ups/build-output-mockup-omits-swap-commands.md`.
+      The build log no longer has swap lines, so the mockups match it.
+- [ ] Update `plans/follow-ups/process-driver-owns-attempt-ending-outcomes.md`
+      and `plans/follow-ups/log-text-states-unsettled-outcome.md`. Both name
+      the swap call sites or the swap warning, which this change deletes.
+- [ ] Update the **Related** lines that name the deleted swap probe item:
+      `build-template-pin-rule-has-two-copies.md`,
+      `template-probe-hides-failure-reason.md`,
+      `template-probe-pass-not-tied-to-assertion.md`,
+      `template-probe-proves-no-template-env.md`, and
+      `template-release-proves-no-comparison.md`.
+- [ ] Add a follow-up item for the `chmod -R 777 /usr/local` of E2B's
+      `configure.sh`. Build code can replace the Node and npm files under
+      `/usr/local`.
+- [ ] Add a follow-up item for the missing `mokly-build-v9` and
+      `mokly-build-v10` records under `## Live Evidence` of the runbook.
+- [ ] Run the fresh check of the new and rewritten items, as the `plans`
+      skill says.
+
+## Milestone 6: Verification, commit, review, and pull request
+
+Depends on: every other milestone
+
+- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [ ] Commit with Conventional Commits and push the branch.
+- [ ] Review the complete local diff against `origin/main` with the
+      `implementation-review` skill after the push. Report the findings,
+      then apply the fix rule: fix the `fix now` findings, record
+      follow-up items under `plans/follow-ups/` for the rest, re-review
+      once, and report.
+- [ ] Delete this plan when the `plans` skill says, under "Deleting the
+      plan".
+- [ ] Open the pull request. Its description gives the decisions and the
+      design calls of this plan with their dates, a permalink to this plan,
+      and the follow-up items that the change adds.
+
+## Decisions
+
+### 1. Build code can still become root
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design.
+- **Category:** Security.
+- **Location:** `infra/e2b/build/build-template.mjs`, the start command, and
+  `infra/e2b/tests/assert_build_template.py`, the `verify` function.
+- **Terms:**
+  - **Candidate assertion:** the script that the live probe runs as the
+    workload user in a fresh sandbox of each new template, before an operator
+    enables the template.
+  - **Set-user-ID program:** a program, such as `sudo`, that runs as its
+    owner, often root, whoever starts it.
+- **Background:** Builds run code from the user's repository as the workload
+  user. E2B's `configure.sh` gives that user three `sudo` grants: the
+  `NOPASSWD` line, the `sudo` group, and an empty password. The user chose on
+  2026-11-30 to take `sudo` away, because the runner no longer needs it. The
+  candidate assertion checks the swap file. It checks nothing about root.
+- **Problem:** The plan does not say which grants the start command removes,
+  or how a release proves that build code cannot become root. A check of
+  `sudo -n true` alone passes while the `sudo` group and the empty password
+  still give root through `sudo -S`.
+- **Impact if no action:** Build code can become root in its sandbox, and a
+  later change of E2B's build can add a grant that nobody sees.
+- **Root question:** How does every build sandbox keep build code from
+  becoming root, whatever E2B's build grants?
+- **Options:**
+  - **A.** Remove only the `NOPASSWD` line and add no check. The `sudo` group
+    and the empty password still give root, so A fails the user's choice.
+    Effort: Small.
+  - **B.** Remove only the `NOPASSWD` line. The candidate assertion requires
+    that `sudo -n true` fails. B passes while `sudo -S` still gives root.
+    Effort: Small.
+  - **C.** The start command purges the `sudo` package, with
+    `SUDO_FORCE_REMOVE=yes` because root's password is locked. The assertion
+    requires no `sudo` on `PATH`. Other set-user-ID programs stay. E2B's own
+    tools may expect `sudo`. Effort: Medium.
+  - **D.** The start command removes all three grants and locks the password.
+    The assertion requires that `sudo -n true` and `sudo -S true` with empty
+    input both fail. A new grant shape fails the probe until the start command
+    changes. Effort: Small.
+  - **E.** D, and the start command remounts the root file system with
+    `nosuid` as its last step. No set-user-ID program can then give root. The
+    assertion also requires `nosuid` on `/`. The remount is kernel state, so
+    it holds only while E2B restores the memory snapshot. Milestone 3 must
+    prove that E2B's process and file operations still work. Effort: Medium.
+  - **F.** D, and the runner starts each build process with
+    `no_new_privs`, for example through `setpriv --no-new-privs`. It works on
+    each release, whatever the template holds. It changes the process driver,
+    its tests, and the runner contract, and it needs `setpriv` in the
+    template. Effort: Medium.
+- **Left out:** A check in each build, because every sandbox starts from the
+  same snapshot, so the probe proves the same state before any build runs. A
+  manual runbook check after each rollout, because the probe runs the same
+  test earlier without a person.
+- **Wider fix:** E. It blocks every set-user-ID route, whatever program or rule
+  E2B adds. F blocks the same class in the runner. C is a direct fix.
+- **Previous examples:** The probe gained its `npm ci`, Git, one-copy, and
+  compiler checks after releases that lacked them.
+- **Recommendation:** E, changed from B by the options check. It closes every
+  set-user-ID route for about one hour more than D. When Milestone 3 shows
+  that E2B needs a set-user-ID program, use D.
+- **Action:** ask the user, because each option except A adds a check that can
+  fail a template release, and the always-on rules reserve each new gate for
+  the user.
+
+## Post-merge follow-up (non-blocking)
+
+- [ ] Move main-preview builds to the `mokly-build-v11` build reference, as
+      `## Rotate, Roll Back And Disable` of the runbook says. Prove one pull
+      request build of the smoke repository, and check that its log has no
+      swap lines. Record the proof under `## Live Evidence`.
+- [ ] Do the same for production.
