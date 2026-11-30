@@ -9,7 +9,10 @@ list names the entry points of these parts.
 ## Stylesheet roots
 
 `DeliveryInputs` supplies module CSS roots, the bundle generation, component
-stylesheet lists, and exporting modules from the sidecar adapter.
+stylesheet lists, and exporting modules from the sidecar adapter. With several
+Vite folder graphs, it also supplies the renderer folder of each screen and
+component. Each renderer root after the first then has a route that names its
+Storybook folder, and that route joins the key of its stylesheet node.
 
 Configured and declared stylesheet roots and
 links name local stylesheets by `ResolvedConfig::repository_path`. Completed
@@ -88,6 +91,12 @@ instance and referring edge context for comparison proof.
 
 - [`src/styles.rs`](./src/styles.rs) provides `local_roots`, the roots of the
   local stylesheets that the configuration and component declarations name.
+- [`src/stylesheet_routes.rs`](./src/stylesheet_routes.rs) defines
+  `StylesheetRoutes`, which indexes the delivered stylesheet routes of a
+  generation by source path, and the renderer routes by Storybook folder.
+  `StylesheetRoutes::renderer` gives the renderer route that a document links.
+  With `renderer_folders`, it is the route of the folder of the entry, so a
+  stories file links none. Otherwise it is the route of the renderer module.
 - [`src/imported_assets.rs`](./src/imported_assets.rs) checks imported route
   portability and registers shared asset plans and protected source inputs.
 - [`src/asset_tokens.rs`](./src/asset_tokens.rs) rewrites portable asset

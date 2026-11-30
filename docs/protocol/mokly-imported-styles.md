@@ -1,7 +1,5 @@
 # Imported Stylesheet Delivery
 
-Status: Mokly does not bundle a renderer stylesheet for each folder graph yet, so no renderer stylesheet delivers at the route of a Storybook folder. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) builds these routes and roots.
-
 ## Delivery
 
 A configured or component-declared local stylesheet, and CSS that an entry module, a stories file,

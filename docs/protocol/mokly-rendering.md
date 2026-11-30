@@ -1,7 +1,5 @@
 # Rendering And Document Assembly
 
-Status: Under folder graphs, every screen, component, and story document still links one renderer stylesheet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) builds the renderer stylesheet links of folder graphs.
-
 This contract defines how the Rust core turns one view of an entry into a
 document: the boundary between the core and the sidecar, the renderer module,
 the stylesheet list of a document and its order, and document assembly. The

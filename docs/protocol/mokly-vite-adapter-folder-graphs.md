@@ -1,6 +1,6 @@
 # Vite Adapter Folder Graphs
 
-Status: Mokly does not apply the [workspace package aliases](#workspace-package-aliases) yet. With several Storybook folders, the renderer's stylesheets and the configured and declared stylesheets still use one setup without a folder. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) builds these rules. Mokly does not tie the `component` of a stories meta to its entry yet. The [story component usage milestone](../../plans/storybook-support.md#milestone-35-story-component-usage) adds that lookup, and the Storybook setup milestone then moves it onto the keys that this page defines. The compiled recipe does not hold one copy of a shared module's code for each graph yet. It holds one copy for each module that imports it, in each graph. The [recipe module copies item](../../plans/follow-ups/vite-recipe-shared-module-copies.md) stores one copy for each graph.
+Status: Mokly does not tie the `component` of a stories meta to its entry yet. The [story component usage milestone](../../plans/storybook-support.md#milestone-35-story-component-usage) adds that lookup, and the [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) then moves it onto the keys that this page defines. The compiled recipe does not hold one copy of a shared module's code for each graph yet. It holds one copy for each module that imports it, in each graph. The [recipe module copies item](../../plans/follow-ups/vite-recipe-shared-module-copies.md) stores one copy for each graph.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md) and
 the [Storybook setup rules](./mokly-vite-adapter-storybook.md). It defines the
@@ -40,8 +40,9 @@ copy of each module that is equal in every graph were rejected too.
   stylesheet, takes the setup of the first folder that these steps give: the
   Storybook folder of the deepest root whose directory holds the stylesheet,
   then the deepest Storybook folder whose parent directory holds it, then the
-  folder of the first root, in configuration order, that names one. Each
-  other file that no rule of this page gives a setup takes the last step.
+  folder of the first root, in configuration order, that names one. A step at
+  which different folders tie gives no folder. Each other file that no rule of
+  this page gives a setup takes the last step.
 - The selected preview file of a folder runs in the graph of that folder.
 - The catalogue renderer runs once in each graph that renders a React screen
   or component. Each such render uses the renderer of its own graph. A graph
@@ -91,8 +92,7 @@ Decision: one React serves every graph, because hooks fail when one render
 uses two copies of React, and the first folder's setup selects it, as for the
 entries of a root without a folder. Rejected: a React for each graph, a React
 without the setup aliases, which changes the rule that a setup alias selects
-React, and a failure when two setups select different files, which adds a
-build error.
+React, and a new build error when two setups select different files.
 
 ## Workspace Package Aliases
 
@@ -101,8 +101,9 @@ A workspace package is a repository directory outside `node_modules` whose
 [workspace package source rule](./mokly-comparison-packages.md#workspace-package-sources)
 says. The Storybook folder that owns a workspace package is the deepest
 Storybook folder of the catalogue whose parent directory is the package root
-or holds it. The owner aliases of the package are the `resolve.alias` entries
-of the setup of that folder. For an importer inside the package, a graph first
+or holds it. When two folders share that parent directory, the package has no
+owner. The owner aliases of the package are the `resolve.alias` entries of the
+setup of that folder. For an importer inside the package, a graph first
 applies the owner aliases, and then its own aliases, to a specifier that names
 no package, such as `@/Button`. A specifier names a package when Node package
 lookup from its importer finds an installed or workspace package for it, such
@@ -227,9 +228,8 @@ because the stories of a folder then lose their own aliases.
   [recipe size rule](./mokly-sidecar-recipes.md#compiled-recipe).
 - A shared file that needs an alias that only the setup of another folder has
   fails in a graph without that alias, as it fails in the Storybook of the
-  folder of that graph. The [owner aliases](#workspace-package-aliases) of a
-  workspace package give its files the aliases of the folder that owns it, for
-  a specifier that names no package.
+  folder of that graph, except through the
+  [owner aliases](#workspace-package-aliases) of its workspace package.
 - The process shares one spy registry, under the
   [mock rules](./mokly-vite-adapter-storybook-mocks.md#mocks), and one active
   `beforeAll` setup, under the

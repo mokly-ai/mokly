@@ -1,7 +1,5 @@
 # Vite Adapter Stylesheets
 
-Status: When the roots name several Storybook folders, Mokly does not apply the [folder graph rules](#folder-graphs) of this page yet. It bundles one renderer stylesheet, which every screen, component, and story document links, and it transforms that stylesheet and each configured or declared stylesheet with one setup without a folder. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) builds these rules.
-
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines how the setup of the adapter transforms stylesheets.
 
@@ -142,11 +140,13 @@ When the roots name several Storybook folders, each
 [folder graph](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file)
 that renders a screen or a component has its own bundled renderer stylesheet,
 when the renderer imports CSS. It holds the closure of the renderer in that
-graph, with the transforms of the setup of that graph. A graph that renders
-only stories has none. The graphs take the configuration order of the first
-root that names their Storybook folder. The first graph that renders a screen
-or a component delivers its bundled renderer stylesheet at the route of the
-renderer module. Each later one delivers it at the
+graph, with the transforms of the setup of that graph. The renderer of that
+graph uses the class maps and the named exports of the CSS Modules in that
+stylesheet. A graph that renders only stories has none. The graphs take the
+configuration order of the first root that names their Storybook folder. The
+first graph that renders a screen or a component delivers its bundled
+renderer stylesheet at the route of the renderer module. Each later one
+delivers it at the
 [route of its Storybook folder](./mokly-imported-styles.md#routes-and-ownership).
 
 Each screen or component document links the bundled renderer stylesheet of its

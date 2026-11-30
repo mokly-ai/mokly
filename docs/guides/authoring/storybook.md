@@ -118,7 +118,8 @@ Mokly bundles this CSS and links it only in documents for that folder's stories.
 After any configured and component-declared stylesheets, a successful story
 document links the available bundles in this order.
 
-1. The Mokly renderer's stylesheet.
+1. The Mokly renderer's stylesheet, except with several Storybook folders
+   under the Vite adapter.
 2. The selected preview's stylesheet.
 3. The stories file's stylesheet.
 
@@ -128,6 +129,11 @@ delivers. Vite applies this rule only to stylesheets that JavaScript imports.
 A CSS Module counts as delivered only when the earlier bundle scopes it under
 the same path.
 See [Imported styles in Vite](/docs/authoring/vite/#imported-styles).
+
+With several Storybook folders under the Vite adapter, a story links no
+renderer stylesheet, as in its own Storybook. So its preview and stories file
+bundles keep the renderer files that they import. Each screen and component
+links the renderer stylesheet of its own folder's setup.
 
 ## Link to your published Storybook
 

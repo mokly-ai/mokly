@@ -4539,15 +4539,15 @@ answer B of decision 18e, and the `sb.mock()` warning of decision 12.
       effects run once in each graph, each shared module compiles once in
       each graph, and the compiled recipe holds one copy for each graph.
       State the requirements, not the servers or the transport. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [ ] Bring decisions 18e-6 and 18e-7 to the user. Decision 18e-6 asks how
+- [x] Bring decisions 18e-6 and 18e-7 to the user. Decision 18e-6 asks how
       a workspace package's source keeps its own path aliases while one
       render gets one file for each package name. Decision 18e-7 asks how
       each screen, component, and story document gets each shared stylesheet
       when several folder graphs transform it differently. Write their
       answers into `docs/protocol/mokly-vite-adapter-folder-graphs.md`, and
-      remove the sentences of its status line that name these rules.
-- [ ] Bring track H decision 1 to the user, and write its answer into
-      `docs/protocol/mokly-vite-adapter-storybook.md`.
+      remove the sentences of its status line that name these rules. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Bring track H decision 1 to the user, and write its answer into
+      `docs/protocol/mokly-vite-adapter-storybook.md`. Answer E of 2026-11-30, written in `c8151acf9`. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Update `docs/protocol/mokly-configuration.md` for the folder graphs of
       answer B of decision 18e: the Storybook folder of a root selects the
       graph of the root's files, under the first rule of answer D of decision
@@ -4825,16 +4825,16 @@ Depends on: 30
       packages, to the one React runtime of Milestone 14. Run the catalogue
       renderer in each graph that renders React. Send each watched change to
       every server. No configuration field changes. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [ ] Run each entry in its graph under the first rule of answer D of
+- [x] Run each entry in its graph under the first rule of answer D of
       decision 18c and answer A of decision 18e-4, with answer B of decision
       18a for a file that no rule assigns. For an importer inside a workspace
       package, apply the `resolve.alias` entries of the Storybook folder that
       owns the package first, as answer B of decision 18e-5 says, under the
-      answer to decision 18e-6.
-- [ ] Build the shared stylesheets of several graphs under the answer to
+      answer to decision 18e-6. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Build the shared stylesheets of several graphs under the answer to
       decision 18e-7: the renderer stylesheet, each configured and declared
       stylesheet, and the renderer files that the preview and entry
-      stylesheets of each graph drop.
+      stylesheets of each graph drop. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [ ] Give the font modules of `next/font` their server form under
       `@storybook/nextjs-vite`, as answer E of track H decision 1 says: the
       same font object, the font CSS through style collection with each

@@ -733,7 +733,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-contexts.ts`](./vite-contexts.ts) holds `ViteContexts`, the contexts
   of one side by folder. Its `open` collects the changes of every context,
   sends each watched event to every server, and gives every graph the React
-  peers of the first graph that has an entry.
+  peers of the first graph that has an entry. When it opens two or more folder
+  graphs, it also gives the `ViteLookup` of each graph one shared
+  `ViteOwnerAliases`.
   [`vite-context.ts`](./vite-context.ts) defines `ViteContext`, which keeps one
   Vite server for the JavaScript and stylesheet requests of one Storybook
   folder of a side, or of a side without a folder. Its setup key takes only
@@ -797,8 +799,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   names a failing config file or import from the esbuild location or source map.
 - [`vite-resolution.ts`](./vite-resolution.ts) owns the shared `ViteLookup`.
   Setup loads, the Mokly plugin, runner fetches, stylesheet imports, React
-  peers, and external imports use it on both sides. It applies aliases, then
-  tries each importer from
+  peers, and external imports use it on both sides. Its `withOwnerAlias`
+  applies an owner alias first, when `ownerAliases` gives one. It then applies
+  its own aliases, and tries each importer from
   [`vite-lookup-paths.ts`](./vite-lookup-paths.ts): the original path, its mapped
   installation path, then `node_modules` at each package root. It records package
   root candidates. `nodeEntry` asks Vite's server environment for the file that
@@ -808,6 +811,21 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   hold the packages and the files that the selected Storybook preview mocks. An
   import of one of them resolves to a module that Vite compiles, not to a Node
   external.
+- [`vite-owner-aliases.ts`](./vite-owner-aliases.ts) holds
+  `ViteOwnerAliases`, which maps the parent directory of each Storybook folder
+  to the `ViteLookup` of its graph, under the
+  [workspace package alias rules](../../../../docs/protocol/mokly-vite-adapter-folder-graphs.md#workspace-package-aliases).
+  Two folders with one parent give that directory no owner. Its `resolve`
+  reads the workspace package of a repository importer with
+  `WorkspaceSources.package`. It walks from the package root up to the source
+  root, and the first mapped directory gives the owner, or no owner on a tie.
+  When the owner is another graph and
+  one of its `resolve.alias` entries matches the specifier, it returns the
+  owner's alias result. It returns nothing when the specifier names a
+  package: the importer's own package when its manifest has `exports`, or a
+  package directory with a `package.json` that Node lookup or a dependency
+  root finds. Each package directory that it checks, and its parent, become
+  lookup directories.
 - [`vite-peers.ts`](./vite-peers.ts) runs one esbuild peer lookup for Vite and
   peers other than React, then loads Vite and finds its real package path.
   The lookup itself loads no `main.*`, so the reuse probe and the stylesheet
@@ -914,8 +932,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   included. It gives the existing folders and one probe for each candidate:
   the real directory of the folder, or `null` when the folder is absent.
   `storybookSetupsCurrent` probes the candidates again and compares the
-  results. `loadViteProjectConfig` gives the merged Storybook setup of one
-  folder, or the app config of the configuration directory without a folder.
+  results. `stylesheetFolder` selects the folder of a `transformViteCss`
+  request, as the Vite stylesheet list below says. `loadViteProjectConfig`
+  gives the merged Storybook setup of one folder, or the app config of the
+  configuration directory without a folder.
   With an optional file, it gives
   the result of the file's default export, which it calls with
   `storybookFolder` and the lazy `app()` and `storybook()` loaders. `app()`
@@ -1030,8 +1050,19 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `Action.CSS`, fails with "Vite reads only a lowercase stylesheet suffix". It
   requests one stylesheet through the setup as an inline module. A request for
   a stylesheet that JavaScript imports names the Storybook folder of its
-  graph. A request without a folder uses the only folder, or a setup without
-  a folder when the roots name several.
+  graph. For another request, `stylesheetFolder` selects the folder under the
+  [folder graph rules](../../../../docs/protocol/mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file).
+  With one folder, it is that folder. With several folders, it is the
+  `rootStorybookFolder` of the request when that folder exists, then the
+  deepest folder whose parent directory holds the stylesheet, unless two
+  folders share that parent, and then the first folder. The core leaves out
+  `rootStorybookFolder` when the deepest roots name different folders. With
+  several folders, the request opens every folder graph, so the owner aliases
+  also apply on a fresh worker, and the result adds the setup and env inputs
+  of the other graphs. When the request names no graph folder and two or more
+  folders are candidates, the result carries the folder probes as
+  `storybookSetups`, and a probe that changed during the transform sends
+  `fresh-worker-required`.
   [`vite-css-transform.ts`](./vite-css-transform.ts) defines
   `ViteCssTransform`, whose `run` method runs that request. It returns the CSS,
   the class map of a CSS Module, and the digests of the inputs of the
@@ -1043,8 +1074,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   installs. They set Mokly's scoped names on both CSS transformers. They route
   Vite's stylesheet resolver through `resolveViteStylesheet` of
   [`vite-stylesheet-lookup.ts`](./vite-stylesheet-lookup.ts) during a
-  transform. It resolves the authored import with Vite's resolver, and again
-  without the relative preference. When the two files differ, it keeps the
+  transform. It applies an owner alias first, as `ViteLookup` does. It then
+  resolves the authored import with Vite's resolver, and again without the
+  relative preference. When the two files differ, it keeps the
   relative file. Only a package import gets the workspace source step.
   For each file that this resolver resolves, they record the direct importer.
   They wrap `vite:css` and `vite:css-post`, so one native transform gives the
