@@ -12,13 +12,16 @@ use crate::error::Error;
 use crate::exchange::{Client, Exchange};
 use crate::http::{Body, HttpMock, Step};
 use crate::runtime::ReporterMock;
-use crate::snapshot::Prepared;
 
-use super::support::{active, artifact, clock, missing, plan, reporter, response, settings};
+use super::support::{
+    active, artifact, clock, missing, plan, plan_size, prepare, prepared, reporter, response,
+    settings,
+};
 
 #[tokio::test]
 async fn each_missing_digest_is_uploaded_once_and_counts_every_marker_entry() {
-    let prepared = Prepared::new(&artifact(true)).unwrap();
+    let output = artifact(true);
+    let prepared = prepare(&output);
     let missing = missing();
     let expected_plan = plan(missing.clone());
     let plan_body = prepared.archive.clone();
@@ -71,14 +74,7 @@ async fn each_missing_digest_is_uploaded_once_and_counts_every_marker_entry() {
     assert_eq!(events[0].completed, 2);
     assert_eq!(events[0].total, 7);
     assert_eq!(events.last().unwrap().completed, 7);
-    let distinct_bytes: u64 = prepared
-        .plan_files
-        .iter()
-        .map(|file| file.bytes.len() as u64)
-        .sum::<u64>()
-        + 5
-        + 3
-        + 3;
+    let distinct_bytes = plan_size(&output) + 5 + 3 + 3;
     assert_eq!(events[0].size, distinct_bytes);
 }
 
@@ -102,11 +98,7 @@ async fn empty_missing_has_no_progress_and_complete_200_keeps_first_copy() {
         reporter: Arc::new(Unimock::new(())),
     };
     let result = client
-        .publish(
-            &Prepared::new(&artifact(false)).unwrap(),
-            &settings(8),
-            &active(),
-        )
+        .publish(&prepared(false), &settings(8), &active())
         .await
         .unwrap();
     assert_eq!(result.uploaded, 2);
@@ -153,11 +145,7 @@ async fn blobs_and_complete_share_one_replan_and_accumulate_attempted_digests() 
             reporter: reporter(),
         };
         let result = client
-            .publish(
-                &Prepared::new(&artifact(false)).unwrap(),
-                &settings(1),
-                &active(),
-            )
+            .publish(&prepared(false), &settings(1), &active())
             .await
             .unwrap();
         assert_eq!(result.uploaded, 4);
@@ -184,11 +172,7 @@ async fn blobs_and_complete_share_one_replan_and_accumulate_attempted_digests() 
     };
     assert!(matches!(
         client
-            .publish(
-                &Prepared::new(&artifact(false)).unwrap(),
-                &settings(1),
-                &active()
-            )
+            .publish(&prepared(false), &settings(1), &active())
             .await,
         Err(Error::Failed)
     ));
@@ -232,11 +216,7 @@ async fn receiver_rejections_stop_all_later_steps_and_never_parse_the_body() {
                 },
             };
             let error = client
-                .publish(
-                    &Prepared::new(&artifact(false)).unwrap(),
-                    &settings(1),
-                    &active(),
-                )
+                .publish(&prepared(false), &settings(1), &active())
                 .await
                 .unwrap_err();
             assert!(match status {

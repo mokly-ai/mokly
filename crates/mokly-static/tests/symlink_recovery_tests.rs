@@ -5,8 +5,6 @@ use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
-use mokly_model::output::artifact::Artifact;
-use mokly_model::output::inventory::Inventory;
 use mokly_platform::rename::{Rename, SystemRename};
 use mokly_static::error::Error;
 use mokly_static::filesystem::SystemFiles;
@@ -43,21 +41,24 @@ fn a_captured_symlink_is_retained_and_never_restored_as_a_directory() {
     let temporary = TempDir::new().unwrap();
     let root = dunce::canonicalize(temporary.path()).unwrap();
     let output = root.join("site");
-    let mut files = Inventory::default();
-    files
-        .insert("index.html".into(), b"old".as_slice().into())
-        .unwrap();
-    let old = Artifact::finalize(output.clone(), files, None).unwrap();
-    fs::create_dir(&output).unwrap();
-    for file in &old.files {
-        fs::write(output.join(&file.path), &file.bytes).unwrap();
+    let earlier = OutputTransactions {
+        files: Arc::new(SystemFiles),
+        rename: Arc::new(SystemRename),
     }
+    .open(&output, boundary(&root))
+    .unwrap();
+    let mut stage = earlier.open_stage(Arc::new(Active)).unwrap();
+    stage.write("index.html", b"old").unwrap();
+    stage.finish(None).unwrap();
+    earlier.install(&Active).unwrap();
     let writer = OutputTransactions {
         files: Arc::new(SystemFiles),
         rename: Arc::new(Substitute),
     };
     let transaction = writer.open(&output, boundary(&root)).unwrap();
-    transaction.stage(&old, &Active).unwrap();
+    let mut stage = transaction.open_stage(Arc::new(Active)).unwrap();
+    stage.write("index.html", b"old").unwrap();
+    stage.finish(None).unwrap();
     let Error::Recovery { path, .. } = transaction.install(&Active).unwrap_err() else {
         panic!("recovery required")
     };

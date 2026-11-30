@@ -117,28 +117,27 @@ impl Publish for Command {
             strict: options.strict,
             publication,
         };
-        let snapshot = self.output.build(&request, cancellation)?;
-        let finalized = snapshot.capture().publication()?;
-        let prepared = finalized.prepared();
-        let final_state = self
-            .checkout
-            .inspect(&initial.root, &options.owned_paths, cancellation)
-            .publication()?;
-        if final_state.root != initial.root || final_state.head_sha != initial.head_sha {
-            return Err(Error::HeadChanged);
-        }
-        if !final_state.changed_paths.is_empty() {
-            return Err(Error::Uncommitted {
-                paths: final_state.changed_paths,
-                during_build: true,
-                build_directories: final_state.build_directories,
-            });
-        }
-        let receipt = self
-            .exchange
-            .publish(prepared, settings, cancellation)
-            .await
-            .publication()?;
+        let receipt = {
+            let prepared = self.output.build(&request, cancellation)?;
+            let final_state = self
+                .checkout
+                .inspect(&initial.root, &options.owned_paths, cancellation)
+                .publication()?;
+            if final_state.root != initial.root || final_state.head_sha != initial.head_sha {
+                return Err(Error::HeadChanged);
+            }
+            if !final_state.changed_paths.is_empty() {
+                return Err(Error::Uncommitted {
+                    paths: final_state.changed_paths,
+                    during_build: true,
+                    build_directories: final_state.build_directories,
+                });
+            }
+            self.exchange
+                .publish(prepared.as_ref(), settings, cancellation)
+                .await
+                .publication()?
+        };
         if self.directories.remove(&private_directory).is_err() {
             self.reporter.retained_directory(&private_directory);
         }

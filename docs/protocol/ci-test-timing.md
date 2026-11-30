@@ -7,8 +7,9 @@ contract applies to every Node test file that the viewer suite discovers under
 `tests/`, `packages/viewer/tests/`, `packages/ui/tests/`,
 `packages/model/tests/`, and `packages/frame/tests/`, and to the browser specs
 under `tests/browser/`. Rust tests under `crates/` and `xtask/` follow the same
-assertion rule; the job timeout of the
-[CI workflow contract](./ci-workflow.md#job-execution) is their hang guard. It
+assertion rule. Their test runner is their hang guard, locally and in CI. Rust
+doc tests, which the runner does not run, keep the job timeout of the
+[CI workflow contract](./ci-workflow.md#job-execution) as their hang guard. It
 supplements [CI suite evidence](./ci-suite-evidence.md).
 
 ## Assertion Rule
@@ -27,6 +28,14 @@ A test-runner timeout is a hang guard for the whole test. It allows at least
 three times the test's typical duration. CI job timeouts follow the same rule
 for the whole job, including setup and builds. The
 [CI workflow graph](./ci-workflow.md#job-execution) sets them.
+
+The Rust test runner stops and fails each test that runs for 300 seconds. On
+2026-11-30 the slowest Rust test took 39 seconds on the CI runners and 58
+seconds on a loaded local machine. Decision: one limit for every Rust test,
+enforced by the test runner. The CI job timeout alone was rejected, because a
+stalled test then held its job for up to two hours and a local run had no
+limit. Per-test waits alone were rejected, because a hang can come from any
+wait.
 
 The React large-fixture watch journey stays one combined test with a
 300,000 ms runner timeout. One test per edit kind was rejected, because the
