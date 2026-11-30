@@ -51,7 +51,7 @@
     class names match the delivered CSS.
   - These rules stay:
     - The renderer and each entry keep separate bundles, and the renderer's
-      bundle comes first. See `docs/protocol/mokly-rendering.md:133` and
+      bundle comes first. See `docs/protocol/mokly-rendering.md:135` and
       `docs/protocol/mokly-imported-styles.md:72`.
     - Mokly removes whole files from an entry, never single rules. See
       `docs/protocol/mokly-imported-styles.md:94`: nothing is pruned by

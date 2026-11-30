@@ -1,5 +1,7 @@
 # Rendering And Document Assembly
 
+Status: Under folder graphs, the rule for the renderer stylesheet that an HTML screen or component links waits for track H decision 3 in the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation).
+
 This contract defines how the Rust core turns one view of an entry into a
 document: the boundary between the core and the sidecar, the renderer module,
 the stylesheet list of a document and its order, and document assembly. The

@@ -4715,6 +4715,13 @@ changes only its own lines of this plan.
   the next step decides. Reason: each step names "the deepest" root or
   folder, and a tie has no single deepest one, as design call H20 says for
   owner aliases.
+- H22. Made on 2026-11-30 for answer E of track H decision 1 and finding 402
+  of the track H review. A `next/font/local` font takes its name from the
+  logical path of each of its font files and from its font options. Reason:
+  the rules that equal inputs give equal bytes and that the checkout folder
+  is not an input, as design call 26 says, settle the names, and answer E
+  does not cover them. Storybook's own development names hash the absolute
+  path of each font file, so they change with the checkout folder.
 
 #### Track H decision 1: `next/font` in Next.js code under Vite
 
@@ -4787,6 +4794,34 @@ changes only its own lines of this plan.
 - **Action:** ask the user, because B changes the published peer range of `@mokly/mokly`, C and E change a security audit rule, and no option is clearly best.
 - **Answer:** waits for the user.
 
+#### Track H decision 3: Renderer CSS of HTML documents under folder graphs
+
+- **Severity:** High. **Likelihood:** Common. **Effort:** Medium, the grade of D.
+- **Source:** Review: finding 401 of the review of 2026-11-30, with its finding check merged.
+- **Category:** Product bug.
+- **Location:** `crates/mokly-render/src/vite_folder_graphs.rs:90-98`, `crates/mokly-graph/src/styles.rs:242`, `crates/mokly-graph/src/document_composition.rs:58`, `crates/mokly-graph/src/planning.rs:110` and `:203`, and `packages/mokly/src/sidecar/render-session.ts:12`.
+- **Terms:**
+  - **HTML document:** a screen or component entry written in HTML. It can embed a registered React component of another catalogue root.
+- **Background:**
+  - Under answer F of decision 18e-7, each folder graph that renders a React screen or component builds its own renderer stylesheet, and each screen and component document links the renderer stylesheet of its own graph.
+  - An embedded React component renders in the graph of its own module, with that graph's renderer and its CSS Module class names, as answer B of decision 18e says.
+  - Before commit `e90215448`, every document linked the one renderer stylesheet of the catalogue.
+- **Problem:** An HTML document links the renderer stylesheet of its own root's graph, not of the graph where its embedded component renders. When its own graph renders no React content, it links no renderer stylesheet at all, also when it embeds no React component.
+- **Impact if no action:** An embedded component renders without its renderer CSS, or with class names that its linked stylesheet does not match. An HTML-only catalogue root lost the renderer CSS that it had before.
+- **Root question:** Which renderer styles does a screen or component document load when its React content comes from another folder graph, from several graphs, or from none?
+- **Options:**
+  - **A.** For an HTML document with React content from one graph, link that graph's renderer stylesheet. Documents with several graphs and documents with no React content still have no rule. Effort: Medium.
+  - **B.** Link each renderer stylesheet that the document's React content used, carried from each render, in a defined order. The global rules of two sheets can compete, and the key needs a render first. Effort: Medium.
+  - **C.** Scope the renderer styles to the fragment that used them, from render provenance, with a rule for which renderer rules stay global. It changes how renderer CSS reaches a document. Effort: Large.
+  - **D.** Take the graphs from the component list that planning and composition already pass to the link step: each embedded component maps to its module and its graph. Link the renderer stylesheet of each such graph, in the configuration order of the graphs, so the later graph's global rules win. A document with no React content keeps a renderer link as before `e90215448`. Keys and links use one selection with no render result. Effort: Medium. Added by the finding check.
+- **Left out:** The first folder's renderer stylesheet everywhere: its CSS and class names can differ from the ones that the embedded component uses, and answer F of 18e-7 rejected it. A render in the graph of the HTML document: it breaks answer B of 18e. A renderer stylesheet that the document's graph builds only for its CSS: answer F rejected it. Renderer CSS as collected style elements: D gives the same cascade with better caching.
+- **Wider fix:** C, because each fragment then keeps its own renderer styles, also when several renderers compete.
+- **Previous examples:** Commit `12c42135c`, which linked the stylesheet of the selected Storybook preview to the document that uses it.
+- **Related:** Finding 105, which keeps a renderer out of a graph that renders no React content. Answer F of decision 18e-7, which this decision completes for HTML documents.
+- **Recommendation:** D. It gives one rule for one, several, or no graphs, from data that planning already has, and the configuration order settles the competing global rules. C best keeps each fragment's styles apart.
+- **Action:** ask the user, because no rule says which renderer stylesheets one document links when its React content renders in several graphs, in which order, or what a document with no React content links, and the answer changes the stylesheet list of the rendering contract.
+- **Answer:** waits for the user.
+
 ## Milestone 31: Imported assets on the Vite adapter
 
 Depends on: 12, 17
@@ -4835,6 +4870,8 @@ Depends on: 30
       decision 18e-7: the renderer stylesheet, each configured and declared
       stylesheet, and the renderer files that the preview and entry
       stylesheets of each graph drop. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [ ] Build the renderer links of HTML documents under folder graphs under
+      the answer to track H decision 3.
 - [x] Give the font modules of `next/font` their server form under
       `@storybook/nextjs-vite`, as answer E of track H decision 1 says: the
       same font object, the font CSS through style collection with each

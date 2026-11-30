@@ -95,9 +95,20 @@ extra quotes.
 ### Next.js Fonts
 
 Under `@storybook/nextjs-vite`, the font modules of `next/font/google` and
-`next/font/local` have a server form. Each exports the same font object as in
-the folder's own Storybook, with fields such as `className`, `variable`, and
-`style`. The font CSS reaches each document through
+`next/font/local` have a server form. Each gives the font object of the
+folder's own Storybook, with fields such as `className`, `variable`, and
+`style`. Mokly names a `next/font/local` font from the
+[logical name](./mokly-sidecar-modules.md#source-and-dependency-files) of each
+of its font files and from its font options. So the class names and the font
+family of a local font are equal in every checkout folder and on both sides of
+Changes.
+
+Decision: a local font takes its name from logical names, because identical
+inputs give identical bytes and the checkout folder is not an input. The names
+of Storybook's development server were rejected, because they hash the
+absolute path of each font file.
+
+The font CSS reaches each document through
 [style collection](./mokly-sidecar.md#style-collection), which keeps each
 `@font-face` rule that a render uses, also for a font that the render uses
 only through its `style` object. Each font file of `next/font/local` is a

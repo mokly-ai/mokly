@@ -286,6 +286,11 @@
     check of a config entry runs on the file that a relative
     `viteConfigPath` names after the same resolution against the folder's
     parent. The two fixes share no code.
+  - `plans/follow-ups/vite-output-two-checkouts.md`: the same code, the font
+    test and `localFontRequest`. Its option D builds a Vite Storybook fixture
+    with a local font in two folders and compares every generated file. So
+    it shows whether a change here of the directory of the local font paths
+    makes the font names or files depend on the checkout folder.
 - **Recommendation:** B. At Small effort, the plugins read the project of the
   folder's parent in both cases, which the protocol already names as the
   root of the setup, and no project changes its `main.*`. C best protects

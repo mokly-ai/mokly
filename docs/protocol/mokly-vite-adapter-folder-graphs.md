@@ -1,6 +1,6 @@
 # Vite Adapter Folder Graphs
 
-Status: Mokly does not tie the `component` of a stories meta to its entry yet. The [story component usage milestone](../../plans/storybook-support.md#milestone-35-story-component-usage) adds that lookup, and the [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) then moves it onto the keys that this page defines. The compiled recipe does not hold one copy of a shared module's code for each graph yet. It holds one copy for each module that imports it, in each graph. The [recipe module copies item](../../plans/follow-ups/vite-recipe-shared-module-copies.md) stores one copy for each graph.
+Status: Mokly does not tie the `component` of a stories meta to its entry yet. The [story component usage milestone](../../plans/storybook-support.md#milestone-35-story-component-usage) adds that lookup, and the [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) then moves it onto the keys that this page defines. The compiled recipe does not hold one copy of a shared module's code for each graph yet. It holds one copy for each module that imports it, in each graph. The [recipe module copies item](../../plans/follow-ups/vite-recipe-shared-module-copies.md) stores one copy for each graph. The rule for the renderer stylesheet that an HTML screen or component links under folder graphs waits for track H decision 3 in the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation). The directories that the package lookup of an owner alias probes are not inputs of a stylesheet yet. The [stylesheet lookup records item](../../plans/follow-ups/vite-stylesheet-keys-copy-lookups.md) makes them inputs.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md) and
 the [Storybook setup rules](./mokly-vite-adapter-storybook.md). It defines the
@@ -107,9 +107,9 @@ setup of that folder. For an importer inside the package, a graph first
 applies the owner aliases, and then its own aliases, to a specifier that names
 no package, such as `@/Button`. A specifier names a package when Node package
 lookup from its importer finds an installed or workspace package for it, such
-as `lodash` or `lodash/merge`. Each directory that this lookup reads is an
-input of the compile. The plugins of the owner's setup do not apply. Every other
-import of a graph uses only the aliases of its own graph.
+as `lodash` or `lodash/merge`. Each directory and `package.json` that this lookup
+probes, present or absent, is a compile input. The plugins of the owner's setup do
+not apply. Every other import of a graph uses only the aliases of its own graph.
 
 Decision: an owner alias applies only to a specifier that names no package, so
 a source that shares an alias key, such as `@/`, with the importing folder

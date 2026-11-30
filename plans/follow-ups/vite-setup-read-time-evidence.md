@@ -184,6 +184,10 @@
     option C adds a new kind of input to the setup input record, for the
     files outside the roots that `recordLocalModule` skips today. Build both
     changes on one record.
+  - `plans/follow-ups/vite-stylesheet-keys-copy-lookups.md`: the same kind of
+    record. Its option D reports the lookups of each request from one record
+    for each resolution, and C here derives the metadata inputs of a setup
+    from one read record. Give the two records one design.
 - **Recommendation:** C. It makes read-time evidence a part of each setup
   input, so a new loader cannot bring the race back.
 - **Action:** fix after merge, apply C, because C reaches every setup loader

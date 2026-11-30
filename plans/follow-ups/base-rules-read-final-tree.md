@@ -79,7 +79,7 @@
     authenticates". A base that HTML ignores changes no destination.
   - These pages repeat the rule: `docs/protocol/mokly-navigation.md:140-142`,
     `docs/protocol/mokly-authoring.md:203-206`,
-    `docs/protocol/mokly-rendering.md:179-180`,
+    `docs/protocol/mokly-rendering.md:181-182`,
     `docs/protocol/mokly-pages.md:119-120`,
     `docs/protocol/mokly-logical-links.md:22-23`,
     `docs/protocol/mokly-link-validation.md:25-26`, and

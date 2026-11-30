@@ -178,6 +178,11 @@
     `viteDetail` and `viteName`. That item changes the label of an id
     without a file, so the shared text conversion of this item must keep
     that label rule.
+  - `plans/follow-ups/vite-output-two-checkouts.md`: the same class, text
+    that depends on the checkout folder or the machine. Its option D builds a
+    Vite Storybook fixture in two folders and compares every generated file.
+    It catches a path in a failure reason only when its fixture has a story
+    that fails.
 - **Recommendation:** B. It fixes the conversion and the path boundaries
   once, and each producer keeps the rules that its protocol page states.
 - **Action:** fix after merge, apply B, because sharing the module changes

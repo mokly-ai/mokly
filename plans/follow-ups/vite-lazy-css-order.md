@@ -37,7 +37,7 @@
     Vite's `deps` and `dynamicDeps`, at
     `packages/mokly/src/sidecar/vite-fetch.ts:109`.
   - The document links the renderer's bundle, then the preview's bundle,
-    then the entry's bundle, under `docs/protocol/mokly-rendering.md:133`.
+    then the entry's bundle, under `docs/protocol/mokly-rendering.md:135`.
   - Vite's single-file CSS output collects the static closure of each entry,
     then the queued dynamic chunks
     (`node_modules/vite/dist/node/chunks/node.js:30224`). The development
@@ -125,7 +125,7 @@
     before every lazy part. This also puts the lazy CSS of the renderer and
     of the preview after the initial CSS of the entry. Cost: a second route
     for each root that reaches lazy CSS, a new link order in
-    `docs/protocol/mokly-rendering.md:126`, and new route-collision and CSS
+    `docs/protocol/mokly-rendering.md:128`, and new route-collision and CSS
     attribution cases. Effort: Large.
   - **F.** Deliver lazy CSS for each view, and only for the dynamic imports
     that resolved before the view rendered. The sidecar records the modules

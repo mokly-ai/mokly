@@ -138,11 +138,17 @@ links the renderer stylesheet of its own folder's setup.
 ### Next.js fonts
 
 With `@storybook/nextjs-vite` and the Vite adapter, stories and screens can
-use `next/font/google` and `next/font/local`. Each font gives the same
-`className`, `style`, and `variable` as in your Storybook. Mokly puts the font
-rules that a page uses in the head of that page. This includes a font that a
-component uses only through its `style` object. Mokly delivers each local font
-file as an [imported asset](/docs/authoring/styles/#import-images-fonts-and-media).
+use `next/font/google` and `next/font/local`. Each font gives the font object
+of your Storybook, with fields such as `className`, `style`, and `variable`.
+Mokly names a local font from the repository path of each font file and from
+the font options. So a local font gets the same class names and font family in
+every checkout folder and on both sides of Changes. These names differ from
+the names that your Storybook gives the font.
+
+Mokly puts the font rules that a page uses in the head of that page. This
+includes a font that a component uses only through its `style` object. Mokly
+delivers each local font file as an
+[imported asset](/docs/authoring/styles/#import-images-fonts-and-media).
 
 Mokly gets the CSS of a Google font from Google Fonts, as Storybook does. So
 Mokly needs the network to compile a story or screen that uses a Google font.

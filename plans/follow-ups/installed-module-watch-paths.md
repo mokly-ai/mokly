@@ -204,7 +204,7 @@
     of the gap: an installation outside the repository gets no registration.
   - A manifest edit is no proof of a fix. `ViteLookup.updatePaths` copies the
     lookups of the JavaScript request into the later stylesheet request, at
-    `packages/mokly/src/sidecar/vite-resolution.ts:43`. The stylesheet
+    `packages/mokly/src/sidecar/vite-resolution.ts:49`. The stylesheet
     mapping then watches `installed/node_modules/fixture-native/package.json`
     at its real path. The rebuild line of the first manual run on 2026-11-25
     named that manifest, not `child.mjs`.

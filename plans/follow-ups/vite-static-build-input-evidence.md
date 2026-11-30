@@ -12,7 +12,7 @@
   `crates/mokly-render/src/bundle_finish.rs:23`,
   `crates/mokly-cli/src/build_prepare.rs:43`,
   `crates/mokly-cli/src/static_build.rs:207`,
-  `crates/mokly-css/src/vite.rs:126`, and the section "Input Fingerprint" of
+  `crates/mokly-css/src/vite.rs:127`, and the section "Input Fingerprint" of
   `docs/protocol/mokly-export.md`.
 - **Reason:** Every option except A adds a new cause of the `export-invalid`
   rejection and a rule for Vite inputs, and the export page lists no Vite
@@ -56,7 +56,7 @@
     and the compiled module digests. The final check before installation
     runs at `crates/mokly-cli/src/static_build.rs:207`.
   - The stylesheet path already turns each present entry of the same record
-    into a late read baseline, at `crates/mokly-css/src/vite.rs:126`. That
+    into a late read baseline, at `crates/mokly-css/src/vite.rs:127`. That
     loop also covers the ancestor `package.json` and `tsconfig.json` files
     that the sidecar's resolution record adds, at
     `packages/mokly/src/sidecar/resolution-inputs.ts:84`.
@@ -212,6 +212,11 @@
   - `plans/follow-ups/storybook-preset-outside-roots.md`: work that waits for
     the answer. If that item admits setup files that Node loads from outside
     the roots, the rule here must say whether they take part.
+  - `plans/follow-ups/vite-stylesheet-keys-copy-lookups.md`: the same code,
+    the loop at `crates/mokly-css/src/vite.rs:127`. Its option D adds the
+    lookup directories of a stylesheet to its stamp and its watch. D here
+    drops absent candidates and directory lists from the evidence of a static
+    build. Give the two changes one design.
 - **Recommendation:** D. One conversion of the record that both compile
   results already carry gives the JavaScript path the coverage of the
   stylesheet path, with no wire change. It includes the files that plugins

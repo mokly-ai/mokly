@@ -825,7 +825,11 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   package: the importer's own package when its manifest has `exports`, or a
   package directory with a `package.json` that Node lookup or a dependency
   root finds. Each package directory that it checks, and its parent, become
-  lookup directories.
+  lookup directories. The `package.json` that it probes in each such directory
+  becomes a metadata input of the request, also when it is absent. A
+  stylesheet result reports its metadata inputs, but no lookup directories. So
+  this file is the stylesheet input that changes when the package is added or
+  removed.
 - [`vite-peers.ts`](./vite-peers.ts) runs one esbuild peer lookup for Vite and
   peers other than React, then loads Vite and finds its real package path.
   The lookup itself loads no `main.*`, so the reuse probe and the stylesheet
@@ -1005,7 +1009,15 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `mokly:runtime`, as it lets Mokly's style modules. The wrapped resolve hook
   rewrites the path of each `next/font/local` request, which SWC writes
   relative to `dir`, to a path relative to `process.cwd()`, from which the
-  font plugin reads the file.
+  font plugin reads the file. In the server environment, the hook then gives
+  the `fontFaceDeclaration` of each local font a new family from
+  `portableLocalFont`, because the plugin names the family from the absolute
+  font paths. The new family is `font-` and a SHA-256 digest of the
+  `@font-face` rules and the `styles`, `weights`, and `variable` options.
+  Before the digest, the rules lose their family, and the logical name of each
+  font file replaces its `/@fs/` URL. The plugin then builds `className`,
+  `variable`, and `style` from the new family, so they are equal in every
+  checkout folder and on both sides of Changes.
 - [`storybook-vite-plugins.ts`](./storybook-vite-plugins.ts) names the
   browser-only plugins that Mokly removes in `storybookBrowserPlugins`.
   `storybookEnvPlugin` keeps only the named `import.meta.env.STORYBOOK_*`

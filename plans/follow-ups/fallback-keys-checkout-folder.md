@@ -96,7 +96,7 @@
     or renderer.
   - The checkout-equality test
     `equal_catalogues_in_two_checkout_folders_share_render_input_keys`, at
-    `crates/mokly-render/tests/integration/render_key_tests.rs:58`, uses the
+    `crates/mokly-render/tests/integration/render_key_tests.rs:12`, uses the
     `tests/fixtures/render-keys` fixture with an ordinary `.storybook`
     folder. So no test covers the linked case.
   - The review found the problem by a read of the code. Nobody reproduced
@@ -189,6 +189,10 @@
     to the evaluation digest. So adding `url` to a root moves the generation
     id and the whole-bundle key. The content key of A here must leave those
     files out.
+  - `plans/follow-ups/vite-output-two-checkouts.md`: the same class. Its
+    option D builds one Vite Storybook fixture in two folders and compares
+    every generated file. It catches the case of this item only when that
+    fixture links its Storybook preview folder.
 - **Recommendation:** A, with the three conditions. It is the only Medium
   option that removes the folder from the fallback key for every trigger. B
   is wider but Large, and C leaves any later unnamed case folder-dependent.
