@@ -5,13 +5,15 @@
 - **Added:** 2026-10-29, from PR #221 and its completed plan, an unchecked
   post-merge task.
 - **Location:** The listing switch defaults to false in
-  `infra/helm/mokly-cloud/values.yaml:64`, and no environment sets it. The
+  `infra/helm/mokly-cloud/values.yaml:65`. Only
+  `infra/helm/mokly-cloud/environments/preview-pr.yaml` sets it to true. The
   listing rule is in `docs/protocol/mokly-upload-exchange.md:76`, and the
-  rollout steps are in `docs/ops/publish-smoke.md:159-166`.
+  rollout steps are in the "Gzip Blob rollout" section of
+  `docs/ops/publish-smoke.md`.
 - **Reason:** The listing may start only after the edge probe of
   `plans/follow-ups/gzip-edge-forwarding-unproven.md` proves that the Mokly
-  Cloud edge forwards gzip Blob bodies unchanged, and no such probe is
-  recorded on 2026-11-18.
+  Cloud edge forwards gzip Blob bodies unchanged. On 2026-11-30 the probe
+  passed on the PR preview path, and the main-preview path is still open.
 
 - **Terms:**
   - **Blob PUT:** one upload request with the bytes of one file that the
@@ -59,13 +61,15 @@
       [Deploy run 44092627866](https://github.com/mokly-ai/mokly-cloud/actions/runs/44092627866)
       at `6d5163d6` passed, including the job that deploys the production
       workloads. Both commits hold the decoder.
-    - The contract fixtures come from Mokly 0.19.0, a release that holds PR
-      #221, in `crates/mkc-mokly-contract/fixtures/checksums.json:2`.
-    - The listing is still off. `infra/helm/mokly-cloud/values.yaml:64` sets
-      `api.uploadBlobGzip` to false.
+    - The listing is still off in main-preview and production.
+      `infra/helm/mokly-cloud/values.yaml:65` sets `api.uploadBlobGzip` to
+      false, and on 2026-11-30 both API Deployments ran with
+      `MKC_UPLOAD_BLOB_GZIP=false`.
   - The cloud uses the workspace Mokly packages of this repository, at
     0.19.0 or later, so no pin change is needed before the listing.
-  - The edge probe is not done.
+  - On 2026-11-30 the edge probe passed on the PR preview path, and it has
+    not run on the GCE external HTTPS load balancer of main-preview and
+    production.
     [gzip-edge-forwarding-unproven.md](./gzip-edge-forwarding-unproven.md)
     records it. The probe sends a known gzip Blob through the public API
     origin. It compares the `Content-Encoding`, the encoded
@@ -88,17 +92,26 @@
   2. Wait until the edge probe of
      [gzip-edge-forwarding-unproven.md](./gzip-edge-forwarding-unproven.md)
      passes. Do not turn on the listing before the probe passes.
-  3. Turn on the listing switch in one preview environment.
-  4. Publish `examples/basic` there with a Mokly CLI at 0.17.0 or later, and
-     run the published-CLI smoke of `docs/ops/publish-smoke.md`.
-  5. Confirm that the Plan lists `["gzip"]`, that a smaller Blob carries
-     `Content-Encoding: gzip`, that each body is at most its declared size,
-     that an unhelpful compression stays raw, and that completion and
-     catalogue reads succeed.
+  3. Done on 2026-11-30: `infra/helm/mokly-cloud/environments/preview-pr.yaml`
+     turns on the listing for PR previews. The labelled preview deploy reads
+     the chart from `main`, so the PR 620 preview got the switch through
+     `kubectl set env` before the merge.
+  4. Partly done on 2026-11-30: the workspace CLI 0.23.0 published
+     `examples/basic` to the PR 620 preview and exited 0. The published-CLI
+     smoke of `docs/ops/publish-smoke.md` has not run with the listing on.
+  5. Partly done on 2026-11-30: the Plan listed `["gzip"]`, smaller Blobs
+     carried `Content-Encoding: gzip`, every gzip body was smaller than its
+     declared size, unhelpful compressions stayed raw, and completion
+     answered 201. Still open: confirm that a catalogue read of the
+     publication succeeds.
   6. Record a summary of the preview smoke in the "Gzip Blob rollout"
      section of `docs/ops/publish-smoke.md`.
   7. Turn on the listing in main-preview and production only after that
-     check.
+     check. Set `api.uploadBlobGzip: true` in
+     `infra/helm/mokly-cloud/environments/main-preview.yaml` and
+     `production.yaml`, update the `MKC_UPLOAD_BLOB_GZIP` assertion in
+     `infra/helm/tests/check.py`, and regenerate the golden renders with
+     `python3 infra/helm/tests/check.py --update`.
 - **Impact if no action:** Mokly Cloud keeps raw uploads. A first
   publication of `examples/basic` then sends about 41 MB instead of about
   6 MB, as measured on 2026-10-27.
@@ -112,7 +125,11 @@
 - **Related:**
   - [gzip-edge-forwarding-unproven.md](./gzip-edge-forwarding-unproven.md)
     holds the edge probe of the first phase, which this task needs. On
-    2026-11-18 the probe is not done, and it blocks the listing.
+    2026-11-30 the probe still needs the main-preview path, and it blocks
+    the stable listing.
+  - [hosted-upload-reuse-check.md](./hosted-upload-reuse-check.md) also
+    publishes `examples/basic` to a deployed Cloud project, so one
+    publication can serve both items.
   - [cloud-gzip-measurement.md](./cloud-gzip-measurement.md) measures the
     publications after this task.
 

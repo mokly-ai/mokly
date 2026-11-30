@@ -174,6 +174,35 @@ and catalogue reads succeed.
 Enable stable environments only after this check. Rollback turns the switch
 off first and keeps the decoder for the full sixty-minute upload lifetime.
 
+The labelled PR preview deploy reads the chart and its values from `main`. A
+PR that changes `preview-pr.yaml` therefore does not change its own preview.
+To test a switch value before it merges, run
+`kubectl -n mkc-preview-pr-N set env deploy/api MKC_UPLOAD_BLOB_GZIP=true`.
+The next deploy of that PR resets it.
+
+### Edge probe record, 2026-11-30
+
+The probe ran on the PR 620 preview at revision `1ca0b0ef`, with one API
+replica and the listing on. Its public path is Cloudflare, a TCP pass-through
+load balancer and ingress-nginx.
+
+- A scripted exchange of the released fixture got a Plan with
+  `["gzip"]`. It sent 12 Blobs through the public origin and 12 directly
+  to the API Service. All 24 answered 204: 20 gzip and 4 raw, because gzip
+  was not smaller for those 4. A corrupted gzip body answered 400
+  `upload-invalid-bundle` on both paths, and the completion answered 201.
+- For each public Blob, the ingress-nginx request length was the sent
+  encoded body plus 220 to 440 header bytes. No request carried the decoded
+  size. For example, a 140,629-byte file arrived as 30,097 bytes.
+- The workspace CLI 0.23.0 published `examples/basic` with `--no-changes`
+  through the public origin and exited 0. Its 1,000 Blob PUTs all answered
+  204 with 6,013,301 request bytes, headers included. The project stored
+  1,003 files with 38,000,148 decoded bytes.
+
+Main-preview and production use the GCE external HTTPS load balancer instead
+of the pass-through load balancer and ingress-nginx. The probe has not yet
+covered that load balancer.
+
 The contract-fixture path always runs. The published-CLI path is also required
 and fails with its actual exit/error output if the package, network, config or
 renderer cannot run; it is not silently skipped. Before reading either fixture,
