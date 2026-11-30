@@ -251,3 +251,6 @@
 - **Action:** ask the user, because no option for the newest end is clearly
   best: E makes the release check stricter, and F adds a scheduled job. The
   same answer applies to the Storybook range.
+- **Answer:** On 2026-11-30 the user chose D for the floor of each range. Track
+  H applies it. The newest end of each range still waits for the user, with
+  options E and F.

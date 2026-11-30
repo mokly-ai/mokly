@@ -158,13 +158,17 @@ A branch from this branch applies each answer and deletes the file.
 
 ### Decisions that wait for the user
 
-Track I decisions 10 and 11 wait for the user. They are in the plan on the
-track I branch, and they block the rest of Milestone 35.
-[Decision 18e-6](#18e-6-owner-aliases-split-one-module-inside-a-graph) and
-[decision 18e-7](#18e-7-shared-stylesheets-when-several-graphs-link-them)
-wait for the user too, and they block two parts of Milestone 32.
-[Track H decision 1](#track-h-decision-1-nextfont-in-nextjs-code-under-vite)
-waits for the user: `next/font` fails under the adapter. On 2026-11-28 the
+On 2026-11-30 the user answered the seven items that blocked work. Track I
+decision 10 is D and decision 11 is B, recorded in the plan on the track I
+branch.
+[Decision 18e-6](#18e-6-owner-aliases-split-one-module-inside-a-graph) is F,
+[decision 18e-7](#18e-7-shared-stylesheets-when-several-graphs-link-them) is
+F, and
+[track H decision 1](#track-h-decision-1-nextfont-in-nextjs-code-under-vite)
+is E. The follow-up item `optional-main-read-contradicts-protocol.md` is B,
+and `vite-version-range-ci.md` is D for the floor of each range. Tracks G, H,
+and I apply these answers. The user chose to decide the other follow-up items
+after this branch merges into `main`. On 2026-11-28 the
 user answered track E decision 1 with F, and track I decision 3 with a spike
 of its option J, with option I as the fallback. The spike showed that J works
 in the form of its check's variant `b`, so J applies, as the user's rule
@@ -186,8 +190,9 @@ hard to change later. The file holds the full item and its options.
   how Mokly names delivered stylesheets and assets in the long term.
 
 The review of pull request #618, track H, found these problems. Each file
-holds the full item and its recommended option. The last item blocks the
-range TODO of Milestone 32. The others block no milestone.
+holds the full item and its recommended option. The user answered the last
+item with D for the floor of each range on 2026-11-30, and its newest end still
+waits. The others block no milestone.
 
 - [nextjs-vite-global-window.md](follow-ups/nextjs-vite-global-window.md):
   a `typeof window` guard in Next.js code takes its browser path in Node.
@@ -203,8 +208,9 @@ range TODO of Milestone 32. The others block no milestone.
   only one Vite release and one Storybook release of the named ranges.
 
 The review of pull request #617, track G, found these problems. Each file
-holds the full item and its recommended option. The first item blocks three
-fixes of track G. The others block no milestone.
+holds the full item and its recommended option. The user answered the first
+item with B on 2026-11-30, and track G applies it with its three waiting
+fixes. The others block no milestone.
 
 - [optional-main-read-contradicts-protocol.md](follow-ups/optional-main-read-contradicts-protocol.md):
   when Mokly reads `main.*` for the links of a root with `dir`.
@@ -1456,7 +1462,10 @@ Milestone 32 apply these calls.
   out of other folders, at a Large cost.
 - **Action:** ask the user, because the recommended option narrows the user's
   answer B to 18e-5 of 2026-11-27.
-- **Answer:** waits for the user.
+- **Answer:** F, chosen by the user on 2026-11-30. An owner alias applies only
+  to a specifier that names no package, such as `@/Button`. A specifier that
+  names a package uses the importing graph's resolution. It narrows answer B of
+  18e-5.
 
 #### 18e-7. Shared stylesheets when several graphs link them
 
@@ -1570,7 +1579,11 @@ Milestone 32 apply these calls.
   at a Large cost.
 - **Action:** ask the user, because the recommended option changes a route rule
   and design call 15, and no option is clearly best.
-- **Answer:** waits for the user.
+- **Answer:** F, chosen by the user on 2026-11-30. Only a graph that renders a
+  screen or a component builds a renderer stylesheet, and the first such graph
+  keeps today's route. A story document links no renderer stylesheet. It
+  changes design call 15 and the route rules. Design call H7 stays for the
+  configured and declared stylesheets.
 
 ### 19. Ids of story component uses
 
@@ -4711,7 +4724,7 @@ changes only its own lines of this plan.
 - **Related:** The `nextjs-vite` range fixture of Milestone 32, which does not import a Google font.
 - **Recommendation:** E, changed from B by the options check of 2026-11-29. It shows the fonts of both loaders with rules in force, style collection and asset tokens in collected styles, while B needs a kind of stylesheet with no file. Choose F when a Mokly Cloud publication must show Google fonts. G best protects the codebase.
 - **Action:** ask the user, because E lets a compile depend on the network, C and H add a failure or a warning, and no option is clearly best.
-- **Answer:** waits for the user.
+- **Answer:** E, chosen by the user on 2026-11-30. A server form of the font module gives the font CSS to style collection, and `next/font/local` files become Mokly assets.
 
 ## Milestone 31: Imported assets on the Vite adapter
 
