@@ -23,8 +23,9 @@ Third-party dependencies follow three tiers:
    [installation rules](./mokly-base-dependencies.md#installation-and-bundle-settings),
    and the bundle resolves third-party dependencies from there.
 3. The install cannot run, because the machine is offline, the package manager
-   is unsupported, or the time limit passes; the install lacks a used dependency
-   directory; or an importer's directory lookup is not mapped: working
+   is unsupported, or the time limit passes; the install lacks a
+   [used dependency directory](./mokly-base-dependencies.md#installation-and-bundle-settings);
+   or an importer's directory lookup is not mapped: working
    dependencies apply and the `base-dependencies` warning names the selected
    lockfile when one exists and gives the fallback reason.
 

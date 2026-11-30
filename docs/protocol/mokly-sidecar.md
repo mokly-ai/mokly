@@ -59,10 +59,10 @@ both sides were rejected, because the copies drift and increase the code size.
 | Method              | Params                                                                                                                                                                                                                                                                                                                                      | Result                                                                                                                                                                            |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `hello`             | optional `timings` boolean, default `false`, and optional `capture` hint                                                                                                                                                                                                                                                                    | `{ version }`                                                                                                                                                                     |
-| `readStorybook`     | source root, configuration directory, [Storybook folder](./mokly-storybook.md#storybook-folders), repository roots, resolution settings                                                                                                                                                                                                     | `{ main, entries, inputs, absentInputs, dependencyDirectories }` or `{ mainError }`                                                                                               |
+| `readStorybook`     | [`ReadStorybookParams`](../../packages/mokly/src/generated/sidecar/ReadStorybookParams.ts): the side's settings, the [Storybook folder](./mokly-storybook.md#storybook-folders), and the optional form of a [link-only read](./mokly-storybook-main.md#reads-before-discovery)                                                              | [`ReadStorybookResult`](../../packages/mokly/src/generated/sidecar/ReadStorybookResult.ts) or `{ mainError }`                                                                     |
 | `bundle`            | entry files, renderer, stories files and each file's [Storybook folder](./mokly-storybook.md#storybook-folders), resolution settings, source root, configuration directory, repository roots, optional `vite`, [`viteInputs`](./mokly-vite-adapter-inputs.md), `capture`, and [`preparation`](./mokly-sidecar-postcss.md#prepared-contexts) | `{ generation, modules, compiled }` or a [short result](./mokly-sidecar-recipes.md#restored-reuse)                                                                                |
 | `restoreGeneration` | generation, original bundle params, module graph, immutable compiled recipe                                                                                                                                                                                                                                                                 | nothing                                                                                                                                                                           |
-| `describe`          | generation                                                                                                                                                                                                                                                                                                                                  | `{ screens, pages, useCases, folders, components, stories, diagnostics }`                                                                                                         |
+| `describe`          | [`DescribeParams`](../../packages/mokly/src/generated/sidecar/DescribeParams.ts). The stories files of each folder in `storybookEntries` get [Storybook ids](./mokly-storybook-links.md#storybook-ids) with that folder's list as the `stories` entries, also when the list is empty. The stories files of a folder outside it get none     | `{ screens, pages, useCases, folders, components, stories, diagnostics }`                                                                                                         |
 | `renderScreen`      | generation, handle, effective entry, props, viewport, colour scheme                                                                                                                                                                                                                                                                         | render result                                                                                                                                                                     |
 | `renderComponent`   | generation, handle, effective entry, props, tagged slots, viewport, colour scheme, enclosing ignore scope                                                                                                                                                                                                                                   | render result                                                                                                                                                                     |
 | `renderStory`       | generation, story id, props, viewport, colour scheme                                                                                                                                                                                                                                                                                        | render result or [story failure](./mokly-storybook-failures.md#failed-views)                                                                                                      |
@@ -133,7 +133,7 @@ the consumer runtime and attaches invocation source only to Mokly wrappers.
 `bundle` can run the project configuration that its compile loads. The current
 cases are the [Vite setup](./mokly-vite-adapter.md#the-setup) and the `main.*`
 that Mokly reads when `@storybook/react` resolves only through the
-[framework package](./mokly-storybook.md#storybook-folders). A bundle or
+[framework package](./mokly-storybook-main.md#the-framework-lookup). A bundle or
 evaluation failure returns `bundle-failed` with its source and diagnostic.
 
 ## Style Collection
@@ -192,20 +192,15 @@ The [Storybook stories contract](./mokly-storybook.md) defines how the
 sidecar reads stories files, which stories `describe` lists, and how
 `renderStory` prepares and renders a story.
 
-`readStorybook` loads one folder's `main.*` under the
-[root discovery rules](./mokly-root-discovery.md#roots-from-main). The imports
-resolve as Node resolves them, from the side's selected installation with its
-repository mapping. Mokly's aliases, conditions, main fields, extensions, and
-loaders do not apply. Storybook's loader applies none of these settings, so
-both compilers select the same stories as the project's own Storybook.
-`main` names the selected file relative to the repository. `entries` lists
-`directory` paths relative to the source root and `files` globs relative to
-each directory, in authored order. `inputs` lists each distinct `whole-file`
-digest for each observed repository path outside `node_modules`, including
-links, their targets, and present `main.*` candidates. `absentInputs` lists
-observed absences. `dependencyDirectories` lists the installation directories
-used. Missing or unloadable `main.*` and invalid `stories` give `{ mainError }`
-with the reason. Every other failure gives the error reply of its kind.
+`readStorybook` loads one folder's `main.*` for a
+[read before discovery](./mokly-storybook-main.md#reads-before-discovery).
+That page defines the imports, the inputs, and the failures of the read. The
+generated `ReadStorybookParams` and `ReadStorybookResult` in the table give the
+wire fields. `entries` keeps the authored order of `stories`.
+
+Missing or unloadable `main.*` and invalid `stories` give `{ mainError }` with
+the reason. The optional form of a link-only read gives an empty entry list in
+their place. Every other failure gives the error reply of its kind.
 
 ## Consumer PostCSS
 
@@ -230,15 +225,16 @@ define deadlines, process replacement, and shutdown grace.
 | `render-timeout`      | a deadline passed twice                                                                         | `build-invalid` with the entry and the deadline                                |
 
 The error document of a [failed story view](./mokly-storybook-failures.md#failed-views)
-is the only fallback render or partial output. When `readStorybook` reports
-a missing or failed `main.*` or invalid `stories`, discovery fails with
-`config-invalid` and names the file and the failure. Every other
+is the only fallback render or partial output. When `readStorybook` gives
+`{ mainError }`, the configuration fails under the
+[`main.*` failure rules](./mokly-storybook-main.md#failures). Every other
 `readStorybook` failure keeps its code and presentation from the table.
 
 Commands that need neither JavaScript, PostCSS, nor a
 [Vite stylesheet transform](./mokly-vite-adapter-styles.md#catalogues-without-javascript)
-never start a sidecar or fail for these reasons. The `main.*` of a root
-without `dir` counts as JavaScript.
+never start a sidecar or fail for these reasons. Each
+[read of `main.*` before discovery](./mokly-storybook-main.md#reads-before-discovery)
+counts as JavaScript.
 
 ## Related Docs
 

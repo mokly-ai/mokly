@@ -13,7 +13,7 @@
   `crates/mokly-catalogue/src/config_postcss.rs:48`,
   `crates/mokly-graph/src/config_key.rs:10`,
   `crates/mokly-graph/src/config_key.rs:13`,
-  `crates/mokly-cli/src/changes_base_sources.rs:163`,
+  `crates/mokly-cli/src/changes_base_sources.rs:180`,
   `crates/mokly-render/src/stylesheets.rs:75`,
   `crates/mokly-render/src/side.rs:66`,
   `crates/mokly-render/src/render_environment.rs:151`,
@@ -128,7 +128,7 @@
     - a watched and protected source
     - a part of the configuration key, at `config_key.rs:13`
     - a trigger of base dependency preparation, at
-      `crates/mokly-cli/src/changes_base_sources.rs:163`
+      `crates/mokly-cli/src/changes_base_sources.rs:180`
   - Each new replaced setting, and each new consumer of the configuration,
     must repeat the choice by hand.
 - **Screenshot:** Show the terminal output of a non-strict Vite build after
@@ -269,6 +269,11 @@
     `RootConfig`. F here builds the active settings of each compiler in the
     same way. Give the two changes one design, so that the identity holds
     the active settings of F.
+  - `plans/follow-ups/configured-sidecar-storybook-term-unused.md`: the same
+    function, `configured_sidecar`. That item removes its term for a read of
+    `main.*` before discovery, and E here changes the input of its
+    `postcss` term. Its option D gives the expanded configuration a type,
+    the same kind of fix as F here. Neither waits for the other.
 - **Recommendation:** E, with the two conditions of the wider fix. It keeps
   every replaced setting out of the compiler inputs at one place, and it
   keeps the warning on the authored field. Choose F, the typed form, when

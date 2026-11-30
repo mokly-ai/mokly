@@ -75,8 +75,8 @@ export async function readStorybook(
         candidate.kind === "readable" ? candidate.digest : null,
       );
   }
-  const loaderError = result.error ?? candidateError ?? digestError;
-  const failure = loaderError ?? result.storiesError;
+  const failure =
+    result.error ?? candidateError ?? digestError ?? result.storiesError;
   if (failure !== undefined && !params.optional) return { mainError: failure };
   const unreadableInputs = [...unreadable.keys()]
     .filter((file) => paths.repositoryOwned(file))
@@ -84,11 +84,6 @@ export async function readStorybook(
   return {
     main: name,
     entries: digestError === undefined ? (result.entries ?? []) : [],
-    ...(result.framework !== undefined && { framework: result.framework }),
-    ...(loaderError !== undefined && { loaderError }),
-    observedInputs: Object.fromEntries(
-      [...reads].map(([file, versions]) => [file, [...versions]]),
-    ),
     ...discoveryInputs(paths, reads),
     ...(unreadableInputs.length && { unreadableInputs }),
     dependencyDirectories: dependencyDirectories(paths, result.inputs),

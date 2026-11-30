@@ -9,7 +9,7 @@ use crate::client_origins::Origins;
 use crate::definitions::{Definition, Definitions};
 use crate::diagnostics::DefinitionCode;
 use crate::error::{Error, RemoteCode};
-use crate::methods::{Call, Generation};
+use crate::methods::{Call, Describe};
 use crate::typescript::generate;
 use crate::wire::{MethodResult, Request, Response};
 
@@ -22,8 +22,9 @@ fn schema_mistakes_reach_the_single_rust_profile_validator() {
         let request = Request {
             id: 1,
             quiet: false,
-            call: Call::Describe(Generation {
+            call: Call::Describe(Describe {
                 generation: "g".into(),
+                storybook_entries: Default::default(),
             }),
         };
         let MethodResult::Definitions(definitions) = response
@@ -72,8 +73,9 @@ fn describe_diagnostics_and_error_replies_keep_the_authoring_code() {
                 &Request {
                     id: 1,
                     quiet: false,
-                    call: Call::Describe(Generation {
-                        generation: "g".into()
+                    call: Call::Describe(Describe {
+                        generation: "g".into(),
+                        storybook_entries: Default::default(),
                     })
                 },
                 &Origins::default()

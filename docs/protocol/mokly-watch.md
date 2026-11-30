@@ -10,7 +10,7 @@ reference. Each input maps to the render graph node it feeds:
 
 | Input                                                                                                                                                              | Node                              |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------- |
-| the configuration file and the [configuration inputs](./mokly-root-discovery.md#roots-from-main) of a root without `dir`                                           | config                            |
+| the configuration file and the [inputs of each read of `main.*` before discovery](./mokly-storybook-main.md#inputs)                                                | config                            |
 | HTML screens, components, and pages, use case files, Markdown documents, and `_folder.json` records under a root                                                   | entry source                      |
 | entry modules, stories files, the renderer module, and every module the sidecar's `bundle` reports                                                                 | bundle generation, render inputs  |
 | the [inputs of a Vite compile](./mokly-vite-adapter-inputs.md#inputs-and-serve) under the Vite adapter                                                             | bundle generation, render inputs  |
@@ -84,7 +84,7 @@ inputs changes, and only then:
   directory chain, because only some sides read that manifest;
 - the `main.*` file of a Storybook folder, its other candidate names, and the
   files that it loads, when Mokly reads `main.*` to resolve `@storybook/react`
-  under the [Storybook folder rules](./mokly-storybook.md#storybook-folders).
+  in the [framework lookup](./mokly-storybook-main.md#the-framework-lookup).
   These move every key;
 - under Storybook's merged setup, the mode, automock or spy, of each `sb.mock()`
   call whose mocked module the setup compiles without a `__mocks__` file. It is

@@ -54,9 +54,10 @@ window by the current admission bound of the sidecar pool, under the
 The npm shim supplies its package root and Node
 executable. Direct binary execution checks the adjacent installed package and
 development ancestors, and uses `node` from `PATH` when the shim has not
-supplied `MOKLY_NODE_EXECUTABLE`. An HTML-only catalogue without a renderer,
-PostCSS, or a local stylesheet under the Vite adapter starts no sidecar and
-needs no package lookup result. A configured
+supplied `MOKLY_NODE_EXECUTABLE`. The
+[sidecar start rules](../../docs/protocol/mokly-sidecar-pool.md#sidecar-pool)
+say when a catalogue starts a sidecar. A catalogue that starts none needs no
+package lookup result. A configured
 renderer contributes its complete bundle source inventory even when the
 catalogue has only HTML entries. The browser bundle comes from the matching
 installed `@mokly/viewer` package. When the working configuration names a
@@ -240,19 +241,23 @@ shutdown end the work with `PendingChanges::cancel_and_join`. That call joins
 the thread before it releases the sources and leases. The source phase pins
 the base, samples the checkout, loads the base configuration, discovers the
 base sources, and reads both clean dependency identities with the extraction
-that a sidecar base needs. A base configuration with a root without `dir`
+that a sidecar base needs. A base configuration that
+[reads `main.*` before discovery](../../docs/protocol/mokly-storybook-main.md#reads-before-discovery)
 discovers nothing in the source phase, because its `main.*` needs the
 selected base dependencies. A complete extraction lease bypasses the cold
 source wait. Otherwise discovery, the extraction, and the identity reads wait
 through `SourceAdmission` until `ServeServices::head_published` reports the
 first successful readiness. The attempts after that readiness do not wait. The
 source phase stops after the pin when the key matches the kept base. The
-adopted head, after any watch recheck, starts the validation
-phase: dependency selection, the install, the load of the base `main.*` and
-the deferred discovery, and graph validation. With a kept
-base of another key, that phase also waits for the classification.
-`ProvenValidation` holds graph validation until adoption when it cannot prove
-the working installation. The work keeps its statuses, steps, cache notices, warnings, and the sidecar text of its base
+adopted head, after any watch recheck, starts the validation phase. That
+phase runs the dependency step, with
+[any base install](../../docs/protocol/mokly-comparison-packages.md#javascript-package-selection),
+then the graph-preparation admission. After that admission come the load of
+the base `main.*` and the deferred discovery, and then graph validation. With
+a kept base of another key, that phase also waits for the classification.
+`ProvenValidation` is the graph-preparation admission of this work. When it
+cannot prove the working installation, it holds the rest of the phase until
+adoption. The work keeps its statuses, steps, cache notices, warnings, and the sidecar text of its base
 source root in one `OrderedEvents` record. `Source::pending` hands the work to
 the usage pass of its state. The classification adopts it through
 `AdoptingBase` only when the key, the head dependency evidence, and the
@@ -266,8 +271,8 @@ work.
 cache, and captures the head once during the build check under its separate
 256 MiB bound. It computes Changes unless `--no-changes` is set. After output
 admission, it pins the selected base before catalogue validation and
-rendering. Between the pin and catalogue validation, a configuration with a
-root without `dir` loads its `main.*` through
+rendering. Between the pin and catalogue validation, a configuration that
+reads `main.*` before discovery loads it through
 `Runtime::expand_storybook_roots`. `Transaction::protect_roots` then checks
 the output boundary again against the roots from `main.*` and the authored
 inputs. Changes, the static index, the generation writer, and publication
@@ -477,15 +482,18 @@ changed.
   `NativePhases::admit` admits that work after head usage.
   `configured_sidecar` in the source phase tells whether one configuration
   needs a sidecar. A renderer, a `postcss` module, a local stylesheet under
-  the Vite adapter, or a root without `dir` whose `main.*` has not loaded
+  the Vite adapter, or a read of `main.*` before discovery that has not run
   makes it true. On the working configuration, it selects the early lease of
-  an existing extraction. The working configuration already holds its roots
-  from `main.*`, so only a base configuration meets the last condition. On the
+  an existing extraction. The working configuration has already run its reads
+  of `main.*`, so only a base configuration meets the last condition. On the
   base configuration, it selects the dependency step, as a discovered entry
-  module or stories file does. For a base configuration with a root without
-  `dir`, the source phase returns no inventory. `validate_sources` then runs
-  `Runtime::expand_storybook_roots` with the base runtime after the install,
-  and it discovers after that.
+  module or stories file does. For a base configuration that reads `main.*`
+  before discovery, the source phase returns no inventory. `validate_sources`
+  then runs the dependency step, with
+  [any base install](../../docs/protocol/mokly-comparison-packages.md#javascript-package-selection),
+  and the graph-preparation admission when the preparation has one. After
+  them, it runs `Runtime::expand_storybook_roots` with the base runtime, and
+  then it discovers.
   `NativeBase::source_generation` in that file loads the base configuration
   and keeps the working `sourcePackages` entries beside it, in
   `ResolvedModules.working_source_packages`.

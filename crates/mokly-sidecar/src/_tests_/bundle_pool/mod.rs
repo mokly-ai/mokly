@@ -65,6 +65,7 @@ fn answer(id: &str, compile_count: u64) -> MethodResult {
         cache: None,
         compile_count,
         epoch: 0,
+        already_described: false,
         modules: Default::default(),
         unmapped_dependency_directories: None,
     }))

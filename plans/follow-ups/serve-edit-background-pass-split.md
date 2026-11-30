@@ -334,6 +334,17 @@
     shows that Node's module cache already shares the run-time modules of
     the sidecar across generations. This item leaves out the reuse of
     evaluated modules across generations for that risk.
+  - [serve-keeps-stale-dependency-usage.md](./serve-keeps-stale-dependency-usage.md)
+    changes the read site `crates/mokly-cli/src/serve_base.rs:124`. Its wider
+    fix C makes the kept-base check read the dependency evidence of the
+    prepared catalogue, not the directories that the renders record. D here
+    keeps that check after the renders for the old read. Neither item waits
+    for the other.
+  - [bundle-reply-resends-preparation.md](./bundle-reply-resends-preparation.md)
+    covers the same preparation on the bundling process. After a `bundle`
+    reply that returns a held generation, the pool sends that process its
+    class maps, a `describe`, and its bindings again. This item measured the
+    processes that did not bundle. Neither item waits for the other.
 - **Decisions:**
   - 2026-11-22, the performance orchestrator chose B of the first decision of
     this item: split the serial work after the last view with the same probe,

@@ -27,10 +27,10 @@ mode of the [setup rules](./mokly-vite-adapter.md#the-setup). The
 inputs of this setup.
 
 A root without the `storybook` field uses the default `.storybook` folder when
-that folder exists, under the
-[Storybook folder rules](./mokly-storybook.md#storybook-folders). The default
-folder turns on Storybook's merged setup, as a folder that the field names
-does. A project that wants the app setup returns `app()` from the
+that folder exists. The default folder turns on Storybook's merged setup,
+as a folder that the field names does. Both follow the
+[`main.*` rules](./mokly-storybook-main.md#the-main-file). A project that wants
+the app setup returns `app()` from the
 [optional file](#the-optional-file).
 
 Decision: the default folder selects Storybook's merged setup, as a named

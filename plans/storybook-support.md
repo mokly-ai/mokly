@@ -100,23 +100,24 @@ pull request #524 finished track F. On 2026-11-27 pull request #596, the
 source package override, merged into `main`, and this branch merged `main`
 again. Pull request #597 applied answer B of track D decision 6. On
 2026-11-28 pull request #613 finished track E, and on 2026-11-29 pull
-requests #617 and #618 finished tracks G and H. Track I runs on its own
-branch. This section tells the next agent what is done, what waits for the
-user, and how to continue.
+requests #617 and #618 finished tracks G and H. On 2026-11-30 pull request
+#625 applied the user's answer on the reads of `main.*`. Tracks H and I run
+on their own branches. This section tells the next agent what is done, what
+waits for the user, and how to continue.
 
-| Track                    | Pull request                 | Done                                      | Open                                                                                                  |
-| ------------------------ | ---------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| A. Mockups               | #339 and #506, merged        | Milestones 1 and 1a                       | None                                                                                                  |
-| B. Story reading         | #492 and #508, merged        | Milestones 2 to 8                         | None                                                                                                  |
-| C. Imported assets       | #453, merged                 | Milestones 9 to 12                        | None                                                                                                  |
-| D. Vite adapter          | #493, #511, and #597, merged | Milestones 13 to 17                       | Two follow-up items of #597 that wait for the user                                                    |
-| J. Spike for decision 18 | #349, merged                 | Milestone 37                              | None                                                                                                  |
-| E. Storybook folders     | #613, merged                 | Milestones 18 to 22                       | Three follow-up items of #613 that wait for the user                                                  |
-| F. Failed stories        | #524, merged                 | Milestones 23 to 25                       | Two follow-up items that wait for the user                                                            |
-| G. Storybook links       | #617, merged                 | Milestones 26 to 29                       | Six follow-up items of #617 that wait for the user                                                    |
-| H. Setup on Vite         | #618, merged                 | Milestones 30, 31, and 33, and most of 32 | Three parts of Milestone 32 that wait for the user, and the move of track I's lookups onto the bridge |
-| I. Story component usage | Not yet                      | In progress                               | Milestones 34 to 36                                                                                   |
-| All                      | None                         | Nothing                                   | Milestone 38, which ends with the pull request into `main`                                            |
+| Track                    | Pull request                 | Done                                      | Open                                                                                                    |
+| ------------------------ | ---------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| A. Mockups               | #339 and #506, merged        | Milestones 1 and 1a                       | None                                                                                                    |
+| B. Story reading         | #492 and #508, merged        | Milestones 2 to 8                         | None                                                                                                    |
+| C. Imported assets       | #453, merged                 | Milestones 9 to 12                        | None                                                                                                    |
+| D. Vite adapter          | #493, #511, and #597, merged | Milestones 13 to 17                       | Two follow-up items of #597 that wait for the user                                                      |
+| J. Spike for decision 18 | #349, merged                 | Milestone 37                              | None                                                                                                    |
+| E. Storybook folders     | #613, merged                 | Milestones 18 to 22                       | Three follow-up items of #613 that wait for the user                                                    |
+| F. Failed stories        | #524, merged                 | Milestones 23 to 25                       | Two follow-up items that wait for the user                                                              |
+| G. Storybook links       | #617 and #625, merged        | Milestones 26 to 29                       | Six follow-up items of #617 and #625 that wait for the user                                             |
+| H. Setup on Vite         | #618, merged                 | Milestones 30, 31, and 33, and most of 32 | The rest of Milestone 32, on the track H branch, and track H decisions 2 and 3, which wait for the user |
+| I. Story component usage | Not yet                      | In progress                               | Milestones 34 to 36                                                                                     |
+| All                      | None                         | Nothing                                   | Milestone 38, which ends with the pull request into `main`                                              |
 
 ### Answers of 2026-11-25
 
@@ -166,15 +167,16 @@ branch.
 F, and
 [track H decision 1](#track-h-decision-1-nextfont-in-nextjs-code-under-vite)
 is E. The follow-up item `optional-main-read-contradicts-protocol.md` is B,
-and `vite-version-range-ci.md` is D for the floor of each range. Tracks G, H,
-and I apply these answers. The user chose to decide the other follow-up items
-after this branch merges into `main`. On 2026-11-28 the
-user answered track E decision 1 with F, and track I decision 3 with a spike
-of its option J, with option I as the fallback. The spike showed that J works
-in the form of its check's variant `b`, so J applies, as the user's rule
-says. Track I decisions 4 to 9 closed with that answer, because it no longer
-takes option H. Each track records its answers in the plan of its branch. On
-2026-11-27 the user chose B of
+and `vite-version-range-ci.md` is D for the floor of each range. Pull request
+#625 applied the answer B. Tracks H and I apply the other answers. Track H
+decisions 2 and 3, recorded on the track H branch, wait for the user. The
+user chose to decide the other follow-up items after this branch merges into
+`main`. On 2026-11-28 the user answered track E decision 1 with F, and track
+I decision 3 with a spike of its option J, with option I as the fallback. The
+spike showed that J works in the form of its check's variant `b`, so J
+applies, as the user's rule says. Track I decisions 4 to 9 closed with that
+answer, because it no longer takes option H. Each track records its answers
+in the plan of its branch. On 2026-11-27 the user chose B of
 [decision 18e](#18e-several-folders-one-graph-for-each-folder), a folder
 graph for each Storybook folder, with E of 18e-1, D of 18e-2, D of 18e-3, A of
 18e-4, and B of 18e-5. Decision 18b closed with that answer, and pull
@@ -208,12 +210,11 @@ waits. The others block no milestone.
   only one Vite release and one Storybook release of the named ranges.
 
 The review of pull request #617, track G, found these problems. Each file
-holds the full item and its recommended option. The user answered the first
-item with B on 2026-11-30, and track G applies it with its three waiting
-fixes. The others block no milestone.
+holds the full item and its recommended option. They block no milestone.
+The user answered one more item, `optional-main-read-contradicts-protocol.md`,
+with B on 2026-11-30. Track G applied it with its three waiting fixes and
+deleted the file.
 
-- [optional-main-read-contradicts-protocol.md](follow-ups/optional-main-read-contradicts-protocol.md):
-  when Mokly reads `main.*` for the links of a root with `dir`.
 - [unused-main-candidate-fails-reads.md](follow-ups/unused-main-candidate-fails-reads.md):
   a `main.*` file that Storybook does not load can fail two reads.
 - [index-readers-accept-misplaced-story.md](follow-ups/index-readers-accept-misplaced-story.md):
@@ -224,6 +225,14 @@ fixes. The others block no milestone.
   no test catches a blank Canvas glyph.
 - [design-views-draw-unregistered-links.md](follow-ups/design-views-draw-unregistered-links.md):
   the design checks miss a view that draws the package link directly.
+
+The review of pull request #625, track G, found this problem outside its
+scope. The file holds the full item and its recommended option. It blocks no
+milestone.
+
+- [vite-storybook-setup-file-reads.md](follow-ups/vite-storybook-setup-file-reads.md):
+  the Vite input rules do not name the files that a Storybook setup load
+  reads.
 
 The review of pull request #613, track E, found these problems. Each file
 holds the full item and its recommended option. They block no milestone.
@@ -2381,6 +2390,14 @@ These calls are mine, made on 2026-11-28 in track G, on the branch
   entry's own Changes result is ready and says added. Reason: decision 23
   names the entries that Changes reports as added, and the status label beside
   the title can come from another source.
+- G14. Made on 2026-11-30, for the user's answer B of the same day on the
+  reads of `main.*`. The rules of every read of `main.*` live on their own
+  page, `docs/protocol/mokly-storybook-main.md`, which the section "Storybook
+  Folders" of `docs/protocol/mokly-storybook.md` links. Reason: the rules do
+  not fit that section under the 250-line cap of a protocol page, and a
+  linked continuation page is the pattern of the setup, failure, and link
+  rules. A reviewed cap exception and a move of other sections were
+  rejected.
 
 ## Tracks
 

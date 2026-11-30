@@ -263,6 +263,11 @@
     error of `setupChanged` follows the rule of
     `docs/protocol/mokly-vite-adapter.md:157-158` that no Vite diagnostic
     shows a virtual module, and option C of that item changes that rule.
+  - `plans/follow-ups/vite-storybook-setup-file-reads.md`: the same section
+    and the same list of Storybook setup inputs. That item decides whether
+    the synchronous file reads of the setup load inside the roots are setup
+    inputs. This item decides how Mokly names and watches a preset file
+    outside the roots. Neither waits for the other.
 - **Recommendation:** C. It gives these files the rebuild that the inputs
   page promises, and it rejects no project whose own Storybook works. D best
   protects the codebase, but it waits for two answers of the user.

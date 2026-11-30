@@ -1,12 +1,48 @@
+import { createRequire } from "node:module";
+
 import type { Definitions } from "../generated/sidecar/Definitions.js";
+import type { DescribeParams } from "../generated/sidecar/DescribeParams.js";
 import type { Story } from "../generated/sidecar/Story.js";
 
 import type { BundleExports, Generation } from "./bundle.js";
 import { dataProps } from "./definition-fields.js";
 import type { ExportNameCache } from "./export-name-cache.js";
 import { storyHints } from "./story-hints.js";
+import { storyIds } from "./story-ids.js";
 import { readStoryParameters } from "./story-parameters.js";
 import { readStories, type StoredStory } from "./story-reader.js";
+import { storybookFolder, storybookPeer } from "./storybook-folders.js";
+
+/** Use the request's entries to add published IDs to the retained definitions. */
+export function withStorybookIds(
+  generation: Generation,
+  definitions: Definitions,
+  folders: DescribeParams["storybookEntries"],
+): Definitions {
+  if (!folders || !definitions.stories.length) return definitions;
+  const ids = new Map<string, string>();
+  for (const file of generation.params.storiesFiles) {
+    const folder = storybookFolder(generation.params, file);
+    const entries = Object.hasOwn(folders, folder)
+      ? folders[folder]
+      : undefined;
+    if (entries === undefined) continue;
+    const require = createRequire(storybookPeer(generation, folder));
+    for (const [name, id] of storyIds(
+      require,
+      { path: file, source: generation.compiled.sources[file] ?? "" },
+      entries,
+    ))
+      ids.set(`${file}#${name}`, id);
+  }
+  return {
+    ...definitions,
+    stories: definitions.stories.map((story) => {
+      const storybookId = ids.get(story.id);
+      return storybookId === undefined ? story : { ...story, storybookId };
+    }),
+  };
+}
 
 export function describeStoryFile(
   generation: Generation,
@@ -29,16 +65,7 @@ export function describeStoryFile(
   });
   const dataKeys = new Set(stories.flatMap(({ props }) => Object.keys(props)));
   const [first, ...variants] = stories.map(
-    ({
-      exportName,
-      storybookId,
-      title,
-      tags,
-      story,
-      compose,
-      props,
-      excludedProps,
-    }) => {
+    ({ exportName, title, tags, story, compose, props, excludedProps }) => {
       const id = `${file}#${exportName}`;
       const argTypes = Object.fromEntries(
         Object.entries(story.argTypes)
@@ -59,7 +86,6 @@ export function describeStoryFile(
         title,
         props,
         argTypes,
-        ...(storybookId !== undefined && { storybookId }),
       });
       const { ignoredParameters } = readStoryParameters(story.parameters.mokly);
       return {

@@ -9,8 +9,8 @@ Mokly searches upward from the current working directory for
 `mokly.config.json`, unless `--config` names another JSON file. Discovery
 stops at the filesystem root and reports every directory it searched when
 none is found. The configuration is data: the core reads it without Node.js.
-No sidecar starts for it, except to read the `main.*` of a root without `dir`
-under the [roots from `main.*` rules](./mokly-root-discovery.md#roots-from-main).
+No sidecar starts for it, except for the
+[reads of `main.*` before discovery](./mokly-storybook-main.md#reads-before-discovery).
 
 Repository-matching globs operate on repo-relative POSIX paths. The core validates
 the file against the JSON Schema that the package ships as
@@ -219,7 +219,7 @@ settings name the ancestor and explicit `node_modules` directories that the
 [dependency tiers](./mokly-comparison.md#sides) chose. Each importer starts at its
 matching directory, including outside-configuration and nested workspace imports.
 Configuration ancestors and explicit package roots provide fallback lookup.
-An unmappable lookup or a used directory missing from the base installation produces a `base-dependencies` warning naming its directory.
+An unmappable lookup or a [used directory](./mokly-base-dependencies.md#installation-and-bundle-settings) missing from the base installation produces a `base-dependencies` warning naming its directory.
 
 Mokly applies the
 [workspace package source rule](./mokly-comparison-packages.md#workspace-package-sources)

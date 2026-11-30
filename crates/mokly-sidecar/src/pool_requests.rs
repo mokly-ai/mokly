@@ -100,7 +100,7 @@ impl Pool {
                         .insert(result.generation.clone(), bundle.params.clone());
                     slot.generations.insert(result.generation.clone(), epoch);
                     slot.maps.remove(&result.generation);
-                    slot.described.remove(&result.generation);
+                    result.already_described = slot.described.remove(&result.generation);
                     slot.bindings.remove(&result.generation);
                 }
                 (Call::CssModules(maps), _) => {

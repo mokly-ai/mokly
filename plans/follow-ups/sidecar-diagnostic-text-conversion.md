@@ -183,6 +183,11 @@
     Vite Storybook fixture in two folders and compares every generated file.
     It catches a path in a failure reason only when its fixture has a story
     that fails.
+  - `plans/follow-ups/required-main-read-absolute-path.md`: the same kind of
+    fix. A failed read of `main.*` passes the message of a file error, with
+    its absolute path, through `detail`. Its option B adds one formatter for
+    those diagnostics, which can live in the module of B here, and does not
+    wait for it. Its option C needs the path tokenizer of B here.
 - **Recommendation:** B. It fixes the conversion and the path boundaries
   once, and each producer keeps the rules that its protocol page states.
 - **Action:** fix after merge, apply B, because sharing the module changes

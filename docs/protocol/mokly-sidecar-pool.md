@@ -9,8 +9,8 @@ A sidecar starts when the catalogue uses any of these inputs:
 
 - A JavaScript entry or registered JavaScript component.
 - A Storybook stories file.
-- A root without `dir`, whose `main.*` the sidecar loads before
-  [discovery](./mokly-root-discovery.md#roots-from-main).
+- A root that reads `main.*`
+  [before discovery](./mokly-storybook-main.md#reads-before-discovery).
 - A configured renderer module.
 - A stylesheet processed by a consumer PostCSS module.
 - A local stylesheet under the

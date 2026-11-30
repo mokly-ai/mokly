@@ -184,11 +184,10 @@
     the PostCSS module, one resolved form. That fix removed the renderer
     trigger of this fallback. It covers neither the linked preview nor the
     folder in the fallback key, so this item stays open.
-  - `plans/follow-ups/optional-main-read-contradicts-protocol.md`: the same
-    whole-bundle key. A link-only read of `main.*` adds its loaded main files
-    to the evaluation digest. So adding `url` to a root moves the generation
-    id and the whole-bundle key. The content key of A here must leave those
-    files out.
+  - A content key of A here must leave out the loaded `stories` entries of
+    a link-only read of `main.*`, so that adding `url` to a root moves no
+    key. Since 2026-11-30 those entries travel with `describe`, not with the
+    bundle request.
   - `plans/follow-ups/vite-output-two-checkouts.md`: the same class. Its
     option D builds one Vite Storybook fixture in two folders and compares
     every generated file. It catches the case of this item only when that

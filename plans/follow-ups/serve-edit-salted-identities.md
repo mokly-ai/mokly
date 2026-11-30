@@ -66,9 +66,9 @@
     - The recipe rules give each incomplete compilation a fresh identity at
       each compile. Then the binary never reuses the definitions of an earlier
       generation for it.
-    - `describe` at `crates/mokly-render/src/bundle.rs:152` to line 168 reuses
-      the definitions of a live bundle with an equal generation id. The salt
-      prevents that match.
+    - `describe` in `crates/mokly-render/src/bundle.rs` reuses the
+      definitions of a live bundle with an equal generation id, through
+      `bundle_attempt::existing`. The salt prevents that match.
     - The whole-bundle views of an incomplete compile also never reuse an
       earlier render, because their key carries the same id.
   - Other compiles that get the salt:
@@ -291,6 +291,11 @@
     the same cause in `full` compiles. B measures such a catalogue.
   - [jsconfig-resolution-input.md](./jsconfig-resolution-input.md): render
     input keys omit some configuration files. C inherits that gap.
+  - [rejected-link-refresh-drops-bundle-reuse.md](./rejected-link-refresh-drops-bundle-reuse.md):
+    the same reuse of definitions by generation id. Its option D keys one
+    render record by generation, and it must keep that reuse keyed by the
+    generation id, which the salt relies on. Neither item waits for the
+    other.
 - **Recommendation:** B. No option is clearly best until a count shows work
   that only the salt repeats. Code reading finds no loss across a restart, and
   B checks both cases without a product change.
