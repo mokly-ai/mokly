@@ -7,8 +7,13 @@ on:
       - main
 permissions:
   contents: read
+# A push of a Release Please merge gets a group of its own, so a later push to
+# main cannot cancel the run that release preparation takes as its evidence.
+# Release Please titles each release pull request `chore(main): release {version}`,
+# and a squash merge starts its commit message with that title.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  group: >-
+    ci-${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'chore(main): release ') && github.sha) || github.ref }}
   cancel-in-progress: true
 env:
   ELECTRON_SKIP_BINARY_DOWNLOAD: "1"
@@ -45,21 +50,29 @@ jobs:
             echo "$suite-total=$total" >> "$GITHUB_OUTPUT"
             echo "$suite=$(jq --compact-output --null-input --argjson total "$total" '[range(1; $total + 1)]')" >> "$GITHUB_OUTPUT"
           done
+      # A same-repository release pull request and the push of its merge to
+      # main select the release profile. The push run on the release commit
+      # is the evidence that release preparation waits for.
       - name: Select Node verification profile
         id: profile
         env:
-          RELEASE_PULL_REQUEST: |-
+          RELEASE_PROFILE: |-
             ${{
-              github.event_name == 'pull_request' &&
-              github.event.pull_request.head.repo.full_name == github.repository &&
               (
-                startsWith(github.event.pull_request.head.ref, 'release-please--') ||
-                contains(join(github.event.pull_request.labels.*.name, ','), 'autorelease:')
+                github.event_name == 'pull_request' &&
+                github.event.pull_request.head.repo.full_name == github.repository &&
+                (
+                  startsWith(github.event.pull_request.head.ref, 'release-please--') ||
+                  contains(join(github.event.pull_request.labels.*.name, ','), 'autorelease:')
+                )
+              ) || (
+                github.event_name == 'push' &&
+                github.ref == 'refs/heads/main' &&
+                startsWith(github.event.head_commit.message, 'chore(main): release ')
               )
             }}
         run: |
-          echo "release-pull-request=$RELEASE_PULL_REQUEST" >> "$GITHUB_OUTPUT"
-          if [ "$RELEASE_PULL_REQUEST" = "true" ]; then
+          if [ "$RELEASE_PROFILE" = "true" ]; then
             echo 'viewer-node-matrix=["22.15.0","24"]' >> "$GITHUB_OUTPUT"
             echo 'verification-runtimes=node-22.15.0,node-24' >> "$GITHUB_OUTPUT"
           else

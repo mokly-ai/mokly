@@ -35,11 +35,18 @@ workflows, other events, or unsuccessful runs are excluded. Candidate order is:
 Each candidate must also contain exactly one successful job named `Required CI`.
 An absent or unsuccessful job makes that candidate unavailable. An unavailable
 candidate is skipped so an older valid run for the same tree can still apply.
-Ordinary `main` push CI contains only the Node 22.15 profile, so its
-otherwise successful tag-commit run is unavailable for publishing. The usual
-applicable candidate is the associated Release Please pull-request run, whose
-trusted same-repository profile adds the Node 24 viewer reports of the
-[release profile](./ci-workflow.md#runtime-profiles).
+Ordinary `main` push CI contains only the Node 22.15 profile, so it is
+unavailable for publishing. The push of a Release Please merge runs the
+[release profile](./ci-workflow.md#runtime-profiles), which adds the Node 24
+viewer reports, so its run proves the tagged commit itself. The Release Please
+pull-request run applies only while `main` did not move between that run and
+the merge, because its reports name a merge onto the earlier `main`.
+
+When no candidate applies and a push run of `ci.yml` on the tagged commit has
+not completed, preparation waits for it. It selects the candidates again each
+minute, for at most 120 minutes. Applicable or invalid evidence ends the wait
+at once. Decision: wait inside preparation. Rejected: a Release trigger on CI
+completion, which would also delay the Release Please pull request updates.
 
 ## Identity And Completeness Proof
 
@@ -78,7 +85,8 @@ Evidence selection produces one of three outcomes:
   exact-artifact checks.
 - `absent`: no candidate exists, a listing or download has a transport failure,
   the required job is unavailable, artifacts are missing or expired, the
-  evidence commit cannot be resolved, or its tree differs from the tag. The
+  evidence commit cannot be resolved, its tree differs from the tag, or the
+  push run of the tagged commit did not complete within the wait. The
   workflow stops with one error that tells the operator to re-run CI on the
   release commit and retry the release after CI passes.
 - `invalid`: an otherwise available report set is malformed, reports disagree on

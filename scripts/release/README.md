@@ -35,8 +35,11 @@ run and name, plus the exact Node version selected during preparation.
 
 Preparation runs the evidence selector from the checked-out tag. It supplies
 the fixed `RELEASE_VERIFICATION=evidence` value for older tag scripts and checks
-that their saved record has outcome `applicable`. An absent record stops with
-instructions to re-run CI on the release commit and retry after CI passes.
+that their saved record has outcome `applicable`. While no candidate applies
+and the CI push run of the tagged commit has not finished, the selector in
+`evidence.mjs` waits for that run through `evidence_wait.mjs`. An absent record
+stops with instructions to re-run CI on the release commit and retry after CI
+passes.
 Preparation never runs `cargo xtask check` on the release runner.
 
 The publish job waits for that result. It downloads the selected archive set,
