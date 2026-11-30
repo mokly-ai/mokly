@@ -139,10 +139,11 @@ the release PR's required checks when using the fallback.
 
 ## Release Recovery
 
-When preparation reports absent CI evidence, re-run CI on the release commit:
-use **Re-run failed jobs** on the CI push run of that commit. That run selects
-the release profile again and provides the qualifying dual-runtime reports for
-the tagged tree under the
+When preparation reports absent CI evidence, re-run CI on the release commit.
+Use the CI push run of that commit: **Re-run failed jobs** when it failed, and
+**Re-run all jobs** when its reports expired. When it is still running, wait
+for it. A rerun selects the release profile again and provides the qualifying
+dual-runtime reports for the tagged tree under the
 [evidence contract](./npm-release-evidence.md#candidate-runs). A manual CI
 dispatch is not a candidate. Retry the release after CI passes. A local gate
 cannot replace this evidence.

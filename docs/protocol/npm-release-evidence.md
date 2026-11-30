@@ -42,11 +42,12 @@ viewer reports, so its run proves the tagged commit itself. The Release Please
 pull-request run applies only while `main` did not move between that run and
 the merge, because its reports name a merge onto the earlier `main`.
 
-When no candidate applies and a push run of `ci.yml` on the tagged commit has
-not completed, preparation waits for it. It selects the candidates again each
-minute, for at most 120 minutes. Applicable or invalid evidence ends the wait
-at once. Decision: wait inside preparation. Rejected: a Release trigger on CI
-completion, which would also delay the Release Please pull request updates.
+When no candidate applies, preparation waits while a push run of `ci.yml` on
+the tagged commit has not completed. It reads the state of that run each
+minute, for at most 120 minutes, and five failed reads in a row end the wait.
+Then it selects the candidates once more. Decision: wait inside preparation.
+Rejected: start the Release workflow on CI completion, which would run Release
+Please only after CI and change the event that every Release job reads.
 
 ## Identity And Completeness Proof
 

@@ -17,12 +17,12 @@ import {
   selectCandidateRuns,
 } from "./evidence_contract.mjs";
 import { createEvidenceGithub } from "./evidence_github.mjs";
-import { selectEvidenceWhileCiRuns } from "./evidence_wait.mjs";
 import {
   finishEvidence,
   readGitIdentity,
   writeReleaseFile,
 } from "./evidence_record.mjs";
+import { selectEvidenceWhileCiRuns } from "./evidence_wait.mjs";
 
 const defaultExecute = promisify(execFile);
 

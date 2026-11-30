@@ -60,8 +60,13 @@ test("preparation waits for the running CI push run of the release commit and ta
   const finished = releaseRun();
   const running = releaseRun({ status: "in_progress", conclusion: null });
   const done = () => clock.sleeps.length >= 2;
+  let selections = 0;
   const github = {
     ...githubFixture(finished),
+    listPulls: async () => {
+      selections += 1;
+      return { outcome: "applicable" as const, value: [] };
+    },
     listRuns: async (event: string) => ({
       outcome: "applicable" as const,
       value: event === "push" && done() ? [finished] : [],
@@ -74,6 +79,56 @@ test("preparation waits for the running CI push run of the release commit and ta
   const record = await runWith(root, github, clock);
   assert.equal(record.outcome, "applicable");
   assert.equal(record.selectedRunId, 101);
+  assert.deepEqual(clock.sleeps, [MINUTE, MINUTE]);
+  // The wait reads only the run listing: one selection before it, one after.
+  assert.equal(selections, 2);
+});
+
+test("preparation takes a push run that finished just after the first selection", async (t) => {
+  const root = await temporaryRoot(t);
+  const clock = fakeClock();
+  const finished = releaseRun();
+  let pushListings = 0;
+  const github = {
+    ...githubFixture(finished),
+    listRuns: async (event: string) => {
+      if (event === "push") pushListings += 1;
+      return {
+        outcome: "applicable" as const,
+        value: event === "push" && pushListings > 1 ? [finished] : [],
+      };
+    },
+  };
+  const record = await runWith(root, github, clock);
+  assert.equal(record.outcome, "applicable");
+  assert.equal(record.selectedRunId, 101);
+  assert.deepEqual(clock.sleeps, []);
+});
+
+test("one failed read of the CI run state does not end the wait", async (t) => {
+  const root = await temporaryRoot(t);
+  const clock = fakeClock();
+  const finished = releaseRun();
+  const running = releaseRun({ status: "in_progress", conclusion: null });
+  const states = ["failed", "running", "finished"];
+  const github = {
+    ...githubFixture(finished),
+    listRuns: async (event: string) => ({
+      outcome: "applicable" as const,
+      value: event === "push" && states.length === 0 ? [finished] : [],
+    }),
+    listRunsInAnyStatus: async () => {
+      const state = states.shift();
+      if (state === "failed")
+        return { outcome: "absent" as const, reason: "GitHub returned 502" };
+      return {
+        outcome: "applicable" as const,
+        value: [state === "running" ? running : finished],
+      };
+    },
+  };
+  const record = await runWith(root, github, clock);
+  assert.equal(record.outcome, "applicable");
   assert.deepEqual(clock.sleeps, [MINUTE, MINUTE]);
 });
 
