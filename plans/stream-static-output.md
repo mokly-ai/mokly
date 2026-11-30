@@ -269,7 +269,9 @@ Depends on: 2, 4
 
 Depends on: every other milestone
 
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
+      Evidence: `.context/stream-static-output/gate-final.md`. The workload
+      image build of `cloud-infrastructure` is blocked locally.
 - [x] Commit with Conventional Commits and push the branch.
 - [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
