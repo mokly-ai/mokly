@@ -265,3 +265,5 @@
 - **Action:** ask the user, because B changes the user's answer of
   2026-11-20, the `mainError` rule, and the watch rule without a user
   decision.
+- **Answer:** On 2026-11-30 the user chose B. Track G applies it, with the three
+  fixes that waited for this answer, and then deletes this file.
