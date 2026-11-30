@@ -207,25 +207,25 @@ Remove the runner swap setup.
 
 Depends on: 4
 
-- [ ] Delete `plans/follow-ups/build-template-probe-checks-swap.md`. This
+- [x] Delete `plans/follow-ups/build-template-probe-checks-swap.md`. This
       change adds the swap check that it asks for.
-- [ ] Delete `plans/follow-ups/build-output-mockup-omits-swap-commands.md`.
+- [x] Delete `plans/follow-ups/build-output-mockup-omits-swap-commands.md`.
       The build log no longer has swap lines, so the mockups match it.
-- [ ] Update `plans/follow-ups/process-driver-owns-attempt-ending-outcomes.md`
+- [x] Update `plans/follow-ups/process-driver-owns-attempt-ending-outcomes.md`
       and `plans/follow-ups/log-text-states-unsettled-outcome.md`. Both name
       the swap call sites or the swap warning, which this change deletes.
-- [ ] Update the **Related** lines that name the deleted swap probe item:
+- [x] Update the **Related** lines that name the deleted swap probe item:
       `build-template-pin-rule-has-two-copies.md`,
       `template-probe-hides-failure-reason.md`,
       `template-probe-pass-not-tied-to-assertion.md`,
       `template-probe-proves-no-template-env.md`, and
       `template-release-proves-no-comparison.md`.
-- [ ] Add a follow-up item for the `chmod -R 777 /usr/local` of E2B's
+- [x] Add a follow-up item for the `chmod -R 777 /usr/local` of E2B's
       `configure.sh`. Build code can replace the Node and npm files under
       `/usr/local`.
-- [ ] Add a follow-up item for the missing `mokly-build-v9` and
+- [x] Add a follow-up item for the missing `mokly-build-v9` and
       `mokly-build-v10` records under `## Live Evidence` of the runbook.
-- [ ] Run the fresh check of the new and rewritten items, as the `plans`
+- [x] Run the fresh check of the new and rewritten items, as the `plans`
       skill says.
 
 ## Milestone 6: Verification, commit, review, and pull request

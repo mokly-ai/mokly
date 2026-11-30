@@ -1,0 +1,61 @@
+# Build code can replace the template's Node files
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-11-30, from the branch `calummoore/mokly-cloud-build-swapfile-ebbe`, which moved the build swap into the template and took the `sudo` rights from the workload user.
+- **Location:**
+  - `infra/e2b/build/e2b.Dockerfile:15`, which unpacks the Node tarball into `/usr/local`.
+  - `infra/e2b/build/build-template.mjs:26`, the start command `START`.
+  - `infra/e2b/tests/assert_build_template.py:156`, `verify_swap_and_root_access`, and line 171, `verify`.
+  - `infra/tests/test_build_template.py:93`, the full-pass test `test_complete_template_passes_with_one_added_entry`, which expects 20 subprocess calls at line 111.
+  - `infra/tests/test_build_template_release.py:92` to line 101, which compares the whole start command.
+  - `infra/tests/test_build_template_tools.py:30`, `BuildTemplateProbeFixture`, the fake sandbox of the assertion tests.
+  - `crates/mkc-build-sandbox/src/command.rs:36`, `environment`, which builds the environment of each step.
+  - The section `## Workload User And Environment` of `docs/protocol/cloud/cloud-build-template.md`, and the step environment rule of `## Steps` in `docs/protocol/cloud/cloud-build-runner.md`.
+  - The sections `## Release Prerequisites` and `## Verify The Streaming Boundary` of `docs/ops/build-template.md`.
+  - Line 95 of `packages/orchestrator/pkg/template/build/phases/finalize/configure.sh` in E2B's repository `e2b-dev/infra`.
+- **Reason:** The recommended fix adds a check that can fail a template release, and the branch that found the gap changed only swap and root access.
+
+- **Terms:**
+  - **E2B:** the provider of the one-shot sandboxes in which Mokly Cloud runs each build. A build template is the machine image of such a sandbox.
+  - **Workload user:** `user`, uid 1000, the non-root account of the build template. Every process of a build runs as this user, as `## Steps` of `docs/protocol/cloud/cloud-build-runner.md` says.
+  - **Start command:** the command that `infra/e2b/build/build-template.mjs` gives E2B through `setStartCmd`. E2B runs it once, when it builds the template, and then takes the snapshot from which each sandbox starts.
+  - **Candidate assertion:** the script `infra/e2b/tests/assert_build_template.py`. The live probe of the runbook runs it as the workload user in a fresh sandbox of each new template.
+  - **`configure.sh`:** a script that E2B's template build runs as root after the Dockerfile steps. The template cannot skip it.
+- **Background:**
+  - The Dockerfile runs as root and unpacks the pinned Node 24.21.0 tarball into `/usr/local`. Then `node`, `npm`, `npx`, and `corepack` are in `/usr/local/bin`, and the npm and corepack files are under `/usr/local/lib/node_modules`.
+  - The tarball stores its files with owner and group 1001. GNU tar keeps those owners when root unpacks, so root does not own the Node files.
+  - Line 95 of `configure.sh`, on `main` of `e2b-dev/infra` on 2026-11-30, is `chmod -R 777 /usr/local`. So every account can write each file and directory under `/usr/local`.
+  - The `mokly-build-v11` build log of 2026-11-30 shows `Removing user user from group sudo` from the start command. `configure.sh` adds the workload user to that group, so it ran for that build. No sandbox check of the modes under `/usr/local` is recorded. As the workload user, `stat -c '%a %u:%g %n' /usr/local/bin /usr/local/bin/node` shows them.
+  - The same `configure.sh` also gives the workload user three `sudo` grants. Since `mokly-build-v11`, the start command removes them, locks the password, and remounts `/` with `nosuid`. It does not change `/usr/local`.
+  - The candidate assertion requires one real file each for `node`, `npm`, `npx`, and `corepack` on `PATH`, and it runs `node`, `npm`, and `corepack`. It checks no owner or mode under `/usr/local`.
+  - Build code first runs inside the install command, for example in the install scripts of the dependencies that `npm ci` installs. Later, the publish step runs the repository's `node_modules/.bin/mokly` with the upload token in `MOKLY_TOKEN`. When that file is missing, it runs `npm exec --yes --package=@mokly/mokly@latest -- mokly publish` with the same token.
+  - The runner names `git`, `test`, `npm`, and `corepack` without a path, so the process `PATH` picks each file. E2B sets that `PATH`. On 2026-11-24 a process of `mokly-build-v1` had `/usr/local/sbin` before `/usr/local/bin`, so a file there wins. The place of both against `/usr/bin` is not recorded.
+  - So build code can already make the publish step run its own code with the upload token, through `node_modules/.bin/mokly`. Each sandbox serves one build attempt and is then destroyed. Since `mokly-build-v11`, no `sudo` grant or set-user-ID program gives the workload user root.
+  - A root process can run a command by name, with `/usr/local/sbin` or `/usr/local/bin` early on its `PATH`. It then runs a file that build code put there. Nobody has checked whether a root service of the sandbox, such as a systemd timer, does that while a build runs.
+- **Problem:** The workload user can write each file and directory under `/usr/local`. So build code can replace `node`, `npm`, `npx`, `corepack`, or the npm files, or add a file there, and the later processes of its build run the result.
+- **Impact if no action:** Build code gets no new right today, and the effect stays in its own one-shot sandbox. A later process that build code must not control, or a root service that runs a command from `/usr/local`, would run the changed files.
+- **Root question:** How does each build sandbox keep build code from changing the tools that its later processes run?
+- **Options:**
+  - **A.** Change nothing in the template. State in `## Workload User And Environment` of the template contract that the workload user can write `/usr/local`, as a decision in force with its reason. A later change that adds a process after build code then sees the risk. The route through a root service stays unchecked. Effort: Small.
+  - **B.** In the start command, run `chown -R root:root /usr/local` and `chmod -R go-w /usr/local` as root, and update the start command check in `infra/tests/test_build_template_release.py`. In the candidate assertion, require that the workload user can write no file or directory under `/usr/local`. The check reads the file system and runs no command, so the full-pass test keeps its 20 subprocess calls. The probe fixture fakes `os.access` and `Path.stat`, so the walk needs a fake tree there. Add the regression, state the rule in the template contract and the runbook, and release and probe a new template. An install script that writes under `/usr/local`, such as `npm install -g`, works today and then fails with `EACCES`. The release proof must also show that E2B's process and file operations still work. Effort: Medium.
+  - **C.** In the start command, bind `/usr/local` onto itself and remount it read-only with `mount --bind /usr/local /usr/local` and `mount -o remount,bind,ro /usr/local`, and update the start command check. In the candidate assertion, require `ro` for `/usr/local` in `/proc/self/mountinfo`, as for `nosuid` on `/`, and add a `/usr/local` line to the fake `mountinfo` of the probe fixture. It holds whatever owners and modes E2B's build sets. It also stops root from writing there, which E2B's own services can need. Like the `nosuid` remount, it is kernel state that holds only while E2B restores the memory snapshot. It has the `npm install -g` risk of B. Effort: Medium.
+  - **D.** B, and the candidate assertion also requires that the workload user can write no path of the root file system outside a short list. The list holds the paths that must stay writable, such as `/workspace`, `/home/user`, `/tmp`, `/var/tmp`, and E2B's `/code`. The check skips `/proc`, `/sys`, and `/dev`. It also catches a write right that a later E2B build adds outside `/usr/local`. Each probe then walks the whole root file system, and the list can need a new entry after an E2B change. Effort: Medium.
+  - **E.** Unpack Node into a root-owned directory outside `/usr/local`, such as `/opt/node`. Make the runner give each process a `PATH` without `/usr/local/sbin` and `/usr/local/bin`, in `environment` of `crates/mkc-build-sandbox/src/command.rs`. The processes of the runner then never run a file from `/usr/local`, whatever its modes. It changes the runner, its tests, the step environment rule of the runner contract, and the rule of the template contract that E2B sets the process `PATH`. A root service keeps its own `PATH`. Effort: Large.
+- **Left out:**
+  - Unpack Node outside `/usr/local`, with no other change. Build code can still add a `node` file to `/usr/local/bin`, so the goal fails when that directory comes first on `PATH`.
+  - Unpack Node with `tar --no-same-owner` only. `configure.sh` runs after the Dockerfile steps, so its `chmod` still opens every file.
+  - A check in each build. Every sandbox starts from the same snapshot, so the probe proves the same state before any build runs.
+  - A change of `configure.sh`. It belongs to E2B's build service, and the template cannot skip it.
+- **Wider fix:** D. It catches each write right that E2B's build gives the workload user, not only under `/usr/local`. It is a check for the class, so it needs the user's approval.
+- **Previous examples:** The same `configure.sh` gives the workload user three `sudo` grants. On 2026-11-30 the user chose that the start command removes them and remounts `/` with `nosuid`, and that the candidate assertion checks both.
+- **Related:**
+  - `plans/follow-ups/template-probe-pass-not-tied-to-assertion.md`: the same cause. A new check leaves each enabled release with no pass of the current assertion until someone probes it again.
+  - `plans/follow-ups/template-probe-hides-failure-reason.md`: the same code. The probe driver drops the standard error of the script, so a failed check shows only `Error: Assertion`. With its option B, the new check needs its own driver change. With its option D, the message shows without one.
+  - `plans/follow-ups/template-probe-proves-no-template-env.md`: the same `verify` function and the same contract section, and a shared fix. Its option E makes the runner set the process environment, which E here also needs for `PATH`.
+  - `plans/follow-ups/build-template-pin-rule-has-two-copies.md`: the same test file, `infra/tests/test_build_template.py`. The edits do not overlap.
+  - `plans/follow-ups/template-release-proves-no-comparison.md`: the same script and runbook section. Its option C adds a release step that the new release of B, C, or D here would also take.
+  - `plans/follow-ups/template-releases-v9-v10-unrecorded.md`: B, C, and D here publish a release. Its option B names the place of the record of that release.
+  - `plans/follow-ups/template-image-change-keeps-release-name.md`: the same release rule. B and C here change the start command, which changes each sandbox, and no option there checks a start command change. E here changes `infra/e2b/build/e2b.Dockerfile`, which that item ties to `template_name`.
+- **Recommendation:** B. It takes the write access away before E2B takes the snapshot, and its check proves the result whatever E2B changes under `/usr/local`. D best protects the codebase, because it also catches a write right outside `/usr/local`.
+- **Action:** ask the user, because B adds a check that can fail a template release, and the always-on rules reserve each new gate for the user.

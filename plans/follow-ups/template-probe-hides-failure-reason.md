@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-26, from the branch `calummoore/builds-spike-a-plain-debian-base-for-the-aa76`, review finding 2 of round 1, with option D of its check.
-- **Location:** `crates/mkc-api/tests/build_template/probe.rs:134` and line 141, the stream loop of the probe driver; `infra/e2b/tests/assert_build_template.py:156`, where the script reports a failure.
+- **Location:** `crates/mkc-api/tests/build_template/probe.rs:134` and line 141, the stream loop of the probe driver; the driver tests `failure_tests.rs` and `probe_tests.rs` in the same folder; `infra/e2b/tests/assert_build_template.py:222`, where the script reports a failure.
 - **Reason:** The fix changes the Rust probe driver, which the branch that found it did not own, and the release that it verified had already passed the probe.
 
 - **Source:** Review.
@@ -13,6 +13,11 @@
   - **Probe driver:** the opt-in Rust test `live_template` in `crates/mkc-api/tests/build_template/`. It runs the template probe and prints `PASS live build template: assertion completed and candidate destroyed` on a pass.
 - **Background:**
   - The assertion script checks the tools, the user, `/workspace`, the Git floor, the compilers, one real file each for `node`, `npm`, `npx`, `corepack`, `python3`, and `git` on `PATH`, and the absence of credentials.
+  - Since 2026-11-30 it also checks the swap file, the absence of `sudo` rights, and `nosuid` on `/`. These checks add seven messages:
+    - `/proc/swaps must list /swapfile with size 4194300 KiB`
+    - `sudo -n true must fail for user` and `sudo -S true must fail for user`
+    - `/ must be mounted nosuid`
+    - `/proc/swaps could not be read`, `/proc/self/mountinfo could not be read`, and `sudo could not run`
   - On a failure the script exits 1 and writes one fixed line to standard error through `parser.exit`, for example `FAIL build template: python3 has multiple copies on PATH`. The messages hold no command output; `infra/tests/test_build_template.py` proves that command output stays out of them.
   - The driver drops every `Stderr` event (`probe.rs:134`) and returns the bare error `ProbeError::Assertion`. The operator then sees only `Error: Assertion`.
   - On 2026-11-26 the probe at commit `0ad58e724` failed against `mokly-build-v5` with `Error: Assertion`. A second sandbox, which ran the script by hand, printed `FAIL build template: python3 has multiple copies on PATH`.
@@ -25,11 +30,14 @@
   - **A.** Document a separate diagnostic run of the script and its sandbox cleanup in the runbook. Each diagnosis still needs another sandbox. Effort: Small.
   - **B.** Recognize the exact missing-tool and duplicate-tool messages in the driver, and render a local diagnostic for each. Every new check needs a driver change. Effort: Small.
   - **C.** Give every probe failure a fixed code from a set that Python and Rust share, and render only known codes. The set must stay in step in two languages, and the code still comes from the sandbox. Effort: Medium.
-  - **D.** Keep the script's standard error in the driver. On a failed run, take the last line that starts with `FAIL build template: `, clean it with `build_log_text::normalize`, cap its length, and carry it in the `Assertion` error. Without such a line, keep the generic error. Give failed stream outcomes their own error, so that they do not read as a failed check. The pass rule stays: exit 0, `Completed`, and the exact PASS line on standard output. Add driver tests for a shown line, a removed terminal escape, and standard error without the prefix that stays hidden. Add one runbook sentence. A tampered candidate can print a false reason, but it cannot make a pass. Effort: Small.
+  - **D.** Keep the script's standard error in the driver. On a failed run, take the last line that starts with `FAIL build template: `, clean it with `build_log_text::normalize`, cap its length, and carry it in the `Assertion` error. Without such a line, keep the generic error. Give failed stream outcomes their own error, so that they do not read as a failed check. The pass rule stays: exit 0, `Completed`, and the exact PASS line on standard output. Add driver tests for a shown line, a removed terminal escape, and standard error without the prefix that stays hidden. Add one sentence to `## Verify The Streaming Boundary` of `docs/ops/build-template.md`. A tampered candidate can print a false reason, but it cannot make a pass. Effort: Small.
   - **E.** On a failed run, show all of the script's standard error, with the same bound and the same cleaning. It also shows a Python traceback, and any other text that the candidate writes there. Effort: Small.
 - **Left out:** Forward raw standard error without a bound or cleaning: E is better on every point.
 - **Wider fix:** D. It does not need to know each check, so a new or renamed check keeps its reason.
 - **Previous examples:** `plans/follow-ups/smoke-refusal-failures-hide-cli-output.md` records the same problem in the publication smoke check.
-- **Related:** `plans/follow-ups/build-template-probe-checks-swap.md` proposes a new swap check in the same script. With this item's option B, that check also needs its own driver change. With D, its message shows without one.
+- **Related:** Each item below proposes a new check in the same script. With this item's option B, each new check also needs its own driver change. With D, its message shows without one.
+  - `plans/follow-ups/build-code-can-replace-template-node.md`: a check of `/usr/local`.
+  - `plans/follow-ups/template-probe-proves-no-template-env.md`: its options B, D, and F add an environment check.
+  - `plans/follow-ups/template-release-proves-no-comparison.md`: its option B adds a real file read.
 - **Recommendation:** D. It shows the reason of every current and future check from one run with the script's own tested messages.
 - **Action:** fix after merge, apply D, because the fix changes the Rust probe driver outside the change that found it.

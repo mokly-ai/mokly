@@ -12,25 +12,37 @@
   - **Template probe:** the live check of `docs/ops/build-template.md` that runs `infra/e2b/tests/assert_build_template.py` through the E2B streaming process in a fresh sandbox of a candidate build reference.
   - **Assertion revision:** the commit of `assert_build_template.py` that a probe run used.
   - **Build reference:** `TEMPLATE_ID:BUILD_ID`, which starts exactly one template build. The environment app-config names it under `builds.template`.
+  - **E2B:** the provider of the one-shot sandboxes in which Mokly Cloud runs each build.
+  - **Main-preview:** the stable Mokly Cloud environment of the `main` branch. Production is the other stable environment, and each has its own app-config.
 - **Background:**
-  - The runbook requires a probe pass before an operator enables a build reference. It asks for the result and the UTC time of each pass, and it does not require the assertion revision. The `mokly-build-v6` and `mokly-build-v7` records name their assertion commits, `1ce3ed0be` and `cc1be056f`. The earlier records do not.
+  - The runbook requires a probe pass before an operator enables a build reference. It asks for the result and the UTC time of each pass, and it does not require the assertion revision. The `mokly-build-v6`, `mokly-build-v7`, `mokly-build-v8`, and `mokly-build-v11` records name their assertion commits: `1ce3ed0be`, `cc1be056f`, `6706d6178`, and `43d2f4a4c`. The earlier records do not.
   - A pass with a bare template ID names no single build. The first recorded pass of `mokly-build-v2` ran with its bare template ID. Since 2026-11-26 the bare ID `mm5vcm4xv7inkey7ad9p` starts the unreleased Debian build `b63ce806`, not `mokly-build-v6`.
-  - Three releases kept an older pass after the probe gained a check:
+  - Six releases kept an older pass after the probe gained a check:
     - `mokly-build-v3`: its recorded pass came before the probe's `npm ci` check.
     - `mokly-build-v5`: its recorded pass, from `main` on 2026-11-26, came before the probe's Git check. Main-preview ran v5 until it moved to `mokly-build-v6` later that day. The v6 pass ran the probe from `main` at `1ce3ed0be`, which has the Git check.
-    - `mokly-build-v6`: its recorded pass came before the probe's check that `node`, `npm`, `npx`, `corepack`, `python3`, and `git` each have one real file on `PATH`. On 2026-11-26 the current assertion script, run by hand, printed `FAIL build template: python3 has multiple copies on PATH` against v5, and at 15:27 UTC against v6. Main-preview still runs v6.
-  - The main-preview build proof probed `mokly-build-v8`, the newest release whose record passes the current probe. Production then took that build reference, as the runbook says for a promotion. "Live Evidence" of `docs/ops/build-template.md` records the pass with the full build reference, the assertion commit, and the UTC time.
+    - `mokly-build-v6`: its recorded pass came before the probe's check that `node`, `npm`, `npx`, `corepack`, `python3`, and `git` each have one real file on `PATH`. On 2026-11-26 the assertion script of that time, run by hand, printed `FAIL build template: python3 has multiple copies on PATH` against v5, and at 15:27 UTC against v6. Main-preview ran v6 until it moved to `mokly-build-v8` later that day.
+    - `mokly-build-v7`: its recorded pass at 2026-11-26T15:41:58Z came before the probe's native build check. A v7 sandbox had no `pkg-config` or `libtool` command, and `mokly-build-v8` superseded it.
+    - `mokly-build-v8`: its recorded pass of 2026-11-26 came before the probe's swap, `sudo`, and `nosuid` checks of 2026-11-30. A sandbox of v8 has no swap file, and its workload user has passwordless `sudo`, so v8 cannot pass the current probe. `### Environments` of the runbook records v8 as the release of main-preview and production.
+    - `mokly-build-v10`: its pass at 2026-11-27T23:20Z also came before those checks, and the runbook has no record of it. It was built without the start command that turns on swap and removes `sudo`, so it cannot pass the current probe either.
+  - On 2026-11-26 the main-preview build proof probed `mokly-build-v8`, then the newest release whose record passed the probe. Production then took that build reference, as the runbook says for a promotion. "Live Evidence" of `docs/ops/build-template.md` records the pass with the full build reference, the assertion commit, and the UTC time.
+  - On 2026-11-30 `mokly-build-v11` passed the current probe, with its swap, `sudo`, and `nosuid` checks. It is the only release with a recorded pass of the current assertion.
 - **Problem:** Nothing ties an enabled build reference to a pass of the current assertion, so a release can stay in use without one after the assertion changes.
 - **Impact if no action:** An operator can read an old pass as proof that the release meets the current contract, and a release that fails a new check stays enabled until someone runs the probe again.
 - **Root question:** How do operators know that each enabled build reference passes the current assertion?
 - **Options:**
   - **A.** A rule in "Verify The Streaming Boundary": a change to the assertion records, for each enabled build reference, a pass of the new assertion or an open follow-up item for that run. Each probe record names the full build reference, `TEMPLATE_ID:BUILD_ID`, and the assertion commit. Effort: Small.
-  - **B.** Make enablement consume a verification receipt tied to the exact build reference and the assertion revision. The deploy checks that the receipt of the configured reference matches the current assertion. Effort: Large.
+  - **B.** Make enablement consume a verification receipt tied to the exact build reference and the assertion revision. The deploy checks that the receipt of the configured reference matches the current assertion. The deploy reads `builds.template` in `.github/workflows/deploy.yml` and checks it in `infra/scripts/build_values.py` and `crates/mkc-config/src/builds.rs`. B must still choose which step writes the receipt and where the receipt is kept. Effort: Large.
   - **C.** Run the template assertion in each build sandbox before checkout, so each build proves its template against the current assertion. It adds seconds and a new failure to each build, and it changes the runner protocol. Effort: Large.
 - **Left out:**
   - A local test. It has no E2B streaming process.
 - **Wider fix:** B. The receipt ties both inputs, so a pass cannot outlive its assertion.
-- **Previous examples:** v3, v5, and v6, above.
-- **Related:** `plans/follow-ups/template-release-proves-no-comparison.md` adds a release step of the same kind. `plans/follow-ups/build-template-probe-checks-swap.md` proposes a new swap check in the assertion, so the enabled release would again have no pass of the current assertion. With this item's option C, each build would also run the swap commands twice.
+- **Previous examples:** v3, v5, v6, v7, v8, and v10, above.
+- **Related:**
+  - `plans/follow-ups/template-release-proves-no-comparison.md` adds a release step of the same kind.
+  - `plans/follow-ups/build-code-can-replace-template-node.md` proposes a new check in the assertion, so each enabled release would again have no pass of the current assertion.
+  - `plans/follow-ups/template-probe-proves-no-template-env.md`: the same cause. Its new check would also leave each enabled release without a current pass. Its option F records the assertion commit, as A here asks.
+  - `plans/follow-ups/template-releases-v9-v10-unrecorded.md` adds the missing `mokly-build-v10` record, and no record names the assertion commit of its probe pass.
+  - `plans/follow-ups/build-template-config-accepts-bare-id.md`: the same cause. A bare template ID names no single build. Its option B checks `builds.template` at deploy, where B here also checks.
+  - `plans/follow-ups/template-image-change-keeps-release-name.md`: a shared fix. Its option D is a deploy-time receipt of the Dockerfile, like the receipt of B here, so one receipt can carry both.
 - **Recommendation:** B. It is the only option that does not depend on each operator following a rule. A is the cheap rule if the user declines a new check.
 - **Action:** ask the user, because B and C add a check that can stop a deploy or a build, and A adds a release rule.
