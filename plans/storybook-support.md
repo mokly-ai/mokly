@@ -4710,6 +4710,11 @@ changes only its own lines of this plan.
   folders share the deepest parent of a workspace package, the package has
   no owner, so no owner aliases apply. Reason: the rule names "the deepest"
   Storybook folder, and a tie has no single deepest folder.
+- H21. Made on 2026-11-30 for design call H7. When different Storybook
+  folders tie at one step of the H7 order, the step gives no folder, and
+  the next step decides. Reason: each step names "the deepest" root or
+  folder, and a tie has no single deepest one, as design call H20 says for
+  owner aliases.
 
 #### Track H decision 1: `next/font` in Next.js code under Vite
 
