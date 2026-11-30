@@ -1,14 +1,13 @@
 # Viewer Builds
 
+Status: The build card does not apply carriage returns yet. The [viewer redraws milestone](../../../plans/build-log-progress.md#milestone-8-cloud-output-redraws-viewer) applies them.
+
 How the viewer shows [cloud builds](./cloud-builds.md): the build route, the
 build card in the stage, references that have a build but no ready
 publication, builds in history and the switcher, and the Automatic builds
 setting. The chrome, slots and overlays are the [Viewer](./viewer.md)'s; the
 reads are the [build API](./cloud-build-api.md)'s. Builds are shown only to
 readers with member access.
-The archived
-[cloud builds plan](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/cloud-builds.md)
-records the implementation.
 The [navigation contract](./viewer-build-navigation.md) owns the build route,
 requests, history, switcher, setting and mockup verification.
 
@@ -146,26 +145,31 @@ The output, under its Output label, renders the log window's text in order:
 `system` lines as quiet command and result lines, each starting a line of its
 own; `stdout` and `stderr` alike, in ink; and an elision line,
 `<size> of output not kept`, where retained output was dropped, the size in KB
-or MB to one decimal place at 1,000 bytes to the KB. Long lines wrap. A build
-with no output yet draws no output. The output holds about twenty lines and
-opens on its newest line; it follows the newest line while the reader is at
-the end and stops following when they scroll up. The output box is a labelled
-region a keyboard reader can focus and scroll. Its keyboard outline follows
-the [shared focus rule](./design-tokens.md#radius-elevation-and-focus). While
-the build is `queued` or
-`running`, or the log is not yet `complete`, and the tab is visible, the card
-reads the build and the log after its last sequence every three seconds,
-reading further windows at once, up to eight, while a window comes back full;
-a hidden tab pauses, and a tab that becomes visible reads at once. A window is
-full when it holds 100 chunks or more than 192 KiB of text, the most a window
-holds before its next chunk might not fit. A poll of the build or the log that
-fails keeps the card and the output as they are and tries again at the next
-interval; the card changes only when a read succeeds. A first read that failed
-is not polled; only its Try again reads again. A chunk from a newer attempt
-replaces the output shown for the older one, and a late chunk of an older
-attempt is not shown. The reader keeps what Mokly keeps: once `elision` reports
-dropped output, it holds the head and at most 768 KiB of the newest output
-after it, dropping its own oldest output after the head first.
+or MB to one decimal place at 1,000 bytes to the KB. A lone carriage return
+makes the next text of the same stream, also in a later chunk, replace the open
+line of that stream. Until that text comes, the line keeps its text, so a
+stopped build still shows its last count. Text of the other stream ends a line
+that waits for its redraw and starts a line of its own, so the output keeps the
+order of the log. A carriage return before a newline is a line end. Long lines
+wrap. A build with no output yet draws no output. The
+output holds about twenty lines and opens on its newest line; it follows the
+newest line while the reader is at the end and stops following when they scroll
+up. The output box is a labelled region a keyboard reader can focus and scroll.
+Its keyboard outline follows the
+[shared focus rule](./design-tokens.md#radius-elevation-and-focus). While the
+build is `queued` or `running`, or the log is not yet `complete`, and the tab is
+visible, the card reads the build and the log after its last sequence every
+three seconds, reading further windows at once, up to eight, while a window
+comes back full; a hidden tab pauses, and a tab that becomes visible reads at
+once. A window is full when it holds 100 chunks or more than 192 KiB of text,
+the most a window holds before its next chunk might not fit. A poll of the build
+or the log that fails keeps the card and the output as they are and tries again
+at the next interval; the card changes only when a read succeeds. A first read
+that failed is not polled; only its Try again reads again. A chunk from a newer
+attempt replaces the output shown for the older one, and a late chunk of an
+older attempt is not shown. The reader keeps what Mokly keeps: once `elision`
+reports dropped output, it holds the head and at most 768 KiB of the newest
+output after it, dropping its own oldest output after the head first.
 
 The card applies a build read only if it started after the last write response
 the card applied: Cancel's answer or the build returned by a build request.

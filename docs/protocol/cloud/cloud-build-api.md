@@ -1,5 +1,7 @@
 # Cloud Build API
 
+Status: The log `text` does not keep a lone carriage return yet. The [backend redraws milestone](../../../plans/build-log-progress.md#milestone-7-cloud-output-redraws-backend) keeps it.
+
 The REST surface of [cloud builds](./cloud-builds.md). It follows
 [REST transport](./rest-transport.md) for bodies, cursors, CSRF, cache headers
 and error envelopes, and [Viewer read model](./viewer-read-model.md) for
@@ -132,13 +134,19 @@ last returned chunk. The response is
 `{chunks, nextAfter, complete, elision}`. Each chunk is
 `{sequence, attempt, step, stream, text}`, where `text` decodes the stored
 bytes as UTF-8 with replacement, removes terminal escape sequences and control
-characters other than tab and newline, and turns `\r\n` and a lone `\r` into
-`\n`. `nextAfter` is the last returned sequence, or `after` when none were.
+characters other than tab, newline and carriage return, and turns `\r\n` into
+`\n`. A lone `\r` stays, so that a reader can redraw a line. Readers apply it
+as [Viewer builds](./viewer-builds.md#output-and-read-ordering) says.
+`nextAfter` is the last returned sequence, or `after` when none were.
 `complete` is true once the build is terminal with `log_complete` set and
 nothing follows `nextAfter`; until then a reader keeps reading. `elision` is
 `{afterSequence, bytes}` while output after the head was dropped, and null
 otherwise. Invalid `after` or `limit` values are
 `validation-failed`.
+
+Decision: `text` keeps a lone carriage return. Rejected: turning it into a
+newline, because each redraw of a progress line then becomes a line of its
+own, and one git fetch can write about 400 redraws.
 
 ## requestBuild
 

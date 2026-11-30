@@ -1,5 +1,7 @@
 # CLI Terminal Compatibility And Errors
 
+Status: Plain `build` and `publish` print no progress lines yet. The [progress lines milestone](../../plans/build-log-progress.md#milestone-4-progress-lines-spinner-counts-and-redraws) adds them.
+
 This document supplements [CLI Terminal Output](./mokly-terminal-output.md)
 with the exact plain output, the rich error presentation, and the exit
 statuses of `serve`, `build`, and `publish`.
@@ -34,7 +36,9 @@ use the same decimal counts as rich mode. A publish prints one counted line
 or the already-published line. `<viewer-url>` appears only when accepted and
 contains that normalized URL alone.
 
-Plain commands add no phase or watch-event lines.
+Plain `build` and `publish` add the
+[progress lines](./mokly-terminal-progress.md#plain-lines) on stdout. Plain
+Serve adds no phase or watch-event lines.
 [Build warnings](./mokly-build-warnings.md) use stderr. A warning-free
 successful plain command writes nothing to stderr except requested timing
 JSON; errors use stderr. Expected plain errors are exactly
@@ -55,7 +59,7 @@ escapes its control characters and has its own width bound in rich mode.
 Timing mode keeps the same stdout and adds its JSON
 lines to stderr beside warnings and failures.
 
-A cancelled build has this exact plain output and exits `1`:
+A cancelled build writes this exact plain error and exits `1`:
 
 ```text
 [mokly/build-invalid] build cancelled
@@ -74,13 +78,13 @@ Its stop request cancels active native work and drains the shared sidecar pool.
 The
 [exchange cancellation rule](./mokly-upload-exchange.md#accounting-and-output)
 decides whether a publish failure is a cancellation or another error. Only a
-classified cancellation has this exact plain output:
+classified cancellation writes this exact plain error:
 
 ```text
 [mokly/upload-failed] Publication was cancelled. Run mokly publish again when you are ready.
 ```
 
-An exhausted retry or transport failure has exact plain output:
+An exhausted retry or transport failure writes this exact plain error:
 
 ```text
 [mokly/upload-failed] The catalogue upload did not complete. Check the endpoint and connection, then retry.

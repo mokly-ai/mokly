@@ -1,5 +1,7 @@
 # Cloud Build Sandbox
 
+Status: The runner still holds back the last (longest value − 1) bytes of each stream. The [newest output milestone](../../../plans/build-log-progress.md#milestone-6-runner-shows-the-newest-output) holds back only a possible token start.
+
 This sub-contract of [Cloud build runner](./cloud-build-runner.md) defines the
 one-shot sandbox of each attempt, the output stream of its processes and the
 reconciliation of sandboxes that outlive their attempt. The runner defines the
@@ -52,17 +54,24 @@ the warning. Reconciliation and the one-shot lifetime remove the sandbox.
 The runner drains every stream promptly into an in-memory buffer per stream
 and hands chunks to the sink off the reading task, so persistence never
 stalls the stream. It removes both token values from the bytes before any
-chunk leaves the buffer, holding back the last (longest value − 1) bytes until
-more output or the stream's end so a value split across events is still
-caught; each occurrence becomes `[redacted]`. Once a second has passed or the
-buffer holds 64 KiB, the runner cuts after the last newline within the first
-64 KiB, or at the limit when there is no such newline. At a limit cut it moves
-back at most three bytes, only when the suffix before the cut is a valid prefix
-of a UTF-8 sequence that the bytes after the cut could complete. Otherwise it
-cuts at the limit. Every cut makes progress while eligible bytes remain.
-One timer tick cuts one partial chunk; remaining bytes below the size limit
-wait for the next tick or stream end. An incomplete UTF-8 prefix waits for
-the next event, even at a timer cut.
+chunk leaves the buffer; each occurrence becomes `[redacted]`. It holds back
+only the longest end of the stream's bytes that is the start of a token value,
+until more output or the stream's end, so a value split across events is still
+caught. A line that ends with a newline or a carriage return is therefore never
+held back, because no token value holds either character.
+
+Decision: hold only a possible token start. Rejected: holding the last
+(longest value − 1) bytes, because the newest line then shows late and cut
+short.
+
+Once a second has passed or the buffer holds 64 KiB, the runner cuts after the
+last newline within the first 64 KiB, or at the limit when there is no such
+newline. At a limit cut it moves back at most three bytes, only when the suffix
+before the cut is a valid prefix of a UTF-8 sequence that the bytes after the
+cut could complete. Otherwise it cuts at the limit. Every cut makes progress
+while eligible bytes remain. One timer tick cuts one partial chunk; remaining
+bytes below the size limit wait for the next tick or stream end. An incomplete
+UTF-8 prefix waits for the next event, even at a timer cut.
 A finished stream drains completely, including an incomplete
 final sequence, with no chunk larger than 64 KiB. Apart from token redaction,
 invalid bytes reach the log unchanged; the API's display decoder replaces

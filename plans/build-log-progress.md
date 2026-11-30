@@ -190,6 +190,13 @@ Design calls, mine, 2026-11-30:
   Milestone 4 tests that case.
 - The drawings keep `mokly --version` at `0.18.0` until the release that
   prints progress exists. A post-merge TODO draws that release.
+- When text of the other stream arrives while a line waits for its redraw,
+  that text ends the waiting line and starts a line of its own. The viewer
+  builds page already requires the output in the order of the log, and a
+  line for each stream would show a later line above an earlier one.
+- The infra recording check of the plain `publish` output skips the progress
+  lines and keeps comparing the exact strings, because their durations and
+  counts change from run to run.
 
 ## Milestone 1: Mockups
 
@@ -224,23 +231,25 @@ Evidence: `.context/build-log-progress/m1-report.md` and the screenshots in
 
 Depends on: 1
 
-- [ ] Add `docs/protocol/mokly-terminal-progress.md` with the rich spinner
+- [x] Add `docs/protocol/mokly-terminal-progress.md` with the rich spinner
       count, the plain lines, the count schedule, the redraw variable, and the
       commands that print them. Link it from the terminal output and
       comparison steps pages.
-- [ ] Update the plain rules of `docs/protocol/mokly-terminal-errors.md`,
+- [x] Update the plain rules of `docs/protocol/mokly-terminal-errors.md`,
       the step rule of `docs/protocol/mokly-terminal-steps.md`, and the
       progress sentence of `docs/protocol/mokly-upload-exchange.md`. Keep
       each page under its cap.
-- [ ] In `docs/protocol/cloud/cloud-build-runner.md`, give the publish step
+- [x] In `docs/protocol/cloud/cloud-build-runner.md`, give the publish step
       the redraw variable, its new reason for no idle limit, and what its
       output prints.
-- [ ] State the new hold rule in the Output section of
+- [x] State the new hold rule in the Output section of
       `docs/protocol/cloud/cloud-build-sandbox.md`.
-- [ ] State the redraw rule in the cloud build API, viewer builds, and
+- [x] State the redraw rule in the cloud build API, viewer builds, and
       Changes check pages.
-- [ ] Give each changed page whose behaviour is not built yet a status line
+- [x] Give each changed page whose behaviour is not built yet a status line
       that links the heading of the milestone that builds it.
+
+Evidence: `.context/build-log-progress/m2-report.md`.
 
 ## Milestone 3: Render counts
 
@@ -273,6 +282,11 @@ Depends on: 3
       redraw frames with a fake clock. Run each new test 10 times.
 - [ ] Update `crates/mokly-cli/README.md`. Run `cargo xtask mokly-fixtures`
       and commit any change.
+- [ ] Make the recording check in `infra/scripts/catalogue_recording_streams.py`
+      skip the progress lines of the plain `publish` output, find the build and
+      cache lines by their prefix, and compare every other line exactly. Test
+      it with a recording that has progress lines, and update the recording
+      rules in `infra/tests/fixtures/README.md`.
 - [ ] Smoke-test `build` of `examples/basic` in a terminal, with `CI=1`, and
       with `CI=1 MOKLY_PROGRESS=redraw`. Save the outputs under
       `.context/build-log-progress/`.
