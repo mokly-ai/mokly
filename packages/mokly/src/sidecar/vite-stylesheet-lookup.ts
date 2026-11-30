@@ -22,6 +22,7 @@ export async function resolveViteStylesheet(
   resolvePackage: StylesheetResolve,
 ): Promise<string | undefined> {
   const { paths } = lookup;
+  source = await lookup.withOwnerAlias(source, importer);
   const from = viteLookupImporter(lookup.directory, importer);
   const preferred = await preferRelative(source, from);
   if (preferred) {

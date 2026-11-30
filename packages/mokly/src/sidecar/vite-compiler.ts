@@ -131,16 +131,31 @@ export class ViteCompiler {
         const folder =
           request.storybookFolder ??
           (folders.length === 1 ? folders[0] : undefined);
-        const opened = await this.contexts.open(vite.api, require, params, [
-          { folder },
-        ]);
-        const { setup, input, directory } = opened.get(folder)!;
+        const graphFolders =
+          folders.length > 1 ? [...new Set([...folders, folder])] : [folder];
+        const opened = await this.contexts.open(
+          vite.api,
+          require,
+          params,
+          graphFolders.map((folder) => ({ folder })),
+        );
+        const { setup, input } = opened.get(folder)!;
         const { css } = this.contexts.context(folder);
         const { result, snapshot } = await withViteConfigResolution(
           input.lookup,
           () => css.run(setup, input, request.stylesheet, request.file),
         );
-        await verifySetup(setup, directory, input.paths);
+        for (const [candidate, graph] of opened) {
+          await verifySetup(graph.setup, graph.directory, graph.input.paths);
+          if (candidate === folder) continue;
+          for (const { name, digest } of graph.setup.state.inputs)
+            if (!Object.hasOwn(result.metadataInputs, name))
+              result.metadataInputs[name] = digest;
+          result.envInputs = [
+            ...(result.envInputs ?? []),
+            ...graph.setup.state.envInputs,
+          ];
+        }
         setup.stylesheets.set(request.file, snapshot);
         return result;
       });

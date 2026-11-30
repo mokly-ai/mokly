@@ -18,6 +18,7 @@ export interface WorkspaceSourceFiles {
 interface WorkspacePackage {
   root: string;
   name: string;
+  selfReference: boolean;
 }
 
 interface LayoutOptions {
@@ -137,7 +138,7 @@ export class WorkspaceSources {
     );
   }
 
-  private package(file: string): WorkspacePackage | null {
+  package(file: string): WorkspacePackage | null {
     return this.repositoryFile(file)
       ? this.packageRoot(path.dirname(file))
       : null;
@@ -154,15 +155,15 @@ export class WorkspaceSources {
     if (manifest === undefined) {
       if (directory !== this.root)
         pkg = this.packageRoot(path.dirname(directory));
-    } else if (manifest !== null) {
-      const name = this.manifestName(manifest);
-      if (name !== undefined) pkg = { root: directory, name };
-    }
+    } else if (manifest !== null) pkg = this.namedPackage(directory, manifest);
     this.packages.set(directory, pkg);
     return pkg;
   }
 
-  private manifestName(contents: string): string | undefined {
+  private namedPackage(
+    root: string,
+    contents: string,
+  ): WorkspacePackage | null {
     try {
       const json: unknown = JSON.parse(contents.replace(/^\uFEFF/, ""));
       if (
@@ -170,10 +171,11 @@ export class WorkspaceSources {
         typeof json.name === "string" &&
         json.name.length > 0
       )
-        return json.name;
+        return { root, name: json.name, selfReference: Boolean(json.exports) };
     } catch {
-      return undefined;
+      return null;
     }
+    return null;
   }
 
   private layout(root: string): PackageLayout {
