@@ -2,6 +2,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
+import type { TransformViteCssParams } from "../generated/sidecar/TransformViteCssParams.js";
 import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
 
 import { missingFile } from "./file-digests.js";
@@ -33,6 +34,35 @@ export async function probeStorybookSetups(params: BundleParams) {
     if (folder !== null) folders.push(name);
   }
   return { folders, probes: Object.fromEntries(probes) };
+}
+
+/** Select an imported stylesheet's graph or the setup of a standalone stylesheet. */
+export function stylesheetFolder(
+  request: TransformViteCssParams,
+  folders: readonly string[],
+): string | undefined {
+  if (request.storybookFolder !== undefined) return request.storybookFolder;
+  const first = folders[0];
+  if (folders.length < 2) return first;
+  if (
+    request.rootStorybookFolder !== undefined &&
+    folders.includes(request.rootStorybookFolder)
+  )
+    return request.rootStorybookFolder;
+
+  let owner: string | undefined;
+  let deepest = -1;
+  for (const folder of folders) {
+    const parent = path.posix.dirname(`/${folder}`).slice(1);
+    if (parent && !request.stylesheet.startsWith(`${parent}/`)) continue;
+    if (parent.length > deepest) {
+      deepest = parent.length;
+      owner = folder;
+    } else if (parent.length === deepest) {
+      owner = undefined;
+    }
+  }
+  return owner ?? first;
 }
 
 export async function storybookSetupsCurrent(

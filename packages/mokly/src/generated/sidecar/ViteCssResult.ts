@@ -33,6 +33,10 @@ importedBy: { [key in string]: string },
  */
 metadataInputs: { [key in string]: string | null },
 /**
+ * Storybook setup candidates and the directories they selected for standalone CSS.
+ */
+storybookSetups?: { [key in string]: string | null },
+/**
  * Dotenv paths used for reuse validation, with their logical identity.
  */
 envInputs?: Array<ViteEnvInput>, };

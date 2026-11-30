@@ -1,6 +1,7 @@
 //! Run native stylesheet transforms with the render side's selected installation.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::cmp::Reverse;
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -20,6 +21,7 @@ use crate::dependency_usage::DependencyUsage;
 use crate::error::RenderError;
 use crate::runtime::Runtime;
 use crate::side::SideInputs;
+use crate::stylesheet_compiler::Compilation;
 
 pub(crate) struct ViteStylesheets {
     pool: Arc<dyn SidecarPool>,
@@ -28,28 +30,65 @@ pub(crate) struct ViteStylesheets {
     tree: Arc<dyn SourceTree>,
     side: SideInputs,
     setup: Bundle,
+    standalone_roots: Vec<(PathBuf, String)>,
     transformed: Mutex<BTreeMap<Option<String>, BTreeMap<String, Transformed>>>,
 }
 
 struct Transformed {
     stylesheet: Arc<Stylesheet>,
     env: Vec<ViteEnvInput>,
+    storybook_setups: BTreeMap<String, Option<String>>,
 }
 
 impl ViteStylesheets {
     pub(crate) fn new(runtime: &Runtime, config: &ResolvedConfig, side: &SideInputs) -> Self {
+        let setup = bundle_inputs::params(config, &[], side);
+        let mut standalone_roots = Vec::new();
+        if setup
+            .vite_inputs
+            .as_ref()
+            .is_some_and(|inputs| inputs.storybook_folders.len() > 1)
+        {
+            standalone_roots.extend(
+                config
+                    .roots
+                    .iter()
+                    .map(|root| (root.directory.clone(), root.storybook.as_str().to_owned())),
+            );
+            standalone_roots.sort_by_key(|(directory, _)| Reverse(directory.components().count()));
+        }
         Self {
             pool: runtime.pool.clone(),
             usage: runtime.dependency_usage.clone(),
             root: config.repo_root.clone(),
             tree: runtime.inventory_tree.clone(),
             side: side.clone(),
-            setup: bundle_inputs::params(config, &[], side),
+            setup,
+            standalone_roots,
             transformed: Mutex::default(),
         }
     }
 
-    pub(crate) fn env_inputs(&self, root: &StylesheetRoot) -> BTreeSet<ViteEnvInput> {
+    /// Effective roots that can change a standalone stylesheet's cache identity.
+    pub(crate) fn standalone_roots(&self) -> &[(PathBuf, String)] {
+        &self.standalone_roots
+    }
+
+    fn root_folder(&self, stylesheet: &str) -> Option<String> {
+        let file = self.root.join(stylesheet);
+        let mut roots = self
+            .standalone_roots
+            .iter()
+            .filter(|(dir, _)| file.starts_with(dir));
+        let (directory, folder) = roots.next()?;
+        roots
+            .take_while(|(dir, _)| dir == directory)
+            .all(|(_, candidate)| candidate == folder)
+            .then(|| folder.clone())
+    }
+
+    /// Retain the selected transforms' environment and folder probes for reuse and watch.
+    pub(crate) fn record_inputs(&self, root: &StylesheetRoot, compilation: &mut Compilation) {
         let folder = root
             .vite_folder
             .as_ref()
@@ -58,12 +97,22 @@ impl ViteStylesheets {
             .transformed
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        root.stylesheets
+        let results = root
+            .stylesheets
             .iter()
             .filter(|path| !root.excluded.contains(*path))
-            .filter_map(|path| transformed.get(&folder)?.get(path))
-            .flat_map(|result| result.env.iter().cloned())
-            .collect()
+            .filter_map(|path| transformed.get(&folder)?.get(path));
+        for result in results {
+            let stamp = &mut compilation.capture.stamp;
+            stamp.vite_env.extend(result.env.iter().cloned());
+            for (path, target) in &result.storybook_setups {
+                stamp.storybook_setups.insert(
+                    self.root.join(path),
+                    target.as_ref().map(|name| self.root.join(name)),
+                );
+                compilation.bundle.resolution_files.insert(path.clone());
+            }
+        }
     }
 
     pub(crate) fn for_folder<'a>(&'a self, folder: Option<&'a str>) -> FolderStylesheets<'a> {
@@ -105,6 +154,11 @@ impl Transform for FolderStylesheets<'_> {
         };
         let request = Call::TransformViteCss(TransformViteCss {
             setup: input.setup.clone(),
+            root_storybook_folder: if folder.is_none() {
+                input.root_folder(path)
+            } else {
+                None
+            },
             storybook_folder: folder,
             stylesheet: path.into(),
             file: file.to_string_lossy().into_owned(),
@@ -140,6 +194,7 @@ impl Transform for FolderStylesheets<'_> {
             Transformed {
                 stylesheet: stylesheet.clone(),
                 env: result.env_inputs.unwrap_or_default(),
+                storybook_setups: result.storybook_setups,
             },
         );
         Ok(stylesheet)

@@ -118,7 +118,7 @@ impl RootCompiler for ViteRootCompiler {
         let folder = root.vite_folder.as_ref().map(ViteStylesheetFolder::path);
         let transform = self.transform.for_folder(folder);
         let mut compilation = self.base.compile_with(root, Some(&transform))?;
-        compilation.capture.stamp.vite_env = self.transform.env_inputs(root);
+        self.transform.record_inputs(root, &mut compilation);
         Ok(compilation)
     }
 

@@ -23,6 +23,7 @@ import { loadVite, withVitePeers } from "./vite-peers.js";
 import {
   probeStorybookSetups,
   storybookSetupsCurrent,
+  stylesheetFolder,
 } from "./vite-project-config.js";
 import { viteRecipe } from "./vite-recipe.js";
 import type { CompiledViteGraph } from "./vite-recipe.js";
@@ -127,10 +128,13 @@ export class ViteCompiler {
         const vite = await loadVite(require);
         if (!vite.api.isCSSRequest(request.stylesheet))
           throw new Error("Vite reads only a lowercase stylesheet suffix");
-        const { folders } = await this.folders(params);
-        const folder =
-          request.storybookFolder ??
-          (folders.length === 1 ? folders[0] : undefined);
+        const { folders, probes } = await this.folders(params);
+        const folder = stylesheetFolder(request, folders);
+        const storybookSetups =
+          request.storybookFolder === undefined &&
+          Object.keys(probes).length > 1
+            ? probes
+            : undefined;
         const graphFolders =
           folders.length > 1 ? [...new Set([...folders, folder])] : [folder];
         const opened = await this.contexts.open(
@@ -156,8 +160,13 @@ export class ViteCompiler {
             ...graph.setup.state.envInputs,
           ];
         }
+        if (
+          storybookSetups &&
+          !(await storybookSetupsCurrent(params.sourceRoot, storybookSetups))
+        )
+          throw new FreshViteWorker();
         setup.stylesheets.set(request.file, snapshot);
-        return result;
+        return { ...result, ...(storybookSetups && { storybookSetups }) };
       });
     } catch (error) {
       if (error instanceof FreshViteWorker) throw error;

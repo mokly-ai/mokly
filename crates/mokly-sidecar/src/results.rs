@@ -155,6 +155,10 @@ pub struct ViteCss {
     pub imported_by: BTreeMap<String, String>,
     /// Setup and resolution inputs, including missing watch candidates.
     pub metadata_inputs: BTreeMap<String, Option<String>>,
+    /// Storybook setup candidates and the directories they selected for standalone CSS.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    #[ts(optional, as = "Option<BTreeMap<String, Option<String>>>")]
+    pub storybook_setups: BTreeMap<String, Option<String>>,
     /// Dotenv paths used for reuse validation, with their logical identity.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
