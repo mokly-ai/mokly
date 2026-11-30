@@ -8,6 +8,7 @@ import {
   viewport,
   type Edges,
 } from "./clipping.js";
+import { cutPieces, outermost, visible } from "./pieces.js";
 export const hasText = (text: Text): boolean => /[^\t\n\f\r ]/.test(text.data);
 export const nodeRects = (doc: Document, node: Node): DOMRectList => {
   if (node.nodeType === 1) return (node as Element).getClientRects();
@@ -15,73 +16,104 @@ export const nodeRects = (doc: Document, node: Node): DOMRectList => {
   range.selectNodeContents(node);
   return range.getClientRects();
 };
-const visible = (box: Edges) => box[2] > box[0] && box[3] > box[1];
+const GRID = 16;
 /** Read actual element/text rectangles, clipping each node's own ancestors. */
 export const geometry = (doc: Document) => {
   const frame = viewport(doc);
   frame.forEach((value) => boundedPixel(value));
-  const candidates = [...doc.querySelectorAll("body *")].map(
-    (node) => [node, node.getClientRects()] as const,
-  );
+  // Every box lies inside the viewport, so only a rectangle that meets the
+  // viewport can cut one. A grid over the viewport finds the rectangles that
+  // meet a box, in document order.
+  const occluders: (readonly [Element, Edges])[] = [];
+  const cells: number[][] = [];
+  const span = (box: Edges, visit: (cell: number[]) => void) => {
+    const [left, top, right, bottom] = box.map((value, axis) =>
+      Math.min(GRID - 1, Math.floor((value * GRID) / frame[(axis % 2) + 2]!)),
+    ) as Edges;
+    for (let x = left; x <= right; x++)
+      for (let y = top; y <= bottom; y++) visit((cells[x * GRID + y] ||= []));
+  };
+  for (const node of doc.querySelectorAll("body *"))
+    for (const rect of node.getClientRects()) {
+      const box = edges(rect),
+        shown = combineEdges(box, frame);
+      if (!visible(shown)) continue;
+      const index = occluders.push([node, box]) - 1;
+      span(shown, (cell) => cell.push(index));
+    }
+  // A node's boxes and the hit test of each cut do not depend on the range,
+  // so nested ranges reuse them.
+  const measured = new Map<Node, Edges[]>();
+  const boxesOf = (node: Node) => {
+    let boxes = measured.get(node);
+    if (!boxes) {
+      const rects = [...nodeRects(doc, node)].map(edges);
+      // A rectangle outside the viewport stays outside after clipping.
+      const clip = rects.some((rect) => visible(combineEdges(rect, frame)))
+        ? clipNode(node, frame)
+        : frame;
+      boxes = rects.map((rect) => combineEdges(rect, clip)).filter(visible);
+      measured.set(node, boxes);
+    }
+    return boxes;
+  };
+  const hits = new Map<Edges, Map<number, boolean>>();
+  const covers = (box: Edges, index: number, cut: Edges) => {
+    const known = hits.get(box) ?? new Map<number, boolean>();
+    hits.set(box, known);
+    let hit = known.get(index);
+    if (hit === undefined)
+      known.set(
+        index,
+        (hit = occluders[index]![0].contains(
+          doc.elementFromPoint((cut[0] + cut[2]) / 2, (cut[1] + cut[3]) / 2),
+        )),
+      );
+    return hit;
+  };
   return (range: Range): Box[] => {
-    const walker = doc.createTreeWalker(range.commonAncestorContainer, 5);
-    const result: Edges[] = [];
-    let node: Node | null;
-    while ((node = walker.nextNode())) {
-      if (range.comparePoint(node, 0)) continue;
-      const clip = clipNode(node, frame);
-      for (const rect of nodeRects(doc, node)) {
-        const box = combineEdges(edges(rect), clip);
-        if (!visible(box)) continue;
+    const root = range.commonAncestorContainer,
+      start = range.startContainer,
+      walker = doc.createTreeWalker(root, 5),
+      outside = new Map<Element, boolean>(),
+      result: Edges[] = [];
+    // The nodes of a range are one run in document order. The walk starts at
+    // the range start and stops at the first node after the range.
+    const first =
+      (range.startOffset && start.childNodes[range.startOffset]) || start;
+    walker.currentNode = first;
+    for (
+      let node =
+        first !== root && (first.nodeType === 1 || first.nodeType === 3)
+          ? first
+          : walker.nextNode();
+      node;
+      node = walker.nextNode()
+    ) {
+      const order = range.comparePoint(node, 0);
+      if (order > 0) break;
+      if (order) continue;
+      for (const box of boxesOf(node)) {
+        const near = new Set<number>();
+        span(box, (cell) => cell.forEach((index) => near.add(index)));
         let pieces = [box];
-        for (const [candidate, rects] of candidates) {
-          if (range.intersectsNode(candidate)) continue;
-          for (const rect of rects) {
-            const cut = combineEdges(box, edges(rect));
-            if (
-              !visible(cut) ||
-              !candidate.contains(
-                doc.elementFromPoint(
-                  (cut[0] + cut[2]) / 2,
-                  (cut[1] + cut[3]) / 2,
-                ),
-              )
-            )
-              continue;
-            pieces = pieces.flatMap((piece) => {
-              const overlap = combineEdges(piece, cut);
-              if (!visible(overlap)) return [piece];
-              const [left, top, right, bottom] = piece;
-              const [cutLeft, cutTop, cutRight, cutBottom] = overlap;
-              const remainder: Edges[] = [
-                [left, top, right, cutTop],
-                [left, cutBottom, right, bottom],
-                [left, cutTop, cutLeft, cutBottom],
-                [cutRight, cutTop, right, cutBottom],
-              ];
-              return remainder.filter(visible);
-            });
-          }
+        for (const index of [...near].sort((a, b) => a - b)) {
+          const [candidate, rect] = occluders[index]!,
+            cut = combineEdges(box, rect);
+          if (!visible(cut)) continue;
+          let away = outside.get(candidate);
+          if (away === undefined)
+            outside.set(candidate, (away = !range.intersectsNode(candidate)));
+          if (away && covers(box, index, cut)) pieces = cutPieces(pieces, cut);
         }
         result.push(...pieces);
       }
     }
-    return result
-      .filter(
-        (box, index) =>
-          !result.some(
-            (other, j) =>
-              box.every((value, axis) =>
-                axis < 2 ? value >= other[axis]! : value <= other[axis]!,
-              ) &&
-              (j < index || other.some((value, axis) => value !== box[axis])),
-          ),
-      )
-      .map(([x, y, right, bottom]) => ({
-        x,
-        y,
-        width: right - x,
-        height: bottom - y,
-      }));
+    return outermost(result).map(([x, y, right, bottom]) => ({
+      x,
+      y,
+      width: right - x,
+      height: bottom - y,
+    }));
   };
 };
