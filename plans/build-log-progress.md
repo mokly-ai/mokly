@@ -2,7 +2,7 @@
 
 Status: Active. On branch `calummoore/build-logs-progress-m2em`, no pull
 request yet. The pull request that completes the work deletes this plan, as
-the `plans` skill says. Decisions 3 and 4 wait for the user.
+the `plans` skill says.
 
 A Mokly Cloud build runs `mokly publish` with `CI=1`, so the CLI selects its
 plain output. Plain output prints no phase lines, so after its directory lines
@@ -15,41 +15,40 @@ the phase, but no output mode counts the rendered documents.
 This change makes plain `build` and `publish` print progress lines on stdout:
 a line when each phase starts and ends, a line for each comparison step, and
 counted lines for rendering and uploading. Rich output shows the same render
-counts on its spinner line, which it redraws in place. Serve output and the
-idle limits do not change. Decision 3 decides whether the cloud build output
-also redraws lines. Decision 4 decides whether the runner shows the newest
-line at once.
+counts on its spinner line, which it redraws in place. The cloud build output
+redraws the progress lines in place too, and the runner shows each complete
+line at once. Serve output and the idle limits do not change.
 
 Contract owners:
 
 - [CLI terminal output](../docs/protocol/mokly-terminal-output.md),
   [compatibility and errors](../docs/protocol/mokly-terminal-errors.md), and
-  [comparison steps](../docs/protocol/mokly-terminal-steps.md).
+  [comparison steps](../docs/protocol/mokly-terminal-steps.md), and the new
+  progress page `docs/protocol/mokly-terminal-progress.md`.
 - [Upload exchange](../docs/protocol/mokly-upload-exchange.md#accounting-and-output)
   and [cloud build runner](../docs/protocol/cloud/cloud-build-runner.md#budgets).
+- [Cloud build sandbox output](../docs/protocol/cloud/cloud-build-sandbox.md#output),
+  [cloud build API](../docs/protocol/cloud/cloud-build-api.md#listbuildlog),
+  [viewer builds](../docs/protocol/cloud/viewer-builds.md#output-and-read-ordering),
+  and [Changes check builds](../docs/protocol/cloud/changes-check-builds.md).
 - The [`mokly-cli` README](../crates/mokly-cli/README.md), the CLI guides
   [`build`](../docs/guides/cli/build.md) and
   [`publish`](../docs/guides/cli/publish.md), and the
   [mockup fixtures README](../docs/mockups/src/fixtures/README.md).
-- With decision 3 C or F: [cloud build API](../docs/protocol/cloud/cloud-build-api.md#listbuildlog),
-  [viewer builds](../docs/protocol/cloud/viewer-builds.md#output-and-read-ordering),
-  and [Changes check builds](../docs/protocol/cloud/changes-check-builds.md).
-- With decision 4 B: [cloud build sandbox output](../docs/protocol/cloud/cloud-build-sandbox.md#output).
 
-Replaced ways, with the recommended options:
+Replaced ways:
 
-- Decision 3 C or F: a lone carriage return becomes a newline → readers apply
-  it as a terminal does. Consumers: `outputLines` in
-  `packages/app/src/viewer/build-log.ts`, the check tail in
-  `crates/mkc-publications/src/build_check_summary.rs`, and the mockup
-  fixtures. Moved in Milestones 1, 7, and 8.
-- Decision 4 B: the runner holds the last (longest token − 1) bytes → it holds
-  only an end of the stream that can still become a token. Consumer: the
-  redactor test that pins the hold. Moved in Milestone 6.
+- A lone carriage return becomes a newline → readers apply it as a terminal
+  does. Consumers: `outputLines` in `packages/app/src/viewer/build-log.ts`,
+  the check tail in `crates/mkc-publications/src/build_check_summary.rs`, and
+  the mockup fixtures. Moved in Milestones 1, 7, and 8.
+- The runner holds the last (longest token − 1) bytes → it holds only an end
+  of the stream that can still become a token. Consumer: the redactor test
+  that pins the hold. Moved in Milestone 6.
 
 ## Decisions
 
-Cal answered decisions 1 and 2 on 2026-11-30. The brainstorm notes are in
+Cal answered all four decisions on 2026-11-30. The brainstorm notes are in
 `.context/build-log-progress/brainstorm.md`. The options check of the same day
 added decision 4 and the options D to F of decision 3. Its report is in
 `.context/build-log-progress/options-check-report.md`.
@@ -75,8 +74,6 @@ added decision 4 and the options D to F of decision 3. Its report is in
      the base also renders early through `prefetch_tasks`. Every call passes
      through the CLI's `CaptureWorkers`, so a counting decorator in
      `mokly-cli` can count both sides.
-   - The check found no new option. It found that the runner hides the newest
-     line while a process is quiet. Decision 4 asks about it.
 2. **Which users of plain output see the progress lines, and on which
    stream.** Chosen: **B**. The lines are on by default, on stdout, for every
    plain `build` and `publish`.
@@ -90,146 +87,46 @@ added decision 4 and the options D to F of decision 3. Its report is in
      that keeps the order of the two streams. The check keeps B, because D
      needs a runner change and still breaks the empty-stderr rule.
    - Left out: a `--progress` option, because it is an opt-in, like A, so
-     other CI users see no change. Correction by the check: the runner reads
-     `--version` first, so it could pass the option only to a CLI that has it.
-3. Open, in the full layout below.
-4. Open, in the full layout below.
+     other CI users see no change.
+3. **How the cloud build output shows progress without a long stream of
+   lines.** Chosen: **C**. The cloud output redraws like a terminal. The API
+   keeps lone carriage returns, and the viewer and the check tail replace the
+   open line of the same stream with the text after one. The runner sets an
+   environment variable that lets the CLI redraw its progress lines. Git's
+   progress folds too.
+   - Reason: only C gives the build card the one updating line that Cal asked
+     for, and it also folds about 400 git lines in each checkout.
+   - Rejected: **A**, keep every line, because the card then keeps about 200
+     Mokly lines and 400 git lines. **B**, a viewer fold by the words of the
+     CLI, because those words change between versions. **D**, fewer count
+     lines, because the lines still stream. **E**, an API fold inside each
+     chunk, because a run across chunks leaves stale lines. **F**, readers
+     that apply carriage returns with no CLI change, because the Mokly lines
+     still stream.
+   - Left out: plain output that always redraws, because it breaks decision 2
+     for scripts. A runner that folds lines before it stores them, because E
+     gives the same view. A viewer fold of lines that differ only in digits,
+     because it can hide real lines. A viewer fold of finished steps, because
+     the running step still streams. A fetch without `--progress`, because a
+     quiet fetch can reach the two-minute idle limit. A terminal emulator in
+     the viewer, because the carriage return is the only control that matters.
+4. **How the newest output reaches the build card at once, while the build
+   tokens stay out of the log.** Chosen: **B**. The runner holds only the
+   longest end of the stream that is the start of a token.
+   - Reason: each complete line shows at once, and the runner still catches a
+     token that arrives in two parts.
+   - Rejected: **A**, keep the hold of 67 bytes, because the newest line then
+     shows late and cut short. The `Mokly publish build: {directory}` line,
+     about 52 bytes, stays hidden today until the next output.
+   - Left out: a release after some quiet seconds, because a split token then
+     leaks. Redaction when the API reads the log, because the stored log then
+     holds tokens. A release at each line end only, because B releases the
+     same bytes with no rule about the characters of a token.
 
 Cal also asked on 2026-11-30 to "replace lines if the terminal supports it".
 A terminal gets rich output, whose one spinner line the CLI redraws every 80
 milliseconds. The render count goes on that line, as the upload count does.
-Lines stream only where the output cannot redraw: CI logs, pipes, and the
-cloud build output. Decision 3 asks whether the cloud build output redraws.
-
-### 3. Cloud output streams every redrawn line
-
-- **Severity:** Medium. **Likelihood:** Common. **Effort:** Large.
-- **Source:** Design.
-- **Category:** Product bug.
-- **Location:** `crates/mkc-publications/src/build_log_text.rs:15`.
-- **Terms:**
-  - **Carriage return:** the control character that moves a terminal back to
-    the start of a line, so that the next text redraws that line.
-- **Background:**
-  - The Output box of the build card shows about twenty lines and follows
-    the newest line.
-  - The API turns each lone carriage return into a newline. The output tail
-    of the GitHub check uses the same rule on the stored bytes.
-  - So each redraw becomes a new line. On 2026-11-30, a local
-    `git fetch --progress` of this repository wrote 404 redraws and 8 real
-    lines. The checkout step of every cloud build runs that command.
-  - With decisions 1 and 2, a long publish adds about six lines a minute.
-- **Problem:** The cloud build output cannot redraw a line. So progress that
-  a program redraws shows as a long stream of lines, which Cal asked to
-  avoid where the output can redraw.
-- **Impact if no action:** Every checkout keeps about 400 git progress lines,
-  and a 30-minute publish adds about 200 Mokly progress lines. A reader
-  scrolls past them to find the install output or an error.
-- **Root question:** How does the cloud build output show progress without a
-  long stream of lines?
-- **Options:**
-  - **A.** Keep the lines, as most CI logs do. A count line prints every 10
-    seconds. The git progress lines stay. Effort: Small.
-  - **B.** The viewer folds a run of Mokly progress lines into its newest
-    line, by their words. The git lines stay. The viewer then depends on the
-    words of the CLI, which differ by CLI version. Effort: Medium.
-  - **C.** The cloud output redraws like a terminal. The API keeps lone
-    carriage returns. The viewer and the check tail replace the open line of
-    the same stream with the text after a lone carriage return. The runner
-    sets an environment variable that tells the CLI that the output can
-    redraw. The CLI then ends each start and count line with a carriage
-    return, and redraws the count at most once a second. Git's progress
-    folds too. Effort: Large.
-  - **D.** Keep the lines, but print fewer count lines: one every 10 seconds
-    in the first minute of a pass, then one each minute. A 30-minute publish
-    adds about 50 lines, not about 200. The git lines stay. D combines with E
-    or F. Effort: Small.
-  - **E.** The API folds the redraws inside each chunk. It keeps the first
-    and the last part of each run, and returns no carriage return. The CLI,
-    the viewer, and the check tail do not change. The git lines drop to a few
-    per second of fetch. A run across chunks leaves a few stale lines. Effort:
-    Medium.
-  - **F.** The readers apply carriage returns, as in C, but the CLI does not
-    change. Git's progress folds into one line. The Mokly lines stay. Effort:
-    Medium.
-- **Left out:**
-  - The CLI always redraws in plain output. It breaks decision 2 for every
-    other reader, such as a script that reads stdout by line.
-  - The runner folds progress lines before it stores them. It can fold only
-    what one cut holds, and E gives the same view and keeps the stored bytes.
-  - The viewer folds lines that differ only in digits. It can hide real
-    lines, such as two errors that differ only in a line number.
-  - The viewer groups the output by step and folds finished steps. The
-    running step still streams.
-  - The fetch drops `--progress`. The Mokly lines stay, and a quiet fetch can
-    reach the two-minute idle limit of the checkout step.
-  - A terminal emulator in the viewer. The runner sets `NO_COLOR=1`, so the
-    carriage return is the only control that matters, and C handles it.
-- **Wider fix:** C. It gives the cloud output the redraw rule of a terminal,
-  so the output of every program that redraws a line folds.
-- **Previous examples:** The rich spinner, which redraws one line. The
-  `fetched` fixture of the build output mockups, which draws only git's final
-  lines.
-- **Related:** Decisions 1 and 2 add the lines that this decision folds.
-  Every option needs decision 4 B to show the newest line at once. Milestone
-  1 draws the running publish after the answer.
-- **Recommendation:** C. Only C gives the build card the one updating line
-  that Cal asked for, and it also folds about 400 git lines in each checkout.
-  F with D is the next best choice, with less work.
-- **Action:** ask the user, because C changes the rule of the cloud build API
-  that turns a lone carriage return into a newline, and its variable is new
-  behaviour that no requirement covers.
-
-### 4. Newest output line shows late and cut short
-
-- **Severity:** Medium. **Likelihood:** Common. **Effort:** Small.
-- **Source:** Design.
-- **Category:** Product bug.
-- **Location:** `crates/mkc-build-sandbox/src/redact.rs:19`.
-- **Background:**
-  - The runner removes the two build tokens from the output before it stores
-    a chunk.
-  - So that it also catches a token that arrives in two parts, it holds back
-    the last bytes of each stream until more output comes or the process
-    ends. It holds back one byte less than the longest token: 67 bytes.
-  - The proposed progress lines have 23 to 59 bytes. The
-    `Mokly publish build: {directory}` line has about 52 bytes in a cloud
-    build, so today it stays hidden until the next output.
-- **Problem:** While a process is quiet, the build log does not show its last
-  67 bytes. So the newest line does not show, and the line before it shows
-  cut short. At the start of a quiet phase, this can last minutes.
-- **Impact if no action:** The build card shows a count one line old and cut
-  in the middle, such as `Rendering catalogue · 29`. Under decision 3 C, the
-  one redrawn line shows such a cut, older update.
-- **Root question:** How does the newest output reach the build card at once,
-  while the build tokens stay out of the log?
-- **Options:**
-  - **A.** Keep the hold. Effort: Small.
-  - **B.** Hold only the longest end of the stream that is the start of a
-    token. The runner still catches a token that arrives in two parts. A line
-    that ends with a newline or a carriage return shows at once, because no
-    token starts with those characters. Change the Output section of the sandbox
-    doc and the redactor test that pins the hold. Effort: Small.
-- **Left out:**
-  - Release the held bytes after some seconds of quiet. A token that arrives
-    in two parts then leaks.
-  - Remove the tokens when the API reads the log. The stored log then holds
-    tokens, which breaks the rule that tokens never leave the buffer.
-  - Release at each line end only. B releases the same bytes at a line end,
-    and also inside a long line, with no rule about the characters of a
-    token.
-  - Fewer than three approaches are real, because only the redactor knows
-    which bytes can still become a token.
-- **Wider fix:** B. It shows the newest output of every program in every
-  step, not only of Mokly.
-- **Previous examples:** None found.
-- **Related:** Decisions 1 and 3. Every option of decision 3 needs B to show
-  the newest line at once.
-- **Recommendation:** B. It shows each complete line at once and keeps the
-  same protection against a token that arrives in two parts.
-- **Action:** ask the user, because B changes the hold rule that the Output
-  section of the cloud build sandbox doc states, and that rule protects the
-  build tokens.
+Decision 3 gives the cloud build output the same redraw.
 
 ## Design
 
@@ -237,9 +134,10 @@ Design calls, mine, 2026-11-30:
 
 - Only `build` and `publish` print progress lines. Serve keeps its plain
   output, because it compares again after each change.
-- The count schedule follows decision 3. Until the answer, Milestone 4 uses a
-  count line at most once every 10 seconds, only when its count changed, and
-  first 10 seconds after its pass starts. Phase and step lines print at once.
+- Without redraws, a count line prints at most once every 10 seconds, only
+  when its count changed, and first 10 seconds after its pass starts. Phase
+  and step lines print at once. A 30-minute build then writes about 200
+  lines, far below the 1 MiB that the build log keeps.
 - Plain lines reuse the rich labels, the rich upload label, and the duration
   format, without the indent, the spinner, the success glyph, and colour. The
   count noun is "documents", the word that the guides use. Proposed forms:
@@ -251,9 +149,22 @@ Design calls, mine, 2026-11-30:
 - The end lines hold durations, and the count lines depend on time, so plain
   stdout now differs from run to run. Tests mask the durations and assert the
   line forms, as the `deterministic-tests` skill says.
-- Plain output never redraws by itself, also on a terminal, because it is the
-  automation contract and `--debug-timings` writes to the same terminal. Only
-  the runner variable of decision 3 C turns on its redraws.
+- The redraw variable is `MOKLY_PROGRESS=redraw`. It acts only in plain
+  output. Other values have no effect, as for `MOKLY_OUTPUT`. Plain output
+  never redraws without it, also on a terminal.
+- With redraws, the CLI ends each start, step, and count line with a carriage
+  return, and each end line with a newline. It redraws a count at most once
+  every 3 seconds, the poll interval of the build card, only when the count
+  changed. Decision 3 said once a second. A faster redraw shows nothing more
+  on the card, and each redraw costs one stored chunk: about 600 rows for a
+  30-minute publish, not about 1,800.
+- With redraws, a stdout line replaces an open redraw line. Before a stderr
+  line, the CLI ends an open redraw line with a newline, so that the stderr
+  line shows below it, as the rich reporter erases its spinner first.
+- A carriage return makes the next text of the same stream replace the open
+  line. Until that text comes, the line keeps its text, so a stopped build
+  still shows its last count. A carriage return before a newline is a line
+  end, as today.
 - Forced rich output through a pipe keeps its start and end lines, with no
   count lines, because its contract keeps them deterministic.
 - A counting decorator in the CLI's `CaptureWorkers` counts each document of
@@ -274,17 +185,19 @@ Design calls, mine, 2026-11-30:
 
 Tags: mockup
 
-Depends on: none, but its drawings wait for decisions 3 and 4. The mocked
-publish output of the cloud build card changes from silence to progress lines.
+Depends on: none
+
+The mocked output of the cloud build card changes: the publish step shows its
+progress, and each redrawn line shows in its final state.
 
 - [ ] Read the `mockups` and `product-ui` skills. Settle the words of the
       start, count, step, and end lines.
 - [ ] Draw the progress lines in `docs/mockups/src/fixtures/build-output.ts`:
       `publishingOutput` with the head count and, when compared, the base
       step, `publishStoppedOutput` with its last count, and `publishedOutput`
-      with each start and end line. Start each publish output with the
-      `Mokly publish build: {directory}` line. With decision 3 C or F, draw
-      each redrawn line in its final state, also in `fetched`.
+      with each end line. Start each publish output with the
+      `Mokly publish build: {directory}` line. Draw each redrawn line in its
+      final state, also in `fetched`.
 - [ ] Update the fixture comments, the fixture README, and the patterns of
       `docs/mockups/src/_tests_/build-fixtures.test.ts` when they change.
 - [ ] Run `npm run mockups:test`, `npm run mockups:typecheck`, and
@@ -298,19 +211,21 @@ publish output of the cloud build card changes from silence to progress lines.
 Depends on: 1
 
 - [ ] Add `docs/protocol/mokly-terminal-progress.md` with the rich spinner
-      count, the plain lines, the count schedule, and the commands that print
-      them. Link it from the terminal output and comparison steps pages.
+      count, the plain lines, the count schedule, the redraw variable, and the
+      commands that print them. Link it from the terminal output and
+      comparison steps pages.
 - [ ] Update the plain rules of `docs/protocol/mokly-terminal-errors.md`,
       the step rule of `docs/protocol/mokly-terminal-steps.md`, and the
       progress sentence of `docs/protocol/mokly-upload-exchange.md`. Keep
       each page under its cap.
-- [ ] Give the publish step of `docs/protocol/cloud/cloud-build-runner.md`
-      its new reason for no idle limit, and say what its CI output prints.
-- [ ] With decision 3 C or F: state the redraw rule in the cloud build API,
-      viewer builds, and Changes check pages. With C, also state the variable
-      in the runner steps.
-- [ ] With decision 4 B: state the new hold rule in the Output section of
+- [ ] In `docs/protocol/cloud/cloud-build-runner.md`, give the publish step
+      the redraw variable, its new reason for no idle limit, and what its
+      output prints.
+- [ ] State the new hold rule in the Output section of
       `docs/protocol/cloud/cloud-build-sandbox.md`.
+- [ ] State the redraw rule in the cloud build API, viewer builds, and
+      Changes check pages, and in the OpenAPI description of the log text
+      when it states the old rule.
 
 ## Milestone 3: Render counts
 
@@ -325,22 +240,26 @@ Depends on: 2
 - [ ] Unit-test the head and base counts, parallel completion, the early base
       renders, and no count outside a pass.
 
-## Milestone 4: Progress lines and spinner counts
+## Milestone 4: Progress lines, spinner counts, and redraws
 
 Depends on: 3
 
 - [ ] Rich: show the render count on the spinner label of the head render
       and of the base render step.
 - [ ] Plain: print the start, step, count, and end lines on stdout, with the
-      count schedule of decision 3 on the injected clock of `one_shot::Lines`.
-      Keep the cache line, warnings, errors, and result lines as they are.
+      count schedule on the injected clock of `one_shot::Lines`. Keep the
+      cache line, warnings, errors, and result lines as they are.
+- [ ] With `MOKLY_PROGRESS=redraw`, end the start, step, and count lines with
+      a carriage return, redraw counts at most once every 3 seconds, and end
+      an open redraw line before a stderr line.
 - [ ] Update each test that pins the exact plain stdout of `build` or
-      `publish`. Unit-test each line form and the count schedule with a fake
-      clock. Run each new test 10 times.
+      `publish`. Unit-test each line form, both count schedules, and the
+      redraw frames with a fake clock. Run each new test 10 times.
 - [ ] Update `crates/mokly-cli/README.md`. Run `cargo xtask mokly-fixtures`
       and commit any change.
-- [ ] Smoke-test `build` of `examples/basic` in a terminal and with `CI=1`.
-      Save both outputs under `.context/build-log-progress/`.
+- [ ] Smoke-test `build` of `examples/basic` in a terminal, with `CI=1`, and
+      with `CI=1 MOKLY_PROGRESS=redraw`. Save the outputs under
+      `.context/build-log-progress/`.
 
 ## Milestone 5: Guides
 
@@ -349,12 +268,9 @@ Depends on: 4
 - [ ] Say in `docs/guides/cli/build.md` and `docs/guides/cli/publish.md`
       what the command prints while it runs, in a terminal and in CI.
 
-Milestones 6 to 8 follow the recommended options 4 B and 3 C. Rewrite or
-delete them when the user chooses another option.
-
 ## Milestone 6: Runner shows the newest output
 
-Depends on: 2, and decision 4 B.
+Depends on: 2
 
 - [ ] Read the `rust` skill. In `crates/mkc-build-sandbox/src/redact.rs`,
       hold only the longest end of the pending bytes that is the start of a
@@ -365,15 +281,14 @@ Depends on: 2, and decision 4 B.
 
 ## Milestone 7: Cloud output redraws, backend
 
-Depends on: 4, and decision 3 C or F.
+Depends on: 4
 
 - [ ] Keep lone carriage returns in `normalize` of
       `crates/mkc-publications/src/build_log_text.rs`. Apply them in the
       output tail of the GitHub check.
-- [ ] With C: set the redraw variable for the publish step in
-      `crates/mkc-build-sandbox`. When it is set, the CLI ends each plain
-      start and count line with a carriage return.
-- [ ] Test the normalizer, the tail, the step environment, and the frames.
+- [ ] Set `MOKLY_PROGRESS=redraw` in the environment of the publish step in
+      `crates/mkc-build-sandbox`.
+- [ ] Test the normalizer, the tail, and the step environment.
 
 ## Milestone 8: Cloud output redraws, viewer
 
