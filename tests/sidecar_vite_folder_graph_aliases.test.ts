@@ -32,6 +32,37 @@ test("folder graph uses the workspace owner's path alias with the importing grap
   );
 });
 
+test("folder graph canonicalizes a symlinked workspace package before owner lookup", async (context) => {
+  const fixture = await ownerAliasSidecar(
+    context,
+    `export { default as value } from 'fixture-linked';`,
+    {
+      appPlugin: `, { name: 'fixture-linked-package', resolveId(source) {
+        if (source === 'fixture-linked')
+          return resolve(import.meta.dirname, '../../linked-ui/src/Linked.ts');
+      }, async transform(code, id) {
+        if (!id.endsWith('/Linked.ts')) return;
+        const linked = resolve(import.meta.dirname, '../../linked-ui/src/Linked.ts');
+        const button = await this.resolve('@/Button', linked, { skipSelf: true });
+        if (!button) throw new Error('linked package could not resolve Button');
+        return 'export { default } from ' + JSON.stringify(button.id);
+      } }`,
+      extraFiles: {
+        "packages/ui/src/Linked.ts": `export default "linked";`,
+      },
+    },
+  );
+  await fs.symlink(
+    path.join(fixture.root, "packages/ui"),
+    path.join(fixture.root, "packages/linked-ui"),
+    "junction",
+  );
+  assert.equal(
+    await fixture.render(await fixture.compile()),
+    "<output>ui button</output>",
+  );
+});
+
 test("folder graph uses its own alias when two folders share the deepest parent", async (context) => {
   const fixture = await ownerAliasSidecar(context, buttonImport, {
     additionalOwners: ["packages/ui/.storybook-alt"],

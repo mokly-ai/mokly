@@ -66,8 +66,10 @@ export class ViteContexts {
         { entry, peers, runtimeKey, changed: changes.get(folder)!, events },
       );
       if (folder !== undefined)
-        owners?.add(
-          path.dirname(path.resolve(params.sourceRoot, folder)),
+        await owners?.add(
+          path.dirname(
+            path.resolve(graph.input.lookup.paths.sourceRoot, folder),
+          ),
           graph.input.lookup,
         );
       if (entry !== undefined) peers ??= graph.input.peers;

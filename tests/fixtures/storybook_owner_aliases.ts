@@ -57,7 +57,14 @@ export async function ownerAliasSidecar(
   {
     story = storySource("value", "import { value } from '@spike/ui';"),
     additionalOwners = [],
-  }: { story?: string; additionalOwners?: string[] } = {},
+    appPlugin = "",
+    extraFiles = {},
+  }: {
+    story?: string;
+    additionalOwners?: string[];
+    appPlugin?: string;
+    extraFiles?: Record<string, string>;
+  } = {},
 ): Promise<OwnerAliasFixture> {
   const root = await consumer(context, {
     "package.json": '{"type":"module"}',
@@ -70,11 +77,14 @@ export async function ownerAliasSidecar(
       export const Value = createContext('default');`,
     "packages/shared/alternate.tsx": `import { createContext } from 'react';
       export const Value = createContext('default');`,
-    [`${app}/main.ts`]: main({
-      "@": "../src",
-      "fixture-local": "../src/Button.ts",
-      "fixture-palette": "../src/palette.css",
-    }),
+    [`${app}/main.ts`]: main(
+      {
+        "@": "../src",
+        "fixture-local": "../src/Button.ts",
+        "fixture-palette": "../src/palette.css",
+      },
+      appPlugin,
+    ),
     [`${ui}/main.ts`]: main(
       {
         "@": "../src",
@@ -102,6 +112,7 @@ export async function ownerAliasSidecar(
     [uiEntry]: source,
     [appStory]: story,
     [uiStory]: storySource("button", "import button from '@/Button';"),
+    ...extraFiles,
   });
   const scope = path.join(root, "packages/node_modules/@spike");
   await fs.mkdir(scope, { recursive: true });

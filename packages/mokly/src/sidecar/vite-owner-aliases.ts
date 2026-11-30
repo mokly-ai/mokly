@@ -1,3 +1,4 @@
+import fs from "node:fs/promises";
 import path from "node:path";
 
 import { fileDigest } from "./file-digests.js";
@@ -12,7 +13,8 @@ import { viteFile } from "./vite-urls.js";
 export class ViteOwnerAliases {
   private readonly owners = new Map<string, ViteLookup | null>();
 
-  add(parent: string, lookup: ViteLookup): void {
+  async add(parent: string, lookup: ViteLookup): Promise<void> {
+    parent = await fs.realpath(parent);
     this.owners.set(parent, this.owners.has(parent) ? null : lookup);
   }
 
@@ -22,7 +24,7 @@ export class ViteOwnerAliases {
     if (!file || !paths.repositoryOwned(file) || source.includes("\0")) return;
     const workspace = paths.workspace.package(file);
     if (!workspace) return;
-    const owner = this.owner(workspace.root, paths.sourceRoot);
+    const owner = await this.owner(workspace.root, paths.sourceRoot);
     if (
       !owner ||
       owner === lookup ||
@@ -43,12 +45,15 @@ export class ViteOwnerAliases {
     return owner.aliased(source, importer);
   }
 
-  private owner(directory: string, root: string) {
+  private async owner(directory: string, root: string) {
+    directory = await fs.realpath(directory);
     for (;;) {
       const owner = this.owners.get(directory);
       // A null entry marks an equal-depth tie and ends the search.
       if (owner !== undefined || directory === root) return owner;
-      directory = path.dirname(directory);
+      const parent = path.dirname(directory);
+      if (parent === directory) return;
+      directory = parent;
     }
   }
 }

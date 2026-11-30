@@ -153,8 +153,9 @@ export class WorkspaceSources {
     );
     let pkg: WorkspacePackage | null = null;
     if (manifest === undefined) {
-      if (directory !== this.root)
-        pkg = this.packageRoot(path.dirname(directory));
+      const parent = path.dirname(directory);
+      if (directory !== this.root && parent !== directory)
+        pkg = this.packageRoot(parent);
     } else if (manifest !== null) pkg = this.namedPackage(directory, manifest);
     this.packages.set(directory, pkg);
     return pkg;
