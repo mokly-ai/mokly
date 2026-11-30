@@ -10,8 +10,7 @@ use bytes::Bytes;
 use flate2::read::GzDecoder;
 use futures_util::future::BoxFuture;
 use mokly_model::output::artifact::Artifact;
-use mokly_model::output::inventory::Inventory;
-use mokly_model::output::validation::{MANIFEST, MARKER, digest};
+use mokly_model::output::validation::digest;
 use mokly_publish::completion::Outcome;
 use mokly_publish::exchange::{Client, Exchange};
 use mokly_publish::http::ReqwestHttp;
@@ -20,7 +19,7 @@ use mokly_publish::runtime::{Clock, CommandCancellation, SilentReporter, Timer};
 use mokly_publish::settings::Settings;
 use mokly_publish::snapshot::Prepared;
 use serde_json::json;
-use support::catalogue::{artifact, install};
+use support::catalogue::{artifact, prepare};
 use support::server::{Request, Response, Server};
 
 mod support;
@@ -41,16 +40,7 @@ impl Clock for FixedClock {
     }
 }
 
-fn file(path: &str, bytes: &[u8]) -> mokly_model::output::artifact::File {
-    mokly_model::output::artifact::File {
-        path: path.to_owned(),
-        bytes: Bytes::copy_from_slice(bytes),
-    }
-}
-
 fn prepared(directory: &Path) -> (Prepared, BTreeMap<String, Bytes>, Artifact) {
-    let base = artifact(directory.into(), true);
-    let metadata = base.metadata.clone().unwrap();
     let compressible: Bytes = vec![b'a'; 8192].into();
     let mut state = 0x1234_5678_u32;
     let mut random = Vec::with_capacity(8192);
@@ -63,21 +53,16 @@ fn prepared(directory: &Path) -> (Prepared, BTreeMap<String, Bytes>, Artifact) {
     random.truncate(8192);
     let incompressible: Bytes = random.into();
     let tiny = Bytes::from_static(b"x");
-    let mut files = Inventory::default();
-    for file in base
-        .files
-        .into_iter()
-        .filter(|file| file.path != MANIFEST && file.path != MARKER)
-        .chain([
-            file("static/compressible.bin", &compressible),
-            file("static/incompressible.bin", &incompressible),
-            file("static/tiny.bin", &tiny),
-        ])
-    {
-        files.insert(file.path, file.bytes).unwrap();
-    }
-    let artifact = Artifact::finalize(base.directory, files, Some(metadata)).unwrap();
-    let prepared = install(&artifact);
+    let artifact = artifact(
+        directory.into(),
+        true,
+        &[
+            ("static/compressible.bin", &compressible),
+            ("static/incompressible.bin", &incompressible),
+            ("static/tiny.bin", &tiny),
+        ],
+    );
+    let prepared = prepare(&artifact);
     let expected = [compressible, incompressible, tiny]
         .into_iter()
         .map(|bytes| (digest(&bytes), bytes))

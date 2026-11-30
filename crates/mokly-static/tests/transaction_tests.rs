@@ -5,13 +5,14 @@ use std::path::Path;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
-use mokly_model::output::artifact::Artifact;
-use mokly_model::output::inventory::Inventory;
+use mokly_model::output::ownership::{Entry, Ownership};
+use mokly_model::output::validation::{MARKER, digest};
+use mokly_model::versions::EXPORT_OWNERSHIP;
 use mokly_platform::rename::{Rename, SystemRename};
 use mokly_static::error::Error;
 use mokly_static::filesystem::SystemFiles;
 use mokly_static::location::Boundary;
-use mokly_static::transaction::{Cancellation, OutputTransactions, Transactions};
+use mokly_static::transaction::{Cancellation, OutputTransactions, Transaction, Transactions};
 use tempfile::TempDir;
 
 struct Cancel(AtomicUsize);
@@ -37,17 +38,28 @@ fn boundary(root: &Path) -> Boundary {
         inputs: vec![],
     }
 }
-fn artifact(output: &Path, bytes: &'static [u8]) -> Artifact {
-    let mut files = Inventory::default();
-    files.insert("index.html".into(), bytes.into()).unwrap();
-    Artifact::finalize(output.into(), files, None).unwrap()
+fn stage(transaction: &dyn Transaction, bytes: &[u8]) {
+    let mut stage = transaction.open_stage(Arc::new(never())).unwrap();
+    stage.write("index.html", bytes).unwrap();
+    stage.finish(None).unwrap();
+}
+fn owned(output: &Path, bytes: &[u8]) {
+    fs::create_dir(output).unwrap();
+    fs::write(output.join("index.html"), bytes).unwrap();
+    let ownership = Ownership {
+        schema_version: EXPORT_OWNERSHIP,
+        files: vec![Entry {
+            path: "index.html".into(),
+            sha256: digest(bytes),
+            size: bytes.len() as u64,
+        }],
+    };
+    fs::write(output.join(MARKER), ownership.bytes().unwrap()).unwrap();
 }
 fn install(root: &Path, bytes: &'static [u8]) {
     let factory: &dyn Transactions = &factory(Arc::new(SystemRename));
     let transaction = factory.open(&root.join("site"), boundary(root)).unwrap();
-    transaction
-        .stage(&artifact(transaction.output(), bytes), &never())
-        .unwrap();
+    stage(transaction.as_ref(), bytes);
     transaction.install(&never()).unwrap();
 }
 
@@ -125,9 +137,7 @@ fn cancellation_after_capture_restores_the_exact_earlier_output() {
     let transaction = factory(Arc::new(SystemRename))
         .open(&root.path().join("site"), boundary(root.path()))
         .unwrap();
-    transaction
-        .stage(&artifact(transaction.output(), b"new"), &never())
-        .unwrap();
+    stage(transaction.as_ref(), b"new");
     assert!(matches!(
         transaction.install(&Cancel(AtomicUsize::new(2))),
         Err(Error::Cancelled)
@@ -174,9 +184,7 @@ fn failed_install_restores_but_never_overwrites_a_late_destination() {
         let transaction = factory(Arc::new(Race { mutation }))
             .open(&root.path().join("site"), boundary(root.path()))
             .unwrap();
-        transaction
-            .stage(&artifact(transaction.output(), b"new"), &never())
-            .unwrap();
+        stage(transaction.as_ref(), b"new");
         let error = transaction.install(&never()).unwrap_err();
         let backup = root
             .path()
@@ -206,9 +214,7 @@ fn output_appearing_after_initial_absence_is_never_adopted() {
     let transaction = factory(Arc::new(SystemRename))
         .open(&site, boundary(root.path()))
         .unwrap();
-    transaction
-        .stage(&artifact(&site, b"new"), &never())
-        .unwrap();
+    stage(transaction.as_ref(), b"new");
     fs::create_dir(&site).unwrap();
     assert!(matches!(
         transaction.install(&never()),
@@ -225,12 +231,13 @@ fn untrusted_inventory_cannot_write_outside_its_stage() {
     let transaction = factory(Arc::new(SystemRename))
         .open(&site, boundary(root.path()))
         .unwrap();
-    let mut artifact = artifact(&site, b"new");
-    artifact.files[0].path = "../escape".into();
+    let mut stage = transaction.open_stage(Arc::new(never())).unwrap();
     assert!(matches!(
-        transaction.stage(&artifact, &never()),
-        Err(Error::Portable { .. })
+        stage.write("../escape", b"new"),
+        Err(Error::Portable { path }) if path == "../escape"
     ));
+    let escape = transaction.recovery_path().join("escape");
+    assert!(!escape.exists());
     transaction.abandon().unwrap();
     assert!(!site.exists());
 }
@@ -250,13 +257,8 @@ fn late_owned_output_and_disappeared_initial_output_are_preserved() {
     let transaction = factory(Arc::new(SystemRename))
         .open(&site, boundary(&root))
         .unwrap();
-    transaction
-        .stage(&artifact(transaction.output(), b"new"), &never())
-        .unwrap();
-    fs::create_dir(&site).unwrap();
-    for file in artifact(&site, b"late").files {
-        fs::write(site.join(file.path), file.bytes).unwrap();
-    }
+    stage(transaction.as_ref(), b"new");
+    owned(&site, b"late");
     assert!(matches!(
         transaction.install(&never()),
         Err(Error::Replaced { .. })
@@ -265,9 +267,7 @@ fn late_owned_output_and_disappeared_initial_output_are_preserved() {
     let transaction = factory(Arc::new(SystemRename))
         .open(&site, boundary(&root))
         .unwrap();
-    transaction
-        .stage(&artifact(transaction.output(), b"new"), &never())
-        .unwrap();
+    stage(transaction.as_ref(), b"new");
     fs::rename(&site, root.join("moved-old")).unwrap();
     assert!(matches!(
         transaction.install(&never()),

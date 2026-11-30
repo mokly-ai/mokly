@@ -1,7 +1,5 @@
 # Static Build
 
-Status: The build still holds the complete output in memory before it writes. [Milestone 4: Stream static assembly to the stage](../../plans/stream-static-output.md#milestone-4-stream-static-assembly-to-the-stage) builds the streaming output.
-
 ## Scope
 
 `mokly build` validates the catalogue, renders every view in memory, and

@@ -8,10 +8,11 @@ use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
 use mokly_git::command::CancellationMock;
 use mokly_model::output::artifact::Artifact;
-use mokly_model::output::inventory::Inventory;
+use mokly_model::output::ownership::{Entry, Ownership};
 use mokly_model::output::repository::Repository;
 use mokly_model::output::upload::{BuildInventory, Publication};
-use mokly_model::output::validation::{INDEX, digest};
+use mokly_model::output::validation::{INDEX, MANIFEST, digest};
+use mokly_model::versions::EXPORT_OWNERSHIP;
 use mokly_publish::exchange::{Client, Exchange};
 use mokly_publish::http::{Body, HttpMock, Response, Step};
 use mokly_publish::redaction::Secret;
@@ -40,7 +41,6 @@ fn prepared() -> Prepared {
             comparison: None,
         })
         .unwrap();
-    let mut files = Inventory::default();
     let contents = [
         ("index.html", "shell"),
         ("404.html", "shell"),
@@ -49,11 +49,18 @@ fn prepared() -> Prepared {
         ("static/two.txt", "two"),
         (INDEX, r#"{"schemaVersion":9}"#),
     ];
-    for (path, bytes) in contents {
-        files
-            .insert(path.into(), bytes.as_bytes().to_vec().into())
-            .unwrap();
-    }
+    let manifest = metadata.bytes().unwrap();
+    let mut files = contents
+        .iter()
+        .map(|(path, bytes)| (*path, bytes.as_bytes()))
+        .chain([(MANIFEST, manifest.as_slice())])
+        .map(|(path, bytes)| Entry {
+            path: path.into(),
+            sha256: digest(bytes),
+            size: bytes.len() as u64,
+        })
+        .collect::<Vec<_>>();
+    files.sort_by(|a, b| a.path.cmp(&b.path));
     let source = Arc::new(Unimock::new(
         BlobSourceMock::read
             .each_call(matching!(_))
@@ -65,7 +72,14 @@ fn prepared() -> Prepared {
                 Ok(bytes.as_bytes().to_vec())
             })),
     ));
-    let artifact = Artifact::finalize("/private/site".into(), files, Some(metadata)).unwrap();
+    let artifact = Artifact {
+        directory: "/private/site".into(),
+        ownership: Ownership {
+            schema_version: EXPORT_OWNERSHIP,
+            files,
+        },
+        metadata: Some(metadata),
+    };
     Prepared::new(artifact, source).unwrap()
 }
 

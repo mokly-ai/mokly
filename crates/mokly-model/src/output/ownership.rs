@@ -106,3 +106,7 @@ impl Ownership {
         })
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/ownership_tests.rs"]
+mod ownership_tests;

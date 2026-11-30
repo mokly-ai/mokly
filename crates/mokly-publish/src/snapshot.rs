@@ -72,15 +72,13 @@ pub struct Prepared {
 }
 
 impl Prepared {
-    /// Release the assembly bytes, enforce upload limits, and prepare the Plan once.
+    /// Enforce upload limits and prepare the Plan once from finalized ownership.
     pub fn new(artifact: Artifact, source: Arc<dyn BlobSource>) -> Result<Self> {
         let Artifact {
             directory,
-            files,
             ownership,
             metadata,
         } = artifact;
-        drop(files);
         if ownership.files.len() >= FILE_COUNT_LIMIT
             || ownership
                 .files

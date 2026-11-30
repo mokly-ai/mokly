@@ -1,6 +1,5 @@
 //! Assembly consumes only the injected generation, source closure, and package inventory.
 
-use std::collections::BTreeMap;
 use std::path::Path;
 
 use mokly_graph::types::RenderGenerationMock;
@@ -16,26 +15,19 @@ use super::assembly_support::{
 };
 use crate::assembly::Assembler;
 use crate::error::Error;
-use crate::transaction::CancellationMock;
+use crate::stage_support::{active, writer, writer_without_files};
 
 #[test]
 fn builds_complete_current_bytes_from_a_mocked_generation_without_disk_access() {
     let graph = graph_with_catalogue(prepared());
     let assembler: &dyn Assembler = &assembler();
-    let cancellation = Unimock::new(
-        CancellationMock::requested
-            .each_call(matching!())
-            .returns(false),
-    );
+    let (stage, writes) = writer(active());
     let output = assembler
-        .assemble(request(&config(), &graph), &cancellation)
+        .assemble(request(&config(), &graph), stage)
         .unwrap();
     assert_eq!(output.directory, Path::new("/repo/site"));
-    let files: BTreeMap<_, _> = output
-        .files
-        .iter()
-        .map(|file| (file.path.as_str(), file.bytes.as_ref()))
-        .collect();
+    let writes = writes.lock().unwrap();
+    let files = writes.sorted();
     assert_eq!(files["index.html"], files["view/home/index.html"]);
     assert_eq!(files["404.html"], files["index.html"]);
     let index =
@@ -99,7 +91,10 @@ fn rejects_an_empty_catalogue_before_output() {
             .returns(catalogue),
     );
     let error = empty_assembler()
-        .assemble(request(&config(), &graph), &Unimock::new(()))
+        .assemble(
+            request(&config(), &graph),
+            writer_without_files(Unimock::new(())),
+        )
         .unwrap_err();
     assert!(matches!(error, Error::Empty));
 }
@@ -109,12 +104,7 @@ fn rejects_a_current_index_above_the_output_file_limit() {
     let mut catalogue = prepared();
     catalogue.model.entries[0].metadata.description = "a".repeat(64 * 1024 * 1024);
     let graph = graph_with_catalogue(catalogue);
-    let cancellation = Unimock::new(
-        CancellationMock::requested
-            .each_call(matching!())
-            .returns(false),
-    );
-    let result = assembler().assemble(request(&config(), &graph), &cancellation);
+    let result = assembler().assemble(request(&config(), &graph), writer(active()).0);
     assert!(matches!(
         result,
         Err(Error::TooLarge { path }) if path == namespace::viewer("index.json")

@@ -5,10 +5,11 @@ use std::sync::Arc;
 
 use mokly_git::command::CancellationMock;
 use mokly_model::output::artifact::Artifact;
-use mokly_model::output::inventory::Inventory;
+use mokly_model::output::ownership::{Entry, Ownership};
 use mokly_model::output::repository::Repository;
 use mokly_model::output::upload::{BuildInventory, Comparison, Publication};
-use mokly_model::output::validation::INDEX;
+use mokly_model::output::validation::{INDEX, MANIFEST, digest};
+use mokly_model::versions::EXPORT_OWNERSHIP;
 use mokly_publish::redaction::Secret;
 use mokly_publish::settings::Settings;
 use mokly_publish::snapshot::{BlobSourceMock, Finalized};
@@ -38,16 +39,6 @@ pub(super) fn inventory(comparison: bool) -> BuildInventory {
 
 pub(super) fn finalized(comparison: bool) -> Finalized {
     let inventory = inventory(comparison);
-    let mut files = Inventory::default();
-    for (path, bytes) in [
-        ("index.html", b"shell".as_slice()),
-        ("404.html", b"shell".as_slice()),
-        ("static/one.txt", b"one".as_slice()),
-        ("static/same.txt", b"one".as_slice()),
-        ("static/two.txt", b"two".as_slice()),
-    ] {
-        files.insert(path.into(), bytes.into()).unwrap();
-    }
     let index = match &inventory.comparison {
         Some(comparison) => {
             json!({"schemaVersion":9,"base":comparison.base_ref,"baseCommit":comparison.base_sha})
@@ -55,13 +46,30 @@ pub(super) fn finalized(comparison: bool) -> Finalized {
         None => json!({"schemaVersion":9}),
     };
     let index = serde_json::to_vec(&index).unwrap();
-    files.insert(INDEX.into(), index.clone().into()).unwrap();
-    let artifact = Artifact::finalize(
-        PathBuf::from("/private/publish/site"),
-        files,
-        Some(publication().metadata(&inventory).unwrap()),
-    )
-    .unwrap();
+    let metadata = publication().metadata(&inventory).unwrap();
+    let manifest = metadata.bytes().unwrap();
+    let files = [
+        ("404.html", b"shell".as_slice()),
+        ("index.html", b"shell".as_slice()),
+        (MANIFEST, &manifest),
+        (INDEX, &index),
+        ("static/one.txt", b"one".as_slice()),
+        ("static/same.txt", b"one".as_slice()),
+        ("static/two.txt", b"two".as_slice()),
+    ]
+    .map(|(path, bytes)| Entry {
+        path: path.into(),
+        sha256: digest(bytes),
+        size: bytes.len() as u64,
+    });
+    let artifact = Artifact {
+        directory: PathBuf::from("/private/publish/site"),
+        ownership: Ownership {
+            schema_version: EXPORT_OWNERSHIP,
+            files: files.into(),
+        },
+        metadata: Some(metadata),
+    };
     let source = Arc::new(Unimock::new(
         BlobSourceMock::read
             .some_call(matching!((entry) if entry.path == INDEX))

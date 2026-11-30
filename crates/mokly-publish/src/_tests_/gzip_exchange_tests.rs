@@ -88,18 +88,18 @@ async fn gzip_blob_is_smaller_decodes_and_counts_decoded_bytes() {
 async fn retry_reuses_the_same_gzip_body_and_encoding() {
     const PATH: &str = "static/retry.bin";
     let output = artifact_with_file(PATH, vec![b'b'; 8192].into());
-    let index = output.files.iter().find(|file| file.path == INDEX).unwrap();
+    let index = &output.files[INDEX];
     let source = Unimock::new((
         BlobSourceMock::read
             .some_call(matching!((entry) if entry.path == INDEX))
-            .returns(Ok(index.bytes.to_vec()))
+            .returns(Ok(index.to_vec()))
             .once(),
         BlobSourceMock::read
             .some_call(matching!((entry) if entry.path == PATH))
             .returns(Ok(vec![b'b'; 8192]))
             .once(),
     ));
-    let prepared = Prepared::new(output, Arc::new(source)).unwrap();
+    let prepared = Prepared::new(output.artifact, Arc::new(source)).unwrap();
     let digest = digest_for(&prepared, PATH);
     let planned = plan_with_encoding([digest].into(), Some(json!(["gzip"])));
     let captured = Arc::new(Mutex::new(Vec::new()));

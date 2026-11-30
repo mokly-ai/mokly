@@ -9,10 +9,10 @@ use mokly_cli::publication::source::InstalledBlobs;
 use mokly_cli::publish_errors::render;
 use mokly_cli::redaction::Redactor;
 use mokly_model::output::artifact::Artifact;
-use mokly_model::output::inventory::Inventory;
 use mokly_model::output::repository::Repository;
 use mokly_model::output::upload::{BuildInventory, Publication};
 use mokly_model::output::validation::{INDEX, MANIFEST, MARKER, digest};
+use mokly_platform::rename::SystemRename;
 use mokly_publish::completion::Outcome;
 use mokly_publish::error::Error;
 use mokly_publish::exchange::{Client, Exchange};
@@ -21,6 +21,9 @@ use mokly_publish::redaction::Secret;
 use mokly_publish::runtime::{ClockMock, CommandCancellation, SilentReporter};
 use mokly_publish::settings::Settings;
 use mokly_publish::snapshot::Prepared;
+use mokly_static::filesystem::SystemFiles;
+use mokly_static::location::Boundary;
+use mokly_static::transaction::{Cancellation, OutputTransactions, Transactions};
 use serde_json::json;
 use tempfile::TempDir;
 use unimock::{MockFn, Unimock, matching};
@@ -28,10 +31,32 @@ use unimock::{MockFn, Unimock, matching};
 const FILE: &str = "static/output.txt";
 const ORIGINAL: &[u8] = b"original";
 
-fn install(directory: &Path) -> Artifact {
-    let mut files = Inventory::default();
-    files.insert(INDEX.into(), b"{}".as_slice().into()).unwrap();
-    files.insert(FILE.into(), ORIGINAL.into()).unwrap();
+struct Active;
+
+impl Cancellation for Active {
+    fn requested(&self) -> bool {
+        false
+    }
+}
+
+fn install(root: &Path) -> Artifact {
+    let transaction = OutputTransactions {
+        files: Arc::new(SystemFiles),
+        rename: Arc::new(SystemRename),
+    }
+    .open(
+        &root.join("site"),
+        Boundary {
+            allowed: root.into(),
+            lexical_allowed: None,
+            roots: vec![],
+            inputs: vec![],
+        },
+    )
+    .unwrap();
+    let mut stage = transaction.open_stage(Arc::new(Active)).unwrap();
+    stage.write(INDEX, b"{}").unwrap();
+    stage.write(FILE, ORIGINAL).unwrap();
     let metadata = Publication {
         mokly_version: "0.14.0".into(),
         repository: Repository::parse("example.com/team/project").unwrap(),
@@ -45,12 +70,8 @@ fn install(directory: &Path) -> Artifact {
         comparison: None,
     })
     .unwrap();
-    let artifact = Artifact::finalize(directory.into(), files, Some(metadata)).unwrap();
-    for file in &artifact.files {
-        let path = directory.join(&file.path);
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, &file.bytes).unwrap();
-    }
+    let artifact = stage.finish(Some(metadata)).unwrap();
+    transaction.install(&Active).unwrap();
     artifact
 }
 
@@ -89,12 +110,11 @@ fn settings() -> Settings {
 #[tokio::test]
 async fn blob_reads_installed_bytes_when_its_job_starts() {
     let directory = TempDir::new().unwrap();
-    let mut artifact = install(directory.path());
+    let artifact = install(directory.path());
     let path = artifact.directory.join(FILE);
     for path in [FILE, MANIFEST, MARKER] {
         fs::remove_file(artifact.directory.join(path)).unwrap();
     }
-    artifact.files.clear();
     let prepared = prepare(artifact);
     let captured = Arc::new(Mutex::new(Vec::new()));
     let observed = Arc::clone(&captured);
@@ -167,7 +187,7 @@ async fn changed_installed_files_report_the_typed_path_and_invalid_bundle_code()
         Change::Symlink,
     ] {
         let directory = TempDir::new().unwrap();
-        let artifact = install(&directory.path().join("site"));
+        let artifact = install(directory.path());
         let path = artifact.directory.join(FILE);
         let prepared = prepare(artifact);
         change.apply(&path, &directory.path().join("target"));

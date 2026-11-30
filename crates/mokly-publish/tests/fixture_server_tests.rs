@@ -12,7 +12,7 @@ use mokly_publish::plan::Plan;
 use mokly_publish::redaction::Secret;
 use mokly_publish::settings::Settings;
 use serde_json::Value;
-use support::catalogue::{artifact, install, validate_plan};
+use support::catalogue::{artifact, prepare, validate_plan};
 use support::server::{Response, Server};
 
 mod support;
@@ -28,7 +28,7 @@ async fn all_plan_and_complete_cases_run_against_the_local_fixture_receiver() {
     let index = Arc::new(AtomicUsize::new(0));
     let calls = Arc::clone(&index);
     let directory = tempfile::tempdir().unwrap();
-    let output = artifact(directory.path().join("publish"), true);
+    let output = artifact(directory.path().join("publish"), true, &[]);
     let expected = output.clone();
     let server = Server::start(Arc::new(move |request| {
         let case = &cases[calls.fetch_add(1, Ordering::SeqCst)];
@@ -74,7 +74,7 @@ async fn all_plan_and_complete_cases_run_against_the_local_fixture_receiver() {
         .iter()
         .map(|value| value.as_str().unwrap().to_owned())
         .collect();
-    let prepared = install(&output);
+    let prepared = prepare(&output);
     for case in fixture_cases {
         let step = if case["step"] == "complete" {
             Step::Complete

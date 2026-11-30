@@ -122,14 +122,22 @@ These are my design calls of 2026-11-30.
   rules that `Inventory` and `artifact::validate` hold today in one place.
 - **Comparison generation.** The generation directory name is the digest of
   its own files, so its final path is known only after its last file. The
-  writer writes the generation files into a private `comparison/` directory
-  of the reservation, beside `stage/`. When the digest is known, it moves
-  that directory to `stage/mokly-viewer/diffs/generations/{digest}/` with one
-  same-filesystem rename and records the entries under the final prefix.
-  Rejected: a first pass that only hashes, because it renders or restores
-  every view of both sides twice. Rejected: staging the generation at a
-  fixed path inside `stage/`, because a crash would then leave a path that
-  the output format does not define.
+  writer writes the generation files into a pending directory inside the
+  stage: `stage/mokly-viewer/diffs/generations/.pending/`. A digest is
+  lowercase hexadecimal, so the dot name cannot be a generation. No output
+  path is admitted under it. When the digest is known, the writer renames the
+  pending directory to `stage/mokly-viewer/diffs/generations/{digest}/` and
+  records the entries under the final prefix, through the same `Paths`
+  admission. An abandoned build removes it with the stage. Rejected: a first
+  pass that only hashes, because it renders or restores every view of both
+  sides twice. Rejected: a private `comparison/` directory of the
+  reservation, beside `stage/`. The recovery rule allows recursive removal
+  only of the stage, so cleanup of a second directory would change a
+  protocol rule. Changed on 2026-11-30 from that `comparison/` directory,
+  when the Milestone 4 implementor found the conflict. The earlier reason
+  against a path inside the stage was wrong: a stage is installed only when
+  it is complete, so a crash never installs the pending path. This is my
+  call.
 - **Small records.** The index, the details, the removed-entry records, and
   the viewer files stay in memory until they are written. They are
   metadata or a fixed package, not one file per view. The deployment ID and
@@ -227,29 +235,33 @@ Depends on: 3
 
 Assembly writes each file to the stage as it makes it.
 
-- [ ] Add the `StageWriter` to `mokly-static`, with its admission rules and
+- [x] Add the `StageWriter` to `mokly-static`, with its admission rules and
       the marker writer. Test admission, collisions, the file limit,
       cancellation, and the marker order.
-- [ ] Move `assembly.rs`, `identity.rs`, `comparison_files.rs`, and
+- [x] Move `assembly.rs`, `identity.rs`, `comparison_files.rs`, and
       `comparison_output.rs` to the writer. Write the comparison generation
-      through the reservation's `comparison/` directory and one rename.
-- [ ] Replace `Transaction::stage(&Artifact)` with the writer, and move
+      through the pending directory inside the stage and one rename.
+- [x] Replace `Transaction::stage(&Artifact)` with the writer, and move
       `crates/mokly-cli/src/static_build.rs` to it.
-- [ ] Remove `Artifact.files`, `artifact::validate`, and the in-memory
+- [x] Remove `Artifact.files`, `artifact::validate`, and the in-memory
       `Inventory` when no consumer remains. Move every consumer in the
       replaced-ways list.
-- [ ] Test that an abandoned build removes a partly written stage and the
-      `comparison/` directory.
-- [ ] Update the `mokly-static` README.
+- [x] Test that an abandoned build removes a partly written stage, with a
+      pending comparison directory in it.
+- [x] Update the `mokly-static` and `mokly-model` READMEs.
+- [x] Update `plans/follow-ups/finalized-artifact-mutation.md` to the new
+      `Artifact` shape.
+- [x] Delete `plans/follow-ups/cli-holds-catalogue-in-memory.md`, because
+      this change applies its option B, and update the items that link it.
 
 ## Milestone 5: Measure the result
 
 Depends on: 2, 4
 
-- [ ] Run `npm run benchmark:large` again on the branch. Save the result
+- [x] Run `npm run benchmark:large` again on the branch. Save the result
       beside the baseline. Report the change of the `build` peak resident
       size.
-- [ ] Run the mockup check named in `AGENTS.md` and compare the output
+- [x] Run the mockup check named in `AGENTS.md` and compare the output
       directory with a build of `origin/main`. The files and their bytes
       must be equal.
 

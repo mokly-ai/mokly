@@ -116,7 +116,6 @@ pub(crate) fn request<'a>(
         config,
         generation,
         config_path: "mokly.config.json".into(),
-        directory: "/repo/site".into(),
         viewer: vec![],
         changes: &Disabled,
         publication: None,
