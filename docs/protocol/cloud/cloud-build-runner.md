@@ -1,7 +1,5 @@
 # Cloud Build Runner
 
-Status: The `install` step does not start with the lockfile probe yet. The runner still runs its swap commands first, and a failed swap command does not fail the step. The [runner without swap milestone](../../../plans/build-template-turns-on-swap.md#milestone-4-runner-without-swap) removes them.
-
 The runner executes one [cloud build](./cloud-builds.md) attempt in a one-shot
 E2B sandbox. `mkc-build-interface` owns the `BuildRunner` trait (one `run`
 operation returning a boxed, cancellable future), `BuildRequest`, `BuildLogSink`, `BuildStep` and `BuildOutcome`.

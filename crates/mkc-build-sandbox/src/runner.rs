@@ -27,7 +27,6 @@ use crate::install::DependencyInstaller;
 use crate::process::{ProcessDriver, ProcessExecutor, remaining};
 use crate::publish::Publisher;
 use crate::session::{BuildSession, Session};
-use crate::swap::SwapFile;
 
 /// The sandbox capabilities that a build attempt uses, usually one shared backend.
 #[derive(Clone)]
@@ -161,10 +160,6 @@ impl BuildRunner for SandboxBuildRunner {
                         sink,
                         clock: self.clock.clone(),
                         checkout: &CheckoutRunner {
-                            request: &request,
-                            process,
-                        },
-                        swap: &SwapFile {
                             request: &request,
                             process,
                         },

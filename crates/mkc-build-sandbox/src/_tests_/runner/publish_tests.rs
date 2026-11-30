@@ -8,14 +8,13 @@ use sandbox_interface::{ProcessStreamEvent, ProcessStreamOutcome};
 use crate::command::REPO;
 
 use super::fixtures::request;
-use super::script::{Call, checkout, events, fallback, local_test, locks, swap};
+use super::script::{Call, checkout, events, fallback, local_test, locks};
 use super::support::Harness;
 
 #[tokio::test]
 async fn installed_cli_at_or_above_the_floor_publishes_with_exact_argv() {
     for version in ["0.18.0\n", "0.18.0+build.1\n", "0.19.0\n", "1.0.0-beta.1\n"] {
         let mut calls = checkout();
-        calls.extend(swap());
         calls.extend([
             locks(),
             local_test(REPO).exit(0),
@@ -68,7 +67,6 @@ async fn older_unparseable_and_failed_versions_never_publish() {
             REPO,
         );
         version_call.events = events(status, version, "");
-        calls.extend(swap());
         calls.extend([locks(), local_test(REPO).exit(0), version_call]);
         assert!(matches!(
             Harness::new(request(), calls).run().await,
@@ -80,7 +78,6 @@ async fn older_unparseable_and_failed_versions_never_publish() {
 #[tokio::test]
 async fn publish_failure_carries_only_the_last_plain_stderr_code() {
     let mut calls = checkout();
-    calls.extend(swap());
     calls.extend([locks(), local_test(REPO)]);
     let mut publish = fallback();
     publish.events = vec![
@@ -112,7 +109,6 @@ async fn publish_failure_carries_only_the_last_plain_stderr_code() {
 #[tokio::test]
 async fn publish_without_an_error_code_keeps_none() {
     let mut calls = checkout();
-    calls.extend(swap());
     calls.extend([locks(), local_test(REPO), fallback().exit(2)]);
     assert!(matches!(
         Harness::new(request(), calls).run().await,
@@ -130,7 +126,6 @@ async fn local_cli_discovery_selects_the_first_parent_with_an_executable() {
         let mut request = request();
         request.config_path = ConfigPath::new("packages/catalogue/mokly.config.json").unwrap();
         let mut calls = checkout();
-        calls.extend(swap());
         calls.push(Call::new(
             BuildStep::Install,
             "git",
@@ -202,7 +197,6 @@ async fn local_cli_version_without_a_normal_exit_is_unsupported() {
         ProcessStreamEvent::Stdout(b"0.18.0\n".to_vec()),
         ProcessStreamEvent::Outcome(ProcessStreamOutcome::Completed),
     ];
-    calls.extend(swap());
     calls.extend([locks(), local_test(REPO).exit(0), version]);
     assert!(matches!(
         Harness::new(request(), calls).run().await,

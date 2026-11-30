@@ -191,16 +191,16 @@ Depends on: 3
 
 Remove the runner swap setup.
 
-- [ ] Delete `crates/mkc-build-sandbox/src/swap.rs`, the `SwapFile` in
+- [x] Delete `crates/mkc-build-sandbox/src/swap.rs`, the `SwapFile` in
       `runner.rs`, the `Swap` field and its call in `session.rs`, and
       `mod swap` in `lib.rs`.
-- [ ] Delete `src/_tests_/runner/swap_tests.rs` and `mod swap_tests`, which
+- [x] Delete `src/_tests_/runner/swap_tests.rs` and `mod swap_tests`, which
       cover only the removed setup. Delete `assert_swap_failure` in
       `logging.rs`. Remove the `swap()` calls from the checkout, install,
       lifecycle, and publish tests. Remove the swap calls from the expected install calls in
       `src/_tests_/runner/script.rs`, and keep every other assertion.
-- [ ] Update the crate README.
-- [ ] Run `cargo nextest run -p mkc-build-sandbox` and the early repository
+- [x] Update the crate README.
+- [x] Run `cargo nextest run -p mkc-build-sandbox` and the early repository
       check.
 
 ## Milestone 5: Follow-up items
