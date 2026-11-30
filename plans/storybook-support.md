@@ -4640,7 +4640,7 @@ changes only its own lines of this plan.
 - H11. Made on 2026-11-29 for answer E of decision 18e-1 and design call J2.
   A mock does not reach an import of the mocked module inside an installed
   package that Node loads, because no Vite plugin sees that import. The
-  Storybook setup page states this limit, and names `ssr.noExternal` of the
+  Storybook mocks page states this limit, and names `ssr.noExternal` of the
   optional file as the way to compile such a package in Vite. Reason: the
   user's answer to decision 18e-1 left out a package that Node loads, for this
   reason, and compiling every importer in Vite would fail each CommonJS
