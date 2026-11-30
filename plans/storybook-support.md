@@ -5902,9 +5902,11 @@ Depends on: 34, 35
 
 - [x] Remove each status line whose page this track completes.
       Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
-- [ ] Run the targeted tests and `cargo xtask check`.
-- [ ] Commit, push, review against this branch, give the findings to the
+- [x] Run the targeted tests and `cargo xtask check`.
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
+- [x] Commit, push, review against this branch, give the findings to the
       user, apply the fix rule, and open a pull request into this branch.
+      Branch: `calummoore/storybook-track-i-story-component-usage-mpng`.
 
 The merge justifications of this branch are in
 `.context/storybook-support/track-i/merge-justifications.md` in the track I
