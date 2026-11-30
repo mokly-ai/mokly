@@ -159,6 +159,10 @@
     fetch records, so that each graph holds the code of a module once. C
     here captures more modules in the recipe, which adds to the bytes that
     that item counts.
+  - `plans/follow-ups/vite-virtual-module-entry-name.md`: the same message.
+    The missing-fetch error of a replay gives "entry module" for an importer
+    without a file, and that item gives such an importer a label and its own
+    importer. One change of that message can serve both items.
 - **Recommendation:** D, not the review's B. D keeps the boundary text and
   the replay message of B. It also names each unanalyzed import with its line
   at compile time, also when the import runs only in a later render.

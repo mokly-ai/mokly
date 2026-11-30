@@ -62,11 +62,15 @@
 - **Previous examples:** Commit `b741db86d` made `describe` name the failing
   module in place of every file. Commit `d0ec9e6ec` recorded the earlier
   `describe` error, which listed every story and entry file.
-- **Related:** `plans/follow-ups/describe-preview-error-names-a-story.md`, the
-  same class in `describe`: an error in a preview setting names the first
-  stories file. Its wider fix, which names the module from the stack and the
-  module map of the bundle, also fixes this item. Neither fix waits for the
-  other.
+- **Related:**
+  - `plans/follow-ups/describe-preview-error-names-a-story.md`, the same
+    class in `describe`: an error in a preview setting names the first
+    stories file. Its wider fix, which names the module from the stack and
+    the module map of the bundle, also fixes this item. Neither fix waits
+    for the other.
+  - `plans/follow-ups/vite-virtual-module-entry-name.md`, the same class on
+    the Vite path: an evaluation failure in a virtual module names no file
+    that the author can open. The fixes share no code.
 - **Recommendation:** A. It is Small, and the list then names the preview file
   for a preview error. C best protects the codebase, and one change can serve
   both items.

@@ -1,6 +1,6 @@
 # Vite Adapter Storybook Setup
 
-Status: Under `@storybook/nextjs-vite`, the [Next.js font rules](#nextjs-fonts) are not available yet, so an entry that imports a font through `next/font` fails with `bundle-failed`. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) builds these rules. Under `@storybook/nextjs-vite`, a folder whose parent is not the source root does not get the Next.js dotenv values of its parent yet. When its `main.*` gives no `nextConfigPath`, Next.js loads the config and the dotenv files of the source root. A relative `nextConfigPath` also resolves from the source root. The [Next.js plugin directory item](../../plans/follow-ups/nextjs-vite-config-root.md) fixes both cases.
+Status: Under `@storybook/nextjs-vite`, a folder whose parent is not the source root does not get the Next.js dotenv values of its parent yet. When its `main.*` gives no `nextConfigPath`, Next.js loads the config and the dotenv files of the source root. A relative `nextConfigPath` also resolves from the source root. The [Next.js plugin directory item](../../plans/follow-ups/nextjs-vite-config-root.md) fixes both cases.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines Storybook's setup under the adapter, the fonts of `next/font`, the

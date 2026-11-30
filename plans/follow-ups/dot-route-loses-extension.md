@@ -131,10 +131,17 @@
   check during the build instead of in a test.
 - **Previous examples:** Commit `ec6cea334` fixed an earlier disagreement
   between the CSS asset check and the extension rule of the delivered path.
-- **Related:** `plans/follow-ups/route-naming-strategy-review.md`: the same
-  route rule. B here is the broad renaming of that item, so one answer
-  settles both. A or C here changes only the spelling of the current route
-  form.
+- **Related:**
+  - `plans/follow-ups/route-naming-strategy-review.md`: the same route rule.
+    B here is the broad renaming of that item, so one answer settles both. A
+    or C here changes only the spelling of the current route form.
+  - `plans/follow-ups/renderer-route-folder-path.md`: the same code, `route`
+    at `crates/mokly-css/src/paths.rs:7` and the route of
+    `Compiler::prepare` at `crates/mokly-css/src/compiler.rs:56`. The
+    renderer route of a later folder graph copies the Storybook folder path,
+    such as `dot-storybook`, so C here also changes that route. Option D
+    there escapes only the segments that the portable segment rule still
+    rejects, so the two fixes compose.
 - **Recommendation:** C. It keeps every extension without a special case,
   costs the same as A, and changes only routes that the `dot-` form added.
   The rule to prefer graceful handling puts C and A above D and E, because

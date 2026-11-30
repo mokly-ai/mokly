@@ -99,6 +99,13 @@
 - **Previous examples:** The `.mokly-roots` segment that Mokly Cloud rejects,
   which track E records in `plans/follow-ups/mokly-roots-route-is-private-in-cloud.md`
   on its branch.
+- **Related:**
+  - `plans/follow-ups/renderer-route-folder-path.md`: a shared wider fix,
+    and work that waits for this answer. The renderer route of each later
+    folder graph copies the Storybook folder path, so a folder segment that
+    the portable segment rule rejects fails the build. Its option D escapes
+    such a segment, as option D here does for every route. Option B here
+    would replace that route.
 - **Recommendation:** A, until a user reports a file name that the portable
   rule rejects, or until Mokly Cloud needs immutable asset caching. B is then
   the next step, and C is not worth its new mechanisms while revalidation

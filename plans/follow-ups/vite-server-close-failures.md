@@ -133,6 +133,16 @@
 - **Previous examples:**
   `plans/follow-ups/browser-cleanup-misses-running-setup.md` records another
   case where an early cleanup failure hid the primary failure.
+- **Related:**
+  - `plans/follow-ups/sidecar-shutdown-keeps-esbuild.md`: the same code, the
+    `shutdown` request of `packages/mokly/src/sidecar/session.ts`. A sidecar
+    with Storybook's merged Vite setup replied `null` to `shutdown` and did
+    not exit. Its option B ends the process after the request loop, also
+    after a skipped dispose here. The fixes do not conflict.
+  - `plans/follow-ups/vite-virtual-module-entry-name.md`: a weak link. The
+    message of C here follows the rule of
+    `docs/protocol/mokly-vite-adapter.md:157-158` that no Vite diagnostic
+    shows a virtual module, and option C of that item changes that rule.
 - **Recommendation:** C. One close that cannot reject fixes every caller at
   once, at Small effort. It follows the rule to warn and continue, and it
   keeps a trace of the failure, which D drops.

@@ -1,7 +1,5 @@
 # Render Sidecar
 
-Status: Style collection does not know the font CSS of `next/font` yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds it.
-
 ## Purpose And Boundary
 
 The sidecar runs JavaScript bundles, React, page and Storybook renders, and
@@ -149,10 +147,10 @@ in the fragment. For a persistent registry, such as the React Native Web sheet
 from `AppRegistry.getApplication` or the font CSS of
 [`next/font`](./mokly-vite-adapter-storybook.md#nextjs-fonts), it returns only
 rules whose class selectors match the fragment's class tokens, their required
-at-rules and keyframes, and the registry's element-level resets. A `style`
-attribute of the fragment that names a `next/font` family also requires its
-`@font-face` rules. Unused rules and rules used only by earlier renders are
-excluded. Results are independent of render order. Rules keep first-appearance
+at-rules and keyframes, and the registry's element-level resets. An inline
+`font-family` declaration in the fragment requires the `@font-face` rules of
+each `next/font` family that it names. Unused rules and rules used only by
+earlier renders are excluded. Results are independent of render order. Rules keep first-appearance
 order. The binary deduplicates rules by identity across fragments and places
 them in the document head before configured stylesheets. Unknown styling
 libraries contribute only the `<style>` elements in the fragment. Comparison

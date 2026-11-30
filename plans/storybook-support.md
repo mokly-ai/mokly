@@ -4835,11 +4835,11 @@ Depends on: 30
       decision 18e-7: the renderer stylesheet, each configured and declared
       stylesheet, and the renderer files that the preview and entry
       stylesheets of each graph drop. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [ ] Give the font modules of `next/font` their server form under
+- [x] Give the font modules of `next/font` their server form under
       `@storybook/nextjs-vite`, as answer E of track H decision 1 says: the
       same font object, the font CSS through style collection with each
       `@font-face` rule that a render uses, also through the `style` object,
-      and each `next/font/local` file as a delivered asset.
+      and each `next/font/local` file as a delivered asset. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Add the bridge, one shared module with a clear interface. It covers
       every registry lookup: the wrapper, the deferred links, the use
       references, the render-time links, and story components with their

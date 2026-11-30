@@ -201,7 +201,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   - The `env` hook of Storybook's common preset gives its result to
     `replaceStorybookEnv`.
   - The plugin factory of `vite-plugin-storybook-nextjs` first calls
-    `refreshNextEnv`.
+    `refreshNextEnv`, and it passes its plugins through `withNextFonts`.
 
   On Node 22, the load hook also reads the source of a CommonJS module that
   the asynchronous loader leaves empty, and it keeps Node's own `require` for
@@ -989,6 +989,23 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   keeps the cache of SWC plugins in memory. The imports of Next's SWC
   download, its lockfile patch, and its SWC failure event from the bindings
   give functions that do nothing.
+- [`storybook-vite-next-fonts.ts`](./storybook-vite-next-fonts.ts) holds
+  `withNextFonts`, the Next.js font adapter. The plugin factory of
+  `vite-plugin-storybook-nextjs` gives it the plugins and the `dir` of the
+  factory. It wraps the plugin `vite-plugin-storybook-nextjs-font` and keeps
+  the font resolution of the framework. In the server environment, its load
+  hook gives each virtual font module of that plugin the server form of
+  `serverFontSource`. The server form keeps the default export of the module,
+  the font object, and drops the code that writes style elements into
+  `document`. It passes the `@font-face` rules and the class rules of the CSS
+  literals of the module to `runtime.nextFont` of the generation runtime. It
+  imports each font file that the CSS names as `url(/@fs/{path})` with a
+  `?url` import, so the asset plugin of [`vite-assets.ts`](./vite-assets.ts)
+  gives the file an asset token. `vite-plugin.ts` lets the font module import
+  `mokly:runtime`, as it lets Mokly's style modules. The wrapped resolve hook
+  rewrites the path of each `next/font/local` request, which SWC writes
+  relative to `dir`, to a path relative to `process.cwd()`, from which the
+  font plugin reads the file.
 - [`storybook-vite-plugins.ts`](./storybook-vite-plugins.ts) names the
   browser-only plugins that Mokly removes in `storybookBrowserPlugins`.
   `storybookEnvPlugin` keeps only the named `import.meta.env.STORYBOOK_*`
@@ -1121,7 +1138,15 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   graph of its entry.
 - [`src/sidecar/styles.ts`](./styles.ts) holds `collectStyles`, which takes
   the render scope and collects the styles of one render with the runtime and
-  the style libraries of the graph of that scope. It
+  the style libraries of the graph of that scope. It also adds the
+  `next/font` CSS of that graph. During the evaluation of a graph,
+  `runtime.nextFont` gives each font sheet to `registerNextFont` of
+  [`src/sidecar/registry-styles.ts`](./registry-styles.ts), which keeps the
+  sheets with the style adapters of the graph. The sheet is in the compiled
+  code of the font module, so a recipe replay registers it again with no
+  fetch. For each render, `nextFontStyles` keeps the class rules that match
+  the class tokens of the fragment, and each `@font-face` rule of a family
+  that those rules or an inline `font-family` declaration name. It
   filters the React Native Web registry text with the `RegistryIndex` of the
   generation, from
   [`src/sidecar/registry-index.ts`](./registry-index.ts). `registryIndexOf`

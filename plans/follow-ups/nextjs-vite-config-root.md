@@ -12,9 +12,12 @@
   round 2 of that review: finding 304 links this item from the status line
   of the Storybook setup page, and the check of that finding found the case
   of a relative `nextConfigPath` outside the scope of round 2. A fresh check
-  of the item the same day added the lines of commit `1532fd291`.
+  of the item the same day added the lines of commit `1532fd291`. Updated on
+  2026-11-30 for commit `aa2307144`, which built the `next/font` server form
+  and builds each `next/font/local` path from `dir`.
 - **Location:** Each line of Mokly code in this item is a line at commit
-  `1532fd291`, unless the item names another commit.
+  `1532fd291`, unless the item names another commit. Each line of a doc or a
+  guide is a line at commit `aa2307144`.
   - `node_modules/@storybook/nextjs-vite/dist/preset.js:2011-2013`, version
     10.6.2, where the preset gives the plugins their `dir`: the directory of
     `nextConfigPath`, which stays relative for a relative path.
@@ -28,6 +31,12 @@
   - `packages/mokly/src/sidecar/storybook-load.ts:120-128`, Mokly's wrapper
     of the plugin factory. Line 125 gives `refreshNextEnv` the `dir` option
     of the plugins as it is, also a relative one.
+  - `packages/mokly/src/sidecar/storybook-load.ts:129-130` at commit
+    `aa2307144`, where the same wrapper gives the `dir` option to
+    `refreshNextEnv` and to `withNextFonts`.
+  - `packages/mokly/src/sidecar/storybook-vite-next-fonts.ts:50-68` at commit
+    `aa2307144`, `localFontRequest`, which rewrites the path of each
+    `next/font/local` request from `dir` to `process.cwd()`.
   - `packages/mokly/src/sidecar/storybook-vite-adapters.ts`. Its shared
     setup of a preset load, `StorybookPresetSetup` at lines 14-17, holds
     only `env` and `repairPostcss`. `withNextPostcss`, at lines 38-56, hides
@@ -54,8 +63,8 @@
     names both cases of this item for the Next.js dotenv paragraph at lines
     78-81.
 - **Reason:** It is a defect of the Next.js support under the adapter, not of
-  the `next/font` decision that the check reviewed, and its test needs a new
-  fixture with a Next.js config in a package folder.
+  the `next/font` decision that the check reviewed, and its test needs a
+  package folder with an env file and no `nextConfigPath` or a relative one.
 
 - **Source:** Review: the options check of track H decision 1, on 2026-11-29.
 - **Category:** Product bug.
@@ -123,16 +132,23 @@
     and it reads no font file (lines 164 and 170).
   - The SWC options give the importer's path relative to `dir` (line 509). A
     read-only probe of Next's SWC font transform on 2026-11-29 showed it in
-    the import query, as `"path":"app/fonts.js"`. So today, with `dir` equal
-    to `process.cwd()`, each `next/font/local` path is right. Each change of
-    `dir` alone makes it wrong.
-  - Today no render reaches these paths. The virtual font module that the
-    plugin serves for `next/font` calls `document.getElementById`
-    (`dist/index.js:239`), and Node has no `document`. A story that imports a
-    Google font fails with `document is not defined`. On 2026-11-30 the user
-    answered track H decision 1 of the Storybook support plan with option E:
-    the font module gets a server form, and each `next/font/local` file
-    becomes a delivered asset.
+    the import query, as `"path":"app/fonts.js"`. Mokly's font adapter,
+    `localFontRequest` in
+    `packages/mokly/src/sidecar/storybook-vite-next-fonts.ts`, rewrites that
+    path from `dir` to `process.cwd()` before the font plugin reads it. So
+    each `next/font/local` path is right for each `dir`. The font test
+    `tests/sidecar_vite_storybook_fonts.test.ts` gives the plugins the `dir`
+    `packages/ui` through an absolute `nextConfigPath`, and its local font
+    files reach the output.
+  - Before commit `aa2307144`, no render reached these paths. The virtual
+    font module that the plugin serves for `next/font` calls
+    `document.getElementById` (`dist/index.js:239`), and Node has no
+    `document`. So a story that imported a Google font failed with
+    `document is not defined`. On 2026-11-30 the user answered track H
+    decision 1 of the Storybook support plan with option E. Commit
+    `aa2307144` built it: in Vite's server environment, the font module has a
+    server form, its CSS reaches each document through style collection, and
+    each `next/font/local` file is a delivered asset.
   - At commit `3d4b495db`, `frameworkPreset` hides `root` and the PostCSS
     search path from the preset's `viteFinal`, and it adds them back after
     (lines 132 and 143 of `storybook-vite-presets.ts`). So the preset repairs
@@ -170,9 +186,9 @@
     relative path resolves from the source root, so the guide asks for an
     absolute one. Cost: each such project adds an option that its own
     Storybook does not need, and a relative path that works in its own
-    Storybook still reads the files of another directory. The option also
-    makes `dir` differ from `process.cwd()`, so the `next/font/local` paths
-    become wrong. Effort: Small.
+    Storybook still reads the files of another directory. The
+    `next/font/local` paths stay right, because Mokly's font adapter builds
+    them from `dir`. Effort: Small.
   - **B.** Mokly gives the plugins the project directory of the folder's own
     Storybook:
     - When `main.*` gives no `nextConfigPath`, `dir` is the folder's
@@ -192,10 +208,19 @@
       `refreshNextEnv` the same absolute directory.
     - A test beside the `nextjs-vite` render test adds a Next.js config and
       an env file in a package folder, with no `nextConfigPath` and with a
-      relative one. The README text of that code changes.
-    - Cost: it relies on that private detail of the preset. It also makes
-      the `next/font/local` paths wrong, so the branch that makes
-      `next/font` work builds those paths from `dir`.
+      relative one. The font fixture at
+      `tests/fixtures/storybook_vite_fonts.ts:20-26` of commit `aa2307144`
+      already writes
+      `packages/ui/next.config.mjs` with an absolute `nextConfigPath`, so the
+      test can start from it.
+    - The README text of that code changes. In
+      `packages/mokly/src/sidecar/README.md`, these are the plugin factory
+      line of the entry of `storybook-load.ts`, the entry of
+      `storybook-vite-adapters.ts`, and the entry of
+      `storybook-vite-next-fonts.ts`, which gets the `dir` of the factory.
+    - Cost: it relies on that private detail of the preset. The plugin
+      wrapper also gives the new `dir` to `withNextFonts`, so the
+      `next/font/local` paths stay right.
     - Effort: Small.
   - **C.** Mokly contributes a change to `@storybook/nextjs-vite` and
     `vite-plugin-storybook-nextjs`. Without `nextConfigPath`, the plugins take
@@ -244,18 +269,19 @@
     "Track H decision 1: `next/font` in Next.js code under Vite" of
     `plans/storybook-support.md`, decides how `next/font` works under the
     adapter. On 2026-11-30 the user chose its option E: the server form of
-    the font module imports each local font file as an asset. After A or B,
-    that server form must build the local font paths from `dir`, not from
-    `process.cwd()`. B does not wait for that work, because `next/font`
-    fails today for every `dir`.
+    the font module imports each local font file as an asset. Commit
+    `aa2307144` built it, and its server form builds the local font paths
+    from `dir`, so A and B keep them right.
   - `plans/follow-ups/vite-version-range-ci.md`: work that waits for the
     answer. Option C here needs Mokly's tests to cover a new Storybook
     release, and that item decides how the tests cover a Storybook release.
   - `plans/follow-ups/vite-virtual-module-entry-name.md`: the same plugin
-    package. That item decides how the `next/font` failure in the virtual
-    font module of the plugin reads, and track H decision 1 decides whether
-    the failure stays. The local font paths of this item show only after
-    that failure goes.
+    package. That item decides how a failure in a virtual module reads. Its
+    `next/font` case, the failure of the virtual font module of the plugin,
+    is gone since commit `aa2307144` for the module shape of the plugin
+    release 10.6.2. A plugin release whose font module has another shape
+    keeps the browser form, and the failure comes back. The two fixes share
+    no code.
   - `plans/follow-ups/vite-config-entry-confinement.md`: a weak link. Its
     check of a config entry runs on the file that a relative
     `viteConfigPath` names after the same resolution against the folder's

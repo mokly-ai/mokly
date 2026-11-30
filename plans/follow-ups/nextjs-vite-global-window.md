@@ -134,7 +134,8 @@
 - **Previous examples:** Design call 20, in `storybookBrowserPlugins` at
   `packages/mokly/src/sidecar/storybook-vite-plugins.ts:5-16`. Design call
   S1, in `storybookEnvPlugin` at lines 19 to 54 of the same file. Track H
-  decision 1: the font module of the same plugin reads `document` in Node.
+  decision 1: the font module of the same plugin read `document` in Node,
+  until commit `aa2307144` gave it a server form.
 - **Related:**
   - `plans/follow-ups/nextjs-vite-config-root.md`: the same plugin package.
     Its option C and option C of this item can be one contribution to
