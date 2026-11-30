@@ -9,9 +9,10 @@ use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::discovery::SourceFile;
 use mokly_catalogue::render_sources::{JavaScriptFolderGraph, JavaScriptGeneration};
 use mokly_model::material::digest;
+use mokly_model::storybook::StorybookEntry;
 use mokly_sidecar::compiled::ReuseEvidence;
 use mokly_sidecar::definitions::Definitions;
-use mokly_sidecar::methods::{BundleCapture, Call, CssModules, Generation};
+use mokly_sidecar::methods::{BundleCapture, Call, CssModules, Describe};
 use mokly_sidecar::postcss_preparation::PostcssPreparation;
 use mokly_sidecar::results;
 
@@ -28,11 +29,12 @@ use crate::{
 };
 use crate::{physical_inputs, sources, stylesheets, vite_folder_graphs};
 
+#[derive(Clone)]
 pub(crate) struct BundleState {
     pub(crate) persistence_identity: Option<String>,
     pub(crate) repository: PathBuf,
     pub(crate) settings: String,
-    pub(crate) storybook_main_key: Option<String>,
+    pub(crate) storybook_entries: BTreeMap<String, Arc<Vec<StorybookEntry>>>,
     pub(crate) lease: Arc<BundleLease>,
     pub(crate) class_maps_digest: String,
     pub(crate) definitions: Definitions,
@@ -56,16 +58,14 @@ pub(crate) fn describe(
     let mut params = bundle_inputs::params(config, files, &side);
     let cache_key =
         bundle_inputs::cache_key(config, &params, &side, runtime.dependency_tree.as_ref())?;
-    let storybook_main_key = bundle_inputs::storybook_main_key(&params)?;
+    let storybook_entries = config.storybook_entries(files);
     let candidates: BTreeMap<_, _> = runtime
         .bundles
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .values()
         .filter_map(Weak::upgrade)
-        .filter(|state| {
-            state.settings == cache_key && state.storybook_main_key == storybook_main_key
-        })
+        .filter(|state| state.settings == cache_key)
         .map(|state| (state.lease.id.clone(), state))
         .collect();
     let tree = sources::reader(runtime, config, &side);
@@ -92,7 +92,7 @@ pub(crate) fn describe(
     let compiler = attempt.compiler;
     let context = attempt.context;
     let story_previews = |selected, modules| {
-        bundle_attempt::story_previews(selected, modules, params.storybook_folders.files())
+        bundle_attempt::story_previews(selected, modules, &params.storybook_folders)
     };
     let mut prepared_maps = None;
     if let Some(previous) = candidates.first() {
@@ -108,16 +108,25 @@ pub(crate) fn describe(
             .iter()
             .find(|state| state.class_maps_digest == digest)
         {
+            let existing = if existing.storybook_entries == storybook_entries {
+                existing.clone()
+            } else {
+                let definitions =
+                    describe_generation(runtime, &existing.lease.id, &storybook_entries)?;
+                let refreshed = Arc::new(BundleState {
+                    storybook_entries,
+                    definitions,
+                    ..existing.as_ref().clone()
+                });
+                bundle_attempt::remember(runtime, &refreshed);
+                refreshed
+            };
             bundle_attempt::served(runtime, &existing.lease);
-            return bundle_finish::finish(runtime, side, compiler, context, existing.clone());
+            return bundle_finish::finish(runtime, side, compiler, context, existing);
         }
         prepared_maps = Some(maps);
     }
-    let evaluation_settings = match &storybook_main_key {
-        Some(main) => format!("{cache_key}:{main}"),
-        None => cache_key.clone(),
-    };
-    let evaluation = |maps: &str| digest(format!("{evaluation_settings}{maps}").as_bytes());
+    let evaluation = |maps: &str| digest(format!("{cache_key}{maps}").as_bytes());
     let prepared_digest = prepared_maps.as_ref().map(|maps| maps.fingerprint());
     params.evaluation = Some(evaluation(prepared_digest.as_deref().unwrap_or_default()));
     let preparation = attempt_preparation(runtime, config, compiler.as_ref(), context.as_ref());
@@ -182,49 +191,28 @@ pub(crate) fn describe(
         .filter(|module| module.package_import == Some(true))
         .map(|module| module.path.clone())
         .collect();
-    if let Some(existing) = bundle_attempt::existing(runtime, &result.generation) {
-        let existing = Arc::new(BundleState {
-            persistence_identity: persistent_identity::compilation(&result.compiled),
-            repository: config.repo_root.clone(),
-            settings: cache_key,
-            storybook_main_key,
-            lease: existing.lease.clone(),
-            class_maps_digest,
-            definitions: existing.definitions.clone(),
-            modules,
-            folder_graphs,
-            package_imports,
-            module_digests,
-            imported_assets,
-            render,
-            stamp,
-            toolchain: result.compiled.toolchain.clone(),
-            reuse_evidence: result.compiled.reuse_evidence.clone(),
-        });
-        bundle_attempt::remember(runtime, &existing);
-        return bundle_finish::finish(runtime, side, compiler, context, existing);
+    let existing = bundle_attempt::existing(runtime, &result.generation);
+    if existing.is_none() {
+        match runtime.pool.request(Call::CssModules(CssModules {
+            generation: lease.id.clone(),
+            class_maps: maps.maps,
+            named_exports: params.vite.then_some(maps.named_exports),
+            folder_graphs: folder_maps,
+        })) {
+            Ok(_) => {}
+            Err(source) => return Err(RenderError::Sidecar { source }),
+        }
     }
-    match runtime.pool.request(Call::CssModules(CssModules {
-        generation: lease.id.clone(),
-        class_maps: maps.maps,
-        named_exports: params.vite.then_some(maps.named_exports),
-        folder_graphs: folder_maps,
-    })) {
-        Ok(_) => {}
-        Err(source) => return Err(RenderError::Sidecar { source }),
-    }
-    let definitions = match runtime.pool.request(Call::Describe(Generation {
-        generation: lease.id.clone(),
-    })) {
-        Ok(result) => result.into_definitions(),
-        Err(source) => return Err(RenderError::Sidecar { source }),
+    let definitions = match &existing {
+        Some(state) if state.storybook_entries == storybook_entries => state.definitions.clone(),
+        _ => describe_generation(runtime, &lease.id, &storybook_entries)?,
     };
     let state = Arc::new(BundleState {
         persistence_identity: persistent_identity::compilation(&result.compiled),
         repository: config.repo_root.clone(),
         settings: cache_key,
-        storybook_main_key,
-        lease,
+        storybook_entries,
+        lease: existing.map_or_else(|| lease.clone(), |state| state.lease.clone()),
         class_maps_digest,
         definitions,
         modules,
@@ -239,6 +227,20 @@ pub(crate) fn describe(
     });
     bundle_attempt::remember(runtime, &state);
     bundle_finish::finish(runtime, side, compiler, context, state)
+}
+
+fn describe_generation(
+    runtime: &Runtime,
+    generation: &str,
+    storybook_entries: &BTreeMap<String, Arc<Vec<StorybookEntry>>>,
+) -> Result<Definitions> {
+    match runtime.pool.request(Call::Describe(Describe {
+        generation: generation.into(),
+        storybook_entries: storybook_entries.clone(),
+    })) {
+        Ok(result) => Ok(result.into_definitions()),
+        Err(source) => Err(RenderError::Sidecar { source }),
+    }
 }
 
 /// The PostCSS preparation of an attempt under the prepared context rules. A Serve base attempt

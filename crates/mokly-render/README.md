@@ -20,9 +20,10 @@ JavaScript or mixed catalogue. HTML composition stays in `mokly-html`.
 catalogue's `StorybookReader`. `Runtime::expand_storybook_roots` loads the
 main files that select roots or supply story titles. It sends one `readStorybook`
 request for each needed folder, with the source root and installation settings
-of its side. It keeps the normalized entries and framework for the bundle.
-It records the dependency directories, whole-file witnesses, and absent
-candidates. If the main file selects roots, a loader failure gives
+of its side. It keeps the normalized entries for `describe`, with the
+whole-file witnesses and absent candidates for watch and static verification.
+It registers dependency directories for Changes when the main file selects
+roots. If the main file selects roots, a loader failure gives
 `config-invalid`. The CLI injects
 its source readers, physical input reader, sidecar pool, worker scheduler, and
 byte-bounded render cache. Construction starts no sidecar. Description is serialized across clones of one
@@ -471,7 +472,9 @@ view after the edit and counts real process starts and hello calls.
   isolates class maps across retained graphs. It sends the served-generation
   notice only at its direct return of a retained state. Its `BundleState`
   shares the reuse evidence of the actual result through an `Arc` and keeps
-  its toolchain identity. It tries retained states with captured evidence
+  its toolchain identity. It reuses compiled generations across changes to
+  the normalized Storybook entries and sends a fresh `describe` when those
+  entries change. It tries retained states with captured evidence
   first, and it admits a marked state only in the `ServeEdit` mode. In a
   `Full` attempt of an original head runtime with Serve edit plans, it adds a
   `PostcssPreparation` to the first `bundle` request without a stale-root

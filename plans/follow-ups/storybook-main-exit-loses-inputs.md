@@ -114,9 +114,6 @@
   - `plans/follow-ups/storybook-main-selected-path.md`: the same worker
     code. Its options give the worker the selected path of `main.*`, and C
     changes the replies of the worker. The two changes do not conflict.
-  - `plans/follow-ups/optional-main-read-contradicts-protocol.md`: the same
-    optional read. Its answer decides when the optional read runs. C serves
-    the read wherever it runs.
   - `plans/follow-ups/unused-main-candidate-fails-reads.md`: the same
     function, `readStorybook`. Its option D changes which main candidates the
     parent reads, and C here changes how the reads of the load reach the

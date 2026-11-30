@@ -192,6 +192,7 @@ fn an_escaping_story_names_the_configured_root_and_stories_entry() {
                     ..Default::default()
                 },
                 inputs: Default::default(),
+                dependency_directories: Vec::new(),
             })),
     );
     let mut config = config();

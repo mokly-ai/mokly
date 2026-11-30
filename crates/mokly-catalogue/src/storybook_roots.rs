@@ -28,8 +28,9 @@ pub struct ResolvedStorybook {
 #[derive(Debug, PartialEq)]
 struct MainFile {
     path: String,
-    loaded: Arc<StorybookMain>,
+    entries: Arc<Vec<StorybookEntry>>,
     inputs: StorybookInputs,
+    dependency_directories: Vec<String>,
 }
 
 impl ResolvedStorybook {
@@ -99,6 +100,12 @@ impl ResolvedConfig {
         self.observed_storybook_inputs(true)
     }
 
+    /// Dependency directories used by Storybook folders that select render sources.
+    pub fn storybook_discovery_dependency_directories(&self) -> impl Iterator<Item = &str> {
+        self.storybook_files(true)
+            .flat_map(|main| main.dependency_directories.iter().map(String::as_str))
+    }
+
     fn observed_storybook_inputs(
         &self,
         discovery_only: bool,
@@ -147,15 +154,18 @@ impl ResolvedConfig {
         })
     }
 
-    /// Give the bundle the main data that description uses for story IDs.
-    pub fn storybook_mains(&self, files: &[SourceFile]) -> BTreeMap<String, Arc<StorybookMain>> {
+    /// Give description the normalized stories entries used for published IDs.
+    pub fn storybook_entries(
+        &self,
+        files: &[SourceFile],
+    ) -> BTreeMap<String, Arc<Vec<StorybookEntry>>> {
         files
             .iter()
             .filter(|file| file.kind == SourceKind::Stories)
             .filter_map(|file| {
                 let storybook = &self.roots[file.root_index].storybook;
                 let main = storybook.main.as_ref()?;
-                Some((storybook.folder.clone(), main.loaded.clone()))
+                Some((storybook.folder.clone(), main.entries.clone()))
             })
             .collect()
     }
@@ -175,7 +185,7 @@ impl ResolvedConfig {
     }
 }
 
-/// The entries and local input digests from one selected main file.
+/// Entries and input evidence from one selected main file.
 pub struct StorybookStories {
     /// Main file path relative to the source root.
     pub main: String,
@@ -183,6 +193,8 @@ pub struct StorybookStories {
     pub loaded: StorybookMain,
     /// Content digests and absent candidates under repository-relative POSIX paths.
     pub inputs: StorybookInputs,
+    /// Installation directories that the main file's load used.
+    pub dependency_directories: Vec<String>,
 }
 
 /// Read Storybook configuration with the runtime of the selected source side.
@@ -229,10 +241,11 @@ pub fn expand(
                 let stories = reader.read(config, folder, required.contains(folder))?;
                 let main = Arc::new(MainFile {
                     path: stories.main,
-                    loaded: Arc::new(stories.loaded),
+                    entries: Arc::new(stories.loaded.entries),
                     inputs: stories
                         .inputs
                         .with_projected_aliases(tree, &config.repo_root),
+                    dependency_directories: stories.dependency_directories,
                 });
                 entry.insert(main)
             }
@@ -242,13 +255,13 @@ pub fn expand(
             expanded.push(root);
             continue;
         }
-        if main.loaded.entries.is_empty() {
+        if main.entries.is_empty() {
             return Err(invalid(format!(
                 "root matches no file: {}",
                 display_folder(folder)
             )));
         }
-        for (entry_index, entry) in main.loaded.entries.iter().enumerate() {
+        for (entry_index, entry) in main.entries.iter().enumerate() {
             let error = |reason: String| {
                 invalid(format!("{}: stories[{entry_index}]: {reason}", main.path))
             };

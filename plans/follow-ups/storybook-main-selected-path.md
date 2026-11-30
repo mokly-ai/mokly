@@ -10,7 +10,7 @@
   checks that the selected file resolves inside the source root.
   `packages/mokly/src/sidecar/storybook-main-worker.ts:97` and line 110, where
   the worker gives Storybook an extensionless name.
-  `docs/protocol/mokly-storybook.md:56`, which says that Mokly finds `main.*`
+  `docs/protocol/mokly-storybook-main.md:12`, which says that Mokly finds `main.*`
   as Storybook does.
 - **Reason:** Storybook itself rejects the folder layout that shows the
   defect, so only the message misleads, and the fix can wait for a later
@@ -61,7 +61,7 @@
   - **A.** Give Storybook's `importModule` the checked file name, in both
     calls that load `main.*`. Add a case with a higher-priority `main.js`
     directory and a valid `main.ts`. Add one sentence near
-    `docs/protocol/mokly-storybook.md:56`: Mokly skips a `main.*` candidate
+    `docs/protocol/mokly-storybook-main.md:12`: Mokly skips a `main.*` candidate
     that is not a regular file, as it does for `preview.*`. Cost: such a
     layout then loads `main.ts` in Mokly, where Storybook 10.6.2 fails.
     Effort: Small.
@@ -111,10 +111,6 @@
   - `plans/follow-ups/storybook-main-exit-loses-inputs.md`: the same worker
     code. Its option C changes the replies of the worker, and the options
     here change what the worker gets. The two changes do not conflict.
-  - `plans/follow-ups/optional-main-read-contradicts-protocol.md`: the same
-    section "Storybook Folders" of `docs/protocol/mokly-storybook.md`. Its
-    option B rewrites that section, so the line that this item cites can
-    move.
   - `plans/follow-ups/unused-main-candidate-fails-reads.md`: the same
     function, `findMain`. Its option D stops the candidate scan at the
     selected file, as `getInterpretedFile` does, and it waits for the user.

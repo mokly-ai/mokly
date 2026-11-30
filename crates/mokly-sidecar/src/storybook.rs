@@ -1,60 +1,11 @@
 //! Source-side Storybook configuration discovery over the sidecar protocol.
 
-use std::collections::BTreeMap;
-use std::sync::Arc;
-
 use mokly_model::storybook::StorybookMain;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::methods::ModuleResolution;
 use crate::postcss_evidence::Read;
-
-/// The Storybook folder of each stories file and any main files already loaded.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq, TS)]
-#[serde(untagged)]
-pub enum StorybookFolders {
-    /// Main files loaded by the configuration reader and shared by the bundle.
-    Loaded {
-        /// Repository-relative Storybook folder of each stories file.
-        files: BTreeMap<String, String>,
-        /// Loaded main files keyed by Storybook folder.
-        mains: BTreeMap<String, Arc<StorybookMain>>,
-    },
-    /// Folder assignments when bundling has no earlier main reads.
-    Files(BTreeMap<String, String>),
-}
-
-impl StorybookFolders {
-    /// Keep the folder map alone when no main file has been loaded.
-    pub fn new(
-        files: BTreeMap<String, String>,
-        mains: BTreeMap<String, Arc<StorybookMain>>,
-    ) -> Self {
-        if mains.is_empty() {
-            Self::Files(files)
-        } else {
-            Self::Loaded { files, mains }
-        }
-    }
-
-    /// Repository-relative Storybook folder of each stories file.
-    pub fn files(&self) -> &BTreeMap<String, String> {
-        match self {
-            Self::Loaded { files, .. } | Self::Files(files) => files,
-        }
-    }
-
-    pub(crate) fn is_empty(&self) -> bool {
-        matches!(self, Self::Files(files) if files.is_empty())
-    }
-}
-
-impl Default for StorybookFolders {
-    fn default() -> Self {
-        Self::Files(BTreeMap::new())
-    }
-}
 
 /// Read one Storybook folder before source discovery.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]

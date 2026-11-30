@@ -56,6 +56,7 @@ fn an_absent_main_candidate_is_rechecked_before_static_output() {
                     "digest",
                     Some(".storybook/main.js"),
                 ),
+                dependency_directories: Vec::new(),
             })),
     );
     let mut config = config();
@@ -100,6 +101,7 @@ fn conflicting_storybook_folder_reads_stop_static_capture() {
             ..Default::default()
         },
         inputs: storybook_inputs("shared.txt", digest, None),
+        dependency_directories: Vec::new(),
     };
     let reader = Unimock::new((
         StorybookReaderMock::read

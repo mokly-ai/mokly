@@ -5,7 +5,7 @@ use std::sync::Arc;
 use crate::bindings::Bindings;
 use crate::compiled::{CompiledGeneration, RestoreGeneration};
 use crate::error::{Error, Result};
-use crate::methods::{Bundle, BundleRequest, Call, CssModules, Generation};
+use crate::methods::{Bundle, BundleRequest, Call, CssModules, Describe};
 use crate::pool::Pool;
 use crate::pool_bundle_cache::BundleAttempt;
 use crate::pool_recipes::same_settings;
@@ -204,8 +204,9 @@ impl Pool {
         if description_needed && !slot.described.contains(generation) {
             self.prerequisite(
                 slot,
-                Call::Describe(Generation {
+                Call::Describe(Describe {
                     generation: generation.to_owned(),
+                    storybook_entries: Default::default(),
                 }),
                 quiet,
             )?;

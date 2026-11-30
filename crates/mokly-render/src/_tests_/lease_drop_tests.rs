@@ -2,7 +2,7 @@
 
 use std::sync::{Arc, Mutex, mpsc};
 
-use mokly_sidecar::methods::{Call, Generation};
+use mokly_sidecar::methods::{Call, Describe};
 use mokly_sidecar::pool::{PoolMock, SidecarPool};
 use mokly_sidecar::wire::MethodResult;
 use unimock::{MockFn, Unimock, matching};
@@ -38,8 +38,9 @@ fn final_leases_return_while_a_pool_request_and_cache_lock_are_held() {
     std::thread::scope(|scope| {
         let active = pool.clone();
         let request = scope.spawn(move || {
-            active.request(Call::Describe(Generation {
+            active.request(Call::Describe(Describe {
                 generation: "busy".into(),
+                storybook_entries: Default::default(),
             }))
         });
         started.recv().unwrap();

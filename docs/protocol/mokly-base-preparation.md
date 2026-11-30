@@ -15,8 +15,8 @@ rules. Every base read returns checkout-converted bytes.
 
 HTML, Markdown, YAML and CSS need no extraction. A base that needs JavaScript,
 a renderer, consumer PostCSS, or the [Vite adapter](./mokly-vite-adapter-styles.md#catalogues-without-javascript)
-extracts its sources. A root without `dir` needs an extraction before discovery to
-[load `main.*`](./mokly-root-discovery.md#roots-from-main). The archive copies regular
+extracts its sources. A base that [reads `main.*` before discovery](./mokly-storybook-main.md#reads-before-discovery)
+needs that extraction before discovery. The archive copies regular
 files with the pinned commit's checkout conversion, including line endings, smudge
 filters, and Git LFS downloads. Network access is allowed within the preparation
 limits. The disk use of an extraction stays within the source cache capacity.

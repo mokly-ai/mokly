@@ -9,7 +9,7 @@ use crate::bindings::Bindings;
 use crate::compiled_fixture::compiled;
 use crate::definitions::Definitions;
 use crate::methods::{
-    Bundle, Call, CssModules, Generation, ModuleResolution, ProcessCss, RenderPage,
+    Bundle, Call, CssModules, Describe, ModuleResolution, ProcessCss, RenderPage,
 };
 use crate::pool::{Pool, SidecarPool};
 use crate::pool_options::{Launch, PoolOptions};
@@ -115,8 +115,9 @@ fn maps_installed_on_another_worker_are_replayed_before_describe() {
     ));
     let pool = seed(worker, true);
     assert!(matches!(
-        pool.request(Call::Describe(Generation {
-            generation: "g".into()
+        pool.request(Call::Describe(Describe {
+            generation: "g".into(),
+            storybook_entries: Default::default(),
         }))
         .unwrap(),
         MethodResult::Definitions(_)

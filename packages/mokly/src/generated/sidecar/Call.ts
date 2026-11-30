@@ -3,6 +3,7 @@
 import type { BindingsParams } from "./BindingsParams.js";
 import type { BundleRequest } from "./BundleRequest.js";
 import type { CssModulesParams } from "./CssModulesParams.js";
+import type { DescribeParams } from "./DescribeParams.js";
 import type { DisposeContextParams } from "./DisposeContextParams.js";
 import type { EmptyParams } from "./EmptyParams.js";
 import type { GenerationParams } from "./GenerationParams.js";
@@ -18,4 +19,4 @@ import type { RestoreGeneration } from "./RestoreGeneration.js";
 import type { TransformViteCssParams } from "./TransformViteCssParams.js";
 
 // prettier-ignore
-export type Call = { "method": "hello", "params": HelloParams } | { "method": "readStorybook", "params": ReadStorybookParams } | { "method": "bundle", "params": BundleRequest } | { "method": "restoreGeneration", "params": RestoreGeneration } | { "method": "describe", "params": GenerationParams } | { "method": "bindings", "params": BindingsParams } | { "method": "renderScreen", "params": RenderParams } | { "method": "renderComponent", "params": RenderComponentParams } | { "method": "renderStory", "params": RenderStoryParams } | { "method": "renderPage", "params": RenderPageParams } | { "method": "processCss", "params": ProcessCssParams } | { "method": "transformViteCss", "params": TransformViteCssParams } | { "method": "cssModules", "params": CssModulesParams } | { "method": "dispose", "params": GenerationParams } | { "method": "prepareContext", "params": PrepareContextParams } | { "method": "disposeContext", "params": DisposeContextParams } | { "method": "shutdown", "params": EmptyParams };
+export type Call = { "method": "hello", "params": HelloParams } | { "method": "readStorybook", "params": ReadStorybookParams } | { "method": "bundle", "params": BundleRequest } | { "method": "restoreGeneration", "params": RestoreGeneration } | { "method": "describe", "params": DescribeParams } | { "method": "bindings", "params": BindingsParams } | { "method": "renderScreen", "params": RenderParams } | { "method": "renderComponent", "params": RenderComponentParams } | { "method": "renderStory", "params": RenderStoryParams } | { "method": "renderPage", "params": RenderPageParams } | { "method": "processCss", "params": ProcessCssParams } | { "method": "transformViteCss", "params": TransformViteCssParams } | { "method": "cssModules", "params": CssModulesParams } | { "method": "dispose", "params": GenerationParams } | { "method": "prepareContext", "params": PrepareContextParams } | { "method": "disposeContext", "params": DisposeContextParams } | { "method": "shutdown", "params": EmptyParams };

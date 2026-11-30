@@ -19,14 +19,16 @@
     `storybookCandidates`, the candidate names.
   - `packages/mokly/src/sidecar/storybook-main-worker.ts:97`, where the worker
     takes the selected file from Storybook's `getInterpretedFile`.
-  - `docs/protocol/mokly-root-discovery.md:222`,
-    `docs/protocol/mokly-watch.md:85`, and `docs/protocol/mokly-sidecar.md:201`
-    to line 206, the input rules and the `mainError` rule.
-  - `docs/protocol/mokly-storybook.md:56`, which says that Mokly finds
-    `main.*` as Storybook does.
+  - The section "Inputs" of `docs/protocol/mokly-storybook-main.md` and
+    `docs/protocol/mokly-watch.md:85`, the input rules.
+  - The section "Failures" of `docs/protocol/mokly-storybook-main.md` and the
+    section "Storybook" of `docs/protocol/mokly-sidecar.md`, the `mainError`
+    rule.
+  - The section "The Main File" of `docs/protocol/mokly-storybook-main.md`,
+    which says that Mokly finds `main.*` as Storybook does.
   - `tests/storybook_main_unreadable.test.ts`, the test of an unreadable
     candidate in the link-only read.
-- **Reason:** The recommended option narrows the input rules of three protocol
+- **Reason:** The recommended option narrows the input rules of two protocol
   pages, and no user decision covers that change.
 
 - **Source:** Review.
@@ -47,8 +49,9 @@
     configuration directory does not resolve `@storybook/react`. A failure
     fails `bundle` with `bundle-failed`.
 - **Background:**
-  - `docs/protocol/mokly-storybook.md:56` says that Mokly finds the `main.*`
-    file of a Storybook folder as Storybook does. Storybook 10.6.2 selects it
+  - The section "The Main File" of `docs/protocol/mokly-storybook-main.md`
+    says that Mokly finds the `main.*` file of a Storybook folder as Storybook
+    does. Storybook 10.6.2 selects it
     with `getInterpretedFile` from `storybook/internal/common`. That function
     tries the candidates in order and stops at the first one for which
     `existsSync` is true.
@@ -56,21 +59,22 @@
     `validateConfigurationFiles` warns "Multiple main files found in your
     configDir". It says that Storybook uses the first one and ignores the
     others.
-  - Three input rules make every other candidate an input:
-    - `docs/protocol/mokly-root-discovery.md:222`: `main.*`, each other
-      candidate name of `main.*`, and each local file that its load reads are
-      configuration inputs.
+  - Two input rules make every other candidate an input:
+    - The section "Inputs" of `docs/protocol/mokly-storybook-main.md`:
+      `main.*`, each other candidate name of `main.*`, and each local file
+      that its load reads are inputs of each read.
     - `docs/protocol/mokly-watch.md:85` to line 88: the `main.*` file, its
       other candidate names, and the files that it loads move every render
       key. The rule holds when Mokly reads `main.*` to resolve
       `@storybook/react`.
-    - `docs/protocol/mokly-sidecar.md:201` to line 204: the `inputs` of
-      `readStorybook` hold a digest for each observed repository path,
-      present `main.*` candidates included. `absentInputs` lists the observed
-      absences.
-  - `docs/protocol/mokly-sidecar.md:205` says that a missing or unloadable
-    `main.*` and invalid `stories` give `{ mainError }`. No rule names an
-    unreadable candidate that Storybook does not load.
+  - `docs/protocol/mokly-sidecar.md` links the generated
+    `ReadStorybookResult` for the fields of `readStorybook`. Its doc comments
+    give `inputs` for each observed path and `absentInputs` for each
+    candidate name without a file.
+  - The section "Storybook" of `docs/protocol/mokly-sidecar.md` says that a
+    missing or unloadable `main.*` and invalid `stories` give
+    `{ mainError }`. No rule names an unreadable candidate that Storybook does
+    not load.
   - Mokly reads `main.*` in three ways:
     - The required read of `readStorybook`, for a root without `dir`, takes
       the directories of the root from `stories`. A failure gives `mainError`,
@@ -91,7 +95,8 @@
     - A root with `dir` can give `url` while its `main.*` is missing or fails
       to load. Its files then take their ids from the meta `id` or the meta
       `title` alone. The framework lookup still fails `bundle` when a render
-      needs the framework.
+      needs the framework. The section "Failures" of
+      `docs/protocol/mokly-storybook-main.md` now states this rule.
   - On 2026-11-29 the branch fixed the link-only read. `findMain` gives the
     selected file and the other candidates in separate fields. An unreadable
     later candidate no longer drops the `stories` entries of a readable
@@ -125,14 +130,11 @@
       an input, as the input rules say.
     - An unreadable later candidate then fails no read. It stays an
       unreadable input, which Mokly watches and static verification checks.
-    - State that rule in `docs/protocol/mokly-sidecar.md` near line 203,
-      beside the `inputs` rule. No requirement covers it today, so it needs
-      the user.
-    - That page has 250 lines, the cap of the repository gate, and
-      `xtask/protocol-document-caps.json` holds no exception. So the new rule
-      needs a cut on the same page.
+    - State that rule in the section "Failures" of
+      `docs/protocol/mokly-storybook-main.md`, beside the failure rule of each
+      read. No requirement covers it today, so it needs the user.
     - Cost: Mokly keeps reading and watching files that Storybook ignores,
-      and the sidecar page gets a new rule for them.
+      and the Storybook main file page gets a new rule for them.
   - **D.** Stop the scan at the selected file, as `getInterpretedFile` does.
     Effort: Small.
     - `findMain` reads the candidates in order up to the selected file, and
@@ -141,10 +143,12 @@
     - A later candidate cannot change what Storybook loads while the selected
       file stays. A change or a removal of the selected file is an input
       change, and the next scan then reads the later candidates.
-    - Narrow the three input rules. Root discovery near line 222 and watch
-      near line 85 name the candidates before the selected file, not each
-      other candidate. The sidecar page near line 203 names the selected
-      `main.*`, not each present candidate.
+    - Narrow the two input rules. The section "Inputs" of
+      `docs/protocol/mokly-storybook-main.md` and watch near line 85 name the
+      candidates before the selected file, not each other candidate.
+    - The sidecar page needs no change. It links the generated
+      `ReadStorybookResult`, whose doc comments say only that `inputs` and
+      `absentInputs` hold the observed paths.
     - The required read, the link-only read, and the framework lookup then
       never read an unused candidate.
     - Change the "later" case of `tests/storybook_main_unreadable.test.ts`.
@@ -176,23 +180,18 @@
     from `getInterpretedFile`, which also stops at a directory. D here stops
     the scan at that file. Do both in one branch when both are open. That
     item does not wait for this answer.
-  - `plans/follow-ups/optional-main-read-contradicts-protocol.md`: the same
-    rules. Its option B moves the rules of each read of `main.*` to the
-    section "Storybook Folders" of `docs/protocol/mokly-storybook.md`. It also
-    rewrites the `mainError` rule of `docs/protocol/mokly-sidecar.md`. C and D
-    here then edit the moved rules.
   - `plans/follow-ups/storybook-main-exit-loses-inputs.md`: the same function,
     `readStorybook`. That item makes the reads of the load reach the parent on
     every outcome, and D here changes which candidates the parent reads. They
     do not conflict.
   - `plans/follow-ups/storybook-main-read-coverage.md`: the same input rule
-    of `docs/protocol/mokly-root-discovery.md`. That item states which reads
+    of `docs/protocol/mokly-storybook-main.md`. That item states which reads
     of the load Mokly tracks, and D here removes the later candidate names
     from the same rule. They do not conflict.
 - **Recommendation:** D. Every read then follows the file that Storybook
   loads, at Small effort, under the rule that Mokly finds `main.*` as
   Storybook does. If the user keeps the input rules, C.
 - **Action:** ask the user, because D narrows the input rules of
-  `docs/protocol/mokly-root-discovery.md`, `docs/protocol/mokly-watch.md`, and
-  `docs/protocol/mokly-sidecar.md`, and C adds a rule that no requirement
-  covers. No user decision covers either change.
+  `docs/protocol/mokly-storybook-main.md` and `docs/protocol/mokly-watch.md`,
+  and C adds a rule that no requirement covers. No user decision covers either
+  change.

@@ -110,10 +110,11 @@ Expansion adds the local files read during root discovery to the authored inputs
 under the reported path
 and under the in-repository path that the source tree projects it to, and
 `ResolvedConfig::storybook_inputs` gives every observed version and absence
-from all loaded folders. `Discoverer` rejects
-a root that still needs its `main.*`. The
-[roots from `main.*` rules](../../docs/protocol/mokly-root-discovery.md#roots-from-main)
-own this behaviour.
+from all loaded folders. Each main record also keeps the dependency directories
+that its load used. `ResolvedConfig::storybook_discovery_dependency_directories`
+gives the directories of the folders that select sources. `Discoverer` rejects
+a root that still needs its `main.*`. See the
+[Storybook main file rules](../../docs/protocol/mokly-storybook-main.md).
 
 `Builder` implements `CatalogueBuilder`. It produces `PreparedCatalogue`: a
 validated in-memory model, private HTML and Markdown bodies, variant slot
@@ -294,6 +295,8 @@ The property test of the source maps over the vendored HTML corpus lives in
   `main.*`, and `expand`, which replaces each root without `dir` with the
   roots of those entries. `expand` registers each input that the read
   reports, and also the projected in-repository path of each present input.
+  `ResolvedConfig::storybook_entries` gives description the normalized entries
+  by Storybook folder.
 - [`src/storybook_links.rs`](./src/storybook_links.rs) validates the
   published Storybook URL and prepares each story page's catalogue metadata.
   `ResolvedConfig::render_key_settings` and `ResolvedRoot::render_key_settings`

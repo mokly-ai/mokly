@@ -3,7 +3,7 @@ import type * as CsfTools from "storybook/internal/csf-tools";
 import type * as Logger from "storybook/internal/node-logger";
 import type * as Preview from "storybook/internal/preview-api";
 
-import type { StorybookMain } from "../generated/sidecar/StorybookMain.js";
+import type { StorybookEntry } from "../generated/sidecar/StorybookEntry.js";
 
 import { withStorybookIo } from "./storybook-load.js";
 
@@ -28,13 +28,12 @@ export function storybookTitle(
 export function storyIds(
   require: NodeJS.Require,
   file: { path: string; source: string },
-  main: StorybookMain | undefined,
+  entries: readonly StorybookEntry[],
 ): StoryIds {
-  if (!main) return emptyIds;
   try {
     const indexer = require.resolve("storybook/internal/csf-tools");
     const importPath = `./${file.path}`;
-    const entry = main.entries.find(({ matchSource, matchFlags }) =>
+    const entry = entries.find(({ matchSource, matchFlags }) =>
       new RegExp(matchSource, matchFlags).test(importPath),
     );
     const key = JSON.stringify([indexer, file.path, entry, file.source]);
@@ -73,7 +72,7 @@ function indexedIds(
   require: NodeJS.Require,
   indexer: string,
   file: { path: string; source: string },
-  entry: StorybookMain["entries"][number] | undefined,
+  entry: StorybookEntry | undefined,
 ): StoryIds {
   try {
     const { sanitize }: typeof Csf = require("storybook/internal/csf");
@@ -112,13 +111,7 @@ function indexedIds(
 function indexedTitle(
   require: NodeJS.Require,
   file: string,
-  {
-    directory,
-    files,
-    titlePrefix,
-    matchSource,
-    matchFlags,
-  }: StorybookMain["entries"][number],
+  { directory, files, titlePrefix, matchSource, matchFlags }: StorybookEntry,
 ): (title: string) => string {
   const {
     userOrAutoTitleFromSpecifier,

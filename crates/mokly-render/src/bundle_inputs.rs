@@ -9,7 +9,6 @@ use mokly_graph::types::RenderGeneration;
 use mokly_model::material::digest;
 use mokly_sidecar::bundle_params::ViteSetupInputs;
 use mokly_sidecar::methods::Bundle;
-use mokly_sidecar::storybook::StorybookFolders;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::error::{InternalError, Result};
@@ -91,10 +90,7 @@ pub(crate) fn params(config: &ResolvedConfig, files: &[SourceFile], side: &SideI
             .filter(|file| file.kind == SourceKind::Stories)
             .map(|file| file.path.clone())
             .collect(),
-        storybook_folders: StorybookFolders::new(
-            config.storybook_folders(files),
-            config.storybook_mains(files),
-        ),
+        storybook_folders: config.storybook_folders(files),
         renderer: config.renderer(),
         module_resolution: side.module_resolution.clone(),
         source_root: side.source_root.to_string_lossy().into_owned(),
@@ -121,22 +117,8 @@ pub(crate) fn cache_key(
         })
         .collect();
     let input = config.render_key_settings();
-    let settings = Bundle {
-        storybook_folders: StorybookFolders::Files(params.storybook_folders.files().clone()),
-        ..params.clone()
-    };
-    match serde_json::to_vec(&(settings, input.roots, roots)) {
+    match serde_json::to_vec(&(params, input.roots, roots)) {
         Ok(bytes) => Ok(digest(&bytes)),
-        Err(source) => Err(InternalError::Json { source }.into()),
-    }
-}
-
-pub(crate) fn storybook_main_key(params: &Bundle) -> Result<Option<String>> {
-    let StorybookFolders::Loaded { mains, .. } = &params.storybook_folders else {
-        return Ok(None);
-    };
-    match serde_json::to_vec(mains) {
-        Ok(bytes) => Ok(Some(digest(&bytes))),
         Err(source) => Err(InternalError::Json { source }.into()),
     }
 }

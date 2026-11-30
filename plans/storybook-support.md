@@ -208,12 +208,11 @@ waits. The others block no milestone.
   only one Vite release and one Storybook release of the named ranges.
 
 The review of pull request #617, track G, found these problems. Each file
-holds the full item and its recommended option. The user answered the first
-item with B on 2026-11-30, and track G applies it with its three waiting
-fixes. The others block no milestone.
+holds the full item and its recommended option. They block no milestone.
+The user answered one more item, `optional-main-read-contradicts-protocol.md`,
+with B on 2026-11-30. Track G applied it with its three waiting fixes and
+deleted the file.
 
-- [optional-main-read-contradicts-protocol.md](follow-ups/optional-main-read-contradicts-protocol.md):
-  when Mokly reads `main.*` for the links of a root with `dir`.
 - [unused-main-candidate-fails-reads.md](follow-ups/unused-main-candidate-fails-reads.md):
   a `main.*` file that Storybook does not load can fail two reads.
 - [index-readers-accept-misplaced-story.md](follow-ups/index-readers-accept-misplaced-story.md):
@@ -2378,6 +2377,14 @@ These calls are mine, made on 2026-11-28 in track G, on the branch
   entry's own Changes result is ready and says added. Reason: decision 23
   names the entries that Changes reports as added, and the status label beside
   the title can come from another source.
+- G14. Made on 2026-11-30, for the user's answer B of the same day on the
+  reads of `main.*`. The rules of every read of `main.*` live on their own
+  page, `docs/protocol/mokly-storybook-main.md`, which the section "Storybook
+  Folders" of `docs/protocol/mokly-storybook.md` links. Reason: the rules do
+  not fit that section under the 250-line cap of a protocol page, and a
+  linked continuation page is the pattern of the setup, failure, and link
+  rules. A reviewed cap exception and a move of other sections were
+  rejected.
 
 ## Tracks
 

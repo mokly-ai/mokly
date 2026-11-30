@@ -17,7 +17,7 @@
     `testedStorybookRange`, and `:51`, the failure message of a `main.*`
     read. `packages/mokly/src/sidecar/storybook-vite.ts:159`, the failure
     message of a Storybook setup load.
-  - `docs/protocol/mokly-storybook.md:93-95` and
+  - `docs/protocol/mokly-storybook-main.md:93-95` and
     `docs/protocol/mokly-vite-adapter-storybook.md:44-46`, which call the
     Storybook range tested.
   - `package.json:78-81` and `package-lock.json:24569`, the Storybook
@@ -85,11 +85,11 @@
     failure message of a `main.*` read, at line 51, and of a Storybook setup
     load, at `storybook-vite.ts:159`, give the installed Storybook version
     and then `(tested ^10.6.2)`.
-  - `docs/protocol/mokly-storybook.md:93-95` says that the message names
+  - `docs/protocol/mokly-storybook-main.md:93-95` says that the message names
     "the Storybook range that Mokly's tests cover", with no version.
     `docs/protocol/mokly-vite-adapter-storybook.md:44-46` calls `^10.6.2` the
     tested Storybook range.
-  - `docs/protocol/mokly-storybook.md:96-98` rejects a version check,
+  - `docs/protocol/mokly-storybook-main.md:96-98` rejects a version check,
     because it adds a new error. `docs/protocol/mokly-vite-adapter.md:53-54`
     rejects one for Vite in the same words.
     `docs/protocol/mokly-vite-adapter-storybook.md:46-47` rejects a new error
@@ -141,7 +141,7 @@
     Storybook, `testedStorybookRange` and the two messages then name the
     locked release in place of `^10.6.2`. The sentence at
     `docs/protocol/mokly-vite-adapter-storybook.md:46` names it too, and
-    `docs/protocol/mokly-storybook.md:95` names a tested release in place of a
+    `docs/protocol/mokly-storybook-main.md:95` names a tested release in place of a
     range. Effort: Medium.
   - **C.** Add version profiles for the adapter integration suite. For
     Storybook, the profiles run the render test of the two frameworks with
