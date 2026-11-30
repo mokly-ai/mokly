@@ -119,7 +119,7 @@ fn the_bundle_settings_key_stays_equal_when_main_data_is_preloaded() {
             .some_call(matching!(_, ".storybook", false))
             .returns(Ok(StorybookStories {
                 main: ".storybook/main.ts".into(),
-                loaded: Default::default(),
+                entries: Vec::new(),
                 inputs: Default::default(),
                 dependency_directories: Vec::new(),
             })),

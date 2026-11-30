@@ -30,9 +30,14 @@
   - **Static verification:** The input check that runs before Mokly installs
     generated output.
 - **Background:**
-  - The section "Inputs" of `docs/protocol/mokly-storybook-main.md` says that
-    `main.*`, each other candidate name of `main.*`, and each local file that
-    the load of `main.*` reads are inputs of the read.
+  - The section "Inputs" of `docs/protocol/mokly-storybook-main.md` gives the
+    input rule of a read before discovery and of a framework lookup that
+    loads `main.*` itself. For such a read, `main.*`, each other candidate
+    name, and each local file that the load reads are inputs.
+  - Since 2026-11-30, the Vite reads of `main.*` follow the section "Inputs
+    And Serve" of `docs/protocol/mokly-vite-adapter-inputs.md` instead.
+    These are the load of a Storybook setup and a framework lookup that
+    reuses that load.
   - A root with `dir` that gives `url` also reads `main.*` before discovery,
     for the titles of its Storybook ids. The same input rule covers that read.
   - In the section "Storybook" of `docs/protocol/mokly-sidecar.md`,
@@ -133,6 +138,10 @@
     Its option D removes the candidate names after the selected `main.*` from
     that rule, and this item decides which reads of the load Mokly tracks.
     They do not conflict.
+  - `plans/follow-ups/vite-storybook-setup-file-reads.md`: the same coverage
+    question for the load of a Storybook setup under the Vite adapter. That
+    item decides which synchronous reads of that load are setup inputs.
+    Neither waits for the other.
 - **Recommendation:** B. It makes the protocol true, and it gives the project a
   route that matches the route of the Vite setup.
 - **Action:** ask the user, because B narrows the promise of

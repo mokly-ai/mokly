@@ -36,7 +36,6 @@ pub(crate) struct BundleState {
     pub(crate) settings: String,
     pub(crate) storybook_entries: BTreeMap<String, Arc<Vec<StorybookEntry>>>,
     pub(crate) lease: Arc<BundleLease>,
-    pub(crate) class_maps_digest: String,
     pub(crate) definitions: Definitions,
     pub(crate) modules: BTreeMap<String, Vec<String>>,
     pub(crate) folder_graphs: Arc<[JavaScriptFolderGraph]>,
@@ -66,7 +65,7 @@ pub(crate) fn describe(
         .values()
         .filter_map(Weak::upgrade)
         .filter(|state| state.settings == cache_key)
-        .map(|state| (state.lease.id.clone(), state))
+        .map(|state| (state.lease.id().to_owned(), state))
         .collect();
     let tree = sources::reader(runtime, config, &side);
     let mut candidates: Vec<_> = candidates
@@ -106,13 +105,13 @@ pub(crate) fn describe(
         let digest = maps.fingerprint();
         if let Some(existing) = candidates
             .iter()
-            .find(|state| state.class_maps_digest == digest)
+            .find(|state| state.lease.class_maps_digest == digest)
         {
             let existing = if existing.storybook_entries == storybook_entries {
                 existing.clone()
             } else {
                 let definitions =
-                    describe_generation(runtime, &existing.lease.id, &storybook_entries)?;
+                    describe_generation(runtime, existing.lease.id(), &storybook_entries)?;
                 let refreshed = Arc::new(BundleState {
                     storybook_entries,
                     definitions,
@@ -121,7 +120,7 @@ pub(crate) fn describe(
                 bundle_attempt::remember(runtime, &refreshed);
                 refreshed
             };
-            bundle_attempt::served(runtime, &existing.lease);
+            bundle_attempt::served(runtime, &existing.lease.epoch);
             return bundle_finish::finish(runtime, side, compiler, context, existing);
         }
         prepared_maps = Some(maps);
@@ -130,7 +129,8 @@ pub(crate) fn describe(
     let prepared_digest = prepared_maps.as_ref().map(|maps| maps.fingerprint());
     params.evaluation = Some(evaluation(prepared_digest.as_deref().unwrap_or_default()));
     let preparation = attempt_preparation(runtime, config, compiler.as_ref(), context.as_ref());
-    let (mut result, mut lease) = bundle_attempt::request(runtime, &params, preparation)?;
+    let live_leases = runtime.bundle_leases.live();
+    let (mut result, mut epoch) = bundle_attempt::request(runtime, &params, preparation)?;
     record_usage(runtime, &side, &result);
     let mut modules = bundle_attempt::modules(&result);
     let mut folder_graphs = vite_folder_graphs::graphs(&result);
@@ -145,11 +145,12 @@ pub(crate) fn describe(
         )?,
     };
     let class_maps_digest = maps.fingerprint();
-    if bundle_attempt::existing(runtime, &result.generation)
+    if live_leases
+        .get(&result.generation)
         .is_some_and(|previous| previous.class_maps_digest != class_maps_digest)
     {
         params.evaluation = Some(evaluation(&class_maps_digest));
-        (result, lease) = bundle_attempt::request(runtime, &params, None)?;
+        (result, epoch) = bundle_attempt::request(runtime, &params, None)?;
         record_usage(runtime, &side, &result);
         modules = bundle_attempt::modules(&result);
         folder_graphs = vite_folder_graphs::graphs(&result);
@@ -191,29 +192,32 @@ pub(crate) fn describe(
         .filter(|module| module.package_import == Some(true))
         .map(|module| module.path.clone())
         .collect();
-    let existing = bundle_attempt::existing(runtime, &result.generation);
-    if existing.is_none() {
-        match runtime.pool.request(Call::CssModules(CssModules {
-            generation: lease.id.clone(),
+    let lease = if let Some(lease) = live_leases.get(&result.generation) {
+        lease.clone()
+    } else {
+        if let Err(source) = runtime.pool.request(Call::CssModules(CssModules {
+            generation: epoch.id.clone(),
             class_maps: maps.maps,
             named_exports: params.vite.then_some(maps.named_exports),
             folder_graphs: folder_maps,
         })) {
-            Ok(_) => {}
-            Err(source) => return Err(RenderError::Sidecar { source }),
+            return Err(RenderError::Sidecar { source });
         }
-    }
-    let definitions = match &existing {
+        runtime.bundle_leases.remember(BundleLease {
+            epoch,
+            class_maps_digest,
+        })
+    };
+    let definitions = match bundle_attempt::existing(runtime, lease.id()) {
         Some(state) if state.storybook_entries == storybook_entries => state.definitions.clone(),
-        _ => describe_generation(runtime, &lease.id, &storybook_entries)?,
+        _ => describe_generation(runtime, lease.id(), &storybook_entries)?,
     };
     let state = Arc::new(BundleState {
         persistence_identity: persistent_identity::compilation(&result.compiled),
         repository: config.repo_root.clone(),
         settings: cache_key,
         storybook_entries,
-        lease: existing.map_or_else(|| lease.clone(), |state| state.lease.clone()),
-        class_maps_digest,
+        lease,
         definitions,
         modules,
         folder_graphs,

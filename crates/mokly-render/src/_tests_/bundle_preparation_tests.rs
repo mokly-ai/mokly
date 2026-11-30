@@ -18,7 +18,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::bundle::BundleState;
 use crate::input_stamp::InputStamp;
-use crate::leases::BundleLease;
+use crate::leases::{BundleEpoch, BundleLease};
 use crate::physical_inputs::PhysicalInputsMock;
 use crate::runtime::Runtime;
 use crate::{bundle_inputs, render_environment, stylesheets};
@@ -161,12 +161,14 @@ fn css_before_bundle_and_second_evaluation_never_add_another_preparation() {
             )
             .unwrap(),
             storybook_entries: Default::default(),
-            lease: Arc::new(BundleLease {
-                id: "old".into(),
-                epoch: 1,
-                pool: runtime.pool.clone(),
+            lease: runtime.bundle_leases.remember(BundleLease {
+                epoch: BundleEpoch {
+                    id: "old".into(),
+                    number: 1,
+                    pool: runtime.pool.clone(),
+                },
+                class_maps_digest: "previous maps".into(),
             }),
-            class_maps_digest: "previous maps".into(),
             definitions: definitions(),
             modules: BTreeMap::from([("renderer.ts".into(), vec!["theme.module.css".into()])]),
             folder_graphs: Default::default(),

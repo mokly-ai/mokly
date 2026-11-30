@@ -4,11 +4,11 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-28, from review round 1 of the branch
   `calummoore/storybook-track-e-storybook-folders-87sk`, finding 5.
-- **Location:** `packages/mokly/src/sidecar/storybook-main.ts:240`, where
+- **Location:** `packages/mokly/src/sidecar/storybook-main.ts:235`, where
   `findMain` selects the first candidate that is a regular file.
-  `packages/mokly/src/sidecar/load-storybook-main.ts:59`, where `loadMain`
+  `packages/mokly/src/sidecar/load-storybook-main.ts:62`, where `loadMain`
   checks that the selected file resolves inside the source root.
-  `packages/mokly/src/sidecar/storybook-main-worker.ts:97` and line 110, where
+  `packages/mokly/src/sidecar/storybook-main-worker.ts:98` and line 111, where
   the worker gives Storybook an extensionless name.
   `docs/protocol/mokly-storybook-main.md:12`, which says that Mokly finds `main.*`
   as Storybook does.
@@ -116,6 +116,11 @@
     selected file, as `getInterpretedFile` does, and it waits for the user.
     D here gives that scan its stop point, so do both in one branch when both
     are open.
+  - `plans/follow-ups/required-main-read-absolute-path.md`: the same selected
+    file. That item makes the error of an unreadable selected file name the
+    file repository-relative. D here names the selected file in the error
+    message, so the formatter of that item must also write that message. Do
+    both in one branch when both are open.
 - **Recommendation:** D, changed from A by the orchestrator on 2026-11-28.
   D keeps the rule that Mokly finds `main.*` as Storybook does, so the
   reported layout fails as it does in Storybook and the message names the

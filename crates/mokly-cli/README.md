@@ -54,9 +54,10 @@ window by the current admission bound of the sidecar pool, under the
 The npm shim supplies its package root and Node
 executable. Direct binary execution checks the adjacent installed package and
 development ancestors, and uses `node` from `PATH` when the shim has not
-supplied `MOKLY_NODE_EXECUTABLE`. An HTML-only catalogue without a renderer,
-PostCSS, or a local stylesheet under the Vite adapter starts no sidecar and
-needs no package lookup result. A configured
+supplied `MOKLY_NODE_EXECUTABLE`. The
+[sidecar start rules](../../docs/protocol/mokly-sidecar-pool.md#sidecar-pool)
+say when a catalogue starts a sidecar. A catalogue that starts none needs no
+package lookup result. A configured
 renderer contributes its complete bundle source inventory even when the
 catalogue has only HTML entries. The browser bundle comes from the matching
 installed `@mokly/viewer` package. When the working configuration names a

@@ -64,8 +64,8 @@ The head and the base render with the current Mokly version. One cancellation
 stops both sides of a classification, including Git reads, extraction,
 installation, early renders, comparison, and public resource planning. A base
 that Serve keeps follows the [kept base cancellation rule](#cancellation)
-instead. HTML without a renderer, PostCSS, or the Vite adapter follows the
-[HTML dependency policy](./mokly-comparison.md#html-package-styles).
+instead. A base that needs no extraction under the [source rules](#sources)
+follows the [HTML dependency policy](./mokly-comparison.md#html-package-styles).
 
 Static commands verify their source evidence before early renders start.
 As soon as the fresh base preparation of a classification knows its document keys, it lists each

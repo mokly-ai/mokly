@@ -45,6 +45,7 @@ mod review_validation_tests;
 mod side_reuse_tests;
 mod slot_order_tests;
 mod source_alias_tests;
+mod storybook_cache_tests;
 mod stylesheet_resolution_tests;
 mod stylesheet_reuse_tests;
 mod stylesheet_scan_tests;

@@ -14,7 +14,7 @@ use crate::error::Result;
 mod discovery;
 mod inputs;
 pub use self::inputs::StorybookInputs;
-pub use mokly_model::storybook::{StorybookEntry, StorybookMain};
+pub use mokly_model::storybook::StorybookEntry;
 
 /// Repository-relative Storybook folder and the provenance of an expanded root.
 #[derive(Clone, Debug, PartialEq)]
@@ -189,9 +189,9 @@ impl ResolvedConfig {
 pub struct StorybookStories {
     /// Main file path relative to the source root.
     pub main: String,
-    /// Normalized entries and evidence of the configuration read.
-    pub loaded: StorybookMain,
-    /// Content digests and absent candidates under repository-relative POSIX paths.
+    /// Normalized entries for root discovery and story titles.
+    pub entries: Vec<StorybookEntry>,
+    /// Content digests and absent or unreadable candidates under repository-relative paths.
     pub inputs: StorybookInputs,
     /// Installation directories that the main file's load used.
     pub dependency_directories: Vec<String>,
@@ -241,7 +241,7 @@ pub fn expand(
                 let stories = reader.read(config, folder, required.contains(folder))?;
                 let main = Arc::new(MainFile {
                     path: stories.main,
-                    entries: Arc::new(stories.loaded.entries),
+                    entries: Arc::new(stories.entries),
                     inputs: stories
                         .inputs
                         .with_projected_aliases(tree, &config.repo_root),

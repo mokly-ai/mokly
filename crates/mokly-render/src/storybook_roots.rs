@@ -76,7 +76,7 @@ impl StorybookReader for Runtime {
         }
         Ok(StorybookStories {
             main: result.main,
-            loaded: result.loaded,
+            entries: result.entries,
             inputs: StorybookInputs {
                 versions,
                 absent: result.absent_inputs.into_iter().collect(),

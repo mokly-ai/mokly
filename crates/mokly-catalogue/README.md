@@ -292,8 +292,9 @@ The property test of the source maps over the vendored HTML corpus lives in
   names the symlink that keeps a failed root or package root from resolving.
 - [`src/storybook_roots.rs`](./src/storybook_roots.rs) defines
   `StorybookReader`, the boundary that reads the `stories` entries of one
-  `main.*`, and `expand`, which replaces each root without `dir` with the
-  roots of those entries. `expand` registers each input that the read
+  `main.*`. Its `StorybookStories` result holds the normalized entries,
+  input evidence, and dependency directories. `expand` replaces each root
+  without `dir` with the roots of those entries and registers each input that the read
   reports, and also the projected in-repository path of each present input.
   `ResolvedConfig::storybook_entries` gives description the normalized entries
   by Storybook folder.

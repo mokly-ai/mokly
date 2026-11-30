@@ -175,7 +175,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `normalizeStoriesEntry`. The result keeps the ordered entries, title
   prefixes, and path matchers for discovery and story IDs.
   It reports dependency directories, file digests, and absent and unreadable
-  candidates. [`src/sidecar/storybook-main-candidate.ts`](./storybook-main-candidate.ts)
+  candidates. A required read returns `mainError` when the selected configuration
+  cannot supply valid entries. An optional read can use empty entries in
+  that case. [`src/sidecar/storybook-main-candidate.ts`](./storybook-main-candidate.ts)
   reads each candidate and records whether it is readable, absent, or unreadable.
 - [`src/sidecar/storybook-inputs.ts`](./storybook-inputs.ts) holds
   `recordStorybookInputs`, which `bundleRecipe` and `viteMetadata` call. It

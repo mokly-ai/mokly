@@ -46,7 +46,9 @@ from the [extracted base sources](./mokly-base-preparation.md#sources). It
 uses the dependencies that the
 [dependency tiers](./mokly-comparison-packages.md#javascript-package-selection)
 select for the base. So the base extraction and any base install run before
-base discovery.
+base discovery. The
+[dependency usage rules](./mokly-base-dependencies.md#installation-and-bundle-settings)
+say which reads of `main.*` on the head side take part in that selection.
 
 Decision: Mokly runs `main.*` in Node before discovery only for a root that
 opts in, by naming a Storybook folder without `dir` or by giving `url`. Mokly
@@ -84,11 +86,21 @@ gets no `stories` list, the configuration fails with `config-invalid`. The
 message names the `main.*` file, repository-relative, and the reason. This
 rule applies also when a root with `url` reads the same folder.
 
-When a link-only read finds no `main.*` or fails, the files of the root take
-their Storybook ids from the meta `id` or the meta `title` alone. Mokly gives
-no error and no warning. Decision: a failed link-only read fails nothing.
-Failing the configuration was rejected, because a broken `main.*` would then
-stop a build that can render its stories, only for the links.
+A link-only read falls back when one of these failures occurs:
+
+- Mokly finds no `main.*`, or it cannot read `main.*`.
+- Storybook's loader fails on `main.*`, or Mokly finds no installed
+  `storybook` package.
+- `main.*` gives invalid `stories`.
+
+The fallback supplies no matching `stories` entry. The ids of the root's files
+then follow the [Storybook id rules](./mokly-storybook-links.md#storybook-ids).
+Mokly gives no error and no warning for a fallback. Each other failure of a
+link-only read, such as a timeout or a crash of the sidecar, fails under the
+[fail-closed rules](./mokly-sidecar.md#fail-closed-rules) of the sidecar.
+Decision: a fallback fails nothing. Failing the configuration was rejected,
+because a broken `main.*` would then stop a build that can render its stories,
+only for the links.
 
 When Storybook's loader fails on a `main.*` file during `bundle`, `bundle`
 fails with `bundle-failed`. Its message names the file, the installed
@@ -100,9 +112,10 @@ adds a new error.
 ## Inputs
 
 `main.*`, each other candidate name of `main.*`, and each local file that its
-load reads are inputs of the read. When the load reads a file through a link
-with Node's `fs` module, the link and its target inside the repository are
-both inputs. A file that the load opens for reading with `fs.open`,
+load reads are inputs of a read before discovery and of a framework lookup
+that loads `main.*` itself. When such a load reads a file through a link with
+Node's `fs` module, the link and its target inside the repository are both
+inputs. A file that such a load opens for reading with `fs.open`,
 `fs.openSync`, or `fs.promises.open` is an input. Its digest covers the whole
 file as it is when the load opens it, also when the load reads only part of
 it. An open for writing makes no input.
@@ -111,12 +124,19 @@ For the reads before discovery, each version that a load observes stays a
 version of that input, across reads and across Storybook folders. So a static
 build whose loads read two versions of one input fails its input check.
 
-In Serve, an edit of an input loads that folder's `main.*` again, for each
-kind of read. An edit of an input of a read before discovery is a
+In Serve, an edit of such an input loads that folder's `main.*` again. An edit
+of an input of a read before discovery is a
 [configuration change](./mokly-watch-runtime.md#configuration-changes), so
 Serve also runs discovery again. For the framework lookup, the
 [render graph rules](./mokly-watch.md#invalidation-through-the-render-graph)
 say which renders such an edit moves.
+
+Under the Vite adapter, the framework lookup of a folder reuses the load of
+the folder's
+[Storybook setup](./mokly-vite-adapter-storybook.md#storybooks-merged-setup)
+when Mokly loads that setup. That load and such a lookup are Vite reads. The
+[Vite input rules](./mokly-vite-adapter-inputs.md#inputs-and-serve) give their
+inputs and say which edits load them again.
 
 ## Related Docs
 

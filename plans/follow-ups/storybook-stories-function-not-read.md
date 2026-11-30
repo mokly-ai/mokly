@@ -11,7 +11,7 @@
   whose status line names the same gap, and whose decision in the section
   "Reads Before Discovery" says that Mokly reads every form of `stories`.
 - **Reason:** Storybook projects seldom write `stories` as a function, and
-  the fix needs Storybook's preset loader, which no Mokly code loads yet.
+  the fix needs a preset load before discovery, which no Mokly code has yet.
 
 - **Source:** Implementation.
 - **Category:** Product bug.
@@ -61,6 +61,12 @@
     loader, and apply them to get `stories`, as Storybook's CLI does. This
     also covers addons that add entries. A preset that fails to load fails
     discovery with `config-invalid` that names `main.*`. Effort: Medium.
+    - Under the Vite adapter, Mokly already loads the presets with
+      Storybook's `loadAllPresets`, through `storybookPresets` in
+      `packages/mokly/src/sidecar/storybook-vite-presets.ts`.
+      `packages/mokly/src/sidecar/storybook-vite.ts:105` calls it.
+    - That function fails for a framework without Storybook's Vite builder.
+      So the load before discovery cannot call it as it is.
   - **C.** Call a function `stories` with an empty list, without presets.
     Entries that presets add stay out. Effort: Small.
 - **Left out:** Parsing `main.*` without running it: decision 20 rejected it.
@@ -81,8 +87,7 @@
 - **Recommendation:** B. It meets decision 20 and design call 13, and it
   gives the same list as Storybook.
 - **Action:** fix after merge, apply B, because the form is rare and the
-  preset loader is new work outside the milestones of the branch that found
-  it.
+  preset load before discovery is new work for a later branch.
 - **Done when:** Mokly reads a `stories` function and the `stories` entries
   that Storybook presets add, and the status lines of
   `docs/protocol/mokly-root-discovery.md` and

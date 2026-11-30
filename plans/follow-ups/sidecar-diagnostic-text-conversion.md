@@ -168,11 +168,17 @@
     with `toWellFormed()` in `packages/mokly/src/sidecar/story-parameters.ts`.
   - Commit `3378cb3ba`, "fix(render): key environments without the checkout
     folder", removed the checkout folder from render keys.
-- **Related:** `plans/follow-ups/sidecar-transport-rejects-lone-surrogates.md`,
-  the same cause for lone surrogates. Its option A makes every reply string
-  well-formed in the encoder `jsonText`. This item makes diagnostic text
-  well-formed when the sidecar writes it. That item waits for the user.
-  Neither fix waits for the other.
+- **Related:**
+  - `plans/follow-ups/sidecar-transport-rejects-lone-surrogates.md`, the same
+    cause for lone surrogates. Its option A makes every reply string
+    well-formed in the encoder `jsonText`. This item makes diagnostic text
+    well-formed when the sidecar writes it. That item waits for the user.
+    Neither fix waits for the other.
+  - `plans/follow-ups/required-main-read-absolute-path.md`: the same kind of
+    fix. A failed read of `main.*` passes the message of a file error, with
+    its absolute path, through `detail`. Its option B adds one formatter for
+    those diagnostics, which can live in the module of B here, and does not
+    wait for it. Its option C needs the path tokenizer of B here.
 - **Recommendation:** B. It fixes the conversion and the path boundaries
   once, and each producer keeps the rules that its protocol page states.
 - **Action:** fix after merge, apply B, because sharing the module changes

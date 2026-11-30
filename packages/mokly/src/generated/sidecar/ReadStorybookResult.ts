@@ -6,9 +6,13 @@ import type { StorybookEntry } from "./StorybookEntry.js";
 // prettier-ignore
 export type ReadStorybookResult = {
 /**
- * Selected main file relative to the source root.
+ * Selected main file or missing main pattern, relative to the source root.
  */
 main: string,
+/**
+ * Normalized stories entries for root discovery and story IDs.
+ */
+entries: Array<StorybookEntry>,
 /**
  * Distinct whole-file digests under repository-relative paths.
  */
@@ -24,20 +28,4 @@ unreadableInputs?: Array<string>,
 /**
  * Installation directories used by the loader, relative to the dependency root.
  */
-dependencyDirectories: Array<string>,
-/**
- * Normalized stories entries for root discovery and story titles.
- */
-entries: Array<StorybookEntry>,
-/**
- * Project framework reported by this configuration read.
- */
-framework?: string,
-/**
- * Loader or candidate read failure observed during this configuration read.
- */
-loaderError?: string,
-/**
- * Physical paths and all digests or absences observed by this read.
- */
-observedInputs: { [key in string]: Array<string | null> }, };
+dependencyDirectories: Array<string>, };

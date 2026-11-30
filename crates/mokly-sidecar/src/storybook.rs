@@ -1,6 +1,6 @@
 //! Source-side Storybook configuration discovery over the sidecar protocol.
 
-use mokly_model::storybook::StorybookMain;
+use mokly_model::storybook::StorybookEntry;
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
@@ -21,7 +21,7 @@ pub struct ReadStorybookParams {
     pub repository_roots: Vec<String>,
     /// This side's selected package lookup settings and dependency tier.
     pub module_resolution: ModuleResolution,
-    /// Permit missing or unreadable main files when discovery already has a directory.
+    /// Permit fallback to empty entries when discovery already has a directory.
     #[serde(default, skip_serializing_if = "crate::methods::disabled")]
     #[ts(optional, as = "Option<bool>")]
     pub optional: bool,
@@ -31,7 +31,7 @@ pub struct ReadStorybookParams {
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 #[serde(untagged)]
 pub enum ReadStorybookReply {
-    /// A loaded main file and its normalized entries.
+    /// A configuration read with its normalized entries and input evidence.
     Loaded(ReadStorybookResult),
     /// The selected main file could not supply valid stories.
     Failed {
@@ -45,11 +45,10 @@ pub enum ReadStorybookReply {
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ReadStorybookResult {
-    /// Selected main file relative to the source root.
+    /// Selected main file or missing main pattern, relative to the source root.
     pub main: String,
-    /// Main data for root selection and story IDs.
-    #[serde(flatten)]
-    pub loaded: StorybookMain,
+    /// Normalized stories entries for root discovery and story IDs.
+    pub entries: Vec<StorybookEntry>,
     /// Distinct whole-file digests under repository-relative paths.
     pub inputs: Vec<Read>,
     /// Repository-relative candidate names observed without a file.
