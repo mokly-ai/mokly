@@ -623,3 +623,19 @@ at `f00dfe20e` changed the lockfile against its base. Its build
 Each check time includes checkout, a cold install in a fresh sandbox and
 publish, far inside the 15-minute budget. After these builds, E2B listed no
 running sandbox for the team.
+
+Main-preview rollout to `mokly-build-v11`, 2026-11-30 and 2026-12-01: the
+main-preview `builds.template` changed from the `mokly-build-v10` reference to
+`5m5gmbz75fhg259ko8nj:02c96cec-0e8d-44bf-a107-fba1e63724d8` at 23:46Z. Deploy
+run 46539590924 then deployed `main` at `2b77e612c`, with the runner that
+still turns on swap itself. Its main-preview plan rendered the v11 reference,
+and its production plan rendered the v10 reference
+`8qnsulmlnusbrzsrknvd:5eee4395-f51a-405c-b0cc-91addaa81d2b`. The test
+repository's pull request
+[mokly-build-smoke#6](https://github.com/mokly-ai/mokly-build-smoke/pull/6) at
+`56d22fe` started main-preview build `01a22ef0-ab15-70d1-874a-e7ee06dd914e`.
+Its GitHub check `142286411778` ran from 00:10:56Z to 00:11:07Z and said
+"Catalogue ready to review." (1 changed). The production check `142286408536`
+of the same commit, on v10, ran from 00:10:55Z to 00:11:11Z with the same
+result. The build log of the main-preview build was not read, because it needs
+a signed-in session.

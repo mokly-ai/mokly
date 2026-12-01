@@ -270,7 +270,7 @@ Depends on: every other milestone
       Evidence: `.context/build-template-turns-on-swap/gate-7.log` and
       `gate-7-desktop.log`.
 - [x] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
@@ -296,7 +296,7 @@ references.
       `5m5gmbz75fhg259ko8nj:02c96cec-0e8d-44bf-a107-fba1e63724d8`, and start a
       Deploy run of `main`. Evidence:
       `.context/build-template-turns-on-swap/rollout/`.
-- [ ] Prove one pull request build of the smoke repository on main-preview:
+- [x] Prove one pull request build of the smoke repository on main-preview:
       the check says "Catalogue ready to review.", and the build log shows
       the failed swap commands of the old runner and no other failure. Record
       it under `### Environments` of the runbook.
