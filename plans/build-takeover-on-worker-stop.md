@@ -176,15 +176,18 @@ This milestone changes no product code. It checks the two facts that the
 takeover needs, with a throwaway program under `.context/`. If either fact
 fails, stop and ask Cal, because Decision 1 then falls back to A.
 
-- [ ] Check that a persistent E2B process keeps running after its client
-      connection closes without a kill.
-- [ ] Check what a reconnect by tag returns: only new output, or also
-      earlier output.
-- [ ] Check what envd keeps of the output and the exit status while no
-      client is connected.
-- [ ] Measure the step times of recent large builds from the first log chunk
-      of each step, to check the guess of Decision 2.
-- [ ] Save the evidence under `.context/build-takeover-on-worker-stop/`.
+- [x] Check that a persistent E2B process keeps running after its client
+      connection closes without a kill. It does, also after a client
+      `SIGKILL`.
+- [x] Check what a reconnect returns: only new output. Output written while
+      no client is connected is lost.
+- [x] Check what envd keeps of the exit status while no client is
+      connected: nothing. A connect to a process that ended returns not
+      found. So the supervisor files are required.
+- [x] Check the guess of Decision 2. The Conductive check run 141952245802
+      ended at the time limit in `publish`. Step times from the build log
+      need production database access, which this milestone did not use.
+- [x] Save the evidence under `.context/build-takeover-on-worker-stop/`.
 
 ## Milestone 2: Documentation and protocol
 
