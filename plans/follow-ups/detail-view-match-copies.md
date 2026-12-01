@@ -1,0 +1,74 @@
+# Six copies of the detail view match rule
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-01, from branch `calummoore/cpu-performance-issue-59gf`,
+  outside the scope of its review, from the check of finding 3.
+- **Location:** `crates/mokly-static/src/assembly_views.rs:137`,
+  `crates/mokly-compare/src/projection_removed.rs:97`,
+  `crates/mokly-compare/src/projection_detail.rs:59`,
+  `crates/mokly-compare/src/projection_inputs.rs:29`,
+  `crates/mokly-server/src/evidence.rs:130`,
+  `crates/mokly-server/src/replacement.rs:50`.
+- **Reason:** The fix reaches `mokly-compare`, `mokly-server`, and
+  `mokly-model`, and the branch that found it only moved the assembly copy.
+
+- **Terms:**
+  - Detail view: one view of an entry in its entry detail file, `DetailView` in
+    `crates/mokly-model/src/public_detail.rs`, keyed by viewport and colour
+    scheme. Its `viewport` is a `Viewport`. It holds the view's usage and
+    evidence.
+  - Usage: the component instances, slots, and ranges that the viewer reads to
+    inspect a rendered view.
+- **Background:** Six places find a detail view by comparing the viewport and
+  the colour scheme with their own closure, for example
+  `Some(view.viewport) == plan.viewport && view.color_scheme == plan.color_scheme`.
+  Four attach usage or evidence (`assembly_views.rs`,
+  `projection_removed.rs`, `evidence.rs`, `replacement.rs`), one fills a
+  parallel evidence vector by index (`projection_detail.rs:58`), and one only
+  reads the usage (`projection_inputs.rs:28-32`). The plan, the document key,
+  and `RenderRoute` hold `Option<Viewport>`. A two-axis key already exists as
+  `ViewKey` in `crates/mokly-compare/src/comparison_types.rs:22`, and
+  `mokly-model` has another `ViewKey` at `crates/mokly-model/src/projection.rs:23`.
+  The same axis match also runs on other view types:
+  `crates/mokly-compare/src/projection_index.rs:89-90`,
+  `crates/mokly-compare/src/projection_context.rs:122-123`, and
+  `crates/mokly-server/src/render_request.rs:123`.
+- **Problem:** The rule that names a view is copied six times. A new view axis
+  must change every copy, and a missed copy attaches usage or evidence to the
+  wrong view.
+- **Impact if no action:** The next view axis risks inspection data on the
+  wrong view, and each new caller adds a copy.
+- **Root question:** How does each caller find the detail view of a rendered
+  view by one rule?
+- **Options:**
+  - **A.** Keep the copies. Cost: none now, a risk at the next axis. Effort:
+    Small.
+  - **B.** Add one method in `mokly-model`,
+    `EntryDetailV4::view_index(viewport, color_scheme)` with an
+    `Option<Viewport>` viewport, that returns the position, and move the six
+    callers to it. Callers that need a reference index the vector. Cost: it
+    leaves the matches on other view types. Effort: Small.
+  - **C.** Add a shared view-axes key type in `mokly-model` (not named
+    `ViewAxes`, which `crates/mkc-mokly-contract/src/index_records.rs:10`
+    uses) that the plan, the document key, the detail view, and the other view
+    types expose, and match on it everywhere, including the three other
+    matches. A new axis then changes the type once. Cost: it touches the
+    public `ViewKey` types of two crates. Effort: Medium.
+- **Left out:** A lint against the closure, because a shared key removes the
+  copies.
+- **Wider fix:** C, because a new axis then changes one type and every match
+  follows.
+- **Previous examples:** None found of a missed copy. The copies themselves are
+  the evidence.
+- **Related:**
+  - `plans/follow-ups/removed-detail-usage-restore.md`: it changes
+    `projection_removed::details`, which holds the match at line 97.
+  - `plans/follow-ups/output-schedule-invariance-test.md`: its exact usage
+    check guards the assembly copy.
+  - `plans/follow-ups/cloud-contract-types-use-mokly-model.md`: option C adds a view-axes type in `mokly-model` beside the contract types that item replaces.
+  - `plans/follow-ups/contract-view-pairs-type.md`: it builds on the contract `ViewAxes` type, beside the type of option C.
+- **Recommendation:** C. It is the structural fix and is not blocked, and it
+  covers the matches on other view types that B leaves.
+- **Action:** fix after merge, apply C, because it reaches crates outside the
+  branch that found it.

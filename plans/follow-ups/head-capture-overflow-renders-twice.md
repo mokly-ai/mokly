@@ -7,7 +7,7 @@
 - **Location:** `crates/mokly-compare/src/capture_weight.rs:12`,
   `crates/mokly-compare/src/comparison_capture.rs:44`,
   `crates/mokly-compare/src/capture_collection.rs:68`,
-  `crates/mokly-static/src/assembly_views.rs:74`, and
+  `crates/mokly-static/src/assembly_views.rs:87`, and
   `docs/protocol/mokly-comparison-serving.md:105`.
 - **Reason:** Each fix changes requirements of a protocol doc, and on
   2026-11-30 the user chose a parallel second render first and left this fix
@@ -39,7 +39,7 @@
   while the view fits its bound and skips it when it does not
   (`crates/mokly-compare/src/capture_collection.rs:68-76`). Assembly then
   reads each view again. A view that neither the capture nor the render cache
-  holds renders a second time, at `assembly_views.rs:74`. Since 2026-11-30
+  holds renders a second time, at `assembly_views.rs:87`. Since 2026-11-30
   these second renders run in parallel on every sidecar, through a window of
   twice the worker count, and assembly writes them in route order. With
   Changes on (`--base`, as Mokly Cloud pull request builds run), the
@@ -110,6 +110,7 @@
     changes.
   - `plans/follow-ups/asset-copies-retain-payloads.md`: it uses
     `assembly.rs` and the stage writer, which option C moves.
+  - `plans/follow-ups/output-schedule-invariance-test.md`: options B and C here change how assembly reads views, which its test must then cover.
 - **Recommendation:** B. It removes the second render for every catalogue
   size and keeps the build check before any output write.
 - **Action:** ask the user, because each fix changes requirements in a
