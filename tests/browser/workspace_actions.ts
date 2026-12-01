@@ -98,7 +98,8 @@ export async function setFrames(
 
 /**
  * Choose a row of Inspect's Variants: a screen's variant is a link that opens
- * it, and a variant set's row selects that row's Light frame.
+ * it, and a variant set's row opens the variant's own page, which selects its
+ * Light frame.
  */
 export async function chooseVariant(page: Page, title: string): Promise<void> {
   const variants = page.locator('[data-inspect-section="variants"]');

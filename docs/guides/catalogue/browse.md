@@ -46,7 +46,8 @@ The tree shows one row for a screen or registered component, also when it
 declares variants. Open the entry, then choose a variant in Inspect's Variants
 list. The list names the entry first and then its saved variants, with a dot
 beside each one that changed. A screen variant opens as its own page, and a
-component variant selects its Light frame in the component's variant set.
+component variant opens the component's variant set at the variant's own
+address, with its Light frame selected.
 While a variant is open, its parent's row is the selected row.
 [Search](/docs/catalogue/search-and-filters/) can find a variant and keeps its
 parent in view.

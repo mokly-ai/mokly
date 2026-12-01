@@ -2,9 +2,9 @@
  * A component's compare across its sibling variants on the copied comparison
  * output, under the variant navigation, selected comparison and comparison
  * panes contracts. A variant set compares each row whose shown views are
- * eligible, and an added variant's row keeps its current frames. Choosing a
- * sibling variant in Inspect keeps the mode and the rows' comparisons; on an
- * added sibling's route the set still offers its modes while another row
+ * eligible, and an added variant's row keeps its current frames. Opening a
+ * sibling variant from Inspect keeps the mode and the rows' comparisons; on
+ * an added sibling's route the set still offers its modes while another row
  * compares.
  * While a mode stays chosen, Inspect shows the current frames, so Props shows
  * their controls without a comparison line, and the comparison leaves
@@ -40,15 +40,15 @@ function highlightSwitch(page: Page): Locator {
 }
 
 /**
- * Choose a sibling variant in Inspect's Variants list, which selects its
- * frame on the set's route, because the catalogue lists no variants.
+ * Open a sibling variant through its row in Inspect's Variants list, because
+ * the catalogue lists no variants.
  */
 async function openSibling(page: Page, path: string): Promise<void> {
   await openPanelTab(page, "Inspect");
   const row = inspectVariant(page, path);
   await revealInPanel(page, row);
   await row.click();
-  await expect(row).toHaveAttribute("aria-pressed", "true");
+  await awaitRoutedDetail(page, path);
 }
 
 /** The heading that a variant set's row shows in its desktop Light frame. */
@@ -107,9 +107,7 @@ test("component comparisons follow changed variants while added variants stay cu
   await expect(
     rowHeading(page, comparisonPaths.changedVariant, "Featured After"),
   ).toBeVisible();
-  // The added sibling's own route opens by its address.
-  await page.goto(`/view/${comparisonPaths.addedVariant}/`);
-  await awaitRoutedDetail(page, comparisonPaths.addedVariant);
+  await openSibling(page, comparisonPaths.addedVariant);
   await expect(page.locator("[data-workspace-status]")).toHaveText("Added");
   // Card and Featured still compare, so the set offers its modes on Fresh's
   // route too, while Fresh's own frame stays current (decision 16 = B).

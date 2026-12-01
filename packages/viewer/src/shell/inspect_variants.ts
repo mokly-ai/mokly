@@ -1,9 +1,10 @@
 /**
  * The rows of Inspect's Variants list: the entry itself first, then its
  * saved variants. A screen's variant is a link that opens it, and the shown
- * one is checked. A variant set's row is a choice that selects the row's
- * Light frame, and the row of the frame that holds the selection is
- * checked; a removed row has no frame, so it links to its previous version.
+ * one is checked. A variant set's row is a link too: a saved variant's own
+ * page opens the set with that variant's frame selected, and the row of the
+ * frame that holds the selection is checked. A removed row links to its
+ * previous version.
  * The catalogue tree lists no variants, so this list marks each changed row
  * and names each removed row `{title} · Removed`, as the tree names its
  * removed rows.
@@ -85,15 +86,12 @@ export function setVariants(
   catalogue: Catalogue,
   rows: readonly WorkspaceVariant[],
   chosen: string | undefined,
-  choose: (path: string) => void,
   changed: ChangedPaths,
 ): InspectVariant[] {
   return rows.map(({ removed, value }) => ({
     ...rowState(value.path, value.title, removed === true, changed),
     current: value.path === chosen,
-    ...(removed
-      ? { href: entryHref(catalogue, value) }
-      : { onChoose: () => choose(value.path) }),
+    href: entryHref(catalogue, value),
     key: value.path,
     path: value.path,
   }));

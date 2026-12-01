@@ -104,17 +104,14 @@ row. The alternatives were variant rows in Changes only (option A), and a
 parent row that opens its first changed variant (option B). Reason, from the
 user: "it should just show the primary one if there is a change".
 
-Open decision, 2026-12-01:
-
-- Decision 6: how a reader opens a component variant's own page, now that
-  the tree lists no variants. Inspect's row of a component variant selects
-  its frame on the set's page, so the variant's own page, with its Side by
-  side view and its own comparison details, opens only by its address.
-  Options: A, keep that. B, make the row open the variant's own page, which
-  also selects its frame, as a screen variant's row does. C, keep the choice
-  in place, and make the set's page follow the chosen row. Recommendation: B.
-  Two browser specs in `tests/browser/comparison_sibling_variants.spec.ts`
-  fail until it is answered.
+User decision, 2026-12-01, decision 6: a component variant's row in
+Inspect's Variants list opens the variant's own page, which selects its Light
+frame in the set, as a screen variant's row does (option B). The
+alternatives were to keep the choice in place, with the variant's own page
+reachable only by its address (option A), and to keep the choice in place
+and make the set's page follow the chosen row (option C). Reason: the
+reader keeps a click path to the variant's Side by side view and its own
+comparison details.
 
 Contract owners:
 

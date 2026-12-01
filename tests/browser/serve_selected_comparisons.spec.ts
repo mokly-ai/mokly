@@ -116,11 +116,11 @@ test("saved variant selection and refresh keep each compared row's comparison sc
   await page.goto(`/view/${card}/`);
   await chooseViewport(page, "mobile");
   await chooseVariant(page, "Featured");
-  // The wide canvas selects Featured's frame in place, on the set's route.
+  // The row opens Featured's own route, which selects its frame in the set.
   await expect(
     page.getByRole("button", { name: "Featured · Light", exact: true }),
   ).toHaveAttribute("aria-pressed", "true");
-  await expect(page).toHaveURL(new RegExp(`/view/${card}/$`, "u"));
+  await expect(page).toHaveURL(new RegExp(`/view/${featured}/`, "u"));
   await openPanelTab(page, "Changes");
   await loadComparison(page, "Overlay");
   const featuredFrame = comparedFrame(page, /^Featured · Light\b/u);

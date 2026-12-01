@@ -28,8 +28,8 @@ component's title names its frames, such as `Action · Light`. One row for each
 saved variant follows, and each row holds its Light frame beside its Dark
 frame. Inspect's Variants section names the component itself first, then its
 saved variants in authored order: the Action, then Default, Disabled, and
-Secondary. Choosing a variant selects its Light frame, and Props edits that
-variant.
+Secondary. A variant's row opens the variant's own page, which selects its
+Light frame, and Props edits that variant.
 
 The chosen variant reads in the ink colour, its mark takes the
 deep signal colour, and it carries an explicit current-link state. Default and

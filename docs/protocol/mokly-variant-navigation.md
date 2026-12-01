@@ -25,8 +25,9 @@ mark: a trailing accent dot, and the word `Changed` for a screen reader. A
 removed row is labelled `{title} · Removed` and carries no mark.
 
 On the component page, Inspect's
-[Variants list](./mokly-component-inspector-design.md#inspect) chooses among
-sibling variant entries. There is no variant query parameter. If a comparison
+[Variants list](./mokly-component-inspector-design.md#inspect) links each
+sibling variant entry: a row opens the variant's own page, which selects that
+variant's Light frame in the set. There is no variant query parameter. If a comparison
 mode is selected, a move between the entries of one variant set keeps that mode
 and, for every [compared row](./mokly-selected-comparisons.md), its comparison,
 its pending work and its presented documents, because the canvas keeps the same

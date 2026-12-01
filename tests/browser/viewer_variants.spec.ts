@@ -62,11 +62,12 @@ async function openViewer(page: Page, cross: boolean, controlled = false) {
 // The viewer owns the selection and the routes, so these cases run on one
 // adapter. The adapters have their own specs.
 
-test("same-origin selects a row of the workspace without a route, and the public handle commits a variant", async ({
+test("same-origin opens a row of the workspace as its variant's route, and the public handle commits a variant", async ({
   page,
 }) => {
   await openViewer(page, false);
-  // A row of Inspect's Variants selects its Light frame on the canvas.
+  // A row of Inspect's Variants opens its variant's route, which selects its
+  // Light frame on the canvas.
   await page
     .locator(
       '[data-inspect-section="variants"] [data-inspect-variant="pane/second"]',
@@ -77,7 +78,11 @@ test("same-origin selects a row of the workspace without a route, and the public
   await expect(
     page.frameLocator(SELECTED).getByText("Second content"),
   ).toBeVisible();
-  expect(await routeEvents(page)).toEqual([]);
+  const opened = await routeEvents(page);
+  expect(opened).toContainEqual({
+    name: "selection",
+    value: expect.objectContaining({ screenPath: "pane/second" }),
+  });
   // The public handle commits a variant's route, whose frame it selects.
   await page.evaluate(() =>
     window.viewerHarness
@@ -94,7 +99,7 @@ test("same-origin selects a row of the workspace without a route, and the public
   await expect(
     page.frameLocator(SELECTED).getByText("First content"),
   ).toBeVisible();
-  expect(await routeEvents(page)).toEqual([
+  expect((await routeEvents(page)).slice(opened.length)).toEqual([
     { name: "navigate", value: { screenPath: "pane/second" } },
     {
       name: "selection",

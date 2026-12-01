@@ -85,8 +85,8 @@ export interface WorkspacePanelInput {
   routed: WorkspaceData["entry"];
   reveal: number;
   selection: InspectSelectionState;
-  /** A variant set's row that Props edits, and how a reader chooses one. */
-  set: { chosen: string | undefined; choose(path: string): void } | undefined;
+  /** A variant set's row that Props edits, which Variants checks. */
+  set: { chosen: string | undefined } | undefined;
   settled: boolean;
   status: EntryStatus | undefined;
   target: ControlTarget | undefined;
@@ -224,7 +224,6 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
                   input.catalogue,
                   data.variants,
                   input.set.chosen,
-                  input.set.choose,
                   input.changedEntries,
                 )
               : screenVariants(

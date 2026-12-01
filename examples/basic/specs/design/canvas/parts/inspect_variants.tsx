@@ -68,8 +68,8 @@ function VariantRow({ variant }: { variant: InspectVariant }) {
 
 /**
  * The entry's saved variants as a radio list, with the shown variant
- * checked. On a variant set, choosing a variant selects its Light frame, and
- * the list checks the variant of the selected frame.
+ * checked. On a variant set, a variant opens its own page, which selects its
+ * Light frame, and the list checks the variant of the selected frame.
  */
 export function InspectVariants({
   variants,

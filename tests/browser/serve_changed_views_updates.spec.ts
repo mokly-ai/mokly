@@ -22,6 +22,7 @@ import {
 import { test } from "./serve_comparison_test.js";
 import {
   canvasFrame,
+  chooseVariant,
   expectFrameSource,
   NARROW_WINDOW,
   openCatalogueSheet,
@@ -107,18 +108,16 @@ test("component view evidence follows the selected saved variant", async ({
   page,
 }) => {
   await page.goto(`/view/${viewerStatePaths.chip}/`);
-  // The set shows its Light frames alone, and so does the variant's own
-  // entry.
+  // The set shows its Light frames alone; the filter keeps that choice
+  // through the in-shell navigation to the variant.
   await setFrames(page, { light: true, dark: false });
   const row = page.locator("[data-workspace-changed-views]");
   await expect(await shownMarks(page, "scheme")).toHaveCount(0);
   await expect(row).toBeHidden();
   await expectShownStatus(page, viewerStatePaths.chip, "Unmodified", false);
 
-  // A set's Variants row selects a frame and keeps the route, and the tree
-  // lists no variants, so the variant opens as its own entry by its address.
-  await page.goto(`/view/${viewerStatePaths.nightChip}/`);
-  await setFrames(page, { light: true, dark: false });
+  // A set's Variants row opens the variant as its own entry.
+  await chooseVariant(page, "Night");
 
   await expect(page).toHaveURL(
     new RegExp(`/view/${viewerStatePaths.nightChip}/$`, "u"),
