@@ -15,7 +15,7 @@ const harness = (query: string, hasMap = true) =>
 
 test("probe bundle is a bounded standalone IIFE without top-window access", () => {
   assert.ok(
-    Buffer.byteLength(bundle) <= 11264,
+    Buffer.byteLength(bundle) <= 12288,
     `${Buffer.byteLength(bundle)} bytes`,
   );
   assert.doesNotMatch(
@@ -63,11 +63,23 @@ test("before a valid handshake only the bounded message listener exists", () => 
   assert.equal(fixture.facts().trapped, 0);
 });
 
+test("the probe answers a host of any scheme with an authority at its exact origin", () => {
+  for (const host of ["example-app://shell", "ftp://app.test"]) {
+    const fixture = harness(`?mokly-host=${encodeURIComponent(host)}`);
+    fixture.send(encodeMessage(nonce, { type: "hello" }), "https://app.test");
+    assert.equal(fixture.messages.length, 0, host);
+    fixture.send(encodeMessage(nonce, { type: "hello" }), host);
+    assert.equal(fixture.messages.length, 1, host);
+    assert.equal(fixture.messages[0]!.origin, host);
+  }
+});
+
 test("missing, duplicate, opaque and noncanonical host parameters remain inert", () => {
   for (const query of [
     "",
     "?mokly-host=null",
     "?mokly-host=file%3A%2F%2F",
+    "?mokly-host=example-app%3A%2F%2Fshell%2F",
     "?mokly-host=https%3A%2F%2Fapp.test%2F",
     "?mokly-host=https%3A%2F%2Fframes.test",
     "?mokly-host=https%3A%2F%2Fapp.test&mokly-host=https%3A%2F%2Fapp.test",

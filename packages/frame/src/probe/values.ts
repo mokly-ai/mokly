@@ -111,3 +111,10 @@ export const origin = (value: unknown): value is string => {
     return false;
   }
 };
+/**
+ * A host origin of any scheme with an authority, such as an application's own
+ * scheme. The form excludes `"null"`, `file://`, a path and the wildcard
+ * targets. Exact comparison with a browser origin rejects the rest.
+ */
+export const hostOrigin = (value: unknown): value is string =>
+  textMatch(value, /^[a-z][a-z\d+.-]*:\/\/[^\s/?#@\\]+$/, 2048);

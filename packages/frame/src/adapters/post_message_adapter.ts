@@ -3,7 +3,7 @@ import type {
   FrameEvent,
   MountedFrame,
 } from "../frame_adapter.js";
-import { origin } from "../probe/values.js";
+import { hostOrigin, origin } from "../probe/values.js";
 
 import { earlierHandshake, earlierReady } from "./earlier_probe.js";
 import { FrameError } from "./frame_error.js";
@@ -29,7 +29,7 @@ export function postMessageAdapter(options: {
       const win = frame.ownerDocument.defaultView;
       if (
         !win ||
-        !origin(win.location.origin) ||
+        !hostOrigin(win.location.origin) ||
         frameOrigin === win.location.origin
       )
         throw new FrameError("origin");

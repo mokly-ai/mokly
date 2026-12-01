@@ -54,20 +54,16 @@ ignore these three variables and use the app server's production CSP unchanged.
 which the shell serves the export, its renderer settings, its window
 lifecycle and the [Mac window](./desktop-bundle.md#mac-window).
 
-## Current Viewer Limit
+## Screen Frames
 
-The viewer route, the cloud chrome and the catalogue reads work in the shell,
-but the viewer's `postMessageAdapter` accepts only an HTTP or HTTPS
-host and rejects the desktop origin with `FrameError("origin")`. The
-inspector that the CLI embeds in published screens also rejects that host.
-Managed screen frames do not mount in the shell today. Initial
-script-disabled HTML can still appear in a frame; the adapter and inspector
-stay unavailable. The smoke test asserts
-that failure, so a package fix requires a deliberate test update. No package
-code is patched or wrapped. A change to the workspace viewer and frame probe
-will enable frames, with that test update; existing screens must be published
-again with a CLI that carries the change, so their embedded inspector also
-accepts the desktop host.
+The viewer route, the cloud chrome, the catalogue reads and the managed
+screen frames work in the shell. The viewer's `postMessageAdapter` and the
+frame probe of each published screen accept the desktop origin as the host
+origin, under the
+[frame probe handshake](../mokly-frame-probe-wire.md#cross-origin-mount-and-handshake).
+The shell adds no viewer code or package workaround. A screen whose frame
+probe accepts only an HTTP(S) host never answers in the shell. Its frame
+shows the frame error until the project publishes again with a current CLI.
 
 ## API And Catalogue Admission
 
@@ -100,9 +96,9 @@ origin literal.
   exchange, the confirmation read and the read-model requests, so catalogue
   reads, the access-grant cookie and plain catalogue frames work in the
   window. Only the window's own `POST /_access` sets the catalogue
-  cookie, in the shell's cookie store. The system browser never holds it. The
-  viewer rejects the desktop host before mounting its screen frames;
-  see the [current viewer limit](#current-viewer-limit).
+  cookie, in the shell's cookie store. The system browser never holds it.
+  The viewer mounts its screen frames as the section
+  [screen frames](#screen-frames) says.
 
 The local development servers set the flag, so an
 unpackaged shell runs against the local stack; Chromium accepts the API's

@@ -1,0 +1,36 @@
+# Nested ranges repeat the probe candidate search
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from `calummoore/page-unresponsive-3p0k`, review finding 6.
+- **Location:** `packages/frame/src/probe/geometry.ts:29`, `packages/frame/src/probe/geometry.ts:64`, `packages/frame/src/probe/geometry.ts:100`, `packages/frame/src/probe/inspection.ts:28`
+- **Reason:** The recommended fix probably needs more probe bytes than the 3 bytes that are free under the cap, and the cap is a protocol rule.
+
+- **Terms:**
+  - **Frame probe:** the script in each published page, built from `packages/frame/src/probe/index.ts` into `packages/frame/dist/browser/frame-probe.js`.
+  - **Probe cap:** the 12,288-byte limit of `docs/protocol/mokly-frame-probe.md:93`, checked by `packages/frame/tests/probe_budget.test.ts` and `tests/probe_inert.test.ts`. The probe was 12,285 bytes on 2026-12-01.
+  - **Range:** the part of a preview document between the start and end markers of one component instance, read by `packages/frame/src/probe/ranges.ts`.
+  - **List:** one `list` request, which measures the boxes of every range.
+  - **Viewport grid:** the 16 by 16 table in `geometry` that holds, for each cell of the viewport, the indices of the element rectangles that meet that cell, in document order.
+- **Background:**
+  - `inspection.__list` calls `geometry` once per list, then asks it for the boxes of one range at a time.
+  - For each measured box of a range, `geometry.ts:100-104` collects the rectangle indices of every grid cell that the box meets into a set and sorts them.
+  - Each candidate rectangle that overlaps the box and lies outside the range can cut the box into visible parts. A hit test with `elementFromPoint` decides whether it covers the box. The `hits` map at `geometry.ts:64-77` keeps each hit test for all ranges.
+  - The measured boxes and the hit tests are shared across ranges, but the candidate search runs again for each range that contains the box.
+- **Problem:** A page with 100 nested wrappers that each fill the viewport visits 5,050 measured boxes, and each visit reads 100 rectangles in each of 256 cells. That is 129,280,000 set inserts in one list. By a count from the code, `origin/main` does about 348,000 style reads, 348,000 rectangle reads, and 505,000 `intersectsNode` calls on the same page, so this branch may be slower there; nobody has timed it.
+- **Impact if no action:** On pages with many nested full-size wrappers, a list or the first hover after a geometry event can take seconds.
+- **Root question:** How can one list find the rectangles that can cover each measured box with work close to the real overlaps, also when ranges nest and rectangles fill many cells?
+- **Options:**
+  - **A.** Before a lookup, add up the lengths of the cells of the box. When the sum is larger than the full rectangle list, read the ordered list once, with no set and no sort. The output does not change, but repeats across nested ranges stay. It costs about 55 probe bytes, so it needs a raised cap. Effort: Small.
+  - **B.** Change no code. Build the 100-wrapper page and time one list on `origin/main` and on the branch first. Repeats stay until a fix lands. Effort: Small.
+  - **C.** Compute the ordered candidate list of each measured box once and keep it for all ranges. Each range still checks which candidates are outside it. The lists stay in memory until the list ends, and the code adds probe bytes. Effort: Medium.
+  - **D.** Do A and C together. Keep each candidate's cut and hit result in its entry, so the `hits` map goes away and pays back part of A's bytes. It probably still needs a raised cap. Effort: Medium.
+  - **E.** Measure all ranges in one document walk, with a stack of the open ranges. `inspection.__list` then gets all ranges at once, and the walk must repeat the marker checks of `ranges.ts`. The byte change is unknown. Effort: Large.
+- **Left out:** Sharing the finished cuts across ranges gives wrong boxes, because a rectangle can be inside one range and outside another. A second list of wide rectangles beside the grid can make a small box read more entries than today.
+- **Wider fix:** D. It removes both the repeats across ranges and the cost of wide boxes.
+- **Previous examples:** The pull request of `calummoore/page-unresponsive-3p0k` already made `geometry` measure and clip each node once for all nested ranges, and read each element's rectangles once per list.
+- **Related:**
+  - `plans/follow-ups/probe-clip-reads-every-ancestor.md`: the same cost of one list, and the same `geometry` closure. Both need probe bytes.
+  - `plans/follow-ups/canvas-touch-pinch-over-frames.md`: also needs probe bytes, so one decision on the cap can serve both.
+- **Recommendation:** D, after B. B shows whether the branch is slower than `origin/main`. D then removes both repeated costs, where A keeps the repeats and C keeps the cost of wide boxes. To build the page, make an example entry with 100 nested wrapper components that each fill the viewport. Time one list in headless Chrome by sending the probe's `hello` and `list` messages, and check that the lists stay byte-identical.
+- **Action:** ask the user, because D probably needs more than the 3 free bytes, and raising the probe cap changes a protocol rule.
