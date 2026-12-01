@@ -11,8 +11,6 @@ under [follow-ups](./follow-ups/).
 - [Loading states match their content](./loading-states-match-content.md) —
   draw each wait of the app in the layout that it waits for, and show each
   write's wait on its own control.
-- [Parallel output renders](./parallel-output-renders.md) — render the views
-  that assembly needs ahead of it on every sidecar, instead of one at a time.
 
 ## Completed Plans
 
