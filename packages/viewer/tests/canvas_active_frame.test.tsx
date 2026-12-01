@@ -29,11 +29,13 @@ let endActive: () => void = () => {};
 function ActiveCanvas({
   children,
   compact = false,
+  path = "product/browse/home",
 }: {
   children: ReactNode;
   compact?: boolean;
+  path?: string;
 }) {
-  const active = useCanvasActiveFrame(compact);
+  const active = useCanvasActiveFrame(compact, path);
   endActive = active.end;
   return (
     <CanvasActiveFrameContext value={active.context}>
@@ -129,6 +131,52 @@ test("a selected frame mounts as the active frame, and every frame of the compac
     } finally {
       view.unmount();
     }
+  }
+});
+
+test("a press in another frame keeps the active frame there while the first frame holds the selection", async (t) => {
+  registerDom(t);
+  const [first, second] = twoPlans();
+  const { adapter, mounts, scrolls } = fakeAdapter();
+  const view = renderInShell(
+    adapter,
+    first.entry.path,
+    <ActiveCanvas>
+      {frames([{ ...first, selected: true }, second])}
+    </ActiveCanvas>,
+  );
+  try {
+    await act(flush);
+    assert.deepEqual(
+      mounts.map((mount) => mount.canvasScroll),
+      [false, true],
+    );
+    act(() => mounts[1]!.onEvent!({ type: "canvas-press" }));
+    await act(flush);
+    // The selected frame does not take the active frame back.
+    assert.deepEqual(scrolls, [[true], [false]]);
+  } finally {
+    view.unmount();
+  }
+});
+
+test("the active frame belongs to its entry, so a frame of the next entry with its key is not active", async (t) => {
+  registerDom(t);
+  const [first, second] = twoPlans();
+  const { adapter, mounts, scrolls } = fakeAdapter();
+  const node = (path: string) => (
+    <ActiveCanvas path={path}>{frames([first, second])}</ActiveCanvas>
+  );
+  const view = renderInShell(adapter, first.entry.path, node("one"));
+  try {
+    await act(flush);
+    act(() => mounts[0]!.onEvent!({ type: "canvas-press" }));
+    assert.deepEqual(scrolls, [[false], []]);
+    view.rerender(node("two"));
+    await act(flush);
+    assert.deepEqual(scrolls, [[false, true], []]);
+  } finally {
+    view.unmount();
   }
 });
 

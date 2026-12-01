@@ -173,7 +173,7 @@ export function CanvasEntryStage({
     return shown && show && !covered ? show(shown) : undefined;
   }, [covered, show]);
   const compact = !useCanvasLayout();
-  const active = useCanvasActiveFrame(compact);
+  const active = useCanvasActiveFrame(compact, path);
   const end = active.end;
   const emptyClick = useCallback(() => {
     end();
