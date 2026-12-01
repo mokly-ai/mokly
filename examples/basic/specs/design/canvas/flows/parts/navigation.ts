@@ -18,7 +18,9 @@ const inspect = (
  * in the Changes filter, on its Changes tab in All or with the Changes sheet
  * closed, or with the sheet open on Dark or on the second step, so those
  * controls are pictures. The Frames filter and the frame picker work in
- * place.
+ * place. While the route's details load or failed, the canvas holds no
+ * section to fit, and no artboard shows the Changes tab, or the sheet
+ * closed, before the details arrive, so those controls are pictures.
  */
 export const FLOW_NAVIGATION_STATES = {
   [F.useCase]: inspect({ fit: F.useCase, panelSheet: F.useCaseMobile }),
@@ -28,4 +30,6 @@ export const FLOW_NAVIGATION_STATES = {
   [F.useCaseMobile]: inspect({ fit: F.useCaseMobile, close: F.useCase }),
   [F.useCaseDark]: inspect({ fit: F.useCaseDark }),
   [F.useCaseSecondStep]: inspect({ fit: F.useCaseSecondStep }),
+  [F.useCaseLoading]: {},
+  [F.useCaseFailed]: {},
 } satisfies Record<FlowDestination, NavigationState>;

@@ -11,6 +11,7 @@ import { MetaRow } from "../../parts/metadata_row.js";
 import { SUBJECTS, type ScreenSubject } from "../../parts/subjects.js";
 import { TagChips } from "../../parts/tag_filter.js";
 import type { CatalogueTag } from "../../parts/tags.js";
+import type { PendingDetails } from "../loading/parts/details.js";
 
 import { CANVAS_PAGES } from "./destinations.js";
 import { CANVAS_ENTRIES } from "./entries.js";
@@ -31,13 +32,17 @@ import { InspectVariants } from "./inspect_variants.js";
  * the mono face. A related doc that no Canvas artboard shows is named as
  * text, because Canvas links stay inside the Canvas family. The use case in
  * Used by opens its Canvas artboard. The chip of the tag that the search
- * enters reads active.
+ * enters reads active. The related docs come with the route's details, so
+ * their row shows only once the details arrive.
  */
 export function SubjectRows({
   activeTag,
+  details,
   subject,
 }: {
   activeTag?: CatalogueTag | undefined;
+  /** The route's details while they load or failed; they arrived by default. */
+  details?: PendingDetails | undefined;
   subject: ScreenSubject;
 }) {
   const metadata = SUBJECTS[subject];
@@ -63,7 +68,7 @@ export function SubjectRows({
           <TagChips activeTag={activeTag} tags={metadata.tags} />
         </MetaRow>
       ) : null}
-      {metadata.relatedDocs ? (
+      {metadata.relatedDocs && details === undefined ? (
         <MetaRow name="related-docs" label="Related docs">
           <MetadataChips>
             <MetadataCode>Example notes</MetadataCode>
@@ -133,11 +138,21 @@ export function ProfileInspect() {
   );
 }
 
-/** Inspect for the Payment terms document, which moved under Account. */
-export function PaymentTermsInspect() {
+/**
+ * Inspect for the Payment terms document, which moved under Account: its
+ * head alone. Until the route's details arrive, the description's place
+ * holds their state.
+ */
+export function PaymentTermsInspect({
+  details,
+}: {
+  /** The route's details while they load or failed; they arrived by default. */
+  details?: PendingDetails | undefined;
+}) {
   return (
     <InspectHead
       description="When an invoice is due, and what happens once it is late."
+      details={details}
       entry={CANVAS_ENTRIES.paymentTerms}
       rows={
         <MetaRow name="moved-from" label="Moved from">

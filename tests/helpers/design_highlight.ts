@@ -84,10 +84,13 @@ const SHELL_STATES: Readonly<
   // component, on a desktop and in a phone's open panel sheet.
   "design/canvas/components/compare/props": EMPTY,
   // An entry whose detail loads, and one whose detail failed, which mounts
-  // no frame, so the shell keeps waiting for the preview. A phone whose
-  // panel sheet is closed draws no switch.
-  "design/canvas/loading/entry": { desktop: LOADING, mobile: undefined },
-  "design/canvas/loading/entry/failed": { desktop: LOADING, mobile: undefined },
+  // no frame, so the shell keeps waiting for the preview, on a desktop and
+  // in a phone's open panel sheet: a screen, a component's variant set, and
+  // a use case, whose step frames wait too.
+  "design/canvas/loading/entry": LOADING,
+  "design/canvas/loading/entry/failed": LOADING,
+  "design/canvas/loading/entry/component": LOADING,
+  "design/canvas/flows/tour/loading": LOADING,
   // The Action's Usage while its detail loads, on a desktop and in a phone's
   // open panel sheet.
   "design/canvas/components/usage/loading": LOADING,

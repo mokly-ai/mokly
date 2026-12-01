@@ -29,9 +29,15 @@ interface StageEntry {
  * them, and the stage's frame picker, which lists the entry's frames in the
  * shell's order and opens on the picked frame. The catalogue index names the
  * entry's views, so the picker lists them before the entry's detail arrives.
+ * As on the stage, a screen's picker opens on the frame that the screen
+ * opens on, a variant set has a picker only once a frame is picked, and a
+ * reading frame has none.
  */
 function EntryBar({ entry, frames, picked }: StageEntry) {
   const scheme = useRenderedAppearance();
+  const shown =
+    picked ??
+    (entry.kind === "screen" ? openingFrame(frames, scheme) : undefined);
   return (
     <div className="cv-entry-bar">
       <span className="cv-entry-title">
@@ -39,11 +45,13 @@ function EntryBar({ entry, frames, picked }: StageEntry) {
         <KindTag entry={entry} />
         <EntryStatus entry={entry} name="entry-status" />
       </span>
-      <FramePicker
-        frames={pickerFrames(frames)}
-        kind={entry.kind}
-        picked={picked ?? openingFrame(frames, scheme)}
-      />
+      {shown === undefined ? null : (
+        <FramePicker
+          frames={pickerFrames(frames)}
+          kind={entry.kind}
+          picked={shown}
+        />
+      )}
     </div>
   );
 }
@@ -84,10 +92,33 @@ const NOUNS = {
 } as const satisfies Record<CanvasEntryKind, string>;
 
 /**
+ * The shipped state of the route's details in place of the section: while
+ * they load, one busy status line; once one failed, the title that names the
+ * entry's kind, with Try again, which loads them again.
+ */
+export function DetailsCard({
+  details,
+  kind,
+}: {
+  details: PendingDetails;
+  kind: CanvasEntryKind;
+}) {
+  return details.status === "failed" ? (
+    <EmptyState
+      body="The catalogue is still available while you try again."
+      linkLabel="Try again"
+      title={`This ${NOUNS[kind]} could not be shown`}
+      to={details.retry}
+    />
+  ) : (
+    <LoadingState status="Loading preview…" />
+  );
+}
+
+/**
  * The stage of a selected entry until all its route details arrive: the
  * compact entry bar, and in place of the section the shipped state of the
- * details. While they load, one busy status line; once one failed, the title
- * that names the entry's kind, with Try again, which loads them again.
+ * details.
  */
 export function DetailsStage({
   details,
@@ -95,16 +126,7 @@ export function DetailsStage({
 }: StageEntry & { details: PendingDetails }) {
   return (
     <StageState selected={selected} state={details.status}>
-      {details.status === "failed" ? (
-        <EmptyState
-          body="The catalogue is still available while you try again."
-          linkLabel="Try again"
-          title={`This ${NOUNS[selected.entry.kind]} could not be shown`}
-          to={details.retry}
-        />
-      ) : (
-        <LoadingState status="Loading preview…" />
-      )}
+      <DetailsCard details={details} kind={selected.entry.kind} />
     </StageState>
   );
 }

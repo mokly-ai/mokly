@@ -1,16 +1,17 @@
 import { InstanceTree } from "../../../../../../../packages/ui/src/instance-tree/instance-tree.js";
 import { ScreenControls } from "../../../components/controls/parts/screen_controls.js";
 import { SUBJECTS } from "../../../parts/subjects.js";
+import { COMPONENT_IDENTITIES } from "../../parts/component_identity.js";
 import { CANVAS_ENTRIES } from "../../parts/entries.js";
 import {
   InspectFold,
   InspectFrames,
   InspectHead,
-  InspectRationale,
   InspectSelection,
 } from "../../parts/inspect.js";
 import { SubjectRows } from "../../parts/inspect_entries.js";
 import { ScreenInspect } from "../../parts/inspect_screen.js";
+import { ComponentHead, SET_FILTER } from "../../parts/inspect_sets.js";
 import { InspectVariants } from "../../parts/inspect_variants.js";
 import { WELCOME_INSTANCES } from "../../parts/instance_records.js";
 
@@ -31,14 +32,30 @@ const WELCOME_FILTER = {
 } as const;
 
 /**
+ * The Action's own example and its saved variants in Inspect's list, as the
+ * catalogue index names them. While its details load or failed, no artboard
+ * shows a variant chosen, so each is a picture, and nothing is checked.
+ */
+const ACTION_VARIANTS = [
+  { label: COMPONENT_IDENTITIES.action.title },
+  { label: "Default" },
+  { label: "Disabled" },
+  { label: "Secondary" },
+] as const;
+
+/**
  * Inspect for Welcome while its stage waits for the entry's detail, or after
- * that detail failed. The catalogue index gives the head, the rationale, the
- * variants, and the frames, so they show at once. Props and Usage wait for
- * the detail. Once it failed, each says so, and its Try again loads the
- * detail again, as the stage's does: it opens the loading stage. The view's
- * usage comes with the detail and no frame mounts without it, so Components
- * and Highlight components wait for the component preview in both states,
- * as the shell's do, and a failed detail never shows the empty view's copy.
+ * that detail failed. The catalogue index gives the title, the status, the
+ * Details rows, the variants, and the frames, so they show at once. The
+ * detail carries the description, the rationale, and the related docs, so
+ * the head holds its state in place of the description, and the rationale
+ * and the Related docs row wait for it, as Props and Usage do. Once it
+ * failed, the head, Props, and Usage each say so, and each Try again loads
+ * the detail again, as the stage's does: it opens the loading stage. The
+ * view's usage comes with the detail and no frame mounts without it, so
+ * Components and Highlight components wait for the component preview in
+ * both states, as the shell's do, and a failed detail never shows the empty
+ * view's copy.
  */
 export function StageStateInspect({ details }: { details: PendingDetails }) {
   const subject = SUBJECTS.welcome;
@@ -46,11 +63,11 @@ export function StageStateInspect({ details }: { details: PendingDetails }) {
     <>
       <InspectHead
         description={subject.description}
+        details={details}
         entry={CANVAS_ENTRIES.welcome}
-        rows={<SubjectRows subject="welcome" />}
+        rows={<SubjectRows details={details} subject="welcome" />}
         source={subject.source}
       />
-      <InspectRationale noun="screen" text={subject.rationale} />
       <InspectVariants variants={WELCOME_VARIANTS} />
       <InspectFrames
         count={4}
@@ -69,6 +86,45 @@ export function StageStateInspect({ details }: { details: PendingDetails }) {
           viewport="desktop"
           viewports={[]}
         />
+      </InspectFold>
+    </>
+  );
+}
+
+/**
+ * Inspect for the Action, opened as its variant set, while its stage waits
+ * for the entry's detail, or after that detail failed. As for a screen, the
+ * catalogue index gives the head's title and Details rows, the variants, and
+ * the eight frames, and the head holds the detail's state in place of the
+ * description. No frame is selected, so the Selection section asks for one.
+ * Props and Usage wait for the detail, and once it failed, the head, Props,
+ * and Usage each offer Try again, which opens the loading stage. No frame
+ * mounts, so Highlight components waits for the component preview. A leaf
+ * component has no nested components.
+ */
+export function ActionStageStateInspect({
+  details,
+}: {
+  details: PendingDetails;
+}) {
+  return (
+    <>
+      <ComponentHead
+        component={COMPONENT_IDENTITIES.action}
+        details={details}
+        entry={CANVAS_ENTRIES.action}
+      />
+      <InspectVariants variants={ACTION_VARIANTS} />
+      <InspectFrames
+        count={8}
+        filter={{ ...SET_FILTER, unavailable: "loading" }}
+      />
+      <InspectSelection />
+      <InspectFold name="props" title="Props">
+        <PendingProps details={details} />
+      </InspectFold>
+      <InspectFold name="usage" title="Usage">
+        <PendingUsage details={details} />
       </InspectFold>
     </>
   );

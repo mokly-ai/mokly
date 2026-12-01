@@ -55,6 +55,37 @@ function StepFrame({
   );
 }
 
+/**
+ * The compact form's entry bar of a use case: its title tag and its change
+ * status, with no kind tag, and the frame picker, which lists the steps by
+ * number and title and shows the picked step. The catalogue index names the
+ * steps, so the picker lists them also while the route's details load.
+ */
+export function UseCaseEntryBar({
+  entry,
+  picked,
+  steps,
+}: {
+  entry: CanvasEntry;
+  /** The step that the picker shows, by its number. */
+  picked: number;
+  steps: readonly UseCaseStep[];
+}) {
+  return (
+    <div className="cv-entry-bar" data-cv-kind={entry.kind}>
+      <span className="cv-entry-title">
+        <span className="cv-title-tag">{entry.title}</span>
+        <EntryStatus entry={entry} name="entry-status" />
+      </span>
+      <FramePicker
+        frames={steps.map(stepOption)}
+        kind={entry.kind}
+        picked={`step-${picked}`}
+      />
+    </div>
+  );
+}
+
 interface UseCaseStageProps {
   entry: CanvasEntry;
   steps: readonly UseCaseStep[];
@@ -91,17 +122,7 @@ export function UseCaseStage({
   const shown = `${chosen.viewport}-${chosen.scheme}`;
   return (
     <>
-      <div className="cv-entry-bar" data-cv-kind={entry.kind}>
-        <span className="cv-entry-title">
-          <span className="cv-title-tag">{entry.title}</span>
-          <EntryStatus entry={entry} name="entry-status" />
-        </span>
-        <FramePicker
-          frames={steps.map(stepOption)}
-          kind={entry.kind}
-          picked={`step-${picked}`}
-        />
-      </div>
+      <UseCaseEntryBar entry={entry} picked={picked} steps={steps} />
       <div
         className="cv-view"
         data-cv-kind={entry.kind}

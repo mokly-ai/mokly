@@ -39,24 +39,39 @@ that the [shell design contract](./mokly-shell-design.md) describes.
 
 Runtime transitions reach some Canvas states that no depicted control opens:
 the startup and entry states of `design/canvas/loading`, the loading states
-of Props and Usage and the preparation state of Props, each with its failed
-variant, the pending screen inspection `design/canvas/components/inspection`,
-and three Props states, `design/canvas/props/read-only/no-props`,
-`design/canvas/props/states/expired` and
-`design/canvas/props/states/invalid-together`. Catalogue navigation reaches
-each of them. An artboard links to one only as a failure state's retry:
+of Props and Usage and the preparation state of Props, the loading states of
+the document `design/canvas/stage/document` and the use case
+`design/canvas/flows/tour`, and the loading states of Inspect on the three
+removed outcomes, each with its failed variant, the pending screen inspection
+`design/canvas/components/inspection`, and three Props states,
+`design/canvas/props/read-only/no-props`, `design/canvas/props/states/expired`
+and `design/canvas/props/states/invalid-together`. Catalogue navigation
+reaches each of them. An artboard links to one only as a failure state's
+retry:
 
 - Try again in `design/canvas/loading/catalogue/failed` and Reload in
   `design/canvas/loading/catalogue/version` open
   `design/canvas/loading/catalogue`.
 - Try again in `design/canvas/loading/entry/failed` opens
   `design/canvas/loading/entry`.
+- Try again in `design/canvas/loading/entry/component-failed` opens
+  `design/canvas/loading/entry/component`.
 - Try again in `design/canvas/props/preparing/failed` opens
   `design/canvas/props/preparing`.
 - Try again in `design/canvas/props/loading/failed` opens
   `design/canvas/props/loading`.
 - Try again in `design/canvas/components/usage/failed` opens
   `design/canvas/components/usage/loading`.
+- Try again in `design/canvas/stage/document/failed` opens
+  `design/canvas/stage/document/loading`.
+- Try again in `design/canvas/flows/tour/failed` opens
+  `design/canvas/flows/tour/loading`.
+- Retry and Try again in `design/canvas/outcomes/removed/inspect-unavailable`
+  and `design/canvas/outcomes/removed-variant/inspect-unavailable` open the
+  `inspect-loading` state of the same screen, which shows the same entry.
+- Try again in `design/canvas/outcomes/removed-document/inspect-unavailable`
+  opens `design/canvas/outcomes/removed-document/inspect-loading`. Its stage
+  shows the previous version and holds no Retry.
 
 Retry in `design/canvas/outcomes/removed/unavailable` and in
 `design/canvas/outcomes/removed-document/unavailable` is a picture of

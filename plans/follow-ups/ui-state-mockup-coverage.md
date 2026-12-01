@@ -24,5 +24,8 @@
 - **Left out:** None.
 - **Wider fix:** B. It detects the class; no structural fix stops a deletion.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/canvas-stage-state-under-phone-sheet.md`: the mockups and the shell place the same stage states differently under an open phone sheet.
+  - `plans/follow-ups/removed-preview-copy-repeats-title.md`: option C here would remove the copied text of the removed preview that its option A edits by hand.
 - **Recommendation:** C. It also stops copy drift, and it needs no new gate.
 - **Action:** ask the user, because B adds a new gate and C changes how every state mockup is built.

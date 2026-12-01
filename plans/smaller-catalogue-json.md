@@ -1,6 +1,6 @@
 # Smaller Catalogue JSON
 
-Status: Active, on the branch `calummoore/json-optimisation-plan-4bg8`. No pull request is open yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 2026-12-01. The milestones follow the answers. No item waits for the user. The user approved the implementation on 2026-12-01: "impl".
+Status: Active, on the branch `calummoore/json-optimisation-plan-4bg8`. No pull request is open yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 2026-12-01. The milestones follow the answers. The user approved the implementation on 2026-12-01: "impl". Item 11, from the Milestone 1 mockups, waits for the user.
 
 Mokly writes one catalogue index, `mokly-viewer/index.json`, and one entry detail for each entry, `mokly-viewer/entries/{path}.json`. On `main` the catalogue of `Firna-AI/conductive` has 433.9 MB of this JSON. Its 20.8 MB index has 2,157,574 JSON nodes, and every page load and every Serve publication parses all of it. Most of the bytes repeat other bytes. Each variant copies its parent's prop schema into the index, each view repeats the usage records of the other views, and each usage link repeats its consumer.
 
@@ -135,7 +135,7 @@ Fetches and fences:
 - The shell checks a current family file by `revision`, then `detailId`, then identity, once for each file. It checks a historical file by identity, path, `snapshotId` and `detailId`, and the file has no `revision`.
 - A frame reloads when its document key in the refreshed details changes. Every stage frame shows the routed entry, its variant set or a use case step, and the page already fetches their details.
 - The shell model joins the moved fields onto every routed kind, current and removed: screens, components, pages, documents and use cases. Each moved field has an `omitted` state until its detail holds it, and the type requires it, so a kind that the join skips fails the typecheck.
-- The inspector head shows the title, the status and the Details rows of the index at once. Its description, rationale and related docs show the waiting state while they are omitted, and the failed state when they are omitted and the route failed. The viewer container `EntryInspectHead` reads the route state with `useRouteDelivery()`, so no panel gets a new prop.
+- The inspector head shows the title, the status and the Details rows of the index at once. While the moved fields are omitted, one line stands where the description goes: a waiting line, or a failed line with its action after a failed route. The rationale section and the Related docs row show only when the detail arrives. The viewer container `EntryInspectHead` reads the route state with `useRouteDelivery()`, so no panel gets a new prop.
 
 Serve reuse:
 
@@ -163,20 +163,21 @@ Old publications, items 3 E and 7 B:
 
 ## Decisions
 
-The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 2026-12-01. Items 6 to 10 come from the plan review of 2026-11-30. The options check of 2026-11-30 added options to each item, and it changed the recommendation of items 1, 3, 4 and 5 before the answers. A second options check of the same day changed the recommendations of items 6 and 9. The report of the options check is in `.context/smaller-catalogue-json/options-check-report.md`.
+The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 2026-12-01. Items 6 to 10 come from the plan review of 2026-11-30. Item 11 comes from the Milestone 1 mockups of 2026-12-01, and it waits for the user. The options check of 2026-11-30 added options to each item, and it changed the recommendation of items 1, 3, 4 and 5 before the answers. A second options check of the same day changed the recommendations of items 6 and 9. The report of the options check is in `.context/smaller-catalogue-json/options-check-report.md`.
 
-| #   | Item                                                    | Source | Severity | Effort | Answer                                                      |
-| --- | ------------------------------------------------------- | ------ | -------- | ------ | ----------------------------------------------------------- |
-| 1   | Two plans change the same formats                       | Design | Medium   | Small  | B: one plan, with the snapshots of W-404                    |
-| 2   | Usage records repeat across views and variants          | Design | Medium   | Large  | D: one file for each family, with one record table          |
-| 3   | Old publications break the screens list                 | Design | Medium   | Medium | E: a 503 answer, and Share hides its Screen group           |
-| 4   | The index keeps fields that only the routed entry reads | Design | Low      | Medium | D: the display text and the document keys go to the detail  |
-| 5   | Instance records carry fields that readers rebuild      | Design | Low      | Medium | E: readers rebuild them and compute every key               |
-| 6   | The schema request waits for the family file            | Review | High     | Small  | E, 2026-12-01: each screen family file holds its own schema |
-| 7   | Uploads across the deploy lose the upgrade error        | Review | Medium   | Small  | B: Complete answers 426 and closes the attempt              |
-| 8   | A family file can pass the file ceiling                 | Review | High     | Small  | D: one file for each family, within the 64 MiB ceiling      |
-| 9   | Serve can drop a schema during navigation               | Review | Low      | Small  | B, 2026-12-01: no change, because 6 E leaves no schema file |
-| 10  | The host CORS rule lists paths one by one               | Review | Medium   | Small  | B: one rule for the whole catalogue origin                  |
+| #   | Item                                                    | Source         | Severity | Effort | Answer                                                      |
+| --- | ------------------------------------------------------- | -------------- | -------- | ------ | ----------------------------------------------------------- |
+| 1   | Two plans change the same formats                       | Design         | Medium   | Small  | B: one plan, with the snapshots of W-404                    |
+| 2   | Usage records repeat across views and variants          | Design         | Medium   | Large  | D: one file for each family, with one record table          |
+| 3   | Old publications break the screens list                 | Design         | Medium   | Medium | E: a 503 answer, and Share hides its Screen group           |
+| 4   | The index keeps fields that only the routed entry reads | Design         | Low      | Medium | D: the display text and the document keys go to the detail  |
+| 5   | Instance records carry fields that readers rebuild      | Design         | Low      | Medium | E: readers rebuild them and compute every key               |
+| 6   | The schema request waits for the family file            | Review         | High     | Small  | E, 2026-12-01: each screen family file holds its own schema |
+| 7   | Uploads across the deploy lose the upgrade error        | Review         | Medium   | Small  | B: Complete answers 426 and closes the attempt              |
+| 8   | A family file can pass the file ceiling                 | Review         | High     | Small  | D: one file for each family, within the 64 MiB ceiling      |
+| 9   | Serve can drop a schema during navigation               | Review         | Low      | Small  | B, 2026-12-01: no change, because 6 E leaves no schema file |
+| 10  | The host CORS rule lists paths one by one               | Review         | Medium   | Small  | B: one rule for the whole catalogue origin                  |
+| 11  | Removed entries show Retry and Try again                | Implementation | Low      | Small  | Open. Recommended C: Try again everywhere                   |
 
 ### 1. Two plans change the same formats
 
@@ -530,6 +531,43 @@ The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 
 - **Action:** ask the user, because B changes a requirement of the published host contract.
 - **Decision:** B, chosen by the user on 2026-11-30: "10 = B".
 
+### 11. Removed entries show Retry and Try again
+
+- **Severity:** Low. **Effort:** Small.
+- **Source:** Implementation: the Milestone 1 mockups of 2026-12-01. The options check of 2026-12-01 added D and E, and it corrected the Background.
+- **Category:** UX wording.
+- **Location:** `examples/basic/specs/design/canvas/outcomes/parts/removed_stage.tsx:40`, `packages/viewer/src/previews/copy.ts:6` and `docs/protocol/mokly-removed-previews.md:66-69`.
+- **Terms:**
+  - **Removed entry:** an entry that a pull request deletes. The viewer shows its previous version from the comparison generation, with the status Removed.
+  - **Recovery focus rule:** the rule of `docs/protocol/mokly-viewer.md:112-130`, decided on 2026-11-20, that moves keyboard focus after each Try again of the shell.
+- **Background:**
+  - When the previous version of a removed entry fails to load, the stage shows "Previous version unavailable" and Retry, as `docs/protocol/mokly-removed-previews.md:66-69` requires. The label is `PREVIEW_UNAVAILABLE.retry.label` in `packages/viewer/src/previews/copy.ts`. It came with #98, and no recorded user decision chose it.
+  - Under item 4 D, Inspect's head of a removed entry waits for its historical file. The Milestone 1 mockups give a failed head the line "Description couldn’t be loaded." and Try again, as Props and Usage say.
+  - A removed screen's stage reads its frames from the historical file, so its stage and its head fail together, and both buttons load that file again, in `packages/viewer/src/previews/request.ts:105-135` and `packages/viewer/src/shell/use_removed_preview.ts:95-120`.
+  - A removed page or document loads its preview from `previews/{path}/index.json`, apart from its historical file. There Retry repeats the preview request, and Try again repeats the request for the historical file.
+  - Every other recovery of the shell and of the cloud app says Try again. The recovery focus rule names each Try again, so it leaves out this Retry, as `plans/follow-ups/removed-preview-retry-focus.md` records.
+- **Problem:** A removed screen shows two labels for one action. On every removed entry, the stage gives its recovery a label that no other failure uses.
+- **Impact if no action:** A reader can think that Retry and Try again do different things, and the removed stage's recovery stays outside the focus rule.
+- **Root question:** Which label does the shell give the action that repeats a failed load?
+- **Shared assumptions:**
+  - The failed head offers its own action. Source: the Milestone 1 mockups. It holds, because on a removed page or document no other button repeats the request for the historical file. Every option keeps it.
+  - Each failure state sets its own recovery label. Source: the code, `packages/ui/src/empty-state/empty-state.tsx:37-45` and six components that hold the label as a literal. E drops it.
+  - The removed stage's recovery stays outside the recovery focus rule. Source: the decision of 2026-11-20 in `docs/protocol/mokly-viewer.md:112-130`, whose only reason is the different label. D and E drop it.
+- **Options:**
+  - **A.** Keep both labels. Effort: Small.
+  - **B.** The head says Retry on a removed entry. The package head state then takes its label from the viewer, and the head's action also stays outside the focus rule. Effort: Small.
+  - **C.** The removed stage says Try again, as every other failure does. This changes the label that `mokly-removed-previews.md:66-69` and `:183-184` require, the viewer copy and its tests, the removed mockups, the design inventory pages, and `tests/fixtures/design/expectations.json:1526` and `:1567`. Effort: Small.
+  - **D.** C, and the removed stage's Try again follows the recovery focus rule. Apply option A of `plans/follow-ups/removed-preview-retry-focus.md` in `packages/viewer/src/shell/canvas_removed.tsx`, add its row to the table of `docs/protocol/mokly-viewer.md:118-125`, and delete that follow-up item. Effort: Small.
+  - **E.** D, and `@mokly/ui` owns the recovery label. One package recovery action takes the handler or the address and always draws Try again, for `StageFailure`, the catalogue failure of `ShellLayout`, `ComparisonStage`, the failure line of `PreviewFrame`, `UsageStatus`, `PropsStatus`, the new head line and `PreviewUnavailable`. The label constants of the viewer and of the design catalogue go. Effort: Medium.
+- **Left out:**
+  - A failed head without a button on a removed entry. It breaks the copy rule that an error gives its recovery action, because on a removed page or document the stage's Retry repeats only the preview request.
+  - The display text of removed records kept in the index, so that a removed head never waits. It breaks the answer 4 D.
+- **Wider fix:** E. No failure state can then choose its own label. C and D must know the one label that differs, so they are direct fixes.
+- **Previous examples:** `plans/follow-ups/removed-preview-retry-focus.md`: the focus decision of 2026-11-20 named each Try again of the shell, so it left out this Retry.
+- **Related:** `plans/follow-ups/removed-preview-retry-focus.md`: D applies it and deletes it. `plans/follow-ups/removed-preview-copy-repeats-title.md`: the body of the same stage repeats its title.
+- **Recommendation:** D, changed from C by the options check of 2026-12-01. One label then holds everywhere, and the removed stage's Try again moves focus as each other Try again does. E best protects the codebase, at a Medium cost outside the purpose of this plan.
+- **Action:** ask the user, because C, D and E change the Retry label that `docs/protocol/mokly-removed-previews.md:66-69` requires, and no recorded decision covers it.
+
 ## Plan Review
 
 - 2026-11-30, round 1, on `92051dabe`: the first-pass review found 9 findings. A fresh check of each confirmed 8 and removed 1. The fixes are in this plan:
@@ -568,6 +606,7 @@ Each call is mine, made on 2026-11-30 under the decision test, unless it names a
 - The Share panel change of item 3 E needs no mockup. Reason: it shows the state that a publication without a comparison already shows.
 - The family file groups its tables under `records`. Reason: the head, the tables and the entries stay three parts, the decoder takes the tables as one input, and a flat `slots` would clash with a component's own declared `slots`. The wrapper costs 12 bytes for each file. The user confirmed the call on 2026-11-30: "ok, keep records as designed".
 - A historical file carries its own prop schema, controls and control order, also for a variant. Reason: the files of a generation never change, and a removed component variant still shows its saved props as a row of its current parent.
+- While the moved fields are omitted, one line where the description goes stands for all three, and the rationale section and the Related docs row show only when the detail arrives. Reason: the index cannot say whether an entry has a rationale or related docs, so a waiting section could stand for nothing. The Milestone 1 mockups made this call on 2026-12-01.
 - A record names an instance by the position of the first table record with that key. Reason: a key leaves out the props, so every record of one instance computes the same key, and one name for each instance lets the most records share.
 
 ## Implementation Order
@@ -592,12 +631,14 @@ Depends on: none
 
 Item 4 D moves the description, the rationale and the related docs out of the index, so the inspector head shows them only when the routed detail arrives. This milestone draws that wait for every routed kind, current and removed. No other screen changes: Props already waits for its detail, and the Share panel of item 3 E reuses an existing state.
 
-- [ ] Read the `mockups` and `product-ui` skills.
-- [ ] Draw the inspector head of a screen, a component and a variant while the detail loads, after it arrives, and after it fails, in `examples/basic/specs/design` with the shared design components. The title, the status and the Details rows of the index show at once.
-- [ ] Add the waiting and the failed state of a document and of a use case, as saved states of existing design screens, beside their appearance control and their frame selection.
-- [ ] Redraw `examples/basic/specs/design/canvas/loading/entry.tsx`, whose rationale says that the index gives Inspect's head at once. Check the removed heads of `canvas/outcomes/removed.tsx`, `removed-document.tsx` and `removed-variant.tsx`.
-- [ ] Run the mockup check named in `AGENTS.md`. Smoke-test the changed pages through `npm run dev`.
-- [ ] Update the design and the TODOs of this plan for each problem that the mockups show.
+- [x] Read the `mockups` and `product-ui` skills.
+- [x] Draw the inspector head of a screen, a component and a variant while the detail loads, after it arrives, and after it fails, in `examples/basic/specs/design` with the shared design components. The title, the status and the Details rows of the index show at once.
+- [x] Add the waiting and the failed state of a document and of a use case, as saved states of existing design screens, beside their appearance control and their frame selection.
+- [x] Redraw `examples/basic/specs/design/canvas/loading/entry.tsx`, whose rationale says that the index gives Inspect's head at once. Check the removed heads of `canvas/outcomes/removed.tsx`, `removed-document.tsx` and `removed-variant.tsx`.
+- [x] Redraw the `loading` and `failed` states of `examples/basic/specs/design/canvas/components/usage.tsx` as the family file loading and failed, because under item 2 D one file holds a component and its variants.
+- [x] Add the new states to the frozen design fixtures, `tests/fixtures/design/inventory.json`, `tests/fixtures/design/adoption.json`, `tests/helpers/design_highlight.ts` and `tests/fixtures/design-library/browser-inventory.json`, and to the inventory pages `docs/protocol/mokly-shell-canvas-inventory.md`, `mokly-shell-canvas-inventory-states.md` and `mokly-shell-design-inventory.md`.
+- [x] Run the mockup check named in `AGENTS.md`, the design tests and the browser design specs. Smoke-test the changed pages through `npm run dev`.
+- [x] Update the design and the TODOs of this plan for each problem that the mockups show.
 
 ## Milestone 2: Documentation and protocol
 
@@ -616,6 +657,8 @@ State the chosen requirements before any code changes. Each page whose behaviour
 - [ ] In `docs/protocol/mokly-export-delivery.md:104-113`, replace the path list of the host rule with the origin rule of item 10 B, and state the same rule at `packages/viewer/docs/deployment/README.md:21-28`.
 - [ ] State the Complete answer of item 7 B as a change to the rule of `docs/protocol/cloud/publication-upload-exchange.md:165-167`. State the 64 MiB bound of a family file of item 8 D in `docs/protocol/mokly-catalogue-serialization.md`.
 - [ ] Move the reload rule from the index to the details in `docs/protocol/mokly-shell-delivery.md:209-217`, `mokly-live-evidence.md:5-9` and `mokly-viewer-selection.md:103`.
+- [ ] Correct the pages that describe a separate parent detail of a component variant, which item 2 D removes: `docs/protocol/mokly-component-explorer.md:97,110`, `mokly-export-delivery.md:126,135` and `mokly-component-controls-design.md:108`.
+- [ ] Add the failed head's action to the recovery focus table of `docs/protocol/mokly-viewer.md:118-125`. Where `docs/protocol/mokly-shell-design.md:212` and `mokly-component-controls-design.md:52` call a Try again action Retry, call it Try again.
 - [ ] State the snapshot rules of item 5 C of W-404 in `docs/protocol/mokly-changes-serving.md`, `mokly-export-delivery.md`, `mokly-comparison-panes.md`, `mokly-artifact-paths.md`, `mokly-comparison-serving.md`, `mokly-selected-comparisons.md` and `docs/protocol/cloud/catalogue-hosting.md`. State the receiver rule of an origin whose files never change in `docs/protocol/mokly-upload-exchange.md`. State the root of each pane side in `docs/protocol/mokly-comparison-panes.md`, with its Embedded Fetch Set at lines 189-200, and in `docs/protocol/cloud/catalogue-hosting.md:128-132`.
 - [ ] State item 6 A of W-404, and that the checks read the real `publish` output, in `docs/protocol/cloud/mokly-fixture-regeneration.md`, `docs/ops/publish-smoke.md` and `crates/mkc-mokly-contract/fixtures/README.md`.
 - [ ] State item 3 E in `docs/protocol/cloud/viewer-read-model.md`, and the neutral check of an older publication beside the rerequest rule of `docs/protocol/cloud/changes-check.md:189-193`. State the cutover of item 7 A of W-404 in `docs/ops/mokly-release-cutover.md`.
@@ -648,14 +691,14 @@ Rows 1, 2 and 6 of the table: the index of conductive falls from 20.8 MB to abou
 
 Tags: ui
 
-Depends on: 1 and 3
+Depends on: 1, 3 and the answer to item 11
 
 Item 4 D: the inspector head draws the waiting, loaded and failed states of Milestone 1.
 
 - [ ] Read the `product-ui` and `typescript` skills.
-- [ ] Draw the three states in `packages/ui/src/inspect-panel/inspect-head.tsx`. Let `EntryInspectHead` in `packages/viewer/src/shell/inspect_head.tsx` read its own text state, and the route state with `useRouteDelivery()`, so that `TargetPanel` and the visual workspace get no new prop.
-- [ ] Add a test for each state, and a rendered test of a use case's head, which no test covers today. Update the comment at `tests/browser/document_pages.spec.ts:56`, which says that the head shows at once.
-- [ ] Open a screen, a component, a variant, the example document and the example tour through `npm run dev`. Save screenshots under `.context/smaller-catalogue-json/`.
+- [ ] Draw the three states in `packages/ui/src/inspect-panel/inspect-head.tsx`: the waiting line with `role="status"` and the failed line with `role="alert"` and its action, where the description goes, with `focusRef`, `onRetry` and `retryHref` as `PropsStatus` and `UsageStatus` have. Take the copy of `DESCRIPTION_COPY` in `examples/basic/specs/design/canvas/loading/parts/details.tsx`, and the label of the action from the answer to item 11. Load the package text button sheet where the head renders. Leave out the rationale section and the Related docs row until the detail arrives. Let `EntryInspectHead` in `packages/viewer/src/shell/inspect_head.tsx` read its own text state, and the route state with `useRouteDelivery()`, so that `TargetPanel` and the visual workspace get no new prop.
+- [ ] Add a test for each state, and a rendered test of a use case's head and of a removed entry's head, which no test covers today. Test that the head's action moves focus as the recovery focus rule of `docs/protocol/mokly-viewer.md:112-130` says. Update the comment at `tests/browser/document_pages.spec.ts:56`, which says that the head shows at once.
+- [ ] Open a screen, a component, a variant, the example document, the example tour and a removed entry of a comparison through `npm run dev`. Save screenshots under `.context/smaller-catalogue-json/`.
 
 ## Milestone 5: Share panel without a screens list
 

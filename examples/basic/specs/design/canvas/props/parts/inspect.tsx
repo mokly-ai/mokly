@@ -37,9 +37,10 @@ interface PropsSection {
  * the depicted state, which the panel opens scrolled to, and Usage. No
  * artboard shows the own example chosen, so it is a picture. The Action
  * renders no registered component, so Highlight components is unavailable.
- * Until the route's details arrive, no frame mounts, so Highlight components
- * waits for the component preview, also after a failed load, and Usage has
- * no count. After a failed load, Usage says so, with Try again.
+ * Until the route's details arrive, the head holds their state in place of
+ * the description, no frame mounts, so Highlight components waits for the
+ * component preview, also after a failed load, and Usage has no count.
+ * After a failed load, the head and Usage say so, each with Try again.
  */
 export function ChosenVariantInspect({
   chosen,
@@ -66,6 +67,7 @@ export function ChosenVariantInspect({
     <>
       <ComponentHead
         component={COMPONENT_IDENTITIES.action}
+        details={details}
         entry={CANVAS_ENTRIES.action}
       />
       <InspectVariants

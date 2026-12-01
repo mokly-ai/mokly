@@ -1,6 +1,8 @@
 /* The Canvas viewer's Inspect body and the parts around the stage: Inspect's
    sections, the shipped metadata rows in Canvas type, the variant list, the
-   folded sections, the compact frame picker, and the home card. */
+   folded sections, the compact frame picker, and the home card. The head's
+   Try again is the shipped text button, from its @mokly/ui stylesheet. */
+@import "../../packages/ui/src/text-button/text-button.css";
 
 /* ---- Inspect -------------------------------------------------------- */
 
@@ -56,6 +58,17 @@
   line-height: 1.5;
   margin: 6px 0 12px;
   text-wrap: pretty;
+}
+
+/* Until the route's details arrive, the head holds their state where the
+   description stands: a quiet status line while they load, and after a
+   failed load the failure, with Try again on its own line. */
+.cv-ins-desc[data-cv-head-status="loading"] {
+  color: var(--cv-text-muted);
+}
+
+.cv-ins-desc[data-cv-head-status="failed"] > p {
+  margin: 0 0 2px;
 }
 
 .cv-ins-rows {

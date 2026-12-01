@@ -21,6 +21,8 @@ const STAGE_PAGES = {
   componentSetSecondary: "design/canvas/stage/component-set/toolbar-secondary",
   document: "design/canvas/stage/document",
   documentLightOnly: "design/canvas/stage/document/light-only",
+  documentLoading: "design/canvas/stage/document/loading",
+  documentFailed: "design/canvas/stage/document/failed",
   catalogue: "design/canvas/stage/catalogue",
   home: "design/canvas/stage/home",
   unchanged: "design/canvas/inspect/unchanged",

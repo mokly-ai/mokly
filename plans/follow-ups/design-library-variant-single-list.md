@@ -23,5 +23,6 @@
 - **Left out:** Read the inventory from the served catalogue. It removes the check that a new design gets a test. Fewer than three approaches exist, because the choice is how many of the four places derive from the one list.
 - **Wider fix:** B.
 - **Previous examples:** Commits `9f68de169` and `8c2bbff2c` edited the same duplicate lists.
+- **Related:** `plans/follow-ups/design-copies-of-package-parts.md`: its option B updates `tests/fixtures/design/expectations.json`, which this item also changes. The later branch merges the other.
 - **Recommendation:** B. One list removes every duplicate edit.
 - **Action:** fix after merge, apply B, because it changes shared test helpers outside the change that found it.

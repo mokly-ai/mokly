@@ -45,3 +45,4 @@
   and a Mac with Safari.
 - **Done when:** A dated result names the deployed site and app revisions,
   the devices and browsers, and each defect found with its item or fix.
+- **Related:** `plans/follow-ups/canvas-stage-state-under-phone-sheet.md`: the same cause, #488. On a phone, check whether the open panel sheet covers the stage's loading or failed state.

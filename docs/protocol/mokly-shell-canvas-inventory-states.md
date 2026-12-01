@@ -14,8 +14,10 @@ entry here.
 | `design/canvas/loading/catalogue`               | Loading and recovery           | `Loading catalogue…` in place of the whole viewer                       | None              |
 | `design/canvas/loading/catalogue/failed`        | Loading and recovery (variant) | The catalogue could not be loaded, with Try again                       | None              |
 | `design/canvas/loading/catalogue/version`       | Loading and recovery (variant) | A catalogue from another Mokly version, with Reload                     | None              |
-| `design/canvas/loading/entry`                   | Loading and recovery           | Welcome's stage holds `Loading preview…` while its detail loads         | None              |
-| `design/canvas/loading/entry/failed`            | Loading and recovery (variant) | Welcome's detail could not be loaded, with Try again                    | None              |
+| `design/canvas/loading/entry`                   | Loading and recovery           | Welcome's stage and head wait while its detail loads                    | Inspect           |
+| `design/canvas/loading/entry/failed`            | Loading and recovery (variant) | Welcome's detail could not be loaded, with Try again                    | Inspect           |
+| `design/canvas/loading/entry/component`         | Loading and recovery (variant) | The Action's stage and head wait while its detail loads                 | Inspect           |
+| `design/canvas/loading/entry/component-failed`  | Loading and recovery (variant) | The Action's detail could not be loaded, with Try again                 | Inspect           |
 | `design/canvas/loading/changes`                 | Loading and recovery           | The Changes filter checks for changes, with Welcome on the canvas       | Catalogue         |
 | `design/canvas/loading/changes/preparing`       | Loading and recovery (variant) | `Preparing comparison`, the one message with a second line              | Catalogue         |
 | `design/canvas/loading/changes/unavailable`     | Loading and recovery (variant) | Changes unavailable, with a dash in the count                           | Catalogue         |
@@ -45,10 +47,14 @@ entry here.
   [shell delivery](./mokly-shell-delivery.md). The reader's appearance applies
   before the catalogue arrives, so they render in both schemes too.
 - `design/canvas/loading/entry` depicts the stage while the selected entry's
-  detail loads, and while a replaced catalogue loads. It and its failed
-  variant keep the catalogue and Inspect, and the stage holds the state in
-  place of the frames. The canvas then holds no section, so they draw no zoom
-  pill on desktop and no Fit in the dock on a phone, as the
+  detail loads, and while a replaced catalogue loads. Its states show
+  Welcome, a screen, and the Action, a component, each while its detail
+  loads and after it failed. They keep the catalogue and Inspect, and the
+  stage holds the state in place of the frames. Inspect's head waits for the
+  detail, as the
+  [Canvas family rules](./mokly-shell-canvas-inventory.md#family-rules) say.
+  The canvas then holds no section, so they draw no zoom pill on desktop and
+  no Fit in the dock on a phone, as the
   [canvas stage](./mokly-shell-canvas-stage.md#canvas) requires.
 - The Changes states keep the filter, the count slot and the tree in their
   places, so nothing moves when the result arrives, under the

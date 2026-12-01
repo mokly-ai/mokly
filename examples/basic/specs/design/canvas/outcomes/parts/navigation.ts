@@ -32,7 +32,10 @@ const canonical = (state: NavigationState): NavigationState => ({
  * catalogue's filter. On a phone, an open panel sheet's close is a picture,
  * because no artboard shows that tab with the sheet closed. The removed
  * document and variant branches are branches of their own, so their All
- * filter is a picture.
+ * filter is a picture. On Inspect while a removed entry's detail loads or
+ * failed, no artboard shows the Changes tab before that detail arrives, so
+ * that tab is a picture. The removed document's reading frame loads apart
+ * from its detail, so those states hold a section, and Fit refits it.
  */
 export const OUTCOME_NAVIGATION_STATES = {
   [O.moved]: { canvas: { inspectTab: O.movedInspect, fit: O.moved } },
@@ -54,11 +57,17 @@ export const OUTCOME_NAVIGATION_STATES = {
   [O.removedLoading]: canonical({}),
   [O.removedUnavailable]: canonical({}),
   [O.removedNoView]: canonical(fitted(O.removedNoView)),
+  [O.removedInspectLoading]: canonical({}),
+  [O.removedInspectUnavailable]: canonical({}),
   [O.removedDocument]: fitted(O.removedDocument),
   [O.removedDocumentLong]: fitted(O.removedDocumentLong),
   [O.removedDocumentLoading]: {},
   [O.removedDocumentUnavailable]: {},
   [O.removedDocumentLightOnly]: fitted(O.removedDocumentLightOnly),
+  [O.removedDocumentInspectLoading]: fitted(O.removedDocumentInspectLoading),
+  [O.removedDocumentInspectUnavailable]: fitted(
+    O.removedDocumentInspectUnavailable,
+  ),
   [O.removedVariant]: fitted(O.removedVariant, {
     inspectTab: O.removedVariantInspect,
     panelSheet: O.removedVariant,
@@ -67,4 +76,6 @@ export const OUTCOME_NAVIGATION_STATES = {
     changesTab: O.removedVariant,
     panelSheet: O.removedVariantInspect,
   }),
+  [O.removedVariantInspectLoading]: {},
+  [O.removedVariantInspectUnavailable]: {},
 } satisfies Record<OutcomeDestination, NavigationState>;

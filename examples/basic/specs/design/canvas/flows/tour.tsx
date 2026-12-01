@@ -16,6 +16,7 @@ import { FITS } from "../parts/sketches.js";
 import { UseCaseChanges } from "./parts/changes.js";
 import { FLOW_PAGES as F, type FlowDestination } from "./parts/destinations.js";
 import { UseCaseInspect } from "./parts/inspect.js";
+import { PENDING_TOUR, PendingUseCase } from "./parts/pending.js";
 import { UseCaseStage } from "./parts/stage.js";
 import { TOUR_FITS, TOUR_STEPS, type StepFrames } from "./parts/steps.js";
 
@@ -180,6 +181,32 @@ export const canvasUseCaseScreen = defineScreen({
         mobile: <UseCase state={STATES.secondStep} viewport="mobile" />,
         slug: "second-step",
         title: "Second step",
+      },
+      {
+        colorSchemes: canvasDesignMetadata.colorSchemes,
+        description:
+          "The tour while its details load: its own detail and the detail of each step screen. The canvas holds Loading preview… in place of the section, with no zoom controls, and the compact entry bar picks the first step. Inspect's head shows the title, the status, and the Details rows at once, and Loading description… where the description stands. On a phone, the Inspect sheet is open.",
+        desktop: (
+          <PendingUseCase details={PENDING_TOUR.loading} viewport="desktop" />
+        ),
+        mobile: (
+          <PendingUseCase details={PENDING_TOUR.loading} viewport="mobile" />
+        ),
+        slug: "loading",
+        title: "Loading",
+      },
+      {
+        colorSchemes: canvasDesignMetadata.colorSchemes,
+        description:
+          "The tour's details could not be loaded: the canvas says that the flow could not be shown, and the head reads Description couldn’t be loaded. Each Try again loads the details again, which shows the tour loading.",
+        desktop: (
+          <PendingUseCase details={PENDING_TOUR.failed} viewport="desktop" />
+        ),
+        mobile: (
+          <PendingUseCase details={PENDING_TOUR.failed} viewport="mobile" />
+        ),
+        slug: "failed",
+        title: "Unavailable",
       },
     ],
   ),

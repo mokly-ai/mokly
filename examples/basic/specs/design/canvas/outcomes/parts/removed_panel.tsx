@@ -2,6 +2,7 @@ import { optional, useDesignInstance } from "../../../library/composition.js";
 import { changeStepper } from "../../../library/panels/change-stepper.js";
 import { MetaRow } from "../../../parts/metadata_row.js";
 import { TagChips } from "../../../parts/tag_filter.js";
+import type { PendingDetails } from "../../loading/parts/details.js";
 import { ChangesCompared, ChangesEvidence } from "../../parts/changes.js";
 import type { CanvasDestination } from "../../parts/destinations.js";
 import {
@@ -76,11 +77,22 @@ function RemovedRows({ record }: { record: RemovedRecord }) {
   );
 }
 
-/** The head of a removed entry's Inspect: its title, status and record. */
-function RemovedHead({ record }: { record: RemovedRecord }) {
+/**
+ * The head of a removed entry's Inspect: its title, status and record. The
+ * removed entry's detail comes with its previous version and carries the
+ * description, so until it arrives the description's place holds its state.
+ */
+function RemovedHead({
+  details,
+  record,
+}: {
+  details?: PendingDetails | undefined;
+  record: RemovedRecord;
+}) {
   return (
     <InspectHead
       description={record.description}
+      details={details}
       entry={record.entry}
       rows={<RemovedRows record={record} />}
       source={record.source}
@@ -89,8 +101,15 @@ function RemovedHead({ record }: { record: RemovedRecord }) {
 }
 
 /** A removed page's or document's Inspect, which holds its head alone. */
-export function RemovedDocumentInspect({ record }: { record: RemovedRecord }) {
-  return <RemovedHead record={record} />;
+export function RemovedDocumentInspect({
+  details,
+  record,
+}: {
+  /** The removed entry's detail while it loads or failed; it arrived by default. */
+  details?: PendingDetails | undefined;
+  record: RemovedRecord;
+}) {
+  return <RemovedHead details={details} record={record} />;
 }
 
 /**
@@ -99,13 +118,18 @@ export function RemovedDocumentInspect({ record }: { record: RemovedRecord }) {
  * is unavailable, because no current preview exists to inspect. A previous
  * version has no current bindings, props or usage, so Inspect holds no
  * Selection, Props, Usage or Components section. A screen whose views are
- * light only disables the Dark toggle, which reads Light only.
+ * light only disables the Dark toggle, which reads Light only. Until the
+ * removed entry's detail arrives, the head holds its state in place of the
+ * description, and the rationale waits for it.
  */
 export function RemovedScreenInspect({
+  details,
   frames,
   record,
   variants = [{ label: record.entry.title, current: true }],
 }: {
+  /** The removed entry's detail while it loads or failed; it arrived by default. */
+  details?: PendingDetails | undefined;
   /** The count of the shown frames, and the view without a dark render. */
   frames: { count: number; lightOnly: boolean };
   record: RemovedRecord;
@@ -113,8 +137,8 @@ export function RemovedScreenInspect({
 }) {
   return (
     <>
-      <RemovedHead record={record} />
-      {record.rationale === undefined ? null : (
+      <RemovedHead details={details} record={record} />
+      {record.rationale === undefined || details !== undefined ? null : (
         <InspectRationale noun="screen" text={record.rationale} />
       )}
       <InspectVariants variants={variants} />

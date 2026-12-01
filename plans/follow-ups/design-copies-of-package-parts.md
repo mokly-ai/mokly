@@ -1,0 +1,52 @@
+# Design mockups copy parts that the package draws
+
+- **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-01, from the branch `calummoore/json-optimisation-plan-4bg8`, the Milestone 1 mockups of the smaller catalogue JSON plan.
+- **Location:** `examples/basic/specs/design/canvas/parts/inspect.tsx:52-205` and `:239`, `examples/basic/specs/design/canvas/parts/inspect_variants.tsx:63-77`, `examples/basic/specs/design/canvas/parts/panel.tsx:87`, `examples/basic/specs/design/canvas/parts/inspect_selection.tsx`, `examples/basic/design-canvas-inspect.css:9-111` and `:160-187`, `examples/basic/specs/design/library/README.md:16-21`, `:168-173` and `:185-189`, and `packages/ui/src/inspect-panel/`.
+- **Reason:** The copies came with #488 on 2026-11-24, before the branch that found them, and that branch's mockup milestone may change neither the package nor the shipped shell.
+
+- **Source:** Implementation.
+- **Category:** Mockup.
+- **Terms:**
+  - **Design mockups:** the mockups of Mokly's own viewer, under `examples/basic/specs/design`. They are the spec of the shell. The design library under `examples/basic/specs/design/library` holds their shared parts.
+  - **Canvas:** the design of the viewer that #488 introduced, with a catalogue panel, a stage and a floating right panel. Its mockups are under `examples/basic/specs/design/canvas`.
+  - **Inspect:** the tab of the right panel that describes the selected entry: its head, the section "Why this screen", its variants, frames, selection, Props, Usage and Components.
+  - **Shipped shell:** the viewer that users run, which `@mokly/viewer` renders from the parts of `@mokly/ui` under `packages/ui/src`.
+  - **Frozen fixtures:** the JSON files under `tests/fixtures/design/` and `tests/fixtures/design-library/` that list the expected design states and their markup.
+- **Background:**
+  - `@mokly/ui/inspect-panel` provides seven parts: `InspectPanel`, `InspectSection`, `InspectFold`, `InspectHint`, `InspectHead`, `InspectRationale` and `InspectVariants`. They use the classes `mbk-inspect-*` and the stylesheet `packages/ui/src/inspect-panel/inspect-panel.css`. The rules for the head's rows apply only inside `InspectPanel`, at `inspect-panel.css:90-113`.
+  - `examples/basic/specs/design/library/README.md:16-21` says: each part that a package component provides renders the package component, its sheet imports the package stylesheets by repository path, and no artboard keeps a copy of that markup or CSS.
+  - The same README, at `:168-173`, names eleven Canvas parts that `@mokly/ui` "does not provide yet" and that keep their own markup. Two of them, `inspector/frames-filter` and `inspector/box-model`, are Inspect parts.
+  - #253, "move the inspector to @mokly/ui, 3 of 5", moved the inspector parts into the package and let the artboards render them. #488, "redesign the site, the viewer and the cloud chrome in Canvas", created `packages/ui/src/inspect-panel/` and the design copies in the same commit, `6d4f4f6cf`.
+  - On 2026-12-01 the smaller catalogue JSON plan drew a waiting and a failed line where the description goes, in the copied head, and the README at `:185-189` records that this line draws its own markup. A later change adds the same states to the package `InspectHead`.
+- **Problem:**
+  - All seven Inspect parts have a design copy. `canvas/parts/inspect.tsx` defines its own `InspectSection`, `InspectFold`, `InspectHead` and `InspectRationale`, and draws the hint of `InspectHint` as a `cv-hint` line at `:239`. `canvas/parts/inspect_variants.tsx:63-77` copies `InspectVariants`, `canvas/parts/panel.tsx:87` draws a `cv-ins` div in place of `InspectPanel`, and `canvas/parts/inspect_selection.tsx` copies the package Selection section.
+  - Their own rules are in `examples/basic/design-canvas-inspect.css:9-111` and `:160-187`, `design-canvas-sections.css:101-149`, `design-canvas-components.css:144-148`, `design-canvas-props.css:38-44` and `design-canvas.css:173`. No design sheet imports `inspect-panel.css`.
+  - Eight of the eleven library parts are in the package since #488: `frames-filter`, `compare-modes`, `change-stepper`, `canvas-frame`, `canvas-zoom-pill`, `canvas-selection`, `canvas-dock` and `inspect-selection/box-model.tsx`. None of the eleven library views imports `packages/ui/src`.
+  - The copies already differ from the package. The copied Path row draws plain code, where the shipped head draws `MetadataPath` breadcrumbs at `packages/viewer/src/shell/inspect_head.tsx:160-164`. The copied `.cv-variant-mark` uses `--cv-line-strong`, where the package uses `--cv-border-strong` at `inspect-panel.css:165`.
+- **Impact if no action:** A change of the shipped Inspect or Canvas parts does not show in the spec, and the spec shows parts that the shell does not draw. Each new state of a part costs a second copy.
+- **Root question:** How do the design mockups draw the parts that `@mokly/ui` provides, so that they always match the shipped shell?
+- **Options:**
+  - **A.** Keep the copies. State the exception for the Inspect and Canvas parts in `AGENTS.md` and the design library README, and correct the README's list of parts that the package does not provide. The spec can still differ from the shell. Effort: Small.
+  - **B.** Render the package parts in place of every copy, import their package stylesheets by repository path in the design sheets, and delete the copied markup and rules. Effort: Large.
+    - Close the prop gaps first. The copied `InspectSection` takes `title` and `initial`, where the package takes `label`, `heading`, `name` and `sectionRef`. The copied `InspectFold` takes `initial` and a fixed `open`, where the package takes `initiallyOpen`. The package has nothing for `initial`, which opens an artboard scrolled to a section, with `.cv-initial` in `design-canvas-sections.css:15-17`.
+    - Replace the `cv-ins` div at `panel.tsx:87` with `InspectPanel`, because the package row rules apply only inside it.
+    - Decide on purpose whether the design Path row becomes `MetadataPath`.
+    - Other files draw `.cv-sec*` too: `inspect_selection.tsx`, the three `changes.tsx` files under `canvas`, and `canvas/evidence/parts/inspect.tsx`. Move them in the same change, or they lose their styles.
+    - About twenty files import the copies from `canvas/parts/inspect.tsx`.
+    - Update the tests that read the copy's markup: `data-cv-section` in `tests/browser/component_controls_cases.ts:9`, `tests/browser/component_design_inspection_cases.ts:150,181,242`, `tests/browser/component_design_navigation.spec.ts:75` and `tests/browser/component_workspace_cases.ts:11,189`, `.cv-sec-count` in `tests/browser/component_workspace_cases.ts:66`, and `"within": "cv-ins"` and `"cv-sec-head"` in `tests/fixtures/design/expectations.json`.
+    - Delete the README's exception for the description line at `:185-189` when the package draws that state.
+    - Checks: `npm run build`; `npx mokly build --config examples/basic/mokly.config.json --strict --out ../../.context/example`; `npm test -- tests/design_boundaries.test.ts tests/design_appearance.test.ts tests/design_catalogue.test.ts`; `npm run test:browser -- {spec}` for each changed browser spec.
+  - **C.** B, and a check that fails when a file under `examples/basic/specs/design` defines a component with the name of a component that `@mokly/ui` exports. It adds a check, so the user must approve it. Effort: Large.
+- **Left out:**
+  - A test that compares the copied markup with the package markup. It covers only the parts that it names, so it misses a new copy, and C catches a new copy.
+- **Wider fix:** C. B removes today's copies, but #253 and #488 show that copies come back, and only a check stops a new one.
+- **Previous examples:** #488 brought the Inspect copies after #253 had removed the earlier ones. `plans/follow-ups/design-catalogue-package-palette.md` records the same cause for the palette.
+- **Related:**
+  - `plans/follow-ups/canvas-mockup-contrast-and-overlap.md`: it shares `design-canvas-inspect.css`. Its resting variant mark is the copied `.cv-variant-mark`, so B also fixes that part of it.
+  - `plans/follow-ups/ui-design-package-import.md`: it shares the fix. B adds repository-path imports of `@mokly/ui`, and that item's option D changes how the design imports the package.
+  - `plans/follow-ups/design-catalogue-package-palette.md`: the same cause. The design catalogue repeats package code.
+  - `plans/follow-ups/design-library-variant-single-list.md`: it shares `tests/fixtures/design/expectations.json`, which B updates.
+- **Recommendation:** B. It applies the rule that the README already states, and each later state of a part then needs one change. C protects the codebase best, because it also stops a new copy.
+- **Action:** fix after merge, apply B, because the copies predate the branch that found them, and B changes many artboards, sheets and tests outside that branch's plan. C waits for the user's approval of a new check.

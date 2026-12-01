@@ -182,7 +182,11 @@ Inspect's sections render the shipped parts of today's inspector tabs: the
 Selection section draws the selected instance's props in metadata rows and
 its box model, or the selected frame's size, variant, and scheme; Props
 holds the entry's edit form with its prop fields; Usage draws the shipped
-usage list; and Components draws the shipped instance tree. A component
+usage list; and Components draws the shipped instance tree. Until the
+route's details arrive, the head holds one line where the description
+stands: `Loading description…`, or after a failed load
+`Description couldn’t be loaded.` with the shipped Try again. That line
+implements its own markup, because `@mokly/ui` does not draw the state yet. A component
 opens as its variant set, so its Props edits the saved variant of the
 selected frame, or of the frame that holds the selected instance, and says
 to choose a variant while nothing is selected; choosing a variant selects

@@ -20,10 +20,17 @@ const changesFilter = (fit: CanvasDestination): NavigationState => ({
 /**
  * Welcome's stage while its detail loads or after it failed: the Changes
  * filter keeps Welcome selected. The canvas holds no section, so it draws no
- * zoom controls. No artboard shows the Changes tab or the panel sheet before
- * the entry's detail arrives, so those controls are pictures.
+ * zoom controls. No artboard shows the Changes tab, or the panel sheet
+ * closed, before the entry's detail arrives, so those controls are pictures.
  */
 const entryStage: NavigationState = { changes: C.catalogue };
+
+/**
+ * The Action's stage while its detail loads or after it failed. As on the
+ * Action's variant set, no artboard shows the Action in the Changes filter,
+ * so the filter is a picture, and the canvas holds no section to fit.
+ */
+const componentStage: NavigationState = {};
 
 /**
  * The authored transitions of the Loading and recovery artboards.
@@ -37,6 +44,8 @@ export const LOADING_NAVIGATION_STATES = {
   [C.loadingCatalogueVersion]: {},
   [C.loadingEntry]: entryStage,
   [C.loadingEntryFailed]: entryStage,
+  [C.loadingEntryComponent]: componentStage,
+  [C.loadingEntryComponentFailed]: componentStage,
   [C.loadingChanges]: changesFilter(C.loadingChanges),
   [C.loadingChangesPreparing]: changesFilter(C.loadingChangesPreparing),
   [C.loadingChangesUnavailable]: changesFilter(C.loadingChangesUnavailable),

@@ -25,5 +25,6 @@
 - **Left out:** Changing the label to Try again. The label is not the problem, and its copy has its own contract in `packages/viewer/src/previews/copy.ts`.
 - **Wider fix:** A.
 - **Previous examples:** The routed stage's Try again in `packages/viewer/src/shell/stage_delivery.tsx` and `packages/viewer/src/shell/stages.tsx`.
+- **Related:** `plans/follow-ups/removed-preview-copy-repeats-title.md`: it changes the text of the same failure state. Apply both in one branch.
 - **Recommendation:** A. It gives the last recovery of the stage the same focus as the others.
 - **Action:** fix after merge.

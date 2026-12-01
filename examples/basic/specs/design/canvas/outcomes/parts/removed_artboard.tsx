@@ -95,6 +95,7 @@ export function PendingArtboard({
   frames,
   panel,
   record,
+  retry,
   sheet,
   status,
   tab,
@@ -102,6 +103,8 @@ export function PendingArtboard({
 }: RemovedArtboardProps & {
   /** The historical frames that a screen's compact frame picker lists. */
   frames: readonly CanvasFrameSpec[];
+  /** The artboard that Retry opens, where one shows the entry loading again. */
+  retry?: CanvasDestination | undefined;
   status: PreviousStatus;
 }) {
   return (
@@ -117,6 +120,7 @@ export function PendingArtboard({
       <PreviousVersionState
         entry={record.entry}
         frames={frames}
+        retry={retry}
         status={status}
       />
     </CanvasShell>

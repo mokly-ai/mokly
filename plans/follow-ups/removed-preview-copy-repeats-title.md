@@ -1,0 +1,35 @@
+# Removed preview's body repeats its title
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from the branch `calummoore/json-optimisation-plan-4bg8`, the options check of its decision 11, "Removed entries show Retry and Try again".
+- **Location:** `packages/viewer/src/previews/copy.ts:2-9`, `packages/viewer/src/shell/preview_unavailable.tsx:24` and `docs/protocol/mokly-removed-previews.md:66-69`.
+- **Reason:** The text came with the removed previews in #98, before the branch that found it, and that branch changes no text of the removed preview.
+
+- **Source:** Implementation.
+- **Category:** UX wording.
+- **Terms:**
+  - **Removed preview:** the previous version of a removed screen, page or document, which the stage loads after a pull request deletes the entry. A removed component, variant or flow shows `RemovedState` instead.
+  - **Comparison generation:** the fixed directory `mokly-viewer/diffs/generations/{generation}/` of a Changes build, which holds the details, the preview metadata and the snapshot documents of removed entries.
+- **Background:**
+  - When a removed preview fails to load, the stage shows the title "Previous version unavailable", the body "The previous version could not be loaded." and an action that loads it again. The action's label is Retry today.
+  - `PREVIEW_UNAVAILABLE` in `packages/viewer/src/previews/copy.ts:2-9` holds the texts, `packages/viewer/src/shell/preview_unavailable.tsx:24` passes the body, and `docs/protocol/mokly-removed-previews.md:66-69` requires the texts.
+  - When the viewer is not interactive, the same state shows with no action, in `packages/viewer/src/shell/use_removed_preview.ts:254-256` and `packages/viewer/src/shell/canvas_removed.tsx:126-130`.
+  - The copy rules of the `product-ui` skill say: "Remove any sentence whose absence would not change what the user understands, decides, or does next."
+- **Problem:** The body says again what the title says, and it gives the reader no fact or step that the title and the action do not give.
+- **Screenshot:** None taken. The stage shows the texts that the Background quotes.
+- **Impact if no action:** The failure takes one more line to read, and other states can copy the pattern.
+- **Root question:** What does the failed removed preview say, so that each line helps the reader act?
+- **Options:**
+  - **A.** Drop the body. The title says what failed, and the action follows it. With no action, the state shows the title alone. Change `copy.ts`, `preview_unavailable.tsx`, the protocol page, the tooling test `tests/removed_preview_presentation_state.test.ts:44`, which checks the body, and the mockup `examples/basic/specs/design/canvas/outcomes/parts/removed_stage.tsx:40-42`. Effort: Small.
+  - **B.** Replace the body with a line that adds a fact, such as "The current catalogue is still available.", which tells the reader that the rest still works. It keeps a second line to maintain. Effort: Small.
+  - **C.** Keep the body. The repeated line stays. Effort: Small.
+- **Left out:**
+  - Keep the body as the only line, or merge the title and the body into one line. Every stage failure names its state in a short title, so the title stays, and the body is the line that adds nothing.
+- **Wider fix:** None. The copy rules of the `product-ui` skill already hold the class.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/removed-preview-retry-focus.md`: it changes the action of the same failure state, in `packages/viewer/src/shell/canvas_removed.tsx`. Apply both in one branch. When that item is gone, its change has landed.
+  - `plans/follow-ups/ui-state-mockup-coverage.md`: its option C would let the mockups render the shipped state, which removes the copied text that A edits by hand in `removed_stage.tsx`.
+- **Recommendation:** A. The title and the action already say everything that the reader needs.
+- **Action:** ask the user, because A changes the text that `docs/protocol/mokly-removed-previews.md:66-69` requires.

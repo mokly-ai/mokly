@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-21, from `calummoore/canvas-redesign-m15-mockup-fixes-phap`.
-- **Location:** `examples/basic/design-library/panels/floating-panel.css:41`, `examples/basic/design-canvas-inspect.css:131`, `docs/mockups/src/screens/design/site/home/viewer-compare.tsx`
+- **Location:** `examples/basic/design-library/panels/floating-panel.css:41`, `examples/basic/design-canvas-inspect.css:143`, `docs/mockups/src/screens/design/site/home/viewer-compare.tsx`
 - **Reason:** The Canvas mockup fix milestone found them, but its scope named other fixes.
 
 - **Terms:**
@@ -29,6 +29,7 @@
 - **Left out:** Treating the edges as decorative, because both mark a control.
 - **Wider fix:** `plans/follow-ups/site-defect-classes-lack-site-wide-checks.md` holds the class-wide checks of the site and its mockups.
 - **Previous examples:** The grabber fix in Milestone 15 of the Canvas plan.
+- **Related:** `plans/follow-ups/design-copies-of-package-parts.md`: the resting variant mark of this item is the design copy `.cv-variant-mark` of the package `InspectVariants`. That item's option B renders the package part, which already uses `--cv-border-strong`, so it also fixes this edge.
 - **Recommendation:** B, because that milestone already redraws these parts.
 - **Action:** fix after merge, apply B, because the fix milestone did not own
   these files.

@@ -92,6 +92,7 @@
   workspace package be imported by name on both sides.
 - **Previous examples:** The Rust design fixtures and the packed consumer
   smoke test both copy `packages/ui/src`.
+- **Related:** `plans/follow-ups/design-copies-of-package-parts.md`: its option B makes the design mockups render more package parts by repository path, and option D here changes how the design imports the package. Apply them in one order, so that the new imports follow the chosen way.
 - **Recommendation:** D. It removes the deep paths without losing Changes,
   once its prerequisite lands.
 - **Action:** ask the user, because D changes the repository-path import

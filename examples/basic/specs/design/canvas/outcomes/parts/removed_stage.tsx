@@ -1,8 +1,9 @@
-import { useDesignInstance } from "../../../library/composition.js";
+import { optional, useDesignInstance } from "../../../library/composition.js";
 import { emptyState } from "../../../library/preview/empty-state.js";
 import { useRenderedAppearance } from "../../../parts/appearance.js";
 import { LoadingState } from "../../../parts/stage_content.js";
 import { StageState } from "../../loading/parts/stage_state.js";
+import type { CanvasDestination } from "../../parts/destinations.js";
 import type { CanvasEntry } from "../../parts/entries.js";
 import type { CanvasFrameSpec } from "../../parts/frames.js";
 import { EntryStatus } from "../../parts/stage.js";
@@ -24,16 +25,22 @@ export type PreviousStatus = "failed" | "loading";
 
 /**
  * The shell's state after a previous version could not be loaded: its title,
- * its sentence, and Retry, which repeats the request. No artboard shows the
- * same entry loading again, so Retry is a picture of itself.
+ * its sentence, and Retry, which repeats the request. Retry opens the
+ * artboard that shows the same entry loading again, where one does, and is
+ * a picture of itself otherwise.
  */
-function PreviousUnavailable() {
+function PreviousUnavailable({
+  retry,
+}: {
+  retry?: CanvasDestination | undefined;
+}) {
   return (
     <emptyState.Component
       moklyInstance={useDesignInstance("empty")}
       actionLabel="Retry"
       body="The previous version could not be loaded."
       title="Previous version unavailable"
+      {...optional("destination", retry)}
     />
   );
 }
@@ -65,16 +72,19 @@ function DocumentEntryBar({ entry }: { entry: CanvasEntry }) {
 export function PreviousVersionState({
   entry,
   frames,
+  retry,
   status,
 }: {
   entry: CanvasEntry;
   /** The historical frames that a screen's picker lists. */
   frames: readonly CanvasFrameSpec[];
+  /** The artboard that Retry opens: the same entry loading again. */
+  retry?: CanvasDestination | undefined;
   status: PreviousStatus;
 }) {
   const state =
     status === "failed" ? (
-      <PreviousUnavailable />
+      <PreviousUnavailable retry={retry} />
     ) : (
       <LoadingState status="Loading previous version…" />
     );
