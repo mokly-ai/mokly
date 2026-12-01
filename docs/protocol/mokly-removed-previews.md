@@ -1,5 +1,7 @@
 # Removed Content Previews
 
+Status: A pinned comparison loader does not accept the current documents yet. [Milestone 2](../../plans/comparison-copies-by-reference.md#milestone-2-pinned-after-panes-read-the-current-page) builds that loader.
+
 ## Behavior
 
 Opening a removed screen, page, or document shows its previous version: the
@@ -165,11 +167,12 @@ Serve, the static build, and embedded viewers with either adapter use one
 presentation path. After the removed entry's detail validates, the viewer
 fetches the historical document of every shown frame before reporting ready.
 Its URL must be on the configured source origin beneath the before-side
-directory of the generation that the index's
-`comparisonUrl` names and the detail's `generation` confirms. The GET carries
-the mount's abort signal and the credential rule of the
-[comparison pane contract](./mokly-comparison-panes.md). Comparison loaders
-also accept the after side; removed previews never do.
+directory of the generation that the index's `comparisonUrl` names and the
+detail's `generation` confirms. The GET carries the mount's abort signal and
+the credential rule of the [comparison pane contract](./mokly-comparison-panes.md).
+A live comparison loader also accepts the after side. A pinned comparison
+loader also accepts the current documents beneath `static/mokly-generated/` at
+the source origin root. Removed previews accept neither.
 
 Accept a response only when its final URL is the requested document address
 or that address with only its final `.html` suffix removed. An `index.html`

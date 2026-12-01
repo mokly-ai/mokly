@@ -163,7 +163,10 @@ These are my calls, made on 2026-12-01 under the decision test.
    generation holds. The deployment id still covers the current documents, and
    the shell's deployment fence reloads the page when a new deployment
    replaces them. A name that also hashes the current documents was rejected,
-   because it would no longer name the files under its root.
+   because it would no longer name the files under its root. An embedded
+   viewer with object sources has no deployment fence, so its after panes read
+   the host's current files, as its current frames already do. Mokly Cloud
+   gives each publication its own origin, so its files never change.
 7. Serve and its details do not change, and only `build` marks views. Cal's
    decision keeps Serve as it is. Serve's current documents can also change
    while a comparison is open, so live panes need the copies of the selected
@@ -354,38 +357,43 @@ Depends on: none
 
 State that a static generation holds no after copy, and that the after pane of
 a pinned comparison reads the current document. Each changed page gets a status
-line that links Milestone 3 until that milestone ends.
+line that links Milestone 2 or 3, the milestone that builds its missing
+behaviour.
 
-- [ ] `mokly-comparison-serving.md`, Generation And Serving and Build And
+- [x] `mokly-comparison-serving.md`, Generation And Serving and Build And
       Publish: a build's generation holds the before side and the removed
       entries' files, and no after copy. Serve's selected generations keep
       both sides. The shell derives every pane address from the generation
       root or the source origin root and the entry's path. The generation name
       hashes the files that it holds. Put Cal's decision in force beside the
       rule.
-- [ ] `mokly-export.md`, Changes In The Output, and `mokly-changes-serving.md`:
+- [x] `mokly-export.md`, Changes In The Output, and `mokly-changes-serving.md`:
       the generation holds the before side, and the after side reads the
       current documents.
-- [ ] `mokly-export-delivery.md`, Static Comparisons and the CORS paragraph:
+- [x] `mokly-export-delivery.md`, Static Comparisons and the CORS paragraph:
       the generation keeps the before snapshot bytes and paths. Pane reads of
       the current documents need the same CORS, `nosniff`, and `text/html`
       rules.
-- [ ] `mokly-artifact-paths.md`, Comparison And Preview Paths and Frames And
+- [x] `mokly-artifact-paths.md`, Comparison And Preview Paths and Frames And
       Reverse Mapping: an after snapshot path names a file of a live
       generation. A pinned after pane uses the current document path.
-- [ ] `mokly-comparison-panes.md`, Presentation and Embedded Fetch Set: the
+- [x] `mokly-comparison-panes.md`, Presentation and Embedded Fetch Set: the
       addresses that each delivery accepts, the base of each pane, and the
       current documents in the embedded fetch set.
-- [ ] `mokly-frame-probe.md`, Delivery Constraints: a pane presents a current
+- [x] `mokly-frame-probe.md`, Delivery Constraints: a pane presents a current
       document with its probe parts inert. Before snapshots never embed the
       script.
-- [ ] `mokly-removed-previews.md`, Frames And Lifecycle: live comparison
+- [x] `mokly-removed-previews.md`, Frames And Lifecycle: live comparison
       loaders also accept the after side, and pinned comparison loaders accept
       the current documents.
-- [ ] `docs/protocol/cloud/catalogue-hosting.md`, Viewer Resource Reads: the
+- [x] `docs/protocol/cloud/catalogue-hosting.md`, Viewer Resource Reads: the
       after pane reads the current document.
+- [x] `mokly-selected-comparisons.md` and the guide
+      `docs/guides/catalogue/changes.md`: a static build reads its after
+      documents from the current documents.
 - [ ] Run `npm run format:check`, `npm test -- tests/markdown_links.test.ts`,
-      and `cargo xtask check --suite repository`.
+      and `cargo xtask check --suite repository`. Evidence:
+      `.context/comparison-copies-by-reference/m1-checks.md`.
 
 ## Milestone 2: Pinned after panes read the current page
 
@@ -406,6 +414,8 @@ writes after copies, so the product works at the end of the milestone.
       after snapshot, with every assertion.
 - [ ] Update the READMEs of `packages/viewer/src/previews` and
       `packages/viewer/src/shell`.
+- [ ] Remove each status line that links only Milestone 2, and narrow each
+      line that also links Milestone 3 to its Milestone 3 part.
 - [ ] Run the targeted viewer, Node, and browser tests.
 
 ## Milestone 3: The build writes no after copy

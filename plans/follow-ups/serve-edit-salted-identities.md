@@ -186,7 +186,7 @@
       This item does not decide whether that sentence needs new words.
     - Only Serve keeps view comparisons, in memory. A disk cache was rejected,
       because it adds persistent state beyond one process. Source:
-      [View Comparison Reuse](../../docs/protocol/mokly-comparison-serving.md#view-comparison-reuse).
+      [View Comparison Reuse](../../docs/protocol/mokly-comparison-reuse.md).
     - User decision of 2026-11-21: keep the product identity unchanged. Tests
       check the comparison root for stability and stage transitions within
       each process. They compare its named content across processes, with

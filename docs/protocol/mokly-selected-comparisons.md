@@ -1,5 +1,7 @@
 # Selected live comparisons
 
+Status: A static build does not read its after documents from the current documents yet. [Milestone 2](../../plans/comparison-copies-by-reference.md#milestone-2-pinned-after-panes-read-the-current-page) builds that read.
+
 A selected comparison compares, in Serve on demand, each compared row that the
 canvas shows, head against base, in the row's shown views. It reads only those
 rows' views and their resources. It never renders the whole catalogue,
@@ -40,7 +42,9 @@ previous version is delivered with its detail under the generation that the
 index's `comparisonUrl` names, under
 [removed previews](./mokly-removed-previews.md). Current browsing never
 requests comparison documents. A static build requests no selection: it
-resolves every compared row's documents against its packaged `comparisonUrl`.
+resolves every compared row's before documents against its packaged
+`comparisonUrl`, and each after document is a
+[current document](./mokly-comparison-panes.md#presentation).
 Its shell checks the
 [deployment file](./mokly-export-delivery.md#static-navigation) once for each
 change, when it opens the comparison or changes the shown views or the mode,

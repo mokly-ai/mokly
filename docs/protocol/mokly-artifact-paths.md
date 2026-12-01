@@ -1,5 +1,7 @@
 # Path-Derived Artifact Paths
 
+Status: A pinned after pane does not use the current document path yet. [Milestone 2](../../plans/comparison-copies-by-reference.md#milestone-2-pinned-after-panes-read-the-current-page) builds that pane. A generation of `build` still holds after snapshots until [Milestone 3](../../plans/comparison-copies-by-reference.md#milestone-3-the-build-writes-no-after-copy).
+
 ## Layout
 
 Every entry owns one directory named by its path under the
@@ -119,7 +121,10 @@ validates its typed axes and its path before composing a relative POSIX
 path.
 
 These functions define the snapshot and preview layout. Every producer and
-reader of a comparison generation derives its paths from this layout. The
+reader of a comparison generation derives its paths from this layout. An after
+snapshot path names a file of a selected generation of Serve only. A
+generation of `build` holds no after side, and a pinned after pane uses the
+current document path `static/mokly-generated/<viewRoute(...)>` instead. The
 catalogue index and the entry details carry paths and axes, never these file
 names. A generation also holds the viewer's faces at
 `snapshots/mokly-viewer/fonts/Geist-Variable.woff2` and
@@ -177,9 +182,11 @@ included, and every removed preview resolve from the generation that the
 index's `comparisonUrl` names. Their `snapshots/before/` and `snapshots/after/`
 paths are generation-local, never current `/static/` paths, and use their own
 adapters, as do transient renders under `mokly-viewer/components/renders/` of
-the [component controls contract](./mokly-component-controls.md). A
-provider-normalized extensionless URL identifies the same document through
-`providerNormalizedHtmlPath`.
+the [component controls contract](./mokly-component-controls.md). In pinned
+delivery, the comparison loader fetches the current document of an after pane
+at its `/static/mokly-generated/` path. That fetch never goes through a frame
+adapter. A provider-normalized extensionless URL identifies the same document
+through `providerNormalizedHtmlPath`.
 
 ## Reserved Prefixes And Validation
 
