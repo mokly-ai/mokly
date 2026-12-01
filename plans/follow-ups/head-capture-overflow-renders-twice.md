@@ -110,9 +110,10 @@
     changes.
   - `plans/follow-ups/asset-copies-retain-payloads.md`: it uses
     `assembly.rs` and the stage writer, which option C moves.
-  - [default-sidecar-count.md](./default-sidecar-count.md): the same cause.
-    Since #639, assembly renders the dropped views on every sidecar, so the
-    default pool size sets their cost.
+  - [default-sidecar-count.md](./default-sidecar-count.md): a shared cost, the
+    second renders of the views that the head capture drops. Since #639, the
+    default pool size sets their wall time, because assembly runs them on
+    every sidecar.
 - **Recommendation:** B. It removes the second render for every catalogue
   size and keeps the build check before any output write.
 - **Action:** ask the user, because each fix changes requirements in a

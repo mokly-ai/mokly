@@ -100,16 +100,14 @@
     owns the document and stylesheet cache follow-ups of the same acceptance
     decision. It removes repeated cache work.
   - The
-    [large React startup item at its last commit](https://github.com/mokly-ai/mokly/blob/75bacb9d016205c804633b79ff0e8496c6c07929/plans/follow-ups/large-react-startup.md)
-    targeted usable startup of large React catalogues. It closed on
-    2026-11-01, when large React startup measured about 3.7 s, cold and warm.
-    This item concerns the first background renders after readiness.
-  - [serve-head-generation-preload.md](./serve-head-generation-preload.md)
-    records two measured attempts of 2026-11-19 to prepare a new head
-    generation on idle sidecars before the renders of an edit. A replay as in
-    option B costs CPU in the core window, and an evaluated replay held two
-    generations on each process. Use those measurements before option B. That
-    item covers the generation load of each edit, which this item leaves out.
+    [large React startup item at its last commit](https://github.com/mokly-ai/mokly/blob/75bacb9d016205c804633b79ff0e8496c6c07929/plans/follow-ups/large-react-startup.md):
+    a shared cost, the start of Serve, which that item measured up to usable
+    startup. It closed on 2026-11-01, when large React startup measured 3.69
+    to 3.72 s cold and 3.56 to 3.63 s warm.
+  - [serve-head-generation-preload.md](./serve-head-generation-preload.md): a
+    shared cost, the generation load of a sidecar before its first render.
+    Use the three measured attempts of that record before option B here,
+    because none of them gave a net edit gain.
   - [store-served-startup-head-slots.md](./store-served-startup-head-slots.md):
     the same start wait at the first edit after a stored restart, which its
     return-pass fill removes.

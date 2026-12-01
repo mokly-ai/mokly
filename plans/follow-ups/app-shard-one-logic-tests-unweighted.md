@@ -16,5 +16,8 @@
 - **Left out:** A third approach adds nothing that A and B do not cover.
 - **Wider fix:** None.
 - **Previous examples:** The Rust and mockup shards keep their extra work on dedicated shards, as `xtask/src/check/rust_commands.rs` and `cloud_shards.rs` show.
+- **Related:**
+  - [shard-spread-budget-values.md](./shard-spread-budget-values.md), work that waits for this item. This fix changes the App spread, so that item sets the App budget from runs after this fix.
+  - [measure-ci-after-app-shards.md](./measure-ci-after-app-shards.md): the same code, `packages/app/src/_tests_/browser-shards.ts` and `app_commands` in `xtask/src/check/cloud_shards.rs`. That task measures the App shard jobs whose placement this fix changes.
 - **Recommendation:** A. It keeps the job count and adds one measured value to the existing weights.
 - **Action:** fix after merge, apply A, because it is outside the scope of the branch that found it.

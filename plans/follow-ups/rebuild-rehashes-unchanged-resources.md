@@ -85,11 +85,12 @@
 - **Problem:** Each rebuild drops the validator records, so the first request
   for each unchanged stylesheet and authored file hashes its bytes again.
   Serve, build, and comparison reads have no common source for the bytes and
-  the digest of one stylesheet version.
+  the digest of one stylesheet version. Each stylesheet request also copies
+  the CSS out of the graph and runs one XXH3 pass.
 - **Impact if no action:** After each rebuild, Serve repeats one SHA-256 pass
-  for each served stylesheet and authored file. On `examples/basic`, these
-  bytes were at most 132 KB before #488 of 2026-11-24. Each stylesheet
-  request also copies the CSS out of the graph and runs one XXH3 pass.
+  for each served stylesheet and authored file. On `examples/basic`, the
+  served stylesheets had at most 132 KB before #488 of 2026-11-24, and its
+  only served authored file, `specs/example/workspace.svg`, has 913 bytes.
 - **Root question:** How can Serve revalidate stylesheets and authored files
   without keeping response bytes outside every byte bound, and compute each
   tag once for each resource version?
@@ -157,9 +158,11 @@
     `plans/follow-ups/certified-core-stylesheet-records.md` change
     `crates/mokly-render/src/stylesheet_store.rs`. When B reaches that file,
     design it with those items.
-  - `plans/follow-ups/same-route-waits-hold-workers.md` changes the same
-    `GraphDocuments::read_stylesheet`: its option D needs a short record lock
-    when records survive a rebuild.
+  - [same-route-waits-hold-workers.md](./same-route-waits-hold-workers.md):
+    the same code, `GraphDocuments::read_stylesheet` and the authored records
+    in `crates/mokly-server/src/authored_assets.rs`. Its option D needs a
+    short lock on an authored record when B or D here keeps the records
+    across a rebuild.
 - **Recommendation:** B. It gives Serve, build, and comparison one source of
   the bytes and the digest of each stylesheet version, and it keeps each tag
   across a rebuild, so each tag is computed once for each version. D is the

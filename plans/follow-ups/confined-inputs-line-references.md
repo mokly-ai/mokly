@@ -45,9 +45,11 @@
   - `plans/follow-ups/confined-postcss-inputs.md`, the corrected item: its
     line 7 and line 30 cite the moved lines
     `docs/protocol/mokly-sidecar-postcss.md:75-98`.
-  - `plans/follow-ups/prepared-context-attempt-wording.md`, the same fix
-    class: it cites the same page by line, at
-    `docs/protocol/mokly-sidecar-postcss.md:114`.
+  - [prepared-context-attempt-wording.md](./prepared-context-attempt-wording.md):
+    the same page, cited by line at
+    `docs/protocol/mokly-sidecar-postcss.md:114`. A section link, as in
+    option B here, would keep that citation correct when an edit moves the
+    lines.
 - **Recommendation:** B. The item then follows the page by construction.
 - **Action:** fix after merge, apply B, because the text is in another
   follow-up item, outside the diff that found it.

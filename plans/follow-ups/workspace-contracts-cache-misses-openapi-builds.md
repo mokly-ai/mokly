@@ -19,6 +19,6 @@
 - **Left out:** Keep the gap. It costs up to about 21 s in each contracts row until the next refresh after a lockfile change.
 - **Wider fix:** None. The CI timing report already shows the row times against their budgets.
 - **Previous examples:** #533 of 2026-11-25, commit `800af2c81`, made Repository shard 2/4 the only saver of the `mokly-tests` entry. Its builds hold every crates.io dependency of the Rust tests.
-- **Related:** `plans/follow-ups/rust-test-cache-writer-job.md`, same cause. One saving job decides what a shared Rust cache entry holds for each job that restores it.
+- **Related:** [rust-test-cache-writer-job.md](./rust-test-cache-writer-job.md): the same class: one saving job decides what a shared Rust cache entry holds for every job that restores it. Option A here and option B there use the same fix, a fuller build on `main` after an exact cache miss.
 - **Recommendation:** A, after one measurement. First compare the contracts row before and after the next cache refresh, and time the extra build in the Rust row. A fills the shared entry only when it refreshes and adds no time to normal runs.
-- **Action:** fix after merge, apply A, because A needs a timing comparison after the next cache refresh. The contracts row meets its 6-minute budget until then.
+- **Action:** fix after merge, apply A, because A needs a timing comparison after the next cache refresh.

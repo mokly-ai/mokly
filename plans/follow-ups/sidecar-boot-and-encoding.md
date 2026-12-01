@@ -103,8 +103,8 @@
     of compiled JavaScript: it removes the bundle compile, the larger part of
     the startup time, from a warm restart.
   - [light-sidecar-entry.md](./light-sidecar-entry.md): the same cause, a
-    session load before `hello` that includes Babel, and its early-answer
-    prototypes found no warm-start gain.
+    session load before `hello` that includes Babel. Its prototypes of an
+    early answer found no warm-start gain beyond noise on both fixtures.
   - [marked-request-walk-allocation.md](./marked-request-walk-allocation.md):
     the same code, because its mapped span runs `usesRuntimeRequire`, so a
     lazy Babel load can add to that span.

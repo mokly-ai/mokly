@@ -70,18 +70,50 @@
      `main` on the large React fixture and on `docs/mockups`.
   4. Start each measured pass with an empty render store. The pass then
      renders every view, as in the runs of 2026-11-19.
-  5. Generate the large React fixture with
+  5. Give each arm its own checkout, one of `main` and one of the candidate.
+     In each checkout, run `npm ci` and `npm run build`. Then generate its own
+     large React fixture with
      `npm run fixture:large -- --variant react --root .context/large-react`.
-     Then run
-     `npm run benchmark:large -- --root .context/large-react --scenario serve`.
-     Before each cold run, the harness deletes only the `renders` folder of
-     the Mokly cache.
-  6. On `docs/mockups`, delete the `renders` folder of the directory that the
-     `Mokly cache:` line names. Do it before each start.
+     The harness rejects a fixture from another checkout with "The fixture
+     binary differs from its release build", at
+     `scripts/large/acceptance_build.ts:126`.
+  6. Use 2 sidecars on both fixtures. A configured pool below 3 starts no
+     eager base preparation, at `crates/mokly-cli/src/serve_eager.rs:79`. So
+     no arm prepares the base during the pass. Eager base preparation merged
+     on 2026-11-21 in #461, so the runs of 2026-11-19 had none. This item has
+     no sidecar count for those runs. The harness default was 2 then, as now,
+     at `scripts/large/options.ts:22`.
+  7. On the large React fixture, run
+     `npm run benchmark:large -- --root .context/large-react --scenario serve --sidecars 2`
+     in each checkout. Each call makes a cold start and then a warm start.
+     Before the cold start, the harness deletes only the `renders` folder of
+     the Mokly cache. Then it waits until the cold start has written its
+     documents to the store, so the warm start restores them. Count only the
+     cold start. Each call overwrites the files under `.context` of the
+     fixture root, such as `serve-cold-timings.json` and `measurements.json`.
+     Copy them before the next call.
+  8. On `docs/mockups`, delete the `renders` folder of the directory that the
+     `Mokly cache:` line names. Do it before each start. Then start Serve from
+     the root of the checkout with
+     `npx mokly serve --config mokly.config.json --sidecars 2 --debug-timings 2> {file}`.
+     Give each start a new file. `npm run build` installs a debug binary. A
+     call of step 7 builds a release binary and installs it in the host
+     native package. So run step 8 after step 7 in each checkout.
+  9. Run 6 interleaved rounds on the large React fixture and 12 pairs on
+     `docs/mockups`, the counts that gave the effect of 2026-11-19. Each round
+     or pair starts each arm once. Alternate the arm that starts first.
+  10. Check each counted start by its own records, on both fixtures. Count a
+      start only when its own `render.store` records show an empty store. The
+      last `render.store` record before the first `serve.background` end must
+      show almost no `hits`. Compare only pairs whose `serve.background`
+      `counts` records match in `documents`, `fragments`, and `cacheHits`.
+      Read the startup usage pass from `durationMs` of the first
+      `serve.background` end record.
 - **Impact if no action:** A later change can remove a copy again and slow the
   startup usage pass of JavaScript catalogues without a visible reason.
 - **Needs:** The records of the 2026-11-19 mokly-cloud measurement are not in
-  this repository. The Task needs release builds of `main` and of the
-  candidate, the large React fixture, and the `docs/mockups` catalogue.
+  this repository. The Task needs two checkouts, one of `main` and one of the
+  candidate. Each needs its release build and its own large React fixture.
+  The Task also needs the `docs/mockups` catalogue.
 - **Done when:** A measurement shows whether a compact copy changes the
   startup usage pass, and this item records the result or the change merges.

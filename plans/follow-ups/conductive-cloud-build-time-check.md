@@ -13,12 +13,15 @@
     with `mokly.config.json` at its root. The team uses it to measure build
     time.
   - E2B: the sandbox service that runs Mokly Cloud builds.
-    `mokly-build-v10` is the build template, 4 vCPU and 8192 MiB.
+  - Build template: an E2B sandbox image for builds, such as
+    `mokly-build-v10` or `mokly-build-v11`, each with 4 vCPU and 8192 MiB.
+  - Build reference: the template ID and the build ID of one template build,
+    which the `builds.template` value of an environment names.
   - Head capture: the bounded in-memory store of rendered views that
     `mokly build` and `mokly publish` fill once before they write output.
     Views that do not fit its 256 MiB bound render again when assembly writes
     them.
-  - Parallel output renders: since 2026-11-30, assembly in
+  - Parallel output renders: since #639 merged on 2026-12-01, assembly in
     `crates/mokly-static/src/assembly_views.rs` renders those dropped views on
     every sidecar, instead of one at a time.
   - `output.stage`: the timing span of assembly that
@@ -40,10 +43,10 @@
   assembly rendered 5,898 of 6,884 views again, one at a time. On a 4 vCPU,
   7.7 GiB development computer, `mokly build --no-changes` for conductive at
   `3371d05f2` fell from 349 s and 330 s to 255 s and 272 s with the change.
-  Since 2026-11-30 at 23:46Z, main-preview builds use `mokly-build-v11`. It
-  has the Dockerfile and the resources of v10, and its start command turns on
-  swap (#631). Production builds still use v10, as
-  `docs/ops/build-template.md` records.
+  Deploy run 46678585928 released production with `mokly-build-v11` at
+  15:55:00Z on 2026-12-01, as `docs/ops/build-template.md` records.
+  `mokly-build-v11` has the Dockerfile and the resources of v10. Its start
+  command turns on swap, which #631 added.
 - **Task:**
   1. Wait for an `@mokly/mokly` release that contains the parallel output
      renders. `packages/mokly/package.json` gives the version on `main`. The
@@ -65,20 +68,28 @@
      `docs/protocol/cloud/cloud-build-api.md:28`) returns
      (`docs/protocol/cloud/cloud-build-api.md:44-45`), as the wait that users
      see. A push build of the default branch runs without Changes
-     (`docs/protocol/cloud/cloud-builds.md:63`).
+     (`docs/protocol/cloud/cloud-builds.md:63`). Also record the build
+     reference of the managed build. Take it from `builds.template` in the
+     `values.json` of the `plan-production` artifact of a Deploy run. Use the
+     last Deploy run that released production before the build's `startedAt`.
+     GitHub keeps that artifact for 7 days.
   4. Record step 2 beside the 480.8 s baseline and step 3 as a separate cloud
-     figure in `docs/ops/build-template.md`, with the releases and the
-     conductive commits.
+     figure in `docs/ops/build-template.md`. Give each figure with the
+     releases, the conductive commits, and the build reference of its
+     template.
 - **Impact if no action:** Nobody knows the gain on the cloud template, where
   users wait for the build. The gain can differ from the development computer,
   because the sandbox has a different CPU and memory.
-- **Needs:** An `@mokly/mokly` release with the change, E2B access to start
-  one-shot `mokly-build-v10` sandboxes, write access to conductive to update
-  its pin, and access to the conductive project in Mokly Cloud.
+- **Needs:**
+  - An `@mokly/mokly` release with the change.
+  - E2B access to start one-shot `mokly-build-v10` sandboxes.
+  - Write access to conductive to update its pin.
+  - Access to the conductive project in Mokly Cloud.
+  - Read access to the Deploy runs of this repository and their artifacts.
 - **Done when:** `docs/ops/build-template.md` records the old and new
   `mokly build --no-changes` runs on `mokly-build-v10` with their
-  `output.stage` spans, and one managed cloud build interval of conductive with
-  the new release.
+  `output.stage` spans. It also records one managed cloud build interval of
+  conductive with the new release and its build reference.
 - **Related:**
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: the
     `output.stage` span of step 2 gives the cloud cost of the second renders
@@ -91,6 +102,6 @@
   - `plans/follow-ups/index-room-under-file-ceiling.md`: a risk to step 3. The
     conductive index is near the file limit, so a newer conductive commit can
     fail to publish.
-  - [default-sidecar-count.md](./default-sidecar-count.md): the same
-    measurement. It records Conductive runs at `3371d05f2` with different
-    sidecar counts.
+  - [default-sidecar-count.md](./default-sidecar-count.md): a shared cost, the
+    build time of Conductive at `3371d05f2`. That item compared sidecar counts
+    with `@mokly/mokly` 0.21.0 on the 8-vCPU template `mokly-build-v9`.

@@ -1,0 +1,50 @@
+# No tool finds items that copy changed sections
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from round 1 of the review of the branch `calummoore/perf-follow-ups-uoil`: the blocked wider fix of its finding 3.
+- **Location:** `skills/plans/scripts/follow-ups.sh` and its test `tests/follow_ups_test.sh` in the shared skills repository `Firna-AI/skills`. Also the section "Keeping an item current" of `skills/plans/references/follow-up-items.md` in the same repository.
+- **Reason:** The fix changes a script and a rule of the shared `plans` skill in `Firna-AI/skills`, which every repository that uses the skills follows.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Follow-up item:** one Markdown file under `plans/follow-ups/` that records work for after a merge and holds every fact that the work needs.
+  - **Protocol section:** a section of a page under `docs/protocol/`, which holds the requirements and the decisions in force.
+  - **Marked Serve edit compile:** a head compile that Serve requests with `capture: "serveEdit"` after it publishes its first state.
+- **Background:**
+  - "Keeping an item current" in `skills/plans/references/follow-up-items.md` says that a change that edits a protocol section also updates each item that names that section.
+  - The same section says to find these items with a search of `plans/follow-ups/` for the path and the heading of each edited section.
+  - No tool makes that search. `skills/plans/scripts/follow-ups.sh` only lists the open items by priority score. `tests/follow_ups_test.sh` of the same repository tests it.
+  - Before #413, "Capture Modes" in `docs/protocol/mokly-sidecar-recipes.md` said that a `serveEdit` request "records no reuse evidence and no capture witnesses".
+  - From 2026-11-18 to 2026-11-20, five items copied that rule for the marked Serve edit compile: `package-tsconfig-extends-reuse.md`, `in-process-resolution-coherence.md`, `jsconfig-resolution-input.md`, `marked-scope-read-reuse.md`, and `ancestor-churn-disables-durable-capture.md`.
+  - #413 on 2026-11-20 and #501 on 2026-11-24 changed "Capture Modes". A marked compilation now keeps its private lookup files for reuse in the same process.
+  - #413 also edited three of the five items: `in-process-resolution-coherence.md`, `marked-scope-read-reuse.md`, and `package-tsconfig-extends-reuse.md`. Each kept the old sentence.
+  - #501 edited two of the five items: `jsconfig-resolution-input.md` and `package-tsconfig-extends-reuse.md`. Each kept the old sentence.
+  - On 2026-12-01, commit `aaccbd8a9` of the branch above edited four of the five items. Each kept the old sentence.
+  - The review of that commit found all five copies. Its fix corrected `ancestor-churn-disables-durable-capture.md`. The three other items that the branch edits still keep the old sentence.
+  - Four of the five items name `docs/protocol/mokly-sidecar-recipes.md`. `marked-scope-read-reuse.md` copies the rule without the path.
+  - At `89aa10a0c`, 21 of the 701 items under `plans/follow-ups/` name `docs/protocol/mokly-sidecar-recipes.md`.
+- **Problem:** No tool lists the items that cite a protocol file, heading, or line range that a change edits. The rule depends on a manual search. Each of three changes that edited copies of the old "Capture Modes" rule kept the old sentence.
+- **Impact if no action:** Items keep copies of protocol rules that later changes replaced. A reader who trusts such a copy builds or measures against a rule that is no longer in force.
+- **Root question:** How does a change that edits a protocol section find each item that copies that section?
+- **Options:**
+  - **A.** Change nothing. Writers keep the manual search. Cost: a stale copy stays until a review finds it. Effort: Small.
+  - **B.** Add a report-only mode to `skills/plans/scripts/follow-ups.sh`. Given a diff, it lists each item that cites a changed protocol file, a changed heading, or a line range in a changed part. In "Keeping an item current", replace the manual search with this mode. The writer of the change then reads each listed item. Cost: the mode needs a test in `tests/follow_ups_test.sh`. The list is long for a page that many items cite. It misses an item that copies a rule without its path. "Writing an item" asks for that path. Effort: Medium.
+  - **C.** Replace each copied protocol rule with a link to its section. `capacity-reading-sampling-cost.md` did this on 2026-12-01 for the discovery triggers of "Sampling And Recycling" in `docs/protocol/mokly-sidecar-memory.md`. Cost: the item no longer stands alone for that rule, which "Writing an item" requires. Effort: Medium.
+- **Left out:** A gate that fails on a stale copy. It fails the goal, because no tool can tell a stale copy from a true one. A new gate also needs the user.
+- **Wider fix:** B, the widest option that keeps the rule that an item stands alone. C prevents new copies at the cost of that rule.
+- **Previous examples:**
+  - The deleted item [`capacity-item-discovery-trigger.md`](https://github.com/mokly-ai/mokly/blob/8aab29acb1ddc757ee9dc4baf842486d675516d2/plans/follow-ups/capacity-item-discovery-trigger.md?plain=1). It recorded that `capacity-reading-sampling-cost.md` copied the discovery triggers of "Sampling And Recycling". The copy missed the trigger that #459 added.
+  - [confined-inputs-line-references.md](./confined-inputs-line-references.md): it records that `confined-postcss-inputs.md` cites lines of `docs/protocol/mokly-sidecar-postcss.md` that later changes moved.
+  - The five copies of the old "Capture Modes" rule that **Background** names.
+- **Related:**
+  - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): the same page. Its option B adds a rule for stale lists of code places to "Keeping an item current", which option B here also changes.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): the same page. Its option B adds a rule to "Keeping an item current", which option B here also changes.
+  - [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md): a shared wider fix. Its option B applies option B here in the branch that corrects the four remaining copies.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same class. Its option D lists the items whose **Location** names a file that a change edits.
+  - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md): the same code. Its options B and D change the list of `follow-ups.sh`, which option B here extends.
+  - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): the same code. Its option B changes the list of `follow-ups.sh`, which option B here extends.
+  - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same code. Its option C changes the score of `follow-ups.sh`, which option B here extends.
+- **Recommendation:** B. It finds the copies to check at each change, without a manual search.
+- **Action:** ask the user, because B changes a rule and a script of the shared skills of every repository that uses them.

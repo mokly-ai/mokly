@@ -22,10 +22,10 @@
 - **Previous examples:** None found.
 - **Related:**
   - `plans/follow-ups/serving-memory-limits-not-tuned.md`, same measurement. That task records the pressure and restart cadence that this choice waits for, and it makes no choice.
-  - `plans/follow-ups/build-shutdown-counts-lost-attempts.md`, same cause. The API process runs the build worker, so each API deploy stops the running build attempts.
+  - [build-shutdown-counts-lost-attempts.md](./build-shutdown-counts-lost-attempts.md): a shared trigger, because each API deploy stops the build worker in the API process. Option B here keeps the cause of that item, a shutdown with no requeue.
 - **Recommendation:** B, only if the measurement shows API pressure or harmful build restarts. Decide after that measurement. Until then, the build worker stays in the API process. A shared process restarts the running builds on every API rollout.
-- **Action:** ask the user, because B is blocked. It needs new infrastructure: a new workload, its Helm values, its identity, and its smoke.
+- **Action:** ask the user, because B needs new infrastructure: a new workload, its Helm values, its identity, and its smoke.
 
-Live cloud builds run on main-preview and production since 2026-11-27, as "Live Evidence" of `docs/ops/build-template.md` records. On 2026-11-27, they did not run under real traffic yet. On 2026-11-30, "Live Evidence" records production builds of Conductive, the large Mokly catalogue of `Firna-AI/conductive`. On `mokly-build-v8`, they stopped at the 30-minute attempt deadline during publish. Main-preview and production then moved to `mokly-build-v10`, with 4 vCPU and 8192 MiB. Since 2026-11-30 at 23:46Z, main-preview uses `mokly-build-v11`. Production stays on `mokly-build-v10`. Measure only after builds run under real traffic.
+Live cloud builds run on main-preview and production since 2026-11-27, as "Live Evidence" of `docs/ops/build-template.md` records. On 2026-11-27, they did not run under real traffic yet. On 2026-11-30, "Live Evidence" records production builds of Conductive, the large Mokly catalogue of `Firna-AI/conductive`. On `mokly-build-v8`, they stopped at the 30-minute attempt deadline during publish. Main-preview and production then moved to `mokly-build-v10`, with 4 vCPU and 8192 MiB. Measure only after builds run under real traffic.
 
 Source: [the post-merge notes](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/cloud-builds.md?plain=1#L2245-L2275) of the deleted plan.

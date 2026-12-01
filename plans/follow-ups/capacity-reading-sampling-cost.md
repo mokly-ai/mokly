@@ -73,4 +73,4 @@
   - `docs/protocol/mokly-sidecar-memory.md` needs no change, or a decision approves its change.
 - **Related:**
   - [cold-start-base-overlap-memory.md](./cold-start-base-overlap-memory.md): same code, because its option G gates early base work on the default-pool admission that this item makes cheaper.
-  - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md): same measurement, because both items profile CPU in the background pass of Serve, where eager base calls also run `Pool::admission`.
+  - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md): the same code, because `Pool::eager_claim` runs `Pool::admission` at `crates/mokly-sidecar/src/pool_eager.rs:22`. This item makes that reading cheaper.

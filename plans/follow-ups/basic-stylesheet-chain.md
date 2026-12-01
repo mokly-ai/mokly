@@ -110,8 +110,9 @@
     the parked store of option F, which targets the same warm Basic
     stylesheet time before `serve.ready`.
   - [postcss-config-inputs-per-record.md](./postcss-config-inputs-per-record.md):
-    in memory, each record repeats the same configuration inputs, and its
-    option C shares one inventory for each context, like option B.
+    a shared cost: in memory, each record repeats the same configuration
+    inputs. Its option C shares one inventory for each context, like option B
+    here.
 - **Recommendation:** B. It removes the largest measured part of a later
   request and lowers memory, without a second child or a new request order.
 - **Action:** ask the user, because each option changes a protocol rule, and

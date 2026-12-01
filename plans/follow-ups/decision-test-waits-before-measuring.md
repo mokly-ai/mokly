@@ -1,0 +1,48 @@
+# Items ask the user before anyone measures
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from round 1 of the review of the branch `calummoore/perf-follow-ups-uoil`: the blocked wider fix of its finding 1.
+- **Location:** `skills/decisions-and-findings/references/outcomes.md` in the shared skills repository `Firna-AI/skills`: its section "The decision test", and the example reason under "The Action line".
+- **Reason:** The fix changes the shared decision rules in `Firna-AI/skills`, which every repository that uses the skills follows.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Decision test:** the rule in `outcomes.md` of the `decisions-and-findings` skill that says when an item waits for the user's answer.
+  - **Frame probe:** the script that the static build adds to each published page, from `packages/frame/src/probe/index.ts`.
+  - **Probe cap:** the 12,288-byte limit of the frame probe in `docs/protocol/mokly-frame-probe.md`, which `packages/frame/tests/probe_budget.test.ts` checks.
+- **Background:**
+  - The decision test sends an item to the user when one of its conditions holds.
+  - One condition is that the recommended option is blocked. An option that changes a requirement in a protocol doc without a recorded user decision is blocked.
+  - Another condition is that two or more options have real trade-offs and no option is clearly best.
+  - The reason of `ask the user` says which condition holds, "with its evidence". The test does not say when a count or a timing must show that evidence.
+  - The example reason under "The Action line" is "ask the user, because no option is clearly best until a reproduction names the source." An agent can make a reproduction without the user.
+  - The test ends with "Three signs that an item fails the test":
+    - The recommendation says that the option costs nothing.
+    - The severity is Low, and the impact is only that the work waits for the answer.
+    - The **Action** reason says only that the item is a decision.
+  - #634 at 10:45:39Z on 2026-12-01 added `probe-clip-reads-every-ancestor.md` and `probe-nested-range-candidate-search.md`. It left the frame probe at 12,285 bytes, with 3 bytes free under the probe cap.
+  - #633 at 11:26:58Z on the same day cut the probe to 12,251 bytes, as `crates/mkc-mokly-contract/fixtures/inventory.json` records. That leaves 37 bytes free.
+  - At `aaccbd8a9` of the branch above, both probe items had the kind Needs decision. Each said that its recommended fix may need more than the 37 free bytes. Nobody had counted the bytes of either fix.
+  - Later on 2026-12-01, the review fix of the same branch made both probe items count first:
+    - `probe-clip-reads-every-ancestor.md` now has the kind Fix after merge. Its **Action** applies B only when a byte count shows that B fits.
+    - `probe-nested-range-candidate-search.md` asks the user only after the timing of its option B and the byte count of its option D.
+- **Problem:** An item can wait for the user on a condition that an agent could settle alone with a count or a timing. On 2026-12-01 two frame probe items asked the user to decide on the probe cap before anyone counted the bytes of their fixes.
+- **Impact if no action:** The user gets questions that one measurement would answer. The work waits for an answer that it may not need.
+- **Root question:** When does a condition that rests on a count or a timing make an item wait for the user?
+- **Options:**
+  - **A.** Change nothing. Reviews find each early question, as the review of 2026-12-01 did. Cost: the user keeps getting questions that one measurement would settle. Effort: Small.
+  - **B.** Add a rule to "The decision test". The rule applies to a condition that rests on a count or a timing that an agent can make without the user. Such a condition holds only after the measurement shows it. Reword the example reason, so that it names a condition that no agent can settle alone. Cost: some items wait for a measurement before the user sees them. Effort: Medium.
+- **Left out:**
+  - A fourth sign under "Three signs that an item fails the test", with no rule. It fails the goal, because a sign without a rule leaves the condition in force.
+  - A "measure first" slot in the follow-up template. It fails the goal for items in a message or a plan, which do not use that template.
+- **Wider fix:** B. The rule applies to every item and every writer. The next item then measures before it asks.
+- **Previous examples:**
+  - `probe-clip-reads-every-ancestor.md` and `probe-nested-range-candidate-search.md`, as #634 added them at 10:45:39Z on 2026-12-01, with 3 probe bytes free. Both asked the user before anyone counted the bytes of their recommended option.
+  - `shard-spread-budget-values.md`, from #538 on 2026-11-25. Its **Action** asked the user because no budget value was clearly best "before runs with the refreshed weights exist". On 2026-12-01 the item recorded three such green `main` runs.
+- **Related:**
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same class, item claims that their source does not back. There, item checks missed claims with a wrong unit, scope, or source event.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same page. Its option B also changes the `ask the user` reason under "The Action line" of `outcomes.md`.
+- **Recommendation:** B. One rule puts each measurement that an agent can make before the question to the user.
+- **Action:** ask the user, because B changes the shared decision rules of every repository that uses them.

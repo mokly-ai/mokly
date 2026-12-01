@@ -9,9 +9,7 @@
   the choice of the eligible slot), and the ranking in
   `crates/mokly-sidecar/src/pool_affinity.rs` (`matching` and `acquire`).
 - **Reason:** The slot choice of `eager_claim` in `pool_eager.rs` has not
-  changed since #461 (commit `87e8984cf`), so it is outside the diff that
-  found it. #479 changed only how that file reads and binds a PostCSS
-  context.
+  changed since #461, so it is outside the diff that found it.
 
 - **Source:** Review.
 - **Category:** Performance.
@@ -40,6 +38,9 @@
     or serves the base root. The idle queue puts the process that has been
     idle longest first, and an empty slot can come before an idle process of
     the root.
+  - #461, commit `87e8984cf` of 2026-11-21, added `pool_eager.rs`. #479 of
+    2026-11-22 is the only later change of that file. It changed only how
+    the file reads and binds a PostCSS context.
 - **Problem:** An eager `cssModules`, `describe`, `bindings`, or render call
   skips the pass preference, the generation rank, and the rule that an idle
   process of the root comes before an empty slot.

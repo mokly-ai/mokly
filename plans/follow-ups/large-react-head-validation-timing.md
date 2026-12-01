@@ -11,8 +11,8 @@
   `crates/mokly-compare/src/comparison_reuse.rs:120` to line 184
   (`Attempt::compare_prepared`), the `review.compare-views` span and its fact
   fields, and `tests/fixtures/large/README.md`.
-- **Reason:** #466 merged on the official `mokly-cloud` and Basic results.
-  The large React check needs a long local run, which did not complete.
+- **Reason:** #466 merged on the official `mokly-cloud` and Basic results,
+  and the large React check needs a long local run that did not complete.
 
 - **Terms:**
   - **Validation facts:** the closure files, the ordered closure warnings,
@@ -101,8 +101,10 @@
     measured split.
 - **Related:**
   - [kept-head-view-trace-count.md](./kept-head-view-trace-count.md): the
-    same span fields, because its option B adds a `validationKept` count that
-    step 4 of this task can record.
+    same code, the fields of `review.compare-views`. Step 4 cannot count kept
+    head views, because both arms of this task precede the kept head views
+    of #472.
   - [background-walk-records-from-kept-facts.md](./background-walk-records-from-kept-facts.md):
-    the same head validation reuse, because its fix changes which views keep
-    a walk record, so it can change `validationWalks` and `validationReused`.
+    the same code, the `validationWalks` and `validationReused` counts. This
+    task cannot measure the fix of that item, because both arms of this task
+    precede the walk records of #472.

@@ -266,18 +266,23 @@
     mapped span. That item covers the configuration reads of the `paths`
     recorder, 0.47 ms and 0.32 ms of the profiled span. Its cache across
     edits conflicts with the no-new-cache rule of this item.
-  - [marked-post-build-coherence.md](./marked-post-build-coherence.md): its
-    options A, F, and G add checks to the same pass, so their cost adds to
-    this span.
+  - [marked-post-build-coherence.md](./marked-post-build-coherence.md): a
+    shared cost, the `sidecar.bundle` span of a marked compile. Its options
+    A, F, and G add their listing checks to that span after this mapped span
+    ends.
   - [marked-metadata-owner-timing.md](./marked-metadata-owner-timing.md): the
-    same code, `PackageFolderLookups.accept`, and its options E and F add
-    work to the folder pass of this span.
+    same code, `PackageFolderLookups.accept`. Its option E adds work to this
+    span, after the folder pass.
   - [runtime-require-reuse-digests.md](./runtime-require-reuse-digests.md):
-    the same code, because `runtimeBuilds` runs in this span, and its option
-    B changes the files that `runtimeBuilds` captures.
+    the same code, `runtimeBuilds`, which runs in this span. Its option B
+    changes the files that `runtimeBuilds` captures.
   - [sidecar-boot-and-encoding.md](./sidecar-boot-and-encoding.md): the same
-    code, because `usesRuntimeRequire` in this span uses Babel, and its
+    code, `usesRuntimeRequire`, which parses with Babel in this span. Its
     option B loads Babel lazily.
+  - [docs-text-errors-2026-12-01.md](./docs-text-errors-2026-12-01.md): the
+    same code, this mapped span. `docs/protocol/mokly-sidecar-timings.md`
+    names only configuration reads and mapped candidates, while the span also
+    times the workspace lookups.
 - **Recommendation:** B, when this work starts. It is the only option that
   can lower the cost while it keeps every rule above, and its new profile
   first shows which pure owner is left. D best protects the edit time, but it

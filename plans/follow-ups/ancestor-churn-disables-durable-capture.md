@@ -23,8 +23,8 @@
   `crates/mokly-sidecar/src/durable_recipe.rs:31` to line 35,
   `docs/protocol/mokly-base-cache.md:176` to line 224, the section "Stable
   Capture", `docs/protocol/mokly-sidecar-plans.md:71` to line 75 and line 111
-  to line 134, and `docs/protocol/mokly-sidecar-recipes.md:43` to line 46, in
-  the section "Capture Modes".
+  to line 134, and `docs/protocol/mokly-sidecar-recipes.md:37` to line 39 and
+  line 43 to line 46, in the section "Capture Modes".
 - **Reason:** The performance orchestrator deferred this real-use
   investigation and authorized no product change in the branch that found
   the mechanism, which changes no product code.
@@ -44,6 +44,13 @@
     evidence records it as absent.
   - **Plan record:** the resolution plan of one captured compile, which the
     core of a Serve head keeps with the reuse evidence of that compile.
+  - **Marked edit compile:** a Serve edit compile with the marker
+    `uncaptured: "serveEdit"`, which a later edit of the same process can
+    reuse.
+  - **Private lookup files:** the lookup files that a marked edit compile
+    keeps for its own reuse checks, as
+    [Private Folder Files](../../docs/protocol/mokly-sidecar-folder-reuse.md#private-folder-files)
+    defines them.
 - **Background:**
   - The performance orchestrator was the coordinating session of the Serve
     speed work of 2026-11-18 to 2026-11-24.
@@ -53,7 +60,12 @@
     that resolution read.
   - Serve's head sends captured compiles only until it publishes its first
     state, at `docs/protocol/mokly-sidecar-recipes.md:43` to line 46, in the
-    section "Capture Modes". Its later edits record no reuse evidence.
+    section "Capture Modes". Its later edits record no capture witnesses, at
+    line 37 to line 39. So they never give durable evidence or a plan record.
+    A marked edit compile keeps only its private lookup files as reuse
+    evidence. A later edit of the same process can reuse it under the live
+    checks of
+    [Reuse And Identity](../../docs/protocol/mokly-sidecar-recipes.md#reuse-and-identity).
   - What durable evidence enables:
     - The bundle cache, the disk cache of compiled bundles, admits only a
       compilation with complete and durable evidence, at

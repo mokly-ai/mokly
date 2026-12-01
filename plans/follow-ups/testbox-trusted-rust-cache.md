@@ -33,8 +33,8 @@
 - **Wider fix:** D. The reader writes its own trusted entry, so a later change of the CI runner, image, or work path cannot split the cache again.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/rust-test-cache-writer-job.md`, same code. It covers the one CI job that saves the `mokly-tests` entry, which Testboxes restore.
+  - [rust-test-cache-writer-job.md](./rust-test-cache-writer-job.md): the same code, the `mokly-tests` cache key. The CI job of that item saves the key to GitHub's store, not to the Blacksmith store that Testboxes read.
   - `plans/follow-ups/remote-testbox-timeout.md`, same code. A cold Rust build uses part of the 30-minute guard of the Testbox job that it covers.
-  - `plans/follow-ups/testbox-npm-cache-rule-mismatch.md`, same rule. It checks the Testbox npm cache against the `main`-only save rule that option D changes.
+  - [testbox-npm-cache-rule-mismatch.md](./testbox-npm-cache-rule-mismatch.md): the same code, the cache steps of the Testbox job in `.github/workflows/blacksmith-testbox.yml`. Option D here changes the rule that Testboxes never save, not the `main`-only save rule of that item.
 - **Recommendation:** A while CI stays on GitHub-hosted runners, because the reuse saves only about 75 seconds per box. D best protects the remote gate if Testboxes see regular use.
 - **Action:** ask the user, because D changes the never-save rule, and the value depends on how often the remote gate runs.

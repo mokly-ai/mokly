@@ -110,8 +110,9 @@
     same code, because it counts the same `clean_idle` path for writer
     activity, not for gate admission.
   - [serve-head-generation-preload.md](./serve-head-generation-preload.md):
-    same cause, because its preload attempts had to stop for a call that
-    Serve admitted before the call reached the pool queue.
+    the same code, the return pass and `clean_idle` in `crates/mokly-sidecar`.
+    The options check of its head preload found two cases of this item on
+    `main`.
   - [store-served-startup-head-slots.md](./store-served-startup-head-slots.md):
     same code, because its option A fills head slots through the return pass
     that this item counts.

@@ -304,9 +304,9 @@
     to a release that no longer loses scheduled purges. Lost purges can be
     part of the gap that this item measures, so B gives a different split
     after that upgrade.
-  - [purge-delay-switch-after-replaced-changes.md](./purge-delay-switch-after-replaced-changes.md)
-    fixes a race of the same switch in `Source::finished`, which sets when F
-    would run its forced purge.
+  - [purge-delay-switch-after-replaced-changes.md](./purge-delay-switch-after-replaced-changes.md):
+    the same code, the switch in `Source::finished` that sets when F would run
+    its forced purge. That item covers a race of this switch.
   - [serve-edit-background-pass-split.md](./serve-edit-background-pass-split.md)
     holds the decision of 2026-11-22 that brings H back only after an
     allocator change removes the retained RSS that this item measures.

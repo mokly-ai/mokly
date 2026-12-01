@@ -98,8 +98,13 @@
       the source root, present or absent, from `physical-inputs.ts:87`.
       On 2026-11-24, #501 added the workspace lookup files that the compile
       observes, present or absent.
-    - A Serve edit compile records none of them. So the removal of the salt
-      alone would not make a warm root and a fresh root equal.
+    - A Serve edit compile leaves all of them out of its identity, at
+      `bundle-recipe.ts:210` (`bundleRecipe`). A marked one still keeps the
+      workspace lookup files that it observes in its private lookup files,
+      for the live checks only. `bundleRecipe` adds them at line 126, through
+      `packages/mokly/src/sidecar/workspace-lookups.ts:210`
+      (`WorkspaceLookups.marked`). So the removal of the salt alone would not
+      make a warm root and a fresh root equal.
   - `crates/mokly-graph/src/render_inputs.rs:141` to line 165 gives the
     whole-bundle key to each module without its own key:
     - Stories files use it when the module graph does not name the preview.
@@ -336,11 +341,13 @@
     identity code, because its option G of 2026-11-22 made the salt the only
     fresh part of a Serve edit identity.
   - [sequential-evidence-capture-cost.md](./sequential-evidence-capture-cost.md):
-    the same identity rule, because its option C must keep the fresh identity
-    that this salt gives an incomplete compilation.
-  - [serve-editor-files-disk-cache.md](./serve-editor-files-disk-cache.md):
-    the same cause: an editor file in a consumed-module directory makes a
-    restart miss the head entry there and gives a new salt here.
+    the same code, the compilation identity in `bundleRecipe`. Its option C
+    must keep the fresh identity that this salt gives an incomplete
+    compilation, or record a new identity rule first.
+  - [serve-editor-files-disk-cache.md](./serve-editor-files-disk-cache.md): a
+    shared trigger: in one process, an editor file in a consumed-module
+    directory gives the next Serve edit compile a new salt. Of the options of
+    that item, only option B would remove this salt case.
 - **Recommendation:** B. No option is clearly best until a count shows work
   that only the salt repeats. Since #485, code reading finds one possible loss
   across a restart: the browser cannot reuse comparison files under a new root.

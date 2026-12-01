@@ -92,13 +92,11 @@
     about Git processes per file after a failed batch of source reads. It is
     the same cost class in another reader, so one design can cover both.
   - The
-    [opaque asset spool item at its last commit](https://github.com/mokly-ai/mokly/blob/c7e7d9b88efc84152eb33539ed8ed7ca2ad2bb93/plans/follow-ups/opaque-asset-generation-spool.md)
-    was about how Serve delivers the same opaque assets. It closed on
-    2026-11-01 with commit `d148edc50` on `main`, which makes concurrent
-    requests for one generation and asset route share one verified copy.
-    Serve makes that copy in `crates/mokly-server/src/asset_streams.rs`. This
-    item changes the base-side Git reads in
-    `crates/mokly-compare/src/git_asset_io.rs`.
+    [opaque asset spool item at its last commit](https://github.com/mokly-ai/mokly/blob/c7e7d9b88efc84152eb33539ed8ed7ca2ad2bb93/plans/follow-ups/opaque-asset-generation-spool.md):
+    the same code, the verified asset copy in
+    `crates/mokly-server/src/asset_streams.rs` that option A here fills from
+    Git. Commit `d148edc50` closed that item on 2026-11-01 with one shared
+    copy for concurrent requests of one generation and asset route.
   - `plans/follow-ups/asset-copies-retain-payloads.md`, the same cause: the
     streamed delivery of A removes one of its two whole-blob copies.
   - `plans/follow-ups/css-base-imports-read-one-at-a-time.md`, the same cost

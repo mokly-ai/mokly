@@ -89,12 +89,13 @@
     if it completes unchanged pages and Markdown documents, the viewport rule
     must go, and B, C, or D replaces it.
   - [large-react-head-validation-timing.md](./large-react-head-validation-timing.md):
-    the same head validation reuse. A change of the kept walk records changes
-    the `validationWalks` and `validationReused` counts that its task
-    measures.
+    the same code, the `validationWalks` and `validationReused` counts of
+    `review.compare-views`. That task cannot measure this fix, because both
+    of its arms, `d596e4aa3` and `27ffad4b2`, precede the walk records of #472.
   - [native-html-head-usage-overhead.md](./native-html-head-usage-overhead.md):
-    the same walk record in `Session::finish_artifact`, a step of every native
-    miss that its option B profiles.
+    the same code, the walk record in `Session::finish_artifact`, a step of
+    every native miss. No arm of its option B keeps walk records, because
+    every arm precedes #472.
 - **Recommendation:** D, when a measurement shows walks of edited pages or of
   first classifications on a real catalogue. Until then, A costs only the
   walks that Serve made before 2026-11-22.

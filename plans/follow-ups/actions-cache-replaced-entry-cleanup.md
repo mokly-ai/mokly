@@ -24,5 +24,6 @@
 - **Left out:** Stopping cache saves at the budget lets every cache go stale after a lockfile change. A lower fixed budget would warn on every run, because the normal total is already near it. Coordinating the saves of all owners so that each set fits before it uploads needs workflow changes in every saving job and write permission, and E gives the same headroom for less work.
 - **Wider fix:** E. Headroom larger than one replacement set prevents the eviction whatever the source of the new set.
 - **Previous examples:** Commit `ba015c2df` recorded the eviction of the macOS and Repository Rust entries of `main` and Repository runs about 8 minutes slower.
+- **Related:** [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md): the same page. It rewords line 129 of the section "Actions Cache" of `docs/protocol/ci-duration-budgets.md`, which this item names.
 - **Recommendation:** E. It is the only option that protects live entries during the replacement run itself, and it needs no new write permission. D then only reclaims space early.
 - **Action:** ask the user, because E changes a billed repository setting and the 10 GB limit that the protocol states, and D and F give CI jobs `actions: write`, which the cache security rules do not allow.

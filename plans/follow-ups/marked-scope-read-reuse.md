@@ -13,7 +13,10 @@
   116, `packages/mokly/src/sidecar/serve-edit-lookups.ts:36` (`mapped.accept`)
   and line 45 (`mapped.finish`),
   `packages/mokly/src/sidecar/config-inputs.ts:49` to line 63
-  (`ConfigInputs.scope`) and line 157 (`ConfigChain.read`),
+  (`ConfigInputs.scope`), line 118 (`ConfigInputs.candidateInputs`), and line
+  157 (`ConfigChain.read`),
+  `packages/mokly/src/sidecar/physical-inputs.ts:97`
+  (`PhysicalInputs.captureFile`),
   `packages/mokly/src/sidecar/physical-path-inputs.ts:44`,
   `packages/mokly/src/sidecar/mapped-selection.ts:46`, and
   `packages/mokly/src/sidecar/measurements.ts:5`.
@@ -59,10 +62,20 @@
     `packages/mokly/src/sidecar/package-folders.ts:83`
     (`PackageFolders.lookup`).
   - One pass makes these reads:
-    - `lstat` of each component of each configuration path.
-    - A read, a hash, and a parse of each `tsconfig.json` and `jsconfig.json`
-      candidate and of each relative `extends` base.
-    - The canonical path of each defining configuration file, through
+    - The walk of `ConfigInputs.candidateInputs`, at
+      `packages/mokly/src/sidecar/config-inputs.ts:118`. It starts at the
+      importer's folder and goes up. It stops at the first folder outside the
+      source root and the dependency folders that holds a configuration file.
+    - In each folder of that walk, `PhysicalInputs.captureFile`, at
+      `packages/mokly/src/sidecar/physical-inputs.ts:97`, checks the
+      `tsconfig.json` and the `jsconfig.json` candidate. It makes an `lstat`
+      of each component of each candidate path. It reads, hashes, and
+      resolves with `realpath` each candidate that exists.
+    - A parse of only the selected configuration file and its relative
+      `extends` bases, in `ConfigChain.read` at line 157 of
+      `config-inputs.ts`. Each base also gets the `lstat` calls, the read, the
+      hash, and the `realpath` of `captureFile`.
+    - The canonical path of each file of the selected chain, through
       `PhysicalInputs.canonicalFile` at
       `packages/mokly/src/sidecar/physical-path-inputs.ts:44`.
     - `realpath` probes of each candidate target, each extension candidate,
@@ -144,21 +157,29 @@
     the same mapped span. That item covers the shared request walk and the
     folder classification. Its no-new-cache rule conflicts with the cache of
     this task.
-  - [marked-post-build-coherence.md](./marked-post-build-coherence.md): the
-    same post-compile pass, and its options A, F, and G add checks to the
-    span that this task measures.
+  - [marked-post-build-coherence.md](./marked-post-build-coherence.md): a
+    shared cost, the `sidecar.bundle` span of a marked compile. Its options
+    A, F, and G add their listing checks to that span after
+    `sidecar.bundle.mapped-lookups` ends.
   - [jsconfig-resolution-input.md](./jsconfig-resolution-input.md): the same
-    configuration reads, because the live inputs hold no `extends` base file,
-    so a cache cannot use them as its proof.
+    code, the configuration reads of
+    `packages/mokly/src/sidecar/config-inputs.ts`. A cache cannot use the live
+    inputs as its proof, because they miss `jsconfig.json` and bases such as
+    `tsconfig.base.json`.
   - [package-tsconfig-extends-reuse.md](./package-tsconfig-extends-reuse.md):
-    the same configuration chain, because a package `extends` gets no scope
-    read result, so a cache changes nothing for it.
+    the same code, `ConfigInputs.scope`. A cache of scope reads changes
+    nothing for a chain with a package `extends`, because that chain gets no
+    scope read result.
   - [marked-package-entry-targets.md](./marked-package-entry-targets.md): the
     same live inputs, because its fix adds earlier entry folders that a reuse
     across edits must also keep current.
   - [marked-sibling-file-candidates.md](./marked-sibling-file-candidates.md):
-    the same live lists, because its fix adds missing sibling folders that a
-    reuse of mapped selections must also check.
+    the same code, the live folder lists of a marked compile. Its fix adds no
+    folder that a reuse of mapped selections must check.
   - [marked-hidden-basename-reuse.md](./marked-hidden-basename-reuse.md): the
     same `mappedSelection` probes, because its fix changes the rewrite
     candidates that a reuse of mapped selections must match.
+  - [docs-text-errors-2026-12-01.md](./docs-text-errors-2026-12-01.md): the
+    same code, the `sidecar.bundle.mapped-lookups` span.
+    `docs/protocol/mokly-sidecar-timings.md` names only configuration reads
+    and mapped candidates, while the span also times the workspace lookups.

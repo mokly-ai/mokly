@@ -58,8 +58,8 @@
 - **Wider fix:** C. A selector store stops each container from rendering again for a change outside its slice, without hand-kept memo inputs.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/nav-section-reuse-field-contract.md`: the same code. Its structural fix changes the inputs of the rail's section reuse, and options C and D also change them.
-  - `plans/follow-ups/frame-ready-overwrites-error.md`: the same frame hook in `frame_mount_hook.ts`, whose load and error states end the hold of option B.
+  - [nav-section-reuse-field-contract.md](./nav-section-reuse-field-contract.md): the same code, the call of `shareNavSections` in `withIndex` of `packages/viewer/src/shell/data_commit.ts`. Its option C changes the fields that `sameNavigation` compares for a reuse.
+  - [frame-ready-overwrites-error.md](./frame-ready-overwrites-error.md): the same code, the frame hook in `frame_mount_hook.ts`. That item fixes a race in which a `ready` status hides an earlier `error`.
   - `plans/follow-ups/evidence-harness-equal-update-check.md`: the same frame hook, whose equal-update rule lets an unchanged frame keep its probe in the identity reuse.
 - **Recommendation:** B, only when a fresh measurement on `main` still justifies it. That measurement needs a series long enough to show a gain beyond the paint noise. B cuts the adoptions of one edit at Medium effort and changes no contract. F cuts the most work, but it changes the Serve contract.
 - **Action:** ask the user, because the decision of 2026-11-22 defers the hold until a fresh measurement on `main`, and no other option is clearly best before that measurement.

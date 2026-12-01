@@ -1,0 +1,65 @@
+# Item checks miss the conditions of copied claims
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from round 1 of the review of `calummoore/perf-follow-ups-uoil`: the blocked wider fix of findings 2, 4, 8, 9, 11, 12, and 14.
+- **Location:** `skills/plans/references/follow-up-items.md` in the shared skills repository `Firna-AI/skills`, its section "Writing an item" and point 2 of the prompt in "Checking new items". Also `skills/plans/templates/follow-up.md` in the same repository.
+- **Reason:** The fix changes the shared `plans` skill in `Firna-AI/skills`, which every repository that uses the skills follows.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Follow-up item:** one Markdown file under `plans/follow-ups/` that records work for after a merge and holds every fact that the work needs.
+  - **Item check:** the fresh read-only check that "Checking new items" of the `plans` skill asks for before a commit that adds or rewrites items.
+  - **Related line:** the slot of an item that names each linked item, the kind of link, and what the link means.
+  - **Build template:** the E2B sandbox image in which a Mokly Cloud build runs, such as `mokly-build-v10`.
+- **Background:**
+  - "Checking new items" in `skills/plans/references/follow-up-items.md` tells the writer to start one item check of all new or rewritten items before the commit.
+  - The writer then fixes each problem that the check reports and commits. The rule asks for no second check.
+  - Point 2 of the check prompt reports "Each fact that the code at the branch head contradicts". It lists "a path, a line, a count, a name, or a command".
+  - "Writing an item" says "Copy a failure text, a count, or a command." It does not say what a copied measurement or a dated state must carry.
+  - This item calls four kinds of fact the conditions of a claim:
+    - the unit and the operation of a count
+    - the commits, the fixture, and the scope of a measurement
+    - the source event of a dated state, such as a release
+    - what a **Related** line says that the other item does
+  - On 2026-12-01 the branch above refreshed perf items after merges on `main`. Its commit `aaccbd8a9` changed 85 items and deleted 1.
+  - Before that commit, two parallel item checks read the 38 items whose facts the branch corrected.
+  - No check read the 52 back-links of the commit. No check read the single fact fixes in the 47 items outside both checks.
+  - Round 1 of the review of that commit found seven problems with these conditions:
+    - Four **Related** lines said that two timing tasks measure work that #461 added on 2026-11-21, or can share rounds with a task that does. The lines were in `native-html-head-usage-overhead.md`, `eager-base-competes-with-head-usage.md`, `eager-base-warm-readiness-cost.md`, and `serve-ready-delta-after-snapshot-reads.md`. Both tasks measure pairs of commits from before #461: `cb233fb50` and its parent, and `85af99d75` and its parent.
+    - A **Related** line of `shard-spread-budget-values.md` said that a fix removes the logic-test time from the first App CI shard. The recommended fix of `app-shard-one-logic-tests-unweighted.md` keeps the logic tests on that shard. It counts their time in the shard placement.
+    - `build-worker-shares-api-process.md` and `conductive-cloud-build-time-check.md` said that production still used the build template `mokly-build-v10`. Deploy run 46678585928 had released production with `mokly-build-v11` at 15:55:00Z, before the commit at 16:47:58Z. The same items dated the main-preview switch to v11 by its configuration change at 23:46Z on 2026-11-30, not by its release.
+    - `marked-scope-read-reuse.md` said that a scope read parses each `tsconfig.json` and `jsconfig.json` candidate. `ConfigInputs` parses only the first file that exists, with its relative `extends` bases.
+    - `import-target-realpath-callbacks.md` said that classification calls `ModulePaths.resolve` once for each distinct native target. For a bare import, the memo key also holds the import name.
+    - `probe-nested-range-candidate-search.md` called 129,280,000 `Set.add` calls set inserts. Each set gets only 100 distinct indices.
+    - `rebuild-rehashes-unchanged-resources.md` used a 132 KB measurement of kept stylesheet copies as the bound for the stylesheets and the authored files that `mokly serve` hashes.
+  - The scope read, the resolve count, the `Set.add` estimate, and the 132 KB bound were on `main` before the branch. The checks read them. They reported no unit, operation, or scope error in any of them. For the 132 KB figure, the check reported only that the figure predates #488.
+  - No check read the text of the other three problems. That text came from fixes of reported problems, from back-links, and from a fact fix in an unchecked item.
+  - The check of `build-worker-shares-api-process.md` reported that main-preview moved to v11 at 23:46Z. It also reported that production stays on v10. The fix of that item copied both claims.
+- **Problem:** Point 2 of the item check does not test the conditions of a copied claim. On 2026-12-01 the checks missed the wrong unit, operation, or scope of four claims that they read. The review of the same commit found seven such problems.
+- **Impact if no action:** Items keep passing the check with claims that the code, the Git history, or the linked item contradicts. A later branch that trusts such a claim measures the wrong commits or counts the wrong operation.
+- **Root question:** How do follow-up items keep each copied claim within the conditions of its source?
+- **Options:**
+  - **A.** Change nothing. Each review finds these claims when it reads an item. Cost: a wrong claim stays in its item until a review reads it. Effort: Small.
+  - **B.** Extend point 2 of the item check to the four kinds of condition. The check then compares each count with the code by its unit and its operation. It compares each measurement with its commits, its fixture, and its scope. It compares each dated state with its source event. It compares each **Related** claim with the other item. Cost: each item check takes longer. Effort: Small.
+  - **C.** Do B. Also add a rule to "Writing an item". The rule says that a copied measurement names what it covered, its source run or commit, its date, and its conditions. It says that a dated state names its source event. It says that a **Related** line says what the other item changes. Add the same fields to the placeholders of `skills/plans/templates/follow-up.md`. Cost: each item with a copied measurement gets longer. Effort: Medium.
+  - **D.** Add a script to the `plans` skill that lists the items whose **Location** names a file that a change edits. The writer of the change then reads each listed item again. Cost: the list is noisy for busy files. It also finds only the claims that a later change made wrong. Effort: Medium.
+- **Left out:**
+  - A test or a lint over item text. It breaks a rule that stays, because the `testing` skill gives plans no test apart from the link check.
+  - A second item check over the text that the fixes of the first check add. Alone it fails the goal, because the first check missed four of these errors in text that it read.
+  - Links to the source in place of copied claims. It breaks the rule that an item stands alone.
+- **Wider fix:** C. Each copied claim then carries its conditions. The check then compares them with the source, whoever writes the item.
+- **Previous examples:**
+  - The seven problems of 2026-12-01 that **Background** lists.
+  - On 2026-11-22, [item-fields-after-added-facts.md](./item-fields-after-added-facts.md) recorded that `plans/follow-ups/core-rss-retained-free-pages.md` gave a cause whose probe ran before the event that the cause names.
+- **Related:**
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same page. Its option B also changes the follow-up template and the prompt of the item check.
+  - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md): the same page. Its option B also edits placeholders of `skills/plans/templates/follow-up.md`, which option C here changes.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md): the same page. Its option B adds a rule to "Keeping an item current" for a change that adds facts to an item.
+  - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md): the same page. Its option B adds a rule for copied lists of code places to `skills/plans/references/follow-up-items.md`.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same class. Its option B lists the items that cite a changed protocol section, as option D here does for any changed file.
+  - [decision-test-waits-before-measuring.md](./decision-test-waits-before-measuring.md): the same class, item claims that their source does not back. There, two items asked the user about the probe cap before anyone counted the bytes of their fixes.
+  - [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md): the same cause. The runbook gives no main-preview release time for `mokly-build-v11`, which its option A adds.
+- **Recommendation:** C. The new writing rule gives the extended check the conditions that it compares with each source.
+- **Action:** ask the user, because C changes the shared skills of every repository that uses them.

@@ -244,6 +244,10 @@
   - [background-base-render-pool.md](./background-base-render-pool.md): the
     same Serve gate in `serve_gate.rs`, where base work waits for head work.
   - [capacity-reading-sampling-cost.md](./capacity-reading-sampling-cost.md):
-    the same measurement, because both items profile CPU in the background
-    pass of Serve, where eager base calls also read the pool capacity.
-  - [native-html-head-usage-overhead.md](./native-html-head-usage-overhead.md): the same head usage pass. Its option B measures the pass while the eager base work of #461 runs beside it.
+    the same code, because `Pool::eager_claim` runs `Pool::admission` at
+    `crates/mokly-sidecar/src/pool_eager.rs:22`. That item makes this reading
+    cheaper.
+  - [native-html-head-usage-overhead.md](./native-html-head-usage-overhead.md):
+    the same code, the head usage pass in the `serve.background` span. No arm
+    of its option B runs the eager base work of this item, because every arm
+    precedes #461 at `87e8984cf`.

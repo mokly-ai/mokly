@@ -12,7 +12,8 @@
   `calummoore/mokly-edit-bundle-path-kv2o`, whose review listed 4 more stale
   pointers into `crates/mokly-sidecar/src/pool.rs`. Widened on 2026-12-01
   by the perf follow-up refresh on branch `calummoore/perf-follow-ups-uoil`,
-  whose fresh checks found 7 more stale pointers in 4 items.
+  which recorded 13 more stale pointers in 7 items from its fresh checks and
+  its review.
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
@@ -25,10 +26,13 @@
   `plans/follow-ups/stylesheet-roots-span-parent.md:9`,
   `plans/follow-ups/serve-pause-warm-head.md:10` and line 45,
   `plans/follow-ups/sidecar-loaded-state-selection.md:10` and line 41,
-  `plans/follow-ups/serve-postcompile-import-proof-cost.md:16`,
+  `plans/follow-ups/serve-postcompile-import-proof-cost.md:14` and line 16,
   `plans/follow-ups/macos-stop-mid-walk-orphans.md:14` and line 77,
-  `plans/follow-ups/config-repeated-key-evidence.md:6` and line 17, and
-  `plans/follow-ups/package-tsconfig-extends-reuse.md:11` and line 50.
+  `plans/follow-ups/config-repeated-key-evidence.md:6` and line 17,
+  `plans/follow-ups/eager-claim-slot-ranking.md:8`,
+  `plans/follow-ups/background-walk-records-from-kept-facts.md:9`,
+  `plans/follow-ups/release-cleanup-replace-helper.md:7`, and
+  `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, and 70.
 - **Reason:** The workspace orchestrator chose on 2026-11-20 to record these
   pointers and not to fix them in the folder evidence branch, because the
   fix adds a scope round of about thirty minutes before the final gate.
@@ -76,9 +80,9 @@
     which held them at lines 8, 9, 10, 47, 49, and 51 on 2026-11-21.
   - The **Location** held the other 41 pointers in 9 items when this item
     was added. Then main and the folder evidence branch had left these items
-    unchanged since the merge base, apart from a two-line change of
-    `stylesheet-roots-span-parent.md` that kept its recorded line 9. So the
-    item lines were exact then. No later check confirmed the cited source
+    unchanged since the merge base. The one exception was a two-line change
+    of `stylesheet-roots-span-parent.md`, which kept its recorded line 9. So
+    the item lines were exact then. No later check confirmed the cited source
     lines.
   - Later edits of these items, from their Git history:
     - #408 changed two other lines of `css-bundling-global-pool.md` in place.
@@ -134,8 +138,8 @@
     a symbol beside each. They were the 7 pointers of
     `ancestor-churn-disables-durable-capture.md`, the 2 of
     `css-bundling-global-pool.md`, and the 2 of `serve-sidecar-prestart.md`.
-  - The fresh checks of the same refresh found 7 more stale pointers, at
-    `main` commit `66b35ddd8`:
+  - The fresh checks of the same refresh found 5 more stale pointers that
+    this item records, at `main` commit `66b35ddd8`:
     - `serve-postcompile-import-proof-cost.md:16` cites
       `packages/mokly/src/sidecar/native-plan.ts:146` for
       `classifyNativeTarget`. It is now at line 185.
@@ -145,13 +149,34 @@
     - `config-repeated-key-evidence.md:6` and line 17 cite `readConfig` at
       `packages/mokly/src/sidecar/config-inputs.ts:131`. #501 moved it into
       `ConfigChain`, and `ConfigChain.readConfig` is now at line 168.
-    - `package-tsconfig-extends-reuse.md:11` and line 50 cite `readConfig` at
-      `packages/mokly/src/sidecar/config-inputs.ts:148` to line 149. It is
-      now at line 168.
     - The recorded pointers `marked-package-entry-targets.md:11` and line 102
       cite `ConfigInputs.manifest` at
       `packages/mokly/src/sidecar/config-inputs.ts:47` to line 56. It is now
       at line 65.
+  - The fix round of the review of the same refresh found 3 more stale
+    pointers, at `main` commit `cced4990a`:
+    - `serve-postcompile-import-proof-cost.md:14` cites
+      `packages/mokly/src/sidecar/bundle.ts:258` for the call of the proof.
+      The `relative.verify` call is now at line 263.
+    - `eager-claim-slot-ranking.md:8` cites
+      `crates/mokly-sidecar/src/pool_eager.rs:31` for the slot choice of
+      `eager_claim`. #479 added lines above it, and the `eligible` choice is
+      now at line 34.
+    - `background-walk-records-from-kept-facts.md:9` cites
+      `crates/mokly-graph/src/session_render.rs:55` for `finish_artifact`.
+      `Session::finish_artifact` now starts at line 59.
+  - The fresh checks of the links of the same refresh found 5 more stale
+    pointers, at `main` commit `cced4990a`:
+    - `release-cleanup-replace-helper.md:7` cites
+      `crates/mokly-sidecar/src/pool_releases.rs:137` for `clean_idle`. It is
+      now at line 109.
+    - `render-store-idle-work-owners.md:11` and line 69 cite
+      `crates/mokly-server/src/work_delivery.rs:50` for `asset_delivery`.
+      Line 50 is the lease of `prepared_file_delivery`. `asset_delivery`
+      starts at line 79 and takes its lease at line 84.
+    - `render-store-idle-work-owners.md:12` and line 70 cite
+      `crates/mokly-server/src/work.rs:146` for `authored`. Line 146 is in
+      `generated`, and `authored` starts at line 163.
   - The workspace orchestrator's call of 2026-11-20: record these pointers,
     so that one later change updates the line references together. A fix in
     the folder evidence branch was rejected, because it adds a scope round
@@ -161,17 +186,17 @@
     class: a doc that contradicts the changed code gets fixed, and a change
     that removes or renames a name searches `docs/`, `plans/`, and every
     `README.md` for it.
-- **Problem:** 45 line pointers in 13 follow-up items cite source lines that
+- **Problem:** 51 line pointers in 16 follow-up items cite source lines that
   moved. 38 of them remain of the 52 pointers that this item first recorded,
   as the Background says. The perf follow-up refresh of 2026-12-01 found the
-  other 7.
+  other 13.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 13 items get true source pointers again
+- **Root question:** How do these 16 items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 45 pointers at that branch's
+  - **A.** In a later branch, re-anchor the 51 pointers at that branch's
     commit. Cost: the next move can break them again. Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
     reader then finds a moved target by its name, and a search for the name
@@ -197,7 +222,7 @@
     the seven pointers that it moved, with a symbol beside each.
   - On 2026-11-20, #410 re-anchored two stale pointers with a symbol beside
     each.
-- **Recommendation:** B. It fixes the 45 recorded pointers and keeps them
+- **Recommendation:** B. It fixes the 51 recorded pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the

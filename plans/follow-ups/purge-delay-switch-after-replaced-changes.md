@@ -12,10 +12,8 @@
   `src/allocator.rs` in `crates/mokly-cli/README.md:331-334`, the module and
   trait docs of `crates/mokly-cli/src/allocator.rs`, and the definition in
   `plans/follow-ups/purge-delay-unmeasured-platforms.md:35-41`.
-- **Reason:** The race needs a cancellation in the short interval between a
-  ready publication and its completion. Its worst case keeps the mimalloc
-  default of 1,000 ms. The fix rule of the `decisions-and-findings` skill
-  defers a Rare product bug unless it is High or gets much harder later.
+- **Reason:** The fix rule of the `decisions-and-findings` skill defers this
+  Rare product bug, because it is not High and gets no harder later.
 
 - **Terms:**
   - **Serve:** the `mokly serve` command, which hosts a catalogue and compares
@@ -126,7 +124,5 @@
 - **Recommendation:** D. It adds no code and matches the measured design and
   the other completion effects of Serve. If the switch must come at the
   publication, A is a better code fix than B.
-- **Action:** fix after merge, apply D, because the race needs a cancellation
-  in the short interval between a ready publication and its completion, and
-  its worst case keeps the mimalloc default of 1,000 ms until the next completed
-  ready Changes.
+- **Action:** fix after merge, apply D, because the race is rare, and at worst
+  the core keeps the mimalloc default of 1,000 ms.

@@ -226,9 +226,10 @@
     option G abstains where a candidate folder has no listing, until that
     item adds the listings.
   - [marked-request-walk-allocation.md](./marked-request-walk-allocation.md):
-    options A, F, and G add checks to the marked pass, whose measured
-    residual cost that item records.
-  - [marked-scope-read-reuse.md](./marked-scope-read-reuse.md): the same post-compile pass. Each check that this item adds runs in the span that that task measures.
+    a shared cost, the `sidecar.bundle` span of a marked compile. The listing
+    checks of options A, F, and G here run after the mapped span of that item
+    ends.
+  - [marked-scope-read-reuse.md](./marked-scope-read-reuse.md): a shared cost, the `sidecar.bundle` span of a marked compile. Options A, F, and G here add their listing checks to that span after `sidecar.bundle.mapped-lookups` ends.
 - **Recommendation:** A. The `full` lead of B did not reproduce, so the
   fallback of the design investigation applies: A alone. E stays the call
   for the branch. G best protects the codebase.

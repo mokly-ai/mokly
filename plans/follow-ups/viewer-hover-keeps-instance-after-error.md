@@ -26,6 +26,6 @@
   - `plans/follow-ups/viewer-label-click-shares-boxes.md`: its fix also edits `host_bridge_events.ts`.
   - `plans/follow-ups/probe-highlight-double-measurement.md`: its option A changes which errors reach `host_bridge_events.ts`.
   - [probe-clip-reads-every-ancestor.md](./probe-clip-reads-every-ancestor.md): it also needs probe bytes from the same 37 free bytes.
-  - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): it also needs probe bytes from the same 37 free bytes.
+  - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): a shared cost, the probe bytes under the 12,288-byte cap. Its fixes probably need a cap above 12,288 bytes, because its option A alone costs about 55 bytes.
 - **Recommendation:** A. It fixes the host state without probe bytes. C needs probe bytes, and nobody has counted whether they fit in the 37 free bytes. B leaves the hover on.
 - **Action:** fix after merge, apply A, because it is outside that branch's diff.

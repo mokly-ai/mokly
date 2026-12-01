@@ -194,7 +194,7 @@
     the second visible frame document on a warm process. A preload of this
     record is one way to give it one.
   - [store-served-startup-head-slots.md](./store-served-startup-head-slots.md): its wider fix names the eager generation install of this record.
-  - [sidecar-maintenance-admission.md](./sidecar-maintenance-admission.md): the same cause. The preload attempts had to stop for a call that Serve admitted before the call reached the pool queue.
+  - [sidecar-maintenance-admission.md](./sidecar-maintenance-admission.md): the same code, the return pass and `clean_idle` in `crates/mokly-sidecar`. The options check of the head preload found two cases of that item on `main`.
 - **Recommendation:** A. The first recommendation was B, measured once.
   Experiment D measured a bounded form of B on 2026-11-21. It missed its speed
   and memory bars, and the user rejected it. Its result rejects the assumption

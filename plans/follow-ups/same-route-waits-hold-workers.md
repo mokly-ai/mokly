@@ -166,8 +166,13 @@
     code. Under D, a capture knows before its read whether one of its
     requests needs a body, so option B of that item composes with D.
   - [rebuild-rehashes-unchanged-resources.md](./rebuild-rehashes-unchanged-resources.md):
-    the same `GraphDocuments::read_stylesheet`. Option D here needs a short
-    record lock when records survive a rebuild.
+    the same code, `GraphDocuments::read_stylesheet` and the authored records
+    in `crates/mokly-server/src/authored_assets.rs`. Option D here needs a
+    short lock on each authored record when option B or D there keeps the
+    records across a rebuild.
+  - [sidecar-limit-named-core-count.md](./sidecar-limit-named-core-count.md):
+    the same class. The **Terms** entry "Worker permit" here uses the name
+    "core count", which that item replaces.
 - **Recommendation:** C, with D as its authored step. C moves every wait for
   the same route before the worker permit, with one path for cancellation and
   cleanup. D lets a burst of authored requests share captures, at most two

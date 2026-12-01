@@ -21,6 +21,6 @@
 - **Wider fix:** None. The `main`-only save rule already covers the class.
 - **Previous examples:** Commit `5dc54988b` turned off the built-in `setup-node` cache of `desktop-release.yml` for the same rule.
 - **Related:**
-  - [testbox-trusted-rust-cache.md](./testbox-trusted-rust-cache.md): the same rule. Its option D changes the `main`-only save rule that this item checks against.
+  - [testbox-trusted-rust-cache.md](./testbox-trusted-rust-cache.md): the same code, the cache steps of the Testbox job in `.github/workflows/blacksmith-testbox.yml`. Its option D changes the rule that Testboxes never save, not the `main`-only save rule.
 - **Recommendation:** C. It keeps the box install fast and makes the rule the same for every workflow.
 - **Action:** ask the user, because each option changes a requirement in a protocol doc.
