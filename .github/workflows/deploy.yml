@@ -73,6 +73,24 @@ jobs:
           MKC_DOMAIN: ${{ vars.MKC_DOMAIN }}
           MKC_CATALOGUE_BASE_DOMAIN: ${{ vars.MKC_CATALOGUE_BASE_DOMAIN }}
         run: bash infra/scripts/build-release.sh main-preview production
+      - name: Start Postgres 16 for the image smoke
+        run: |
+          # The runner image ships Postgres 16. Install it only when it is missing.
+          dpkg-query --show --showformat='${db:Status-Status}' postgresql-16 2>/dev/null |
+            grep -qx installed || { sudo apt-get update && sudo apt-get install -y postgresql-16; }
+          sudo systemctl start postgresql
+          sudo -u postgres psql -c "ALTER ROLE postgres WITH PASSWORD 'postgres'"
+          sudo -u postgres createdb mkc_test
+          pg_isready -h localhost -p 5432
+      # The archives come from the trusted main revision, so the smoke may run them.
+      - name: Smoke the built images before any rollout
+        working-directory: source
+        env:
+          MKC_TEST_DATABASE_URL: postgres://postgres:postgres@localhost/mkc_test
+        run: >-
+          python3 infra/scripts/smoke-images.py
+          --app-archive .context/images/app-main-preview.tar
+          --app-archive .context/images/app-production.tar
       - name: Transfer the built images
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:

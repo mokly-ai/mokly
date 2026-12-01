@@ -548,8 +548,9 @@ serves the Expo single-page build, synced Folio styles and hashed assets.
 Unknown extensionless routes fall back to `index.html`; missing assets are 404.
 App and catalogue health is `/_health`; API readiness is `/v1/health`.
 
-Standalone BuildKit needs no Docker daemon. CI builds without cloud credentials,
-then a separate federated job pushes the archives. For an operator release:
+Standalone BuildKit needs no Docker daemon. CI builds without cloud credentials
+and runs the [image smoke](../../infra/README.md#development) on the built archives, then a
+separate federated job pushes the archives. For an operator release:
 
 ```sh
 export MKC_REVISION="$(git rev-parse HEAD)"
