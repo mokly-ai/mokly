@@ -8,7 +8,7 @@ import type { FetchedJson } from "./sources.js";
 import { MoklyVersionError } from "./version_error.js";
 
 /** The only entry detail number this viewer reads. */
-const ENTRY_DETAIL_VERSION: EntryDetailVersion = 5;
+export const ENTRY_DETAIL_VERSION: EntryDetailVersion = 5;
 
 /** The receiver checks content. Delivery fences bind this copy to its index. */
 export function readEntryDetail(value: unknown): EntryDetailV5 {

@@ -174,11 +174,15 @@ function projectView(
   view: CatalogueView,
   views: EntryDetailV5["views"] | undefined,
 ): ShellCatalogueView {
-  const held = views?.find(
-    (candidate) =>
-      candidate.viewport === view.viewport &&
-      candidate.colorScheme === view.colorScheme,
-  );
+  // A null view list must throw so that the catalogue boundary shows retry.
+  const held =
+    views === undefined
+      ? undefined
+      : views.find(
+          (candidate) =>
+            candidate.viewport === view.viewport &&
+            candidate.colorScheme === view.colorScheme,
+        );
   return {
     ...view,
     documentKey: field(held?.documentKey),

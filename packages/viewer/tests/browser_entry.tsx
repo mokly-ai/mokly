@@ -18,6 +18,8 @@ import type {
   ViewerTheme,
 } from "@mokly/viewer";
 
+import { CATALOGUE_INDEX_VERSION } from "../src/catalogue/index_reader.js";
+
 import { browserDetails } from "./browser_details.js";
 import { installFrameHookHarness } from "./frame_hook_harness.js";
 
@@ -92,7 +94,7 @@ const start = (id: string, options: HostOptions = {}) => {
       if (
         typeof host.props.index === "object" &&
         !(host.props.index instanceof URL) &&
-        host.props.index.schemaVersion === 10
+        host.props.index.schemaVersion === CATALOGUE_INDEX_VERSION
       )
         host.details = browserDetails(host.props.index, host.details);
       const node = <MoklyViewer {...host.props} ref={ref} />;
