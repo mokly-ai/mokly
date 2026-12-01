@@ -68,13 +68,14 @@ export async function build(
   extra: string[] = [],
   mode = "rich",
   signal?: AbortSignal,
+  env: NodeJS.ProcessEnv = {},
 ) {
   const result = await command(
     root,
     "build",
     ["--out=.context/site", ...extra],
     mode,
-    {},
+    env,
     signal,
   ).result;
   assert.equal(result.code, 0, result.stderr);

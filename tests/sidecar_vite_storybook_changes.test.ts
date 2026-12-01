@@ -84,6 +84,57 @@ test("Changes uses each commit's Storybook setup and dotenv values", async (cont
   }
 });
 
+test("Changes reads each side's production dotenv for Next.js Storybook", async (context) => {
+  const env = "packages/ui/.env.production";
+  const variable = "NEXT_PUBLIC_MOKLY_PRODUCTION_FIXTURE";
+  const root = await storyProject(context, {
+    [`${folder}/main.ts`]: `export default {
+      framework: { name: '@storybook/nextjs-vite', options: {
+        nextConfigPath: new URL('../next.config.mjs', import.meta.url).pathname,
+      } },
+      stories: ['../specs/*.stories.tsx'],
+    };`,
+    "packages/ui/next.config.mjs": "export default {};",
+    [env]: `${variable}=base-production\n`,
+    [story]: storySource(`process.env.${variable}`),
+  });
+  for (const args of [
+    ["init", "-q"],
+    ["config", "user.name", "Mokly Test"],
+    ["config", "user.email", "test@example.com"],
+    ["add", "."],
+    ["commit", "-qm", "base Next.js Storybook setup"],
+    ["branch", "fixture-base"],
+  ])
+    await git(root, ...args);
+  await write(root, env, `${variable}=head-production\n`);
+  await git(root, "commit", "-qam", "change production dotenv");
+  const { index, output, stderr } = await build(
+    root,
+    [],
+    "plain",
+    context.signal,
+    { NODE_ENV: "production" },
+  );
+  assert.ok(index.comparisonUrl, stderr);
+  for (const [side, value] of [
+    ["before", "base-production"],
+    ["after", "head-production"],
+  ] as const) {
+    const html: string = await fs.readFile(
+      path.join(
+        output,
+        index.comparisonUrl,
+        "snapshots",
+        side,
+        "mokly-generated/card/index.mobile.html",
+      ),
+      "utf8",
+    );
+    assert.ok(html.includes(`<output>${value}</output>`), `${side}: ${html}`);
+  }
+});
+
 test("Serve replaces the sidecar after a Storybook main edit and keeps it after a story edit", async (context) => {
   const source = (label: string) =>
     storySource(`'__STORYBOOK_SETUP__|${label}|' + process.pid`);

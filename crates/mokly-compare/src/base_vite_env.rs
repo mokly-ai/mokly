@@ -63,7 +63,7 @@ pub fn setup_sources(
         .keys()
         .filter_map(|path| {
             let name = path.as_str().rsplit('/').next()?;
-            names.contains(name).then(|| path.to_string())
+            (name.starts_with(".env") || names.contains(name)).then(|| path.to_string())
         })
         .collect();
     Ok(ViteBaseEnv {
@@ -75,36 +75,26 @@ pub fn setup_sources(
 }
 
 fn target_names(links: &BTreeMap<String, Option<String>>) -> BTreeSet<&str> {
-    [
-        ".env",
-        ".env.local",
-        ".env.development",
-        ".env.development.local",
-    ]
-    .into_iter()
-    .chain(
-        links
-            .values()
-            .flatten()
-            .filter_map(|target| Path::new(target).file_name()?.to_str()),
-    )
-    .collect()
+    links
+        .values()
+        .flatten()
+        .filter_map(|target| Path::new(target).file_name()?.to_str())
+        .collect()
 }
 
 fn index_patterns(names: &BTreeSet<&str>) -> Vec<String> {
-    names
-        .iter()
-        .map(|name| {
-            let mut pattern = String::from(":(glob)**/");
-            for character in name.chars() {
-                if matches!(character, '\\' | '?' | '*' | '[') {
-                    pattern.push('\\');
-                }
-                pattern.push(character);
+    let mut patterns = vec![String::from(":(glob)**/.env*")];
+    patterns.extend(names.iter().map(|name| {
+        let mut pattern = String::from(":(glob)**/");
+        for character in name.chars() {
+            if matches!(character, '\\' | '?' | '*' | '[') {
+                pattern.push('\\');
             }
-            pattern
-        })
-        .collect()
+            pattern.push(character);
+        }
+        pattern
+    }));
+    patterns
 }
 
 fn indexed_paths(repository: &dyn Repository, patterns: &[String]) -> Result<Vec<String>> {
