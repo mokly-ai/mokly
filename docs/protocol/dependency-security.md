@@ -1,7 +1,5 @@
 # Dependency Security
 
-Status: Follow-up work remains in the [Wrangler dependency claim item](../../plans/follow-ups/dependency-security-wrangler-claim.md).
-
 ## Verification Boundary
 
 `npm run dependencies:check` audits the workspace lockfile against the
@@ -189,56 +187,8 @@ Record each hold below a compatible release with its reason and removal
 condition. Write locked versions as `` `package` X.Y.Z ``, or add "or newer"
 for a declared floor.
 
-List only reviewed exceptions, overrides, exact pins and holds here, because
+List only reviewed exceptions, overrides, exact pins and holds in the
+[dependency maintenance choices](./dependency-maintenance-choices.md), because
 later updates must respect them. Explain a one-time update in its pull request,
 and describe a runtime dependency's role in the protocol doc of the feature that
 uses it.
-
-The current maintenance choices are:
-
-- `wrangler` 4.164.0 is an exact development pin for preview deployment, the
-  Cloudflare local static-host checks, the cloud site, and the cloud origin
-  router. It resolves prerelease Miniflare `5.20261117.0-beta`, which pins
-  `undici` 7.30.1. `@cloudflare/vitest-plugin` 1.8.4 pins the same Wrangler.
-  Update the pin in a reviewed tooling change after static URL, header,
-  preview cleanup, origin-router tests, and live dependency-audit checks pass.
-
-- `minimatch` 11.0.3 is an override scoped to `eslint`,
-  `@typescript-eslint/typescript-estree`, `@google-automations/git-file-utils`,
-  and `code-suggester`. Packages under these parents declare `minimatch` 10
-  or 3, which have GHSA-g3hv-75wg-m249. Release 11.0.1 is the first patched
-  release, and no current release of these packages accepts it. The
-  `code-suggester` scope reaches its `glob` 7, which cannot use `minimatch`
-  11, but `code-suggester` never loads `glob`. Remove a scope when, without
-  it, every `minimatch` under its parent resolves to 11.0.1 or newer.
-
-- `eslint-plugin-import-x` shares hoisted `minimatch` 10.2.6 with private
-  cloud tools. A private-app exception covers GHSA-g3hv-75wg-m249 at this
-  location. The plugin cannot load `minimatch` 11, which removed its imported
-  `makeRe` export. Remove this record only after every affected parent accepts
-  a fixed release or the vulnerable install disappears.
-
-- `release-please` 17.6.0 is an exact development pin. The repository's
-  release configuration checks use its real manifest parser, changelog
-  writer, workspace plugin, and version updaters. Update the pin with the workflow action and schema in a reviewed
-  tooling change. It is not a runtime dependency of any published package.
-
-- `react-native-reanimated` 4.3.4 stays on its 4.3 line through a tilde range.
-  Releases 4.4 through 4.6 each need a newer `react-native-worklets` line (0.9
-  through 0.12), which the root `^0.8.3` range excludes. Move to one of them
-  only in a reviewed change that also moves `react-native-worklets` to the
-  matching line. Release 4.7 needs React Native 0.86 through 0.88 and
-  `react-native-worklets` 0.13, but every `@firna/ui` release, including
-  0.15.0 and 4.0.0, accepts only React Native below 0.86. Move to 4.7 only
-  after `@firna/ui` accepts React Native 0.86, in a reviewed change that also
-  moves `react-native-worklets` to 0.13.
-- `react-native-svg` 15.15.5 stays on its 15.15 line through a tilde range.
-  Release 15.16.0 imports `TurboModuleRegistry` from `react-native`, which
-  `react-native-web` does not export, so Serve and `build` cannot bundle the
-  example catalogue through its `react-native` alias. Move to a later release
-  only after one works with that alias, in a reviewed change that runs the
-  design catalogue test and `npm run package:smoke`.
-- `@playwright/test` 1.61.1 stays locked. Playwright 1.62 and later exit with
-  status 1 when a reporter event write fails, where 1.61 exits with status 0.
-  Move Playwright only in a reviewed change that checks how the browser
-  suite's report records a failed reporter.

@@ -6,32 +6,35 @@ import test from "node:test";
 
 import type { ViteCssResult } from "../packages/mokly/src/generated/sidecar/ViteCssResult.js";
 
-import { viteFixture } from "./fixtures/vite/support.js";
+import { testViteVersions, viteFixture } from "./fixtures/vite/support.js";
 import { reviewFixture } from "./fixtures/vite_review.js";
 import { startSidecar } from "./helpers/sidecar.js";
 import { write } from "./helpers/static_changes.js";
 
-test("Vite's default CSS Module map uses the core's scoped names", async (context) => {
-  const fixture = await viteFixture(context);
-  const stylesheet = "src/card.module.css";
-  await write(fixture.root, stylesheet, ".card { color: teal }");
-  const sidecar = startSidecar(context, fixture.root);
-  await sidecar.call("hello");
-  const result = await sidecar.call<ViteCssResult>("transformViteCss", {
-    setup: { ...fixture.params, entryFiles: [], renderer: null },
-    stylesheet,
-    file: path.join(fixture.root, stylesheet),
-  });
-  assert.ok(result, "Vite must return the inline stylesheet and class map");
-  const hash = createHash("sha256")
-    .update(stylesheet)
-    .digest("hex")
-    .slice(0, 12);
-  const scoped = `mokly_${hash}_card`;
-  assert.deepEqual(result.classMap, { card: scoped });
-  assert.match(result.text, new RegExp(`^\\.${scoped}\\s*\\{`));
-  await sidecar.call("shutdown");
-});
+testViteVersions(
+  "Vite's default CSS Module map uses the core's scoped names",
+  async (context, vite) => {
+    const fixture = await viteFixture(context, vite);
+    const stylesheet = "src/card.module.css";
+    await write(fixture.root, stylesheet, ".card { color: teal }");
+    const sidecar = startSidecar(context, fixture.root);
+    await sidecar.call("hello");
+    const result = await sidecar.call<ViteCssResult>("transformViteCss", {
+      setup: { ...fixture.params, entryFiles: [], renderer: null },
+      stylesheet,
+      file: path.join(fixture.root, stylesheet),
+    });
+    assert.ok(result, "Vite must return the inline stylesheet and class map");
+    const hash = createHash("sha256")
+      .update(stylesheet)
+      .digest("hex")
+      .slice(0, 12);
+    const scoped = `mokly_${hash}_card`;
+    assert.deepEqual(result.classMap, { card: scoped });
+    assert.match(result.text, new RegExp(`^\\.${scoped}\\s*\\{`));
+    await sidecar.call("shutdown");
+  },
+);
 
 test("Vite keeps inline CSS when an ordered load reports a directory and an absent file", async (context) => {
   const fixture = await reviewFixture(context);
@@ -153,54 +156,63 @@ test("Vite delivers file changes to an installed stylesheet plugin before reload
   await fixture.sidecar.call("shutdown");
 });
 
-test("Vite resolves a base stylesheet import through the selected package roots", async (context) => {
-  const fixture = await viteFixture(context);
-  const base = path.join(fixture.parent, "base");
-  const selected = path.join(fixture.parent, "installation");
-  const stylesheet = "src/theme.css";
-  await write(base, stylesheet, '@import "design-colors";');
-  await write(
-    selected,
-    "node_modules/design-colors/package.json",
-    JSON.stringify({
-      name: "design-colors",
-      exports: { ".": { style: "./color.css" } },
-    }),
-  );
-  await write(
-    selected,
-    "node_modules/design-colors/color.css",
-    ".brand { color: teal }",
-  );
-  assert.deepEqual(await fs.readdir(base), ["src"]);
-  const setup = {
-    ...fixture.params,
-    sourceRoot: base,
-    entryFiles: [],
-    renderer: null,
-    repositoryRoots: [base, fixture.root],
-    moduleResolution: {
-      ...fixture.params.moduleResolution,
-      dependencyRoot: fixture.root,
-      packageRoots: [fixture.root, selected],
-    },
-  };
-  const sidecar = startSidecar(context, base);
-  await sidecar.call("hello");
-  const result = await sidecar.call<ViteCssResult>("transformViteCss", {
-    setup,
-    stylesheet,
-    file: path.join(base, stylesheet),
-  });
-  assert.ok(result, "Vite must return the stylesheet from the base side");
-  assert.match(result.text, /\.brand\s*\{\s*color:\s*teal/);
-  assert.ok(
-    Object.keys(result.dependencies).some((file) =>
-      file.endsWith("/design-colors/color.css"),
-    ),
-  );
-  await sidecar.call("shutdown");
-});
+testViteVersions(
+  "Vite resolves a base stylesheet import through the selected package roots",
+  async (context, vite) => {
+    const fixture = await viteFixture(context, vite);
+    const base = path.join(fixture.parent, "base");
+    const selected = path.join(fixture.parent, "installation");
+    const stylesheet = "src/theme.css";
+    await write(base, stylesheet, '@import "design-colors";');
+    await write(
+      selected,
+      "node_modules/design-colors/package.json",
+      JSON.stringify({
+        name: "design-colors",
+        exports: { ".": { style: "./color.css" } },
+      }),
+    );
+    await write(
+      selected,
+      "node_modules/design-colors/color.css",
+      ".brand { color: teal }",
+    );
+    assert.deepEqual(await fs.readdir(base), ["src"]);
+    const setup = {
+      ...fixture.params,
+      sourceRoot: base,
+      entryFiles: [],
+      renderer: null,
+      repositoryRoots: [base, fixture.root],
+      moduleResolution: {
+        ...fixture.params.moduleResolution,
+        dependencyRoot: fixture.root,
+        packageRoots: [
+          fixture.root,
+          selected,
+          ...(vite === "vite-floor"
+            ? fixture.params.moduleResolution.packageRoots.slice(1)
+            : []),
+        ],
+      },
+    };
+    const sidecar = startSidecar(context, base);
+    await sidecar.call("hello");
+    const result = await sidecar.call<ViteCssResult>("transformViteCss", {
+      setup,
+      stylesheet,
+      file: path.join(base, stylesheet),
+    });
+    assert.ok(result, "Vite must return the stylesheet from the base side");
+    assert.match(result.text, /\.brand\s*\{\s*color:\s*teal/);
+    assert.ok(
+      Object.keys(result.dependencies).some((file) =>
+        file.endsWith("/design-colors/color.css"),
+      ),
+    );
+    await sidecar.call("shutdown");
+  },
+);
 
 test("Vite reports a late local import dropped by its default transformer", async (context) => {
   const fixture = await viteFixture(context);

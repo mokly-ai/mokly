@@ -512,7 +512,8 @@ view after the edit and counts real process starts and hello calls.
   roots from the module graph of their own graph and gives each root its
   folder. Only a graph that has the renderer and a screen or component entry
   gets a renderer root. Each such root after the first gets
-  `ViteStylesheetFolder::PrefixedRenderer`, so its route names its folder.
+  `ViteStylesheetFolder::PrefixedRenderer` with the source path of its
+  Storybook folder, and `mokly-css` writes the route that names that folder.
   Only the roots of screen and component entries leave out the files of the
   renderer closure of their own graph. Preview and stories file roots keep
   them.
@@ -522,11 +523,10 @@ view after the edit and counts real process starts and hello calls.
   closure, stylesheet order, CSS Module bindings, and render input keys.
   `include_styles` adds the stylesheet inputs and the class map digests of
   each folder. `react_entries` lists the modules that export a screen or a
-  component. `renderer_folders` maps each such module of a graph to the folder
-  of that graph, and each authored HTML screen and component to the folder of
-  its root, or to the first graph's folder when its root has no folder graph.
-  Each screen and component document links the renderer stylesheet of that
-  folder, when that folder has one.
+  component. `renderer_folders` gives the folders of the graphs in
+  configuration order and maps each such module of a graph to the folder of
+  that graph. `mokly-graph` uses them to select the renderer stylesheets that
+  each screen and component document links.
 - [`src/bundle_attempt.rs`](./src/bundle_attempt.rs) sends each core `bundle`
   request with the `capture` mode of the runtime and its optional
   `PostcssPreparation` in its `catalogue.bundle` span, gives each result's

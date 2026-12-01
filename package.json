@@ -129,6 +129,7 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.71.1",
     "vite": "^8.3.8",
+    "vite-floor": "npm:vite@8.1.6",
     "vite-plugin-svgr": "^5.2.0",
     "wrangler": "4.164.0",
     "yaml": "^2.9.1",
@@ -139,7 +140,7 @@
       "minimatch": "11.0.3"
     },
     "@joshwooding/vite-plugin-react-docgen-typescript": {
-      "glob": "14.0.2"
+      "glob": "14.0.6"
     },
     "@typescript-eslint/typescript-estree": {
       "minimatch": "11.0.3"

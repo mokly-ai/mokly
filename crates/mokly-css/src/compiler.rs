@@ -58,7 +58,7 @@ impl Compiler {
             .as_ref()
             .and_then(ViteStylesheetFolder::route_prefix)
         {
-            Some(folder) => paths::route("styles", &format!("{folder}/{}", root.path)),
+            Some(folder) => paths::prefixed_renderer_route(folder, &root.path),
             None => paths::route("styles", &root.path),
         };
         if !paths::portable(&route, false) {

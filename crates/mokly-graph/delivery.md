@@ -10,9 +10,12 @@ list names the entry points of these parts.
 
 `DeliveryInputs` supplies module CSS roots, the bundle generation, component
 stylesheet lists, and exporting modules from the sidecar adapter. With several
-Vite folder graphs, it also supplies the renderer folder of each screen and
-component. Each renderer root after the first then has a route that names its
-Storybook folder, and that route joins the key of its stylesheet node.
+Vite folder graphs, it also supplies the order of the folders and the folder of
+each React screen and component module. Each renderer root after the first
+then has a route that names its Storybook folder, and that route joins the key
+of its stylesheet node. Planning selects the renderer links of a document from
+its module and the components that its entry uses, with no render result, and
+the document key, its stylesheet inputs, and composition use the same list.
 
 Configured and declared stylesheet roots and
 links name local stylesheets by `ResolvedConfig::repository_path`. Completed
@@ -94,9 +97,12 @@ instance and referring edge context for comparison proof.
 - [`src/stylesheet_routes.rs`](./src/stylesheet_routes.rs) defines
   `StylesheetRoutes`, which indexes the delivered stylesheet routes of a
   generation by source path, and the renderer routes by Storybook folder.
-  `StylesheetRoutes::renderer` gives the renderer route that a document links.
-  With `renderer_folders`, it is the route of the folder of the entry, so a
-  stories file links none. Otherwise it is the route of the renderer module.
+  `StylesheetRoutes::module_links` gives the ordered renderer, preview, and
+  entry stylesheet links of a document. With `renderer_folders`, the renderer
+  links are the routes of the folders of the document's React modules, in
+  folder order, the route of the renderer module when it has no React module,
+  and none for a stories file. Otherwise the renderer link is the route of the
+  renderer module.
 - [`src/imported_assets.rs`](./src/imported_assets.rs) checks imported route
   portability and registers shared asset plans and protected source inputs.
 - [`src/asset_tokens.rs`](./src/asset_tokens.rs) rewrites portable asset

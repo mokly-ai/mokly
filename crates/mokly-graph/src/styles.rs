@@ -62,6 +62,15 @@ impl Matchers {
             routes: OnceLock::new(),
         })
     }
+
+    pub(crate) fn routes(
+        &self,
+        config: &ResolvedConfig,
+        resources: &BTreeMap<String, ResourcePlan>,
+    ) -> &StylesheetRoutes {
+        self.routes
+            .get_or_init(|| StylesheetRoutes::registered(resources, config.renderer().as_deref()))
+    }
 }
 
 /// Collect one root per local configured stylesheet, declared component stylesheet,
@@ -140,12 +149,14 @@ pub(crate) struct LinkInput<'a> {
     pub(crate) components: &'a [String],
     pub(crate) inputs: &'a DeliveryInputs,
     pub(crate) resources: &'a BTreeMap<String, ResourcePlan>,
-    pub(crate) module: &'a str,
 }
 
 /// Build ordered stylesheet links. Local values without a repository path are skipped;
 /// loading and declaration validation reject them for normal inputs.
-pub(crate) fn links(input: &LinkInput<'_>) -> Result<Vec<String>> {
+pub(crate) fn links<'a>(
+    input: &LinkInput<'_>,
+    module_links: impl IntoIterator<Item = &'a String>,
+) -> Vec<String> {
     let LinkInput {
         matchers,
         config,
@@ -155,12 +166,8 @@ pub(crate) fn links(input: &LinkInput<'_>) -> Result<Vec<String>> {
         components,
         inputs,
         resources,
-        module,
     } = input;
-    let renderer = config.renderer();
-    let registered = matchers
-        .routes
-        .get_or_init(|| StylesheetRoutes::registered(resources, renderer.as_deref()));
+    let registered = matchers.routes(config, resources);
     let mut links = Vec::new();
     let mut shared = Vec::new();
     let mut specific = Vec::new();
@@ -239,22 +246,12 @@ pub(crate) fn links(input: &LinkInput<'_>) -> Result<Vec<String>> {
             links.push(href);
         }
     }
-    let renderer = registered.renderer(inputs, module, renderer.as_deref());
-    let preview = inputs
-        .story_previews
-        .get(*module)
-        .and_then(|path| registered.modules.get(path));
-    for css in renderer
-        .into_iter()
-        .chain(preview)
-        .chain(registered.modules.get(*module))
-    {
-        let href = routes::relative(route, css);
-        if !links.contains(&href) {
-            links.push(href);
+    for href in module_links {
+        if !links.contains(href) {
+            links.push(href.clone());
         }
     }
-    Ok(links)
+    links
 }
 
 pub(crate) fn install(nodes: &mut [Node], stylesheets: &[String]) {

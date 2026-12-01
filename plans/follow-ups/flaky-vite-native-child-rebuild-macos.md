@@ -1,4 +1,4 @@
-# Stabilize the Vite native child rebuild test on macOS
+# Stabilize the Vite native child rebuild test
 
 - **Severity:** Medium. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
@@ -13,7 +13,7 @@
   - **Native child:** a module that Node loads outside Vite, behind an entry
     module that does not change.
   - **macOS native job:** the job `Native (macos-26, shard 3/5)` of
-    `.github/workflows/ci.yml`.
+    `.github/workflows/ci.yml`, where the first failure happened.
 - **Background:**
   - The test starts Serve under the Vite adapter, edits `child.mjs` from
     `Before` to `After`, presses `r`, and waits for a new revision whose
@@ -29,10 +29,17 @@
   - Failure text: a panic at `watch_tests.rs:106:5`. The panic message was the
     rendered Home document, so the new revision did not hold `>After</h1>`.
   - Rerun outcome: one rerun of the failed jobs passed.
+  - Second failure: on 2026-12-01 the test failed once on Linux, in a local
+    run of `cargo xtask check --suite repository` on the branch
+    `calummoore/storybook-track-h-storybook-setup-on-mc34` at `33cd4cec3`,
+    with the same panic at `watch_tests.rs:106:5` and `>Before</h1>` in the
+    document. The branch does not change the test or the Serve watch of
+    native children. The test then passed 10 of 10 runs alone and in the next
+    repository suite run. So the flake is not limited to macOS.
   - Suspected source: the wait accepts the first new revision that holds any
     `</h1>`. A revision that starts before the edit reaches the native child
     can render the old label. Nobody confirmed it.
-- **Impact if no action:** The macOS native suite can fail at random on a
+- **Impact if no action:** The native and repository suites can fail at random on a
   correct change. A real stale native child after a rebuild can hide behind a
   flake label.
 - **Root question:** How does the test wait for the rebuild that the edit of
@@ -54,7 +61,7 @@
 - **Action:** fix after merge, apply A, because the failure is outside the
   scope of #605 and it passed on rerun.
 - **Work:**
-  - Repeat the test on macOS until it fails, and record the pass counts under
+  - Repeat the test on macOS or Linux until it fails, and record the pass counts under
     `.context/`.
   - Name the source, then apply A or C.
   - Delete this item in the branch that fixes the test.

@@ -31,7 +31,9 @@ JavaScript asset at `assets/<asset path>` under the
 [JavaScript asset contract](./mokly-imported-assets.md). Each such path is a
 repository-relative or logical path in the
 [route form](./mokly-imported-styles.md#routes-and-ownership) of the imported
-stylesheet contract. A Markdown
+stylesheet contract. The `<folder path>` of a later folder graph follows the
+folder route rule of that contract, which escapes each folder segment that
+cannot form a route. A Markdown
 document's resource is a closure file at `static/<repository-relative path>`
 under the [documents contract](./mokly-documents.md); no copy is made under
 `static/mokly-generated/`. `styles` and `assets` are
@@ -46,7 +48,8 @@ answers `/static/mokly-generated/<route>` through
 [generation delivery](./mokly-imported-styles-assets.md#validation-and-the-render-cache), and `build`
 writes `static/mokly-generated/<route>` into its output directory under the
 [shell delivery contract](./mokly-shell-delivery.md). A route uses the
-authored case of each segment; the output inventory rejects two files whose
+authored case of each segment, except that an escaped folder segment writes
+its hexadecimal in lowercase; the output inventory rejects two files whose
 case-folded paths collide, including a resource against a document directory.
 Nothing is read from disk by route.
 

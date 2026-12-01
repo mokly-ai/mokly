@@ -193,12 +193,17 @@ also fails when that exception no longer differs.
 - [`src/types.rs`](./src/types.rs) defines the `StylesheetBundler` and
   `CssProcessor` boundaries and the `StylesheetRoot` and `Bundle` records.
   `ViteStylesheetFolder` names the folder graph whose setup transforms a root.
-  A `PrefixedRenderer` root writes its folder before its module path in its
-  route.
+  A `PrefixedRenderer` root carries its source Storybook folder. Its route
+  writes that folder before its module path under the folder route rule of
+  the
+  [imported styles contract](../../docs/protocol/mokly-imported-styles.md#routes-and-ownership).
 - The stylesheet asset types and the unsupported-extension list come from
   [`mokly-content-types`](../mokly-content-types/src/lib.rs).
 - [`src/paths.rs`](./src/paths.rs) supplies the shared portable path rule
   for stylesheet routes, asset delivery, and document asset tokens.
+  `paths::escape_segment` writes a route segment as `x~` and the lowercase
+  hexadecimal of its UTF-8 bytes, the escape of a folder segment of a later
+  renderer route that cannot form a route.
 - [`src/resolver.rs`](./src/resolver.rs) defines `ImportResolver` and
   `SourceResolver`, which resolve imports through the injected source tree.
 - [`src/resolution.rs`](./src/resolution.rs) defines `Resolution`, the

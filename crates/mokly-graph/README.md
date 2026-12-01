@@ -93,9 +93,9 @@ retention disabled.
 - [`src/delivery_inputs.rs`](./src/delivery_inputs.rs) defines
   `DeliveryInputs`, the supplied stylesheet and imported asset metadata of a
   generation and the stores that related generations share. With several Vite
-  folder graphs, its `renderer_folders` names the folder whose renderer
-  stylesheet each screen and component links. `ImportedAsset` holds metadata
-  for one opaque asset import.
+  folder graphs, its `RendererFolders` gives the folders in configuration order
+  and the folder of each React screen and component module. `ImportedAsset`
+  holds metadata for one opaque asset import.
 - [`src/key.rs`](./src/key.rs) provides `key` and `NodeKind`, the
   content-addressed node keys.
 - [`src/config_key.rs`](./src/config_key.rs) and

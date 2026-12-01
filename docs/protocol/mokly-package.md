@@ -24,7 +24,7 @@ exact coordinated `@mokly/viewer` version. It declares `react` and `react-dom` `
 dependencies, needed only when screens or components are written in React; an HTML-only catalogue
 runs without them. The [sidecar start rules](./mokly-sidecar-pool.md#sidecar-pool) say when a
 catalogue starts the sidecar.
-It also declares `vite` `^8.0.0` as an optional peer dependency, needed only for the
+It also declares `vite` `^8.1.6` as an optional peer dependency, needed only for the
 [Vite adapter](./mokly-vite-adapter.md#loading-vite). The shim requires a version in the
 [supported Node range](#node-support) and rejects another version with an actionable error before it
 starts the binary. It resolves the platform package for the current platform, requires its version

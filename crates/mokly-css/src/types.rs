@@ -40,7 +40,7 @@ impl ViteStylesheetFolder {
         }
     }
 
-    /// Storybook folder to write before the module path in a later renderer route.
+    /// Source Storybook folder for the prefix of a later renderer route.
     pub fn route_prefix(&self) -> Option<&str> {
         match self {
             Self::Standard(_) => None,

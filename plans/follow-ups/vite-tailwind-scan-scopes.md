@@ -166,7 +166,7 @@
       `crates/mokly-render/tests/integration/stylesheet_scan_tests.rs:55`,
       and with a Serve case that adds a file in an empty subdirectory.
     - Cost: the capture depends on Vite's private PostCSS run across the
-      supported `^8.0.0` range.
+      supported `^8.1.6` range.
     - Effort: Large.
   - **E.** One scope record for each shape of a declared scan scope. Use the
     record of D for a relative or an absolute pattern, for a PostCSS

@@ -1,9 +1,13 @@
+import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
+import test from "node:test";
 import type { TestContext } from "node:test";
 
 import type { BundleParams } from "../../../packages/mokly/src/generated/sidecar/BundleParams.js";
+import { jsonObject } from "../../../packages/mokly/src/sidecar/config-json.js";
 import { bundleParams, startSidecar } from "../../helpers/sidecar.js";
 
 interface ViteFixture {
@@ -13,7 +17,28 @@ interface ViteFixture {
   output: string;
 }
 
-export async function viteFixture(context: TestContext): Promise<ViteFixture> {
+export type ViteTestPackage = "vite" | "vite-floor";
+
+const require = createRequire(import.meta.url);
+
+export function viteTestVersion(vite: ViteTestPackage): string {
+  const manifest: unknown = require(`${vite}/package.json`);
+  assert.ok(jsonObject(manifest) && typeof manifest.version === "string");
+  return manifest.version;
+}
+
+export function testViteVersions(
+  name: string,
+  run: (context: TestContext, vite: ViteTestPackage) => Promise<void>,
+): void {
+  test(name, (context) => run(context, "vite"));
+  test(`${name} at the Vite floor`, (context) => run(context, "vite-floor"));
+}
+
+export async function viteFixture(
+  context: TestContext,
+  vite: ViteTestPackage = "vite",
+): Promise<ViteFixture> {
   const parent = await fs.mkdtemp(path.join(os.tmpdir(), "mokly-vite-"));
   context.after(() => fs.rm(parent, { recursive: true, force: true }));
   const root = path.join(parent, "app");
@@ -21,11 +46,13 @@ export async function viteFixture(context: TestContext): Promise<ViteFixture> {
     recursive: true,
     filter: (file) => path.basename(file) !== "support.ts",
   });
-  await fs.symlink(
-    path.resolve("node_modules"),
-    path.join(root, "node_modules"),
-    "junction",
-  );
+  if (vite === "vite-floor") await linkViteFloor(root);
+  else
+    await fs.symlink(
+      path.resolve("node_modules"),
+      path.join(root, "node_modules"),
+      "junction",
+    );
   const params = bundleParams({
     vite: true,
     sourceRoot: root,
@@ -33,7 +60,31 @@ export async function viteFixture(context: TestContext): Promise<ViteFixture> {
     renderer: "src/renderer.jsx",
     storiesFiles: [],
   });
+  if (vite === "vite-floor") params.moduleResolution.packageRoots.unshift(root);
   return { root, parent, params, output: path.join(root, ".context/output") };
+}
+
+async function linkViteFloor(root: string): Promise<void> {
+  const modules = path.join(root, "node_modules");
+  await fs.mkdir(modules);
+  for (const [name, installed] of [
+    ["vite", "vite-floor"],
+    ["react", "react"],
+    ["react-dom", "react-dom"],
+  ] as const)
+    await fs.symlink(
+      path.resolve("node_modules", installed),
+      path.join(modules, name),
+      "junction",
+    );
+  await fs.writeFile(
+    path.join(root, "vite.config.ts"),
+    `import { resolve } from 'node:path';
+      import { defineConfig } from 'vite';
+      export default defineConfig({ resolve: { alias: {
+        '@fixture/message': resolve(import.meta.dirname, 'src/message.js'),
+      } } });`,
+  );
 }
 
 export async function viteFixtureWorker(

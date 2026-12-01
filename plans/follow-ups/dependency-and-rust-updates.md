@@ -30,12 +30,13 @@
     `Cargo.toml:8`.
   - Later pull requests updated single packages only, for example #200 for
     audit findings and #230 for `pulldown-cmark`.
-  - `docs/protocol/dependency-security.md:152-235` holds the update policy
-    and the holds that every update must keep.
+  - The update policy of `docs/protocol/dependency-security.md` and the
+    holds in `docs/protocol/dependency-maintenance-choices.md` bind every
+    update.
 - **Task:**
   1. Run `npm ci` with the npm version that `packageManager` pins.
   2. Run `npm update` for the in-range updates. Keep every hold in
-     `docs/protocol/dependency-security.md`, such as the exact
+     `docs/protocol/dependency-maintenance-choices.md`, such as the exact
      `@playwright/test`, `wrangler`, and `release-please` pins.
   3. Run `cargo update` for the in-range Rust updates.
   4. Move Rust to 1.99.0 in `rust-toolchain.toml` and `Cargo.toml`. Fix each

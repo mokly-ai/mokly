@@ -229,7 +229,7 @@ function validateCliOrNative(metadata, name) {
     "./vite": entry("vite"),
     "./package.json": "./package.json",
   });
-  assert.deepEqual(metadata.peerDependencies, { ...PEERS, vite: "^8.0.0" });
+  assert.deepEqual(metadata.peerDependencies, { ...PEERS, vite: "^8.1.6" });
   assert.deepEqual(metadata.peerDependenciesMeta, {
     react: { optional: true },
     "react-dom": { optional: true },

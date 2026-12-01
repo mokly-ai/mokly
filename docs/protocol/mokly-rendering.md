@@ -1,7 +1,5 @@
 # Rendering And Document Assembly
 
-Status: Under folder graphs, the rule for the renderer stylesheet that an HTML screen or component links waits for track H decision 3 in the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation).
-
 This contract defines how the Rust core turns one view of an entry into a
 document: the boundary between the core and the sidecar, the renderer module,
 the stylesheet list of a document and its order, and document assembly. The
@@ -134,8 +132,8 @@ hrefs, in this order:
    same form.
 3. The renderer module's bundled stylesheet, when the renderer imports CSS.
    Under [folder graphs](./mokly-vite-adapter-folder-graphs.md#folder-graphs),
-   a screen or component document links the
-   [bundled renderer stylesheet of its own graph](./mokly-vite-adapter-styles.md#folder-graphs),
+   a screen or component document links instead the
+   [bundled renderer stylesheet of each graph of its React content](./mokly-vite-adapter-styles.md#folder-graphs),
    and a story document links none.
 4. In a story document only, the bundled stylesheet of the story's
    [preview file](./mokly-storybook.md#storybook-folders), when that preview

@@ -40,7 +40,7 @@ Each side reads the field from its own configuration.
 selected installation, as React does under the
 [bundling rules](./mokly-sidecar.md#bundling). Mokly ships no Vite.
 `@mokly/mokly` declares an optional peer dependency on `vite` that names the
-supported range. CI tests that range.
+supported range. CI tests that range, and it runs the Vite-dependent adapter cases again at its floor.
 
 When the side cannot load `vite`, `bundle` fails with `bundle-failed`, and its
 message names `vite`, as for a missing

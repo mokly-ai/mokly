@@ -1,5 +1,8 @@
 //! Portable delivery routes and confined stylesheet-relative asset paths.
 
+use std::array;
+use std::borrow::Cow;
+
 use mokly_model::paths::is_windows_device_name;
 use mokly_model::routes;
 
@@ -9,49 +12,80 @@ pub fn route(namespace: &str, path: &str) -> String {
     route.push_str(namespace);
     for part in path.split('/') {
         route.push('/');
-        if let Some(name) = part
-            .strip_prefix('.')
-            .filter(|_| !matches!(part, "." | ".."))
-        {
-            route.push_str("dot-");
-            route.push_str(name);
-        } else {
-            route.push_str(part);
-        }
+        route.push_str(&route_segment(part));
     }
     route
+}
+
+/// Build a later renderer route with escapes in its Storybook folder prefix.
+pub(crate) fn prefixed_renderer_route(folder: &str, module: &str) -> String {
+    let mut prefix = String::from("styles");
+    for source in folder.split('/') {
+        let part = route_segment(source);
+        let mut ancestors = prefix.rsplit('/');
+        let parents = array::from_fn(|_| ancestors.next().unwrap_or_default());
+        let part = if portable_segment(&part, parents, false) {
+            part
+        } else {
+            Cow::Owned(escape_segment(source))
+        };
+        prefix.push('/');
+        prefix.push_str(&part);
+    }
+    route(&prefix, module)
+}
+
+/// Encode a route segment as `x~` followed by lowercase hexadecimal UTF-8 bytes.
+pub fn escape_segment(segment: &str) -> String {
+    let hex: String = segment.bytes().map(|byte| format!("{byte:02x}")).collect();
+    format!("x~{hex}")
+}
+
+fn route_segment(part: &str) -> Cow<'_, str> {
+    match part
+        .strip_prefix('.')
+        .filter(|_| !matches!(part, "." | ".."))
+    {
+        Some(name) => Cow::Owned(format!("dot-{name}")),
+        None => Cow::Borrowed(part),
+    }
 }
 
 /// Check an imported CSS or asset route before it becomes public.
 pub fn portable(path: &str, asset: bool) -> bool {
     let mut parents = ["", "", ""];
     path.split('/').all(|part| {
-        let scope_allowed = parents[2] == "node_modules"
-            || matches!(
-                parents,
-                ["node_modules", "dot-mokly-roots", index]
-                    if !index.is_empty()
-                        && !index.starts_with('0')
-                        && index.bytes().all(|byte| byte.is_ascii_digit())
-            );
-        let name = if scope_allowed {
-            part.strip_prefix('@').unwrap_or(part)
-        } else {
-            part
-        };
-        parents.rotate_left(1);
-        parents[2] = part;
-        !name.is_empty()
-            && name
-                .as_bytes()
-                .first()
-                .is_some_and(|c| c.is_ascii_alphanumeric() || (!asset && b"_-".contains(c)))
-            && name
-                .bytes()
-                .all(|c| c.is_ascii_alphanumeric() || b"._~-".contains(&c))
-            && !name.ends_with('.')
-            && !is_windows_device_name(name.split('.').next().unwrap_or(name))
+        let valid = portable_segment(part, parents, asset);
+        parents.rotate_right(1);
+        parents[0] = part;
+        valid
     })
+}
+
+fn portable_segment(part: &str, parents: [&str; 3], asset: bool) -> bool {
+    let scope_allowed = parents[0] == "node_modules"
+        || matches!(
+            parents,
+            [index, "dot-mokly-roots", "node_modules"]
+                if !index.is_empty()
+                    && !index.starts_with('0')
+                    && index.bytes().all(|byte| byte.is_ascii_digit())
+        );
+    let name = if scope_allowed {
+        part.strip_prefix('@').unwrap_or(part)
+    } else {
+        part
+    };
+    !name.is_empty()
+        && name
+            .as_bytes()
+            .first()
+            .is_some_and(|c| c.is_ascii_alphanumeric() || (!asset && b"_-".contains(c)))
+        && name
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || b"._~-".contains(&c))
+        && !name.ends_with('.')
+        && !is_windows_device_name(name.split('.').next().unwrap_or(name))
 }
 
 /// Relative authored path, confined to the repository namespace.
@@ -68,3 +102,7 @@ pub fn external(value: &str) -> bool {
         || value.starts_with("//")
         || value.starts_with('#')
 }
+
+#[cfg(test)]
+#[path = "_tests_/paths_tests.rs"]
+mod paths_tests;
