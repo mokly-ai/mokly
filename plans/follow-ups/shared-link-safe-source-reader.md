@@ -1,0 +1,39 @@
+# Three readers each walk paths without links
+
+- **Severity:** Low. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Fix after merge.
+- **Added:** 2026-11-30, from the branch `calummoore/parallel-rendering-rpdj`, round 1 review, finding 1, "Publication follows directory links". It holds the wider fix that the branch split off. The branch fixed the publish reader itself.
+- **Location:**
+  - `crates/mokly-static/src/file_read.rs`: the confined reader that `mokly publish` uses for its installed output, and the older `open`, which protects only the last part of a path. Other callers of `open`: `crates/mokly-static/src/filesystem.rs:121` and `:131`, used by `ownership.rs:45` and `reservation.rs:74`.
+  - `crates/mokly-server/src/public_read.rs:45-56` and `:96-110`: the Serve public-file reader.
+  - `crates/mokly-catalogue/src/working_tree_stream.rs:41` and `:69-91`: the working-tree stream reader.
+  - `crates/mokly-catalogue/src/working_tree_read.rs:22-25`: the working-tree reader, which opens the whole path with `O_NOFOLLOW`. Callers: `crates/mokly-catalogue/src/working_tree.rs:157` and `:161`.
+- **Reason:** The shared reader changes Serve and source-read code that the branch did not touch, and each caller keeps its own error type.
+
+- **Source:** Review.
+- **Category:** Security.
+- **Terms:**
+  - **Confined read:** a read that opens each directory of a path from a directory handle, and the file at its end, without following a link at any part. The repository uses the `cap-std` crate for it.
+  - **Installed output:** the directory that `mokly publish` builds into and then reads back for its upload.
+  - **Public file:** a file under a configured public root that the catalogue serves or copies as is, such as an image.
+- **Background:**
+  - Three rules forbid links:
+    - `docs/protocol/mokly-publication.md:93`, in "Consistent Publication Snapshot", which starts at `:84`: `mokly publish` never follows a link when it reads its installed output.
+    - `docs/protocol/mokly-public-closure.md:17`: a link at any part of a public file's path is refused.
+    - `docs/protocol/mokly-export-safety.md:12`: output checks reject escapes through link ancestors.
+  - On 2026-11-30 a review found that the publish reader opened the whole path with `O_NOFOLLOW`, which protects only the last part, so it followed a directory link earlier in the path. The review graded it High. The branch fixed the publish reader with a confined reader in `crates/mokly-static/src/file_read.rs`, so the remaining work here is Low.
+  - Two confined walks already exist: Serve's `public_read.rs` and the catalogue's `working_tree_stream.rs`. Both start from the root `/` with `open_ambient_dir` and walk an absolute path.
+  - `working_tree_read::read` opens the whole path with `O_NOFOLLOW`. Its callers get paths that `WorkingTree::project` already resolved on purpose with `dunce::canonicalize` (`working_tree.rs:39`), and the imported-styles rules allow links that stay inside the repository. The default `read_public` in `crates/mokly-source-interface/src/tree.rs:91-93` also ends in `working_tree_read::read`. So public-file reads, which the public-closure rule covers, use the weaker reader. One such caller is the head side of the comparison public copy at `crates/mokly-static/src/comparison_files.rs:48`.
+- **Problem:** Three crates hold confined walks of their own, and two readers still protect only the last part of a path. The public-file reads of the working tree use the weaker reader, although a rule forbids a link at any part of their path.
+- **Impact if no action:** A public file can be read through a directory link that the public-closure rule forbids. A new caller can pick the weaker reader by mistake, as the publish reader did before 2026-11-30.
+- **Root question:** How can every reader that must not follow links share one confined walk?
+- **Options:**
+  - **A.** Move the confined walk into one shared module in `mokly-source-interface`, which `mokly-static`, `mokly-server`, and `mokly-catalogue` already depend on. Make the publish, Serve, working-tree stream, and public-file readers call it. Each caller maps the shared error to its own error. Cover a link at a parent of the opened root, a link at the root itself, and a link below it, for every caller. Keep `working_tree_read::read` for the source reads that may follow links inside the repository. Effort: Large, because it changes four crates and each caller's errors and tests.
+- **Left out:** Keep the walks and add a test for each caller. It does not stop a new caller from using the weaker reader. Only one approach removes the duplicate walks, so the item has one option.
+- **Wider fix:** A, because one shared walk keeps the no-link rule in one place for every caller that needs it.
+- **Previous examples:** Commit `d935e6a66` added the Serve and working-tree confined walks. The publish reader followed a directory link until 2026-11-30.
+- **Related:**
+  - `plans/follow-ups/evidence-metadata-fifo-open.md`: the same files and the same kind of fix. Its option C builds one shared open helper for `file_read::open` and `working_tree_read::open` in `mokly-source-interface`. One branch can build both helpers in the same module.
+  - `plans/follow-ups/asset-copies-retain-payloads.md`: the same reader layer. Its copy of comparison public files reaches the weaker public-file reader.
+- **Recommendation:** A. One walk keeps the no-link rule in one place, and `mokly-source-interface` is the crate that every caller already uses.
+- **Action:** fix after merge, apply A, because it reaches Serve and source readers outside the branch that found it.

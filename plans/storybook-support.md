@@ -170,10 +170,12 @@ is E. The follow-up item `optional-main-read-contradicts-protocol.md` is B,
 and `vite-version-range-ci.md` is D for the floor of each range. Pull request
 #625 applied the answer B, and pull request #628 applied track I decisions 10
 and 11. Pull request #626 applied the other answers.
-[Track H decision 2](#track-h-decision-2-the-vite-floor-fails-the-dependency-audit)
-and
-[track H decision 3](#track-h-decision-3-renderer-css-of-html-documents-under-folder-graphs)
-wait for the user. The
+On 2026-12-01 the user chose B of
+[track H decision 2](#track-h-decision-2-the-vite-floor-fails-the-dependency-audit)
+and D of
+[track H decision 3](#track-h-decision-3-renderer-css-of-html-documents-under-folder-graphs),
+and track H applies them. The follow-up item `renderer-route-folder-path.md`
+waits for the user. The
 user chose to decide the other follow-up items after this branch merges into
 `main`. On 2026-11-28 the user answered track E decision 1 with F, and track
 I decision 3 with a spike of its option J, with option I as the fallback. The
@@ -4858,7 +4860,10 @@ changes only its own lines of this plan.
 - **Related:** Answer D of `plans/follow-ups/vite-version-range-ci.md`, which this decision completes. A later advisory on 8.1.6 fails the daily and release audits under B, and the pin must then move.
 - **Recommendation:** B, at 8.1.6. It is the only option that keeps the floor in the workspace lockfile, as answer D chose, and passes the audit under the rules in force. E best protects against the next advisory batch, but it changes an audit rule.
 - **Action:** ask the user, because B changes the published peer range of `@mokly/mokly`, C and E change a security audit rule, and no option is clearly best.
-- **Answer:** waits for the user.
+- **Answer:** B, chosen by the user on 2026-12-01. The published `vite` peer
+  range becomes `^8.1.6`, and the floor test installs Vite 8.1.6 under an npm
+  alias. The package page, the release manifest check, and the security page
+  change with it.
 
 #### Track H decision 3: Renderer CSS of HTML documents under folder graphs
 
@@ -4886,7 +4891,10 @@ changes only its own lines of this plan.
 - **Related:** Finding 105, which keeps a renderer out of a graph that renders no React content. Answer F of decision 18e-7, which this decision completes for HTML documents.
 - **Recommendation:** D. It gives one rule for one, several, or no graphs, from data that planning already has, and the configuration order settles the competing global rules. C best keeps each fragment's styles apart.
 - **Action:** ask the user, because no rule says which renderer stylesheets one document links when its React content renders in several graphs, in which order, or what a document with no React content links, and the answer changes the stylesheet list of the rendering contract.
-- **Answer:** waits for the user.
+- **Answer:** D, chosen by the user on 2026-12-01. A document links the
+  renderer stylesheet of each graph of the components that planning passes
+  to the link step, in the configuration order of the graphs. A document
+  with no React content keeps a renderer link as before.
 
 ## Milestone 31: Imported assets on the Vite adapter
 

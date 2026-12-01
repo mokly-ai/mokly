@@ -41,10 +41,20 @@ fn stored_index_counts_and_comparison_screen_selections_are_persisted() {
             include_bytes!("../../../../mkc-mokly-contract/fixtures/index-v9.json").to_vec(),
             counts,
             vec![
-                ("finish", Viewport::Desktop, Scheme::Light),
-                ("finish", Viewport::Mobile, Scheme::Light),
-                ("start", Viewport::Desktop, Scheme::Light),
-                ("start", Viewport::Mobile, Scheme::Light),
+                (
+                    "finish",
+                    vec![
+                        (Viewport::Desktop, Scheme::Light),
+                        (Viewport::Mobile, Scheme::Light),
+                    ],
+                ),
+                (
+                    "start",
+                    vec![
+                        (Viewport::Desktop, Scheme::Light),
+                        (Viewport::Mobile, Scheme::Light),
+                    ],
+                ),
             ],
         ),
         (
@@ -89,11 +99,14 @@ fn stored_index_counts_and_comparison_screen_selections_are_persisted() {
                 .returns(Ok(Some(reference))),
             PublicationScreensMock::insert_publication_screen_views
                 .next_call(matching!(&PUBLICATION, _))
-                .answers_arc(Arc::new(move |_, _, views| {
+                .answers_arc(Arc::new(move |_, _, screens| {
                     assert_eq!(
-                        views
+                        screens
                             .iter()
-                            .map(|view| (view.screen_path.as_str(), view.viewport, view.scheme))
+                            .map(|screen| (
+                                screen.screen_path.as_str(),
+                                screen.views().collect::<Vec<_>>()
+                            ))
                             .collect::<Vec<_>>(),
                         expected_views
                     );

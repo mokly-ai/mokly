@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.23.0](https://github.com/mokly-ai/mokly/compare/v0.22.0...v0.23.0) (2026-11-29)
+
+
+### Features
+
+* **cloud-builds:** add 4 GiB of swap to every build sandbox ([#614](https://github.com/mokly-ai/mokly/issues/614)) ([f8efa52](https://github.com/mokly-ai/mokly/commit/f8efa5255e79aaf5e399d6133140d74815c3a695))
+* **cloud:** give each build attempt thirty minutes ([#616](https://github.com/mokly-ai/mokly/issues/616)) ([2b6c093](https://github.com/mokly-ai/mokly/commit/2b6c0933ba2f576a812ba0480444534cc23868da))
+* **cloud:** make each list row one link or button over the whole row ([#600](https://github.com/mokly-ai/mokly/issues/600)) ([201b2c3](https://github.com/mokly-ai/mokly/commit/201b2c3eb9486e431fff4c3829eee63c5b682c1e))
+* **model:** write compact JSON for every exported JSON file ([#610](https://github.com/mokly-ai/mokly/issues/610)) ([ff62ce8](https://github.com/mokly-ai/mokly/commit/ff62ce848a3b5fbdead47b976e37bf7ed66d3773))
+* raise upload limits so large catalogues publish ([#615](https://github.com/mokly-ai/mokly/issues/615)) ([7e9b0e7](https://github.com/mokly-ai/mokly/commit/7e9b0e7b368cba08e3c70912f963aeda7ae71700))
+
+
+### Bug Fixes
+
+* **cloud:** bound API memory at the new upload limits ([7e9b0e7](https://github.com/mokly-ai/mokly/commit/7e9b0e7b368cba08e3c70912f963aeda7ae71700))
+* **desktop:** show Check for updates in a Help menu on every platform ([#604](https://github.com/mokly-ai/mokly/issues/604)) ([716a328](https://github.com/mokly-ai/mokly/commit/716a3285e47ff1e84a6b5d5f86c9f627237af92d))
+* **frame:** name preview pages that an earlier Mokly built ([#602](https://github.com/mokly-ai/mokly/issues/602)) ([dc1c617](https://github.com/mokly-ai/mokly/commit/dc1c617cc8080a098867f0644788b8d41d65c2fa))
+
 ## [0.22.0](https://github.com/mokly-ai/mokly/compare/v0.21.0...v0.22.0) (2026-11-27)
 
 

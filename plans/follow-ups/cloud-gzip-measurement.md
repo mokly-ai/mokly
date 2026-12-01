@@ -7,8 +7,8 @@
 - **Location:** None in the code. The publications go to a deployed Mokly
   Cloud environment, with `examples/basic/mokly.config.json` as the
   catalogue.
-- **Reason:** The measurement needs Mokly Cloud with the gzip listing on,
-  which waits for the two rollout phases.
+- **Reason:** The measurement needs publications to the deployed Mokly
+  Cloud, which lists gzip in every environment from 2026-11-30.
 
 - **Terms:**
   - **Blob PUT:** one upload request with the bytes of one file that the
@@ -38,15 +38,14 @@
 - **Impact if no action:** Nobody knows the real gain of gzip uploads at
   Mokly Cloud, or whether the repeated publication still sends large
   bodies.
-- **Needs:** [cloud-gzip-listing-rollout.md](./cloud-gzip-listing-rollout.md)
-  done, a Mokly CLI at 0.18.0 or later, and credentials for a Mokly Cloud
+- **Needs:** The deployed gzip listing, a Mokly CLI at 0.18.0 or later, and credentials for a Mokly Cloud
   project.
 - **Done when:** A first and a repeated publication against Mokly Cloud have
   recorded Blob counts, request bytes, and decoded bytes.
 - **Related:**
-  - [cloud-gzip-listing-rollout.md](./cloud-gzip-listing-rollout.md) turns
-    on the gzip listing in Mokly Cloud. This measurement needs it first,
-    because without the listing the CLI sends only raw Blobs.
+  - [cloud-gzip-listing-rollout.md](./cloud-gzip-listing-rollout.md)
+    confirms that real production uploads succeed with the gzip listing.
+    The same publication can give the numbers of this measurement.
   - [hosted-upload-reuse-check.md](./hosted-upload-reuse-check.md)
     publishes `examples/basic` twice in the same way to check the content
     ids. One pair of publications can serve both tasks.
