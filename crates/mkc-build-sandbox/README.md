@@ -5,11 +5,12 @@ this crate at the composition root to construct a `dyn BuildRunner`.
 
 ## Responsibilities
 
-- Create or recover one bounded sandbox and destroy it after the attempt.
+- Create or recover one bounded sandbox and destroy it when the attempt ends.
 - Check out the exact head, install tracked dependencies, and run the public CLI.
 - Turn on a 4 GiB swap file at the start of install, and run the swap cleanup
   after a failed swap command.
 - Deliver redacted output without waiting for the log sink on the reading task.
+- Resume supervised publish in its existing sandbox and detach for hand-off.
 
 ## What This Crate Does
 
@@ -54,6 +55,11 @@ polls these files about once a second. It drains both output files after it
 sees the exit record. A heartbeat that fails to advance for 60 seconds with
 no exit record ends the attempt as infrastructure failure.
 
+`resume` polls the same files from the stored stdout and stderr offsets. Its
+heartbeat window starts when resume begins. It keeps the original deadline.
+It starts no process, writes no command line, and parses the entire stderr
+file for a failed exit even when only the tail reaches the sink.
+
 Each stream has a 64 MiB cap. Redaction matches the two credential values,
 the `mkb_` upload token format, and the `ghs_` GitHub installation token
 format. It retains possible split-token prefixes.
@@ -65,8 +71,10 @@ timer cut keeps an incomplete UTF-8 prefix for the next event. A publish
 chunk carries the range of original file bytes that it represents. Bytes
 still held by redaction or chunk cutting do not advance that range. The
 last plain code in the complete publish stderr becomes a typed `MoklyCliCode`.
-Unknown codes become `Unrecognized`. A separate
-task delivers chunks. Sink failure or stalled delivery ends the run as
+Unknown codes become `Unrecognized`. A separate task delivers chunks. On a
+publish offset conflict, it discards queued chunks. The caller can detach or
+restart reads at the stored offset and the other stream's last acknowledged
+position. Other sink failures and stalled delivery end the run as
 infrastructure failure. Provider and sink error text is excluded from the
 outcome's source chain, since it may contain credentials.
 
@@ -75,6 +83,10 @@ it. Dropping the run stops stream reads or publish polling and starts bounded
 cleanup on that runtime. A dropped create uses
 recovery only. Runtime shutdown can prevent cleanup; the provider lifetime is
 the final bound. The crate owns no database, HTTP handler, scheduler, or E2B client.
+`run_detachable` observes a detach request after the supervisor launches.
+`resume` accepts the same control. On detach, the runner stops file polling
+and waits for the in-flight sink write before returning `Detached`. The
+sandbox and its supervisor stay available for takeover.
 Failed or timed-out destruction preserves the build outcome. The warning
 contains only the build ID, attempt operation ID and safe failure fact.
 Reconciliation and the one-shot lifetime remove the sandbox.
@@ -118,7 +130,8 @@ cargo xtask toolchain-pins
 Tests use `SandboxLifecycleMock`, `SandboxFilesMock`, `SandboxProcessesMock`,
 `BuildClockMock`, and `BuildLogSinkMock`. One `Unimock` value serves all three
 capabilities.
-They cover exact requests, failure classes, output bounds, and cancellation.
+They cover exact requests, failure classes, output bounds, resume offsets,
+offset conflicts, detach, and cancellation.
 They make no E2B requests. The live template proof belongs to the
 [build template runbook](../../docs/ops/build-template.md).
 
@@ -134,11 +147,12 @@ rejects `autoPauseMemory: false` when `autoPause` is `false`.
 it for reconciliation. Only `mkc-api` depends on `sandbox-e2b` and constructs
 its backend.
 
-- [Runner](./src/runner.rs) and [cleanup](./src/cleanup.rs).
+- [Runner](./src/runner.rs) opens a new attempt or resumes one. [Cleanup](./src/cleanup.rs) owns sandbox destruction.
 - [Checkout](./src/checkout.rs), [install](./src/install.rs), and [publish](./src/publish.rs).
 - [Swap](./src/swap.rs), the swap commands at the start of install, their warning, and the swap cleanup.
 - [Process driver](./src/process.rs), [stream reader](./src/output.rs), and [shared log staging](./src/process_log.rs).
 - [Supervisor asset](./src/publish_supervisor.mjs), [launcher](./src/supervisor.rs), and [poll loop](./src/publish_poll.rs).
+- [Publish execution](./src/publish_run.rs) coordinates polling, sink conflicts, and detach.
 - [Redaction](./src/redact.rs).
 - [Chunk cutter and CLI parser](./src/buffer.rs).
 - [Build deny rules](./src/policy.rs) and [CLI versions](./src/versions.rs).

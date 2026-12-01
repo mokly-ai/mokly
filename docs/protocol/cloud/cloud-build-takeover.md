@@ -1,7 +1,5 @@
 # Cloud Build Takeover
 
-Status: No runner resumes or detaches a publish step until [Milestone 5: Runner resume](../../../plans/build-takeover-on-worker-stop.md#milestone-5-runner-resume).
-
 This sub-contract of [Cloud build runner](./cloud-build-runner.md) defines the
 publish supervisor and the poll loop that reads its files. It also defines the
 resume of a publish step and the stop without a kill. Together they let

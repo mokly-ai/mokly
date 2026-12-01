@@ -1,7 +1,5 @@
 # Cloud Build Runner
 
-Status: The runner has no resume operation until [Milestone 5: Runner resume](../../../plans/build-takeover-on-worker-stop.md#milestone-5-runner-resume).
-
 The runner executes one [cloud build](./cloud-builds.md) attempt in a one-shot
 E2B sandbox. `mkc-build-interface` owns the `BuildRunner` trait (a `run`
 operation and a resume operation, each returning a boxed, cancellable future), `BuildRequest`, `BuildLogSink`, `BuildStep` and `BuildOutcome`.

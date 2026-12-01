@@ -77,11 +77,15 @@ impl Harness {
         calls: Vec<Call>,
         sink: Option<Arc<dyn BuildLogSink>>,
     ) -> Self {
-        Self::with_cleanup(request, calls, sink, false, None)
+        Self::with_cleanup(request, calls, sink, Some(false), None)
     }
 
     pub(super) fn with_destroy_failure(request: BuildRequest, calls: Vec<Call>) -> Self {
-        Self::with_cleanup(request, calls, None, true, None)
+        Self::with_cleanup(request, calls, None, Some(true), None)
+    }
+
+    pub(super) fn with_detach(request: BuildRequest, calls: Vec<Call>) -> Self {
+        Self::with_cleanup(request, calls, None, None, None)
     }
 
     /// A harness whose runner caps each stream at `output_limit` bytes, so a
@@ -91,14 +95,14 @@ impl Harness {
         calls: Vec<Call>,
         output_limit: usize,
     ) -> Self {
-        Self::with_cleanup(request, calls, None, false, Some(output_limit))
+        Self::with_cleanup(request, calls, None, Some(false), Some(output_limit))
     }
 
     fn with_cleanup(
         request: BuildRequest,
         calls: Vec<Call>,
         sink: Option<Arc<dyn BuildLogSink>>,
-        destroy_fails: bool,
+        destroy_fails: Option<bool>,
         output_limit: Option<usize>,
     ) -> Self {
         let expected_limit = output_limit.unwrap_or(SPEC_OUTPUT_LIMIT);
@@ -138,17 +142,19 @@ impl Harness {
                     Ok(())
                 })),
         );
-        let destroy = SandboxLifecycleMock::destroy_sandbox
-            .next_call(matching!(_))
-            .answers_arc(Arc::new(move |_, actual| {
-                assert_eq!(actual, provider());
-                destroy_count.fetch_add(1, Ordering::SeqCst);
-                if destroy_fails {
-                    Err(SandboxError::internal_message(INSTALLATION))
-                } else {
-                    Ok(())
-                }
-            }));
+        let destroy = destroy_fails.map(|fails| {
+            SandboxLifecycleMock::destroy_sandbox
+                .next_call(matching!(_))
+                .answers_arc(Arc::new(move |_, actual| {
+                    assert_eq!(actual, provider());
+                    destroy_count.fetch_add(1, Ordering::SeqCst);
+                    if fails {
+                        Err(SandboxError::internal_message(INSTALLATION))
+                    } else {
+                        Ok(())
+                    }
+                }))
+        });
         let processes = SandboxProcessesMock::stream_process
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, actual| {
@@ -189,11 +195,18 @@ impl Harness {
         let backend: Arc<Unimock> = if has_publish {
             let publish =
                 publish_script::mocks(&request, plans.clone(), time.clone(), expected_limit);
-            Arc::new(Unimock::new((common, processes, publish, destroy)))
-        } else if has_process {
-            Arc::new(Unimock::new((common, processes, destroy)))
+            match destroy {
+                Some(destroy) => Arc::new(Unimock::new((common, processes, publish, destroy))),
+                None => Arc::new(Unimock::new((common, processes, publish))),
+            }
+        } else if let Some(destroy) = destroy {
+            if has_process {
+                Arc::new(Unimock::new((common, processes, destroy)))
+            } else {
+                Arc::new(Unimock::new((common, destroy)))
+            }
         } else {
-            Arc::new(Unimock::new((common, destroy)))
+            Arc::new(Unimock::new(common))
         };
         let chunks = Arc::new(Mutex::new(Vec::new()));
         let output = chunks.clone();

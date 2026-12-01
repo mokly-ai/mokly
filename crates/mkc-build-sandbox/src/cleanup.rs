@@ -5,6 +5,7 @@ use std::sync::Arc;
 use sandbox_interface::{BackendCreateSandboxRequest, ProviderRef, SandboxLifecycle};
 use tokio::runtime::Handle;
 use tokio::time::{Duration, timeout};
+use uuid::Uuid;
 
 use crate::failure::Failure;
 
@@ -30,6 +31,19 @@ impl Cleanup {
         }
     }
 
+    pub(crate) fn existing(
+        lifecycle: Arc<dyn SandboxLifecycle>,
+        runtime: Handle,
+        provider: ProviderRef,
+    ) -> Self {
+        Self {
+            lifecycle,
+            runtime,
+            request: None,
+            provider: Some(provider),
+        }
+    }
+
     pub(crate) fn acquired(&mut self, provider: ProviderRef) {
         self.provider = Some(provider);
         self.request = None;
@@ -39,7 +53,11 @@ impl Cleanup {
         self.request = None;
     }
 
-    pub(crate) async fn finish(&mut self) -> Result<(), Failure> {
+    pub(crate) fn keep(&mut self) {
+        self.provider = None;
+    }
+
+    pub(crate) async fn finish(&mut self, build_id: Uuid, attempt_operation_id: Uuid) {
         if let Some(provider) = &self.provider {
             let result = timeout(
                 Duration::from_secs(120),
@@ -48,10 +66,14 @@ impl Cleanup {
             .await;
             self.provider = None;
             if !matches!(result, Ok(Ok(()))) {
-                return Err(Failure::Destroy);
+                tracing::warn!(
+                    %build_id,
+                    %attempt_operation_id,
+                    failure = ?Failure::Destroy,
+                    "sandbox cleanup failed"
+                );
             }
         }
-        Ok(())
     }
 }
 

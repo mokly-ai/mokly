@@ -9,8 +9,8 @@ use mkc_api::build_providers::{BuildProviderFactory, BuildProviders};
 use mkc_api::error::Result;
 use mkc_build_interface::log::{BuildLogChunk, BuildLogSink, BuildStream};
 use mkc_build_interface::outcome::{BuildOutcome, BuildStep};
-use mkc_build_interface::request::{BuildRequest, Comparison};
-use mkc_build_interface::runner::BuildRunner;
+use mkc_build_interface::request::{BuildRequest, BuildResumeRequest, Comparison};
+use mkc_build_interface::runner::{BuildRunControl, BuildRunner, DetachableBuild};
 use mkc_build_sandbox::runner::BuildSandboxCapabilities;
 use mkc_config::builds::BuildSettings;
 use tokio::sync::Notify;
@@ -131,5 +131,23 @@ impl BuildRunner for RecordedRunner {
                 }
             }
         })
+    }
+
+    fn run_detachable(
+        &self,
+        _: BuildRequest,
+        _: Arc<dyn BuildLogSink>,
+        _: Arc<dyn BuildRunControl>,
+    ) -> DetachableBuild<'_> {
+        Box::pin(async { panic!("unexpected explicit detach control in build provider fixture") })
+    }
+
+    fn resume(
+        &self,
+        _: BuildResumeRequest,
+        _: Arc<dyn BuildLogSink>,
+        _: Option<Arc<dyn BuildRunControl>>,
+    ) -> DetachableBuild<'_> {
+        Box::pin(async { panic!("unexpected resume in build provider fixture") })
     }
 }

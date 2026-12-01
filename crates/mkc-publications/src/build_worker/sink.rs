@@ -19,8 +19,6 @@ use crate::transaction::Transactions;
 pub(super) enum AttemptFailure {
     #[error("[mkc-publications/build_worker] attempt lost its progress fence")]
     Lost,
-    #[error("[mkc-publications/build_worker] publish output offset changed to {current_offset}")]
-    PublishOffsetMismatch { current_offset: u64 },
 }
 
 pub(super) fn lost() -> Error {
@@ -141,9 +139,7 @@ impl BuildLogSink for AttemptSink {
         if let Some(BuildLogAppend::OffsetMismatch { current_offset }) =
             error::ErrorResultExt::context(result, "persist build log")?
         {
-            return Err(error::Error::internal(
-                AttemptFailure::PublishOffsetMismatch { current_offset },
-            ));
+            return Err(error::Error::PublishOffsetMismatch { current_offset });
         }
         Ok(())
     }

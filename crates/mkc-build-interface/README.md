@@ -13,13 +13,25 @@ a build or stores its redacted output. It owns no database or sandbox adapter.
 
 `BuildRunner::run` accepts one `BuildRequest` and an `Arc<dyn BuildLogSink>`.
 It returns a boxed future that callers await and can drop to stop execution.
+`BuildRunner::run_detachable` starts the same work with a `BuildRunControl`.
+`BuildRunner::resume` takes a `BuildResumeRequest` with the attempt ID, the
+original deadline, an opaque sandbox reference, and two raw file offsets.
+The resume request carries no credentials.
+
+The controlled futures return `BuildRunResult::Finished` with a normal
+outcome or `BuildRunResult::Detached` after hand-off. The control requests
+detach during supervised publish. Await the detach result before releasing
+the lease. Dropping an active run requests sandbox destruction.
+
 The sink receives the sandbox provider reference before checkout and each
 step start before its first process. Chunks carry the attempt operation ID,
 step, stream, and at most 64 KiB of redacted bytes. The sandbox runner redacts
 both credential values and matches upload and installation token formats.
 A chunk from a supervised publish output file also carries a half-open
-range of the original file bytes that it represents. A failed sink ends the
-attempt as infrastructure failure.
+range of the original file bytes that it represents. A publish offset
+conflict passes the stream and stored offset to the control. It can request
+detach or read from that offset. Runs without control read on. Other sink
+failures end the attempt as infrastructure failure.
 
 `Repository`, `HeadSha`, `Branch`, `ConfigPath`, and `UploadEndpoint` validate
 arguments before use. `ConfigPath` requires a repository-relative path that
@@ -62,5 +74,6 @@ Both traits expose unimock APIs for callers' unit tests.
 ### Related Docs
 
 - [Cloud build runner](../../docs/protocol/cloud/cloud-build-runner.md).
+- [Publish resume and detach](../../docs/protocol/cloud/cloud-build-takeover.md#resume).
 - [Cloud build lifecycle](../../docs/protocol/cloud/cloud-builds.md).
 - [Repository layout](../../docs/protocol/cloud/repository-layout.md).

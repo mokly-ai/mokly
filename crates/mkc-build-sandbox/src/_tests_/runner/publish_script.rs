@@ -7,10 +7,11 @@ use std::time::Duration;
 use chrono::{DateTime, TimeDelta, Utc};
 use mkc_build_interface::request::BuildRequest;
 use sandbox_interface::{
-    BackendFileContent, BackendReadFileRequest, Error, ResourceKind, SandboxFilesMock,
+    BackendFileContent, BackendReadFileRequest, Error, ProviderRef, ResourceKind, SandboxFilesMock,
     SandboxProcessOutput, SandboxProcessesMock,
 };
 use unimock::{Clause, MockFn, matching};
+use uuid::Uuid;
 
 use crate::publish_poll::READ_BYTES;
 use crate::supervisor::{EXIT_FILE, HEARTBEAT_FILE, OUTPUT_FILES, ROOT, SCRIPT, SCRIPT_PATH};
@@ -130,26 +131,41 @@ pub(super) fn mocks(
                     ..Default::default()
                 })
             })),
-        SandboxFilesMock::read_file
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, actual| {
-                assert_eq!(actual.sandbox_provider_ref, provider());
-                assert_eq!(actual.root, ROOT);
-                let (parent, file) = actual.path.split_once('/').expect("attempt directory");
-                assert_eq!(parent, directory);
-                if OUTPUT_FILES.contains(&file) {
-                    assert!(actual.offset <= output_limit as u64);
-                    assert_eq!(
-                        actual.max_bytes,
-                        READ_BYTES.min(output_limit + 1 - actual.offset as usize)
-                    );
-                } else {
-                    assert_eq!(actual.offset, 0);
-                    assert!(actual.max_bytes <= 64);
-                }
-                let mut files = files.lock().unwrap();
-                let script = files.as_mut().expect("poll before launch");
-                (script.read)(file, &actual)
-            })),
+        reads(
+            request.attempt_operation_id,
+            provider(),
+            files,
+            output_limit,
+        ),
     )
+}
+
+pub(super) fn reads(
+    operation: Uuid,
+    provider: ProviderRef,
+    files: Arc<Mutex<Option<PublishScript>>>,
+    output_limit: usize,
+) -> impl Clause {
+    let directory = format!(".mokly-publish-{operation}");
+    SandboxFilesMock::read_file
+        .each_call(matching!(_))
+        .answers_arc(Arc::new(move |_, actual| {
+            assert_eq!(actual.sandbox_provider_ref, provider);
+            assert_eq!(actual.root, ROOT);
+            let (parent, file) = actual.path.split_once('/').expect("attempt directory");
+            assert_eq!(parent, directory);
+            if OUTPUT_FILES.contains(&file) {
+                assert!(actual.offset <= output_limit as u64);
+                assert_eq!(
+                    actual.max_bytes,
+                    READ_BYTES.min(output_limit + 1 - actual.offset as usize)
+                );
+            } else {
+                assert_eq!(actual.offset, 0);
+                assert!(actual.max_bytes <= 64);
+            }
+            let mut files = files.lock().unwrap();
+            let script = files.as_mut().expect("poll before launch");
+            (script.read)(file, &actual)
+        }))
 }

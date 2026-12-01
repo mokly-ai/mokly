@@ -8,7 +8,7 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::tests::build_fixtures::{BUILD, LEASE, OPERATION, clock_runtime, transactions};
 
-use super::{AttemptFailure, AttemptSink};
+use super::AttemptSink;
 
 #[tokio::test]
 async fn publish_offset_conflict_returns_the_current_position() {
@@ -40,10 +40,7 @@ async fn publish_offset_conflict_returns_the_current_position() {
     assert!(
         matches!(
             &result,
-            Err(Error::Internal(error)) if matches!(
-                error.source_ref().downcast_ref::<AttemptFailure>(),
-                Some(AttemptFailure::PublishOffsetMismatch { current_offset: 23 })
-            )
+            Err(Error::PublishOffsetMismatch { current_offset: 23 })
         ),
         "expected typed sink conflict, got {result:?}"
     );

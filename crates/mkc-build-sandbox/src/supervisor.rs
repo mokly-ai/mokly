@@ -7,6 +7,7 @@ use sandbox_interface::{
     BackendFileContent, BackendReadFileRequest, BackendRunProcessRequest, BackendWriteFileRequest,
     PROCESS_RUN_MAX_DEADLINE, ProviderRef, SandboxFiles, SandboxProcesses,
 };
+use uuid::Uuid;
 
 use crate::command::Command;
 use crate::failure::Failure;
@@ -21,7 +22,7 @@ const RECORD_LIMIT: usize = 32;
 const LAUNCH_OUTPUT_LIMIT: usize = 4096;
 
 pub(crate) struct Supervisor<'a> {
-    pub(crate) request: &'a BuildRequest,
+    pub(crate) operation: Uuid,
     pub(crate) provider: &'a ProviderRef,
     pub(crate) files: &'a dyn SandboxFiles,
 }
@@ -47,12 +48,13 @@ impl Supervisor<'_> {
         &self,
         processes: &dyn SandboxProcesses,
         command: &Command,
+        request: &BuildRequest,
         budget: Duration,
     ) -> Result<(), Failure> {
         let mut args = vec![
             format!("{ROOT}/{SCRIPT_PATH}"),
             "launch".into(),
-            format!("{ROOT}/{}", directory(self.request)),
+            format!("{ROOT}/{}", directory(self.operation)),
             command.program.clone(),
         ];
         args.extend(command.args.iter().cloned());
@@ -62,7 +64,7 @@ impl Supervisor<'_> {
                 command: "node".into(),
                 args,
                 cwd: Some(command.cwd.clone()),
-                envs: command.environment(self.request),
+                envs: command.environment(request),
                 stdout_limit: LAUNCH_OUTPUT_LIMIT,
                 stderr_limit: LAUNCH_OUTPUT_LIMIT,
                 deadline: budget.min(PROCESS_RUN_MAX_DEADLINE),
@@ -91,7 +93,7 @@ impl Supervisor<'_> {
             .read_file(BackendReadFileRequest {
                 sandbox_provider_ref: self.provider.clone(),
                 root: ROOT.into(),
-                path: format!("{}/{file}", directory(self.request)),
+                path: format!("{}/{file}", directory(self.operation)),
                 offset,
                 max_bytes,
             })
@@ -112,6 +114,6 @@ impl Supervisor<'_> {
     }
 }
 
-fn directory(request: &BuildRequest) -> String {
-    format!(".mokly-publish-{}", request.attempt_operation_id)
+fn directory(operation: Uuid) -> String {
+    format!(".mokly-publish-{operation}")
 }

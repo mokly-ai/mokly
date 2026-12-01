@@ -5,7 +5,7 @@ use mkc_build_interface::outcome::BuildOutcome;
 use thiserror::Error;
 
 /// Safe facts for infrastructure outcomes and cleanup warnings.
-#[derive(Debug, Error)]
+#[derive(Clone, Copy, Debug, Error)]
 pub(crate) enum Failure {
     #[error("[mkc-build-sandbox/failure] invalid deployment identity")]
     Deployment,
@@ -29,6 +29,8 @@ pub(crate) enum Failure {
     Sink,
     #[error("[mkc-build-sandbox/failure] log sink exhausted its delivery budget")]
     SinkBackpressure,
+    #[error("[mkc-build-sandbox/failure] build detached without caller control")]
+    UnexpectedDetach,
     #[error("[mkc-build-sandbox/failure] process transport failed")]
     Transport,
     #[error("[mkc-build-sandbox/failure] process consumer backpressure")]

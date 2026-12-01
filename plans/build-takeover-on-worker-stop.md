@@ -265,11 +265,11 @@ Depends on: 3
 
 Depends on: 3
 
-- [ ] Add a runner entry that resumes the poll loop in an existing sandbox
+- [x] Add a runner entry that resumes the poll loop in an existing sandbox
       from given stream offsets, and returns the same outcomes.
-- [ ] Stop polling without a kill or a destroy on a hand-off or a takeover
+- [x] Stop polling without a kill or a destroy on a hand-off or a takeover
       loss. Kill and destroy as today in every other case.
-- [ ] Add the runner tests through the capability mocks.
+- [x] Add the runner tests through the capability mocks.
 
 ## Milestone 6: Worker and shutdown
 

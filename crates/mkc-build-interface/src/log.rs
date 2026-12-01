@@ -38,7 +38,7 @@ pub struct BuildLogChunk {
     pub bytes: Vec<u8>,
 }
 
-/// Injectable sink; any failure stops the attempt as infrastructure failure.
+/// Injectable sink for build progress and redacted output.
 #[unimock::unimock(api = BuildLogSinkMock)]
 #[async_trait]
 pub trait BuildLogSink: Send + Sync {
@@ -47,5 +47,7 @@ pub trait BuildLogSink: Send + Sync {
     /// Record step progress before its first process.
     async fn step_started(&self, attempt_operation_id: Uuid, step: BuildStep) -> Result<()>;
     /// Persist one redacted chunk off the provider output's reading task.
+    /// A publish offset conflict gives the runner the current cursor for that stream.
+    /// Other failures end the attempt as infrastructure failure.
     async fn write(&self, chunk: BuildLogChunk) -> Result<()>;
 }

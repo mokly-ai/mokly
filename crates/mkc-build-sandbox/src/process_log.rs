@@ -7,6 +7,7 @@ use mkc_build_interface::log::{BuildLogChunk, BuildStream};
 use mkc_build_interface::outcome::{BuildOutcome, BuildStep};
 use mkc_build_interface::request::BuildRequest;
 use tokio::sync::mpsc::UnboundedSender;
+use uuid::Uuid;
 
 use crate::buffer::{CliError, OutputBuffer, OutputChunk};
 use crate::command::Command;
@@ -21,7 +22,8 @@ pub(crate) struct ProcessResult {
 }
 
 pub(crate) struct ProcessLog<'a> {
-    request: &'a BuildRequest,
+    operation: Uuid,
+    tokens: [&'a str; 2],
     sender: &'a UnboundedSender<BuildLogChunk>,
     step: BuildStep,
     buffers: [OutputBuffer; 2],
@@ -38,14 +40,48 @@ impl<'a> ProcessLog<'a> {
         step: BuildStep,
         command: &Command,
     ) -> Self {
-        let tokens = tokens(request);
+        Self::with_output(
+            request.attempt_operation_id,
+            tokens(request),
+            sender,
+            step,
+            None,
+            command.capture_stdout,
+        )
+    }
+
+    pub(crate) fn publish(
+        operation: Uuid,
+        tokens: [&'a str; 2],
+        sender: &'a UnboundedSender<BuildLogChunk>,
+        offsets: [u64; 2],
+    ) -> Self {
+        Self::with_output(
+            operation,
+            tokens,
+            sender,
+            BuildStep::Publish,
+            Some(offsets),
+            false,
+        )
+    }
+
+    fn with_output(
+        operation: Uuid,
+        tokens: [&'a str; 2],
+        sender: &'a UnboundedSender<BuildLogChunk>,
+        step: BuildStep,
+        file_offsets: Option<[u64; 2]>,
+        capture_stdout: bool,
+    ) -> Self {
         Self {
-            request,
+            operation,
+            tokens,
             sender,
             step,
             buffers: [OutputBuffer::new(tokens), OutputBuffer::new(tokens)],
-            file_offsets: command.publish.then_some([0; 2]),
-            capture_stdout: command.capture_stdout,
+            file_offsets,
+            capture_stdout,
             stdout: Vec::new(),
             cli: CliError::default(),
         }
@@ -82,7 +118,7 @@ impl<'a> ProcessLog<'a> {
     }
 
     pub(crate) fn system(&self, line: &str) -> Result<(), BuildOutcome> {
-        let mut buffer = OutputBuffer::new(tokens(self.request));
+        let mut buffer = OutputBuffer::new(self.tokens);
         buffer.push(line.as_bytes(), true);
         for chunk in buffer.cut(false, true) {
             self.stage(BuildStream::System, chunk.bytes, None)?;
@@ -119,7 +155,7 @@ impl<'a> ProcessLog<'a> {
         if self
             .sender
             .send(BuildLogChunk {
-                attempt_operation_id: self.request.attempt_operation_id,
+                attempt_operation_id: self.operation,
                 step: self.step,
                 stream,
                 file_offsets,
@@ -133,7 +169,7 @@ impl<'a> ProcessLog<'a> {
     }
 }
 
-fn tokens(request: &BuildRequest) -> [&str; 2] {
+pub(crate) fn tokens(request: &BuildRequest) -> [&str; 2] {
     [
         request.upload_token.expose(),
         request.installation_token.expose(),

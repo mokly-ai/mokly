@@ -5,21 +5,18 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use mkc_build_interface::log::{BuildLogChunk, BuildLogSink};
+use mkc_build_interface::log::BuildLogSink;
 use mkc_build_interface::outcome::{BuildBudget, BuildOutcome, BuildStep};
 use mkc_build_interface::request::BuildRequest;
-use sandbox_interface::{BackendStreamProcessRequest, ProviderRef, SandboxFiles, SandboxProcesses};
-use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
-use tokio::task::JoinHandle;
+use sandbox_interface::{BackendStreamProcessRequest, ProviderRef, SandboxProcesses};
 use tokio::time::{Instant, timeout_at};
 
 use crate::clock::BuildClock;
 use crate::command::Command;
+use crate::delivery::{Delivery, SinkTask};
 use crate::failure::Failure;
 use crate::output::{OutputReader, StreamReader};
 use crate::process_log::{ProcessLog, ProcessResult};
-use crate::publish_poll::PublishPoll;
-use crate::supervisor::Supervisor;
 
 #[async_trait]
 pub(crate) trait ProcessDriver: Send + Sync {
@@ -28,41 +25,12 @@ pub(crate) trait ProcessDriver: Send + Sync {
 
 pub(crate) struct ProcessExecutor<'a> {
     pub(crate) request: &'a BuildRequest,
-    pub(crate) files: Arc<dyn SandboxFiles>,
     pub(crate) processes: Arc<dyn SandboxProcesses>,
     pub(crate) clock: Arc<dyn BuildClock>,
     pub(crate) sink: Arc<dyn BuildLogSink>,
     pub(crate) provider: ProviderRef,
     /// Byte cap of each process stream.
     pub(crate) output_limit: usize,
-}
-
-/// Aborts the detached sink writer when the owning process future is dropped.
-struct SinkTask(JoinHandle<Result<(), Failure>>);
-
-impl Drop for SinkTask {
-    fn drop(&mut self) {
-        self.0.abort();
-    }
-}
-
-#[async_trait]
-trait ChunkWriter: Send + Sync {
-    async fn write(&self, receiver: UnboundedReceiver<BuildLogChunk>) -> Result<(), Failure>;
-}
-
-struct SinkWriter(Arc<dyn BuildLogSink>);
-
-#[async_trait]
-impl ChunkWriter for SinkWriter {
-    async fn write(&self, mut receiver: UnboundedReceiver<BuildLogChunk>) -> Result<(), Failure> {
-        while let Some(chunk) = receiver.recv().await {
-            if self.0.write(chunk).await.is_err() {
-                return Err(Failure::Sink);
-            }
-        }
-        Ok(())
-    }
 }
 
 #[async_trait]
@@ -86,27 +54,10 @@ impl ProcessDriver for ProcessExecutor<'_> {
         .min(deadline);
         let cutoff = Instant::now() + deadline;
         let (result, mut writer) = {
-            let (sender, receiver) = unbounded_channel();
-            let sink = self.sink.clone();
-            let mut writer = SinkTask(tokio::spawn(async move {
-                let writer: &dyn ChunkWriter = &SinkWriter(sink);
-                writer.write(receiver).await
-            }));
+            let (sender, mut writer) = SinkTask::start(self.sink.clone(), [0; 2]);
             let log = ProcessLog::new(self.request, &sender, step, &command);
             log.system(&command.display())?;
             let dispatch = async {
-                if command.publish {
-                    return PublishPoll {
-                        supervisor: Supervisor {
-                            request: self.request,
-                            provider: &self.provider,
-                            files: self.files.as_ref(),
-                        },
-                        output_limit: self.output_limit,
-                    }
-                    .run(self.processes.as_ref(), &command, log, cutoff)
-                    .await;
-                }
                 let request = BackendStreamProcessRequest {
                     sandbox_provider_ref: self.provider.clone(),
                     command: command.program.clone(),
@@ -137,19 +88,14 @@ impl ProcessDriver for ProcessExecutor<'_> {
             };
             let result = tokio::select! {
                 result = dispatch => result,
-                _ = &mut writer.0 => { return Err(Failure::Sink.outcome()); }
+                _ = writer.wait() => { return Err(Failure::Sink.outcome()); }
             };
             (result, writer)
         };
-        match timeout_at(
-            cutoff.max(Instant::now()) + Duration::from_secs(1),
-            &mut writer.0,
-        )
-        .await
-        {
-            Ok(Ok(Ok(()))) => result,
-            Ok(_) => Err(Failure::Sink.outcome()),
-            Err(_) => Err(Failure::SinkBackpressure.outcome()),
+        match writer.finish(cutoff).await {
+            Ok(Delivery::Drained) => result,
+            Ok(Delivery::Conflict { .. }) => Err(Failure::Sink.outcome()),
+            Err(failure) => Err(failure.outcome()),
         }
     }
 }

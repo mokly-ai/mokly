@@ -1,23 +1,19 @@
 //! Bounded publish file polling, heartbeat monitoring and terminal draining.
 
-use std::pin::pin;
 use std::time::Duration;
 
 use futures_util::StreamExt;
 use futures_util::stream::FuturesUnordered;
+use mkc_build_interface::cli_code::MoklyCliCode;
 use mkc_build_interface::outcome::{BuildBudget, BuildOutcome, BuildStep};
-use sandbox_interface::{BackendFileContent, Error, SandboxProcesses};
-use tokio::time::{
-    Instant, Interval, MissedTickBehavior, interval_at, sleep_until, timeout, timeout_at,
-};
+use sandbox_interface::{BackendFileContent, Error};
+use tokio::time::{Instant, sleep_until, timeout_at};
 
-use crate::command::Command;
-use crate::failure::Failure;
+use crate::buffer::CliError;
 use crate::process_log::{ProcessLog, ProcessResult};
-use crate::supervisor::{EXIT_FILE, HEARTBEAT_FILE, OUTPUT_FILES, Supervisor};
+use crate::publish_status::{POLL_INTERVAL, PublishStatus, poll_interval};
+use crate::supervisor::{OUTPUT_FILES, Supervisor};
 
-const POLL_INTERVAL: Duration = Duration::from_secs(1);
-const HEARTBEAT_TIMEOUT: Duration = Duration::from_secs(60);
 pub(crate) const READ_BYTES: usize = 1024 * 1024;
 
 pub(crate) struct PublishPoll<'a> {
@@ -34,47 +30,45 @@ enum ReadProgress {
 impl PublishPoll<'_> {
     pub(crate) async fn run(
         &self,
-        processes: &dyn SandboxProcesses,
-        command: &Command,
         mut log: ProcessLog<'_>,
+        offsets: [u64; 2],
+        status: &mut PublishStatus<'_>,
         cutoff: Instant,
     ) -> Result<ProcessResult, BuildOutcome> {
         let execute = async {
-            if let Err(failure) = self.supervisor.write_script().await {
-                return Err(failure.outcome());
+            if offsets
+                .into_iter()
+                .any(|offset| offset > self.output_limit as u64)
+            {
+                return Err(overflow());
             }
-            let budget = cutoff.saturating_duration_since(Instant::now());
-            if budget.is_zero() {
-                return Err(deadline());
-            }
-            if let Err(failure) = self.supervisor.launch(processes, command, budget).await {
-                return Err(failure.outcome());
-            }
-            self.poll(&mut log).await
+            let code = self.poll(&mut log, offsets, status).await?;
+            let cli = if code != Some(0) && offsets[1] > 0 {
+                Some(self.scan_stderr().await?)
+            } else {
+                None
+            };
+            Ok((code, cli))
         };
-        let outcome = match timeout_at(cutoff, execute).await {
-            Ok(result) if Instant::now() < cutoff => result,
-            _ => Err(deadline()),
+        let (outcome, cli) = match timeout_at(cutoff, execute).await {
+            Ok(Ok((code, cli))) if Instant::now() < cutoff => (Ok(code), cli),
+            Ok(Err(outcome)) if Instant::now() < cutoff => (Err(outcome), None),
+            _ => (Err(deadline()), None),
         };
-        let result = log.finish(outcome.as_ref().ok().copied().flatten())?;
-        match outcome {
-            Ok(code) => {
-                log.exit_line(code)?;
-                Ok(result)
-            }
-            Err(outcome) => {
-                if matches!(outcome, BuildOutcome::TimedOut { .. }) {
-                    log.system("stopped at the time limit\n")?;
-                }
-                Err(outcome)
-            }
+        let mut result = finish_log(log, outcome)?;
+        if let Some(cli) = cli {
+            result.cli_error = cli;
         }
+        Ok(result)
     }
 
-    async fn poll(&self, log: &mut ProcessLog<'_>) -> Result<Option<i32>, BuildOutcome> {
-        let mut offsets = [0; 2];
+    async fn poll(
+        &self,
+        log: &mut ProcessLog<'_>,
+        mut offsets: [u64; 2],
+        status: &mut PublishStatus<'_>,
+    ) -> Result<Option<i32>, BuildOutcome> {
         let mut exit = None;
-        let mut status = pin!(self.wait_for_status());
         let mut tick = poll_interval(Instant::now() + POLL_INTERVAL);
         let mut reads = FuturesUnordered::new();
         for (index, offset) in offsets.into_iter().enumerate() {
@@ -83,8 +77,11 @@ impl PublishPoll<'_> {
         loop {
             tokio::select! {
                 biased;
-                result = &mut status, if exit.is_none() => {
-                    exit = Some(result?);
+                result = status.wait(), if exit.is_none() => {
+                    exit = Some(match result {
+                        Ok(code) => code,
+                        Err(failure) => return Err(failure.outcome()),
+                    });
                     reads.clear();
                     for (index, offset) in offsets.into_iter().enumerate() {
                         reads.push(self.read_output(index, offset, Instant::now()));
@@ -160,57 +157,57 @@ impl PublishPoll<'_> {
         }
     }
 
-    async fn wait_for_status(&self) -> Result<Option<i32>, BuildOutcome> {
-        tokio::select! {
-            biased;
-            exit = self.read_exit() => Ok(exit),
-            () = self.stale_heartbeat() => Err(Failure::SupervisorHeartbeat.outcome()),
-        }
-    }
-
-    async fn read_exit(&self) -> Option<i32> {
-        let mut tick = poll_interval(Instant::now());
+    async fn scan_stderr(&self) -> Result<Option<MoklyCliCode>, BuildOutcome> {
+        let mut cli = CliError::default();
+        let mut offset = 0;
         loop {
-            tick.tick().await;
-            if let Some(value) = self.supervisor.record(EXIT_FILE).await {
-                if value == "unknown" {
-                    return None;
+            let (_, content) = self.read_output(1, offset, Instant::now()).await;
+            match content {
+                Ok(content) if content.total_size > self.output_limit as u64 => {
+                    return Err(overflow());
                 }
-                if let Ok(code) = value.parse() {
-                    return Some(code);
+                Ok(content) => {
+                    let end = offset + content.bytes.len() as u64;
+                    if end <= content.total_size && (end > offset || end == content.total_size) {
+                        cli.push(&content.bytes);
+                        offset = end;
+                        if end == content.total_size {
+                            cli.finish_line();
+                            return Ok(cli.last);
+                        }
+                        continue;
+                    }
                 }
+                Err(Error::FileTooLarge { limit }) if limit >= self.output_limit => {
+                    return Err(overflow());
+                }
+                Err(_) => {}
             }
-        }
-    }
-
-    async fn stale_heartbeat(&self) {
-        let mut tick = poll_interval(Instant::now());
-        let mut latest = 0;
-        while let Ok(newer) = timeout(HEARTBEAT_TIMEOUT, async {
-            loop {
-                tick.tick().await;
-                if let Some(value) = self.supervisor.record(HEARTBEAT_FILE).await
-                    && let Ok(counter) = value.parse::<u64>()
-                    && counter > latest
-                {
-                    return counter;
-                }
-            }
-        })
-        .await
-        {
-            latest = newer;
+            sleep_until(Instant::now() + POLL_INTERVAL).await;
         }
     }
 }
 
-fn poll_interval(start: Instant) -> Interval {
-    let mut tick = interval_at(start, POLL_INTERVAL);
-    tick.set_missed_tick_behavior(MissedTickBehavior::Skip);
-    tick
+pub(crate) fn finish_log(
+    mut log: ProcessLog<'_>,
+    outcome: Result<Option<i32>, BuildOutcome>,
+) -> Result<ProcessResult, BuildOutcome> {
+    let result = log.finish(outcome.as_ref().ok().copied().flatten())?;
+    match outcome {
+        Ok(code) => {
+            log.exit_line(code)?;
+            Ok(result)
+        }
+        Err(outcome) => {
+            if matches!(outcome, BuildOutcome::TimedOut { .. }) {
+                log.system("stopped at the time limit\n")?;
+            }
+            Err(outcome)
+        }
+    }
 }
 
-fn deadline() -> BuildOutcome {
+pub(crate) fn deadline() -> BuildOutcome {
     BuildOutcome::TimedOut {
         step: BuildStep::Publish,
         budget: BuildBudget::Deadline,
