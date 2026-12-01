@@ -7,7 +7,7 @@
 - **Reason:** A touch pinch needs a non-passive touch listener in every canvas frame and more probe bytes, and that trade needs its own decision.
 
 - **Terms:**
-  - **Frame probe:** the script that the static build adds to each published page, from `packages/frame/src/probe/index.ts`. `docs/protocol/mokly-frame-probe.md` caps it at 11,264 bytes.
+  - **Frame probe:** the script that the static build adds to each published page, from `packages/frame/src/probe/index.ts`. `docs/protocol/mokly-frame-probe.md` caps it at 12,288 bytes.
   - **Canvas input:** the `canvas-wheel`, `canvas-pinch`, `canvas-key`, `canvas-focus` and `canvas-blur` frame events of `docs/protocol/mokly-frame-canvas-input.md`. A frame's document sends them to the host when its mount sets `canvasInput: true`.
   - **Non-passive listener:** an event listener that may call `preventDefault`. The browser waits for it before each scroll that the event can start.
 - **Background:**
@@ -21,7 +21,7 @@
 - **Impact if no action:** In the compact layout the frame fills most of the canvas, so most pinches on an Android phone zoom the page and not the canvas. After frame wire version 4 ships, a new event name for the touch pinch needs a new wire version.
 - **Root question:** How does a two-finger touch pinch over a frame zoom the canvas in browsers that report it only as touch and pointer events?
 - **Options:**
-  - **A.** Forward a two-touch pinch as `canvas-pinch`. While the subscription names `canvas-pinch`, the probe and the shared runtime track two touches. They send the change of the touch distance as the scale factor and the midpoint as the position, and they prevent the touch moves while two touches are down. Each canvas frame's document then holds a non-passive `touchmove` listener, so the browser waits for that listener before each touch scroll in the frame. In a same-origin frame that listener runs on the viewer's main thread, so a busy viewer delays the start of the scroll. The probe needs about 300 more bytes, and it has 202 bytes free under its cap, so the cap rises again. Effort: Medium.
+  - **A.** Forward a two-touch pinch as `canvas-pinch`. While the subscription names `canvas-pinch`, the probe and the shared runtime track two touches. They send the change of the touch distance as the scale factor and the midpoint as the position, and they prevent the touch moves while two touches are down. Each canvas frame's document then holds a non-passive `touchmove` listener, so the browser waits for that listener before each touch scroll in the frame. In a same-origin frame that listener runs on the viewer's main thread, so a busy viewer delays the start of the scroll. The probe needs about 300 more bytes, and it has 3 bytes free under its cap, so the cap rises again. Effort: Medium.
   - **B.** Change the requirement. On touch screens without gesture events, a pinch over a frame keeps the browser's page zoom, and only a pinch over the canvas around the frames zooms the canvas. Update both contracts above. Effort: Small.
   - **C.** Change nothing. The contracts then promise a pinch that Android readers do not get. Effort: Small.
 - **Left out:** A transparent layer above the frames, because the first touch of a pinch already reaches the frame, and a layer that stays stops taps and scrolling in the frame.
