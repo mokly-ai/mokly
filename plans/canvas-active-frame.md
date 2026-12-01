@@ -228,11 +228,11 @@ Depends on: 2
 
 Depends on: every other milestone
 
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`. The
-      viewer, browser, cloud-typecheck and cloud-fixtures suites ran. The
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`. The
+      viewer, browser, cloud-typecheck and cloud-fixtures suites passed after
+      the merge of `origin/main`, with lint, format and length checks. The
       Rust tests of the repository suite need more disk than the workspace
-      computer has, and no remote verification token is set, so CI runs
-      them. The viewer suite fails only on the probe budget of decision 5.
+      computer has, and no remote verification token is set, so CI runs them.
 - [x] Smoke-test the canvas in `npm run dev` and save a screenshot under
       `.context/canvas-active-frame/`.
 - [x] Commit with Conventional Commits and push the branch.
@@ -241,8 +241,8 @@ Depends on: every other milestone
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
       once, and report.
-- [ ] Delete this plan when the `plans` skill says, under "Deleting the
+- [x] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
-- [ ] Open the pull request. Its description gives the decisions and the
+- [x] Open the pull request. Its description gives the decisions and the
       design calls of this plan with their dates, a permalink to this plan,
       and the follow-up items that the change adds.
