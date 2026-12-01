@@ -1,10 +1,13 @@
+import assert from "node:assert/strict";
 import fs from "node:fs/promises";
+import { createRequire } from "node:module";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
 import type { TestContext } from "node:test";
 
 import type { BundleParams } from "../../../packages/mokly/src/generated/sidecar/BundleParams.js";
+import { jsonObject } from "../../../packages/mokly/src/sidecar/config-json.js";
 import { bundleParams, startSidecar } from "../../helpers/sidecar.js";
 
 interface ViteFixture {
@@ -15,6 +18,14 @@ interface ViteFixture {
 }
 
 export type ViteTestPackage = "vite" | "vite-floor";
+
+const require = createRequire(import.meta.url);
+
+export function viteTestVersion(vite: ViteTestPackage): string {
+  const manifest: unknown = require(`${vite}/package.json`);
+  assert.ok(jsonObject(manifest) && typeof manifest.version === "string");
+  return manifest.version;
+}
 
 export function testViteVersions(
   name: string,

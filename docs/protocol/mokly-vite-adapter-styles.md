@@ -153,8 +153,12 @@ A screen or component document links the bundled renderer stylesheet of each
 graph of its React content, under the
 [stylesheet list](./mokly-rendering.md#renderer-stylesheets). These graphs are
 the graph of its own module, when that module exports the screen or the
-component, and the graph of the module of each component that the entry uses,
-because a component renders in the graph of its own module. The links follow
+component, and the graph of the module of each component that the entry's
+markup uses as a custom element, because such a component renders in the graph
+of its own module. A component that a module imports, such as through its
+`Component` member, renders in the graph of its importer under the
+[import rule](./mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file),
+so it adds no link. The links follow
 the configuration order of the graphs, so the global rules of a later graph
 win. Each stylesheet is linked once. A screen or component document with no
 React content links the bundled renderer stylesheet at the route of the
@@ -185,8 +189,8 @@ graph of every configured or declared stylesheet.
 
 Decision: a screen or component document links the renderer stylesheet of
 each graph of its React content, in the configuration order of the graphs,
-because an embedded component renders with the renderer CSS and the CSS
-Module class names of its own graph. Rejected: the stylesheet of the
+because a component that markup embeds renders with the renderer CSS and the
+CSS Module class names of its own graph. Rejected: the stylesheet of the
 document's own graph or of the first graph only, whose class names can differ
 from the ones that the component uses, a list from each render, which the key
 cannot know before the render, and renderer styles scoped to each fragment,

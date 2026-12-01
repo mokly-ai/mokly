@@ -26,15 +26,16 @@ export const uiInk = `${ui}/.storybook/ink-value.css`;
 export const assetRoute = "assets/src/renderer-mark.svg";
 
 const storyStyle = "src/renderer-shared.css";
+const rendererInk = "renderer-ink.css";
 
-function main() {
+function main(styleFile = rendererInk) {
   return `export default {
     framework: '@storybook/react-vite',
     viteFinal(config) {
       const alias = config.resolve?.alias ?? [];
       return { ...config, resolve: { ...config.resolve, alias: [
         ...(Array.isArray(alias) ? alias : Object.entries(alias).map(([find, replacement]) => ({ find, replacement }))),
-        { find: '#renderer-style', replacement: new URL('./renderer-ink.css', import.meta.url).pathname },
+        { find: '#renderer-style', replacement: new URL(${JSON.stringify(`./${styleFile}`)}, import.meta.url).pathname },
       ] } };
     },
   };`;
@@ -51,9 +52,7 @@ function screen(
       render: () => <p>${title}</p> });`;
 }
 
-export function rendererStyleFiles(
-  folders = [web, ui],
-): Record<string, string> {
+function rendererStyleProject(folders: string[]) {
   return {
     ".gitignore": "node_modules/\n.context/\n",
     "package.json": '{"type":"module"}',
@@ -66,6 +65,14 @@ export function rendererStyleFiles(
       })),
       review: { base: "fixture-base" },
     }),
+  };
+}
+
+export function rendererStyleFiles(
+  folders = [web, ui],
+): Record<string, string> {
+  return {
+    ...rendererStyleProject(folders),
     [renderer]: `import React from 'react';
       import styles from './renderer.module.css';
       import './renderer-shared.css';
@@ -78,8 +85,8 @@ export function rendererStyleFiles(
     [storyStyle]: ".renderer-shared { display: block }",
     [`${web}/.storybook/main.ts`]: main(),
     [`${ui}/.storybook/main.ts`]: main(),
-    [`${web}/.storybook/renderer-ink.css`]: ".renderer-ink { color: teal }",
-    [`${ui}/.storybook/renderer-ink.css`]: '@import "./ink-value.css";',
+    [`${web}/.storybook/${rendererInk}`]: ".renderer-ink { color: teal }",
+    [`${ui}/.storybook/${rendererInk}`]: '@import "./ink-value.css";',
     [uiInk]: ".renderer-ink { color: maroon }",
     [`${ui}/vite.config.ts`]:
       'export default { css: { transformer: "lightningcss" } };',
@@ -88,6 +95,25 @@ export function rendererStyleFiles(
     [uiScreen]: screen("UI"),
     [webStory]: storySource('"Web story"'),
     [uiStory]: storySource('"UI story"', `import '../../../${storyStyle}';`),
+  };
+}
+
+export function aliasedRendererStyleFiles(
+  webStyle: "css" | "js",
+): Record<string, string> {
+  const webStyleFile = webStyle === "css" ? rendererInk : "renderer-stub.js";
+  return {
+    ...rendererStyleProject([web, ui]),
+    [renderer]: `import React from 'react';
+      import '#renderer-style';
+      export default ({ node }) => <main className="renderer-ink">{node}</main>;`,
+    [`${web}/.storybook/main.ts`]: main(webStyleFile),
+    [`${ui}/.storybook/main.ts`]: main(),
+    [`${web}/.storybook/${webStyleFile}`]:
+      webStyle === "css" ? ".renderer-ink { color: teal }" : "export {};",
+    [`${ui}/.storybook/${rendererInk}`]: ".renderer-ink { color: maroon }",
+    [webScreen]: screen("Web", ""),
+    [uiScreen]: screen("UI", ""),
   };
 }
 

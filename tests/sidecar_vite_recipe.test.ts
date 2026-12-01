@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 import fs from "node:fs/promises";
-import { createRequire } from "node:module";
 import path from "node:path";
 
 import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
 import type { PageResult } from "../packages/mokly/src/generated/sidecar/PageResult.js";
-import { jsonObject } from "../packages/mokly/src/sidecar/config-json.js";
 
-import { testViteVersions, viteFixture } from "./fixtures/vite/support.js";
+import {
+  testViteVersions,
+  viteFixture,
+  viteTestVersion,
+} from "./fixtures/vite/support.js";
 import { reportDuration } from "./helpers/durations.js";
 import { installBindings, startSidecar } from "./helpers/sidecar.js";
-
-const require = createRequire(import.meta.url);
 
 testViteVersions(
   "a fresh sidecar replays old Vite code after source removal without loading the changed setup",
@@ -29,9 +29,7 @@ testViteVersions(
         const original = startSidecar(context, fixture.root);
         await original.call("hello");
         const result = await original.call<BundleResult>("bundle", params);
-        const manifest: unknown = require(`${vite}/package.json`);
-        assert.ok(jsonObject(manifest) && typeof manifest.version === "string");
-        assert.equal(result.compiled.vite?.version, manifest.version);
+        assert.equal(result.compiled.vite?.version, viteTestVersion(vite));
         await original.call("shutdown");
         await fs.writeFile(
           path.join(fixture.root, "src/message.js"),

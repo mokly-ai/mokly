@@ -4,6 +4,7 @@ import test from "node:test";
 import { readCatalogueIndex } from "../packages/viewer/src/catalogue/index_reader.js";
 
 import {
+  aliasedRendererStyleFiles,
   legacyRoute,
   moduleRoute,
   rendererClass,
@@ -14,6 +15,7 @@ import {
   uiRoute,
   uiScreen,
   web,
+  webScreen,
 } from "./fixtures/storybook_renderer_styles.js";
 import { generated } from "./fixtures/vite_stylesheets.js";
 import { completed, consumer, serve } from "./helpers/mokly_serve.js";
@@ -22,6 +24,10 @@ import { timings } from "./helpers/static_timings.js";
 
 const buildArgs = ["--no-changes", "--strict", "--sidecars=1"];
 const view = (entry: string) => `${entry}/index.mobile.html`;
+const uiAlpha = `${ui}/specs/alpha.mockup.tsx`;
+const plainScreen = {
+  [`${ui}/specs/plain.screen.html`]: "---\ntitle: Plain\n---\n<p>Plain</p>",
+};
 
 function component(element: string) {
   return `import React from 'react';
@@ -35,12 +41,12 @@ function rendererLinkFiles() {
   return {
     ...rendererStyleFiles(),
     [`${web}/specs/zeta.mockup.tsx`]: component("web-zeta"),
-    [`${ui}/specs/alpha.mockup.tsx`]: component("ui-alpha"),
+    [uiAlpha]: component("ui-alpha"),
     [`${web}/specs/embedded.screen.html`]:
       "---\ntitle: Embedded\n---\n<ui-alpha></ui-alpha>",
     [`${web}/specs/mixed.screen.html`]: `---\ntitle: Mixed\n---\n<ui-alpha></ui-alpha><web-zeta></web-zeta><ui-alpha mokly-instance="another"></ui-alpha>`,
     [`${web}/specs/conditional.screen.html`]: `---\ntitle: Conditional\n---\n<ui-alpha></ui-alpha><web-zeta mokly-viewport="desktop"></web-zeta>`,
-    [`${ui}/specs/plain.screen.html`]: "---\ntitle: Plain\n---\n<p>Plain</p>",
+    ...plainScreen,
   };
 }
 
@@ -103,6 +109,43 @@ test("HTML links the renderer sheets of its React content in folder order, and p
     stylesheetLinks(await generated(root, view("replayed"))),
     initial[0],
   );
+});
+
+test("a first React folder without renderer CSS leaves the standard route absent", async (context) => {
+  const root = await consumer(context, {
+    ...aliasedRendererStyleFiles("js"),
+    ...plainScreen,
+  });
+  await build(root, buildArgs, "plain", context.signal);
+
+  await assert.rejects(generated(root, legacyRoute), { code: "ENOENT" });
+  assert.deepEqual(stylesheetLinks(await generated(root, view("plain"))), []);
+  assert.deepEqual(stylesheetLinks(await generated(root, view("ui"))), [
+    uiRoute,
+  ]);
+  assert.match(await generated(root, uiRoute), /color: maroon/u);
+});
+
+test("a cross-folder JSX wrapper and HTML custom element link the stylesheets of their renderers", async (context) => {
+  const root = await consumer(context, {
+    ...aliasedRendererStyleFiles("css"),
+    [uiAlpha]: component("ui-alpha"),
+    [webScreen]: `import React from 'react';
+      import { defineScreen } from '@mokly/mokly';
+      import Alpha from '../../ui/specs/alpha.mockup.tsx';
+      export default defineScreen({ title: 'Web', description: '', relatedDocs: [],
+        render: () => <Alpha.Component label="From JSX" /> });`,
+    [`${web}/specs/embedded.screen.html`]:
+      '---\ntitle: Embedded\n---\n<ui-alpha label="From HTML"></ui-alpha>',
+  });
+  await build(root, buildArgs, "plain", context.signal);
+
+  const wrapper = await generated(root, view("web"));
+  assert.match(wrapper, /<span>From JSX<\/span>/u);
+  assert.deepEqual(stylesheetLinks(wrapper), [legacyRoute]);
+  const embedded = await generated(root, view("embedded"));
+  assert.match(embedded, /<span>From HTML<\/span>/u);
+  assert.deepEqual(stylesheetLinks(embedded), [uiRoute]);
 });
 
 test("editing a linked renderer stylesheet moves the HTML document key in Serve", async (context) => {

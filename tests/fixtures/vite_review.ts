@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import type { TestContext } from "node:test";
@@ -7,7 +8,11 @@ import type { BundleResult } from "../../packages/mokly/src/generated/sidecar/Bu
 import type { PageResult } from "../../packages/mokly/src/generated/sidecar/PageResult.js";
 import { installBindings } from "../helpers/sidecar.js";
 
-import { viteFixture, viteFixtureWorker } from "./vite/support.js";
+import {
+  viteFixture,
+  viteFixtureWorker,
+  viteTestVersion,
+} from "./vite/support.js";
 import type { ViteTestPackage } from "./vite/support.js";
 
 export interface ReviewFixture {
@@ -25,8 +30,9 @@ export interface ReviewFixture {
 export async function reviewFixture(
   context: TestContext,
   side: "head" | "base" = "head",
-  vite?: ViteTestPackage,
+  vite: ViteTestPackage = "vite",
 ): Promise<ReviewFixture> {
+  const expectedVersion = viteTestVersion(vite);
   const fixture = await viteFixture(context, vite);
   let root = fixture.root;
   if (side === "base") {
@@ -53,7 +59,15 @@ export async function reviewFixture(
     },
   };
   const worker = await viteFixtureWorker(context, root);
-  const compile = () => worker.sidecar.call<BundleResult>("bundle", params);
+  const compile = async () => {
+    const bundle = await worker.sidecar.call<BundleResult>("bundle", params);
+    assert.equal(
+      bundle.compiled.vite?.version,
+      expectedVersion,
+      `${side} bundle must use Vite from ${vite}`,
+    );
+    return bundle;
+  };
   const render = async (bundle: BundleResult, file = params.entryFiles[0]!) => {
     const { sidecar } = worker;
     await installBindings(sidecar, bundle.generation);
