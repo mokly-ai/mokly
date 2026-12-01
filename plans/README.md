@@ -11,6 +11,9 @@ under [follow-ups](./follow-ups/).
 - [Loading states match their content](./loading-states-match-content.md) —
   draw each wait of the app in the layout that it waits for, and show each
   write's wait on its own control.
+- [Remote render cache](./remote-render-cache.md) — let `build` and
+  `publish` reuse stored documents, and let cloud builds and CI uploads share
+  rendered documents through an open cache exchange that Mokly Cloud serves.
 
 ## Completed Plans
 
