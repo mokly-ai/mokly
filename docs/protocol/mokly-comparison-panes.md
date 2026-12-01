@@ -58,8 +58,8 @@ directives are removed, no `<base>` is added, relative addresses are replaced
 with absolute ones resolved against the effective base, and the doctype and
 every other node are otherwise serialized unchanged. A current document keeps
 the [frame probe](./mokly-frame-probe.md#publication-boundary) script,
-template, and link attributes unedited, and they stay inert because the pane
-frame runs no script. The
+template, and link attributes. They get no edit beyond that address
+resolution, and they stay inert because the pane frame runs no script. The
 result is assigned to `srcdoc`, never `src`, on a frame with exactly
 `sandbox="allow-same-origin"`, no script permission and `scrolling="no"`, so
 the document has the viewer's origin in every host while scripts, forms,

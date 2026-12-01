@@ -1,4 +1,4 @@
-//! Capture each side's documents and closure at their unchanged relative addresses.
+//! Write the base documents and closure at their unchanged relative addresses.
 
 use mokly_graph::error::GraphError;
 use mokly_graph::types::RenderGeneration;
@@ -19,22 +19,26 @@ pub(crate) fn graph<T>(result: std::result::Result<T, GraphError>) -> Result<T> 
     }
 }
 
-pub(crate) fn side(
+/// Write every before document and resource into the pending generation.
+pub(crate) fn write_before(
     generation: &dyn RenderGeneration,
-    side: ReviewSide,
     writer: &mut PendingComparison<'_>,
 ) -> Result<()> {
     for plan in generation.plans().values() {
         writer.checkpoint()?;
         let artifact = graph(generation.render(&plan.route))?;
         writer.write(
-            &routes::comparison_snapshot(side, &format!("mokly-generated/{}", plan.route)),
+            &routes::comparison_snapshot(
+                ReviewSide::Before,
+                &format!("mokly-generated/{}", plan.route),
+            ),
             &artifact.bytes,
         )?;
     }
     for route in generation.resource_routes() {
         writer.checkpoint()?;
-        let path = routes::comparison_snapshot(side, &format!("mokly-generated/{route}"));
+        let path =
+            routes::comparison_snapshot(ReviewSide::Before, &format!("mokly-generated/{route}"));
         let bytes = resource_bytes::generated(generation, &route, &path)?.ok_or_else(|| {
             Error::Invalid {
                 path: route.clone(),
@@ -47,7 +51,10 @@ pub(crate) fn side(
         let route = format!("static/{path}");
         let bytes = graph(generation.resource_bytes(&route))?
             .ok_or_else(|| Error::Invalid { path: route })?;
-        writer.write(&routes::comparison_snapshot(side, &path), &bytes)?;
+        writer.write(
+            &routes::comparison_snapshot(ReviewSide::Before, &path),
+            &bytes,
+        )?;
     }
     Ok(())
 }

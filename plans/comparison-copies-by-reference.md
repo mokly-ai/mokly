@@ -425,18 +425,19 @@ Depends on: 2
 
 `build` stops writing the after side. Every before copy stays.
 
-- [ ] `mokly-static`: write no after side. Test the exact file set of a
+- [x] `mokly-static`: write no after side. Test the exact file set of a
       generation and that its name hashes exactly those files.
-- [ ] Move the tests that read static after copies to the current documents,
+- [x] Move the tests that read static after copies to the current documents,
       with every assertion: the static Node tests, the Rust output tests under
       `crates/mokly-static/src/_tests_/comparison/`, `crates/mokly-cli/tests/`,
       and the browser specs that assert a static generation's after files.
       `tests/helpers/react_publication.ts` reads Serve's selected generations,
       so it stays.
-- [ ] Run `cargo xtask mokly-fixtures` and commit its output.
-- [ ] Update `crates/mokly-static/README.md`. Remove the status lines that
+- [x] Run `cargo xtask mokly-fixtures` and commit its output.
+- [x] Update `crates/mokly-static/README.md`. Remove the status lines that
       Milestone 1 added.
-- [ ] Run the targeted tests and the mockup check of `AGENTS.md`.
+- [x] Run the targeted tests and the mockup check of `AGENTS.md`. Evidence:
+      `.context/comparison-copies-by-reference/m3-checks.md`.
 
 ## Milestone 4: Documentation and protocol for the before side
 

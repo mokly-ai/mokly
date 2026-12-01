@@ -1,7 +1,5 @@
 # Comparison Generation And Serving
 
-Status: A generation of `build` still holds after snapshots until [Milestone 3](../../plans/comparison-copies-by-reference.md#milestone-3-the-build-writes-no-after-copy).
-
 ## Generation And Serving
 
 A comparison generation is an immutable set of files under
@@ -120,8 +118,9 @@ A capture is a bounded store of one side's rendered views. A later read of a
 kept view restores it without a render. Each preparation of a base side
 captures it, in Serve, `build`, and `publish`. A Serve classification that
 reuses the kept base captures nothing again. `build` and `publish` also
-capture the head side once, during the build check. Changes, the output, and
-the comparison output read that head capture. Each side's capture has its own
+capture the head side once, during the build check. Changes and the output
+read that head capture, and the comparison output reads the base capture. Each
+side's capture has its own
 256 MiB bound beside the render cache.
 Decision: the head has its own capture, so a later read restores each kept
 head view without a render. A larger render cache, bounded render batches, and

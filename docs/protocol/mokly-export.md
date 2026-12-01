@@ -1,7 +1,5 @@
 # Static Build
 
-Status: The generation still holds the after side until [Milestone 3](../../plans/comparison-copies-by-reference.md#milestone-3-the-build-writes-no-after-copy).
-
 ## Scope
 
 `mokly build` validates the catalogue, renders every view in memory, and

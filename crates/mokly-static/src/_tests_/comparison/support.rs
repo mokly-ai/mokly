@@ -8,7 +8,7 @@ use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_compare::comparison_types::{ComparisonResult, EntryClassification};
 use mokly_graph::cache::Artifact;
 use mokly_graph::key::NodeKey;
-use mokly_graph::types::{DocumentPlan, RenderGeneration, RenderGenerationMock};
+use mokly_graph::types::{DocumentPlan, RenderGenerationMock};
 use mokly_html::{composition::Composed, parse};
 use mokly_model::axes::{ColorScheme, EntryKind};
 use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry};
@@ -17,9 +17,9 @@ use mokly_model::snapshot::{CatalogueChangeSnapshotV4, RemovedEntrySnapshot};
 use mokly_model::snapshot_records::{EntryRecord, RecordMetadata};
 use mokly_model::usage::CatalogueUsage;
 use serde_json::json;
-use unimock::{Clause, MockFn, Unimock, matching};
+use unimock::{MockFn, Unimock, matching};
 
-pub(super) fn catalogue(path: &str) -> PreparedCatalogue {
+fn catalogue(path: &str) -> PreparedCatalogue {
     let metadata = serde_json::from_value(json!({"path":path,"title":path,"description":"","tags":[],"relatedDocs":[],"isIndex":false,"source":{"path":"specs/page.page.html","line":1,"column":1},"rootIndex":0})).unwrap();
     PreparedCatalogue {
         model: CatalogueModel {
@@ -60,12 +60,12 @@ pub(super) fn plans(path: &str, entry: usize) -> BTreeMap<String, DocumentPlan> 
     )])
 }
 
-pub(super) fn artifact(document: bool) -> Arc<Artifact> {
+fn artifact() -> Arc<Artifact> {
     Arc::new(Artifact {
         bytes: b"<!doctype html><p>Historical page</p>".to_vec(),
         content_type: "text/html".into(),
         fragment: None,
-        document: document.then(|| Composed {
+        document: Some(Composed {
             tree: parse::html(DeliveredHtml::document("<p>Historical page</p>")),
             usage: CatalogueUsage::Ready {
                 instances: vec![],
@@ -80,39 +80,29 @@ pub(super) fn artifact(document: bool) -> Arc<Artifact> {
     })
 }
 
-pub(super) fn generation(path: &str, entry: usize, document: bool) -> Arc<dyn RenderGeneration> {
-    Arc::new(Unimock::new(generation_clauses(path, entry, document)))
-}
-
-/// Reuse the exact generation expectations when a projection also reads its fence.
-pub(super) fn generation_clauses(path: &str, entry: usize, document: bool) -> impl Clause {
-    (
+pub(super) fn result() -> ComparisonResult {
+    let before = Arc::new(Unimock::new((
         RenderGenerationMock::catalogue
             .each_call(matching!())
-            .returns(catalogue(path)),
+            .returns(catalogue("old")),
         RenderGenerationMock::plans
             .each_call(matching!())
-            .returns(plans(path, entry)),
+            .returns(plans("old", 0)),
         RenderGenerationMock::render
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, _| Ok(artifact(document)))),
+            .each_call(matching!("old/index.html"))
+            .answers(&|_, _| Ok(artifact())),
         RenderGenerationMock::resource_routes
             .each_call(matching!())
             .returns(Vec::<String>::new()),
         RenderGenerationMock::public_files
             .each_call(matching!())
             .returns(BTreeSet::<String>::new()),
-    )
-}
-
-pub(super) fn result() -> ComparisonResult {
-    result_with(generation("old", 0, true), generation("home", 0, true))
-}
-
-pub(super) fn result_with(
-    before: Arc<dyn RenderGeneration>,
-    after: Arc<dyn RenderGeneration>,
-) -> ComparisonResult {
+    )));
+    let after = Arc::new(Unimock::new(
+        RenderGenerationMock::catalogue
+            .each_call(matching!())
+            .returns(catalogue("home")),
+    ));
     ComparisonResult {
         resource_work: Default::default(),
         affected_lookups: 0,

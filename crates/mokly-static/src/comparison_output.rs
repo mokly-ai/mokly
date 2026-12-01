@@ -6,10 +6,9 @@ use mokly_model::namespace;
 use mokly_model::nullable::Nullable;
 use mokly_model::output::artifact::File;
 use mokly_model::public_index::CatalogueReadModel;
-use mokly_model::review_affected::ReviewSide;
 use mokly_model::routes;
 
-use crate::comparison_files::{compare, side};
+use crate::comparison_files::{compare, write_before};
 use crate::error::Result;
 use crate::identity;
 use crate::stage_writer::{PendingComparison, StageWriter};
@@ -28,8 +27,7 @@ pub(crate) fn append(
     let mut details = compare(projection_removed::details(result, &historical))?;
     projection_removed::workspaces(&mut details);
     let mut pending = output.comparison()?;
-    side(result.before.as_ref(), ReviewSide::Before, &mut pending)?;
-    side(result.after.as_ref(), ReviewSide::After, &mut pending)?;
+    write_before(result.before.as_ref(), &mut pending)?;
     faces(viewer, &mut pending)?;
     for preview in projection_removed::previews(result) {
         pending.write(

@@ -1,7 +1,5 @@
 # Changes Serving And Comparison
 
-Status: A generation of `build` still holds after snapshots until [Milestone 3](../../plans/comparison-copies-by-reference.md#milestone-3-the-build-writes-no-after-copy).
-
 Continuation of [Changes And Screen Comparisons](./mokly-changes.md).
 
 ## Generation and serving

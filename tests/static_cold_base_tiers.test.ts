@@ -196,7 +196,10 @@ for (const { tier, title, rebuilds } of cases) {
       ],
     );
     const prefix = index.comparisonUrl.slice(0, -1);
-    for (const side of ["before", "after"]) {
+    for (const [side, documentRoot] of [
+      ["before", `${prefix}/snapshots/before`],
+      ["after", "static"],
+    ] as const) {
       for (const [entry, text] of [
         ["welcome", "Welcome"],
         ["source", side === "before" ? "Base source" : "Working source"],
@@ -210,9 +213,7 @@ for (const { tier, title, rebuilds } of cases) {
         const document = await fs.readFile(
           path.join(
             output,
-            prefix,
-            "snapshots",
-            side,
+            documentRoot,
             "mokly-generated",
             entry,
             "index.html",

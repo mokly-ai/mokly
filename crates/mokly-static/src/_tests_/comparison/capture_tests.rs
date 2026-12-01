@@ -4,7 +4,6 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_graph::closure::GeneratedResourcesMock;
 use mokly_graph::types::RenderGenerationMock;
-use mokly_model::review_affected::ReviewSide;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::comparison_files;
@@ -51,7 +50,7 @@ fn cancellation_precedes_document_generated_resource_and_authored_resource_reads
         let mut stage = writer_without_files(cancellation);
         let mut pending = stage.comparison().unwrap();
         assert!(matches!(
-            comparison_files::side(&graph, ReviewSide::Before, &mut pending),
+            comparison_files::write_before(&graph, &mut pending),
             Err(Error::Cancelled)
         ));
         assert!(stage.entries().is_empty());
@@ -96,8 +95,7 @@ fn absent_generated_and_authored_resources_keep_the_missing_route() {
         );
         let mut stage = writer_without_files(cancellation);
         let error =
-            comparison_files::side(&graph, ReviewSide::After, &mut stage.comparison().unwrap())
-                .unwrap_err();
+            comparison_files::write_before(&graph, &mut stage.comparison().unwrap()).unwrap_err();
         assert!(
             matches!(error, Error::Invalid { path } if path == if authored { "static/logo.svg" } else { "styles.css" })
         );

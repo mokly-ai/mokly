@@ -9,7 +9,7 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 ## Responsibilities
 
 - Write every shell route, current detail, document, and reached resource.
-- Capture comparison documents, resources, removed records, and preview metadata.
+- Write before documents and their resources, removed records, and preview metadata.
 - Insert bounded frame probe metadata into current document heads.
 - Validate package module requests against the exact browser inventory.
 - Compute deterministic deployment identities and finalize the ownership marker.
@@ -39,19 +39,21 @@ optional upload metadata. Ready Changes supplies the base commit, the
 generation root, detail-root reasons, each view's state, ignore ids, and
 evidence, the base side, workspace lists, and removed records from the same
 comparison result. The review result and the change snapshot stay private; no
-generation file holds them. Both pinned graph sides supply immutable documents
-and resources. Removed details carry their historical snapshot ID and content
-id. Removed page and document previews carry typed preview metadata.
+generation file holds them. The generation holds every before document and its
+resources. The after pane reads the current document under
+`static/mokly-generated/`. Removed details carry their historical snapshot ID
+and content id. Removed page and document previews carry typed preview metadata.
 `mokly_compare::projection_removed` owns these records, details, and metadata.
 The caller uses its shared workspace initializer for removed visual details
 before applying the comparison workspace projection.
 Each generation also holds a copy of each viewer face that the output
 delivers, at `snapshots/mokly-viewer/fonts/`, where the unchanged face address
 of a snapshot document resolves; the copies join the generation identity.
-The writer fills a private pending directory within the stage and moves it to the
-generation's digest path with one exclusive rename. Deployment identity uses the
-recorded digests. Disabled or unavailable Changes writes no generation. Both
-states remain explicit in the index.
+The writer fills a private pending directory within the stage. It hashes the
+files in that directory to name the generation, then moves the directory to
+that path with one exclusive rename. Deployment identity uses the recorded
+digests. Disabled or unavailable Changes writes no generation. Both states
+remain explicit in the index.
 Assembly trusts the typed index and detail records from the same build.
 Publication takes its base ref and commit from that same result.
 

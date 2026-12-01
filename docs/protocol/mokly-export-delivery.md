@@ -1,7 +1,5 @@
 # Static Delivery
 
-Status: The generation still holds every after document until [Milestone 3](../../plans/comparison-copies-by-reference.md#milestone-3-the-build-writes-no-after-copy).
-
 ## Hosting Contract
 
 Deploy the output directory's contents as the HTTP(S) origin's document root.

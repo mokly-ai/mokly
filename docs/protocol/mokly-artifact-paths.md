@@ -1,7 +1,5 @@
 # Path-Derived Artifact Paths
 
-Status: A generation of `build` still holds after snapshots until [Milestone 3](../../plans/comparison-copies-by-reference.md#milestone-3-the-build-writes-no-after-copy).
-
 ## Layout
 
 Every entry owns one directory named by its path under the
