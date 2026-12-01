@@ -45,7 +45,7 @@ A published build uses the publication rules of the
 [result](./changes-check.md#result), including the Changes
 count, the moved line and the entry links, but keeps its own external ID and
 details URL. An unsupported installed CLI says
-`Update Mokly to version 0.18.0 or later.` No event of a
+`Update Mokly to version 0.24.0 or later.` No event of a
 publication that names a
 build delivers anything, because the build's outbox already owns that head's
 check. A bump makes the outbox row due again, as

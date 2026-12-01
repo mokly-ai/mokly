@@ -11,7 +11,9 @@ kinds therefore appears in both sections with different children.
 A folder node carries its resolved [title](./mokly-folders.md#titles). Its
 `index` is the path of its own page when the folder has one, of any kind. That
 entry is also the folder's first child node, so the viewer renders it as the
-first row under the [row rules](./mokly-folders.md#rows-and-clicks). An entry
+first row under the [row rules](./mokly-folders.md#rows-and-clicks). A screen
+or component that is its folder's only member, where the folder has no folder
+record, has no folder node: its entry node takes the folder's place. An entry
 node has `children` exactly when it is a screen or component with variants,
 holding those variants in authored order. An entry node never holds a folder
 member. Hidden folder nodes keep `hidden: true` and normal children. Every

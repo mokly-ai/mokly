@@ -3,7 +3,7 @@
 These scripts run local services and test the API with real processes,
 Postgres and local file storage. They use the workspace Mokly package, and the
 published-CLI smoke installs `@mokly/mokly@latest` in its own npm prefix.
-The publication boundary uses envelope 3, ownership marker 3 and index 9.
+The publication boundary uses envelope 3, ownership marker 3 and index 10.
 
 Run the publication integration and its Python tests from the repository root:
 

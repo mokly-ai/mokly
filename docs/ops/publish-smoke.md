@@ -113,7 +113,7 @@ It publishes through the
    `--base HEAD~1` compares the two clean committed revisions, and the CLI
    renders the base side from the first commit's sources. The
    smoke requires a stored upload envelope 3 with the installed version and a
-   catalogue index 9 whose Changes count includes the changed screen.
+   catalogue index 10 whose Changes count includes the changed screen.
    It compares the served files byte for byte with a strict
    build of the same commit and base. The second run
    reports `Mokly catalogue already published for this commit.` and leaves

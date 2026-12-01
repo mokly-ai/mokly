@@ -79,14 +79,13 @@ as a Removed row. `nav_removed_variants.ts` records actual attachment before
 removing the row from flat fallback, so a former parent that is now a variant
 or another kind cannot make its historical child disappear and every removed
 entry remains represented once. A removed page or document is a flat row.
-Only Changes shows removed rows of any kind; All and search hide them. Current section nodes use the
-shared folder-first comparator. Flat removed rows keep `removedEntries` order,
+Only Changes shows removed rows of any kind; All and search hide them. Current
+section nodes keep the tree's order. Flat removed rows keep `removedEntries` order,
 with each removed parent's variants directly after it, under the
 [serialization contract](../../../../docs/protocol/mokly-catalogue-serialization.md#canonical-bytes).
 Specs and Components keep independent section roots even when they reuse the
-same folder paths. `filterHierarchy` orders each section again by the rows it
-shows, applying the `order` each folder node carries, so a screen or component
-that is its folder's own page sorts as a folder row in the other section.
+same folder paths. `filterHierarchy` prunes each section to its own kinds and
+keeps the order of the rows it shows.
 `search_query.ts` implements the single [search rule](../../../../docs/protocol/mokly-folders.md#titles),
 using resolved titles from `registry/folder_titles.ts`. Row visibility,
 Changes activation and route reveals all use that shared query and row, and

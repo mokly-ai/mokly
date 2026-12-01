@@ -156,7 +156,7 @@ catalogue access grants and the six viewer reads are implemented over
 `mkc-publications`: a failed attempt exposes its typed failure code, an
 expired exact read returns 404, a share URL carries a validated
 `catalogueScreen`, and an unsupported upload version returns HTTP 426 with the
-message `Update Mokly to 0.18.0 and publish again.` PR rows also carry required
+message `Update Mokly to 0.24.0 and publish again.` PR rows also carry required
 boolean `fork`, from the shared domain repository rule. Foreign or missing
 head/base IDs make it true. All authorized readers receive this fact,
 independently of role, plan and build availability. Build upload grants

@@ -123,7 +123,7 @@ Comparison resources under `mokly-viewer/diffs/**` use `no-store` on every URL.
 
 The app fetches `mokly-viewer/index.json` and each entry detail it needs.
 A current entry's detail is `mokly-viewer/entries/<path>.json`.
-Index 9 `comparisonUrl` is null or
+Index 10 `comparisonUrl` is null or
 `mokly-viewer/diffs/generations/<64 lowercase hex>/`, without a leading slash;
 resolve it from the catalogue origin root. A removed entry's
 detail is `entries/<path>.json` inside that generation.

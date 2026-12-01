@@ -154,3 +154,31 @@ fn a_folder_record_titles_the_folder_of_an_index_screen() {
     assert_eq!(title, "Area");
     assert_eq!(children.iter().map(path).collect::<Vec<_>>(), ["area"]);
 }
+
+#[test]
+fn a_lone_index_screen_without_a_folder_record_stands_alone_with_its_variants() {
+    let mut variant = entry("area/empty", "Empty");
+    variant.metadata.variant_of = Some("area".into());
+    let mut page = entry("guide", "Guide");
+    page.metadata.is_index = true;
+    let catalogue = model(vec![index_screen("area", "Home"), variant, page]);
+    let tree = build(&catalogue);
+    let [
+        CatalogueNode::Folder {
+            children: guide, ..
+        },
+        CatalogueNode::Entry {
+            path: area,
+            children: Some(variants),
+        },
+    ] = tree.as_slice()
+    else {
+        panic!("a lone index screen stands alone and a lone index page keeps its folder")
+    };
+    assert_eq!(area, "area");
+    assert_eq!(
+        variants.iter().map(path).collect::<Vec<_>>(),
+        ["area/empty"]
+    );
+    assert_eq!(guide.iter().map(path).collect::<Vec<_>>(), ["guide"]);
+}

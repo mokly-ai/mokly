@@ -40,27 +40,45 @@ Design calls:
   Reason: version 9 shipped in release 0.23.0, and an entry node no longer
   holds folder members, `hidden`, or `order`. The format rule raises the
   number when the shape or its meaning changes.
+- My call, 2026-12-01: a folder with a folder record stays a folder row also
+  when its screen or component is its only member. Reason: the record's
+  title and `hidden` flag then keep working, and an entry node has neither.
+- My call, 2026-12-01: the cloud contract keeps its own index version literal
+  instead of a dependency on `mokly-model`. Reason: `mokly-model` brings ICU,
+  `jsonschema`, and `ts-rs` into the cloud receiver, and the dogfood fixtures
+  of the contract crate already fail when the two versions differ.
 - My call, 2026-12-01: the disclosure storage key stays
   `mokly:nav-disclosure:v4`. Reason: the key format and the value shape do
   not change. A saved `variants:{path}` value of an index screen now opens
   only its variants, and the folder uses its own `folder:` key.
 
-Open decisions, 2026-12-01:
+User decision, 2026-12-01, decision 3: the cloud moves to catalogue index 10
+(option A). The receiver accepts only index 10, and `MIN_MOKLY_VERSION`
+becomes 0.24.0, the next release. Cloud builds with a released CLI fail until
+that release ships, and earlier publications stop opening until they are
+rebuilt. The alternatives were to keep version 9 and reject only the old shape
+(option B), and to convert the old shape (option C), which the format rule
+forbids. Reason: it follows the format rule, and the project is not in
+production.
 
-- Decision 3: how the cloud handles catalogue index versions 9 and 10. The
-  cloud receiver accepts only index 9, and every released CLI writes 9.
-  Options: A, raise the cloud to 10 and require the next release, so cloud
-  builds with a released CLI fail until that release ships, and published
-  catalogues stop opening. B, keep version 9, because version 9 readers
-  already accept the new shape, and reject only an entry node that holds
-  folder members. C, keep version 9 and read the old shape as folder rows,
-  which the no-converter rule of the format doc forbids. Recommendation: A.
-- Decision 4: whether a folder that holds only its own screen or component
-  shows as a folder. The example components Action and Toolbar each set
-  `slug: "index"`, so each now shows inside a folder of the same name.
-  Options: A, keep every index folder a folder row. B, show only the entry
-  row when the folder holds nothing but its own page and that page's
-  variants. C, change only the example files. Recommendation: B.
+User decision, 2026-12-01, decision 4: a screen or component that is the only
+member of its folder shows as one entry row in the folder's place (option B).
+The alternatives were a folder row for every such folder (option A), and a
+change to the example files only (option C). Reason: a component in its own
+directory then adds no tree level.
+
+User decision, 2026-12-01: the left navigation shows no variant rows. Inspect's
+Variants list is the way to open a variant. This replaces the variant
+disclosure of every entry row. How the Changes view leads to changed and
+removed variants is decision 5, which is open.
+
+Open decision, 2026-12-01:
+
+- Decision 5: how Changes leads to changed and removed variants once the nav
+  has no variant rows. Options: A, keep variant rows in Changes only. B, no
+  variant rows; the parent row carries the change mark and opens its first
+  changed variant, and Inspect marks each changed variant. C, as B, but the
+  parent row opens the parent. Recommendation: B.
 
 Contract owners:
 
@@ -153,10 +171,12 @@ Depends on: 2
 - [ ] Raise `CATALOGUE_INDEX` to 10. Regenerate the TypeScript types and the
       fixtures, with `cargo xtask mokly-fixtures` for the cloud.
 - [x] Update the Rust tests and snapshots.
-- [ ] Raise the index version gate of the cloud receiver in
-      `crates/mkc-mokly-contract/src/index.rs` and `MIN_MOKLY_VERSION` in
-      `crates/mkc-build-sandbox/src/versions.rs`, or keep version 9. Blocked
-      by decision 3.
+- [x] Raise the index version gate of the cloud receiver in
+      `crates/mkc-mokly-contract/src/index.rs` to 10 and `MIN_MOKLY_VERSION` in
+      `crates/mkc-build-sandbox/src/versions.rs` to 0.24.0, with the update
+      messages and the cloud docs.
+- [x] Let a lone screen or component index without a folder record stand in
+      its folder's place, under decision 4.
 
 ## Milestone 4: Viewer reader and hierarchy
 
@@ -184,8 +204,29 @@ Depends on: 4
 - [ ] Smoke-test the example catalogue and a cloud mockup folder with an
       index screen in `npm run dev`. Save a screenshot under `.context/`.
       The example screenshot is
-      `.context/screen-index-folders/action-folder.png`. The rest waits for
-      decision 4.
+      `.context/screen-index-folders/action-folder.png`. Retake it after
+      decision 4, and smoke-test a cloud mockup folder.
+
+## Milestone 5b: No variant rows in the navigation
+
+Tags: ui, mockup
+
+Depends on: 5
+
+- [ ] Update the design mockups: no variant rows and no variant disclosure
+      in the nav.
+- [ ] Update `docs/protocol/mokly-variant-navigation.md`,
+      `docs/protocol/mokly-disclosure-persistence.md`, the folder row rules,
+      the browse guide, and the shell README.
+- [ ] Remove the variant list from entry rows in `nav_tree.ts`,
+      `nav_leaf_rows.ts`, and `@mokly/ui` `NavigationList`. Mark the parent
+      row as current when a variant is open.
+- [ ] Apply decision 5 to Changes rows, the change stepper, and Inspect's
+      Variants list. Blocked by decision 5.
+- [ ] Decide whether the public tree still carries variants under entry
+      nodes, and update the tree, its readers, and the fixtures.
+- [ ] Update the tests and the browser specs, and smoke-test in
+      `npm run dev`.
 
 ## Milestone 6: Verification, commit, review, and pull request
 

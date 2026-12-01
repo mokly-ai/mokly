@@ -135,8 +135,11 @@ The navigation tree distinguishes browsing from navigating:
   variants keeps its link beside a separate disclosure button, as the
   [variant navigation contract](./mokly-variant-navigation.md) defines.
 
-A folder with its own page stays a folder row for every kind of index. The
-index renders as the folder's first child row, and the folder's other members
+A folder with its own page stays a folder row for every kind of index, with
+one exception. When a screen or component is the folder's only member, and no
+folder record names the folder, the entry row stands in the folder's place.
+The folder then adds no level. Otherwise the index renders as the folder's
+first child row, and the folder's other members
 follow it in [order](#order). An index row never lists the folder's other
 members. The label of the index row depends on the kind of the index:
 

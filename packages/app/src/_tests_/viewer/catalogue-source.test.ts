@@ -110,7 +110,7 @@ const request = {
   publicationId: "publication",
 };
 
-for (const version of [8, 10]) {
+for (const version of [9, 11]) {
   test(`index v${version} is a version failure with the readers' diagnostic`, async () => {
     const changed = withFields(indexFile, { schemaVersion: version });
     const { transport } = host({ "/mokly-viewer/index.json": changed });

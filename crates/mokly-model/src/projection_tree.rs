@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use icu_collator::{Collator, CollatorBorrowed};
 use icu_locale_core::locale;
 
+use crate::axes::EntryKind;
 use crate::canonical::compare_utf16;
 use crate::catalogue::{CatalogueModel, FolderRecord, ModelEntry};
 use crate::paths::title_from_slug;
@@ -124,6 +125,9 @@ impl Tree<'_> {
 
     /// An entry node with its variants, or a folder node. A folder's own page,
     /// of any kind, is its first child, so an entry never holds folder members.
+    /// A screen or component that is the only member of a folder without a
+    /// folder record stands alone, so a component in its own directory adds no
+    /// level.
     fn node(&self, path: &str, mut members: Vec<CatalogueNode>) -> CatalogueNode {
         let entry = self.entries.get(path).copied();
         let folder = self.folders.get(path).copied();
@@ -139,7 +143,11 @@ impl Tree<'_> {
                 path: path.into(),
                 children: (!variants.is_empty()).then_some(variants),
             };
-            if !entry.metadata.is_index {
+            let visual = matches!(
+                entry.content.kind(),
+                EntryKind::Screen | EntryKind::Component
+            );
+            if !entry.metadata.is_index || visual && members.is_empty() && folder.is_none() {
                 return own;
             }
             members.insert(0, own);
