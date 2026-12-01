@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { detailKey } from "../src/catalogue/detail_fences.js";
+import { holdDetail } from "../src/catalogue/held_details.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 import { ShellMain } from "../src/shell/views.js";
 
 import {
-  detailFixture,
+  detailFileFixture,
   indexFixture,
   shellModelFixture,
 } from "./catalogue_reader_fixture.js";
@@ -77,9 +77,8 @@ test("an added document shows Added without a terminal line", () => {
 });
 
 test("Changes that are not ready show no page status or comparison details", () => {
-  const { resourceEvidence: _evidence, ...guide } = detailFixture({
-    path: "guide",
-  });
+  const guide = detailFileFixture({ path: "guide" });
+  delete guide.entries[0]!.resourceEvidence;
   for (const changesStatus of ["pending", "unavailable", "disabled"] as const) {
     const index = indexFixture((model) => {
       delete model.baseCommit;
@@ -103,7 +102,7 @@ test("Changes that are not ready show no page status or comparison details", () 
       createCatalogue(
         shellModelFixture(
           index,
-          new Map([[detailKey({ path: "guide" }), guide]]),
+          new Map([["current:guide", holdDetail({ path: "guide" }, guide)]]),
         ),
       ),
     );

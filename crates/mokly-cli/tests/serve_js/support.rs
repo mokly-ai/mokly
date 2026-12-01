@@ -218,7 +218,7 @@ impl Serve {
                         Some("pending" | "preparing")
                     )
                     && index["revision"] == detail["revision"]
-                    && detail["workspace"].is_object()
+                    && detail["entries"][0]["workspace"].is_object()
                     && self.html().await.contains(text)
                 {
                     return index;

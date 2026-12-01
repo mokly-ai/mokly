@@ -1,7 +1,5 @@
 # Static Build
 
-Status: The family file of each current family waits for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
-
 ## Scope
 
 `mokly build` validates the catalogue, renders every view in memory, and
@@ -125,7 +123,7 @@ Changes; Serve's watcher ignores the same paths.
 reserves the resolved output against concurrent writers under the
 [safety contract](./mokly-export-safety.md), before it resolves Git or
 renders. It resolves the base commit without changing the checkout. With
-`--strict`, a warning fails the build before any write.
+`--strict`, a warning fails the build before it writes its output directory.
 
 `build` writes each output file to its private stage as soon as it makes the
 file. Output assembly holds the bytes of one resource or public file at a time,

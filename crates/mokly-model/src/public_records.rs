@@ -185,11 +185,11 @@ impl CatalogueRecord {
     /// Set the shared detail content id.
     pub fn set_detail_id(&mut self, detail_id: &str) {
         match self {
-            Self::Screen(entry) => entry.entry.detail_id = detail_id.to_owned(),
-            Self::Component(entry) => entry.entry.detail_id = detail_id.to_owned(),
-            Self::Page(entry) => entry.entry.detail_id = detail_id.to_owned(),
-            Self::Document(entry) => entry.entry.detail_id = detail_id.to_owned(),
-            Self::UseCase(entry) => entry.entry.detail_id = detail_id.to_owned(),
+            Self::Screen(entry) => entry.entry.detail_id = Some(detail_id.to_owned()),
+            Self::Component(entry) => entry.entry.detail_id = Some(detail_id.to_owned()),
+            Self::Page(entry) => entry.entry.detail_id = Some(detail_id.to_owned()),
+            Self::Document(entry) => entry.entry.detail_id = Some(detail_id.to_owned()),
+            Self::UseCase(entry) => entry.entry.detail_id = Some(detail_id.to_owned()),
         }
     }
 }

@@ -150,11 +150,11 @@ test("an answer from another origin is refused", async () => {
   await assert.rejects(readIndex(root, true, redirected), CatalogueReadError);
 });
 
-test("current and removed details are read from their own paths", async () => {
-  const currentPath = "/mokly-viewer/entries/product/browse/details.json";
+test("a current family and a historical file are read from their own paths", async () => {
+  const currentPath = "/mokly-viewer/entries/product/browse/home.json";
   const removedPath = "/" + generation + removed.screen + ".json";
   const { calls, transport } = host({
-    [currentPath]: current("product/browse/details"),
+    [currentPath]: current("product/browse/home"),
     [removedPath]: removedDetail,
   });
   const detail = detailSource({
@@ -164,10 +164,17 @@ test("current and removed details are read from their own paths", async () => {
     renew: async () => assert.fail("a public catalogue never renews"),
     transport,
   });
-  const read = await detail("product/browse/details");
-  assert.equal(read.entry.path, "product/browse/details");
+  const read = await detail("product/browse/home");
+  assert.equal(read.path, "product/browse/home");
   const previous = await detail(removed.screen, removed.snapshotId);
-  assert.equal(previous.entry.snapshotId, removed.snapshotId);
+  assert.deepEqual(
+    read.entries.map(({ path }) => path),
+    ["product/browse/home", "product/browse/home/empty"],
+  );
+  assert.equal(
+    "snapshotId" in previous && previous.snapshotId,
+    removed.snapshotId,
+  );
   assert.deepEqual(calls, [
     { path: currentPath, credentials: "omit" },
     { path: removedPath, credentials: "omit" },
@@ -218,7 +225,7 @@ async function privateDetail(
 
 test("a private detail read that answers 401 renews once and reads once more", async () => {
   const { detail, calls, renewals } = await privateDetail([401]);
-  assert.equal((await detail("guide")).entry.path, "guide");
+  assert.equal((await detail("guide")).path, "guide");
   assert.equal(renewals(), 1);
   assert.deepEqual(
     calls.map((call) => call.credentials),

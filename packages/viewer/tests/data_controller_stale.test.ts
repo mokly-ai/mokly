@@ -10,7 +10,7 @@ import {
 } from "../src/components/render_types.js";
 import { routeKey } from "../src/shell/data_requests.js";
 
-import { detailFixture, indexFixture } from "./catalogue_reader_fixture.js";
+import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { controllerFixture } from "./data_controller_fixture.js";
 import { flush, liveDescriptor } from "./data_fakes.js";
 
@@ -79,9 +79,10 @@ async function fail(
 async function publish(fixture: Fixture, index: CatalogueReadModel) {
   fixture.source.index().resolve(index);
   await flush();
-  fixture.source
-    .detail(HOME)
-    .resolve({ ...detailFixture({ path: HOME }), revision: index.revision });
+  fixture.source.detail(HOME).resolve({
+    ...detailFileFixture({ path: HOME }),
+    revision: index.revision,
+  });
   await flush();
 }
 
@@ -135,7 +136,7 @@ test("a 409 that arrives after a replacement starts no refresh", async () => {
   const { rendered, answer } = render(fixture, 1);
   fixture.navigate(`/view/${HOME}/`);
   fixture.source.detail(HOME).resolve({
-    ...detailFixture({ path: HOME }),
+    ...detailFileFixture({ path: HOME }),
     revision: 1,
     detailId: OTHER,
   });

@@ -18,10 +18,11 @@ const RETIRED =
   "9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e";
 
 function current(path: string, reasons?: unknown): Raw {
-  const detail = rawDetailFixtures().current[path] as unknown as Raw;
-  if (reasons === undefined) delete detail.reasons;
-  else detail.reasons = reasons;
-  return detail;
+  const file = rawDetailFixtures().current[path]!;
+  const member = file.entries[0]! as Raw;
+  if (reasons === undefined) delete member.reasons;
+  else member.reasons = reasons;
+  return file;
 }
 
 /** The fixture index while its Changes are still pending. */
@@ -73,9 +74,12 @@ test("a detail copy keeps every reason shape and its order", () => {
       ],
     ],
   ] as const)
-    assert.deepEqual(readEntryDetail(current(path, reasons)).reasons, reasons);
+    assert.deepEqual(
+      readEntryDetail(current(path, reasons)).entries[0]!.reasons,
+      reasons,
+    );
   assert.equal(
-    Object.hasOwn(readEntryDetail(current("guide")), "reasons"),
+    Object.hasOwn(readEntryDetail(current("guide")).entries[0]!, "reasons"),
     false,
   );
   assert.equal(
@@ -84,7 +88,7 @@ test("a detail copy keeps every reason shape and its order", () => {
         { kind: "dependency", path: "static/\u{10000}.css" },
         { kind: "dependency", path: "static/\u{e000}.css" },
       ]),
-    ).reasons?.length,
+    ).entries[0]!.reasons?.length,
     2,
   );
 });
@@ -94,7 +98,7 @@ test("a reason copy keeps additive fields", () => {
     { kind: "dependency", path: "static/a.css", later: 1 },
     { kind: "material", later: { nested: true } },
   ]);
-  assert.deepEqual(readEntryDetail(detail).reasons, [
+  assert.deepEqual(readEntryDetail(detail).entries[0]!.reasons, [
     { kind: "dependency", path: "static/a.css", later: 1 },
     { kind: "material", later: { nested: true } },
   ]);
@@ -128,19 +132,19 @@ test("the fence keeps a pair whose reasons disagree with the index", () => {
 
 test("a removed detail carries its removed reason", () => {
   const index = indexFixture();
-  const raw = rawDetailFixtures().removed[RETIRED] as unknown as Raw;
+  const raw = rawDetailFixtures().removed[RETIRED]!;
   const request = {
     path: "product/browse/home/retired",
     snapshotId: RETIRED,
   };
-  assert.deepEqual(readEntryDetail(structuredClone(raw)).reasons, [
+  assert.deepEqual(readEntryDetail(structuredClone(raw)).entries[0]!.reasons, [
     { kind: "removed" },
   ]);
   assert.equal(
     fenceDetail(index, request, readEntryDetail(structuredClone(raw))).kind,
     "accepted",
   );
-  delete raw.reasons;
+  delete raw.entries[0]!.reasons;
   assert.equal(
     fenceDetail(index, request, readEntryDetail(raw)).kind,
     "accepted",

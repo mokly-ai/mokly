@@ -3,6 +3,7 @@ import { expect } from "@playwright/test";
 import { currentDocumentPath } from "@mokly/model";
 
 import { viewRoute } from "../../packages/viewer/src/data.js";
+import { readDetailEntry } from "../helpers/detail_files.js";
 
 import { test } from "./browser_test.js";
 import {
@@ -23,7 +24,7 @@ test.afterAll(async () => {
 test("both adapters measure the leaf component at the same size before and after scrolling", async ({
   page,
 }) => {
-  const action = fixture.details.current["action"]!;
+  const action = readDetailEntry(fixture.details.current["action"]);
   const view = action.views.find(
     (view) => view.viewport === "desktop" && view.colorScheme === "light",
   )!;

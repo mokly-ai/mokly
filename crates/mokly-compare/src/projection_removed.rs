@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use mokly_model::axes::EntryKind;
 use mokly_model::projection;
-use mokly_model::public_detail::{EntryDetailV5, Workspace};
+use mokly_model::public_detail::{EntryDetail, Workspace};
 use mokly_model::public_index::{CatalogueReadModel, RemovedEntry, RemovedPreview};
 use mokly_model::snapshot::RemovedPagePreview;
 use mokly_model::versions;
@@ -49,7 +49,7 @@ pub fn records(result: &ComparisonResult, historical: CatalogueReadModel) -> Vec
 pub fn details(
     result: &ComparisonResult,
     historical: &CatalogueReadModel,
-) -> Result<BTreeMap<String, EntryDetailV5>> {
+) -> Result<BTreeMap<String, EntryDetail>> {
     let model = &result.before.catalogue().model;
     let entries: BTreeMap<_, _> = model
         .entries
@@ -117,7 +117,7 @@ pub fn previews(result: &ComparisonResult) -> Vec<RemovedPagePreview> {
 
 /// Initialize comparison workspaces after historical usage has been proved.
 /// The workspace projection fills the affected rows for removed screens and components.
-pub fn workspaces(details: &mut BTreeMap<String, EntryDetailV5>) {
+pub fn workspaces(details: &mut BTreeMap<String, EntryDetail>) {
     for detail in details.values_mut() {
         if matches!(detail.entry.kind, EntryKind::Screen | EntryKind::Component) {
             detail.workspace = Some(Workspace {

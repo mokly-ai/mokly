@@ -6,22 +6,28 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It explains 
 
 `MoklyViewer` reads two shapes of the
 [shell delivery contract](../../../../docs/protocol/mokly-shell-delivery.md): the
-catalogue index, read model v10, and one entry detail v5 per entry. Each index
-record carries the detail's content `detailId`.
+catalogue index, read model v10, and the
+[entry detail v5](../../../../docs/protocol/mokly-entry-details.md) files. Each
+current family, a parent entry with its variants or an entry without variants,
+has one family file. Each removed entry has one historical file. The index
+record of each current entry that is not a variant, and of each removed entry,
+carries the content `detailId` of its file. The record of a current variant
+has no `detailId`.
 
-| Prop     | Accepts                                                 | Rule                                                                                |
-| -------- | ------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `index`  | An absolute HTTP(S) `string` or `URL`                   | The viewer fetches the index; the final response URL sets the catalogue origin root |
-| `index`  | A `CatalogueReadModel` object                           | Requires `baseUrl`, the origin root of the catalogue files                          |
-| `detail` | `(entryPath, snapshotId?) => detail, URL, or a promise` | Called once per entry the viewer does not hold; a URL must be on the origin root    |
+| Prop     | Accepts                                                      | Rule                                                                                                                                                                                 |
+| -------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `index`  | An absolute HTTP(S) `string` or `URL`                        | The viewer fetches the index; the final response URL sets the catalogue origin root                                                                                                  |
+| `index`  | A `CatalogueReadModel` object                                | Requires `baseUrl`, the origin root of the catalogue files                                                                                                                           |
+| `detail` | `(entryPath, snapshotId?) => detail file, URL, or a promise` | Called once for each file that the viewer does not hold: with the parent path of a current family, or with a removed entry's path and `snapshotId`; a URL must be on the origin root |
 
 The viewer checks the format version of the index and of each detail before it
 reads a field. It does not check their other content, so supply the files that
 Mokly wrote, unchanged. A document that the viewer cannot render, an entry
 detail included, replaces the whole catalogue with its failure state and Try
-again, and `onError` reports it with code `catalogue`. An
-embedded viewer checks `mokly-viewer/deployment.json` only when its index came
-from a URL. It checks with each detail request of an in-shell navigation and
+again, and `onError` reports it with code `catalogue`. A detail file whose
+view names a record position outside its table fails only the route that
+needs it. An embedded viewer checks `mokly-viewer/deployment.json` only when
+its index came from a URL. It checks with each detail request of an in-shell navigation and
 before a comparison or removed-entry request. An object index does not request
 the file. The standalone shell keeps the same check for static catalogues. A
 missing or unreadable file changes nothing. It
@@ -119,8 +125,8 @@ The right panel shows the workspace of the entry detail in every delivery:
 Used by, Affected screens, related changed components, and input changes with
 Before and Current props. While Changes is ready, it also lists the rule and
 resource evidence of the selected view.
-A current component variant reads its Used by and Affected lists from its
-parent's detail.
+A current component variant shows the Used by and Affected lists of its
+parent, which their family file holds once.
 
 ## Host integration
 

@@ -1,6 +1,8 @@
+/** Keep a test-owned index edit coherent with the fixture's detail files. */
+
 import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
-/** Keep a test-owned index edit coherent with the fixture's separate details. */
+import { entryDetailRequest } from "../src/catalogue/detail_fences.js";
 
 export function browserDetails(
   index: CatalogueReadModel,
@@ -14,23 +16,34 @@ export function browserDetails(
     ...index.documents,
     ...index.useCases,
   ];
+  const byPath = new Map(entries.map((entry) => [entry.path, entry]));
+
   for (const entry of entries) {
-    let detail = details[entry.path];
-    if (!detail && entry.kind === "use-case")
-      detail = {
+    const { path } = entryDetailRequest(entry, true);
+    const detailId = byPath.get(path)?.detailId;
+    if (detailId === undefined)
+      throw new Error(`Missing browser fixture detail id: ${path}`);
+    let file = details[path];
+    if (!file && entry.kind === "use-case")
+      file = {
         schemaVersion: 5,
         identity: index.identity,
-        detailId: entry.detailId,
-        entry: { kind: "use-case", path: entry.path },
-        details: { description: "", relatedDocs: [] },
-        views: [],
+        detailId,
+        kind: "use-case",
+        path,
+        revision: index.revision,
+        records: { instances: [], slots: [], ranges: [] },
+        entries: [
+          { path, details: { description: "", relatedDocs: [] }, views: [] },
+        ],
       };
-    if (!detail)
+    const member = file?.entries.find(({ path }) => path === entry.path);
+    if (!file || !member || !("revision" in file))
       throw new Error(`Missing browser fixture detail: ${entry.path}`);
     const views =
       "views" in entry
         ? entry.views.map((view) => {
-            const held = detail.views.find(
+            const held = member.views.find(
               (candidate) =>
                 candidate.viewport === view.viewport &&
                 candidate.colorScheme === view.colorScheme,
@@ -42,10 +55,12 @@ export function browserDetails(
             return held;
           })
         : [];
-    details[entry.path] = {
-      ...detail,
-      views,
-      detailId: entry.detailId,
+    details[path] = {
+      ...file,
+      entries: file.entries.map((item) =>
+        item === member ? { ...member, views } : item,
+      ),
+      detailId,
       revision: index.revision,
     };
   }

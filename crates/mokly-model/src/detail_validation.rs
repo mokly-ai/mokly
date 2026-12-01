@@ -8,7 +8,7 @@ use crate::data::Props;
 use crate::diagnostic::{AuthoringKind, Context};
 use crate::paths::is_entry_path;
 use crate::prop_schema::PropSchema;
-use crate::public_detail::EntryDetailV5;
+use crate::public_detail::EntryDetail;
 use crate::public_validation::hash;
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
@@ -18,7 +18,7 @@ use crate::validation::PropValidator;
 use crate::wire_decode;
 use crate::wire_props::ComponentWireProps;
 
-pub(crate) fn validate(detail: &EntryDetailV5) -> Result<(), ReadError> {
+pub(crate) fn validate(detail: &EntryDetail) -> Result<(), ReadError> {
     let current = detail.revision.is_some() && detail.entry.snapshot_id.is_none();
     let removed = detail.revision.is_none() && detail.entry.snapshot_id.is_some();
     if !current && !removed {
@@ -103,7 +103,7 @@ pub(crate) fn validate(detail: &EntryDetailV5) -> Result<(), ReadError> {
     Ok(())
 }
 
-fn props(detail: &EntryDetailV5, visual: bool, removed: bool) -> Result<(), ReadError> {
+fn props(detail: &EntryDetail, visual: bool, removed: bool) -> Result<(), ReadError> {
     let has_schema = detail.prop_schema.is_some();
     let needs_schema = detail.entry.kind == EntryKind::Screen || (visual && removed);
     if (needs_schema && !has_schema)
@@ -136,7 +136,7 @@ fn props(detail: &EntryDetailV5, visual: bool, removed: bool) -> Result<(), Read
     Ok(())
 }
 
-fn document_keys(detail: &EntryDetailV5) -> Result<(), ReadError> {
+fn document_keys(detail: &EntryDetail) -> Result<(), ReadError> {
     if detail.views.iter().any(|view| !hash(&view.document_key)) {
         return Err(invalid(ContractViolation::Views));
     }
@@ -192,7 +192,7 @@ pub(crate) fn accepts(validator: &PropValidator, props: &Props, context: &Contex
 }
 
 /// View states and ignore ids travel with view evidence; `before` names a current visual entry's base side.
-fn comparison(detail: &EntryDetailV5, current_visual: bool) -> Result<(), ReadError> {
+fn comparison(detail: &EntryDetail, current_visual: bool) -> Result<(), ReadError> {
     let views = detail.views.iter().all(|view| {
         let ready = view.resource_evidence.is_some();
         view.state.is_some() == ready
@@ -220,7 +220,7 @@ fn comparison(detail: &EntryDetailV5, current_visual: bool) -> Result<(), ReadEr
     }
 }
 
-fn invalid(message: ContractViolation) -> ReadError {
+pub(crate) fn invalid(message: ContractViolation) -> ReadError {
     ReadError::Contract {
         boundary: "entry detail",
         message,

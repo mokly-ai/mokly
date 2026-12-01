@@ -3,12 +3,13 @@
 use std::collections::BTreeMap;
 
 use mokly_compare::{projection_index, projection_removed, projection_workspace};
+use mokly_model::detail_encoding;
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::routes;
 
 use crate::assets::File;
 use crate::changes::Accepted;
-use crate::detail_encoding::detail_id;
+use crate::detail_encoding::json_file;
 use crate::error::{Result, ServerError};
 use crate::snapshot::{Snapshot, encode};
 
@@ -19,44 +20,28 @@ pub(crate) fn base(accepted: &Accepted, current: &Snapshot) -> CatalogueReadMode
     projection_index::base_index(result, &state)
 }
 
-pub(crate) fn files(accepted: &Accepted, current: &Snapshot) -> Result<BTreeMap<String, File>> {
-    let result = &accepted.result;
-    let details = detail_map(accepted, current)?;
-    let mut files = BTreeMap::new();
-    for (path, detail) in details {
-        let file = encode(&detail);
-        files.insert(format!("entries/{path}.json"), file);
-    }
-    for preview in projection_removed::previews(result) {
-        files.insert(routes::comparison_preview(&preview.path), encode(&preview));
-    }
-    Ok(files)
+pub(crate) struct Metadata {
+    pub(crate) files: BTreeMap<String, File>,
+    pub(crate) detail_ids: BTreeMap<String, String>,
 }
 
-pub(crate) fn detail_ids(
-    accepted: &Accepted,
-    current: &Snapshot,
-) -> Result<BTreeMap<String, String>> {
-    let details = detail_map(accepted, current)?;
-    Ok(details
-        .into_iter()
-        .map(|(path, detail)| (path, detail.detail_id))
-        .collect())
-}
-
-fn detail_map(
-    accepted: &Accepted,
-    current: &Snapshot,
-) -> Result<BTreeMap<String, mokly_model::public_detail::EntryDetailV5>> {
+pub(crate) fn prepare(accepted: &Accepted, current: &Snapshot) -> Result<Metadata> {
     let result = &accepted.result;
     let historical = base(accepted, current);
     let mut details = compared(projection_removed::details(result, &historical))?;
     projection_removed::workspaces(&mut details);
     compared(projection_workspace::apply(&mut details, result))?;
-    for detail in details.values_mut() {
-        detail.detail_id = detail_id(detail)?;
+    let mut files = BTreeMap::new();
+    let mut detail_ids = BTreeMap::new();
+    for (path, detail) in details {
+        let encoded = detail_encoding::historical(&detail)?;
+        files.insert(format!("entries/{path}.json"), json_file(encoded.bytes));
+        detail_ids.insert(path, encoded.detail_id);
     }
-    Ok(details)
+    for preview in projection_removed::previews(result) {
+        files.insert(routes::comparison_preview(&preview.path), encode(&preview));
+    }
+    Ok(Metadata { files, detail_ids })
 }
 
 pub(crate) fn compared<T>(result: mokly_compare::error::Result<T>) -> Result<T> {

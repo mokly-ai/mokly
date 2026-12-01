@@ -8,7 +8,8 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 
 ## Responsibilities
 
-- Write every shell route, current detail, document, and reached resource.
+- Write every shell route, current family detail file, document, and reached
+  resource.
 - Capture comparison documents, resources, removed records, and preview metadata.
 - Insert bounded frame probe metadata into current document heads.
 - Validate package module requests against the exact browser inventory.
@@ -24,11 +25,16 @@ and the matching viewer package bytes, plus the command's retained `dyn ChangeSt
 Other ranges and links stay inspectable. Frame probe failures carry a typed reason
 and the document route. Assembly reads its documents through the generation's
 ordered comparison stream, so workers render a window of documents ahead of
-it while it writes each one in route order. It builds the canonical index and entry detail files
-with revision zero and no live capability, then writes the static deployment
-file after computing the deployment identity. The
+it while it writes each one in route order. It builds the canonical index and
+one entry detail file for each current family, a parent entry with its
+variants, with revision zero and no live capability. Then it writes the static
+deployment file after computing the deployment identity. The
 [format inventory](../../docs/protocol/mokly-format-versions.md) gives their
-versions. `StageWriter` checks and writes each file into the private stage as
+versions. The detail encoder of `mokly-model`, which Serve also uses, encodes
+each family file and gives its content id. A family file above 32 MiB sends a
+`detail-size` warning to `Assembly::warnings`. A family file above 64 MiB
+stops assembly with `Error::FamilyTooLarge`, which names the family.
+`StageWriter` checks and writes each file into the private stage as
 assembly produces it. It retains the file path, size, and SHA-256 digest.
 Assembly verifies each public file against its first captured digest as it
 copies the file. An admission failure returns the typed `Error` that names
@@ -40,7 +46,8 @@ generation root, detail-root reasons, each view's state, ignore ids, and
 evidence, the base side, workspace lists, and removed records from the same
 comparison result. The review result and the change snapshot stay private; no
 generation file holds them. Both pinned graph sides supply immutable documents
-and resources. Removed details carry their historical snapshot ID and content
+and resources. Each removed entry has one historical detail file in the
+generation, from the same encoder, with its historical snapshot ID and content
 id. Removed page and document previews carry typed preview metadata.
 `mokly_compare::projection_removed` owns these records, details, and metadata.
 The caller uses its shared workspace initializer for removed visual details
@@ -145,9 +152,9 @@ exercise retained recovery bytes through debug-only fault adapters.
   regular file without following the final path component.
   `open_root` and `open_confined` open the publication directory and its
   relative files without following links.
-- [`src/identity.rs`](./src/identity.rs) provides `finalize`, which stamps the
-  deployment identity from recorded digests and writes the index and entry
-  details.
+- [`src/identity.rs`](./src/identity.rs) provides `finalize`, which writes one
+  detail file for each current family, copies each family's content id into
+  the index, and stamps the deployment identity from recorded digests.
 - [`src/fingerprint.rs`](./src/fingerprint.rs) defines `CapturedTree`, which
   records selected input digests and checks them before installation.
   `InputTree::captured_digest` returns the first recorded digest for a path.
@@ -165,6 +172,7 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [Recovery](../../docs/protocol/mokly-export-recovery.md).
 - [Deployment identity](../../docs/protocol/mokly-export-browser.md).
 - [Static delivery](../../docs/protocol/mokly-export-delivery.md).
+- [Entry details](../../docs/protocol/mokly-entry-details.md).
 - [Static ownership](../../docs/protocol/mokly-export-ownership.md).
 - [Format inventory](../../docs/protocol/mokly-format-versions.md).
 - [Rust core architecture](../../docs/architecture/rust-core.md).

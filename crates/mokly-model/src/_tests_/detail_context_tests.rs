@@ -15,12 +15,7 @@ fn control_order_names_every_editable_prop_once() {
         "../../../../docs/protocol/fixtures/catalogue.json"
     ))
     .unwrap();
-    let fixtures: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/protocol/fixtures/entry-details.json"
-    ))
-    .unwrap();
-    let mut detail =
-        readers::detail(&fixtures["current"]["components/action"].to_string()).unwrap();
+    let mut detail = details["components/action"].clone();
     validate(&detail, &index, &details).unwrap();
     for order in [
         None,
@@ -87,12 +82,7 @@ fn workspace_lists_stay_on_parents_and_are_rejected_on_variants() {
         "../../../../docs/protocol/fixtures/catalogue.json"
     ))
     .unwrap();
-    let fixtures: serde_json::Value = serde_json::from_str(include_str!(
-        "../../../../docs/protocol/fixtures/entry-details.json"
-    ))
-    .unwrap();
-    let mut parent =
-        readers::detail(&fixtures["current"]["components/action"].to_string()).unwrap();
+    let mut parent = details["components/action"].clone();
     parent.workspace.as_mut().unwrap().used_by = None;
     assert!(matches!(
         validate(&parent, &index, &details),
@@ -102,8 +92,7 @@ fn workspace_lists_stay_on_parents_and_are_rejected_on_variants() {
         })
     ));
 
-    let mut variant =
-        readers::detail(&fixtures["current"]["components/action/default"].to_string()).unwrap();
+    let mut variant = details["components/action/default"].clone();
     let workspace = variant.workspace.as_mut().unwrap();
     workspace.used_by = Some(Vec::new());
     workspace.affected = Some(Vec::new());

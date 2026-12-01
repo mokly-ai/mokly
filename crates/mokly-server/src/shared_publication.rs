@@ -97,7 +97,14 @@ impl Publications for SharedPublication {
             if current.index.changes_status == status && accepted.is_none() {
                 return Ok(true);
             }
-            let next = changes::project(&current, status, accepted.clone(), self.encoder.as_ref())?;
+            let detail_ids = installation.and_then(ChangeInstallation::detail_ids);
+            let next = changes::project(
+                &current,
+                status,
+                accepted.clone(),
+                self.encoder.as_ref(),
+                detail_ids,
+            )?;
             if cancel.cancelled() {
                 return Ok(false);
             }

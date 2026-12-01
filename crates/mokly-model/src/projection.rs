@@ -7,10 +7,10 @@ use crate::axes::{ColorScheme, Viewport};
 use crate::catalogue::{CatalogueModel, EntryContent};
 use crate::material::catalogue_key;
 use crate::nullable::Nullable;
-use crate::public_detail::EntryDetailV5;
 use crate::public_index::{CatalogueReadModel, LiveGeneration};
-use crate::public_metadata::{CatalogueIdentity, ChangesStatus};
+use crate::public_metadata::{CatalogueEntry, CatalogueIdentity, ChangesStatus};
 use crate::public_records::*;
+use crate::public_validation::current_records;
 use crate::{projection_records, projection_tree, versions};
 
 pub use crate::projection_details::{historical_detail, pending_details};
@@ -157,39 +157,53 @@ pub fn index(model: &CatalogueModel, keys: &[ViewKey], state: &Publication) -> C
     result
 }
 
-/// Copy each current detail's content id into its shared index record.
-pub fn set_detail_ids(index: &mut CatalogueReadModel, details: &BTreeMap<String, EntryDetailV5>) {
-    for entry in index
-        .screens
-        .iter_mut()
-        .map(|entry| &mut entry.entry)
-        .chain(index.components.iter_mut().map(|entry| &mut entry.entry))
-        .chain(index.pages.iter_mut().map(|entry| &mut entry.entry))
-        .chain(index.documents.iter_mut().map(|entry| &mut entry.entry))
-        .chain(index.use_cases.iter_mut().map(|entry| &mut entry.entry))
-    {
-        if let Some(detail) = details.get(&entry.path) {
-            entry.detail_id = detail.detail_id.clone();
+/// Parent and authored variant paths of each current family, in file order.
+pub fn families(index: &CatalogueReadModel) -> BTreeMap<&str, Vec<&str>> {
+    let mut families = BTreeMap::<_, Vec<_>>::new();
+    for (entry, parent) in current_records(index) {
+        let path = entry.path.as_str();
+        let members = families.entry(parent.unwrap_or(path)).or_default();
+        if parent.is_none() {
+            members.insert(0, path);
+        } else {
+            members.push(path);
+        }
+    }
+    families
+}
+
+/// Copy family content ids to current parent and standalone records.
+pub fn set_detail_ids(index: &mut CatalogueReadModel, ids: &BTreeMap<String, String>) {
+    for entry in family_records(index) {
+        if let Some(id) = ids.get(&entry.path) {
+            entry.detail_id = Some(id.clone());
         }
     }
 }
 
-/// Copy one detail id into the shared index record named by its path.
+/// Copy one content id to its current family record.
 pub fn set_detail_id(index: &mut CatalogueReadModel, path: &str, detail_id: &str) {
-    for entry in index
+    if let Some(entry) = family_records(index).find(|entry| entry.path == path) {
+        entry.detail_id = Some(detail_id.to_owned());
+    }
+}
+
+fn family_records(index: &mut CatalogueReadModel) -> impl Iterator<Item = &mut CatalogueEntry> {
+    index
         .screens
         .iter_mut()
+        .filter(|entry| entry.variant_of.is_none())
         .map(|entry| &mut entry.entry)
-        .chain(index.components.iter_mut().map(|entry| &mut entry.entry))
+        .chain(
+            index
+                .components
+                .iter_mut()
+                .filter(|entry| entry.variant_of.is_none())
+                .map(|entry| &mut entry.entry),
+        )
         .chain(index.pages.iter_mut().map(|entry| &mut entry.entry))
         .chain(index.documents.iter_mut().map(|entry| &mut entry.entry))
         .chain(index.use_cases.iter_mut().map(|entry| &mut entry.entry))
-    {
-        if entry.path == path {
-            entry.detail_id = detail_id.to_owned();
-            break;
-        }
-    }
 }
 
 pub(crate) fn key_index(keys: &[ViewKey]) -> BTreeMap<&str, Vec<&ViewKey>> {

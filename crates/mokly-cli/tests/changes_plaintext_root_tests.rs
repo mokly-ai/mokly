@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use mokly_model::public_detail::EntryDetailV5;
+use mokly_model::readers;
 use mokly_model::usage::{CatalogueUsage, ComponentRangeTarget};
 
 mod changes_support;
@@ -24,9 +24,8 @@ fn static_plaintext_component_owns_its_root_after_browser_repair() {
             String::from_utf8_lossy(&output.stderr)
         );
         let site = root.path().join("mokly-static");
-        let detail: EntryDetailV5 =
-            serde_json::from_slice(&fs::read(site.join("mokly-viewer/entries/note.json")).unwrap())
-                .unwrap();
+        let text = fs::read_to_string(site.join("mokly-viewer/entries/note.json")).unwrap();
+        let detail = readers::detail(&text).unwrap().remove(0);
         assert!(!detail.views.is_empty());
         for view in &detail.views {
             let CatalogueUsage::Ready { ranges, .. } = &view.usage else {

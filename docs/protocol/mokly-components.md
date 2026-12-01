@@ -1,7 +1,5 @@
 # Registered Components
 
-Status: A component's prop schema, controls and props move into one family file in [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
-
 ## Product Contract
 
 A registered component owns a catalogue page, optional variant entries, and

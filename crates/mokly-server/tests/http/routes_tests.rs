@@ -2,7 +2,7 @@
 
 use mokly_model::namespace::generated;
 use mokly_model::usage::CatalogueUsage;
-use mokly_model::{canonical, canonical_view, detail_context, readers};
+use mokly_model::{canonical, canonical_view, readers};
 use mokly_server::publication::{PublicationWriter, Publications};
 
 use super::support;
@@ -77,26 +77,26 @@ async fn every_route_has_exact_bytes_headers_and_head_parity() {
     let index = readers::index(&bytes).unwrap();
     assert_eq!(index.revision, 1);
     assert_eq!(canonical::to_string(&index).unwrap(), bytes);
-    insta::assert_snapshot!("pending_index", canonical_view::pretty(&bytes).unwrap());
+    let (expected_index, expected_families) = super::family_expectations::pending();
+    assert_eq!(
+        canonical_view::pretty(&bytes).unwrap(),
+        canonical_view::pretty(&canonical::to_string(&expected_index).unwrap()).unwrap()
+    );
     let mut details = std::collections::BTreeMap::new();
     let published = support::published_details(&harness.snapshot);
     for entry in &harness.generation.catalogue().model.entries {
         let path = &entry.metadata.path;
-        let response = harness
-            .client
-            .get(format!("{}/mokly-viewer/entries/{path}.json", harness.url))
-            .send()
-            .await
-            .unwrap();
-        assert_eq!(response.status(), 200);
-        support::headers(&response);
-        let text = response.text().await.unwrap();
-        assert!(!text.contains(&harness.snapshot.render_token));
-        detail_context::read(&text, &index, &published).unwrap();
-        details.insert(
+        if let Some(family) = super::family_expectations::read(
+            &harness,
+            &index,
+            &published,
             path,
-            serde_json::from_str::<serde_json::Value>(&text).unwrap(),
-        );
+            entry.metadata.variant_of.is_some(),
+        )
+        .await
+        {
+            details.insert(path.clone(), family);
+        }
         for route in [
             format!("view/{path}"),
             format!("view/{path}/"),
@@ -112,8 +112,7 @@ async fn every_route_has_exact_bytes_headers_and_head_parity() {
             assert_eq!(response.bytes().await.unwrap(), harness.snapshot.stub);
         }
     }
-    let details = canonical::to_string(&details).unwrap();
-    insta::assert_snapshot!("pending_details", canonical_view::pretty(&details).unwrap());
+    assert_eq!(details, expected_families);
     for route in ["", "index.html", "404.html"] {
         let response = harness
             .client

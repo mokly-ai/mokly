@@ -14,7 +14,7 @@ use super::raw::Record;
 fn entry<E: Error>(raw: &mut Record) -> Result<CatalogueEntry, E> {
     Ok(CatalogueEntry {
         path: raw.required("path")?,
-        detail_id: raw.required("detailId")?,
+        detail_id: raw.optional("detailId")?,
         previous_path: raw.optional("previousPath")?,
         title: raw.required("title")?,
         tags: raw.required("tags")?,

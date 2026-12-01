@@ -62,7 +62,9 @@ that state to the shell's components, the readers of the catalogue index and
 entry detail, navigation, the preview frames, and the browser entry. It renders
 no element of its own, and it mounts its frames through the adapters of the
 frame package. Its readers apply the version gates, and the shell applies the
-delivery fences. Neither checks the other content of a document. A receiver of
+delivery fences. Neither checks the other content of a document, with one
+exception: the viewer stops on a record position outside a detail file's
+table, and only that route fails. A receiver of
 an upload, such as Mokly Cloud, checks that content with the readers of the
 Rust model crate before it accepts the upload. Shared shapes come from the
 generated types of the Rust model crate, which the model package holds. The CLI

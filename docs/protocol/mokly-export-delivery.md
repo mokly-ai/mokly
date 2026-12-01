@@ -1,6 +1,6 @@
 # Static Delivery
 
-Status: The family files wait for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family), and the snapshots that only a reader opens, with the after pane of `mokly publish` output, wait for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+Status: The snapshots that only a reader opens, with the after pane of `mokly publish` output, wait for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
 
 ## Hosting Contract
 

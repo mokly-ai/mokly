@@ -8,6 +8,8 @@
 
 import { expect, type Page, type Route } from "@playwright/test";
 
+import { readEntryDetail } from "../../packages/viewer/src/catalogue/detail_reader.js";
+
 import { test } from "./browser_test.js";
 import { mainHeading } from "./main_heading.js";
 import { useCaseStepFrame, useCaseSteps } from "./use_case_steps.js";
@@ -96,8 +98,7 @@ test("a variant Usage waits for its parent detail and reuses it for a sibling", 
     ).toBeVisible();
   expect(detail.reads()).toBe(1);
 
-  // The variant set read the sibling's detail with this route, so the
-  // sibling's route reads neither its own detail nor the parent's again.
+  // The family file already holds the sibling's detail.
   const sibling = await holdDetail(page, "example/components/action/disabled");
   await page
     .locator(
@@ -154,11 +155,15 @@ test("use-case and page frames load and navigate while usage and resource eviden
     /\/mokly-viewer\/entries\/example\/(screens\/welcome|screens\/details|getting-started)\.json$/u,
     async (route) => {
       const response = await route.fetch();
-      const detail = await response.json();
-      for (const view of detail.views) view.usage = { status: "unavailable" };
-      delete detail.workspace;
-      delete detail.resourceEvidence;
-      await route.fulfill({ response, json: detail });
+      const file = readEntryDetail(await response.json());
+      delete file.usedBy;
+      delete file.affected;
+      for (const detail of file.entries) {
+        for (const view of detail.views) view.usage = { status: "unavailable" };
+        delete detail.workspace;
+        delete detail.resourceEvidence;
+      }
+      await route.fulfill({ response, json: file });
     },
   );
   await page.goto("/view/example/tour/");

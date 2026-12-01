@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use crate::data::Props;
 use crate::detail_context::invalid;
 use crate::detail_validation::{accepts, compile_schema, validation_context};
-use crate::public_detail::EntryDetailV5;
+use crate::public_detail::EntryDetail;
 use crate::public_records::CatalogueComponent;
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
@@ -15,7 +15,7 @@ use crate::validation::PropValidator;
 pub struct UsageSchemas<'a> {
     pub(crate) components: &'a [CatalogueComponent],
     by_path: BTreeMap<&'a str, &'a CatalogueComponent>,
-    details: &'a BTreeMap<String, EntryDetailV5>,
+    details: &'a BTreeMap<String, EntryDetail>,
     validators: BTreeMap<String, PropValidator>,
     #[cfg(test)]
     compilations: usize,
@@ -25,7 +25,7 @@ impl<'a> UsageSchemas<'a> {
     /// Start a validation pass without compiling unused schemas.
     pub fn new(
         components: &'a [CatalogueComponent],
-        details: &'a BTreeMap<String, EntryDetailV5>,
+        details: &'a BTreeMap<String, EntryDetail>,
     ) -> Self {
         Self {
             components,

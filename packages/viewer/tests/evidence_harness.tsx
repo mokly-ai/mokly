@@ -13,6 +13,7 @@ import {
   detailKey,
   type DetailRequest,
 } from "../src/catalogue/detail_fences.js";
+import { holdDetail } from "../src/catalogue/held_details.js";
 import type { ShellCatalogueView } from "../src/catalogue/scoped_types.js";
 import { shellCatalogueModel } from "../src/catalogue/shell_model.js";
 import type { LoadedIndex } from "../src/catalogue/sources.js";
@@ -80,7 +81,12 @@ export function startEvidenceHarness(
   document.body.replaceChildren(root);
   const model = shellCatalogueModel(
     index,
-    new Map(details.map(([request, detail]) => [detailKey(request), detail])),
+    new Map(
+      details.map(([request, detail]) => [
+        detailKey(request),
+        holdDetail(request, detail),
+      ]),
+    ),
   );
   const home = model.screens[0]!;
   const original = home.views.map((view) => ({ ...view }));

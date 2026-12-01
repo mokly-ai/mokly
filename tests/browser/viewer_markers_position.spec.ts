@@ -198,7 +198,7 @@ for (const cross of [false, true]) {
         {
           kind: "use-case",
           path: "tour",
-          detailId: home.detailId,
+          detailId: home.detailId!,
 
           title: "Tour",
           tags: [],
@@ -208,7 +208,8 @@ for (const cross of [false, true]) {
         },
       ];
       model.tree = [...model.tree, { kind: "entry", path: "tour" }];
-      const view = host.details["home"]!.views.find(
+      const family = host.details["home"]!;
+      const view = family.entries[0]!.views.find(
         (view) => view.viewport === "desktop" && view.colorScheme === "light",
       )!;
       if (view.usage.status !== "ready") throw new Error("Expected usage");
@@ -217,7 +218,9 @@ for (const cross of [false, true]) {
         stepIndex: 1,
         viewport: "desktop",
         colorScheme: "light",
-        key: view.usage.instances.find(({ id }) => id === "action")!.key,
+        key: view.usage.instances
+          .map((position) => family.records.instances[position]!)
+          .find(({ id }) => id === "action")!.key,
       };
       host.props = {
         ...host.props,

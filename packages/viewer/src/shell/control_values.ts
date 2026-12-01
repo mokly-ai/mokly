@@ -1,6 +1,6 @@
 /** Pure draft and validation rules of the Props controls. */
 
-import type { ComponentControl, EntryDetailV5, PropSchema } from "@mokly/model";
+import type { ComponentControl, EntryDetail, PropSchema } from "@mokly/model";
 
 import type {
   ShellCatalogueComponent,
@@ -31,7 +31,7 @@ export interface ControlTarget {
   propSchema: PropSchema;
   props: ComponentWireProps;
   controls: Readonly<Record<string, ComponentControl>>;
-  controlOrder?: Readonly<NonNullable<EntryDetailV5["controlOrder"]>>;
+  controlOrder?: Readonly<NonNullable<EntryDetail["controlOrder"]>>;
   suppliedSlots: readonly string[];
   removed: boolean;
 }

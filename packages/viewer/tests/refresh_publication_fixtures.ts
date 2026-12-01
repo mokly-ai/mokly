@@ -3,7 +3,7 @@ import type { TestContext } from "node:test";
 
 import type {
   CatalogueReadModel,
-  CatalogueUsage,
+  FamilyDetailFile,
   EntryDetailV5,
 } from "@mokly/model";
 
@@ -20,7 +20,7 @@ import { defaultSelection } from "../src/shell/selection.js";
 import { createInitialShellState } from "../src/shell/store_initial.js";
 import type { ShellState } from "../src/shell/store_state.js";
 
-import { detailFixture, indexFixture } from "./catalogue_reader_fixture.js";
+import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
 
 export const ORIGIN = "https://catalogue.test";
@@ -55,19 +55,18 @@ export function homeScreen(index: CatalogueReadModel) {
 
 export function homeDetail(
   revision: number,
-  edit?: (detail: EntryDetailV5) => void,
-): DetailPair {
+  edit?: (detail: FamilyDetailFile) => void,
+): readonly [DetailRequest, FamilyDetailFile] {
   const request = { path: HOME };
-  const detail = detailFixture(request);
+  const detail = detailFileFixture(request);
   detail.revision = revision;
   edit?.(detail);
   return [request, detail];
 }
 
-export function changeHomeUsage(detail: EntryDetailV5): void {
-  const usage: CatalogueUsage = { status: "pending" };
+export function changeHomeUsage(detail: FamilyDetailFile): void {
   detail.detailId = USAGE_DETAIL_ID;
-  detail.views[0]!.usage = usage;
+  detail.entries[0]!.views[0]!.usage = { status: "pending" };
 }
 
 export async function publish(

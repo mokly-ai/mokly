@@ -3,9 +3,8 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import type { EntryDetailV5 } from "../packages/model/dist/index.js";
-
-import { build, git, json, screen, write } from "./helpers/static_changes.js";
+import { detailJson } from "./helpers/detail_files.js";
+import { build, git, screen, write } from "./helpers/static_changes.js";
 import { files } from "./helpers/static_faults.js";
 import { publicationFixture, workspace } from "./helpers/static_publication.js";
 
@@ -99,7 +98,7 @@ test(
         '<svg xmlns="http://www.w3.org/2000/svg"><title>After</title></svg>',
       );
       const built = await build(root);
-      const detail = await json<EntryDetailV5>(
+      const detail = await detailJson(
         built.output,
         "mokly-viewer/entries/home.json",
       );
@@ -111,7 +110,7 @@ test(
         );
         assert.ok(view.resourceEvidence!.resources.length > 0);
       }
-      const excluded = await json<EntryDetailV5>(
+      const excluded = await detailJson(
         built.output,
         "mokly-viewer/entries/empty.json",
       );

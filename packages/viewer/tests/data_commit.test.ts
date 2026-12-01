@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { detailKey } from "../src/catalogue/detail_fences.js";
+import { holdDetail } from "../src/catalogue/held_details.js";
 import type { ShellCatalogueScreen } from "../src/catalogue/scoped_types.js";
 import {
   dataSnapshot,
@@ -16,7 +17,7 @@ import { defaultSelection } from "../src/shell/selection.js";
 import { createInitialShellState } from "../src/shell/store_initial.js";
 
 import {
-  detailFixture,
+  detailFileFixture,
   detailPairs,
   indexFixture,
 } from "./catalogue_reader_fixture.js";
@@ -46,7 +47,7 @@ test("an accepted detail adds its usage without replacing the index", () => {
   const empty = dataSnapshot(indexFixture(), new Map());
   assert.equal(screen(empty, HOME).views[0]!.usage.status, "omitted");
   const next = withDetails(empty, [
-    [{ path: HOME }, detailFixture({ path: HOME })],
+    holdDetail({ path: HOME }, detailFileFixture({ path: HOME })),
   ]);
   assert.equal(next.index, empty.index);
   assert.equal(screen(next, HOME).views[0]!.usage.status, "ready");
@@ -57,7 +58,10 @@ test("a newer index keeps only the details of its own revision", () => {
   const held = initialSnapshot(indexFixture(), detailPairs());
   const newer = indexFixture((raw) => (raw.revision = 1));
   const next = withIndex(held, newer, [
-    [{ path: HOME }, { ...detailFixture({ path: HOME }), revision: 1 }],
+    holdDetail(
+      { path: HOME },
+      { ...detailFileFixture({ path: HOME }), revision: 1 },
+    ),
   ]);
   assert.deepStrictEqual(next.index, newer);
   assert.deepEqual(
@@ -111,7 +115,12 @@ test("a publication rebinds the routed record and keeps interaction state", () =
   const after = withIndex(
     before,
     indexFixture((raw) => (raw.revision = 1)),
-    [[{ path: HOME }, { ...detailFixture({ path: HOME }), revision: 1 }]],
+    [
+      holdDetail(
+        { path: HOME },
+        { ...detailFileFixture({ path: HOME }), revision: 1 },
+      ),
+    ],
   );
   const next = shellStateWithCatalogue(edited, after.catalogue);
   assert.equal(next.route.view.kind, "target");

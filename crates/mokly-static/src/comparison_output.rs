@@ -2,12 +2,12 @@
 
 use mokly_compare::comparison_types::ComparisonResult;
 use mokly_compare::{projection_index, projection_removed, projection_workspace};
-use mokly_model::namespace;
 use mokly_model::nullable::Nullable;
 use mokly_model::output::artifact::File;
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::review_affected::ReviewSide;
 use mokly_model::routes;
+use mokly_model::{detail_encoding, namespace};
 
 use crate::comparison_files::{compare, side};
 use crate::error::Result;
@@ -39,8 +39,9 @@ pub(crate) fn append(
     }
     compare(projection_workspace::apply(&mut details, result))?;
     for (path, detail) in &mut details {
-        detail.detail_id = identity::detail_id(detail);
-        pending.write(&format!("entries/{path}.json"), &identity::json(detail))?;
+        let encoded = identity::encoded_detail(detail_encoding::historical(detail))?;
+        pending.write(&format!("entries/{path}.json"), &encoded.bytes)?;
+        detail.detail_id = encoded.detail_id;
     }
     let prefix = pending.finish()?;
     for mut record in projection_removed::records(result, historical) {

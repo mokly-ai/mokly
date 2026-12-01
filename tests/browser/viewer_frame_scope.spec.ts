@@ -7,6 +7,8 @@ import type {
   MoklyViewerProps,
 } from "@mokly/viewer";
 
+import { readDetailEntry } from "../helpers/detail_files.js";
+
 import { test } from "./browser_test.js";
 import { useCaseStepFrame, useCaseSteps } from "./use_case_steps.js";
 import { followupFixture } from "./viewer_followup_fixture.js";
@@ -34,7 +36,7 @@ async function start(page: Page, cross: boolean, screenPath = "home") {
         {
           kind: "use-case",
           path: "tour",
-          detailId: catalogue.screens[0]!.detailId,
+          detailId: catalogue.screens[0]!.detailId!,
 
           title: "Tour",
           tags: [],
@@ -190,7 +192,11 @@ test("same-origin highlights retain saved variant scope", async ({ page }) => {
     await expect(page.locator("[data-mokly-label-layer] button")).toHaveCount(
       0,
     );
-    const usage = fixture.details.current[variant.path]!.views.find(
+    const detail = readDetailEntry(
+      fixture.details.current[component.path],
+      variant.path,
+    );
+    const usage = detail.views.find(
       (view) => view.viewport === "desktop" && view.colorScheme === "light",
     )!.usage;
     if (usage.status !== "ready") throw new Error("Expected ready usage");

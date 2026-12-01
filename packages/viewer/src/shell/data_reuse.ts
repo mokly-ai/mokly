@@ -1,6 +1,7 @@
-import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetail } from "@mokly/model";
 
 import { detailKey } from "../catalogue/detail_fences.js";
+import type { HeldDetailFile } from "../catalogue/held_details.js";
 import { keepEqualJson, sameJsonValue } from "../catalogue/json_values.js";
 
 /** Match records without changing their new order, keeping the array when possible. */
@@ -89,18 +90,33 @@ export function reuseIndex(
   };
 }
 
-/** An equal detail id binds all of the detail's content apart from revision. */
-export function reuseDetail(
-  held: EntryDetailV5 | undefined,
-  detail: EntryDetailV5,
-): EntryDetailV5 {
-  if (!held) return detail;
-  if (held.detailId === detail.detailId) {
-    if (held.revision === detail.revision) return held;
-    if (detail.revision !== undefined)
-      return { ...held, revision: detail.revision };
-    return detail;
+/** An equal file id binds the decoded entries apart from revision. */
+export function reuseDetailFile(
+  held: HeldDetailFile | undefined,
+  file: HeldDetailFile,
+): HeldDetailFile {
+  if (!held) return file;
+  if (held.detailId === file.detailId) {
+    const { revision } = file;
+    if (held.revision === revision) return held;
+    if (revision === undefined) return file;
+    const entries = new Map<string, EntryDetail>();
+    for (const [path, entry] of held.entries)
+      entries.set(path, { ...entry, revision });
+    return { ...file, entries };
   }
+
+  const entries = new Map<string, EntryDetail>();
+  for (const [path, entry] of file.entries)
+    entries.set(path, reuseEntryViews(held.entries.get(path), entry));
+  return { ...file, entries };
+}
+
+function reuseEntryViews(
+  held: EntryDetail | undefined,
+  detail: EntryDetail,
+): EntryDetail {
+  if (!held) return detail;
   const views = detail.views.map((view) => {
     const known = held.views.find(
       (candidate) =>

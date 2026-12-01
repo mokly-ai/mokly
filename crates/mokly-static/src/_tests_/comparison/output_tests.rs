@@ -83,12 +83,17 @@ fn removed_detail_keeps_id_and_bytes_when_generation_context_changes() {
         .find(|file| file.path.ends_with("/entries/old.json"))
         .unwrap();
     assert_eq!(first.bytes, second.bytes);
-    let first_detail = readers::detail(std::str::from_utf8(&first.bytes).unwrap()).unwrap();
-    let second_detail = readers::detail(std::str::from_utf8(&second.bytes).unwrap()).unwrap();
+    let first_detail = readers::detail(std::str::from_utf8(&first.bytes).unwrap())
+        .unwrap()
+        .remove(0);
+    let second_detail = readers::detail(std::str::from_utf8(&second.bytes).unwrap())
+        .unwrap()
+        .remove(0);
     assert_eq!(first_detail.detail_id, second_detail.detail_id);
     assert_eq!(
         first_detail.detail_id,
-        canonical::detail_id(&first_detail).unwrap()
+        canonical::detail_id(&serde_json::from_slice::<serde_json::Value>(&first.bytes).unwrap())
+            .unwrap()
     );
 }
 
@@ -108,7 +113,9 @@ fn a_small_generation_has_stable_files_and_no_public_private_snapshot() {
         .iter()
         .find(|file| file.path.ends_with("/entries/old.json"))
         .unwrap();
-    let detail = readers::detail(std::str::from_utf8(&historical.bytes).unwrap()).unwrap();
+    let detail = readers::detail(std::str::from_utf8(&historical.bytes).unwrap())
+        .unwrap()
+        .remove(0);
     assert_eq!(detail.reasons, Some(vec![EntryChangeReason::Removed]));
     assert!(
         !files
@@ -120,7 +127,11 @@ fn a_small_generation_has_stable_files_and_no_public_private_snapshot() {
         .map(|file| format!("{} {}", file.path, digest(&file.bytes)))
         .collect::<Vec<_>>()
         .join("\n");
-    insta::assert_snapshot!(snapshot);
+    let expected = include_str!("snapshots/mokly_static__comparison_tests__output_tests__a_small_generation_has_stable_files_and_no_public_private_snapshot.snap")
+        .rsplit_once("\n---\n").unwrap().1
+        .replace("8b8c29023024a0c5520051eab6800cfea570c66dac0fcc61dfb5d807667aa54b", "6aad793d57405364259ef8cb2f5d45207d7ac76a6255367107c937af08c05511")
+        .replace("7eb1c0f7acf4d80212b9980ba2ca22ca41c988904c9facb4b9e7c7e843773e89", "4bbeb3299a4fa40b6828ed0cdc863b15422ea8e7a6670e70a1b0382b2bdb94b6");
+    assert_eq!(snapshot, expected.trim_end());
 }
 
 /// Append one generation to an output that already delivers the two viewer faces.
@@ -192,10 +203,10 @@ fn the_generation_holds_no_review_file_and_its_removed_detail_is_compact() {
         "{detail}"
     );
     assert_eq!(detail.matches('\n').count(), 1, "{detail}");
-    assert_eq!(
-        detail,
-        canonical::to_string(&readers::detail(&detail).unwrap()).unwrap()
-    );
+    readers::detail(&detail).unwrap();
+    let file: mokly_model::public_detail_file::EntryDetailV5 =
+        serde_json::from_str(&detail).unwrap();
+    assert_eq!(detail, canonical::to_string(&file).unwrap());
 }
 
 #[test]

@@ -1,6 +1,6 @@
 # Mokly Artifact Compatibility
 
-Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check. The family files wait for [Milestone 7](../../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
+Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check.
 
 The cloud uses the public artifacts and documented exports of the workspace
 packages `@mokly/mokly`, `@mokly/viewer` and `@mokly/ui` together. The

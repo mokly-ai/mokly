@@ -116,6 +116,7 @@ fn adding_the_dark_scheme_lists_new_views_without_affected_consumers() {
             &fs::read(site.join(format!("mokly-viewer/entries/{path}.json"))).unwrap(),
         )
         .unwrap();
+        let detail = &detail["entries"][0];
         // A gained view has no base counterpart, so it proves no render impact.
         assert_eq!(
             detail["workspace"]["relatedComponents"],

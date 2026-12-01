@@ -104,10 +104,8 @@ fn builds_twice_with_identical_bytes_and_complete_public_fences() {
     let details: BTreeMap<_, _> = files
         .iter()
         .filter(|(path, _)| path.starts_with("mokly-viewer/entries"))
-        .map(|(_, bytes)| {
-            let detail = readers::detail(std::str::from_utf8(bytes).unwrap()).unwrap();
-            (detail.entry.path.clone(), detail)
-        })
+        .flat_map(|(_, bytes)| readers::detail(std::str::from_utf8(bytes).unwrap()).unwrap())
+        .map(|detail| (detail.entry.path.clone(), detail))
         .collect();
     let mut schemas = UsageSchemas::new(&index.components, &details);
     let mut views = 0;

@@ -1,6 +1,6 @@
 # Public Catalogue Read Model
 
-Status: The family files wait for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family), and the source of the after pane for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+Status: The source of the after pane waits for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
 
 ## Supported Formats
 

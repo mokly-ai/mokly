@@ -25,7 +25,7 @@ const index = indexFixture((model) => {
   }));
 });
 const fixtures = rawDetailFixtures();
-const detail = fixtures.current[SCREEN]!;
+const detail = fixtures.current[SCREEN]!.entries[0]!;
 detail.views = withDarkViews(detail.views);
 const details = detailPairs(undefined, fixtures);
 

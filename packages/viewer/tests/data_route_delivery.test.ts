@@ -7,8 +7,6 @@ import {
 } from "../src/catalogue/detail_fences.js";
 import { routeDetailDelivery } from "../src/shell/data_requests.js";
 
-import { detailFixture } from "./catalogue_reader_fixture.js";
-
 const TOUR = { path: "tour" };
 const STEP = { path: "product/browse/home" };
 const VARIANT = { path: "components/action/default" };
@@ -26,12 +24,7 @@ function delivery(
 ) {
   const retried: string[][] = [];
   const result = routeDetailDelivery({
-    details: new Map(
-      (state.held ?? []).map((request) => [
-        detailKey(request),
-        detailFixture(request),
-      ]),
-    ),
+    details: new Set((state.held ?? []).map(detailKey)),
     failed: new Set((state.failed ?? []).map(detailKey)),
     refreshFailed: state.refreshFailed ?? false,
     replaced: state.replaced ?? false,
@@ -63,19 +56,17 @@ test("a route loads until every detail arrives, and a failed one offers a retry"
 });
 
 test("a component variant waits for its parent detail", () => {
-  assert.deepEqual(delivery({}, [VARIANT, PARENT]).result, {
+  assert.deepEqual(delivery({}, [PARENT]).result, {
     status: "loading",
   });
-  assert.deepEqual(delivery({ held: [VARIANT] }, [VARIANT, PARENT]).result, {
+  assert.deepEqual(delivery({ held: [VARIANT] }, [PARENT]).result, {
     status: "loading",
   });
-  assert.deepEqual(
-    delivery({ held: [VARIANT, PARENT] }, [VARIANT, PARENT]).result,
-    { status: "ready" },
-  );
+  assert.deepEqual(delivery({ held: [PARENT] }, [PARENT]).result, {
+    status: "ready",
+  });
   assert.equal(
-    delivery({ held: [VARIANT], failed: [PARENT] }, [VARIANT, PARENT]).result
-      ?.status,
+    delivery({ held: [VARIANT], failed: [PARENT] }, [PARENT]).result?.status,
     "failed",
   );
 });

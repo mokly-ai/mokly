@@ -1,6 +1,6 @@
 # Embeddable Mokly Viewer
 
-Status: Some cleanup errors from removed host content can become catalogue failures. The [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix. Inspect's head and its recovery wait for [Milestone 4](../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail), and the family `detail` source for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
+Status: Some cleanup errors from removed host content can become catalogue failures. The [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix. Inspect's head and its recovery wait for [Milestone 4](../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail).
 
 ## Package And Props
 

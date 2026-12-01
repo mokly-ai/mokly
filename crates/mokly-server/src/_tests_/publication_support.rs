@@ -6,7 +6,7 @@ use std::sync::Arc;
 use mokly_model::catalogue::CatalogueModel;
 use mokly_model::diagnostic::{AuthoringKind, Context};
 use mokly_model::projection;
-use mokly_model::public_detail::EntryDetailV5;
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::public_index::CatalogueNode;
 use mokly_model::public_metadata::{CatalogueChanges, ComparisonSelection};
 use mokly_model::readers;
@@ -79,7 +79,9 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
     for (path, detail) in &mut details {
         files.insert(
             format!("mokly-viewer/entries/{path}.json"),
-            EncodedDetails.encode(Arc::make_mut(detail)).unwrap(),
+            EncodedDetails
+                .encode(std::slice::from_mut(detail), &documents)
+                .unwrap(),
         );
         projection::set_detail_id(&mut index, path, &detail.detail_id);
     }
@@ -112,7 +114,7 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
     })
 }
 
-pub(crate) fn fixture_details() -> BTreeMap<String, Arc<EntryDetailV5>> {
+pub(crate) fn fixture_details() -> BTreeMap<String, Arc<EntryDetail>> {
     let fixtures: serde_json::Value = serde_json::from_str(include_str!(
         "../../../../docs/protocol/fixtures/entry-details.json"
     ))
@@ -120,18 +122,14 @@ pub(crate) fn fixture_details() -> BTreeMap<String, Arc<EntryDetailV5>> {
     fixtures["current"]
         .as_object()
         .unwrap()
-        .iter()
-        .map(|(path, detail)| {
-            (
-                path.clone(),
-                Arc::new(readers::detail(&detail.to_string()).unwrap()),
-            )
-        })
+        .values()
+        .flat_map(|detail| readers::detail(&detail.to_string()).unwrap())
+        .map(|detail| (detail.entry.path.clone(), Arc::new(detail)))
         .collect()
 }
 
 fn prop_validators(
-    details: &BTreeMap<String, Arc<EntryDetailV5>>,
+    details: &BTreeMap<String, Arc<EntryDetail>>,
 ) -> BTreeMap<String, Arc<PropValidator>> {
     let mut schemas = BTreeMap::new();
     details

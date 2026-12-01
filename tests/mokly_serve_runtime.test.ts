@@ -9,7 +9,10 @@ import test from "node:test";
 import { fileURLToPath } from "node:url";
 
 import { fenceDetail } from "../packages/viewer/src/catalogue/detail_fences.js";
-import { readEntryDetail } from "../packages/viewer/src/catalogue/detail_reader.js";
+import {
+  decodeEntryDetail,
+  readEntryDetail,
+} from "../packages/viewer/src/catalogue/detail_reader.js";
 import { readCatalogueIndex } from "../packages/viewer/src/catalogue/index_reader.js";
 
 const shim = fileURLToPath(
@@ -102,11 +105,13 @@ test(
       const index = await (
         await fetch(`${url}/mokly-viewer/index.json`, { signal })
       ).json();
-      const detail = readEntryDetail(
+      const file = readEntryDetail(
         await (
           await fetch(`${url}/mokly-viewer/entries/button.json`, { signal })
         ).json(),
       );
+      const [detail] = decodeEntryDetail(file);
+      assert.ok(detail);
       const rows = detail.workspace?.usedBy?.filter(
         (row) => row.entryPath === "home",
       );
@@ -120,18 +125,20 @@ test(
         assert.ok(detail.views.every((view) => view.usage.status === "ready"));
         const model = readCatalogueIndex(index);
         assert.equal(
-          fenceDetail(model, { path: "button" }, detail).kind,
+          fenceDetail(model, { path: "button" }, file).kind,
           "accepted",
         );
-        const home = readEntryDetail(
+        const homeFile = readEntryDetail(
           await (
             await fetch(`${url}/mokly-viewer/entries/home.json`, { signal })
           ).json(),
         );
         assert.equal(
-          fenceDetail(model, { path: "home" }, home).kind,
+          fenceDetail(model, { path: "home" }, homeFile).kind,
           "accepted",
         );
+        const [home] = decodeEntryDetail(homeFile);
+        assert.ok(home);
         const buttonKeys = home.views.map(({ usage }) => {
           assert.equal(usage.status, "ready");
           if (usage.status !== "ready") assert.fail("Home usage is not ready");

@@ -1,6 +1,7 @@
 //! Real HTTP delivery contracts.
 
 mod evidence_tests;
+mod family_expectations;
 mod lifecycle_tests;
 mod live_tests;
 mod publication_tests;

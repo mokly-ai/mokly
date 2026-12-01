@@ -9,10 +9,7 @@ use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
 
 pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
-    let entries: BTreeSet<_> = entries(index)
-        .iter()
-        .map(|entry| entry.path.as_str())
-        .collect();
+    let entries: BTreeSet<_> = entries(index).map(|entry| entry.path.as_str()).collect();
     let variants: BTreeMap<_, _> = index
         .screens
         .iter()

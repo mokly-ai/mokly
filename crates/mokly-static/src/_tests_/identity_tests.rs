@@ -7,12 +7,12 @@ use mokly_model::canonical;
 use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry};
 use mokly_model::output::validation::{MARKER, digest};
 use mokly_model::projection::{self, Publication};
-use mokly_model::public_detail::{DetailEntry, EntryDetailV5};
+use mokly_model::public_detail::{DetailEntry, EntryDetail};
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::readers;
 use mokly_model::review::EntryChangeReason;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::identity::{finalize, json};
 use crate::stage_support::{active, writer, writer_at};
@@ -73,8 +73,8 @@ fn page_index(paths: &[&str]) -> CatalogueReadModel {
     )
 }
 
-fn page_detail(index: &CatalogueReadModel, path: &str) -> EntryDetailV5 {
-    EntryDetailV5 {
+fn page_detail(index: &CatalogueReadModel, path: &str) -> EntryDetail {
+    EntryDetail {
         schema_version: 5,
         identity: index.identity.clone(),
         detail_id: String::new(),
@@ -115,8 +115,8 @@ fn output_identity_is_order_and_location_independent_and_sensitive_to_content() 
     for (path, bytes) in seed.into_iter().rev() {
         second.write(path, bytes).unwrap();
     }
-    finalize(&mut a, &mut BTreeMap::new(), &mut first).unwrap();
-    finalize(&mut b, &mut BTreeMap::new(), &mut second).unwrap();
+    finalize(&mut a, &BTreeMap::new(), &mut first, &|_| {}).unwrap();
+    finalize(&mut b, &BTreeMap::new(), &mut second, &|_| {}).unwrap();
     assert_eq!(a.deployment_id, b.deployment_id);
     first.finish(None).unwrap();
     second.finish(None).unwrap();
@@ -141,7 +141,7 @@ fn output_identity_is_order_and_location_independent_and_sensitive_to_content() 
     let (mut changed, _) = writer(active());
     changed.write("a", b"changed").unwrap();
     changed.write("z", seed[0].1).unwrap();
-    finalize(&mut b, &mut BTreeMap::new(), &mut changed).unwrap();
+    finalize(&mut b, &BTreeMap::new(), &mut changed, &|_| {}).unwrap();
     assert_ne!(a.deployment_id, b.deployment_id);
 }
 
@@ -149,12 +149,12 @@ fn output_identity_is_order_and_location_independent_and_sensitive_to_content() 
 fn finalize_reuses_unchanged_detail_bytes_and_ids_and_hashes_typed_details() {
     let paths = ["one", "two"];
     let mut first_index = page_index(&paths);
-    let mut first_details = paths
+    let first_details = paths
         .iter()
         .map(|path| ((*path).into(), page_detail(&first_index, path)))
         .collect();
     let (mut first, first_files) = writer(active());
-    finalize(&mut first_index, &mut first_details, &mut first).unwrap();
+    finalize(&mut first_index, &first_details, &mut first, &|_| {}).unwrap();
 
     let mut second_index = page_index(&paths);
     let mut second_details = paths
@@ -163,7 +163,7 @@ fn finalize_reuses_unchanged_detail_bytes_and_ids_and_hashes_typed_details() {
         .collect::<BTreeMap<_, _>>();
     second_details.get_mut("one").unwrap().reasons = Some(vec![EntryChangeReason::Material]);
     let (mut second, second_files) = writer(active());
-    finalize(&mut second_index, &mut second_details, &mut second).unwrap();
+    finalize(&mut second_index, &second_details, &mut second, &|_| {}).unwrap();
     let first_files = first_files.lock().unwrap();
     let second_files = second_files.lock().unwrap();
 
@@ -172,22 +172,22 @@ fn finalize_reuses_unchanged_detail_bytes_and_ids_and_hashes_typed_details() {
         second_files.sorted()["mokly-viewer/entries/two.json"]
     );
     assert_eq!(
-        first_details["two"].detail_id,
-        second_details["two"].detail_id
+        first_index.pages[1].entry.detail_id,
+        second_index.pages[1].entry.detail_id
     );
     assert_ne!(
-        first_details["one"].detail_id,
-        second_details["one"].detail_id
+        first_index.pages[0].entry.detail_id,
+        second_index.pages[0].entry.detail_id
     );
     for (index, files) in [(&first_index, &first_files), (&second_index, &second_files)] {
         let files = files.sorted();
         for path in paths {
-            let detail = readers::detail(
+            let text =
                 std::str::from_utf8(files[format!("mokly-viewer/entries/{path}.json").as_str()])
-                    .unwrap(),
-            )
-            .unwrap();
-            assert_eq!(detail.detail_id, canonical::detail_id(&detail).unwrap());
+                    .unwrap();
+            let detail = readers::detail(text).unwrap().remove(0);
+            let wire: Value = serde_json::from_str(text).unwrap();
+            assert_eq!(detail.detail_id, canonical::detail_id(&wire).unwrap());
             assert_eq!(
                 index
                     .pages
@@ -196,7 +196,7 @@ fn finalize_reuses_unchanged_detail_bytes_and_ids_and_hashes_typed_details() {
                     .unwrap()
                     .entry
                     .detail_id,
-                detail.detail_id
+                Some(detail.detail_id)
             );
         }
     }

@@ -2,7 +2,7 @@
 
 use crate::axes::EntryKind;
 use crate::material;
-use crate::public_detail::EntryDetailV5;
+use crate::public_detail::EntryDetail;
 use crate::readers;
 use crate::readers::reader_fixtures::current_details;
 use crate::usage::{
@@ -16,7 +16,7 @@ use super::validate;
 fn fixture() -> (
     CatalogueUsage,
     Vec<crate::public_records::CatalogueComponent>,
-    std::collections::BTreeMap<String, EntryDetailV5>,
+    std::collections::BTreeMap<String, EntryDetail>,
 ) {
     let index = readers::index(include_str!(
         "../../../../docs/protocol/fixtures/catalogue.json"

@@ -6,7 +6,7 @@ use ts_rs::TS;
 use crate::wire_props::ComponentWireProps;
 
 /// Input ownership, scoped to one view.
-#[derive(Clone, Debug, Eq, PartialEq, Serialize, TS)]
+#[derive(Clone, Debug, Eq, Hash, PartialEq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum ComponentInputOwner {
     /// The entry owns these inputs.
@@ -19,7 +19,7 @@ pub enum ComponentInputOwner {
     },
 }
 /// Region inspection target.
-#[derive(Clone, Debug, PartialEq, Serialize, TS)]
+#[derive(Clone, Debug, Eq, Hash, PartialEq, Serialize, TS)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum ComponentRangeTarget {
     /// Logical component instance.
@@ -39,7 +39,7 @@ pub enum ComponentRangeTarget {
 }
 
 /// Optional invocation source metadata.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, Eq, Hash, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ComponentSourceLocation {
     /// Repository-relative invocation path.
@@ -51,7 +51,7 @@ pub struct ComponentSourceLocation {
 }
 
 /// One logical use, independent of physical placement.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, Eq, Hash, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ComponentInstanceRecord {
     /// Validated instance identity digest.
@@ -79,7 +79,7 @@ pub struct ComponentInstanceRecord {
 }
 
 /// One supplied logical slot, including unrendered slots.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, Eq, Hash, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ComponentSlotRecord {
     /// Validated slot identity digest.
@@ -97,7 +97,7 @@ pub struct ComponentSlotRecord {
 }
 
 /// One physical region in tree start order.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, Eq, Hash, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ComponentRangeRecord {
     /// Sequential r-n region id.

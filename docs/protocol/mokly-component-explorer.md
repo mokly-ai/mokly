@@ -1,7 +1,5 @@
 # Component Pages And Screen Inspection
 
-Status: The family file that holds a component variant with its parent waits for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
-
 ## Catalogue And Component Pages
 
 Components are a distinct entry kind in a dedicated collapsible Components

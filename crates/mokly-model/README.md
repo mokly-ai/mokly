@@ -44,8 +44,9 @@ path. `Paths::insert` checks paths alone when the writer reserves a name or
 admits a file whose size it already checked.
 
 Canonical encoding preserves array order. Each shape owner supplies the entry
-kind/path order, authored variant order, instance/slot key order, and region
-tree order. Authored tags and steps keep their order. Navigation projection
+kind/path order, authored variant order, instance/slot key order, region
+tree order, and the first-seen order of a detail file's record table. Authored
+tags and steps keep their order. Navigation projection
 and validation use explicit work stacks. Navigation nodes clone, format for
 debugging, and drop without recursive ownership operations. The HTML depth
 guarantee does not extend the JSON reader or prop-schema nesting contracts.
@@ -63,16 +64,23 @@ unavailable. JavaScript diagnostics can use the module and export instead. The p
 roots are `CatalogueReadModel`, `DeploymentFileV1`, `EntryDetailV5`, and
 `LiveDescriptorV3`.
 Their readers gate the version before decoding payload fields.
-Entry detail carries `controlOrder` for screens and components. It lists every
+`EntryDetailV5` is one detail file: the family file of a current parent entry
+and its variants, or the historical file of one removed entry. The file's head
+holds the shared fields once, `records` holds the distinct usage records, and
+each view names its records by table position. The detail readers return the
+entries of a file in file order as `EntryDetail` values.
+The head of a screen or component file carries `controlOrder`. It lists every
 editable key once, in declaration order, independently of canonical object keys.
-Detail validation checks that list against the index's controls.
+Detail validation checks that list against the controls of the same file.
 Index validation checks private fields, paths, variants, trees, schemas, tagged props, flow
 membership, removed metadata, snapshot identities, the base commit of ready
 Changes, and generation roots.
 Ready component and view eligibility follows the same kind rules as the viewer,
 including removed component parents.
-Detail validation checks the current or historical fence, field placement
-by kind, and canonical tagged props in usage and input-change records.
+Detail validation checks the current or historical fence, the placement of
+each field in the file's head or in an entry by kind, and canonical tagged
+props in usage and input-change records. A view position outside its table
+fails with `ContractViolation::UsageReference`.
 The optional detail-root `reasons` uses the review result's reason shape and
 order. A view's `state` and `ignoredIds` travel with its `resourceEvidence`,
 and `before` names the base side of a ready current screen or component.
@@ -91,9 +99,11 @@ props and schema property names. It limits depth to 128 and visits to
 their re-encode comparison. Both detail readers check usage row instance
 keys and require positive counts.
 
-`detail_context::read` validates a current detail against its installed index.
-It checks identity, deployment, revision, kind, exact views, and reason presence
-against ready included membership in the matching index record.
+`detail_context::read` validates a current family file against its installed
+index. It checks that the file holds the members of the family in index order.
+For each entry it checks identity, revision, the content id of the family's
+index record, kind, exact views, and reason presence against ready included
+membership in the matching index record.
 `usage_context::validate` checks recorded props against component schemas,
 recomputes the shared props, instance, and slot keys, and checks references,
 cycles, input order, locations, and physical ranges. Historical callers supply
@@ -155,16 +165,28 @@ pinned to a reviewed, merged commit. Replace `{commit}` with that commit id:
 mokly-model = { git = "https://github.com/mokly-ai/mokly", rev = "{commit}" }
 ```
 
-Read a current detail with the receiver API, then check its index context:
+Read a current family file with the receiver API, then check each of its
+entries against the index. `components` holds the decoded component parents
+by path, which supply the schemas of the recorded usage props:
 
 ```rust
-use mokly_model::{detail_context, readers};
-use mokly_model::readers::ReadError;
+use std::collections::BTreeMap;
 
-fn receive(index_json: &str, detail_json: &str) -> Result<(), ReadError> {
+use mokly_model::public_detail::EntryDetail;
+use mokly_model::readers::ReadError;
+use mokly_model::{detail_context, readers};
+
+fn receive(
+    index_json: &str,
+    detail_json: &str,
+    components: &BTreeMap<String, EntryDetail>,
+) -> Result<Vec<EntryDetail>, ReadError> {
     let index = readers::index_lenient(index_json)?;
-    let detail = readers::detail_lenient(detail_json)?;
-    detail_context::validate(&detail, &index)
+    let entries = readers::detail_lenient(detail_json)?;
+    for entry in &entries {
+        detail_context::validate(entry, &index, components)?;
+    }
+    Ok(entries)
 }
 ```
 
@@ -201,7 +223,11 @@ with the `test-support` feature in their dev-dependencies.
   number, such as `CATALOGUE_INDEX` and `ENTRY_DETAIL`.
 - [`src/canonical.rs`](./src/canonical.rs) provides `to_string`, the
   canonical JSON encoder, and `detail_preimage`, the zeroed canonical bytes
-  shared by detail hashing and Serve publication.
+  that the detail encoder hashes.
+- [`src/detail_encoding.rs`](./src/detail_encoding.rs) provides `family` and
+  `historical`, the one encoder of the detail files that `mokly-static` and
+  `mokly-server` share. It returns each file's bytes and content id, and it
+  applies the 32 MiB warning and the 64 MiB build limit of a family file.
 - [`src/canonical_view.rs`](./src/canonical_view.rs) provides `pretty`, the
   readable snapshot view of checked canonical JSON, under `test-support`.
 - [`src/validation.rs`](./src/validation.rs) defines `PropValidator`, the one
@@ -211,15 +237,20 @@ with the `test-support` feature in their dev-dependencies.
   private in-memory catalogue that the projection reads.
 - [`src/deployment.rs`](./src/deployment.rs) defines `DeploymentFileV1`, the
   static deployment identity file.
-- [`src/public_index.rs`](./src/public_index.rs) and
+- [`src/public_index.rs`](./src/public_index.rs),
+  [`src/public_detail_file.rs`](./src/public_detail_file.rs), and
   [`src/public_detail.rs`](./src/public_detail.rs) define the public roots
   `CatalogueReadModel`, `EntryDetailV5`, and `LiveDescriptorV3`.
+  `public_detail.rs` also defines `EntryDetail`, one decoded entry of a
+  detail file.
 - [`src/projection.rs`](./src/projection.rs) provides `index` and
-  `pending_details`, which project a validated model into public records.
+  `pending_details`, which project a validated model into public records, and
+  `families`, the parent and variant paths of each current family.
 - [`src/readers.rs`](./src/readers.rs) provides the strict readers `index`,
   `deployment`, `detail`, and `live`, which gate the format number before
   they decode a payload. `index_lenient` and `detail_lenient` provide the
-  receiver's additive-field readers with privacy checks.
+  receiver's additive-field readers with privacy checks. Both detail readers
+  return the decoded entries of a file.
 - [`src/nullable.rs`](./src/nullable.rs) defines `Nullable`, a required public
   field whose value can be null, such as `comparisonUrl`. Every decoder
   rejects its absence, and TypeScript declares it as `T | null`.
@@ -247,6 +278,7 @@ with the `test-support` feature in their dev-dependencies.
 
 - [Catalogue model and public shapes](../../docs/protocol/mokly-catalogue.md).
 - [Serialization](../../docs/protocol/mokly-catalogue-serialization.md).
+- [Entry details](../../docs/protocol/mokly-entry-details.md).
 - [Entry props](../../docs/protocol/mokly-entry-props.md).
 - [Component props](../../docs/protocol/mokly-component-props.md).
 - [Format inventory](../../docs/protocol/mokly-format-versions.md).

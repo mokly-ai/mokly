@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use serde_json::{Value, json};
 
-use crate::public_detail::EntryDetailV5;
+use crate::public_detail::EntryDetail;
 use crate::readers;
 
 pub(super) fn index() -> Value {
@@ -23,13 +23,18 @@ fn published_details() -> Value {
     .unwrap()
 }
 
-pub(crate) fn current_details() -> BTreeMap<String, EntryDetailV5> {
+pub(crate) fn current_details() -> BTreeMap<String, EntryDetail> {
     published_details()["current"]
         .as_object()
         .unwrap()
-        .iter()
-        .map(|(path, value)| (path.clone(), readers::detail(&value.to_string()).unwrap()))
+        .values()
+        .flat_map(|value| readers::detail(&value.to_string()).unwrap())
+        .map(|detail| (detail.entry.path.clone(), detail))
         .collect()
+}
+
+pub(super) fn wire(value: &Value, mode: super::Mode) -> Value {
+    serde_json::to_value(super::detail_wire(&value.to_string(), mode).unwrap()).unwrap()
 }
 
 pub(super) fn usage() -> Value {
@@ -47,15 +52,20 @@ pub(super) fn usage() -> Value {
 pub(super) fn details() -> Vec<Value> {
     let mut value = published_details();
     let home = &mut value["current"]["product/browse/home"];
-    for view in home["views"].as_array_mut().unwrap() {
-        view["usage"] = usage();
+    let mut table = usage();
+    table.as_object_mut().unwrap().remove("status");
+    home["records"] = table;
+    for view in home["entries"][0]["views"].as_array_mut().unwrap() {
+        view["usage"] = json!({"status":"ready","instances":[0],"slots":[0],"ranges":[0,1]});
         view["resourceEvidence"] = json!({"rules":[{"stylesheet":"styles/action.css",
             "selector":".action","status":"matched","owner":{"kind":"component","path":"components/action"}}],
             "resources":[{"path":"assets/icon.svg","owner":{"kind":"entry"}}]});
     }
-    home["reasons"] = json!([{"kind":"dependency","path":"styles/action.css"},{"kind":"material"}]);
-    home["workspace"]["relatedComponents"] = json!([{"path":"components/action","title":"Action"}]);
-    home["workspace"]["inputChanges"] = json!([{"instanceId":"action","title":"Action",
+    home["entries"][0]["reasons"] =
+        json!([{"kind":"dependency","path":"styles/action.css"},{"kind":"material"}]);
+    home["entries"][0]["workspace"]["relatedComponents"] =
+        json!([{"path":"components/action","title":"Action"}]);
+    home["entries"][0]["workspace"]["inputChanges"] = json!([{"instanceId":"action","title":"Action",
         "viewport":"mobile","colorScheme":"light","variantPath":"components/action/default",
         "before":{"label":["string","Go"]},"after":{"label":["string","Continue"]}}]);
     let action = &mut value["current"]["components/action"];
@@ -71,8 +81,8 @@ pub(super) fn details() -> Vec<Value> {
     let row = json!({"entryPath":"product/browse/home","entryKind":"screen","title":"Home",
         "viewport":"mobile","colorScheme":"light","instanceKey":"a1".repeat(32),
         "direct":true,"removed":false,"comparisonEligible":true,"instances":1,"views":2});
-    action["workspace"]["usedBy"] = json!([row]);
-    action["workspace"]["affected"] = json!([row]);
+    action["usedBy"] = json!([row]);
+    action["affected"] = json!([row]);
     ["current", "removed"]
         .into_iter()
         .flat_map(|kind| value[kind].as_object().unwrap().values().cloned())
@@ -82,7 +92,7 @@ pub(super) fn details() -> Vec<Value> {
 pub(super) fn detail(path: &str) -> Value {
     details()
         .into_iter()
-        .find(|value| value["entry"]["path"] == path)
+        .find(|value| value["path"] == path)
         .unwrap()
 }
 

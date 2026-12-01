@@ -16,7 +16,6 @@ import type {
   ComparisonSelection,
 } from "@mokly/model";
 
-import { detailKey } from "../src/catalogue/detail_fences.js";
 import {
   EVERY_FRAME,
   workspaceFrames,
@@ -31,12 +30,15 @@ import type { ComparisonFrameDemand } from "../src/shell/comparison_presentation
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 
 import {
-  detailPairs,
-  rawDetailFixtures,
+  heldFiles,
+  decodedDetailFixtures,
   rawIndexFixture,
   shellModelFixture,
-  type DetailFixtures,
 } from "./catalogue_reader_fixture.js";
+import {
+  fixtureDetailFiles,
+  type DecodedDetailFixtures,
+} from "./detail_file_fixture.js";
 
 const PARENT = "components/action";
 /** The fixture's saved variant, which changed Card affects. */
@@ -90,7 +92,7 @@ function variant(
  * the usage of the entry's views holds `used`.
  */
 function names(
-  fixtures: DetailFixtures,
+  fixtures: DecodedDetailFixtures,
   path: string,
   component: string,
   used?: string,
@@ -123,19 +125,17 @@ function names(
 function shown(
   path: string,
   viewport: "both" | "desktop",
-  edit: (raw: CatalogueReadModel, fixtures: DetailFixtures) => void = () => {},
+  edit: (
+    raw: CatalogueReadModel,
+    fixtures: DecodedDetailFixtures,
+  ) => void = () => {},
 ) {
   const raw = rawIndexFixture();
-  const fixtures = rawDetailFixtures();
+  const fixtures = decodedDetailFixtures();
   edit(raw, fixtures);
   const model = shellModelFixture(
     raw,
-    new Map(
-      detailPairs(undefined, fixtures).map(([request, detail]) => [
-        detailKey(request),
-        detail,
-      ]),
-    ),
+    heldFiles(fixtureDetailFiles(raw, fixtures)),
   );
   const catalogue = createCatalogue(model);
   const entry = catalogue.byPath.get(path);

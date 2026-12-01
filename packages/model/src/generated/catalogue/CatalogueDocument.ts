@@ -20,9 +20,9 @@ colorSchemes: Array<ColorScheme>,
  */
 path: string,
 /**
- * Content id of this entry's detail.
+ * Content id on current parents, standalone entries, and removed records.
  */
-detailId: string,
+detailId?: string,
 /**
  * Paired previous path, when Changes proves a move.
  */

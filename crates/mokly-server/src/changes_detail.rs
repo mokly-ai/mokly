@@ -7,16 +7,15 @@ use std::sync::Arc;
 use mokly_compare::comparison_types::ComparisonResult;
 use mokly_compare::projection_detail::{EntryEvidence, Evidence};
 use mokly_compare::projection_workspace::WorkspaceProjection;
-use mokly_model::namespace::viewer;
-use mokly_model::projection;
 use mokly_model::projection_usage;
-use mokly_model::public_detail::{DetailView, EntryDetailV5, Workspace};
+use mokly_model::public_detail::{DetailView, EntryDetail, Workspace};
 use mokly_model::public_index::CatalogueReadModel;
 
 use crate::comparison_metadata::compared;
 use crate::detail_encoding::DetailEncoder;
+use crate::detail_family;
 use crate::detail_publication::PublicationKind;
-use crate::error::Result;
+use crate::error::{InternalError, Result};
 use crate::snapshot::Snapshot;
 
 /// The values that one Changes publication writes into a detail.
@@ -25,7 +24,7 @@ struct Inputs<'a> {
     evidence: EntryEvidence<'a>,
 }
 
-/// Publish every detail of `next`, whose details and files are still those of its origin.
+/// Publish the family files of `next`, starting with its origin's members and files.
 pub(crate) fn apply(next: &mut Snapshot, encoder: &dyn DetailEncoder) -> Result<()> {
     let sources = std::mem::take(&mut next.details);
     let changes = next.changes.clone();
@@ -35,33 +34,55 @@ pub(crate) fn apply(next: &mut Snapshot, encoder: &dyn DetailEncoder) -> Result<
         PublicationKind::ChangesStatus
     };
     let result = changes.as_ref().map(|accepted| &accepted.result);
-    let inputs = inputs(&sources, &next.index, result)?;
+    let mut inputs = inputs(&sources, &next.index, result)?;
     let revision = next.index.revision;
-    for ((path, source), inputs) in sources.into_iter().zip(inputs) {
-        let Inputs {
-            workspace,
-            evidence,
-        } = inputs;
-        let route = viewer(&format!("entries/{path}.json"));
+    for (path, paths) in detail_family::layout(&next.index) {
+        let source = detail_family::members(&paths, &sources)?;
+        let projected = paths
+            .iter()
+            .map(|path| {
+                inputs
+                    .remove(path)
+                    .ok_or_else(|| InternalError::MissingDetail { path: path.clone() })
+            })
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        let route = detail_family::route(&path);
         let shared = next
             .recent_details
-            .record(&source.entry.path, kind)
-            .filter(|(record, _)| builds(record, &source, workspace.as_ref(), &evidence))
+            .record(&path, kind)
+            .filter(|(record, _)| {
+                record.len() == source.len()
+                    && record.iter().zip(&source).zip(&projected).all(
+                        |((record, source), inputs)| {
+                            builds(record, source, inputs.workspace.as_ref(), &inputs.evidence)
+                        },
+                    )
+            })
             .map(|(record, file)| (record.clone(), file.clone()));
-        let (detail, file) = match shared {
+        let (members, file) = match shared {
             Some(shared) => shared,
             None => {
-                let mut detail = Arc::new(rebuilt(&source, workspace, evidence, revision));
+                let mut members = source
+                    .iter()
+                    .zip(projected)
+                    .map(|(source, inputs)| {
+                        Arc::new(rebuilt(source, inputs.workspace, inputs.evidence, revision))
+                    })
+                    .collect();
                 let adjacent = next.files.get(&route).map(|file| (&source, file));
-                let file = next
-                    .recent_details
-                    .publish(kind, &mut detail, adjacent, encoder)?;
-                (detail, file)
+                let file = next.recent_details.publish(
+                    kind,
+                    &mut members,
+                    adjacent,
+                    revision,
+                    encoder,
+                    &next.generation.documents,
+                )?;
+                (members, file)
             }
         };
-        projection::set_detail_id(&mut next.index, &path, &detail.detail_id);
         next.files.insert(route, file);
-        next.details.insert(path, detail);
+        detail_family::install(&mut next.index, &mut next.details, &path, members)?;
     }
     Ok(())
 }
@@ -69,10 +90,10 @@ pub(crate) fn apply(next: &mut Snapshot, encoder: &dyn DetailEncoder) -> Result<
 /// Project the inputs of every detail before any is published, so a failed projection
 /// publishes nothing.
 fn inputs<'a>(
-    sources: &BTreeMap<String, Arc<EntryDetailV5>>,
+    sources: &BTreeMap<String, Arc<EntryDetail>>,
     index: &CatalogueReadModel,
     result: Option<&'a ComparisonResult>,
-) -> Result<Vec<Inputs<'a>>> {
+) -> Result<BTreeMap<String, Inputs<'a>>> {
     let references = sources
         .iter()
         .map(|(path, detail)| (path.clone(), detail.as_ref()))
@@ -84,7 +105,7 @@ fn inputs<'a>(
         .iter()
         .map(|(path, source)| {
             let workspace = usage.remove(path);
-            Ok(match &projections {
+            let projected = match &projections {
                 Some((evidence, workspaces)) => Inputs {
                     workspace: compared(workspaces.workspace(path, source, workspace))?,
                     evidence: evidence.entry(path, source),
@@ -93,7 +114,8 @@ fn inputs<'a>(
                     workspace,
                     evidence: EntryEvidence::default(),
                 },
-            })
+            };
+            Ok((path.clone(), projected))
         })
         .collect()
 }
@@ -101,8 +123,8 @@ fn inputs<'a>(
 /// Whether `record` equals the detail that `rebuilt` makes from `source` and its inputs,
 /// apart from its `detailId` and the revision that each publication stamps.
 fn builds(
-    record: &EntryDetailV5,
-    source: &EntryDetailV5,
+    record: &EntryDetail,
+    source: &EntryDetail,
     workspace: Option<&Workspace>,
     evidence: &EntryEvidence<'_>,
 ) -> bool {
@@ -113,8 +135,8 @@ fn builds(
 }
 
 /// Whether the fields that a Changes publication keeps from its source are equal.
-fn same_source(record: &EntryDetailV5, source: &EntryDetailV5) -> bool {
-    let EntryDetailV5 {
+fn same_source(record: &EntryDetail, source: &EntryDetail) -> bool {
+    let EntryDetail {
         schema_version,
         identity,
         detail_id: _,
@@ -163,11 +185,11 @@ fn same_source(record: &EntryDetailV5, source: &EntryDetailV5) -> bool {
 
 /// The source without its earlier Changes projection, with this publication's inputs.
 fn rebuilt(
-    source: &EntryDetailV5,
+    source: &EntryDetail,
     workspace: Option<Workspace>,
     evidence: EntryEvidence<'_>,
     revision: u64,
-) -> EntryDetailV5 {
+) -> EntryDetail {
     let mut detail = source.clone();
     detail.revision = Some(revision);
     detail.reasons = None;

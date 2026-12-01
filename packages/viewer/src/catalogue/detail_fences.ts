@@ -1,4 +1,4 @@
-/** The fences that bind one entry detail to the installed catalogue index. */
+/** The fences that bind one detail file to the installed catalogue index. */
 
 import type {
   CatalogueReadModel,
@@ -12,21 +12,13 @@ export interface DetailRequest {
   snapshotId?: string;
 }
 
-/**
- * The detail that carries a selected entry's workspace lists.
- * The caller marks current records. Current component variants use their
- * parent's detail. Historical entries keep their own detail, with or without
- * a snapshot identity.
- */
-export function workspaceDetailRequest(
-  entry: Pick<CatalogueRecord, "kind" | "path"> & { variantOf?: string },
+/** The file that serves an entry. Current variants use their family's path. */
+export function entryDetailRequest(
+  entry: { path: string; variantOf?: string },
   current: boolean,
   snapshotId?: string,
 ): DetailRequest {
-  const path =
-    current && entry.kind === "component" && entry.variantOf !== undefined
-      ? entry.variantOf
-      : entry.path;
+  const path = current ? (entry.variantOf ?? entry.path) : entry.path;
   return {
     path,
     ...(snapshotId === undefined ? {} : { snapshotId }),
@@ -57,7 +49,8 @@ export function fenceDetail(
   detail: EntryDetailV5,
 ): DetailFence {
   if (request.snapshotId === undefined) {
-    if (detail.revision !== index.revision) return { kind: "revision", detail };
+    if (!("revision" in detail) || detail.revision !== index.revision)
+      return { kind: "revision", detail };
     const entry = currentEntry(index, request.path);
     if (!entry) return { kind: "rejected" };
     if (detail.detailId !== entry.detailId) return { kind: "deployment" };
@@ -76,7 +69,8 @@ export function fenceDetail(
   );
   if (
     !record ||
-    detail.entry.snapshotId !== request.snapshotId ||
+    "revision" in detail ||
+    detail.snapshotId !== request.snapshotId ||
     detail.detailId !== record.entry.detailId ||
     !matchesEntry(record.entry, detail)
   )
@@ -107,5 +101,5 @@ function sameIdentity(
 }
 
 function matchesEntry(entry: CatalogueRecord, detail: EntryDetailV5): boolean {
-  return detail.entry.path === entry.path && detail.entry.kind === entry.kind;
+  return detail.path === entry.path && detail.kind === entry.kind;
 }

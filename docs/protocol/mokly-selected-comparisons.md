@@ -1,6 +1,6 @@
 # Selected live comparisons
 
-Status: The family file of a variant's entry waits for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family), and the pane roots of a static build for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+Status: The pane roots of a static build wait for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
 
 A selected comparison compares, in Serve on demand, each compared row that the
 canvas shows, head against base, in the row's shown views. It reads only those

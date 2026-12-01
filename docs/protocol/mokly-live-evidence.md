@@ -1,7 +1,5 @@
 # Live catalogue evidence updates
 
-Status: The family files wait for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
-
 ## Revisions and publication
 
 Serve has one update model: the publications and the event stream of the

@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 use crate::read_contract::ContractViolation;
 use crate::readers::public_reader_tests::{empty_index, metadata, screen};
-use crate::readers::{ReadError, detail, index};
+use crate::readers::{Mode, ReadError, detail, index, reader_fixtures};
 
 fn page(path: &str) -> Value {
     let mut value = metadata(path);
@@ -198,39 +198,48 @@ fn historical_variants_require_a_nonempty_parent_title() {
 }
 
 fn screen_detail() -> Value {
-    json!({"schemaVersion":5,"details":{"description":"","relatedDocs":[]},"props":{},"propSchema":{"type":"object","additionalProperties":false},"controls":{},"controlOrder":[],"identity":{"id":"a".repeat(64),"title":"Mokly"},
-        "detailId":"c".repeat(64),"revision":0,"entry":{"path":"home","kind":"screen"},
-        "views":[{"viewport":"mobile","colorScheme":"light","documentKey":"c".repeat(64),"usage":{"status":"ready","instances":[],"slots":[],"ranges":[]},
-            "state":"unchanged","ignoredIds":[],"resourceEvidence":{"rules":[],"resources":[]}}],
-        "workspace":{"comparisonEligible":false,"usedBy":[],"affected":[],"relatedComponents":[],"inputChanges":[]}})
+    json!({"schemaVersion":5,"kind":"screen","path":"home","propSchema":{"type":"object","additionalProperties":false},"controls":{},"controlOrder":[],"identity":{"id":"a".repeat(64),"title":"Mokly"},
+        "detailId":"c".repeat(64),"revision":0,"records":{"instances":[],"slots":[],"ranges":[]},"usedBy":[],"affected":[],
+        "entries":[{"path":"home","props":{},"details":{"description":"","relatedDocs":[]},
+            "views":[{"viewport":"mobile","colorScheme":"light","documentKey":"c".repeat(64),"usage":{"status":"ready","instances":[],"slots":[],"ranges":[]},
+                "state":"unchanged","ignoredIds":[],"resourceEvidence":{"rules":[],"resources":[]}}],
+            "workspace":{"comparisonEligible":false,"relatedComponents":[],"inputChanges":[]}}]})
 }
 
 #[test]
 fn detail_views_usage_evidence_and_workspace_round_trip() {
     let value = screen_detail();
-    assert_eq!(
-        serde_json::to_value(detail(&value.to_string()).unwrap()).unwrap(),
-        value
-    );
+    detail(&value.to_string()).unwrap();
+    assert_eq!(reader_fixtures::wire(&value, Mode::Strict), value);
     let mut page = value.clone();
-    page["entry"]["kind"] = json!("page");
-    page["views"] = json!([]);
-    page.as_object_mut().unwrap().remove("workspace");
-    for field in ["controlOrder", "propSchema", "props", "controls"] {
+    page["kind"] = json!("page");
+    page["entries"][0]["views"] = json!([]);
+    page["entries"][0]
+        .as_object_mut()
+        .unwrap()
+        .remove("workspace");
+    page["entries"][0].as_object_mut().unwrap().remove("props");
+    for field in [
+        "controlOrder",
+        "propSchema",
+        "controls",
+        "usedBy",
+        "affected",
+    ] {
         page.as_object_mut().unwrap().remove(field);
     }
-    page["documentKey"] = json!("a".repeat(64));
-    page["resourceEvidence"] = json!({"rules":[],"resources":[]});
+    page["entries"][0]["documentKey"] = json!("a".repeat(64));
+    page["entries"][0]["resourceEvidence"] = json!({"rules":[],"resources":[]});
     assert!(detail(&page.to_string()).is_ok());
     for kind in ["page", "document", "use-case"] {
         let mut invalid = value.clone();
-        invalid["entry"]["kind"] = json!(kind);
+        invalid["kind"] = json!(kind);
         expect_contract(detail(&invalid.to_string()), ContractViolation::DetailKind);
-        invalid["views"] = json!([]);
+        invalid["entries"][0]["views"] = json!([]);
         expect_contract(detail(&invalid.to_string()), ContractViolation::DetailKind);
     }
     let mut invalid = value.clone();
-    invalid["resourceEvidence"] = json!({"rules":[],"resources":[]});
+    invalid["entries"][0]["resourceEvidence"] = json!({"rules":[],"resources":[]});
     expect_contract(
         detail(&invalid.to_string()),
         ContractViolation::DetailEvidence,
@@ -241,31 +250,33 @@ fn detail_views_usage_evidence_and_workspace_round_trip() {
 fn view_states_and_the_base_address_travel_with_ready_evidence() {
     let value = screen_detail();
     let mut before = value.clone();
-    before["before"] = json!({"path":"Home","title":"Home","props":{"value":["number","1"]}});
-    assert_eq!(
-        serde_json::to_value(detail(&before.to_string()).unwrap()).unwrap(),
-        before
-    );
+    before["entries"][0]["before"] =
+        json!({"path":"Home","title":"Home","props":{"value":["number","1"]}});
+    detail(&before.to_string()).unwrap();
+    assert_eq!(reader_fixtures::wire(&before, Mode::Strict), before);
     let mut cases = Vec::new();
     for field in ["state", "ignoredIds", "resourceEvidence"] {
         let mut invalid = value.clone();
-        invalid["views"][0].as_object_mut().unwrap().remove(field);
+        invalid["entries"][0]["views"][0]
+            .as_object_mut()
+            .unwrap()
+            .remove(field);
         cases.push(invalid);
     }
     for ids in [json!(["b", "a"]), json!(["a", "a"]), json!(["Bad"])] {
         let mut invalid = value.clone();
-        invalid["views"][0]["ignoredIds"] = ids;
+        invalid["entries"][0]["views"][0]["ignoredIds"] = ids;
         cases.push(invalid);
     }
     let mut invalid = before.clone();
-    invalid["before"]["suppliedSlots"] = json!([]);
+    invalid["entries"][0]["before"]["suppliedSlots"] = json!([]);
     cases.push(invalid);
     let mut invalid = before.clone();
-    invalid["before"]["path"] = json!("../home");
+    invalid["entries"][0]["before"]["path"] = json!("../home");
     cases.push(invalid);
     let mut invalid = before;
     invalid.as_object_mut().unwrap().remove("revision");
-    invalid["entry"]["snapshotId"] = json!("d".repeat(64));
+    invalid["snapshotId"] = json!("d".repeat(64));
     cases.push(invalid);
     for invalid in cases {
         expect_contract(
@@ -278,9 +289,10 @@ fn view_states_and_the_base_address_travel_with_ready_evidence() {
 #[test]
 fn usage_props_must_decode_as_canonical_plain_data() {
     let mut value = screen_detail();
-    value["views"][0]["usage"]["instances"] = json!([{"key":"a".repeat(64),"id":"button", "componentId":"button",
+    value["entries"][0]["views"][0]["usage"]["instances"] = json!([0]);
+    value["records"]["instances"] = json!([{"key":"a".repeat(64),"id":"button", "componentId":"button",
         "owner":{"kind":"entry"},"order":0,"props":{"value":["number","1.0"]},"propsKey":"b".repeat(64)}]);
     expect_contract(detail(&value.to_string()), ContractViolation::UsageProps);
-    value["views"][0]["usage"]["instances"][0]["props"]["value"] = json!(["number", "1"]);
+    value["records"]["instances"][0]["props"]["value"] = json!(["number", "1"]);
     assert!(detail(&value.to_string()).is_ok());
 }

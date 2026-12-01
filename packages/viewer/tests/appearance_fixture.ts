@@ -8,7 +8,7 @@ import { act, fireEvent } from "@testing-library/react";
 
 import { mountMoklyShell } from "../src/browser.js";
 import {
-  entryDetailPath,
+  familyDetailPath,
   INDEX_PATH,
 } from "../src/catalogue/delivery_paths.js";
 import type { ViewerTheme } from "../src/host/types.js";
@@ -92,13 +92,13 @@ export async function environment(
     }
   });
   const details = rawDetailFixtures().current;
-  for (const detail of Object.values(details)) {
-    if (detail.entry.kind === "screen")
-      detail.views = detail.views.flatMap((view) => [
-        view,
-        { ...view, colorScheme: "dark" as const },
-      ]);
-  }
+  for (const family of Object.values(details))
+    if (family.kind === "screen")
+      for (const member of family.entries)
+        member.views = member.views.flatMap((view) => [
+          view,
+          { ...view, colorScheme: "dark" as const },
+        ]);
   let releaseIndex: (() => void) | undefined;
   const indexReady = new Promise<void>((resolve) => {
     releaseIndex = resolve;
@@ -108,7 +108,7 @@ export async function environment(
     const url = new URL(String(input));
     if (url.pathname === `/${INDEX_PATH}` && !delivered) await indexReady;
     const detail = Object.entries(details).find(
-      ([path]) => url.pathname === `/${entryDetailPath(path)}`,
+      ([path]) => url.pathname === `/${familyDetailPath(path)}`,
     )?.[1];
     const value = url.pathname === `/${INDEX_PATH}` ? index : detail;
     const response = new HttpResponse(JSON.stringify(value ?? {}), {

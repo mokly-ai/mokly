@@ -182,15 +182,19 @@ processes while Serve is idle. `build` and `publish` render without the store.
 ## Shell Delivery
 
 The Browse shell is a browser application. Serve and `build` deliver one
-identical stub page per shell route, the catalogue index, and one entry detail
-per entry. Serve adds the live descriptor and the update event stream. The
-shell renders itself from the index and the route's details. A current
-component variant also reads its parent's detail. The shell fetches those
-details on navigation and reloads only the frames whose document key changed.
-No process renders shell HTML, so a catalogue without JavaScript starts no
-sidecar. The
-[shell delivery contract](../protocol/mokly-shell-delivery.md) owns the
-routes, the shapes, and the fences.
+identical stub page per shell route, the catalogue index, and one detail file
+for each family: a parent entry with its variants, or an entry without
+variants. A comparison generation also holds one historical detail file for
+each removed entry. `mokly-model` encodes both kinds of file for Serve and
+`build`, with the content id of each. Serve adds the live descriptor and the
+update event stream. The shell renders itself from the index and the files of
+the route: the routed entry's family, the family of each step screen of a use
+case, or a removed entry's historical file. It fetches those files on
+navigation and reloads only the frames whose document key changed. No process
+renders shell HTML, so a catalogue without JavaScript starts no sidecar. The
+[shell delivery contract](../protocol/mokly-shell-delivery.md) and the
+[entry details contract](../protocol/mokly-entry-details.md) own the routes,
+the shapes, and the fences.
 
 ## Comparison Model
 

@@ -12,11 +12,13 @@ import type {
   CatalogueView,
   DetailMetadata,
   DocumentKey,
-  EntryDetailV5,
+  EntryDetail,
   RemovedEntry,
   ReviewState,
   ViewEvidence,
 } from "@mokly/model";
+
+import type { HeldDetails } from "./held_details.js";
 
 /** A field that waits for its detail. */
 export type DetailField<T> =
@@ -29,7 +31,7 @@ export type ShellCatalogueDetails = CatalogueDetails &
 
 /** The saved values and control schema for one visual entry. */
 export type VisualProps = Required<
-  Pick<EntryDetailV5, "props" | "propSchema" | "controls" | "controlOrder">
+  Pick<EntryDetail, "props" | "propSchema" | "controls" | "controlOrder">
 >;
 
 /** Detail usage, or `omitted` while the shell holds no detail for the entry. */
@@ -114,6 +116,6 @@ export interface ShellCatalogueReadModel extends Omit<
   useCases: readonly ShellCatalogueUseCase[];
   components: readonly ShellCatalogueComponent[];
   removedEntries: readonly ShellRemovedEntry[];
-  /** The accepted details by `detailKey`, each fenced against this index. */
-  details: ReadonlyMap<string, EntryDetailV5>;
+  /** The accepted files by `detailKey`, each fenced against this index. */
+  details: HeldDetails;
 }

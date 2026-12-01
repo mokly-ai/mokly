@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use mokly_model::public_detail::EntryDetailV5;
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::public_metadata::{CatalogueChanges, CatalogueEntry};
 use mokly_model::review::{ReviewEntry, ReviewKind, ReviewResultV8, ReviewState, ReviewView};
@@ -54,22 +54,26 @@ pub fn build_configured(
 fn public_review(site: &Path) -> ReviewResultV8 {
     let index: CatalogueReadModel =
         serde_json::from_slice(&fs::read(site.join("mokly-viewer/index.json")).unwrap()).unwrap();
-    let detail = |path: &str| -> EntryDetailV5 {
-        serde_json::from_slice(
-            &fs::read(site.join(format!("mokly-viewer/entries/{path}.json"))).unwrap(),
-        )
-        .unwrap()
+    let detail = |path: &str, parent: Option<&str>| -> EntryDetail {
+        let family = parent.unwrap_or(path);
+        let text =
+            fs::read_to_string(site.join(format!("mokly-viewer/entries/{family}.json"))).unwrap();
+        mokly_model::readers::detail(&text)
+            .unwrap()
+            .into_iter()
+            .find(|entry| entry.entry.path == path)
+            .unwrap()
     };
     let mut entries = Vec::new();
     let mut affected = Vec::new();
     for screen in &index.screens {
-        let detail = detail(&screen.entry.path);
+        let detail = detail(&screen.entry.path, screen.variant_of.as_deref());
         affected.extend(consumers(&detail, ConsumerKind::Screen));
         entries.push(record(ReviewKind::Screen, &screen.entry, &detail));
     }
     let mut components: Vec<ReviewEntry> = Vec::new();
     for component in &index.components {
-        let detail = detail(&component.entry.path);
+        let detail = detail(&component.entry.path, component.variant_of.as_deref());
         affected.extend(consumers(&detail, ConsumerKind::Component));
         let entry = record(ReviewKind::Component, &component.entry, &detail);
         match &component.variant_of {
@@ -99,7 +103,7 @@ fn public_review(site: &Path) -> ReviewResultV8 {
 }
 
 /// One current entry as its index record and its detail publish it.
-fn record(kind: ReviewKind, entry: &CatalogueEntry, detail: &EntryDetailV5) -> ReviewEntry {
+fn record(kind: ReviewKind, entry: &CatalogueEntry, detail: &EntryDetail) -> ReviewEntry {
     let views: Vec<_> = detail
         .views
         .iter()
@@ -131,7 +135,7 @@ fn record(kind: ReviewKind, entry: &CatalogueEntry, detail: &EntryDetailV5) -> R
 }
 
 /// The changed components that a consumer's detail names as affecting it.
-fn consumers(detail: &EntryDetailV5, kind: ConsumerKind) -> Vec<AffectedConsumer> {
+fn consumers(detail: &EntryDetail, kind: ConsumerKind) -> Vec<AffectedConsumer> {
     detail
         .workspace
         .iter()

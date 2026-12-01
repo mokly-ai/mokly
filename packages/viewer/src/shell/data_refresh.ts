@@ -3,12 +3,13 @@
  * routed details, adopted together. One refresh loads at a time.
  */
 
-import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
+import type { CatalogueReadModel } from "@mokly/model";
 
-import type { DetailRequest } from "../catalogue/detail_fences.js";
+import type { HeldDetailFile } from "../catalogue/held_details.js";
 import type { MoklyVersionError } from "../catalogue/version_error.js";
 
-import { loadRefresh, routeKey } from "./data_requests.js";
+import { loadRefresh } from "./data_loading.js";
+import { routeKey } from "./data_requests.js";
 import type { ShellDataSource } from "./data_source.js";
 import type { ShellRoute } from "./routes.js";
 
@@ -19,10 +20,7 @@ export interface PublicationRefreshHost {
   /** The route on screen now. */
   route(): ShellRoute;
   /** Adopt the refreshed index and the route's details in one commit. */
-  adopt(
-    index: CatalogueReadModel,
-    details: readonly (readonly [DetailRequest, EntryDetailV5])[],
-  ): void;
+  adopt(index: CatalogueReadModel, details: readonly HeldDetailFile[]): void;
   catalogueError(error: unknown): void;
   /** Another deployment answered the refresh. */
   deploymentChanged(): void;

@@ -3,7 +3,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::axes::{ColorScheme, EntryKind, Viewport};
-use crate::public_detail::{EntryDetailV5, UsageRow, VisualKind, Workspace};
+use crate::public_detail::{EntryDetail, UsageRow, VisualKind, Workspace};
 use crate::public_index::CatalogueReadModel;
 use crate::usage::{CatalogueUsage, ComponentInputOwner};
 
@@ -102,7 +102,7 @@ impl Group<'_> {
 
 /// Omit unproven lists; install complete consumers once all visual usage is ready.
 pub fn workspaces(
-    details: &BTreeMap<String, &EntryDetailV5>,
+    details: &BTreeMap<String, &EntryDetail>,
     index: &CatalogueReadModel,
 ) -> BTreeMap<String, Workspace> {
     let ready = details

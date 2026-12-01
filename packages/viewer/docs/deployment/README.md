@@ -1,6 +1,6 @@
 # Deployment and security
 
-Status: Mokly will [write family detail files with prop schemas and a size limit](../../../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family). Published comparisons will [read current documents for the after pane](../../../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+Status: Published comparisons will [read current documents for the after pane](../../../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
 
 This page belongs to the [`@mokly/viewer` README](../../README.md). It explains how to host the catalogue files for the viewer.
 

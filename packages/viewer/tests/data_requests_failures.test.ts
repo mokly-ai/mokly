@@ -4,12 +4,12 @@ import { test } from "node:test";
 import { readEntryDetail } from "../src/catalogue/detail_reader.js";
 import { readCatalogueIndex } from "../src/catalogue/index_reader.js";
 import { MoklyVersionError } from "../src/catalogue/version_error.js";
-import { loadFencedDetail, loadRefresh } from "../src/shell/data_requests.js";
+import { loadFencedDetail, loadRefresh } from "../src/shell/data_loading.js";
 import { routeFromUrl } from "../src/shell/routes.js";
 
 import {
   catalogueFixture,
-  detailFixture,
+  detailFileFixture,
   indexFixture,
 } from "./catalogue_reader_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
@@ -25,7 +25,9 @@ test("an unreadable loaded detail rejects instead of becoming an entry failure",
   );
   source
     .detail(request.path)
-    .resolve(readEntryDetail({ ...detailFixture(request), identity: null }));
+    .resolve(
+      readEntryDetail({ ...detailFileFixture(request), identity: null }),
+    );
   await assert.rejects(loading, {
     name: "TypeError",
     message: "Cannot read properties of null (reading 'id')",
@@ -75,7 +77,7 @@ test("transport and version errors from retrying the index retain their delivery
       new AbortController().signal,
     );
     detailSource.detail(request.path).resolve({
-      ...detailFixture(request),
+      ...detailFileFixture(request),
       revision: 1,
     });
     await flush();
@@ -96,7 +98,7 @@ test("transport and version errors from retrying the index retain their delivery
     );
     refreshSource.index().resolve(indexFixture());
     await flush();
-    refreshSource.detail(request.path).resolve(detailFixture(request));
+    refreshSource.detail(request.path).resolve(detailFileFixture(request));
     await flush();
     refreshSource.index().reject(error);
     let refreshOutcome;

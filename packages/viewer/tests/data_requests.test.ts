@@ -4,17 +4,13 @@ import { test } from "node:test";
 import type { EntryDetailV5 } from "@mokly/model";
 
 import { MoklyVersionError } from "../src/catalogue/version_error.js";
-import {
-  loadFencedDetail,
-  loadRefresh,
-  routeDetailRequests,
-  routeKey,
-} from "../src/shell/data_requests.js";
+import { loadFencedDetail, loadRefresh } from "../src/shell/data_loading.js";
+import { routeDetailRequests, routeKey } from "../src/shell/data_requests.js";
 import { routeFromUrl, type ShellRoute } from "../src/shell/routes.js";
 
 import {
   catalogueFixture,
-  detailFixture,
+  detailFileFixture,
   indexFixture,
 } from "./catalogue_reader_fixture.js";
 import { scripted } from "./scripted_data_source.js";
@@ -25,13 +21,13 @@ const RETIRED =
 
 function route(path: string): ShellRoute {
   return routeFromUrl(
-    catalogueFixture(),
+    catalogueFixture(indexFixture(), new Map()),
     new URL(path, "https://catalogue.test"),
   );
 }
 
 function revised(path: string, revision: number): EntryDetailV5 {
-  return { ...detailFixture({ path }), revision };
+  return { ...detailFileFixture({ path }), revision };
 }
 
 const signal = new AbortController().signal;
@@ -41,25 +37,16 @@ test("each route requests the details its frames and lists read", () => {
   const requests = (path: string) => routeDetailRequests(index, route(path));
   assert.deepEqual(requests("/"), []);
   assert.deepEqual(requests("/view/nothing/"), []);
-  for (const path of [
-    "product/browse/home",
-    "product/browse/home/empty",
-    "guide",
-    "product",
-  ])
+  for (const path of ["product/browse/home", "guide", "product"])
     assert.deepEqual(requests(`/view/${path}/`), [{ path }]);
-  // A component's variant set shows each current saved variant's row, so the
-  // parent's route and a variant's route read every row's detail.
   assert.deepEqual(requests("/view/components/action/"), [
     { path: "components/action" },
-    { path: "components/action/default" },
   ]);
   assert.deepEqual(requests("/view/components/action/default/"), [
-    { path: "components/action/default" },
     { path: "components/action" },
   ]);
   assert.deepEqual(requests("/view/product/browse/home/empty/"), [
-    { path: "product/browse/home/empty" },
+    { path: "product/browse/home" },
   ]);
   const tour = index.useCases.find((entry) => entry.path === "tour")!;
   assert.deepEqual(requests("/view/tour/"), [
@@ -102,7 +89,7 @@ test("a route requests nothing for an entry the index no longer lists", () => {
 test("an accepted detail installs against the index it was fenced with", async () => {
   const index = indexFixture();
   const request = { path: "guide" };
-  const { source, calls } = scripted([index], () => detailFixture(request));
+  const { source, calls } = scripted([index], () => detailFileFixture(request));
   const outcome = await loadFencedDetail(source, index, request, signal);
   assert.equal(outcome.kind, "accepted");
   assert.equal(outcome.kind === "accepted" && outcome.index, index);
@@ -131,7 +118,7 @@ test("a revision mismatch refetches the index exactly once", async () => {
 
 test("another deployment in a detail or a refetched index is reported", async () => {
   const request = { path: "guide" };
-  const detail = { ...detailFixture(request), detailId: OTHER };
+  const detail = { ...detailFileFixture(request), detailId: OTHER };
   const moved = scripted([indexFixture()], () => detail);
   assert.deepEqual(
     await loadFencedDetail(moved.source, indexFixture(), request, signal),
@@ -154,14 +141,14 @@ test("another deployment in a detail or a refetched index is reported", async ()
 test("a rejected, failed or newer-format detail does not install", async () => {
   const request = { path: "guide" };
   const wrong = scripted([indexFixture()], () =>
-    detailFixture({ path: "product" }),
+    detailFileFixture({ path: "product" }),
   );
   assert.deepEqual(
     await loadFencedDetail(wrong.source, indexFixture(), request, signal),
     { kind: "deployment" },
   );
   const other = scripted([indexFixture()], () => {
-    const detail = detailFixture(request);
+    const detail = detailFileFixture(request);
     return {
       ...detail,
       identity: { ...detail.identity, title: "Another catalogue" },
@@ -202,12 +189,12 @@ test("a refresh adopts the index and the route's details at the message revision
   if (outcome.kind !== "accepted") return;
   assert.equal(outcome.index, index);
   assert.deepEqual(
-    outcome.details.map(([request]) => request),
+    outcome.details.map(({ request }) => request),
     routeDetailRequests(index, route("/view/tour/")),
   );
   assert.deepEqual(
     calls.details,
-    outcome.details.map(([request]) => request),
+    outcome.details.map(({ request }) => request),
   );
 });
 
@@ -245,7 +232,8 @@ test("a refresh restarts when the route changes while it loads", async () => {
   );
   assert.equal(outcome.kind, "accepted");
   assert.deepEqual(
-    outcome.kind === "accepted" && outcome.details.map(([request]) => request),
+    outcome.kind === "accepted" &&
+      outcome.details.map(({ request }) => request),
     [{ path: "product" }],
   );
   assert.equal(calls.indexes, 2);

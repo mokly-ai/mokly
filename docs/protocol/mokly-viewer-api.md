@@ -1,7 +1,5 @@
 # Embeddable Viewer API
 
-Status: The `detail` source that answers a family file waits for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
-
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md). The contract defines their
 behavior and delivery rules.

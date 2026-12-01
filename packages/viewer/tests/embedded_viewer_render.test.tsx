@@ -221,13 +221,8 @@ test("distinct identifier prefixes keep roots apart; published props have no fie
     },
   };
   parent.controlOrder = [...parent.controlOrder!, "mb-main"];
-  for (const entry of index.components.filter(
-    ({ path, variantOf }) =>
-      path === component.path || variantOf === component.path,
-  )) {
-    const detail = details.current[entry.path]!;
+  for (const detail of parent.entries)
     detail.props = { ...detail.props, "mb-main": detail.props!.label! };
-  }
   // Props edit the variant of the selected frame, and a routed saved
   // variant's frame is selected from the first render.
   const variant = index.components.find(

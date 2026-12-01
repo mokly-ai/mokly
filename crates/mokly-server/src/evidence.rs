@@ -6,11 +6,12 @@ use std::sync::Arc;
 
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::namespace::viewer;
-use mokly_model::public_detail::{EntryDetailV5, Workspace};
+use mokly_model::projection_usage;
+use mokly_model::public_detail::Workspace;
 use mokly_model::usage::CatalogueUsage;
-use mokly_model::{projection, projection_usage};
 
 use crate::detail_encoding::DetailEncoder;
+use crate::detail_family;
 use crate::detail_publication::{PublicationKind, equivalent_with};
 use crate::error::Result;
 use crate::revision::RevisionLease;
@@ -67,27 +68,20 @@ pub(crate) fn complete(
         };
         next.completed.insert(view.route.clone(), completion);
     }
-    let mut shared = BTreeMap::new();
-    if next.changes.is_none()
-        && next.completed.len() == next.views.len()
-        && next
-            .completed
-            .values()
-            .all(|value| *value == Completion::Ready)
-    {
-        let details = next
-            .details
-            .iter()
-            .map(|(path, detail)| (path.clone(), detail.as_ref()))
-            .collect();
-        for (path, workspace) in projection_usage::workspaces(&details, &next.index) {
-            if let Some(record) = write_workspace(&mut next, current, &path, workspace) {
-                shared.insert(path.clone(), record);
-            }
-            written.insert(path);
-        }
-    }
-    let dirty = changed_paths(&mut next, current, written, &shared);
+    let mut workspaces = settled_workspaces(&next);
+    let dirty: Vec<_> = detail_family::layout(&next.index)
+        .into_iter()
+        .filter(|(_, members)| {
+            members.iter().any(|path| {
+                written.contains(path)
+                    || workspaces.get(path).is_some_and(|workspace| {
+                        next.details
+                            .get(path)
+                            .is_some_and(|detail| detail.workspace.as_ref() != Some(workspace))
+                    })
+            })
+        })
+        .collect();
     if dirty.is_empty() {
         return Ok(Some(Arc::new(next)));
     }
@@ -96,23 +90,8 @@ pub(crate) fn complete(
     };
     next.lease = Arc::new(RevisionLease::default());
     next.index.revision = revision;
-    for path in &dirty {
-        let route = viewer(&format!("entries/{path}.json"));
-        let file = if let Some((record, file)) = shared.remove(path) {
-            next.details.insert(path.clone(), record);
-            file
-        } else if let Some(detail) = next.details.get_mut(path) {
-            Arc::make_mut(detail).revision = Some(revision);
-            let adjacent = current.details.get(path).zip(current.files.get(&route));
-            next.recent_details
-                .publish(PublicationKind::Usage, detail, adjacent, encoder)?
-        } else {
-            continue;
-        };
-        if let Some(detail) = next.details.get(path) {
-            projection::set_detail_id(&mut next.index, path, &detail.detail_id);
-        }
-        next.files.insert(route, file);
+    for (path, paths) in dirty {
+        publish_family(&mut next, current, &path, &paths, &mut workspaces, encoder)?;
     }
     let index_file = encode_index(&next.index);
     next.files
@@ -120,8 +99,86 @@ pub(crate) fn complete(
     Ok(Some(Arc::new(next)))
 }
 
-/// Write one view's usage, and copy the detail only when the value changes.
-/// Return whether the detail has the view.
+fn settled_workspaces(next: &Snapshot) -> BTreeMap<String, Workspace> {
+    if next.changes.is_some()
+        || next.completed.len() != next.views.len()
+        || next
+            .completed
+            .values()
+            .any(|value| *value != Completion::Ready)
+    {
+        return BTreeMap::new();
+    }
+    let details = next
+        .details
+        .iter()
+        .map(|(path, detail)| (path.clone(), detail.as_ref()))
+        .collect();
+    projection_usage::workspaces(&details, &next.index)
+}
+
+fn publish_family(
+    next: &mut Snapshot,
+    current: &Snapshot,
+    path: &str,
+    paths: &[String],
+    workspaces: &mut BTreeMap<String, Workspace>,
+    encoder: &dyn DetailEncoder,
+) -> Result<()> {
+    let route = detail_family::route(path);
+    let mut members = detail_family::members(paths, &next.details)?;
+    let previous = detail_family::members(paths, &current.details)?;
+    let inputs = paths
+        .iter()
+        .map(|path| workspaces.remove(path))
+        .collect::<Vec<_>>();
+    let shared =
+        next.recent_details
+            .record(path, PublicationKind::Usage)
+            .filter(|(record, _)| {
+                record.len() == members.len()
+                    && members
+                        .iter()
+                        .zip(&previous)
+                        .all(|(member, old)| Arc::ptr_eq(member, old))
+                    && record.iter().zip(&members).zip(&inputs).all(
+                        |((record, member), workspace)| {
+                            equivalent_with(
+                                member,
+                                workspace.as_ref().or(member.workspace.as_ref()),
+                                record,
+                            )
+                        },
+                    )
+            })
+            .map(|(record, file)| (record.clone(), file.clone()));
+    let file = if let Some((record, file)) = shared {
+        members = record;
+        file
+    } else {
+        for (detail, workspace) in members.iter_mut().zip(inputs) {
+            if let Some(workspace) = workspace
+                && detail.workspace.as_ref() != Some(&workspace)
+            {
+                Arc::make_mut(detail).workspace = Some(workspace);
+            }
+        }
+        let adjacent = current.files.get(&route).map(|file| (&previous, file));
+        next.recent_details.publish(
+            PublicationKind::Usage,
+            &mut members,
+            adjacent,
+            next.index.revision,
+            encoder,
+            &next.generation.documents,
+        )?
+    };
+    detail_family::install(&mut next.index, &mut next.details, path, members)?;
+    next.files.insert(route, file);
+    Ok(())
+}
+
+/// Write one view's usage and return whether the value changed.
 fn write_usage(next: &mut Snapshot, view: &RenderRoute, usage: &CatalogueUsage) -> bool {
     let Some(detail) = next.details.get_mut(&view.path) else {
         return false;
@@ -131,66 +188,9 @@ fn write_usage(next: &mut Snapshot, view: &RenderRoute, usage: &CatalogueUsage) 
     }) else {
         return false;
     };
-    if detail.views[index].usage != *usage {
-        Arc::make_mut(detail).views[index].usage = usage.clone();
+    if detail.views[index].usage == *usage {
+        return false;
     }
+    Arc::make_mut(detail).views[index].usage = usage.clone();
     true
-}
-
-/// Write a settled workspace, and copy the detail only when the value changes.
-/// A detail that still holds its origin's value instead returns the usage record of its path
-/// when that record equals the detail with this workspace.
-fn write_workspace(
-    next: &mut Snapshot,
-    current: &Snapshot,
-    path: &str,
-    workspace: Workspace,
-) -> Option<(Arc<EntryDetailV5>, RevisionFile)> {
-    let detail = next.details.get_mut(path)?;
-    if detail.workspace.as_ref() == Some(&workspace) {
-        return None;
-    }
-    let origin = current
-        .details
-        .get(path)
-        .is_some_and(|previous| Arc::ptr_eq(previous, detail));
-    if origin
-        && let Some((record, file)) = next
-            .recent_details
-            .record(&detail.entry.path, PublicationKind::Usage)
-        && equivalent_with(detail, Some(&workspace), record)
-    {
-        return Some((record.clone(), file.clone()));
-    }
-    Arc::make_mut(detail).workspace = Some(workspace);
-    None
-}
-
-/// Keep the written paths whose detail changed, and restore the origin's value where the
-/// written values left the detail equal to it. A shared record always changes its path.
-fn changed_paths(
-    next: &mut Snapshot,
-    current: &Snapshot,
-    written: BTreeSet<String>,
-    shared: &BTreeMap<String, (Arc<EntryDetailV5>, RevisionFile)>,
-) -> BTreeSet<String> {
-    written
-        .into_iter()
-        .filter(|path| {
-            if shared.contains_key(path) {
-                return true;
-            }
-            let Some(detail) = next.details.get_mut(path) else {
-                return false;
-            };
-            if let Some(previous) = current.details.get(path)
-                && (Arc::ptr_eq(detail, previous) || **detail == **previous)
-            {
-                *detail = previous.clone();
-                false
-            } else {
-                true
-            }
-        })
-        .collect()
 }

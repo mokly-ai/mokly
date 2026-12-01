@@ -19,8 +19,9 @@ import type { ShellDataHost } from "./data_controller_host.js";
 import { LiveDescriptor, type LiveEditingStatus } from "./data_descriptor.js";
 import { DetailLoader } from "./data_detail_loader.js";
 import { staleAwareLiveSource } from "./data_live_transport.js";
+import type { DetailOutcome } from "./data_loading.js";
 import { PublicationRefresh } from "./data_refresh.js";
-import { routeDetailRequests, type DetailOutcome } from "./data_requests.js";
+import { routeDetailRequests } from "./data_requests.js";
 import type { ShellDataSource, ShellLiveSource } from "./data_source.js";
 
 /** Fetch details under their fences and follow the publications of Serve. */
@@ -51,7 +52,7 @@ export class ShellDataController {
     this.#details = new DetailLoader(source, {
       snapshot: () => this.#snapshot,
       inactive: () => this.#replaced || this.#failure !== undefined,
-      adopt: (request, outcome) => this.#adopt(request, outcome),
+      adopt: (outcome) => this.#adopt(outcome),
       catalogueError: (error) => this.#fail(error),
       replace: () => this.#replace(),
       changed: () => this.#changed(),
@@ -142,11 +143,9 @@ export class ShellDataController {
   reload(requests: readonly DetailRequest[]): void {
     if (this.#replaced || this.#failure || !this.#source) return;
     const wanted = new Set(
-      routeDetailRequests(
-        this.#snapshot.index,
-        this.#host.route(),
-        this.#snapshot.catalogue,
-      ).map(detailKey),
+      routeDetailRequests(this.#snapshot.index, this.#host.route()).map(
+        detailKey,
+      ),
     );
     const keys = requests.map(detailKey).filter((key) => wanted.has(key));
     if (!keys.length) return;
@@ -202,18 +201,15 @@ export class ShellDataController {
     this.#details.abort();
   }
 
-  #adopt(
-    request: DetailRequest,
-    outcome: Exclude<DetailOutcome, { kind: "failed" }>,
-  ): void {
+  #adopt(outcome: Exclude<DetailOutcome, { kind: "failed" }>): void {
     if (outcome.kind === "version")
       return this.#host.versionError(outcome.error);
     if (outcome.kind === "deployment") return this.#replace();
     const current = this.#snapshot;
     this.#prepare(() =>
       outcome.index === current.index
-        ? withDetails(current, [[request, outcome.detail]])
-        : withIndex(current, outcome.index, [[request, outcome.detail]]),
+        ? withDetails(current, [outcome.detail])
+        : withIndex(current, outcome.index, [outcome.detail]),
     );
   }
 

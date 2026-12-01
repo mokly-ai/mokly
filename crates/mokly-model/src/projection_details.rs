@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use crate::catalogue::{CatalogueModel, EntryContent, ModelEntry};
 use crate::projection::{ViewKey, key_index, related_docs};
-use crate::public_detail::{DetailEntry, DetailMetadata, DetailView, DocumentKey, EntryDetailV5};
+use crate::public_detail::{DetailEntry, DetailMetadata, DetailView, DocumentKey, EntryDetail};
 use crate::public_index::CatalogueReadModel;
 use crate::usage::CatalogueUsage;
 use crate::{versions, wire_props};
@@ -14,7 +14,7 @@ pub fn pending_details(
     model: &CatalogueModel,
     index: &CatalogueReadModel,
     keys: &[ViewKey],
-) -> BTreeMap<String, EntryDetailV5> {
+) -> BTreeMap<String, EntryDetail> {
     let by_path = key_index(keys);
     model
         .entries
@@ -44,7 +44,7 @@ pub fn historical_detail(
     keys: &[&ViewKey],
     snapshot_id: &str,
     related_docs: Vec<String>,
-) -> EntryDetailV5 {
+) -> EntryDetail {
     detail(entry, index, keys, Some(snapshot_id), related_docs)
 }
 
@@ -54,7 +54,7 @@ fn detail(
     keys: &[&ViewKey],
     snapshot_id: Option<&str>,
     related_docs: Vec<String>,
-) -> EntryDetailV5 {
+) -> EntryDetail {
     let mut views: Vec<_> = keys
         .iter()
         .filter_map(|key| {
@@ -71,7 +71,7 @@ fn detail(
         .collect();
     views.sort_by_key(|view| (view.viewport, view.color_scheme));
 
-    let mut detail = EntryDetailV5 {
+    let mut detail = EntryDetail {
         schema_version: versions::ENTRY_DETAIL,
         identity: index.identity.clone(),
         detail_id: String::new(),

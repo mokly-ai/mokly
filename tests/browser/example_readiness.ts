@@ -1,4 +1,6 @@
-import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/viewer";
+import { readEntryDetail, type CatalogueReadModel } from "@mokly/viewer";
+
+import { familyDetailPath } from "../../packages/viewer/src/catalogue/delivery_paths.js";
 
 /** Wait for the initial usage batch through publication events, without sleeps. */
 export async function exampleReady(
@@ -17,22 +19,24 @@ export async function exampleReady(
       ).json()) as CatalogueReadModel;
       let ready = !["pending", "preparing"].includes(index.changesStatus);
       for (const entry of [...index.screens, ...index.components]) {
-        const detail = (await (
-          await request(`${url}/mokly-viewer/entries/${entry.path}.json`, {
-            signal,
-          })
-        ).json()) as EntryDetailV5;
-        if (detail.views.some((view) => view.usage.status === "unavailable"))
-          throw new Error(`Example render unavailable: ${entry.path}`);
+        if (entry.variantOf !== undefined) continue;
+        const file = readEntryDetail(
+          await (
+            await request(`${url}/${familyDetailPath(entry.path)}`, { signal })
+          ).json(),
+        );
         if (
-          detail.revision !== index.revision ||
-          detail.views.some((view) => view.usage.status === "pending")
+          !("revision" in file) ||
+          file.revision !== index.revision ||
+          file.detailId !== entry.detailId
         )
           ready = false;
-        const record = [...index.screens, ...index.components].find(
-          (candidate) => candidate.path === entry.path,
-        );
-        if (detail.detailId !== record?.detailId) ready = false;
+        for (const member of file.entries)
+          for (const view of member.views) {
+            if (view.usage.status === "unavailable")
+              throw new Error(`Example render unavailable: ${member.path}`);
+            if (view.usage.status === "pending") ready = false;
+          }
       }
       if (ready) {
         if (index.changesStatus !== "unavailable")

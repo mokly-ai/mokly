@@ -3,7 +3,10 @@ import { test } from "node:test";
 
 import type { UsageRow } from "@mokly/model";
 
-import { readEntryDetail } from "../src/catalogue/detail_reader.js";
+import {
+  decodeEntryDetail,
+  readEntryDetail,
+} from "../src/catalogue/detail_reader.js";
 import { MoklyVersionError } from "../src/catalogue/version_error.js";
 
 import { rawDetailFixtures } from "./catalogue_reader_fixture.js";
@@ -22,8 +25,12 @@ function removed(): Raw {
   return rawDetailFixtures().removed[RETIRED] as unknown as Raw;
 }
 
+function firstMember(detail: Raw): Raw {
+  return (detail.entries as Raw[])[0]!;
+}
+
 function views(detail: Raw): Raw[] {
-  return detail.views as Raw[];
+  return firstMember(detail).views as Raw[];
 }
 
 test("every detail fixture reads back unchanged", () => {
@@ -36,7 +43,8 @@ test("every detail fixture reads back unchanged", () => {
     assert.deepEqual(copy, detail);
     assert.notStrictEqual(copy, detail);
     assert.notStrictEqual(copy.identity, detail.identity);
-    assert.notStrictEqual(copy.views, detail.views);
+    assert.notStrictEqual(copy.entries, detail.entries);
+    assert.notStrictEqual(copy.entries[0]!.views, detail.entries[0]!.views);
   }
 });
 
@@ -65,16 +73,22 @@ test("the detail version gate runs before any other field is read", () => {
 });
 
 test("version 5 permits a current variant without workspace lists", () => {
-  const variant = current("components/action/default");
-  assert.equal((variant.workspace as Raw).usedBy, undefined);
-  assert.equal((variant.workspace as Raw).affected, undefined);
-  assert.ok(readEntryDetail(variant).workspace);
+  const family = readEntryDetail(current("components/action"));
+  const variant = decodeEntryDetail(family).find(
+    ({ entry }) => entry.path === "components/action/default",
+  )!;
+  assert.equal(variant.workspace!.usedBy, undefined);
+  assert.equal(variant.workspace!.affected, undefined);
+  assert.ok(variant.workspace);
 });
 
 test("a removed detail copy keeps an omitted workspace", () => {
   const withoutWorkspace = removed();
-  delete withoutWorkspace.workspace;
-  assert.equal(readEntryDetail(withoutWorkspace).workspace, undefined);
+  delete firstMember(withoutWorkspace).workspace;
+  assert.equal(
+    decodeEntryDetail(readEntryDetail(withoutWorkspace))[0]!.workspace,
+    undefined,
+  );
 });
 
 test("detail copies accept additive generation and deployment fields", () => {
@@ -89,7 +103,7 @@ test("detail copies accept additive generation and deployment fields", () => {
 test("a detail copy keeps pending usage", () => {
   const pending = current("product/browse/home");
   views(pending)[0]!.usage = { status: "pending" };
-  assert.deepEqual(readEntryDetail(pending).views[0]!.usage, {
+  assert.deepEqual(readEntryDetail(pending).entries[0]!.views[0]!.usage, {
     status: "pending",
   });
 });
@@ -108,7 +122,8 @@ test("a detail copy keeps evidence records and owners", () => {
     resources: [{ path: "assets/icon.svg", owner: { kind: "entry" } }],
   };
   assert.deepEqual(
-    readEntryDetail(structuredClone(detail)).views[0]!.resourceEvidence,
+    readEntryDetail(structuredClone(detail)).entries[0]!.views[0]!
+      .resourceEvidence,
     views(detail)[0]!.resourceEvidence,
   );
 });
@@ -128,12 +143,18 @@ test("a detail copy keeps workspace rows", () => {
     views: 4,
   };
   const detail = current("components/action");
-  (detail.workspace as Raw).usedBy = [row];
-  assert.deepEqual(readEntryDetail(detail).workspace?.usedBy, [row]);
+  detail.usedBy = [row];
+  assert.deepEqual(
+    decodeEntryDetail(readEntryDetail(detail))[0]!.workspace?.usedBy,
+    [row],
+  );
 });
 
 test("a detail copy keeps the view state and base address", () => {
   const home = current("product/browse/home");
-  assert.equal(readEntryDetail(home).views[0]?.state, "changed");
-  assert.deepEqual(readEntryDetail(home).before?.path, "product/browse/home");
+  assert.equal(readEntryDetail(home).entries[0]!.views[0]?.state, "changed");
+  assert.deepEqual(
+    readEntryDetail(home).entries[0]!.before?.path,
+    "product/browse/home",
+  );
 });

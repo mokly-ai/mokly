@@ -1,10 +1,7 @@
 /** Workspace values derived only from the validated public catalogue. */
 
-import {
-  detailKey,
-  workspaceDetailRequest,
-} from "../catalogue/detail_fences.js";
 import { resolveCatalogueSelection } from "../catalogue/entry_selection.js";
+import { heldEntryDetail } from "../catalogue/held_details.js";
 import type {
   ShellCatalogueComponent,
   ShellCatalogueReadModel,
@@ -83,17 +80,18 @@ export function publicWorkspace(
     selected?.entry.kind === entry.kind ? selected.entry : undefined
   )!;
   const removed = model.removedEntries.some((item) => item.entry === original);
-  const held = model.details.get(
-    detailKey({
-      path: original.path,
-      ...(selected?.snapshotId ? { snapshotId: selected.snapshotId } : {}),
-    }),
-  );
+  const snapshot = selected?.snapshotId;
+  const held =
+    removed && snapshot === undefined
+      ? undefined
+      : heldEntryDetail(model.details, original, snapshot);
   const detail = held?.workspace;
-  const workspaceDetail = model.details.get(
-    detailKey(workspaceDetailRequest(original, !removed, selected?.snapshotId)),
-  );
-  const workspace = workspaceDetail?.workspace;
+  const workspace =
+    !removed &&
+    original.kind === "component" &&
+    original.variantOf !== undefined
+      ? heldEntryDetail(model.details, { path: original.variantOf })?.workspace
+      : detail;
   // A component parent, or the eligible parent of a variant, which the
   // lookup resolves only to a parent record.
   const component: ShellCatalogueComponent | undefined =

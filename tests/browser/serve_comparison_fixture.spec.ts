@@ -1,6 +1,6 @@
 import { expect } from "@playwright/test";
 
-import { readEntryDetail } from "../../packages/viewer/src/catalogue/detail_reader.js";
+import { readDetailEntry } from "../helpers/detail_files.js";
 
 import { expectBadgeAffected } from "./branch_point_affected.js";
 import { expectComparisonFixture } from "./comparison_fixture_membership.js";
@@ -19,7 +19,7 @@ test("shared Serve comparison fixture publishes a private pinned base and CSS ev
   expect(index.live?.generation).toBeTruthy();
   expect(index.baseCommit).toBe(changes.baseCommit);
   expect(changes.headCommit).not.toBe(changes.baseCommit);
-  const detail = readEntryDetail(
+  const detail = readDetailEntry(
     await (
       await request.get(`/mokly-viewer/entries/${changes.paths.changed}.json`)
     ).json(),
@@ -75,7 +75,7 @@ test("shared Serve comparison fixture retains moved counterparts and removed mem
     const removed = index.removedEntries.find(
       (record) => record.entry.path === entryPath,
     )!;
-    const detail = readEntryDetail(
+    const detail = readDetailEntry(
       await (
         await request.get(new URL(`entries/${entryPath}.json`, generation).href)
       ).json(),
@@ -90,13 +90,13 @@ test("shared Serve comparison fixture retains affected consumers and moved neste
   changes,
 }) => {
   await expectMovedInputs(request, changes.url);
-  const badge = readEntryDetail(
+  const badge = readDetailEntry(
     await (
       await request.get("/mokly-viewer/entries/branch/consumers/badge.json")
     ).json(),
   );
   expectBadgeAffected(badge.workspace!.affected!);
-  const card = readEntryDetail(
+  const card = readDetailEntry(
     await (
       await request.get(`/mokly-viewer/entries/${changes.paths.component}.json`)
     ).json(),
@@ -104,7 +104,7 @@ test("shared Serve comparison fixture retains affected consumers and moved neste
   expect(card.workspace!.affected!.map((row) => row.entryPath)).toContain(
     changes.paths.consumer,
   );
-  const consumer = readEntryDetail(
+  const consumer = readDetailEntry(
     await (
       await request.get(`/mokly-viewer/entries/${changes.paths.consumer}.json`)
     ).json(),

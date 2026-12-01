@@ -11,14 +11,13 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::changes_detail;
 use crate::comparison_support::{accepted, historical_inputs};
-use crate::detail_encoding::{DetailEncoder, EncodedDetails};
+use crate::detail_encoding::EncodedDetails;
+use crate::detail_family;
 use crate::publication_support;
 use crate::snapshot::Snapshot;
 
 async fn delivered(snapshot: &Snapshot) -> Value {
-    let mut detail = (*snapshot.details["screen-0"]).clone();
-
-    let encoded = EncodedDetails.encode(&mut detail).unwrap();
+    let encoded = &snapshot.files[&detail_family::route("screen-0")];
     let bytes = to_bytes(
         encoded.response(snapshot.index.revision).into_body(),
         usize::MAX,
@@ -27,7 +26,8 @@ async fn delivered(snapshot: &Snapshot) -> Value {
     .unwrap();
     let text = std::str::from_utf8(&bytes).unwrap();
     readers::detail(text).unwrap();
-    serde_json::from_str(text).unwrap()
+    let file: Value = serde_json::from_str(text).unwrap();
+    file["entries"][0].clone()
 }
 
 #[tokio::test]
@@ -54,6 +54,11 @@ async fn withdrawing_the_classification_removes_reasons_from_delivered_bytes() {
         side.path = "screen-0".into();
     }
     let mut snapshot = (*publication_support::snapshot(1, Arc::new(Unimock::new(())))).clone();
+    snapshot.index.screens.truncate(1);
+    snapshot.index.components.clear();
+    snapshot.index.pages.clear();
+    snapshot.index.documents.clear();
+    snapshot.index.use_cases.clear();
     snapshot.index.screens[0].entry.changes = CatalogueChanges::Ready {
         kind: ChangeKind::Changed,
         included: true,

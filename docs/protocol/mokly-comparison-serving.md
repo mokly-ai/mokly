@@ -1,6 +1,6 @@
 # Comparison Generation And Serving
 
-Status: The historical files wait for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family), and the snapshots that only a reader opens, with the output of `mokly publish` without an after side, for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+Status: The snapshots that only a reader opens, with the output of `mokly publish` without an after side, wait for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
 
 ## Generation And Serving
 

@@ -7,16 +7,13 @@ import {
   loadFencedDetail,
   startDeploymentCheck,
   type DetailOutcome,
-} from "./data_requests.js";
+} from "./data_loading.js";
 import type { ShellDataSource } from "./data_source.js";
 
 interface DetailLoaderHost {
   snapshot(): ShellDataSnapshot;
   inactive(): boolean;
-  adopt(
-    request: DetailRequest,
-    outcome: Exclude<DetailOutcome, { kind: "failed" }>,
-  ): void;
+  adopt(outcome: Exclude<DetailOutcome, { kind: "failed" }>): void;
   catalogueError(error: unknown): void;
   replace(): void;
   changed(): void;
@@ -98,7 +95,7 @@ export class DetailLoader {
             source.detailFailed?.(request);
             this.#failed = new Set(this.#failed).add(key);
             this.#host.changed();
-          } else this.#host.adopt(request, outcome);
+          } else this.#host.adopt(outcome);
         },
         (error: unknown) => {
           if (controller.signal.aborted) return;

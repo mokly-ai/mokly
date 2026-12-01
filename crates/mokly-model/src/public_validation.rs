@@ -44,8 +44,9 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
         return Err(invalid(ContractViolation::LiveGeneration));
     }
     let mut seen = BTreeSet::new();
-    for entry in entries(index) {
+    for (entry, parent) in current_records(index) {
         metadata(entry)?;
+        detail_id(entry, parent.is_none())?;
         if matches!(
             entry.changes,
             CatalogueChanges::Ready {
@@ -122,21 +123,39 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
     Ok(())
 }
 
-pub(crate) fn entries(index: &CatalogueReadModel) -> Vec<&CatalogueEntry> {
+pub(crate) fn entries(index: &CatalogueReadModel) -> impl Iterator<Item = &CatalogueEntry> {
+    current_records(index).map(|(entry, _)| entry)
+}
+
+pub(crate) fn current_records(
+    index: &CatalogueReadModel,
+) -> impl Iterator<Item = (&CatalogueEntry, Option<&str>)> {
     index
         .screens
         .iter()
-        .map(|entry| &entry.entry)
-        .chain(index.components.iter().map(|entry| &entry.entry))
-        .chain(index.pages.iter().map(|entry| &entry.entry))
-        .chain(index.documents.iter().map(|entry| &entry.entry))
-        .chain(index.use_cases.iter().map(|entry| &entry.entry))
-        .collect()
+        .map(|entry| (&entry.entry, entry.variant_of.as_deref()))
+        .chain(
+            index
+                .components
+                .iter()
+                .map(|entry| (&entry.entry, entry.variant_of.as_deref())),
+        )
+        .chain(index.pages.iter().map(|entry| (&entry.entry, None)))
+        .chain(index.documents.iter().map(|entry| (&entry.entry, None)))
+        .chain(index.use_cases.iter().map(|entry| (&entry.entry, None)))
+}
+
+pub(crate) fn detail_id(entry: &CatalogueEntry, required: bool) -> Result<(), ReadError> {
+    if required != entry.detail_id.is_some()
+        || entry.detail_id.as_deref().is_some_and(|id| !hash(id))
+    {
+        return Err(invalid(ContractViolation::DetailIdentity));
+    }
+    Ok(())
 }
 
 pub(crate) fn metadata(entry: &CatalogueEntry) -> Result<(), ReadError> {
     if !is_entry_path(&entry.path)
-        || !hash(&entry.detail_id)
         || entry
             .previous_path
             .as_deref()
@@ -202,7 +221,7 @@ fn schemes(schemes: &[ColorScheme]) -> Result<(), ReadError> {
     Ok(())
 }
 
-fn variant_path(path: &str, parent: &str) -> bool {
+pub(crate) fn variant_path(path: &str, parent: &str) -> bool {
     path.strip_prefix(parent)
         .and_then(|suffix| suffix.strip_prefix('/'))
         .is_some_and(|slug| !slug.contains('/') && !slug.is_empty())

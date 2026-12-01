@@ -1,6 +1,6 @@
 # Viewer Catalogue
 
-Status: The receiver does not run the content check yet, so the app can load an index or an entry detail that the core readers refuse. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check. The family files wait for [Milestone 7](../../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
+Status: The receiver does not run the content check yet, so the app can load an index or an entry detail that the core readers refuse. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check.
 
 This is the public-catalogue sub-contract of [Viewer](./viewer.md).
 The app reads the catalogue index and the detail files that

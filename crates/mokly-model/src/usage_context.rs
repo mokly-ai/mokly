@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::axes::EntryKind;
 use crate::detail_context::invalid;
 use crate::material;
-use crate::public_detail::EntryDetailV5;
+use crate::public_detail::EntryDetail;
 use crate::public_records::CatalogueComponent;
 use crate::public_validation::hash;
 use crate::read_contract::ContractViolation;
@@ -20,7 +20,7 @@ pub fn validate(
     usage: &CatalogueUsage,
     kind: EntryKind,
     components: &[CatalogueComponent],
-    details: &BTreeMap<String, EntryDetailV5>,
+    details: &BTreeMap<String, EntryDetail>,
 ) -> Result<(), ReadError> {
     validate_with(usage, kind, &mut UsageSchemas::new(components, details))
 }

@@ -12,7 +12,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 import type { CatalogueReadModel, EntryChangeReason } from "@mokly/model";
 
-import { detailKey } from "../src/catalogue/detail_fences.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 import { routeFromUrl, routeHref } from "../src/shell/routes.js";
@@ -20,12 +19,15 @@ import { WorkspaceEvidence } from "../src/shell/workspace_evidence.js";
 import { mergeWorkspaceEvidence } from "../src/shell/workspace_evidence_merge.js";
 
 import {
-  detailPairs,
-  type DetailFixtures,
+  heldFiles,
   indexFixture,
-  rawDetailFixtures,
+  decodedDetailFixtures,
   shellModelFixture,
 } from "./catalogue_reader_fixture.js";
+import {
+  fixtureDetailFiles,
+  type DecodedDetailFixtures,
+} from "./detail_file_fixture.js";
 
 const HOME = "product/browse/home";
 const ACTION = "components/action";
@@ -55,19 +57,14 @@ const SENTENCES: readonly (readonly [EntryChangeReason, string])[] = [
 /** The routed workspace of one path over edited fixtures. */
 function workspace(
   path: string,
-  edit: (fixtures: DetailFixtures) => void = () => {},
+  edit: (fixtures: DecodedDetailFixtures) => void = () => {},
   index: CatalogueReadModel = indexFixture(),
 ) {
-  const fixtures = rawDetailFixtures();
+  const fixtures = decodedDetailFixtures();
   edit(fixtures);
   const model = shellModelFixture(
     index,
-    new Map(
-      detailPairs(undefined, fixtures).map(([request, detail]) => [
-        detailKey(request),
-        detail,
-      ]),
-    ),
+    heldFiles(fixtureDetailFiles(index, fixtures)),
   );
   const catalogue = createCatalogue(model);
   const entry = catalogue.byPath.get(path);

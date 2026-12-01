@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import type { EntryDetailV5 } from "../../packages/model/dist/index.js";
+import type { EntryDetail } from "../../packages/model/dist/index.js";
 import type { ReviewView } from "../../packages/viewer/dist/review/types.js";
 import type { RemovedPreviewData } from "../../packages/viewer/dist/shell/previews.js";
 
@@ -27,7 +27,7 @@ export const pagePath = `mokly-viewer/diffs/generations/${GENERATION}/previews/r
 export const screenPath = `mokly-viewer/diffs/generations/${GENERATION}/entries/removed-screen.json`;
 
 /** The entry detail v5 of the removed screen `removed-screen` with these captured views. */
-export function removedDetail(views: ReviewView[]): EntryDetailV5 {
+export function removedDetail(views: ReviewView[]): EntryDetail {
   return {
     schemaVersion: 5,
     identity: { id: "c".repeat(64), title: "Mokly" },

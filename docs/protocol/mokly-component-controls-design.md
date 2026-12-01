@@ -1,7 +1,5 @@
 # Component Controls Design
 
-Status: The family file that a variant's Props waits for comes with [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
-
 ## Controls Panel
 
 The Props and controls artboards, except the one of a screen without props,

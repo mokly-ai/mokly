@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use crate::read_contract::ContractViolation;
 use crate::readers::public_reader_tests::empty_index;
 use crate::readers::reader_fixtures;
-use crate::readers::{self, ReadError};
+use crate::readers::{self, Mode, ReadError};
 
 #[test]
 fn raw_optional_fields_reject_present_null() {
@@ -67,7 +67,7 @@ fn derived_optional_fields_reject_present_null() {
         }
     }
     let mut value = reader_fixtures::detail("product");
-    value["before"] = Value::Null;
+    value["entries"][0]["before"] = Value::Null;
     for result in [
         readers::detail_lenient(&value.to_string()),
         readers::detail(&value.to_string()),
@@ -121,18 +121,18 @@ fn nullable_comparison_constants_and_tagged_props_keep_their_values() {
     let mut value = reader_fixtures::detail("components/action");
     value["propSchema"] = json!({"type":"object","additionalProperties":false,
         "properties":{"label":{"const":null}},"required":["label"]});
-    value["props"] = json!({"label":["null"]});
+    value["entries"][0]["props"] = json!({"label":["null"]});
     value["controls"] = json!({});
     value["controlOrder"] = json!([]);
-    for result in [
-        readers::detail_lenient(&value.to_string()),
-        readers::detail(&value.to_string()),
+    for (mode, result) in [
+        (Mode::Lenient, readers::detail_lenient(&value.to_string())),
+        (Mode::Strict, readers::detail(&value.to_string())),
     ] {
         assert!(
             result.is_ok(),
             "const null and tagged null props must remain accepted"
         );
-        assert_eq!(serde_json::to_value(result.unwrap()).unwrap(), value);
+        assert_eq!(reader_fixtures::wire(&value, mode), value);
     }
 }
 
@@ -158,7 +158,11 @@ fn unknown_null_extensions_remain_additive() {
     let mut control = expected_control.clone();
     control["controls"]["label"]["later"] = Value::Null;
     assert_eq!(
-        serde_json::to_value(readers::detail_lenient(&control.to_string()).unwrap()).unwrap(),
+        readers::detail_lenient(&control.to_string()).unwrap(),
+        readers::detail(&expected_control.to_string()).unwrap()
+    );
+    assert_eq!(
+        reader_fixtures::wire(&control, Mode::Lenient),
         expected_control
     );
     assert!(matches!(
@@ -170,13 +174,17 @@ fn unknown_null_extensions_remain_additive() {
     ));
     let expected = reader_fixtures::detail("product/browse/home");
     let mut value = expected.clone();
-    value["views"][0]["usage"]["instances"][0]["owner"]["later"] = Value::Null;
+    value["records"]["instances"][0]["owner"]["later"] = Value::Null;
     let result = readers::detail_lenient(&value.to_string());
     assert!(
         result.is_ok(),
         "unknown null detail fields must remain additive"
     );
-    assert_eq!(serde_json::to_value(result.unwrap()).unwrap(), expected);
+    assert_eq!(
+        result.unwrap(),
+        readers::detail(&expected.to_string()).unwrap()
+    );
+    assert_eq!(reader_fixtures::wire(&value, Mode::Lenient), expected);
     assert!(matches!(
         readers::detail(&value.to_string()),
         Err(ReadError::Contract {

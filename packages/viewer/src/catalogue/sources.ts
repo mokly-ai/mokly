@@ -16,9 +16,9 @@ import {
 
 /** The catalogue index v10 as an object, or its absolute HTTP(S) URL. */
 export type IndexSource = CatalogueReadModel | string | URL;
-/** One entry detail v5 as an object, or its URL on the artifact origin. */
+/** One detail file v5 as an object, or its URL on the artifact origin. */
 export type DetailResult = EntryDetailV5 | string | URL;
-/** One entry detail v5, or its URL; a removed entry names its snapshot. */
+/** A current family by its parent path, or a removed entry by path and snapshot. */
 export type DetailSource = (
   entryPath: string,
   snapshotId?: string,

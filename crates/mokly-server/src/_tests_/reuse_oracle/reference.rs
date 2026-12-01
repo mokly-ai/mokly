@@ -10,7 +10,7 @@ use mokly_model::axes::EntryKind;
 use mokly_model::namespace::viewer;
 use mokly_model::nullable::Nullable;
 use mokly_model::projection::{self, Publication};
-use mokly_model::public_detail::EntryDetailV5;
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::review::{ReviewEntry, ReviewEntryAddress, ReviewKind};
 use mokly_model::usage::CatalogueUsage;
@@ -19,6 +19,7 @@ use mokly_model::{projection_usage, review_order, routes};
 use crate::changes::Accepted;
 use crate::comparison_metadata::{self, compared};
 use crate::detail_encoding::EncodedDetails;
+use crate::detail_family;
 use crate::detail_publication::PublicationKind;
 use crate::error::Result;
 use crate::evidence::Completion;
@@ -100,19 +101,10 @@ pub(super) fn complete(
     };
     next.lease = Arc::new(RevisionLease::default());
     next.index.revision = revision;
-    for path in &dirty {
-        if let Some(detail) = next.details.get_mut(path) {
-            Arc::make_mut(detail).revision = Some(revision);
-            let route = viewer(&format!("entries/{path}.json"));
-            let adjacent = current.details.get(path).zip(current.files.get(&route));
-            let file = next.recent_details.publish(
-                PublicationKind::Usage,
-                detail,
-                adjacent,
-                &EncodedDetails,
-            )?;
-            projection::set_detail_id(&mut next.index, path, &detail.detail_id);
-            next.files.insert(route, file);
+    let layout = detail_family::layout(&next.index);
+    for (path, members) in layout {
+        if members.iter().any(|member| dirty.contains(member)) {
+            publish(&mut next, current, &path, &members, PublicationKind::Usage)?;
         }
     }
     let index_file = encode_index(&next.index);
@@ -151,7 +143,7 @@ pub(super) fn project(
         projection_index::apply(&mut next.index, &accepted.result);
         let historical = comparison_metadata::base(accepted, current);
         next.index.removed_entries = projection_removed::records(&accepted.result, historical);
-        let ids = comparison_metadata::detail_ids(accepted, current)?;
+        let ids = comparison_metadata::prepare(accepted, current)?.detail_ids;
         for record in &mut next.index.removed_entries {
             if let Some(id) = ids.get(record.entry.path()) {
                 record.entry.set_detail_id(id);
@@ -165,21 +157,41 @@ pub(super) fn project(
     } else {
         PublicationKind::ChangesStatus
     };
-    for (path, detail) in &mut next.details {
-        Arc::make_mut(detail).revision = Some(next.index.revision);
-        let route = viewer(&format!("entries/{path}.json"));
-        let adjacent = current.details.get(path).zip(current.files.get(&route));
-        let file = next
-            .recent_details
-            .publish(kind, detail, adjacent, &EncodedDetails)?;
-        projection::set_detail_id(&mut next.index, path, &detail.detail_id);
-        next.files.insert(route, file);
+    for (path, members) in detail_family::layout(&next.index) {
+        publish(&mut next, current, &path, &members, kind)?;
     }
     next.files.insert(
         viewer("index.json"),
         RevisionFile::new(encode_index(&next.index)),
     );
     Ok(Arc::new(next))
+}
+
+fn publish(
+    next: &mut Snapshot,
+    current: &Snapshot,
+    path: &str,
+    paths: &[String],
+    kind: PublicationKind,
+) -> Result<()> {
+    let mut members = detail_family::members(paths, &next.details)?;
+    for detail in &mut members {
+        Arc::make_mut(detail).revision = Some(next.index.revision);
+    }
+    let route = detail_family::route(path);
+    let old = detail_family::members(paths, &current.details)?;
+    let adjacent = current.files.get(&route).map(|file| (&old, file));
+    let file = next.recent_details.publish(
+        kind,
+        &mut members,
+        adjacent,
+        next.index.revision,
+        &EncodedDetails,
+        &next.generation.documents,
+    )?;
+    detail_family::install(&mut next.index, &mut next.details, path, members)?;
+    next.files.insert(route, file);
+    Ok(())
 }
 
 fn compose(next: &mut Snapshot) -> Result<()> {
@@ -220,7 +232,7 @@ fn compose(next: &mut Snapshot) -> Result<()> {
     Ok(())
 }
 
-fn apply_evidence(details: &mut BTreeMap<String, EntryDetailV5>, result: &ComparisonResult) {
+fn apply_evidence(details: &mut BTreeMap<String, EntryDetail>, result: &ComparisonResult) {
     let bases = base_addresses(&result.review.entries);
     for entry in &result.entries {
         let Some(detail) = details

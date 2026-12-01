@@ -7,7 +7,7 @@ use crate::output::validation::hexadecimal;
 use crate::public_index::CatalogueReadModel;
 use crate::public_metadata::{CatalogueChanges, ChangeKind, ChangesStatus};
 use crate::public_records::CatalogueRecord;
-use crate::public_validation::{hash, invalid, metadata, visual};
+use crate::public_validation::{detail_id, hash, invalid, metadata, visual};
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
 
@@ -44,6 +44,7 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
             CatalogueRecord::UseCase(record) => (&record.entry, None),
         };
         metadata(entry)?;
+        detail_id(entry, true)?;
         if !matches!(
             entry.changes,
             CatalogueChanges::Ready {

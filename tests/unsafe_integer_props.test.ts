@@ -129,7 +129,7 @@ variants:
       ["number/negative", -9007199254740992],
       ["number/safe", 9007199254740991],
     ] as const) {
-      const detail = await builtDetail(root, entry);
+      const detail = await builtDetail(root, entry, "number");
       assert.ok(detail.props, entry);
       assert.equal(decodeProps(detail.props).count, count, entry);
     }

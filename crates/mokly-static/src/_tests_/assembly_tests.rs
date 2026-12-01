@@ -43,11 +43,12 @@ fn builds_complete_current_bytes_from_a_mocked_generation_without_disk_access() 
         readers::index(std::str::from_utf8(files["mokly-viewer/index.json"]).unwrap()).unwrap();
     let detail =
         readers::detail(std::str::from_utf8(files["mokly-viewer/entries/home.json"]).unwrap())
-            .unwrap();
+            .unwrap()
+            .remove(0);
     let deployment =
         readers::deployment(std::str::from_utf8(files["mokly-viewer/deployment.json"]).unwrap())
             .unwrap();
-    assert_eq!(detail.detail_id, index.pages[0].entry.detail_id);
+    assert_eq!(Some(detail.detail_id), index.pages[0].entry.detail_id);
     assert_eq!(deployment.deployment_id, index.deployment_id);
     assert_eq!(deployment.schema_version, 1);
     assert_eq!(

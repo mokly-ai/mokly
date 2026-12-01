@@ -14,11 +14,14 @@ import {
   type JsonFetch,
 } from "../src/catalogue/sources.js";
 import { MoklyVersionError } from "../src/catalogue/version_error.js";
+import { routeDetailRequests } from "../src/shell/data_requests.js";
+import { routeFromUrl } from "../src/shell/routes.js";
 import { viewerComparisonEnvironment } from "../src/viewer/environment.js";
 import { embeddedDataSource } from "../src/viewer/index_source.js";
 
 import {
-  detailFixture,
+  catalogueFixture,
+  detailFileFixture,
   indexFixture,
   rawDetailFixtures,
   rawIndexFixture,
@@ -196,14 +199,14 @@ test("a detail URL resolves on the artifact origin only", async () => {
     signal,
     fetch,
   );
-  assert.equal(detail.entry.path, "guide");
+  assert.equal(detail.path, "guide");
   assert.equal(requests[0]!.url, `${ORIGIN}/mokly-viewer/entries/guide.json`);
   await assert.rejects(
     loadDetailResult("https://elsewhere.test/guide.json", root, signal, fetch),
     DeliveryFetchError,
   );
   assert.equal(
-    (await loadDetailResult(structuredClone(body!), root, signal)).entry.path,
+    (await loadDetailResult(structuredClone(body!), root, signal)).path,
     "guide",
   );
   await assert.rejects(
@@ -235,7 +238,7 @@ test("an embedded detail source may answer with an object, a URL or a promise", 
     },
   );
   const detail = await source.loadDetail({ path: "guide" }, index, signal);
-  assert.deepEqual(detail, detailFixture({ path: "guide" }));
+  assert.deepEqual(detail, detailFileFixture({ path: "guide" }));
   assert.deepEqual(calls, [["guide", undefined]]);
   assert.equal(await source.loadIndex(signal), index);
   source.deploymentChanged();
@@ -250,7 +253,7 @@ test("an embedded object index does not request the deployment file", () => {
   const source = embeddedDataSource(
     index,
     { index, root: new URL(`${ORIGIN}/`) },
-    () => detailFixture({ path: "guide" }),
+    () => detailFileFixture({ path: "guide" }),
     { deploymentChanged() {}, detailFailed() {} },
   );
   assert.equal(source.loadDeployment, undefined);
@@ -266,4 +269,30 @@ test("an embedded object index does not check deployment before comparison", () 
     false,
   );
   assert.equal(environment.deploymentCheck, undefined);
+});
+
+test("an embedded source receives the parent path for a current variant", async () => {
+  const index = indexFixture();
+  const route = routeFromUrl(
+    catalogueFixture(index, new Map()),
+    new URL("/view/product/browse/home/empty/", ORIGIN),
+  );
+  const family = rawDetailFixtures().current["product/browse/home"]!;
+  const calls: [string, string | undefined][] = [];
+  const source = embeddedDataSource(
+    index,
+    { index, root: new URL(ORIGIN) },
+    (path, snapshotId) => {
+      calls.push([path, snapshotId]);
+      return family;
+    },
+    { deploymentChanged() {}, detailFailed() {} },
+  );
+  const details = await Promise.all(
+    routeDetailRequests(index, route).map((request) =>
+      source.loadDetail(request, index, signal),
+    ),
+  );
+  assert.deepEqual(calls, [["product/browse/home", undefined]]);
+  assert.deepEqual(details, [family]);
 });

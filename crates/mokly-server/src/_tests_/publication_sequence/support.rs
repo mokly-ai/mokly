@@ -23,7 +23,7 @@ pub(super) fn generation_with_changed_documents(
     count: usize,
     edit: usize,
 ) -> Arc<dyn RenderGeneration> {
-    graph(count, edit, edit, None, ColorScheme::Light)
+    graph(count, edit, edit, None, ColorScheme::Light, None)
 }
 
 pub(super) fn generation_in_scheme(
@@ -31,15 +31,16 @@ pub(super) fn generation_in_scheme(
     edit: usize,
     scheme: ColorScheme,
 ) -> Arc<dyn RenderGeneration> {
-    graph(count, edit, 0, None, scheme)
+    graph(count, edit, 0, None, scheme, None)
 }
 
-fn graph(
+pub(super) fn graph(
     count: usize,
     edit: usize,
     document_edit: usize,
     comparison: Option<bool>,
     scheme: ColorScheme,
+    variant_edit: Option<usize>,
 ) -> Arc<dyn RenderGeneration> {
     let (mut catalogue, _) = comparison_support::historical_inputs();
     catalogue.model.color_schemes = vec![scheme];
@@ -71,10 +72,28 @@ fn graph(
             entry
         })
         .collect();
-    let plans = (0..count)
-        .flat_map(|entry| {
+    if let Some(variant_edit) = variant_edit {
+        let paths = ["screen-0/z-variant", "screen-0/a-variant"];
+        for (index, path) in paths.into_iter().enumerate() {
+            let mut variant = catalogue.model.entries[0].clone();
+            variant.metadata.path = path.into();
+            variant.metadata.variant_of = Some("screen-0".into());
+            variant.metadata.description = if index == 0 {
+                format!("Variant edit {variant_edit}")
+            } else {
+                "Other variant".into()
+            };
+            catalogue.model.entries.insert(index + 1, variant);
+        }
+    }
+    let plans = catalogue
+        .model
+        .entries
+        .iter()
+        .enumerate()
+        .flat_map(|(entry, model)| {
             [Viewport::Mobile, Viewport::Desktop].map(|viewport| {
-                let route = routes::view(&format!("screen-{entry}"), viewport, scheme);
+                let route = routes::view(&model.metadata.path, viewport, scheme);
                 (
                     route.clone(),
                     DocumentPlan {
@@ -136,7 +155,7 @@ pub(super) fn input(revision: u64) -> SnapshotInput {
 }
 
 pub(super) fn accepted(count: usize, edit: usize, settled: bool) -> Arc<Accepted> {
-    let graph = graph(count, edit, edit, Some(settled), ColorScheme::Light);
+    let graph = graph(count, edit, edit, Some(settled), ColorScheme::Light, None);
     let mut accepted = comparison_support::accepted(graph.clone(), graph);
     let result = &mut Arc::get_mut(&mut accepted).unwrap().result;
     let classification = result.entries[0].clone();

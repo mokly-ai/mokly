@@ -211,9 +211,10 @@ test("a viewport with no captured previous view says so", async ({
     `**/${index.comparisonUrl}entries/${comparisonPaths.removedScreen}.json`,
     async (route) => {
       const response = await route.fetch();
-      const detail = readEntryDetail(await response.json());
+      const file = readEntryDetail(await response.json());
+      const detail = file.entries[0]!;
       detail.views = detail.views.filter((view) => view.viewport !== "mobile");
-      await route.fulfill({ response, json: detail });
+      await route.fulfill({ response, json: file });
     },
   );
   const note = `${STAGE} .mbk-preview-note`;

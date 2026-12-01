@@ -9,11 +9,11 @@ import type {
   CatalogueScreen,
   CatalogueUseCase,
   CatalogueView,
-  EntryDetailV5,
+  EntryDetail,
   RemovedEntry,
 } from "@mokly/model";
 
-import { detailKey } from "./detail_fences.js";
+import { heldEntryDetail, type HeldDetails } from "./held_details.js";
 import type {
   DetailField,
   ShellCatalogueDetails,
@@ -24,7 +24,7 @@ import type {
 } from "./scoped_types.js";
 
 const OMITTED = { status: "omitted" } as const;
-type HeldDetail = EntryDetailV5 | undefined;
+type HeldDetail = EntryDetail | undefined;
 
 const projectScreen = memoizeProjection(
   projectVisual<CatalogueScreen>,
@@ -67,47 +67,39 @@ const projectRemoved = memoizeProjection(
   }),
 );
 
-/** Held details by `detailKey`. Each one already passed its fence. */
-export type HeldDetails = ReadonlyMap<string, EntryDetailV5>;
-
 /** Each field of a detail has an omitted state until it arrives. */
 export function shellCatalogueModel(
   index: CatalogueReadModel,
   details: HeldDetails,
 ): ShellCatalogueReadModel {
-  const current = (path: string) => details.get(detailKey({ path }));
+  const current = (entry: CatalogueRecord) => heldEntryDetail(details, entry);
   return {
     ...index,
     details,
     screens: index.screens.map((screen) =>
-      projectScreen(screen, current(screen.path)),
+      projectScreen(screen, current(screen)),
     ),
     components: index.components.map((component) =>
       projectComponent(
         component,
-        current(component.path),
+        current(component),
         component.variantOf === undefined
           ? undefined
-          : current(component.variantOf),
+          : heldEntryDetail(details, { path: component.variantOf }),
       ),
     ),
-    pages: index.pages.map((page) => projectPage(page, current(page.path))),
+    pages: index.pages.map((page) => projectPage(page, current(page))),
     documents: index.documents.map((document) =>
-      projectDocument(document, current(document.path)),
+      projectDocument(document, current(document)),
     ),
     useCases: index.useCases.map((useCase) =>
-      projectUseCase(useCase, current(useCase.path)),
+      projectUseCase(useCase, current(useCase)),
     ),
     removedEntries: index.removedEntries.map((record) => {
       const detail =
         record.snapshotId === undefined
           ? undefined
-          : details.get(
-              detailKey({
-                path: record.entry.path,
-                snapshotId: record.snapshotId,
-              }),
-            );
+          : heldEntryDetail(details, record.entry, record.snapshotId);
       return projectRemoved(record, projectEntry(record.entry, detail));
     }),
   };
@@ -172,9 +164,8 @@ function projectVisual<T extends CatalogueScreen | CatalogueComponent>(
 
 function projectView(
   view: CatalogueView,
-  views: EntryDetailV5["views"] | undefined,
+  views: EntryDetail["views"] | undefined,
 ): ShellCatalogueView {
-  // A null view list must throw so that the catalogue boundary shows retry.
   const held =
     views === undefined
       ? undefined
@@ -197,9 +188,9 @@ function projectView(
 
 /** Reuse a projection while its index record and detail inputs stay held. */
 function memoizeProjection<T extends object, D, R>(
-  project: (record: T, detail: D, schemaOwner?: EntryDetailV5) => R,
+  project: (record: T, detail: D, schemaOwner?: EntryDetail) => R,
   same: (left: D, right: D) => boolean = Object.is,
-): (record: T, detail: D, schemaOwner?: EntryDetailV5) => R {
+): (record: T, detail: D, schemaOwner?: EntryDetail) => R {
   const projections = new WeakMap<
     T,
     { detail: D; schemaOwner: HeldDetail; result: R }

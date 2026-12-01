@@ -29,6 +29,13 @@ fn unchanged_details_share_payload_and_encoded_bytes_across_rebuilds() {
             (path.clone(), detail)
         })
         .collect();
+    index
+        .screens
+        .retain(|screen| origin.details.contains_key(&screen.entry.path));
+    index.components.clear();
+    index.pages.clear();
+    index.documents.clear();
+    index.use_cases.clear();
     let mut files = BTreeMap::new();
     let encoder = Unimock::new(());
     let mut index = index;
@@ -39,6 +46,7 @@ fn unchanged_details_share_payload_and_encoded_bytes_across_rebuilds() {
         &mut origin.recent_details.clone(),
         &mut files,
         &encoder,
+        &origin.documents,
     )
     .unwrap();
     assert_eq!(reused.len(), origin.details.len());
@@ -62,9 +70,16 @@ fn one_changed_detail_encodes_once_at_both_catalogue_sizes() {
         details.get_mut("screen-0").unwrap().views[0].usage = publication_support::ready();
         let encoder = Unimock::new(
             DetailEncoderMock::encode
-                .next_call(matching!(_))
-                .answers(&|_, detail| EncodedDetails.encode(detail)),
+                .next_call(matching!(_, _))
+                .answers(&|_, members, documents| EncodedDetails.encode(members, documents)),
         );
+        index
+            .screens
+            .retain(|screen| origin.details.contains_key(&screen.entry.path));
+        index.components.clear();
+        index.pages.clear();
+        index.documents.clear();
+        index.use_cases.clear();
         let mut files = BTreeMap::new();
         let mut index = index;
         let result = encode_details(
@@ -74,6 +89,7 @@ fn one_changed_detail_encodes_once_at_both_catalogue_sizes() {
             &mut origin.recent_details.clone(),
             &mut files,
             &encoder,
+            &origin.documents,
         )
         .unwrap();
         assert_eq!(result.len(), count);
@@ -101,9 +117,16 @@ fn changed_detail_gets_a_new_content_id_and_unchanged_detail_keeps_its_id() {
     details.get_mut("screen-0").unwrap().views[0].usage = publication_support::ready();
     let encoder = Unimock::new(
         DetailEncoderMock::encode
-            .next_call(matching!(_))
-            .answers(&|_, detail| EncodedDetails.encode(detail)),
+            .next_call(matching!(_, _))
+            .answers(&|_, members, documents| EncodedDetails.encode(members, documents)),
     );
+    index
+        .screens
+        .retain(|screen| origin.details.contains_key(&screen.entry.path));
+    index.components.clear();
+    index.pages.clear();
+    index.documents.clear();
+    index.use_cases.clear();
     let mut files = BTreeMap::new();
     let result = encode_details(
         details,
@@ -112,12 +135,16 @@ fn changed_detail_gets_a_new_content_id_and_unchanged_detail_keeps_its_id() {
         &mut origin.recent_details.clone(),
         &mut files,
         &encoder,
+        &origin.documents,
     )
     .unwrap();
     let changed = &result["screen-0"];
-    let changed_id = canonical::detail_id(changed.as_ref()).unwrap();
+    let wire: serde_json::Value =
+        serde_json::from_slice(&files[&viewer("entries/screen-0.json")].bytes_at(index.revision))
+            .unwrap();
+    let changed_id = canonical::detail_id(&wire).unwrap();
     assert_eq!(changed.detail_id, changed_id);
-    assert_eq!(index.screens[0].entry.detail_id, changed_id);
+    assert_eq!(index.screens[0].entry.detail_id, Some(changed_id));
     assert!(!Arc::ptr_eq(changed, &origin.details["screen-0"]));
     assert_eq!(
         result["screen-1"].detail_id,

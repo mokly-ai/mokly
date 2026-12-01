@@ -1,7 +1,5 @@
 # Viewer Host
 
-Status: The `detail` source that answers a family file waits for [Milestone 7](../../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
-
 This is the package-host sub-contract of [Viewer](./viewer.md). It defines
 what the cloud guarantees to the workspace `@mokly/viewer`
 and what the reader sees when the package reports a version

@@ -32,7 +32,8 @@ async fn served_index_lists_the_id_of_a_completed_detail() {
             .await
             .unwrap(),
     )
-    .unwrap();
+    .unwrap()
+    .remove(0);
     assert_eq!(detail.revision, Some(2));
     let index = readers::index(
         &harness
@@ -55,7 +56,7 @@ async fn served_index_lists_the_id_of_a_completed_detail() {
             .unwrap()
             .entry
             .detail_id,
-        detail.detail_id
+        Some(detail.detail_id)
     );
     harness.close().await;
 }

@@ -82,13 +82,13 @@ test("current details live under entries and removed ones under their generation
     index,
     signal,
   );
-  assert.equal(current.entry.path, "product/browse/home");
+  assert.equal(current.path, "product/browse/home");
   const removed = await source.loadDetail(
     { path: "product/browse/home/retired", snapshotId: RETIRED },
     index,
     signal,
   );
-  assert.equal(removed.entry.snapshotId, RETIRED);
+  assert.equal("snapshotId" in removed && removed.snapshotId, RETIRED);
   assert.deepEqual(
     requests.map((request) => request.init.credentials),
     ["same-origin", "same-origin"],

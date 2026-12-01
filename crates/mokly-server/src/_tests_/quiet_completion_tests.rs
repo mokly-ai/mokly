@@ -111,7 +111,13 @@ async fn usage_completion_reuses_unchanged_detail_bytes_and_ids() {
     let changed = &next.details["screen-0"];
     assert_eq!(
         changed.detail_id,
-        canonical::detail_id(changed.as_ref()).unwrap()
+        canonical::detail_id(
+            &serde_json::from_slice::<serde_json::Value>(
+                &next.files[&viewer("entries/screen-0.json")].bytes_at(next.index.revision)
+            )
+            .unwrap()
+        )
+        .unwrap()
     );
     assert_eq!(
         next.index
@@ -121,7 +127,7 @@ async fn usage_completion_reuses_unchanged_detail_bytes_and_ids() {
             .unwrap()
             .entry
             .detail_id,
-        changed.detail_id
+        Some(changed.detail_id.clone())
     );
     let served_index = to_bytes(
         next.files[&viewer("index.json")]
@@ -140,7 +146,7 @@ async fn usage_completion_reuses_unchanged_detail_bytes_and_ids() {
             .unwrap()
             .entry
             .detail_id,
-        changed.detail_id
+        Some(changed.detail_id.clone())
     );
     assert_ne!(changed.detail_id, origin.details["screen-0"].detail_id);
     assert_eq!(
@@ -199,7 +205,9 @@ fn equal_usage_publishes_once_when_it_proves_a_workspace() {
         Arc::make_mut(detail).workspace = None;
         origin.files.insert(
             format!("mokly-viewer/entries/{path}.json"),
-            EncodedDetails.encode(Arc::make_mut(detail)).unwrap(),
+            EncodedDetails
+                .encode(std::slice::from_mut(detail), &origin.generation.documents)
+                .unwrap(),
         );
     }
     let origin = Arc::new(origin);

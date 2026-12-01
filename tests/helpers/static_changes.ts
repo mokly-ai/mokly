@@ -5,9 +5,9 @@ import path from "node:path";
 import { promisify } from "node:util";
 
 import type { CatalogueReadModel } from "../../packages/model/dist/index.js";
-import { readEntryDetail } from "../../packages/viewer/src/catalogue/detail_reader.js";
 import { readCatalogueIndex } from "../../packages/viewer/src/catalogue/index_reader.js";
 
+import { detailJson } from "./detail_files.js";
 import { command, publicationFixture } from "./static_publication.js";
 
 const exec = promisify(execFile);
@@ -91,11 +91,10 @@ export async function json<T>(root: string, file: string) {
   return JSON.parse(await fs.readFile(path.join(root, file), "utf8")) as T;
 }
 
-export async function builtDetail(root: string, entry: string) {
-  return readEntryDetail(
-    await json<unknown>(
-      root,
-      `mokly-static/mokly-viewer/entries/${entry}.json`,
-    ),
+export function builtDetail(root: string, entry: string, familyPath = entry) {
+  return detailJson(
+    root,
+    `mokly-static/mokly-viewer/entries/${familyPath}.json`,
+    entry,
   );
 }

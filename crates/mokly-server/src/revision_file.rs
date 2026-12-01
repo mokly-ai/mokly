@@ -35,6 +35,16 @@ impl RevisionFile {
     }
 
     #[cfg(test)]
+    pub(crate) fn bytes_at(&self, revision: u64) -> Vec<u8> {
+        [
+            self.before.as_ref(),
+            revision.to_string().as_bytes(),
+            self.after.as_ref(),
+        ]
+        .concat()
+    }
+
+    #[cfg(test)]
     pub(crate) fn response(&self, revision: u64) -> Response {
         self.body(revision).response(None)
     }

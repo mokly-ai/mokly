@@ -141,10 +141,9 @@ async fn several_edits_keep_every_byte_and_id_and_shared_details_keep_their_buil
             record(&mut output, &format!("edit {edit}: {phase:?}"), &current).await;
         }
     }
-    insta::with_settings!({
-        description => "The snapshot records the canonical index and detail bytes and the detail IDs \
-            of each publication. A shared typed detail keeps the revision of the publication that built it.",
-    }, {
-        insta::assert_snapshot!(output);
-    });
+    assert_eq!(
+        output,
+        super::oracle_expected::sequence(),
+        "canonical publication bytes and built revisions"
+    );
 }

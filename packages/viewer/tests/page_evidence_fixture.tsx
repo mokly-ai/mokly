@@ -8,16 +8,14 @@ import type {
   ViewEvidence,
 } from "@mokly/model";
 
-import {
-  detailKey,
-  type DetailRequest,
-} from "../src/catalogue/detail_fences.js";
+import type { DetailRequest } from "../src/catalogue/detail_fences.js";
 import type { ShellCatalogueReadModel } from "../src/catalogue/scoped_types.js";
 import type { Catalogue } from "../src/shell/catalogue.js";
 import { ShellMain } from "../src/shell/views.js";
 
 import {
   detailPairs,
+  heldFiles,
   indexFixture,
   rawDetailFixtures,
   shellModelFixture,
@@ -106,7 +104,7 @@ export function publishedDetails(
   reasons?: EntryChangeReason[],
 ): (readonly [DetailRequest, EntryDetailV5])[] {
   const fixtures = rawDetailFixtures();
-  const guide = fixtures.current["guide"];
+  const guide = fixtures.current["guide"]?.entries[0];
   assert.ok(guide);
   delete guide.resourceEvidence;
   if (evidence) guide.resourceEvidence = evidence;
@@ -121,12 +119,7 @@ export function published(
 ): ShellCatalogueReadModel {
   return shellModelFixture(
     publishedIndex(page),
-    new Map(
-      publishedDetails(evidence).map(([request, detail]) => [
-        detailKey(request),
-        detail,
-      ]),
-    ),
+    heldFiles(publishedDetails(evidence)),
   );
 }
 
