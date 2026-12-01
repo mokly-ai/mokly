@@ -430,7 +430,9 @@ Depends on: 2
 - [ ] Move the tests that read static after copies to the current documents,
       with every assertion: the static Node tests, the Rust output tests under
       `crates/mokly-static/src/_tests_/comparison/`, `crates/mokly-cli/tests/`,
-      and `tests/helpers/react_publication.ts`.
+      and the browser specs that assert a static generation's after files.
+      `tests/helpers/react_publication.ts` reads Serve's selected generations,
+      so it stays.
 - [ ] Run `cargo xtask mokly-fixtures` and commit its output.
 - [ ] Update `crates/mokly-static/README.md`. Remove the status lines that
       Milestone 1 added.
