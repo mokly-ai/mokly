@@ -1,7 +1,5 @@
 # Cloud Build Records And Leases
 
-Status: Worker hand-off, detach and takeover arrive in [Milestone 6: Worker and shutdown](../../../plans/build-takeover-on-worker-stop.md#milestone-6-worker-and-shutdown).
-
 This sub-contract of [Cloud builds](./cloud-builds.md) defines build records,
 worker claims, attempt leases, retries, outcome mapping and the takeover of an
 attempt whose worker stops. The parent defines availability, triggers,

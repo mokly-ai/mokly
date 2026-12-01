@@ -118,7 +118,7 @@ so an upload that completes concurrently stays intact. It reads no GitHub
 state. Historical expired publications keep their read behavior.
 Published builds remain linked to expired publications; the build query layer
 prunes their rows separately after its own retention window. The build
-upload grant authorizes only its live attempt. Ready completion consumes it
+upload grant authorizes its running attempt within the deadline. Ready completion consumes it
 and attaches the winner in the ready transaction; its own 201 receipt can
 repeat after the build ends. `GarbageCollector` uses
 per-project reference counts, a 24-hour grace and incarnation fences, and its
@@ -138,18 +138,24 @@ scheduling transactions. `BuildHeadRecorder` saves each pre-read observation
 through the guarded query and returns the stored reference for every trigger.
 The scheduler rechecks repository access, plan, automatic settings, fork
 identity and ready/active head duplicates before scheduling with supersession.
-`BuildWorker` claims and starts or recovers one build in the same transaction.
-It keeps a process slot, mints an uncached Contents-read credential, runs
-`dyn BuildRunner`, persists redacted output and renews ownership every thirty
-seconds. Claims, renewal and grant consumption pass a live `BuildClock`
-guard to the queries. They read it after all ownership locks on each
-transaction attempt. Start times, lease expiry and deadlines use a fresh
-reading under the claim locks. Renewal extends from its fresh reading and
-refuses a lease at or after its stored expiry. Lost ownership drops the runner future. An attempt start under
-the organization lock is the only way to make a lease live. The store enforces
-two live
-attempts per organization and one MiB of retained output. Infrastructure
-failures retry four times; a committed publication always wins over failure.
+`BuildWorker` starts, takes over, or recovers a build in the claim transaction.
+A started attempt uses a process slot and mints an uncached Contents-read
+credential. A takeover uses a slot and resumes publish in the recorded
+sandbox with both durable stream offsets. It keeps the original attempt,
+deadline, and upload grant. Both paths persist redacted output and renew the
+lease every thirty seconds. Claims, lease writes, and grant consumption read
+the shared clock after their ownership locks. A missed renewal tries again
+while the last confirmed lease is live. The store counts every running
+attempt towards the organization limit of two and retains one MiB of output.
+
+On lease loss, the worker reads the build and detaches a still-running
+publish of the same attempt. It can use its last recorded progress if the
+read fails. The worker drops runs that cannot be taken over. Shutdown
+detaches publish and releases its lease after the runner acknowledges detach.
+It drops earlier steps and leaves their leases to expire.
+See [Worker stop and takeover](../../docs/protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover).
+
+Infrastructure failures retry four times. A committed publication wins over failure.
 Every committed infrastructure retry or exhaustion, including lease recovery,
 logs one safe warning, as the
 [lifecycle](../../docs/protocol/cloud/cloud-build-lifecycle.md#claims-leases-and-retries) says.
@@ -245,7 +251,9 @@ The Postgres suite runs two worker instances, concurrent schedulers, bounded
 logs and the queued/running/published check sequence. It drives every runner
 and grant outcome, claim refusal, lease recovery, retry delay and exhaustion
 through real store transitions, checking exit codes, steps, log completion and
-outbox bumps. Check summary tests include budgets too small for an output
+outbox bumps. It tests a shutdown hand-off followed by resume in the same
+attempt and the retry when resume loses the sandbox or supervisor.
+Check summary tests include budgets too small for an output
 block. The fake runner uploads the released fixture through the real
 exchange with its minted grant. Rejected uploads retain publish exit codes.
 The completion lock suite overlaps the full ready transaction, including

@@ -1,8 +1,6 @@
 //! Provider-neutral fake runner used by the configured HTTP server smoke.
 
 use std::collections::BTreeMap;
-use std::future::{Future, pending};
-use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
 use mkc_api::build_providers::{BuildProviderFactory, BuildProviders};
@@ -10,7 +8,7 @@ use mkc_api::error::Result;
 use mkc_build_interface::log::{BuildLogChunk, BuildLogSink, BuildStream};
 use mkc_build_interface::outcome::{BuildOutcome, BuildStep};
 use mkc_build_interface::request::{BuildRequest, BuildResumeRequest, Comparison};
-use mkc_build_interface::runner::{BuildRunControl, BuildRunner, DetachableBuild};
+use mkc_build_interface::runner::{BuildRunControl, BuildRunResult, BuildRunner, DetachableBuild};
 use mkc_build_sandbox::runner::BuildSandboxCapabilities;
 use mkc_config::builds::BuildSettings;
 use tokio::sync::Notify;
@@ -73,11 +71,12 @@ struct RecordedRunner {
 }
 
 impl BuildRunner for RecordedRunner {
-    fn run(
+    fn run_detachable(
         &self,
         request: BuildRequest,
         sink: Arc<dyn BuildLogSink>,
-    ) -> Pin<Box<dyn Future<Output = BuildOutcome> + Send + '_>> {
+        control: Arc<dyn BuildRunControl>,
+    ) -> DetachableBuild<'_> {
         Box::pin(async move {
             assert!(
                 request
@@ -117,29 +116,27 @@ impl BuildRunner for RecordedRunner {
             })
             .await
             .unwrap();
-            match self.mode {
+            let outcome = match self.mode {
                 RunMode::Fail => BuildOutcome::UnsupportedMoklyVersion,
-                RunMode::Wait => pending().await,
+                RunMode::Wait => {
+                    control.detach_requested().await;
+                    return BuildRunResult::Detached;
+                }
                 RunMode::Publish => {
                     if let Some(signal) = publish_signal {
-                        signal.notified().await;
+                        tokio::select! {
+                            () = signal.notified() => {},
+                            () = control.detach_requested() => return BuildRunResult::Detached,
+                        }
                     }
                     tokio::task::spawn_blocking(move || build_exchange::publish(&request))
                         .await
                         .unwrap();
                     BuildOutcome::Completed
                 }
-            }
+            };
+            BuildRunResult::Finished(outcome)
         })
-    }
-
-    fn run_detachable(
-        &self,
-        _: BuildRequest,
-        _: Arc<dyn BuildLogSink>,
-        _: Arc<dyn BuildRunControl>,
-    ) -> DetachableBuild<'_> {
-        Box::pin(async { panic!("unexpected explicit detach control in build provider fixture") })
     }
 
     fn resume(

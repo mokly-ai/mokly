@@ -275,16 +275,16 @@ Depends on: 3
 
 Depends on: 4, 5
 
-- [ ] Record the sandbox from the worker sink.
-- [ ] Take over in the claim path, and resume in the execution path.
-- [ ] On lease loss, read the row. Detach only when it still runs the same
+- [x] Record the sandbox from the worker sink.
+- [x] Take over in the claim path, and resume in the execution path.
+- [x] On lease loss, read the row. Detach only when it still runs the same
       attempt. Otherwise kill and destroy as today.
-- [ ] Listen for `SIGINT` and `SIGTERM`. On a signal, stop claims, hand off
+- [x] Listen for `SIGINT` and `SIGTERM`. On a signal, stop claims, hand off
       each running attempt, and let HTTP stop.
-- [ ] Treat a renewal error as a missed renewal, as the design says.
-- [ ] Add the worker and API tests for the takeover, the hand-off and the
+- [x] Treat a renewal error as a missed renewal, as the design says.
+- [x] Add the worker and API tests for the takeover, the hand-off and the
       fallback to an infrastructure failure.
-- [ ] Update `crates/mkc-publications/README.md` and
+- [x] Update `crates/mkc-publications/README.md` and
       `crates/mkc-api/README.md` for the takeover and the hand-off.
 
 ## Milestone 7: Verification, commit, review, and pull request

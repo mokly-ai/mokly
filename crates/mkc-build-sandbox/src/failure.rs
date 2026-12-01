@@ -29,8 +29,6 @@ pub(crate) enum Failure {
     Sink,
     #[error("[mkc-build-sandbox/failure] log sink exhausted its delivery budget")]
     SinkBackpressure,
-    #[error("[mkc-build-sandbox/failure] build detached without caller control")]
-    UnexpectedDetach,
     #[error("[mkc-build-sandbox/failure] process transport failed")]
     Transport,
     #[error("[mkc-build-sandbox/failure] process consumer backpressure")]

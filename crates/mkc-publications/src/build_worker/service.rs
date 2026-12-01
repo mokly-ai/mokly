@@ -11,6 +11,7 @@ use mkc_build_interface::runner::BuildRunner;
 use mkc_build_interface::secret::Secret;
 use mkc_github_interface::credentials::Tokens;
 use mkc_store_interface::build::Build;
+use tokio::sync::watch;
 use tokio::sync::{OwnedSemaphorePermit, Semaphore};
 
 use crate::error::Result;
@@ -38,28 +39,68 @@ pub enum BuildClaim {
     Idle,
     /// A claimed row was recovered or refused in the same transaction.
     Handled,
-    /// A started attempt owns a process slot until execution ends.
+    /// A started or taken-over attempt owns a process slot until execution ends.
     Attempt(Box<ClaimedBuild>),
 }
 
 /// Secret-bearing execution handle; deliberately has no Debug or serialization.
 pub struct ClaimedBuild {
     pub(super) build: Build,
+    pub(super) execution: Execution,
+    pub(super) _permit: OwnedSemaphorePermit,
+}
+
+pub(super) enum Execution {
+    Start(FirstRun),
+    Resume,
+}
+
+pub(super) struct FirstRun {
     pub(super) upload_token: Secret,
     pub(super) installation: i64,
     pub(super) repository: i64,
     pub(super) repository_name: String,
-    pub(super) _permit: OwnedSemaphorePermit,
+}
+
+/// One-way notification for stopping claims and handing off active builds.
+#[derive(Clone)]
+pub struct BuildShutdown(watch::Sender<bool>);
+
+impl Default for BuildShutdown {
+    fn default() -> Self {
+        Self(watch::Sender::new(false))
+    }
+}
+
+impl BuildShutdown {
+    /// Stop claims and signal the active attempts.
+    pub fn request(&self) {
+        self.0.send_if_modified(|requested| {
+            let changed = !*requested;
+            *requested = true;
+            changed
+        });
+    }
+
+    /// Whether the stop request has already arrived.
+    pub fn requested(&self) -> bool {
+        *self.0.borrow()
+    }
+
+    /// Wait for a stop request, including one sent before the wait began.
+    pub async fn wait(&self) {
+        let _ = self.0.subscribe().wait_for(|requested| *requested).await;
+    }
 }
 
 /// Durable worker; synchronous claims run off the async reactor.
 #[unimock::unimock(api = BuildWorkerMock)]
 #[async_trait]
 pub trait BuildWorker: Send + Sync {
-    /// Claim, recover, reject or start one row atomically, within both limits.
+    /// Claim, take over, recover, reject or start one row atomically.
     fn claim(&self) -> Result<BuildClaim>;
-    /// Run one owned attempt, renew its lease and record its fenced outcome.
-    async fn execute(&self, attempt: ClaimedBuild) -> Result<()>;
+    /// Run one owned attempt until it ends, loses its lease or receives shutdown.
+    async fn execute(&self, attempt: ClaimedBuild, shutdown: BuildShutdown) -> Result<()>;
 }
 
 /// Nonsecret worker limits and upload origin.
@@ -121,7 +162,7 @@ impl BuildWorker for DatabaseBuildWorker {
         self.claim_attempt()
     }
 
-    async fn execute(&self, attempt: ClaimedBuild) -> Result<()> {
-        self.run_attempt(attempt).await
+    async fn execute(&self, attempt: ClaimedBuild, shutdown: BuildShutdown) -> Result<()> {
+        self.run_attempt(attempt, shutdown).await
     }
 }

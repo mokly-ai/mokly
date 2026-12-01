@@ -4,16 +4,18 @@ use mkc_build_interface::error::Error;
 use mkc_build_interface::log::{BuildLogChunk, BuildLogSink, BuildStream};
 use mkc_build_interface::outcome::BuildStep;
 use mkc_store_interface::build_log::{BuildLogAppend, BuildLogsMock};
+use mkc_store_interface::build_state::BuildState;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::tests::build_fixtures::{BUILD, LEASE, OPERATION, clock_runtime, transactions};
+use crate::error::Result;
+use crate::tests::build_fixtures::{BUILD, OPERATION, build, clock_runtime, transactions};
 
 use super::AttemptSink;
 
 #[tokio::test]
-async fn publish_offset_conflict_returns_the_current_position() {
-    let sink = AttemptSink {
-        transactions: transactions(Unimock::new(
+async fn publish_offset_conflict_returns_the_current_position() -> Result<()> {
+    let sink = AttemptSink::new(
+        transactions(Unimock::new(
             BuildLogsMock::append_publish_log
                 .some_call(matching!(_, _, _))
                 .answers(&|_, id, chunk, offsets| {
@@ -23,11 +25,9 @@ async fn publish_offset_conflict_returns_the_current_position() {
                     Ok(BuildLogAppend::OffsetMismatch { current_offset: 23 })
                 }),
         )),
-        runtime: clock_runtime(),
-        build: BUILD,
-        operation: OPERATION,
-        lease: LEASE,
-    };
+        clock_runtime(),
+        &build(BuildState::Running),
+    )?;
     let result = sink
         .write(BuildLogChunk {
             attempt_operation_id: OPERATION,
@@ -44,4 +44,5 @@ async fn publish_offset_conflict_returns_the_current_position() {
         ),
         "expected typed sink conflict, got {result:?}"
     );
+    Ok(())
 }

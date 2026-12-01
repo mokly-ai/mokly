@@ -78,8 +78,8 @@ position. Other sink failures and stalled delivery end the run as
 infrastructure failure. Provider and sink error text is excluded from the
 outcome's source chain, since it may contain credentials.
 
-The runner requires a Tokio runtime with time enabled. `BuildRunner::run` returns a boxed future; calling `.run(...).await` executes
-it. Dropping the run stops stream reads or publish polling and starts bounded
+The runner requires a Tokio runtime with time enabled. Await the future from
+`BuildRunner::run_detachable` to execute a new build. Dropping the run stops stream reads or publish polling and starts bounded
 cleanup on that runtime. A dropped create uses
 recovery only. Runtime shutdown can prevent cleanup; the provider lifetime is
 the final bound. The crate owns no database, HTTP handler, scheduler, or E2B client.
@@ -116,8 +116,8 @@ where
 }
 ```
 
-Supply the backend's `build` profile and the log sink, then call
-`run(request, sink).await`. `mkc-api` owns E2B composition.
+Supply the backend's `build` profile, the log sink, and a `BuildRunControl`.
+Call `run_detachable(request, sink, control).await`. `mkc-api` owns E2B composition.
 
 ## Development
 

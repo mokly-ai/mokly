@@ -12,7 +12,30 @@ use crate::error::{ErrorResultExt, Result};
 use crate::transaction::Transactions;
 
 use super::outcome::{Ending, finish, terminal};
-use super::reason::InfrastructureWarning;
+use super::reason::{InfrastructureWarning, log};
+use super::service::DatabaseBuildWorker;
+
+impl DatabaseBuildWorker {
+    pub(super) async fn finalize_attempt(
+        &self,
+        build: &Build,
+        result: AttemptResult,
+    ) -> Result<()> {
+        let finalizer: Arc<dyn AttemptFinalizer> = Arc::new(Finalizer {
+            transactions: self.transactions.clone(),
+            runtime: self.runtime.clone(),
+        });
+        let id = build.id;
+        let build = build.clone();
+        let warning = tokio::task::spawn_blocking(move || finalizer.finish(&build, result))
+            .await
+            .context("join build finalization")??;
+        if let Some(warning) = warning {
+            log(id, &warning);
+        }
+        Ok(())
+    }
+}
 
 pub(super) enum AttemptResult {
     Runner(BuildOutcome),

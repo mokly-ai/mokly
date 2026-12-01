@@ -1,19 +1,25 @@
 //! Async persistence sink for already-redacted chunks and lease-fenced progress.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use async_trait::async_trait;
+use chrono::{DateTime, Utc};
 use mkc_auth::runtime::Runtime;
 use mkc_build_interface::error;
 use mkc_build_interface::log::{BuildLogChunk, BuildLogSink, BuildStream};
 use mkc_build_interface::outcome::BuildStep;
-use mkc_domain::ids::BuildId;
+use mkc_domain::ids::{BuildId, ProjectId};
+use mkc_store_interface::build::Build;
 use mkc_store_interface::build_log::{BuildLogAppend, NewBuildLogChunk};
 use mkc_store_interface::build_state;
+use tokio::sync::watch;
 use uuid::Uuid;
 
-use crate::error::{Error, ErrorResultExt};
+use crate::error::{Error, ErrorResultExt, Result};
 use crate::transaction::Transactions;
+
+use super::service::BuildShutdown;
 
 #[derive(Debug, thiserror::Error)]
 pub(super) enum AttemptFailure {
@@ -29,8 +35,38 @@ pub(super) struct AttemptSink {
     pub(super) transactions: Arc<dyn Transactions>,
     pub(super) runtime: Arc<dyn Runtime>,
     pub(super) build: BuildId,
+    pub(super) project: ProjectId,
     pub(super) operation: Uuid,
     pub(super) lease: Uuid,
+    pub(super) expiry: watch::Sender<DateTime<Utc>>,
+    pub(super) detach: BuildShutdown,
+    pub(super) stopped: AtomicBool,
+    pub(super) sandbox_recorded: Arc<AtomicBool>,
+    pub(super) publishing: Arc<AtomicBool>,
+}
+
+impl AttemptSink {
+    pub(super) fn new(
+        transactions: Arc<dyn Transactions>,
+        runtime: Arc<dyn Runtime>,
+        build: &Build,
+    ) -> Result<Self> {
+        Ok(Self {
+            transactions,
+            runtime,
+            build: build.id,
+            project: build.project_id,
+            operation: build.attempt_operation_id.ok_or_else(lost)?,
+            lease: build.lease_token.ok_or_else(lost)?,
+            expiry: watch::Sender::new(build.lease_expires_at.ok_or_else(lost)?),
+            detach: BuildShutdown::default(),
+            stopped: AtomicBool::new(false),
+            sandbox_recorded: Arc::new(AtomicBool::new(build.sandbox_provider_ref.is_some())),
+            publishing: Arc::new(AtomicBool::new(
+                build.step == Some(build_state::BuildStep::Publish),
+            )),
+        })
+    }
 }
 
 pub(super) fn store_step(step: BuildStep) -> build_state::BuildStep {
@@ -52,6 +88,7 @@ impl BuildLogSink for AttemptSink {
         let id = self.build;
         let lease = self.lease;
         let provider_ref = provider_ref.to_owned();
+        let sandbox_recorded = self.sandbox_recorded.clone();
         let result = error::ErrorResultExt::context(
             tokio::task::spawn_blocking(move || {
                 transactions.run(false, &mut |queries| {
@@ -62,7 +99,9 @@ impl BuildLogSink for AttemptSink {
                         return Err(lost());
                     }
                     Ok(())
-                })
+                })?;
+                sandbox_recorded.store(true, Ordering::Release);
+                Ok::<_, Error>(())
             })
             .await,
             "join build sandbox record",
@@ -78,6 +117,7 @@ impl BuildLogSink for AttemptSink {
         let id = self.build;
         let lease = self.lease;
         let at = self.runtime.now();
+        let publishing = self.publishing.clone();
         let result = error::ErrorResultExt::context(
             tokio::task::spawn_blocking(move || {
                 transactions.run(false, &mut |queries| {
@@ -88,7 +128,9 @@ impl BuildLogSink for AttemptSink {
                         return Err(lost());
                     }
                     Ok(())
-                })
+                })?;
+                publishing.store(step == BuildStep::Publish, Ordering::Release);
+                Ok::<_, Error>(())
             })
             .await,
             "join build progress",
@@ -97,7 +139,7 @@ impl BuildLogSink for AttemptSink {
     }
 
     async fn write(&self, chunk: BuildLogChunk) -> error::Result<()> {
-        if chunk.attempt_operation_id != self.operation {
+        if chunk.attempt_operation_id != self.operation || self.stopped.load(Ordering::Acquire) {
             return Ok(());
         }
         let transactions = self.transactions.clone();

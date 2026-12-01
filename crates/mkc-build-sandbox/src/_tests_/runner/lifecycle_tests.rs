@@ -19,7 +19,7 @@ use crate::clock::{BuildClock, BuildClockMock};
 use crate::command::REPO;
 use crate::runner::SandboxBuildRunner;
 
-use super::fixtures::{INSTALLATION, UPLOAD, create, now, provider, request, sandbox};
+use super::fixtures::{INSTALLATION, UPLOAD, create, now, provider, request, run_first, sandbox};
 use super::logging::Warnings;
 use super::script::{Call, checkout, complete, locks, swap};
 use super::support::{Harness, accept_sandbox, capabilities};
@@ -80,7 +80,7 @@ async fn unavailable_create_recovers_the_same_request_without_a_second_create() 
         };
         let runner: &dyn BuildRunner =
             &SandboxBuildRunner::new(capabilities(backend), clock(), "test-builds".into()).unwrap();
-        let outcome = runner.run(request, sink()).await;
+        let outcome = run_first(runner, request, sink()).await;
         assert!(matches!(outcome, BuildOutcome::Infrastructure(_)));
         assert!(!format!("{outcome:?}").contains(INSTALLATION));
         assert_eq!(destroyed.load(Ordering::SeqCst), usize::from(recovered));
@@ -96,7 +96,7 @@ async fn definitive_create_failure_does_not_recover_or_write() {
     ));
     let runner: &dyn BuildRunner =
         &SandboxBuildRunner::new(capabilities(backend), clock(), "test-builds".into()).unwrap();
-    let outcome = runner.run(request(), sink()).await;
+    let outcome = run_first(runner, request(), sink()).await;
     assert!(matches!(outcome, BuildOutcome::Infrastructure(_)));
     assert!(!format!("{outcome:?}").contains(UPLOAD));
 }
@@ -145,7 +145,7 @@ async fn an_already_expired_attempt_allocates_no_sandbox() {
     let mut request = request();
     request.deadline_at = now();
     assert!(matches!(
-        runner.run(request, sink()).await,
+        run_first(runner, request, sink()).await,
         BuildOutcome::TimedOut {
             budget: BuildBudget::Deadline,
             ..
@@ -204,7 +204,8 @@ async fn dropping_the_run_drops_the_stream_and_destroys_its_sandbox() {
     )
     .unwrap();
     {
-        let mut future = Box::pin(runner.run(harness.request.clone(), harness.sink.clone()));
+        let future = run_first(runner, harness.request.clone(), harness.sink.clone());
+        tokio::pin!(future);
         assert!(poll!(future.as_mut()).is_pending());
     }
     yield_now().await;

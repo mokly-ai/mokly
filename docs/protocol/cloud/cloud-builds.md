@@ -1,7 +1,5 @@
 # Cloud Builds
 
-Status: The worker tests of the hand-off and the takeover wait for [Milestone 6: Worker and shutdown](../../../plans/build-takeover-on-worker-stop.md#milestone-6-worker-and-shutdown).
-
 A cloud build publishes a catalogue without the consumer's CI. When a push or
 pull request reaches an installation-linked project, Mokly Cloud schedules a
 build that checks out the head SHA in a one-shot sandbox, runs the consumer's

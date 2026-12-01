@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex};
 use chrono::Duration;
 use mkc_build_interface::outcome::BuildStep;
 use mkc_build_interface::runner::BuildRunnerMock;
-use mkc_publications::build_worker::service::BuildClaim;
+use mkc_publications::build_worker::service::{BuildClaim, BuildShutdown};
 use mkc_store_interface::build_state::{self, BuildFailure, BuildState};
 use tokio::sync::oneshot;
 use unimock::{MockFn, Unimock, matching};
@@ -30,9 +30,9 @@ async fn lease_recovery_publishes_a_committed_upload_without_runner_finalization
     let (committed, received) = oneshot::channel();
     let committed = Mutex::new(Some(committed));
     let recovering_runner = Unimock::new(
-        BuildRunnerMock::run
-            .some_call(matching!(_, _))
-            .answers_arc(Arc::new(move |_, request, sink| {
+        BuildRunnerMock::run_detachable
+            .some_call(matching!(_, _, _))
+            .answers_arc(Arc::new(move |_, request, sink, _| {
                 let upload = upload.clone();
                 let committed = committed.lock().unwrap().take().unwrap();
                 Box::pin(async move {
@@ -47,7 +47,7 @@ async fn lease_recovery_publishes_a_committed_upload_without_runner_finalization
     );
     let executing = fixture.worker(Arc::new(recovering_runner), 4);
     {
-        let execution = executing.execute(*attempt);
+        let execution = executing.execute(*attempt, BuildShutdown::default());
         tokio::pin!(execution);
         tokio::select! {
             result = &mut execution => panic!("run must stay pending: {result:?}"),
@@ -93,6 +93,16 @@ fn lease_recovery_requeues_four_attempts_with_backoff_then_exhausts() {
             assert_started(&fixture, id, attempt_number, version);
             fixture.queries(&mut |queries| {
                 let build = queries.build(fixture.project.id, id).unwrap().unwrap();
+                assert!(
+                    queries
+                        .record_build_sandbox(
+                            id,
+                            build.lease_token.unwrap(),
+                            "checkout-sandbox",
+                            &|| fixture.runtime.now()
+                        )
+                        .unwrap()
+                );
                 assert!(
                     queries
                         .set_build_step(

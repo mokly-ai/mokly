@@ -131,6 +131,14 @@ tests. Every replica claims attempts at a two-second idle interval, runs them
 within its process limit and reconciles sandbox inventory every five minutes.
 Postgres claims, leases and outcome fences coordinate replicas. With the group
 absent, webhooks schedule no builds and no build worker runs.
+
+`SIGINT` or `SIGTERM` stops build claims and starts HTTP graceful shutdown.
+The API waits up to 15 seconds for builds to hand off. A worker detaches a
+supervised publish and releases its lease after the active log write settles.
+It drops work in earlier steps. Another replica can resume publish in the
+same attempt. The API logs a warning if the hand-off reaches its time limit.
+See [Worker stop and takeover](../../docs/protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover).
+
 Signed default-branch pushes and eligible PR actions schedule in the same
 transaction as their stored observations. Webhook, request and setup triggers
 share a guarded head-recording step. They capture time before the provider read

@@ -14,7 +14,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::clock::{BuildClock, BuildClockMock};
 use crate::runner::SandboxBuildRunner;
 
-use super::fixtures::{INSTALLATION, create, now, provider, request, sandbox};
+use super::fixtures::{INSTALLATION, create, now, provider, request, run_first, sandbox};
 use super::script::events;
 use super::support::{accept_sandbox, capabilities};
 
@@ -86,7 +86,7 @@ async fn creation_credentials_and_progress_share_the_attempt_deadline() {
     let runner: &dyn BuildRunner =
         &SandboxBuildRunner::new(capabilities(backend), clock, "test-builds".into()).unwrap();
     assert!(matches!(
-        runner.run(request, sink).await,
+        run_first(runner, request, sink).await,
         BuildOutcome::StepFailed {
             step: BuildStep::Checkout,
             exit_code: Some(9),

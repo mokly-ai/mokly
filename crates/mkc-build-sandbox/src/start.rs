@@ -34,7 +34,7 @@ impl SandboxBuildRunner {
         &self,
         request: BuildRequest,
         sink: Arc<dyn BuildLogSink>,
-        control: Option<&dyn BuildRunControl>,
+        control: &dyn BuildRunControl,
     ) -> BuildRunResult {
         let Ok(runtime) = Handle::try_current() else {
             return BuildRunResult::Finished(Failure::Runtime.outcome());
@@ -107,7 +107,7 @@ impl SandboxBuildRunner {
                             output_limit: self.output_limit,
                         },
                         sink,
-                        control,
+                        control: Some(control),
                         cutoff: Instant::now() + budget,
                         tokens: tokens(&request),
                     }

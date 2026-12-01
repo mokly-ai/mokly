@@ -11,9 +11,8 @@ a build or stores its redacted output. It owns no database or sandbox adapter.
 
 ## What This Crate Does
 
-`BuildRunner::run` accepts one `BuildRequest` and an `Arc<dyn BuildLogSink>`.
-It returns a boxed future that callers await and can drop to stop execution.
-`BuildRunner::run_detachable` starts the same work with a `BuildRunControl`.
+`BuildRunner::run_detachable` accepts a `BuildRequest`, an `Arc<dyn BuildLogSink>`,
+and a `BuildRunControl`. It returns a boxed future that callers can await or drop.
 `BuildRunner::resume` takes a `BuildResumeRequest` with the attempt ID, the
 original deadline, an opaque sandbox reference, and two raw file offsets.
 The resume request carries no credentials.

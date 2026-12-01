@@ -19,7 +19,7 @@ use unimock::{Clause, MockFn, Unimock, matching};
 use crate::clock::{BuildClock, BuildClockMock};
 use crate::runner::{BuildSandboxCapabilities, SandboxBuildRunner};
 
-use super::fixtures::{INSTALLATION, UPLOAD, create, now, provider, sandbox};
+use super::fixtures::{INSTALLATION, UPLOAD, create, now, provider, run_first, sandbox};
 use super::publish_script;
 use super::script::Call;
 
@@ -278,7 +278,7 @@ impl Harness {
             },
             None => built,
         };
-        let outcome = runner.run(self.request.clone(), self.sink.clone()).await;
+        let outcome = run_first(runner, self.request.clone(), self.sink.clone()).await;
         assert!(
             self.calls.lock().unwrap().is_empty(),
             "some expected processes did not run"

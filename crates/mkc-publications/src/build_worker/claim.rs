@@ -1,4 +1,4 @@
-//! Start, reject or recover a build while holding its claim transaction.
+//! Start, take over, reject or recover a build in its claim transaction.
 
 use chrono::Duration;
 use mkc_build_interface::secret::Secret;
@@ -11,9 +11,11 @@ use sha2::{Digest, Sha256};
 use crate::build_eligibility::BuildEligibility;
 use crate::error::{Error, ErrorResultExt, Result};
 
+use super::control::at_takeover_point;
 use super::outcome::{Ending, terminal};
 use super::reason::{self, log};
-use super::service::{BuildClaim, ClaimedBuild, DatabaseBuildWorker};
+use super::service::{BuildClaim, ClaimedBuild, DatabaseBuildWorker, Execution, FirstRun};
+use super::sink::lost;
 
 /// Maximum duration of a build attempt, in minutes.
 const ATTEMPT_DEADLINE_MINUTES: i64 = 30;
@@ -57,9 +59,19 @@ impl DatabaseBuildWorker {
             else {
                 return Ok(());
             };
-            let now = self.runtime.now();
             handled = true;
             if build.state == BuildState::Running {
+                if at_takeover_point(&build) {
+                    let previous_lease = build.lease_token.ok_or_else(lost)?;
+                    claimed = queries
+                        .take_over_build(build.id, previous_lease, lease_token, &|| {
+                            self.runtime.now()
+                        })
+                        .context("take over publish lease")?
+                        .map(|build| (build, Execution::Resume));
+                    return Ok(());
+                }
+                let now = self.runtime.now();
                 let ending = if build.publication_id.is_some() {
                     Ending::Settled(terminal(BuildState::Published, None, None, now))
                 } else {
@@ -79,6 +91,7 @@ impl DatabaseBuildWorker {
                 }
                 return Ok(());
             }
+            let now = self.runtime.now();
             let Some(access) = self
                 .access(queries, build.project_id)?
                 .filter(|value| value.repository.id == build.repository_id)
@@ -141,19 +154,24 @@ impl DatabaseBuildWorker {
             if !minted {
                 return Err(Error::Unavailable);
             }
-            claimed = Some((started, access));
+            claimed = Some((
+                started,
+                Execution::Start(FirstRun {
+                    upload_token: upload_token.clone(),
+                    installation: access.installation.github_id,
+                    repository: access.repository.github_id,
+                    repository_name: access.repository.full_name,
+                }),
+            ));
             Ok(())
         })?;
         if let Some((build, warning)) = recovered {
             log(build, &warning);
         }
         match claimed {
-            Some((build, access)) => Ok(BuildClaim::Attempt(Box::new(ClaimedBuild {
+            Some((build, execution)) => Ok(BuildClaim::Attempt(Box::new(ClaimedBuild {
                 build,
-                upload_token,
-                installation: access.installation.github_id,
-                repository: access.repository.github_id,
-                repository_name: access.repository.full_name,
+                execution,
                 _permit: permit,
             }))),
             None if handled => Ok(BuildClaim::Handled),

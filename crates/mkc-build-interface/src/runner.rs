@@ -55,13 +55,6 @@ pub trait BuildRunControl: Send + Sync {
 /// Runs one build without persistence, HTTP or scheduling.
 #[unimock::unimock(api = BuildRunnerMock)]
 pub trait BuildRunner: Send + Sync {
-    /// Run to one outcome; dropping the future requests sandbox destruction.
-    fn run(
-        &self,
-        request: BuildRequest,
-        sink: Arc<dyn BuildLogSink>,
-    ) -> Pin<Box<dyn Future<Output = BuildOutcome> + Send + '_>>;
-
     /// Run with a caller-controlled detach request and publish conflict decision.
     /// Await `Detached` to confirm the hand-off. Dropping a run requests destruction.
     fn run_detachable(

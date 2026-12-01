@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex};
 
 use mkc_build_interface::cli_code::MoklyCliCode;
 use mkc_build_interface::outcome::{BuildOutcome, BuildStep};
-use mkc_build_interface::runner::BuildRunnerMock;
+use mkc_build_interface::runner::{BuildRunResult, BuildRunnerMock};
 use mkc_domain::values::Plan;
 use mkc_github_interface::credentials::{Secret, TokensMock};
 use mkc_github_interface::error::Error;
@@ -14,7 +14,7 @@ use mkc_store_interface::build_log::BuildLogsMock;
 use mkc_store_interface::build_state::{BuildFailure, BuildState};
 use unimock::{MockFn, Unimock, matching};
 
-use crate::build_worker::service::BuildClaim;
+use crate::build_worker::service::{BuildClaim, BuildShutdown};
 use crate::tests::build_fixtures::*;
 
 use super::support::{clock, start_queries, worker};
@@ -70,35 +70,37 @@ async fn runner_receives_exact_grant_endpoint_and_repository_and_sink_persists_p
                 Ok(true)
             }),
     ));
-    let runner = Unimock::new(BuildRunnerMock::run.some_call(matching!(_, _)).answers(
-        &|_, request, sink| {
-            Box::pin(async move {
-                assert_eq!(request.repository.as_str(), project().repository);
-                assert_eq!(request.attempt_operation_id, LEASE);
-                assert_eq!(request.installation_token.expose(), "scoped-token");
-                assert!(request.upload_token.expose().starts_with("mkb_"));
-                assert_eq!(
-                    request.upload_endpoint.as_str(),
-                    format!("https://api.example.com/v1/projects/{PROJECT}/publications")
-                );
-                assert!(!format!("{request:?}").contains("scoped-token"));
-                sink.sandbox_acquired(LEASE, "sandbox-test-provider")
+    let runner = Unimock::new(
+        BuildRunnerMock::run_detachable
+            .some_call(matching!(_, _, _))
+            .answers(&|_, request, sink, _| {
+                Box::pin(async move {
+                    assert_eq!(request.repository.as_str(), project().repository);
+                    assert_eq!(request.attempt_operation_id, LEASE);
+                    assert_eq!(request.installation_token.expose(), "scoped-token");
+                    assert!(request.upload_token.expose().starts_with("mkb_"));
+                    assert_eq!(
+                        request.upload_endpoint.as_str(),
+                        format!("https://api.example.com/v1/projects/{PROJECT}/publications")
+                    );
+                    assert!(!format!("{request:?}").contains("scoped-token"));
+                    sink.sandbox_acquired(LEASE, "sandbox-test-provider")
+                        .await
+                        .unwrap();
+                    sink.step_started(LEASE, BuildStep::Checkout).await.unwrap();
+                    sink.write(mkc_build_interface::log::BuildLogChunk {
+                        attempt_operation_id: LEASE,
+                        step: BuildStep::Checkout,
+                        stream: mkc_build_interface::log::BuildStream::Stdout,
+                        file_offsets: None,
+                        bytes: b"safe\n".to_vec(),
+                    })
                     .await
                     .unwrap();
-                sink.step_started(LEASE, BuildStep::Checkout).await.unwrap();
-                sink.write(mkc_build_interface::log::BuildLogChunk {
-                    attempt_operation_id: LEASE,
-                    step: BuildStep::Checkout,
-                    stream: mkc_build_interface::log::BuildStream::Stdout,
-                    file_offsets: None,
-                    bytes: b"safe\n".to_vec(),
+                    BuildRunResult::Finished(BuildOutcome::Completed)
                 })
-                .await
-                .unwrap();
-                BuildOutcome::Completed
-            })
-        },
-    ));
+            }),
+    );
     let credentials = Unimock::new(
         TokensMock::repository_read
             .some_call(matching!(1, 100))
@@ -108,7 +110,10 @@ async fn runner_receives_exact_grant_endpoint_and_repository_and_sink_persists_p
     let BuildClaim::Attempt(attempt) = worker.claim().unwrap() else {
         panic!("attempt required");
     };
-    worker.execute(*attempt).await.unwrap();
+    worker
+        .execute(*attempt, BuildShutdown::default())
+        .await
+        .unwrap();
 }
 
 #[tokio::test]
@@ -161,7 +166,10 @@ async fn token_access_failures_end_immediately_and_other_failures_retry() {
         let BuildClaim::Attempt(attempt) = worker.claim().unwrap() else {
             panic!("attempt required");
         };
-        worker.execute(*attempt).await.unwrap();
+        worker
+            .execute(*attempt, BuildShutdown::default())
+            .await
+            .unwrap();
     }
 }
 
@@ -205,16 +213,21 @@ async fn committed_publication_wins_over_all_runner_failures() {
                 .returns(Ok(Secret::new("scoped".into()))),
         );
         let outcome = Mutex::new(Some(outcome));
-        let runner = Unimock::new(BuildRunnerMock::run.some_call(matching!(_, _)).answers_arc(
-            Arc::new(move |_, _, _| {
-                let outcome = outcome.lock().unwrap().take().unwrap();
-                Box::pin(async move { outcome })
-            }),
-        ));
+        let runner = Unimock::new(
+            BuildRunnerMock::run_detachable
+                .some_call(matching!(_, _, _))
+                .answers_arc(Arc::new(move |_, _, _, _| {
+                    let outcome = outcome.lock().unwrap().take().unwrap();
+                    Box::pin(async move { BuildRunResult::Finished(outcome) })
+                })),
+        );
         let worker = worker(queries, Arc::new(credentials), Arc::new(runner), clock(), 4);
         let BuildClaim::Attempt(attempt) = worker.claim().unwrap() else {
             panic!("attempt required");
         };
-        worker.execute(*attempt).await.unwrap();
+        worker
+            .execute(*attempt, BuildShutdown::default())
+            .await
+            .unwrap();
     }
 }

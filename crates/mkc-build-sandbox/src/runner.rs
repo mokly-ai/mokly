@@ -1,12 +1,9 @@
 //! First-run and token-free resume entry points for sandbox execution.
 
-use std::future::Future;
-use std::pin::Pin;
 use std::sync::Arc;
 
 use mkc_build_interface::error::{Error, Result};
 use mkc_build_interface::log::BuildLogSink;
-use mkc_build_interface::outcome::BuildOutcome;
 use mkc_build_interface::request::{BuildRequest, BuildResumeRequest};
 use mkc_build_interface::runner::{BuildRunControl, BuildRunResult, BuildRunner, DetachableBuild};
 use sandbox_interface::{ProviderRef, SandboxFiles, SandboxLifecycle, SandboxProcesses};
@@ -66,26 +63,13 @@ impl SandboxBuildRunner {
 }
 
 impl BuildRunner for SandboxBuildRunner {
-    fn run(
-        &self,
-        request: BuildRequest,
-        sink: Arc<dyn BuildLogSink>,
-    ) -> Pin<Box<dyn Future<Output = BuildOutcome> + Send + '_>> {
-        Box::pin(async move {
-            match self.start(request, sink, None).await {
-                BuildRunResult::Finished(outcome) => outcome,
-                BuildRunResult::Detached => Failure::UnexpectedDetach.outcome(),
-            }
-        })
-    }
-
     fn run_detachable(
         &self,
         request: BuildRequest,
         sink: Arc<dyn BuildLogSink>,
         control: Arc<dyn BuildRunControl>,
     ) -> DetachableBuild<'_> {
-        Box::pin(async move { self.start(request, sink, Some(control.as_ref())).await })
+        Box::pin(async move { self.start(request, sink, control.as_ref()).await })
     }
 
     fn resume(
