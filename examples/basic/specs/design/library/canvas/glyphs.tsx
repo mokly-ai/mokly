@@ -10,6 +10,7 @@ export type CanvasGlyphName =
   | "dark"
   | "desktop"
   | "document"
+  | "element"
   | "fit"
   | "folder-branch"
   | "frame"
@@ -21,7 +22,8 @@ export type CanvasGlyphName =
   | "minus"
   | "mobile"
   | "plus"
-  | "refresh";
+  | "refresh"
+  | "screen";
 
 /**
  * The strokes of each glyph. The module creates no element while it loads:
@@ -61,6 +63,9 @@ const STROKES: Record<CanvasGlyphName, () => ReactNode> = {
       <path d="M4 1.9h5l3.1 3.1v8c0 .6-.5 1.1-1.1 1.1H4c-.6 0-1.1-.5-1.1-1.1V3c0-.6.5-1.1 1.1-1.1z" />
       <path d="M9 1.9V5h3.1" />
     </>
+  ),
+  element: () => (
+    <path d="M5.2 4.6 1.8 8l3.4 3.4M10.8 4.6 14.2 8l-3.4 3.4M9.2 3 6.8 13" />
   ),
   fit: () => (
     <>
@@ -109,6 +114,12 @@ const STROKES: Record<CanvasGlyphName, () => ReactNode> = {
     <>
       <path d="M13 8a5 5 0 1 1-1.5-3.6" />
       <path d="M11.8 1.9v2.8H9" />
+    </>
+  ),
+  screen: () => (
+    <>
+      <rect x="1.8" y="2.6" width="12.4" height="10.8" rx="1.6" />
+      <path d="M1.8 5.8h12.4" />
     </>
   ),
 };

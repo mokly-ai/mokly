@@ -66,6 +66,7 @@ export const WELCOME_INSTANCES: InstanceRecords<WelcomeInstanceId> = {
     source: TOOLBAR.source,
     page: CANVAS_PAGES.selectionToolbar,
     componentPage: CANVAS_PAGES.componentSetToolbar,
+    elementsPage: CANVAS_PAGES.elementPath,
   },
   primary: toolbarAction(
     "primary",

@@ -5,6 +5,7 @@ import { SUBJECTS, type ScreenSubject } from "../../parts/subjects.js";
 import type { CatalogueTag } from "../../parts/tags.js";
 
 import type { CanvasDestination } from "./destinations.js";
+import type { CanvasElement } from "./elements.js";
 import type { CanvasEntry } from "./entries.js";
 import {
   InspectFold,
@@ -13,6 +14,7 @@ import {
   InspectRationale,
   InspectSelection,
 } from "./inspect.js";
+import { InspectElementSelected } from "./inspect_element.js";
 import { SubjectRows } from "./inspect_entries.js";
 import { InstanceComponents, ScreenUsage } from "./inspect_folds.js";
 import { InspectSelected } from "./inspect_selection.js";
@@ -47,6 +49,10 @@ export interface ScreenInspectState<Id extends string> {
   design?: CanvasDestination | undefined;
   /** The instance that the reader selected on a frame; none by default. */
   selected?: Id | undefined;
+  /** The element that the reader selected on a frame, in place of an instance. */
+  element?: CanvasElement | undefined;
+  /** The selected instance's frame gives no element details. */
+  unavailable?: boolean | undefined;
   /** The folded sections that start unfolded. */
   open?: readonly InspectFoldName[] | undefined;
   /** The section that the panel opens scrolled to. */
@@ -69,13 +75,47 @@ interface ScreenInspectSubject<Id extends string> {
 }
 
 /**
+ * The Selection section of a screen's Inspect: the selected element, the
+ * selected instance, or the hint while nothing is selected.
+ */
+function SelectionSection<Id extends string>({
+  element,
+  initial,
+  instances,
+  selected,
+  unavailable,
+}: Pick<
+  ScreenInspectState<Id>,
+  "element" | "initial" | "selected" | "unavailable"
+> &
+  Pick<ScreenInspectSubject<Id>, "instances">) {
+  if (element !== undefined)
+    return (
+      <InspectElementSelected
+        element={element}
+        initial={initial === "selection"}
+      />
+    );
+  if (selected === undefined) return <InspectSelection />;
+  return (
+    <InspectSelected
+      initial={initial === "selection"}
+      instance={instances[selected]}
+      unavailable={unavailable}
+    />
+  );
+}
+
+/**
  * Inspect for a depicted screen: its head and its rationale, its variants
- * and frames, the Selection section with the selected instance, and the
- * folded sections that hold its props, its usage, and its component tree.
+ * and frames, the Selection section with the selected instance or element,
+ * and the folded sections that hold its props, its usage, and its component
+ * tree.
  */
 export function ScreenInspect<Id extends string>({
   activeTag,
   design,
+  element,
   entry,
   frames = ALL_FRAMES,
   initial,
@@ -84,6 +124,7 @@ export function ScreenInspect<Id extends string>({
   props,
   selected,
   subject: id,
+  unavailable,
   variants,
 }: ScreenInspectState<Id> & ScreenInspectSubject<Id>) {
   const subject = SUBJECTS[id];
@@ -104,14 +145,13 @@ export function ScreenInspect<Id extends string>({
         filter={frames.filter}
         initial={initial === "frames"}
       />
-      {selected === undefined ? (
-        <InspectSelection />
-      ) : (
-        <InspectSelected
-          initial={initial === "selection"}
-          instance={instances[selected]}
-        />
-      )}
+      <SelectionSection
+        element={element}
+        initial={initial}
+        instances={instances}
+        selected={selected}
+        unavailable={unavailable}
+      />
       <InspectFold
         count={props.count}
         initial={initial === "props"}

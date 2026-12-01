@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered every decision by 2026-12-01.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 6 by 2026-12-01. Decisions 7 and 8 wait for Cal.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -270,6 +270,60 @@ viewer's own reads keep omitting credentials.
 - The options checks of 2026-12-01 raised this decision and moved the
   recommendation from C to D.
 
+### 7. Which component decides whether a click selects an element
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Implementation. The mockups of Milestone 1 found it on 2026-12-01, and the options check of the same day widened it.
+- **Category:** Docs or spec.
+- **Location:** decision 2 of this plan, the design section "Viewer", `docs/protocol/mokly-viewer-selection.md:111-112`, and `docs/protocol/mokly-comparison-tree.md:12-14`.
+- **Background:**
+  - Decision 2 says that a click on the selected component, or inside the component of the selected element, selects the element under the pointer. Otherwise a click selects the innermost component under the pointer.
+  - Components nest. In the example, Welcome's Toolbar renders two Action components.
+  - Components also hold slot content. Welcome passes a paragraph into the Toolbar's slot. The composed tree gives that paragraph to Welcome, the region that supplied it, but it sits inside the Toolbar on the page.
+  - The first mockups read "a click on the selected component" as any click in its area. So with the Toolbar selected, a click on an Action's link skips the Action and selects the link.
+- **Problem:** No rule says which component counts when components nest or hold slot content.
+- **Impact if no action:** Milestones 2 and 8 cannot state the click rule, and a reader cannot predict a click without hover, which a phone lacks.
+- **Root question:** When components nest or hold slot content, which component decides whether a click selects an element or a component?
+- **Options:**
+  - **A.** Clicks inside the owner of the selected element only, as the words of decision 2 read. A click elsewhere in an outer component selects that component again. Slot content stays undefined. Effort: Small.
+  - **B.** Clicks inside the owner, or inside any component that holds the owner. A component that wraps a large area, such as a page frame, then keeps every click inside it on elements, which decision 2 rejected. Effort: Small.
+  - **C.** Clicks inside the component that the reader selected before the first element. The viewer remembers that component, and the reader cannot see it. Effort: Medium.
+  - **D.** The innermost component under the pointer decides. A click selects the element under the pointer only when that component is the selected component, or the component that holds the selected element. Otherwise the click selects that component. With the Toolbar selected, a click on an Action selects the Action, and the next click selects the Action's element. Effort: Small.
+  - **E.** C with a visible scope. The entered component keeps a quiet outline while an element inside it is selected, and Inspect's path starts at it. It needs a second outline, new mockup states, and a change to the rule of one selection. Effort: Medium.
+  - **F.** D, and one "holding component" for every element rule: the innermost component instance whose region holds the element on the page. The click rule, the hover, Escape, the owner chip, the path, and the pill all use it. The source still names the region that wrote the element, and the map keeps its owner region for decision 3. For slot content, the chip names the Toolbar while the source names Welcome's file. Effort: Small.
+- **Left out:** A double-click, a sticky element mode until Escape, and a modifier key, because decision 2 rejected each. Rules that select another element than the one under the pointer, such as the next sibling, because decision 2 chose the element under the pointer.
+- **Wider fix:** F. One measure serves every element rule at every nesting level.
+- **Previous examples:** The innermost instance under the pointer wins for hover and click today (`docs/protocol/mokly-viewer-selection.md:111-112`).
+- **Related:** Decision 2 holds the rule that this decision completes. Decision 8 asks what a click on a link does under the same rule. The mockups' hover and selected states change their first step under D, E, or F.
+- **Recommendation:** F, after the options check. The first recommendation was B. F keeps the component-first click of decision 2 at every nesting level, settles slot content, needs no remembered state, and is Small.
+- **Action:** ask the user, because each option completes the words of decision 2, which Cal answered, and the options trade one extra click against a hidden or visible scope.
+
+### 8. What a click on a link does when it could select an element
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Implementation. The options check of decision 7 found it on 2026-12-01.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-viewer-selection-canvas.md:17-21`, `packages/viewer/src/shell/use_canvas_selection.ts:152-181`, `examples/basic/src/components/action/action.mokly.tsx:63-81`.
+- **Background:**
+  - In Inspect, a click that follows a link in a frame opens the link's destination and selects nothing. The viewer puts the earlier selection back.
+  - A host pick intercepts clicks before product links, so a pick can select a link (`docs/protocol/mokly-frame-adapter.md:195`).
+  - Many elements that a reader inspects are links, or sit inside links. The example's Action buttons wrap a link to Details, and the mockups draw that link as the selected element.
+- **Problem:** No rule says whether a click on a link selects the element or follows the link, when decision 2 says that the click selects the element under the pointer.
+- **Impact if no action:** A reader cannot select a link, or an element inside a link, by a click, and the mockups' main state cannot be reached by clicks.
+- **Root question:** How does a reader select a link, or an element inside a link, and still follow links in Inspect?
+- **Options:**
+  - **A.** Links keep navigating everywhere. A reader selects a link only through the Selection section: the path, the children, and the Elements row. Effort: Small.
+  - **B.** Where a click would select an element under decision 2, it selects the element and does not follow a link. Everywhere else, a click on a link follows it, as today. To follow a link inside the selection, the reader clears the selection first. Effort: Small.
+  - **C.** While anything is selected on the canvas, a click on a link selects and does not follow the link. With nothing selected, links navigate as today. Effort: Small.
+  - **D.** B, and a click on the selected link follows it. A reader follows a link with a second click on it. Effort: Medium.
+  - **E.** In Inspect, a click on a link never follows it. The Selection section of a link names its destination and opens it. This changes frame navigation in Inspect for every reader, and the map must carry each link's destination. Effort: Medium.
+- **Left out:** A modifier key to follow or to select a link, because decision 2 rejected hidden gestures, and a touch screen has no modifier.
+- **Wider fix:** None. This is one rule.
+- **Previous examples:** A host pick already intercepts product links before navigation.
+- **Related:** Decision 7 sets where "a click would select an element". Decision 2 holds the click rule.
+- **Recommendation:** B. A reader who entered a component can select any element in it, as a pick already can, and links work as today everywhere else.
+- **Action:** ask the user, because each option except A changes the link rule of the canvas selection contract, and A leaves links unselectable by a click.
+
 ## Design
 
 ### Terms
@@ -361,9 +415,11 @@ viewer's own reads keep omitting credentials.
 - A control preview of Serve carries the map of its temporary document
   beside its usage, so element inspection works on edited props too.
 - The viewer loads a map only on the first element interaction of a frame:
-  the hover or the click inside a selected component of decision 2, an
-  element pick, an element marker, an element highlight, or a scroll to an
-  element. It keeps the map per document key. It reads the map through the
+  a component selection, whose Elements row names the component's top
+  element, the hover or the click inside a selected component of
+  decision 2, an element pick, an element marker, an element highlight, or
+  a scroll to an element. Design call (2026-12-01): a component selection
+  loads the map, so that the keyboard path works after the first click. It keeps the map per document key. It reads the map through the
   host transport of decision 6 when the host gives one, and otherwise under
   the fetch rules of comparison documents.
 - Design call (2026-11-30): one file per document key, not a field of the
@@ -420,7 +476,14 @@ viewer's own reads keep omitting credentials.
   decision 2, a click on the selected component, or inside the component of
   the selected element, selects the element under the pointer. A click
   outside every component selects its element at once. Escape goes up one
-  step, and hover outlines what the next click selects.
+  step, and hover outlines what the next click selects. Decision 7 sets which
+  component decides when components nest or hold slot content, and
+  decision 8 sets what a click on a link does.
+- Escape goes from an element to its parent element. From the top element
+  of the owner it goes to the owner, and from a component it clears the
+  selection, as today. Design call (2026-12-01): Escape follows the path
+  that the Selection section draws, and the owner chip stays the quick way
+  to the component.
 - The element selection draws the instance selection visuals: the outline,
   the handles, a name tag, a size tag, and the padding redline. The name tag
   shows the tag name and the first class.
@@ -429,7 +492,26 @@ viewer's own reads keep omitting credentials.
   size and box model. A chip names the owning component and selects it.
 - An element selection clears when its frame is replaced, when its map is not
   available, or when the runtime check fails, as an instance selection clears.
-- The compact layout's pill names the selected element.
+- The compact layout's pill names the selected element, the word "in", its
+  owner, and its left padding, such as `a.firna-view in Action padding 10`.
+- A component's Selection section ends with an Elements row that names the
+  component's top element as a button. A child that is the top element of a
+  nested component shows and selects that component.
+- The owner chip of an element outside every component names the screen,
+  and its source is the screen's file without a line. The source of an
+  element that a React render made names its owner first, such as
+  `Action at src/components/toolbar/toolbar.mokly.tsx:27`.
+- The hover outline of the element that the next click selects is a 1px
+  outline with a soft tag. A phone draws no hover.
+- While nothing is selected, the Selection section reads "Click an element
+  on a frame to inspect it." Design call (2026-12-01): one hint that is
+  true for every click, because an element has no props.
+- Design calls of 2026-12-01 from the mockups: the element states live on
+  the Canvas page `design/canvas/elements`, beside Inspect, because the
+  Inspect page already holds five screens. Invoice becomes an HTML screen
+  in the depicted catalogue, so a state can show an element's own template
+  line. The mockups extend the design copies of the selection parts,
+  because the `@mokly/ui` parts cannot draw an element before Milestone 8.
 - Inspect's Selection section gives a keyboard path. The path from the owning
   component and the selected element's children are buttons, so a keyboard
   reader moves up and down from a selected component. Design call
@@ -572,50 +654,60 @@ Depends on: none
 
 Draw element selection in the design catalogue, in both viewports, with the
 second click that decision 2 chose. The page `design/canvas/inspect` already
-renders five screens, so the element states go to a new child page. Then
+renders five screens, so the element states go to a new Canvas page. Then
 update the cloud mockups that draw the private comparison overlay, which
 decision 6 removes.
 
-- [ ] Add the child page `design/canvas/inspect/elements` with its
-      `_folder.json` and entry module, linked from `design/canvas/inspect`.
-- [ ] Draw an element selected inside a selected component on Mobile · Light,
+- [x] Add the Canvas page `design/canvas/elements` with its `_folder.json`
+      and entry module, beside `design/canvas/inspect`. Add its screens to the
+      frozen inventories `tests/fixtures/design/inventory.json` and
+      `tests/fixtures/design-library/browser-inventory.json`.
+- [x] Draw an element selected inside a selected component on Mobile · Light,
       with Inspect open at the Selection section. Draw the outline, the
       handles, the name tag, the size tag, and the padding redline.
-- [ ] Draw the Selection section of an element:
-  - [ ] the path from the owning component, and the tag, `id`, and classes;
-  - [ ] the source location of an HTML element, and the owner's source for a
+- [x] Draw the Selection section of an element:
+  - [x] the path from the owning component, and the tag, `id`, and classes;
+  - [x] the source location of an HTML element, and the owner's source for a
         React element;
-  - [ ] the size and the box model.
-- [ ] Draw the hover outline of the element that the next click selects,
+  - [x] the size and the box model.
+- [x] Draw the hover outline of the element that the next click selects,
       inside a selected component, and an element selected by a first
       click outside every component.
-- [ ] Draw the keyboard path of the Selection section: the path buttons and
+- [x] Draw the keyboard path of the Selection section: the path buttons and
       the child element buttons.
-- [ ] Draw a frame whose element details are not available, with component
+- [x] Draw a frame whose element details are not available, with component
       inspection still working.
-- [ ] Draw the compact layout's pill for a selected element.
-- [ ] Extend the shared design parts `examples/basic/specs/design/canvas/parts/selection.tsx`
+- [x] Draw the compact layout's pill for a selected element.
+- [x] Extend the shared design parts `examples/basic/specs/design/canvas/parts/selection.tsx`
       and `examples/basic/specs/design/canvas/parts/inspect_selection.tsx`,
       with their styles under `examples/basic/design-library`.
-- [ ] Run the mockup check named in `AGENTS.md`. Smoke-test the changed pages
+- [x] Run the mockup check named in `AGENTS.md`. Smoke-test the changed pages
       through `npm run dev`.
-- [ ] Update the cloud mockups that draw a private comparison as blocked, so
+- [x] Update the cloud mockups that draw a private comparison as blocked, so
       that a private comparison draws as a public one does:
-  - [ ] `ComparisonOverlay` in
+  - [x] `ComparisonOverlay` in
         `docs/mockups/src/screens/product/viewer/published-slots.tsx`, and
         `comparisonBlocked` in
         `docs/mockups/src/screens/product/viewer/screen.tsx` and
         `docs/mockups/src/screens/product/viewer/published-viewer.tsx`;
-  - [ ] `ViewerStandaloneComparisonScreen` in
+  - [x] `ViewerStandaloneComparisonScreen` in
         `docs/mockups/src/screens/product/viewer/standalone-screen.tsx`, and
         the `comparison` state of
         `docs/mockups/src/entries/product/viewer/standalone/catalogue.mockup.tsx`;
-  - [ ] their tests in `docs/mockups/src/_tests_/folio.test.ts` and
+  - [x] their tests in `docs/mockups/src/_tests_/folio.test.ts` and
         `docs/mockups/src/_tests_/viewer-recovery.spec.ts`, under the removal
         rule of the `testing` skill.
-- [ ] Run the cloud mockup check that `docs/mockups/README.md` gives.
-- [ ] Update the design and the TODOs of this plan for each problem that the
+- [x] Run the cloud mockup check that `docs/mockups/README.md` gives.
+- [x] Update the READMEs and guides next to the changed mockups:
+      `examples/basic/design-library/README.md`, `docs/mockups/README.md`,
+      and `docs/mockups/composition.md`.
+- [x] Update the design and the TODOs of this plan for each problem that the
       mockups show.
+- [ ] Redraw the hover and the selected states of `design/canvas/elements`
+      under Cal's answers to decisions 7 and 8, and rerun both mockup checks.
+
+Evidence: `.context/element-inspection/milestone-1/report.md` and the
+screenshots beside it.
 
 ## Milestone 2: Documentation and protocol
 
@@ -645,7 +737,18 @@ that links the milestone that builds it.
       `docs/protocol/mokly-viewer-selection-canvas.md`, and from
       `docs/protocol/mokly-viewer-markers.md`.
 - [ ] Update `docs/protocol/mokly-component-inspector-design.md` with the
-      element Selection section and the new artboards.
+      element Selection section, the Elements row, the hint "Click an
+      element on a frame to inspect it.", and the new artboards.
+- [ ] Update the pages that describe the changed mockups:
+      `docs/protocol/mokly-shell-canvas-inventory.md` (the table and its
+      counts), `docs/protocol/mokly-design-component-library-canvas.md`
+      (the element kind and the hover form of the Selection part), and
+      `docs/protocol/mokly-shell-design-catalogue.md` (Invoice is an HTML
+      screen).
+- [ ] Update the cloud pages that name the removed private comparison
+      drawings or the overlay: `docs/protocol/cloud/product-mockups-viewer.md`,
+      `docs/protocol/cloud/mockup-tooling.md`, and
+      `docs/protocol/cloud/viewer-chrome.md`.
 - [ ] Add `docs/protocol/mokly-element-references.md`: the element
       reference, the region table, the text digest, the alignment of two
       maps with its results, its integer weights and thresholds, and the
@@ -803,9 +906,12 @@ Depends on: 1, 7
 
 Show element selection on the canvas and in Inspect, as the mockups draw it.
 
-- [ ] Add the clicks of decision 2 to the canvas: the second click, the
-      first click outside every component, Escape, and the hover outline
+- [ ] Add the clicks of decisions 2 and 7 to the canvas: the second click,
+      the first click outside every component, Escape, and the hover outline
       of the element that the next click selects.
+- [ ] Add the Elements row to a component's Selection section, and change
+      the empty hint in `packages/ui/src/inspect-selection/inspect-selection.tsx`
+      to "Click an element on a frame to inspect it."
 - [ ] Extend `CanvasSelection`, `InspectSelection`, `BoxModel`, and
       `SelectionPill` in `packages/ui/src` for an element.
 - [ ] Wire the element details in `packages/viewer/src/shell/selection_details.ts`
@@ -869,6 +975,8 @@ Show private comparisons and previous versions as the mockups draw them.
       to a private comparison that loads through the transport.
 - [ ] Delete `plans/follow-ups/private-comparison-overlay-blocks-current.md`,
       and name it in the commit message.
+- [ ] Update `docs/development/cloud.md` and `docs/ops/preview.md`, which
+      describe the overlay.
 - [ ] Smoke-test a private comparison and a private previous version in the
       local cloud stack of `npm run dev:cloud`.
 

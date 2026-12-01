@@ -10,6 +10,7 @@ import type { FramesFilterProps } from "../../../library/inspector/frames-filter
 import { MetaRow } from "../../../parts/metadata_row.js";
 import { SUBJECTS } from "../../../parts/subjects.js";
 import { CANVAS_PAGES } from "../../parts/destinations.js";
+import type { CanvasElement } from "../../parts/elements.js";
 import { CANVAS_ENTRIES } from "../../parts/entries.js";
 import {
   InspectFold,
@@ -19,6 +20,7 @@ import {
   InspectSelection,
   WrappingPath,
 } from "../../parts/inspect.js";
+import { InspectElementSelected } from "../../parts/inspect_element.js";
 import { NoComponents, ScreenUsage } from "../../parts/inspect_folds.js";
 import { InspectVariants } from "../../parts/inspect_variants.js";
 
@@ -72,10 +74,16 @@ function InvoiceRows() {
 
 /**
  * Inspect for the moved Invoice: its head with the Moved from row, its
- * rationale, its Overdue variant, its two Light frames, and the folded
- * sections of a screen with no props that renders no registered component.
+ * rationale, its Overdue variant, its two Light frames, the Selection
+ * section with the selected element, if any, and the folded sections of a
+ * screen with no props that renders no registered component.
  */
-export function InvoiceInspect() {
+export function InvoiceInspect({
+  element,
+}: {
+  /** The element that the reader selected on a frame; none by default. */
+  element?: CanvasElement | undefined;
+}) {
   const subject = SUBJECTS.invoice;
   return (
     <>
@@ -90,7 +98,11 @@ export function InvoiceInspect() {
         variants={[{ label: "Invoice", current: true }, { label: "Overdue" }]}
       />
       <InspectFrames count={2} filter={LIGHT_ONLY_FRAMES} />
-      <InspectSelection />
+      {element === undefined ? (
+        <InspectSelection />
+      ) : (
+        <InspectElementSelected element={element} initial />
+      )}
       <InspectFold name="props" title="Props">
         <NoPropsPanel />
       </InspectFold>

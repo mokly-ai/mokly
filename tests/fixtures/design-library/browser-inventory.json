@@ -123,6 +123,43 @@
   },
   {
     "kind": "screen",
+    "path": "design/canvas/elements/hover",
+    "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/elements/outside",
+    "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/elements/outside/invoice",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/elements/outside"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/elements/path",
+    "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/elements/path/actions",
+    "colorSchemes": ["light", "dark"],
+    "variantOf": "design/canvas/elements/path"
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/elements/selected",
+    "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
+    "path": "design/canvas/elements/unavailable",
+    "colorSchemes": ["light", "dark"]
+  },
+  {
+    "kind": "screen",
     "path": "design/canvas/evidence/ignored",
     "colorSchemes": ["light", "dark"]
   },

@@ -1,5 +1,6 @@
 import type { NavigationState } from "../../parts/navigation_states.js";
 import { EXPLORER_NAVIGATION_STATES } from "../components/parts/navigation.js";
+import { ELEMENT_NAVIGATION_STATES } from "../elements/parts/navigation.js";
 import { EVIDENCE_NAVIGATION_STATES } from "../evidence/parts/navigation.js";
 import { FLOW_NAVIGATION_STATES } from "../flows/parts/navigation.js";
 import { LOADING_NAVIGATION_STATES } from "../loading/parts/navigation.js";
@@ -72,6 +73,7 @@ const detailsSelection = { canvas: { changesTab: C.addedChanges } } as const;
  * Tags row's chips open their filters.
  */
 export const CANVAS_NAVIGATION_STATES = {
+  ...ELEMENT_NAVIGATION_STATES,
   ...OUTCOME_NAVIGATION_STATES,
   ...LOADING_NAVIGATION_STATES,
   ...SEARCH_NAVIGATION_STATES,

@@ -1,12 +1,14 @@
-import type { CSSProperties, ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 
 import { mockLink } from "@mokly/mokly";
 
 import { CanvasGlyph } from "../../library/canvas/glyphs.js";
 import { selection } from "../../library/canvas/selection.js";
-import { useDesignInstance } from "../../library/composition.js";
+import { optional, useDesignInstance } from "../../library/composition.js";
 import { useDesignNavigation } from "../../parts/design_navigation.js";
 
+import type { CanvasDestination } from "./destinations.js";
+import { elementName, ownerName, type CanvasElement } from "./elements.js";
 import { frameSize, type CanvasFrameSpec } from "./frames.js";
 import {
   instanceSize,
@@ -41,7 +43,7 @@ function SelectionPlace({
  * The canvas is zoomed far enough for the padding to read, so the selection
  * draws its redline inside the instance's border.
  */
-function StageSelection({ instance }: { instance: CanvasInstance }) {
+export function StageSelection({ instance }: { instance: CanvasInstance }) {
   return (
     <SelectionPlace box={instance.box}>
       <selection.Component
@@ -58,6 +60,146 @@ function StageSelection({ instance }: { instance: CanvasInstance }) {
 /** The overlays of a stage that shows one instance selected. */
 export function selectionOverlays(instance: CanvasInstance) {
   return { [instance.frame.id]: <StageSelection instance={instance} /> };
+}
+
+/**
+ * The selection of one element over the frame it was picked on: the
+ * registered selection's element form, whose name tag reads the element's
+ * tag and first class. It draws the redline where the element has a left
+ * padding.
+ */
+export function ElementSelection({ element }: { element: CanvasElement }) {
+  const padding = element.padding.left;
+  return (
+    <SelectionPlace box={element.box}>
+      <selection.Component
+        moklyInstance={useDesignInstance("selection")}
+        name={elementName(element)}
+        {...instanceSize(element)}
+        kind="element"
+        {...optional("padding", padding > 0 ? padding : undefined)}
+        border={element.border.left}
+      />
+    </SelectionPlace>
+  );
+}
+
+/** The overlays of a stage that shows one element selected. */
+export function elementSelectionOverlays(element: CanvasElement) {
+  return { [element.frame.id]: <ElementSelection element={element} /> };
+}
+
+/**
+ * The outline of what the next click selects, while the pointer rests over
+ * it: the registered selection's hover form over the target's box. Its tag
+ * opens the artboard that shows the click's outcome.
+ */
+export function HoverOutline({
+  box,
+  kind,
+  name,
+  to,
+}: {
+  box: SketchBox;
+  kind: "element" | "instance";
+  name: string;
+  to?: CanvasDestination | undefined;
+}) {
+  return (
+    <SelectionPlace box={box}>
+      <selection.Component
+        moklyInstance={useDesignInstance("hover")}
+        name={name}
+        {...instanceSize({ box })}
+        kind={kind}
+        hover
+        {...optional("destination", to)}
+      />
+    </SelectionPlace>
+  );
+}
+
+/**
+ * The pill above the phone's dock, which names the selection: a chip with
+ * the selection's name and glyph, its other values in mono, and a chevron.
+ * Like the dock's current tab, it opens the panel sheet where an artboard
+ * shows the sheet with the selection, and is a picture of itself otherwise.
+ */
+function Pill({
+  glyph,
+  name,
+  values,
+}: {
+  glyph: "component" | "element";
+  name: string;
+  values: readonly { key: string; value: ReactNode }[];
+}) {
+  const to = useDesignNavigation().canvas?.panelSheet;
+  // The spaces between the parts keep the pill's name in words; the flex
+  // layout spaces them on screen.
+  const content = (
+    <>
+      <span className="cv-pill-name">
+        <CanvasGlyph name={glyph} size={12} />
+        {name}
+      </span>{" "}
+      <span className="cv-pill-props">
+        {values.map(({ key, value }, index) => (
+          <Fragment key={key}>
+            {index === 0 ? null : " "}
+            <span>
+              <i>{key}</i> {value}
+            </span>
+          </Fragment>
+        ))}
+      </span>
+      <CanvasGlyph name="chevron" size={14} />
+    </>
+  );
+  return to === undefined ? (
+    <span className="cv-pill">{content}</span>
+  ) : (
+    <a className="cv-pill" href={mockLink(to)}>
+      {content}
+    </a>
+  );
+}
+
+/**
+ * The pill while an instance is selected: its component, its first prop,
+ * and its padding.
+ */
+export function SelectionPill({ instance }: { instance: CanvasInstance }) {
+  const [first] = instance.props;
+  return (
+    <Pill
+      glyph="component"
+      name={instance.component}
+      values={[
+        ...(first === undefined
+          ? []
+          : [{ key: first.name, value: first.value }]),
+        { key: "padding", value: instance.padding.left },
+      ]}
+    />
+  );
+}
+
+/**
+ * The pill while an element is selected: its tag and first class, the
+ * component or the screen that owns it, and its padding.
+ */
+export function ElementPill({ element }: { element: CanvasElement }) {
+  return (
+    <Pill
+      glyph="element"
+      name={elementName(element)}
+      values={[
+        { key: "in", value: ownerName(element.owner) },
+        { key: "padding", value: element.padding.left },
+      ]}
+    />
+  );
 }
 
 /**
@@ -82,45 +224,4 @@ function FrameSelection({ frame }: { frame: CanvasFrameSpec }) {
 /** The overlays of a stage that shows one frame selected. */
 export function frameSelectionOverlays(frame: CanvasFrameSpec) {
   return { [frame.id]: <FrameSelection frame={frame} /> };
-}
-
-/**
- * The pill above the phone's dock while an instance is selected: its
- * component, its first prop, and its padding, with a chevron. Like the dock's
- * current tab, it opens the panel sheet where an artboard shows the sheet
- * with the selection, and is a picture of itself otherwise.
- */
-export function SelectionPill({ instance }: { instance: CanvasInstance }) {
-  const to = useDesignNavigation().canvas?.panelSheet;
-  const [first] = instance.props;
-  // The spaces between the parts keep the pill's name in words; the flex
-  // layout spaces them on screen.
-  const content = (
-    <>
-      <span className="cv-pill-name">
-        <CanvasGlyph name="component" size={12} />
-        {instance.component}
-      </span>{" "}
-      <span className="cv-pill-props">
-        {first === undefined ? null : (
-          <>
-            <span>
-              <i>{first.name}</i> {first.value}
-            </span>{" "}
-          </>
-        )}
-        <span>
-          <i>padding</i> {instance.padding.left}
-        </span>
-      </span>
-      <CanvasGlyph name="chevron" size={14} />
-    </>
-  );
-  return to === undefined ? (
-    <span className="cv-pill">{content}</span>
-  ) : (
-    <a className="cv-pill" href={mockLink(to)}>
-      {content}
-    </a>
-  );
 }

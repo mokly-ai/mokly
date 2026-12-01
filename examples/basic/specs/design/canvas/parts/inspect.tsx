@@ -220,7 +220,7 @@ export function InspectFrames({
 export function InspectSelection() {
   return (
     <InspectSection title="Selection">
-      <p className="cv-hint">Click an element on a frame to see its props.</p>
+      <p className="cv-hint">Click an element on a frame to inspect it.</p>
     </InspectSection>
   );
 }

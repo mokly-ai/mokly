@@ -37,8 +37,9 @@ export interface SelectionFrame {
  * One registered instance of a depicted entry, as its instance record holds
  * it: its component, the instance that renders it, the props that its owner
  * supplies, the frame that the reader selects it on with its measurements
- * there, its component's source, the artboard that shows it selected, and
- * the Canvas artboard that opens its component.
+ * there, its component's source, the artboard that shows it selected, the
+ * Canvas artboard that opens its component, and the artboard that shows its
+ * top element selected.
  */
 export interface CanvasInstance extends SketchMeasure {
   id: string;
@@ -55,6 +56,8 @@ export interface CanvasInstance extends SketchMeasure {
   page: CanvasDestination;
   /** The Canvas artboard that opens the instance's component, if any. */
   componentPage?: CanvasDestination | undefined;
+  /** The artboard that shows the instance's top element selected, if any. */
+  elementsPage?: CanvasDestination | undefined;
 }
 
 /** The instances of one depicted entry, by id, in the order of its records. */
@@ -152,11 +155,14 @@ export function instanceLabel(instance: CanvasInstance): string {
   return `${instance.component} · ${instance.id}`;
 }
 
-/** The size that the selection and Inspect show, in whole pixels. */
-export function instanceSize(instance: CanvasInstance) {
+/**
+ * The size of a selected instance or element that the selection and Inspect
+ * show, in whole pixels.
+ */
+export function instanceSize({ box }: Pick<SketchMeasure, "box">) {
   return {
-    width: Math.round(instance.box.width),
-    height: Math.round(instance.box.height),
+    width: Math.round(box.width),
+    height: Math.round(box.height),
   };
 }
 

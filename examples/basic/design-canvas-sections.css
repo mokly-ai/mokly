@@ -4,11 +4,13 @@
    the pill that names the selection on a phone. The instance tree, the
    supplied props' message, the usage list, and the props form are the
    shipped ones, from their @mokly/ui stylesheets, in the package's order;
-   the rules below set them in Inspect's type. */
+   the rules below set them in Inspect's type. A selected element's path,
+   its steps, and its source line come from `design-canvas-elements.css`. */
 @import "../../packages/ui/src/instance-tree/instance-tree.css";
 @import "../../packages/ui/src/props-panel/props-panel.css";
 @import "../../packages/ui/src/usage-list/usage-list.css";
 @import "../../packages/ui/src/controls-panel/controls-panel.css";
+@import "./design-canvas-elements.css";
 
 /* The panel opens scrolled to this section, as it does after a selection or
    once a reader unfolds a section. */

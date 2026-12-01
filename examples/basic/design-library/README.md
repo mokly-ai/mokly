@@ -48,12 +48,16 @@ the stage. Then come
 `design-canvas-inspect.css`, Inspect's sections; `design-canvas-sections.css`,
 the sections that a selection and an unfolded section fill, which imports the
 package stylesheets of the instance tree, the supplied props, the usage list,
-and the props form; and `design-canvas-changes.css`, the Changes tab's
+and the props form, and then `design-canvas-elements.css`, a selected
+element's path, its steps, and its source line, and a selected instance's
+Elements row; and `design-canvas-changes.css`, the Changes tab's
 Compared rail and comparison details and Side by side on the stage. One sheet
 for the states of each Canvas folder follows: `design-canvas-outcomes.css`,
 `design-canvas-flows.css`, `design-canvas-loading.css`,
 `design-canvas-search.css`, `design-canvas-components.css`,
-`design-canvas-props.css` and `design-canvas-evidence.css`.
+`design-canvas-props.css` and `design-canvas-evidence.css`. The Element
+selection folder needs no sheet of its own, because its states draw only the
+selection and Inspect's sections.
 `design-documents.css` sets the Markdown of a
 reading frame. After the `$componentStylesheets` marker,
 `design-canvas-shell.css` imports the shipped shell layout and holds the

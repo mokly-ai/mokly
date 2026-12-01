@@ -1,4 +1,5 @@
 import { EXPLORER_PAGES } from "../components/parts/destinations.js";
+import { ELEMENT_PAGES } from "../elements/parts/destinations.js";
 import { EVIDENCE_PAGES } from "../evidence/parts/destinations.js";
 import { FLOW_PAGES } from "../flows/parts/destinations.js";
 import { LOADING_PAGES } from "../loading/parts/destinations.js";
@@ -51,6 +52,7 @@ const STAGE_PAGES = {
  */
 export const CANVAS_PAGES = {
   ...STAGE_PAGES,
+  ...ELEMENT_PAGES,
   ...OUTCOME_PAGES,
   ...LOADING_PAGES,
   ...SEARCH_PAGES,

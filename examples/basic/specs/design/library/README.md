@@ -149,10 +149,12 @@ number, links its title to the step's screen, and reads its description below
 the label; a frame that keeps its light view under Dark adds `Light only`
 after its name; `canvas/zoom-pill`, zoom out, the zoom level, zoom in
 and Fit, whose Fit-only form the dock holds; `canvas/selection`, the
-selected instance's outline with eight handles, its name and size tags, and
-the redline of its padding from inside its border to its content, or a
-selected frame's outline with a handle at
-each corner and its size, whose marks keep their size at every zoom;
+selected instance's or element's outline with eight handles, its name and
+size tags, and the redline of its padding from inside its border to its
+content, where an element's name tag reads its tag and first class, a
+selected frame's outline with a handle at each corner and its size, or,
+under the pointer, the thin outline and soft name tag of what the next
+click selects, whose marks keep their size at every zoom;
 `canvas/swipe-divider`,
 Swipe's divider over a frame, with its grip and the Before and Current tags;
 `panels/floating-panel`, the floating catalogue and right panel, and their
@@ -179,10 +181,16 @@ of itself, and the toggles, the switch, and the compact frame picker are
 native controls that the Canvas stylesheets read in place.
 
 Inspect's sections render the shipped parts of today's inspector tabs: the
-Selection section draws the selected instance's props in metadata rows and
-its box model, or the selected frame's size, variant, and scheme; Props
+Selection section draws the selected instance's props in metadata rows, its
+box model, and its top element in an Elements row, a selected element's
+owner, path, tag, `id`, classes, box model, children, and source, or the
+selected frame's size, variant, and scheme; Props
 holds the entry's edit form with its prop fields; Usage draws the shipped
-usage list; and Components draws the shipped instance tree. A component
+usage list; and Components draws the shipped instance tree. The owner chip,
+the path's steps, the children, and the Elements row each link to the
+artboard that shows their element or instance selected, where one exists,
+and are pictures otherwise, so a keyboard reader moves through the
+artboards up and down. A component
 opens as its variant set, so its Props edits the saved variant of the
 selected frame, or of the frame that holds the selected instance, and says
 to choose a variant while nothing is selected; choosing a variant selects
@@ -196,7 +204,10 @@ the saved states of `selection` select Welcome's four instances, those of
 Toolbar's two Actions. `../canvas/parts/instance_records.ts` holds each
 entry's instance records, with each instance's frame, outer box, border,
 and padding, from which the box model and the samples of
-`inspector/box-model` and `canvas/selection` derive their sizes. A
+`inspector/box-model` and `canvas/selection` derive their sizes.
+`../canvas/elements/parts/records.ts` holds the element records of the
+Element selection states in the same form, with each element's owner,
+path, children, and source. A
 static artboard opens the panel scrolled to the section that its state is
 about, the selection or an unfolded section. The Canvas family shows each
 component as the example defines it: `../canvas/parts/component_identity.ts`

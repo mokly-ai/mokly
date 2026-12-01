@@ -45,21 +45,17 @@ export function shownTab(tab: PanelTab): PanelTab {
  * `tab` selects the right panel's tab, and the Changes tab draws
  * `changesStart` before the comparison band. The drawing's embedded layout
  * draws the dock over the canvas's bottom, as the app's does, so the
- * workspace draws none. `overlay` covers the preview pane, which the
- * package's own stage overlay covers in the app, under the right panel and
- * the dock.
+ * workspace draws none.
  */
 export function PublishedWorkspace({
   viewport,
   colorScheme,
-  overlay,
   tab = "inspect",
   changesStart,
 }: {
   viewport: Viewport;
   /** The scheme that the reader asked for, the document's own. */
   colorScheme: ColorScheme;
-  overlay?: ReactNode;
   tab?: PanelTab;
   /** What the Changes tab's body draws first, such as the cloud's check. */
   changesStart?: ReactNode;
@@ -114,13 +110,6 @@ export function PublishedWorkspace({
           }}
           view={canvasView(viewport, frames)}
         />
-      }
-      previewStatus={
-        overlay === undefined ? undefined : (
-          <div className="fo-stage-overlay-static" data-mkc-stage-overlay="">
-            {overlay}
-          </div>
-        )
       }
     />
   );
