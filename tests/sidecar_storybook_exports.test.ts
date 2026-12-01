@@ -151,6 +151,77 @@ test("describe skips composition of an export tagged !mokly", async (context) =>
   );
 });
 
+test("describe and render ignore inherited meta !mokly tags and preserve the getter receiver", async (context) => {
+  const file = "entry.stories.tsx";
+  const root = await consumer(context, {
+    [file]: `export default {
+      __proto__: { tags: ["!mokly"], label: "Original meta" },
+      get parameters() { return { label: this.label }; },
+      render: (_args, { parameters }) => <output>{parameters.label}</output>,
+    };
+    export const Primary = {};`,
+  });
+  const { sidecar, generation, definitions } = await describeStoryFile(
+    context,
+    file,
+    root,
+  );
+  assert.deepEqual(definitions.diagnostics, []);
+  assert.deepEqual(
+    definitions.stories.map(({ id }) => id),
+    [`${file}#Primary`],
+  );
+  await installBindings(sidecar, generation);
+  const story = await sidecar.call<RenderResult>("renderStory", {
+    generation,
+    storyId: `${file}#Primary`,
+    props: {},
+    viewport: "mobile",
+    colorScheme: "light",
+  });
+  assert.equal(story.html, "<output>Original meta</output>");
+});
+
+test("an inherited meta mokly tag does not undo a preview !mokly tag", async (context) => {
+  const file = "entry.stories.tsx";
+  const root = await consumer(context, {
+    ".storybook/preview.ts": `export default { tags: ["!mokly"] };`,
+    [file]: `export default { __proto__: { tags: ["mokly"] } };
+      export const Primary = { get args() { throw new Error("excluded args read"); } };`,
+  });
+  const { definitions } = await describeStoryFile(context, file, root);
+  assert.deepEqual(definitions.diagnostics, []);
+  assert.deepEqual(definitions.stories, []);
+});
+
+test("describe ignores an inherited meta excludeStories filter", async (context) => {
+  const file = "entry.stories.tsx";
+  const root = await consumer(context, {
+    [file]: `export default { __proto__: { excludeStories: ["Primary"] } };
+      export const Primary = { render: () => <output>Primary</output> };`,
+  });
+  const { definitions } = await describeStoryFile(context, file, root);
+  assert.deepEqual(definitions.diagnostics, []);
+  assert.deepEqual(
+    definitions.stories.map(({ id }) => id),
+    [`${file}#Primary`],
+  );
+});
+
+test("describe leaves unrelated meta getters unread when meta has !mokly", async (context) => {
+  const file = "entry.stories.tsx";
+  const root = await consumer(context, {
+    [file]: `export default {
+      tags: ["!mokly"],
+      get args() { throw new Error("excluded meta args read"); },
+    };
+    export const Primary = {};`,
+  });
+  const { definitions } = await describeStoryFile(context, file, root);
+  assert.deepEqual(definitions.diagnostics, []);
+  assert.deepEqual(definitions.stories, []);
+});
+
 test("a healthy story renders when a sibling fails composition during render", async (context) => {
   const file = "entry.stories.tsx";
   const root = await consumer(context, {

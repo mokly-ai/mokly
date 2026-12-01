@@ -72,8 +72,8 @@ export function readStories(
     csf: require("storybook/internal/csf") as typeof Csf,
   }));
   const factory = Object.values(module).find(csf.isStory);
-  const meta = record(module.default ?? factory?.meta.input) as StoryMeta &
-    Record<string, unknown>;
+  const rawMeta = record(module.default ?? factory?.meta.input);
+  const meta = enumerableStoryMeta(rawMeta);
   const factoryPreview = factory?.meta.preview;
   const previewModule = record(
     previews && Object.hasOwn(previews, folder) ? previews[folder] : undefined,
@@ -82,7 +82,7 @@ export function readStories(
   const annotations = csf.isPreview(previewConfig)
     ? previewConfig.composed
     : record(factoryPreview ?? previewModule);
-  const title = entryTitle(meta, file, factory !== undefined);
+  const title = entryTitle(rawMeta, file, factory !== undefined);
   const setProject = () =>
     storybook.setProjectAnnotations([{ tags: ["mokly"] }, annotations]);
   const project = setProject();
@@ -162,13 +162,26 @@ export function readStories(
   const docs = record(stories[0]?.story.parameters.docs);
   const description = record(docs.description).component;
   return {
-    component: meta.component,
+    component: rawMeta.component,
     folder,
     title,
     description: typeof description === "string" ? description : "",
     beforeAll: previewSetupHooks(csf, previewConfig, annotations),
     stories,
   };
+}
+
+function enumerableStoryMeta(meta: Record<string, unknown>): StoryMeta {
+  const view: StoryMeta = Object.create(null);
+  for (const key of Reflect.ownKeys(meta)) {
+    if (Object.getOwnPropertyDescriptor(meta, key)?.enumerable) {
+      Object.defineProperty(view, key, {
+        enumerable: true,
+        get: () => Reflect.get(meta, key),
+      });
+    }
+  }
+  return view;
 }
 
 interface HookAnnotations {
