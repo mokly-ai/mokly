@@ -1,4 +1,4 @@
-//! Open regular files without following the final entry and hash bounded chunks.
+//! Open regular files for confined reads and hash bounded chunks.
 
 use std::fs::{File, OpenOptions};
 use std::io::Read;
@@ -6,13 +6,17 @@ use std::io::Read;
 use std::os::unix::fs::OpenOptionsExt;
 #[cfg(windows)]
 use std::os::windows::fs::OpenOptionsExt;
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 
+use cap_fs_ext::{DirExt, FollowSymlinks, OpenOptionsFollowExt};
+use cap_std::ambient_authority;
+use cap_std::fs::{self, Dir};
 use sha2::{Digest, Sha256};
 
 use crate::error::{Error, IoResult, Result};
 
-pub(crate) fn open(path: &Path) -> Result<File> {
+/// Open a regular file for reading without following the final path component.
+pub fn open(path: &Path) -> Result<File> {
     let mut options = OpenOptions::new();
     options.read(true);
     #[cfg(unix)]
@@ -20,6 +24,67 @@ pub(crate) fn open(path: &Path) -> Result<File> {
     #[cfg(windows)]
     options.custom_flags(0x00200000);
     let file = options.open(path).at("open regular file", path)?;
+    regular(file, path)
+}
+
+/// Open an absolute directory for confined reads without following links.
+pub fn open_root(path: &Path) -> Result<Dir> {
+    let mut anchor = PathBuf::new();
+    let mut names = Vec::new();
+    for component in path.components() {
+        match component {
+            Component::Prefix(_) | Component::RootDir => anchor.push(component.as_os_str()),
+            Component::Normal(name) => names.push(name),
+            Component::CurDir | Component::ParentDir => {
+                return Err(Error::Unexpected { path: path.into() });
+            }
+        }
+    }
+    if !anchor.is_absolute() {
+        return Err(Error::Unexpected { path: path.into() });
+    }
+    let mut directory =
+        Dir::open_ambient_dir(anchor, ambient_authority()).at("open directory anchor", path)?;
+    for name in names {
+        directory = directory
+            .open_dir_nofollow(name)
+            .at("open directory", path)?;
+    }
+    Ok(directory)
+}
+
+/// Open a regular file relative to a held directory without following any link.
+pub fn open_confined(root: &Dir, path: &Path) -> Result<File> {
+    let mut parents = path.components();
+    let Some(Component::Normal(name)) = parents.next_back() else {
+        return Err(Error::Unexpected { path: path.into() });
+    };
+    let mut directory = None;
+    for component in parents {
+        let Component::Normal(part) = component else {
+            return Err(Error::Unexpected { path: path.into() });
+        };
+        directory = Some(
+            directory
+                .as_ref()
+                .unwrap_or(root)
+                .open_dir_nofollow(part)
+                .at("open directory", path)?,
+        );
+    }
+    let mut options = fs::OpenOptions::new();
+    options.read(true).follow(FollowSymlinks::No);
+    #[cfg(unix)]
+    fs::OpenOptionsExt::custom_flags(&mut options, libc::O_NONBLOCK);
+    let file = directory
+        .as_ref()
+        .unwrap_or(root)
+        .open_with(name, &options)
+        .at("open regular file", path)?;
+    regular(file.into_std(), path)
+}
+
+fn regular(file: File, path: &Path) -> Result<File> {
     let metadata = file.metadata().at("inspect open file", path)?;
     if !metadata.is_file() || metadata.file_type().is_symlink() {
         return Err(Error::Unexpected { path: path.into() });

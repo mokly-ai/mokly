@@ -49,6 +49,8 @@ pub trait Files: Send + Sync {
     fn mkdir(&self, path: &Path) -> Result<()>;
     /// Create a file exclusively.
     fn write(&self, path: &Path, bytes: &[u8]) -> Result<()>;
+    /// Create a file exclusively and return its writer for streaming.
+    fn create_file(&self, path: &Path) -> Result<Box<dyn Write>>;
     /// Unlink one file or symlink.
     fn unlink(&self, path: &Path) -> Result<()>;
     /// Remove an empty directory only.
@@ -137,12 +139,10 @@ impl Files for SystemFiles {
         fs::create_dir(path).at("create directory", path)
     }
     fn write(&self, path: &Path, bytes: &[u8]) -> Result<()> {
-        let mut file = fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .open(path)
-            .at("create file", path)?;
-        file.write_all(bytes).at("write", path)
+        create_file(path)?.write_all(bytes).at("write", path)
+    }
+    fn create_file(&self, path: &Path) -> Result<Box<dyn Write>> {
+        Ok(Box::new(create_file(path)?))
     }
     fn unlink(&self, path: &Path) -> Result<()> {
         fs::remove_file(path).at("unlink", path)
@@ -157,6 +157,14 @@ impl Files for SystemFiles {
             Some(_) => Err(Error::Unexpected { path: path.into() }),
         }
     }
+}
+
+fn create_file(path: &Path) -> Result<fs::File> {
+    fs::OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(path)
+        .at("create file", path)
 }
 
 #[cfg(unix)]

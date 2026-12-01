@@ -1,9 +1,9 @@
-//! Shared path safety for output admission and final filesystem writes.
+//! Shared path and size admission for output writes.
 
 use std::collections::BTreeMap;
 
 use crate::output::error::AdmissionError;
-use crate::output::validation::{MARKER, portable_path};
+use crate::output::validation::{FILE_LIMIT, MARKER, portable_path};
 
 /// Portable output paths with exact, case, and prefix collision checks.
 #[derive(Clone, Debug, Default)]
@@ -18,8 +18,16 @@ impl Paths {
         self.record(path)
     }
 
-    /// Record a path after the caller checks the portable grammar.
-    pub(super) fn record(&mut self, path: &str) -> Result<(), AdmissionError> {
+    /// Admit a regular file path and its byte length.
+    pub fn insert_file(&mut self, path: &str, size: usize) -> Result<(), AdmissionError> {
+        portable(path)?;
+        if size > FILE_LIMIT {
+            return Err(AdmissionError::TooLarge { path: path.into() });
+        }
+        self.record(path)
+    }
+
+    fn record(&mut self, path: &str) -> Result<(), AdmissionError> {
         let folded = path.to_lowercase();
         let collision = if folded == MARKER || folded.starts_with(&format!("{MARKER}/")) {
             Some(MARKER.to_owned())
@@ -49,7 +57,7 @@ impl Paths {
     }
 }
 
-pub(super) fn portable(path: &str) -> Result<(), AdmissionError> {
+fn portable(path: &str) -> Result<(), AdmissionError> {
     if portable_path(path).is_err() {
         return Err(AdmissionError::Portable { path: path.into() });
     }
