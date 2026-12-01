@@ -60,8 +60,10 @@ serves no longer apply. The grace period stays at 30 seconds.
 
 ### 2. Choose which steps a takeover continues
 
-Open. Asked 2026-12-01. The options check of 2026-12-01 added D, E and F
-and changed the wider fix from C to F. Its summary is in
+Decided 2026-12-01: **A**, keep only the publish step. Cal chose it in the
+Conductive session of this workspace. A pod that stops before `publish`
+loses the attempt, which retries as today. The options check of 2026-12-01
+added D, E and F and changed the wider fix from C to F. Its summary is in
 `.context/build-takeover-on-worker-stop/options-check.md`.
 
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Small.
@@ -112,8 +114,7 @@ and changed the wider fix from C to F. Its summary is in
   save minutes. D is the next best: for about one more day, a clean deploy
   no longer costs an attempt. Milestone 1 checks the guess against the step
   times of recent builds.
-- **Action:** ask the user, because the choice sets which deploys still
-  restart a build.
+- **Action:** decided, apply A.
 
 ## Design
 
