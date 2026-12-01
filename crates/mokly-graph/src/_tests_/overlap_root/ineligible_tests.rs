@@ -72,6 +72,7 @@ fn unprepared_views_use_ordinary_workers_without_completion_or_early_fragment() 
                 cache.insert(
                     NodeKey("caller".into()),
                     Arc::new(Artifact {
+                        elements: None,
                         bytes: document("<p>Cached</p>").into_bytes(),
                         content_type: "text/html".into(),
                         fragment: None,

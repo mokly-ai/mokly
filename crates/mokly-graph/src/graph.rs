@@ -142,6 +142,7 @@ impl Graph {
             self.cache.insert(
                 stylesheet_key.clone(),
                 Arc::new(Artifact {
+                    elements: None,
                     bytes: bundle.css.into_bytes(),
                     document: None,
                     fragment: None,

@@ -7,8 +7,11 @@ use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_html::composition::Composed;
 use mokly_html::markdown::LinkResolver;
 use mokly_html::tree::{self, Node};
-use mokly_html::{controls, links, markdown, normalization, safety, serialize, url_safety};
+use mokly_html::{
+    controls, element_map, links, markdown, normalization, safety, serialize, url_safety,
+};
 use mokly_model::axes::Viewport;
+use mokly_model::canonical;
 use mokly_model::catalogue::{EntryContent, ModelEntry};
 use mokly_model::usage::CatalogueUsage;
 
@@ -64,8 +67,19 @@ pub(crate) fn finish(
         });
     }
     let bytes = serialize::html(&document.tree).into_bytes();
+    let elements = if matches!(
+        entry.content,
+        EntryContent::Screen { .. } | EntryContent::Component { .. }
+    ) {
+        element_map::build(&document)
+            .and_then(|map| canonical::to_string(&map).ok())
+            .map(|json| Arc::from(json.into_bytes()))
+    } else {
+        None
+    };
     Ok(Arc::new(Artifact {
         bytes,
+        elements,
         document: Some(document),
         fragment: None,
         content_type: "text/html; charset=utf-8".into(),

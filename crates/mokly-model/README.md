@@ -207,6 +207,8 @@ with the `test-support` feature in their dev-dependencies.
   private in-memory catalogue that the projection reads.
 - [`src/deployment.rs`](./src/deployment.rs) defines `DeploymentFileV1`, the
   static deployment identity file.
+- [`src/element_map.rs`](./src/element_map.rs) defines `ElementMapV1`,
+  its tuple records, and the shared FNV-1a hash functions.
 - [`src/public_index.rs`](./src/public_index.rs) and
   [`src/public_detail.rs`](./src/public_detail.rs) define the public roots
   `CatalogueReadModel`, `EntryDetailV4`, and `LiveDescriptorV3`.
@@ -243,6 +245,7 @@ with the `test-support` feature in their dev-dependencies.
 
 - [Catalogue model and public shapes](../../docs/protocol/mokly-catalogue.md).
 - [Serialization](../../docs/protocol/mokly-catalogue-serialization.md).
+- [Element maps](../../docs/protocol/mokly-element-map.md).
 - [Entry props](../../docs/protocol/mokly-entry-props.md).
 - [Component props](../../docs/protocol/mokly-component-props.md).
 - [Format inventory](../../docs/protocol/mokly-format-versions.md).

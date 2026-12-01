@@ -140,6 +140,7 @@ async fn authored_reads_check_one_membership_and_open_one_handle_per_request() {
 fn preview_asset_capacity_is_checked_before_copying_any_payload() {
     let mut rendered = TemporaryDocument {
         artifact: Arc::new(Artifact {
+            elements: None,
             bytes: b"<p>Home</p>".to_vec(),
             content_type: "text/html".into(),
             document: None,

@@ -36,6 +36,7 @@ pub(super) fn encode(records: &[Record], version: &str) -> Option<Vec<u8>> {
 
 pub(super) fn records(count: usize) -> Vec<Record> {
     let artifact = Artifact {
+        elements: None,
         bytes: b"complete".to_vec(),
         content_type: "text/html".into(),
         fragment: None,
@@ -250,7 +251,7 @@ fn a_foreign_segment_is_rejected_before_its_payload_is_read() {
     bytes.truncate(12 + u32::from_le_bytes(length) as usize);
     let header = String::from_utf8(bytes[12..].to_vec())
         .unwrap()
-        .replace("\"formatVersion\":1", "\"formatVersion\":2")
+        .replace("\"formatVersion\":2", "\"formatVersion\":1")
         .into_bytes();
     let mut prefix = bytes[..12].to_vec();
     prefix.extend_from_slice(&header);

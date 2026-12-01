@@ -1,6 +1,6 @@
 # Element Map
 
-Status: Not built yet. [Milestone 3 of the element inspection plan](../../plans/element-inspection.md#milestone-3-element-maps-in-the-core) writes the maps, and [Milestone 4](../../plans/element-inspection.md#milestone-4-map-delivery) delivers them.
+Status: Serve and `build` deliver no maps yet, and a control render carries none. [Milestone 4 of the element inspection plan](../../plans/element-inspection.md#milestone-4-map-delivery) delivers them.
 
 An element map lists the elements of one view, so that the viewer and a frame
 can name an element by its number. The

@@ -1,0 +1,95 @@
+//! Element map records and the hashes shared by map producers and readers.
+
+use serde::{Deserialize, Serialize};
+use ts_rs::TS;
+
+/// A numbered view of the elements under one document's body.
+#[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct ElementMapV1 {
+    /// Element map schema version.
+    #[ts(type = "1")]
+    pub schema_version: u32,
+    /// Number of elements, at most 1,000,000.
+    pub count: usize,
+    /// FNV-1a checksum of the tags in element order.
+    pub tag_checksum: u32,
+    /// Unique strings in order of first use.
+    pub strings: Vec<String>,
+    /// Regions in usage range order.
+    pub regions: Vec<ElementRegion>,
+    /// Elements in tree order.
+    pub rows: Vec<ElementRow>,
+}
+
+/// An element in body tree order.
+#[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize, TS)]
+pub struct ElementRow(
+    /// Local tag name index in the string table.
+    pub usize,
+    /// Namespace number, with HTML at 0, SVG at 1, and MathML at 2.
+    #[ts(type = "0 | 1 | 2")]
+    pub u8,
+    /// Parent element number, absent for a child of the body.
+    pub Option<usize>,
+    /// Owning region index, absent outside all ownership regions.
+    pub Option<usize>,
+    /// Authored id index in the string table.
+    pub Option<usize>,
+    /// Authored class value index in the string table.
+    pub Option<usize>,
+    /// Authored HTML start tag location, when available.
+    pub Option<ElementSource>,
+    /// FNV-1a digest of the element's normalized own text.
+    pub u32,
+);
+
+/// A repository-relative source location for an authored start tag.
+#[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize, TS)]
+pub struct ElementSource(
+    /// Source path index in the string table.
+    pub usize,
+    /// One-based line.
+    pub usize,
+    /// One-based column.
+    pub usize,
+);
+
+/// One physical placement of a logical region.
+#[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize, TS)]
+pub struct ElementRegion(
+    /// Kind of ownership region.
+    pub ElementRegionKind,
+    /// Instance or slot key, absent for the root.
+    pub Option<String>,
+    /// Zero-based placement among ranges of the same kind and key.
+    pub usize,
+);
+
+/// Ownership kinds recorded in the element map.
+#[derive(Clone, Copy, Debug, Eq, Hash, PartialEq, Deserialize, Serialize, TS)]
+#[serde(rename_all = "lowercase")]
+pub enum ElementRegionKind {
+    /// Root of a component view.
+    Root,
+    /// Placement of an instance.
+    Instance,
+    /// Placement of a supplied slot.
+    Slot,
+}
+
+/// Initial value for a tag checksum or text digest.
+pub const FNV1A_OFFSET_BASIS: u32 = 2_166_136_261;
+
+/// Extend a 32-bit FNV-1a hash with bytes.
+#[inline]
+pub fn fnv1a(hash: u32, bytes: &[u8]) -> u32 {
+    bytes.iter().fold(hash, |hash, &byte| {
+        (hash ^ u32::from(byte)).wrapping_mul(16_777_619)
+    })
+}
+
+/// Append a tag and its zero separator to a tag checksum.
+pub fn checksum_tag(hash: u32, tag: &str) -> u32 {
+    fnv1a(fnv1a(hash, tag.as_bytes()), b"\0")
+}

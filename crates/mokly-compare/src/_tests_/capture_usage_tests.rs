@@ -34,6 +34,7 @@ fn untrusted_document_proof_preserves_restore_fallback_and_its_source_failure() 
         ProofMode::Retained,
     );
     let artifact = Artifact {
+        elements: None,
         bytes: b"captured".to_vec(),
         content_type: "text/html".into(),
         fragment: None,

@@ -20,6 +20,7 @@ fn input_bytes(bytes: Vec<u8>) -> EncodedComparisonDocument {
         "",
         ComparisonDocument {
             artifact: Arc::new(Artifact {
+                elements: None,
                 bytes,
                 content_type: "text/html".into(),
                 fragment: None,

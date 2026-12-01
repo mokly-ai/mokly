@@ -6,6 +6,7 @@ use ts_rs::{Config, TS};
 
 use crate::catalogue::CatalogueModel;
 use crate::deployment::DeploymentFileV1;
+use crate::element_map::ElementMapV1;
 use crate::public_detail::{EntryDetailV4, LiveDescriptorV3};
 use crate::public_index::CatalogueReadModel;
 use crate::snapshot::{CatalogueChangeSnapshotV4, RemovedPagePreview};
@@ -43,12 +44,13 @@ pub fn generate() -> String {
     format!("{}\n", lines.join("\n"))
 }
 
-/// Generate transitive catalogue, public index, detail and live type modules.
+/// Generate the catalogue and public wire type modules.
 pub fn catalogue_modules() -> BTreeMap<String, String> {
     let mut modules = TypeModules::default();
     modules.add::<CatalogueModel>();
     modules.add::<CatalogueReadModel>();
     modules.add::<DeploymentFileV1>();
+    modules.add::<ElementMapV1>();
     modules.add::<EntryDetailV4>();
     modules.add::<LiveDescriptorV3>();
     modules.add::<CatalogueChangeSnapshotV4>();

@@ -38,6 +38,7 @@ impl GeneratedResources for Session {
         self.state.cache.insert(
             plan.key.clone(),
             Arc::new(Artifact {
+                elements: None,
                 bytes: bytes.clone(),
                 document: None,
                 fragment: None,
