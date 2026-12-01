@@ -20,5 +20,6 @@
 - **Left out:** A test that changes every other field of every entry and expects equal sections. It is a test for the class, so it needs the user's approval, and C removes the case without it.
 - **Wider fix:** C.
 - **Previous examples:** None found.
+- **Related:** [viewer-refresh-next-cut.md](./viewer-refresh-next-cut.md): the same code, the call of `shareNavSections` in `withIndex` of `packages/viewer/src/shell/data_commit.ts`. Its options C and D change the code that reads the reused sections, such as the memos in `packages/viewer/src/shell/nav.tsx`.
 - **Recommendation:** C. It removes the stale case at compile time and keeps the measured builder saving.
 - **Action:** fix after merge, apply C, because it reaches the registry and the branch-point lookup outside the change that added the reuse.

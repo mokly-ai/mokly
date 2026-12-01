@@ -38,7 +38,9 @@
   - Commit `ee7d8ea73` of PR #242 moved the module evidence of a context into shared context entries after copies filled the same cache.
   - On 2026-11-26 the review branch replaced the repeated `bundledImports` list with a tag on the existing entries.
   - `plans/follow-ups/postcss-request-order-varies.md` records that the cumulative evidence of a context depends on the order of requests.
-- **Related:** [stylesheet-cache-across-restarts.md](./stylesheet-cache-across-restarts.md): same data. A stored record format would copy these inputs too.
+- **Related:**
+  - [stylesheet-cache-across-restarts.md](./stylesheet-cache-across-restarts.md): same data. A stored record format would copy these inputs too.
+  - [basic-stylesheet-chain.md](./basic-stylesheet-chain.md): the same configuration inputs in each reply. Its option B sends them once for each context, like option C here.
 - **Recommendation:** E. It keeps one copy of each configuration input for each context, as the decision of 2026-10-27 does for the module evidence.
 - **Action:** fix after merge, apply E, because the change reaches the worker evidence and the record format, and the problem predates the review branch of 2026-11-26.
 - **Done when:**
