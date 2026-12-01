@@ -73,8 +73,16 @@ The catalogue server reads a ready publication's file index from the database
 and its bytes from blob storage, and serves them unchanged with the isolation
 headers that the hosting contract requires. It evaluates no HTML and holds no
 publication state of its own. Private publications are reached through a
-one-use grant that the API issues and the catalogue host exchanges for its own
-access cookie.
+one-use grant that the API issues. The catalogue host exchanges the grant for
+its own access cookie and for a bearer token that holds the same signed
+capability. It accepts either credential on every private request. Without a
+credential, it serves a private publication's own Mokly start page and access
+worker, and no other file of it. Those two files let the screen frames open
+in browsers that refuse the cookie.
+[Catalogue private access](../protocol/cloud/catalogue-private-access.md)
+defines the credentials and this embedded access route, and
+[Catalogue delivery](../protocol/cloud/catalogue-delivery.md#headers-and-cache)
+defines their headers.
 
 ### The app
 
@@ -87,6 +95,13 @@ full-screen routes on mobile. The desktop app serves the same web export
 from its own `mokly-app://desktop` origin, so the product opens without the
 network; iOS and Android host the web build in a web view with native chrome
 around it.
+
+For a private publication, the app runs the access exchange. It reads the
+catalogue with the cookie, or with the bearer token where the browser refuses
+the cookie. It also gives the viewer's frame adapter the token for the screen
+frames. [Catalogue isolation](../protocol/cloud/viewer.md#catalogue-isolation)
+and the [host sources](../protocol/cloud/viewer-host.md#sources) define these
+rules, and [Data flows](./cloud-data-flows.md#viewing) shows the route.
 
 ## Boundaries
 
@@ -183,8 +198,12 @@ holds the preview lifecycle requirements.
 - [Repository layout](../protocol/cloud/repository-layout.md) and
   [Persistence boundaries](../protocol/cloud/persistence-boundaries.md).
 - [Origin router](../protocol/cloud/origin-router.md),
-  [Catalogue hosting](../protocol/cloud/catalogue-hosting.md), and
-  [Viewer](../protocol/cloud/viewer.md).
+  [Catalogue hosting](../protocol/cloud/catalogue-hosting.md),
+  [Catalogue private access](../protocol/cloud/catalogue-private-access.md),
+  [Viewer](../protocol/cloud/viewer.md), and
+  [Viewer host](../protocol/cloud/viewer-host.md).
+- [Frame access](../protocol/mokly-frame-access.md) and
+  [Frame access renewal](../protocol/mokly-frame-access-renewal.md).
 - [Publication upload](../protocol/cloud/publication-upload.md),
   [Publication ingest](../protocol/cloud/publication-ingest.md),
   [Changes check](../protocol/cloud/changes-check.md), and

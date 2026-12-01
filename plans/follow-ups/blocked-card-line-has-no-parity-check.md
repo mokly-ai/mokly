@@ -45,7 +45,6 @@
 - **Related:**
   - `plans/follow-ups/parity-skips-pane-facts-and-links.md`, same cause: the parity tests skip a text that no control, option or state title carries. Its fix covers fact values and link labels, not sentences.
   - `plans/follow-ups/private-comparison-overlay-blocks-current.md`, same screen family: the comparison overlay drew the blocked card until 2026-12-01. Its own card ended option B of this item. That item's line about option B is history.
-  - `plans/follow-ups/blocked-cookie-message-has-no-words.md`, same card: it asked for the words of the blocked card, and the user chose them on 2026-11-27, as **Terms** gives them.
   - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, same code: its options decide when the app shows the blocked card at all.
   - `plans/follow-ups/centralized-build-titles-escape-reverse-parity.md`, same rule: it edits the same parity paragraph of `product-mockups.md`.
   - `plans/follow-ups/hidden-copies-satisfy-mockup-parity.md`, work that waits for the answer: option E here is option F there, and it waits for the user's answer there. Its option D also decides whether the static page read of E counts a hidden copy.

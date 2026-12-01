@@ -105,6 +105,7 @@
   "src/_tests_/viewer/canvas-depth.spec.ts": 2.1,
   "src/_tests_/viewer/catalogue-recovery.spec.ts": 2,
   "src/_tests_/viewer/changes-check.spec.ts": 2.1,
+  "src/_tests_/viewer/embedded-access.spec.ts": 2.7,
   "src/_tests_/viewer/entry-states.spec.ts": 9.5,
   "src/_tests_/viewer/entry.spec.ts": 15,
   "src/_tests_/viewer/github.spec.ts": 1,
