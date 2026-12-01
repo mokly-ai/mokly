@@ -977,6 +977,11 @@ Depends on: 4, 6, 10
 Load the maps, hold an element selection, and add the host features. This
 milestone has no visible UI.
 
+- [ ] Add the map path and the map reader, with its version gate and the
+      content check that decision 9 chooses, beside the index and detail
+      readers in `packages/viewer/src/catalogue`. The model package keeps
+      only the generated map types, because it holds only the rules that
+      the frame package and the viewer share.
 - [ ] Load a frame's map on its first element interaction through the host
       transport when the host gives one, and keep it per document key.
 - [ ] Send the map's count and checksum to the adapter, and handle a failed
