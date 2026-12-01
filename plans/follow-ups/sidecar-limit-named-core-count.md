@@ -20,7 +20,7 @@
 - **Background:**
   - `crates/mokly-cli/src/entry.rs:77` sets the field `Environment.cores` from `std::thread::available_parallelism()`.
   - That function counts the logical CPUs that the process can use. A core with two hardware threads counts as two.
-  - On Linux, the function also applies the CPU affinity mask and the cgroup CPU quota of the process.
+  - On Linux, the function also applies the CPU affinity mask and the cgroup CPU quota of the process. So under a mask or a quota, the limit can be below the core count of the host.
   - `crates/mokly-cli/src/options.rs:50` uses that value as the default sidecar limit. Memory admission can then start fewer sidecars.
   - The protocol, the `--sidecars` help, two doc comments, and two crate READMEs call this value a core count.
   - `docs/protocol/mokly-on-demand-background.md:14` gives the same name to the worker count of the background pass, "the machine's core count, up to eight".
@@ -29,8 +29,8 @@
   - `docs/protocol/mokly-terminal-help.md:11` says that `--help` prints "the following exact blocks". So its four copies change together with the help text.
   - `docs/protocol/mokly-sidecar.md` has 245 of its 250 allowed lines.
   - [default-sidecar-count.md](./default-sidecar-count.md) records runs of 2026-11-30 on the E2B template `mokly-build-v9`. It records that the 8 vCPU of that template are 8 logical CPUs on 4 cores. It records that a default pool started 5 sidecars there under memory admission.
-- **Problem:** The docs call the default sidecar limit "the core count". The code sets it to the logical CPUs that the process can use. On a host with two threads per core, the limit is twice the core count.
-- **Impact if no action:** A reader who plans a benchmark or a host by physical cores expects fewer sidecars than the default can start. A reader of the protocol can also take the code for a defect.
+- **Problem:** The docs call the default sidecar limit "the core count". The code sets it to the logical CPUs that the process can use. That count can be twice the core count, or below it under an affinity mask or a CPU quota.
+- **Impact if no action:** A reader who plans a benchmark or a host by physical cores can expect more or fewer sidecars than the default can start. A reader of the protocol can also take the code for a defect.
 - **Root question:** How do the docs and the code name the count that sets the default sidecar limit?
 - **Options:**
   - **A.** In the protocol lines under **Location** and in the two READMEs, name the count as the logical CPUs that the process can use. Say that on Linux the affinity mask and the cgroup CPU quota limit that count. Leave the help text and its copies as they are. Cost: the help and the field keep "core count". Effort: Small.

@@ -18,11 +18,12 @@
   - The writer then fixes each problem that the check reports and commits. The rule asks for no second check.
   - Point 2 of the check prompt reports "Each fact that the code at the branch head contradicts". It lists "a path, a line, a count, a name, or a command".
   - "Writing an item" says "Copy a failure text, a count, or a command." It does not say what a copied measurement or a dated state must carry.
-  - This item calls four kinds of fact the conditions of a claim:
+  - This item calls five kinds of fact the conditions of a claim:
     - the unit and the operation of a count
     - the commits, the fixture, and the scope of a measurement
     - the source event of a dated state, such as a release
     - what a **Related** line says that the other item does
+    - the defaults of each command of a measurement procedure, and the operations that each of its timers covers
   - On 2026-12-01 the branch above refreshed perf items after merges on `main`. Its commit `aaccbd8a9` changed 85 items and deleted 1.
   - Before that commit, two parallel item checks read the 38 items whose facts the branch corrected.
   - No check read the 52 back-links of the commit. No check read the single fact fixes in the 47 items outside both checks.
@@ -37,13 +38,21 @@
   - The scope read, the resolve count, the `Set.add` estimate, and the 132 KB bound were on `main` before the branch. The checks read them. They reported no unit, operation, or scope error in any of them. For the 132 KB figure, the check reported only that the figure predates #488.
   - No check read the text of the other three problems. That text came from fixes of reported problems, from back-links, and from a fact fix in an unchecked item.
   - The check of `build-worker-shares-api-process.md` reported that main-preview moved to v11 at 23:46Z. It also reported that production stays on v10. The fix of that item copied both claims.
-- **Problem:** Point 2 of the item check does not test the conditions of a copied claim. On 2026-12-01 the checks missed the wrong unit, operation, or scope of four claims that they read. The review of the same commit found seven such problems.
+  - Round 2 of the review read commit `0dff604aa`, which held the fixes of round 1. It found five more problems of this class:
+    - `eager-base-competes-with-head-usage.md` gave `npm run benchmark:large` as the tool of its measurement. That harness starts Serve with 2 sidecars by default, at `scripts/large/options.ts:22`. `EagerAttempts::configure` in `crates/mokly-cli/src/serve_eager.rs` turns on eager base preparation only at 3 or more. So the command never runs the policy that the task measures.
+    - `marked-scope-read-reuse.md` timed its scope reads with timers around `mapped.accept` and `mapped.finish`. Those calls also select candidate paths, stage lookups, and check staged files.
+    - `probe-nested-range-candidate-search.md` pointed to the section "Wire Protocol v3" for its `hello` and `list` messages. The probes of both measured commits accept only the version 4 envelope.
+    - `default-sidecar-count.md` said that a limit of one sidecar for each physical core halves the default limit on a host with 2 threads per core. On Linux, `sysinfo` counts the cores of the whole host. `available_parallelism()` also applies the affinity mask and the CPU quota of the process. So such a limit can also raise the default limit.
+    - `default-sidecar-count.md` and `head-capture-overflow-renders-twice.md` said that the default pool size sets the wall time of the second renders of assembly. The render cache, the sidecar capacity, and memory admission also bound those renders.
+  - Commit `aaccbd8a9` wrote the first three of these problems. Round 1 did not report them. The fix of a pointer that the item check asked for wrote the third. The fixes of round 1 wrote the last two. The fresh check of the **Related** lines, which the fix of round 1 ran, wrote the claim of the last problem.
+  - The fix of round 2 then ran one item check with the five conditions in its prompt, as option B asks. That check read the new text before the commit. It reported six facts of the new text that the code or a source contradicts. One was a count of `sidecar.spawn` records, which counts each span twice, because each span writes a `start` and an `end` record.
+- **Problem:** Point 2 of the item check does not test the conditions of a copied claim. On 2026-12-01 the checks missed the wrong unit, operation, or scope of four claims that they read. The two review rounds of the same branch found twelve such problems.
 - **Impact if no action:** Items keep passing the check with claims that the code, the Git history, or the linked item contradicts. A later branch that trusts such a claim measures the wrong commits or counts the wrong operation.
 - **Root question:** How do follow-up items keep each copied claim within the conditions of its source?
 - **Options:**
   - **A.** Change nothing. Each review finds these claims when it reads an item. Cost: a wrong claim stays in its item until a review reads it. Effort: Small.
-  - **B.** Extend point 2 of the item check to the four kinds of condition. The check then compares each count with the code by its unit and its operation. It compares each measurement with its commits, its fixture, and its scope. It compares each dated state with its source event. It compares each **Related** claim with the other item. Cost: each item check takes longer. Effort: Small.
-  - **C.** Do B. Also add a rule to "Writing an item". The rule says that a copied measurement names what it covered, its source run or commit, its date, and its conditions. It says that a dated state names its source event. It says that a **Related** line says what the other item changes. Add the same fields to the placeholders of `skills/plans/templates/follow-up.md`. Cost: each item with a copied measurement gets longer. Effort: Medium.
+  - **B.** Extend point 2 of the item check to the five kinds of condition. The check then compares each count with the code by its unit and its operation. It compares each measurement with its commits, its fixture, and its scope. It compares each dated state with its source event. It compares each **Related** claim with the other item. It compares each measurement procedure with the code that it runs: the defaults of each command, and the operations that each timer covers. Cost: each item check takes longer. Effort: Small.
+  - **C.** Do B. Also add a rule to "Writing an item". The rule says that a copied measurement names what it covered, its source run or commit, its date, and its conditions. It says that a dated state names its source event. It says that a **Related** line says what the other item changes. It says that a measurement procedure names the defaults that it relies on and the operations that each timer covers. Add the same fields to the placeholders of `skills/plans/templates/follow-up.md`. Cost: each item with a copied measurement gets longer. Effort: Medium.
   - **D.** Add a script to the `plans` skill that lists the items whose **Location** names a file that a change edits. The writer of the change then reads each listed item again. Cost: the list is noisy for busy files. It also finds only the claims that a later change made wrong. Effort: Medium.
 - **Left out:**
   - A test or a lint over item text. It breaks a rule that stays, because the `testing` skill gives plans no test apart from the link check.
@@ -51,7 +60,7 @@
   - Links to the source in place of copied claims. It breaks the rule that an item stands alone.
 - **Wider fix:** C. Each copied claim then carries its conditions. The check then compares them with the source, whoever writes the item.
 - **Previous examples:**
-  - The seven problems of 2026-12-01 that **Background** lists.
+  - The twelve problems of 2026-12-01 that **Background** lists.
   - On 2026-11-22, [item-fields-after-added-facts.md](./item-fields-after-added-facts.md) recorded that `plans/follow-ups/core-rss-retained-free-pages.md` gave a cause whose probe ran before the event that the cause names.
 - **Related:**
   - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same page. Its option B also changes the follow-up template and the prompt of the item check.

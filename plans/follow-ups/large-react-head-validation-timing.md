@@ -108,3 +108,6 @@
     the same code, the `validationWalks` and `validationReused` counts. This
     task cannot measure the fix of that item, because both arms of this task
     precede the walk records of #472.
+  - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md):
+    the same code. Both tasks run the large React benchmark from one checkout
+    for each arm.

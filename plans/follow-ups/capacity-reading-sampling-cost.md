@@ -14,6 +14,7 @@
   - **Sample:** one measurement of the resident memory of a sidecar's process tree.
   - **Full discovery:** `SystemTable::discover`, which refreshes the whole host process list to find the descendants of a sidecar.
   - **Headroom:** the memory estimate of "Memory Estimate" in the same page: the host value, and on Linux the cgroup limits.
+  - **Prepared PostCSS child:** the PostCSS child process that a `prepareContext` request starts before the first `processCss` request of its context, under "Prepared Contexts" in `docs/protocol/mokly-sidecar-postcss.md`.
 - **Background:**
 
   - Readers of the capacity:
@@ -53,7 +54,12 @@
     - Each check reads the estimate again, and a denial applies only to its own check.
     - The capacity counts the reservations, the budgets that live claims hold, and the new reservations that fit now.
     - A grant needs fewer live claims than the capacity. Grants and admissions happen one at a time.
-    - A sample measures only processes that the sidecar owns. Discovery runs at each trigger that ["Sampling And Recycling"](../../docs/protocol/mokly-sidecar-memory.md#sampling-and-recycling) lists.
+    - A sample measures only processes that the sidecar owns. It discovers new descendants at the four triggers that ["Sampling And Recycling"](../../docs/protocol/mokly-sidecar-memory.md#sampling-and-recycling) lists:
+      - at spawn
+      - at the first sample after `processCss`
+      - at the first sample after the start of a prepared PostCSS child
+      - every 64 samples
+    - The same section says what the triggers ensure: "So recycling and default admission count a child that a `prepareContext` request starts. They count a child that a `processCss` request starts in the same way, also after a failed `prepareContext`."
     - The admission sum and its 1 GiB budgets and spare stay.
 
 - **Task:** Lower the CPU cost of one capacity reading and one claim of a default pool. Every capacity, claim, sample, discovery, and budget result must stay what the current code gives.
@@ -61,7 +67,10 @@
   2. Choose only changes that keep each result exact. Each candidate below has its proof obligation. None is chosen yet:
      - Read the headroom before the samples. When one more reservation cannot fit even with zero unused budgets, growth is zero whatever the sidecars use, so the samples cannot change the result. Prove that `Pool::admission` gives the same result with and without the skip for every state. Keep the samples that discovery and recycling need.
      - Refresh only the processes that can belong to a sidecar tree, instead of the whole host list. Prove that no descendant that the full discovery finds is missed, on Linux, macOS, and Windows.
-     - Clear the discovery flag after the first admission sample that discovers, not only at the worker's own check. Prove that each discovery trigger of ["Sampling And Recycling"](../../docs/protocol/mokly-sidecar-memory.md#sampling-and-recycling) still holds.
+     - Clear the discovery flag after the first admission sample that discovers, not only at the worker's own check. Prove that each of the four discovery triggers in the rules above still holds. The candidate must also change the second test below, because that test asserts that admission samples leave the flag for the worker's own check. So its proof must show that the changed code still finds each descendant that the current scans find. These tests in `crates/mokly-sidecar/src/_tests_/` pin the triggers today:
+       - At spawn and every 64 samples: `full_scans_happen_at_spawn_after_css_and_at_the_request_interval`, in `memory_sampling_tests.rs`. It asserts one full discovery in `Monitor::new`, which runs at spawn. It asserts the next one at the 64th sample after that. It also asserts one for a sample whose `discover` argument is true.
+       - After `processCss`: `admission_discovers_postcss_children_without_consuming_the_worker_scan`, in `process_worker_tests.rs`. After one `processCss` request, it takes five samples in this order: admission, admission, worker check, admission, worker check. It asserts that only the first three samples ask for a full discovery.
+       - After a prepared PostCSS child starts: `a_child_started_after_the_response_marks_discovery_before_client_drain`, in `process_frame_discovery_tests.rs`. A `postcss-start` event arrives after the response to a request. The test asserts that the stdout reader sets the discovery flag before the client reads that event.
      - Reuse the cgroup location and its controller paths between readings, instead of reading `/proc/self/cgroup` and `/proc/self/mountinfo` each time. The coordinator of the performance work named this reuse as a candidate. The process can move to another cgroup, and mounts can change while Serve runs. Prove that the reuse detects each such change before the next reading uses a kept location, and that each reading still reads the current limit and usage files.
   3. A change that keeps every rule above needs no decision. This includes a reuse of the cgroup location that meets its proof. A capacity value cached across readings, a weaker claim, a skipped descendant discovery, or a changed admission sum changes a rule above, so it needs a decision first.
 - **Impact if no action:** Each capacity reading and each claim keeps sampling every sidecar and reading the cgroup files. On the warm restart of `main` at `78b08fdf8`, that cost amortized to about 0.29 ms of CPU for each view start. Runs of up to 25.6 ms appeared with more sidecars. The pool lock, and in `mokly serve` the state lock of the sidecar call admission, are held while the samples run, so the cost can also delay other calls. Each sampled reading still pays this cost.

@@ -29,5 +29,12 @@
   - `plans/follow-ups/canvas-touch-pinch-over-frames.md`: also needs probe bytes.
   - `plans/follow-ups/probe-error-withholds-geometry.md`: its option A also changes the probe size under the same cap.
   - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: its option C needs probe bytes from the same 37 free bytes.
-- **Recommendation:** B. It removes both kinds of repeated read, where A keeps every style read. First count the bytes of A and B with `npm test -- packages/frame/tests/probe_budget.test.ts` at the time of the fix. The items under **Related** can change the probe size before then. Then run `npm run test:browser -- tests/browser/frame_clipping.spec.ts tests/browser/highlight_mask.spec.ts`. No viewer unit test covers `component_geometry.ts`. `highlight_mask.spec.ts` checks the visible-frame clipping of the host mask, which calls `visibleFrameBox`.
-- **Action:** fix after merge: count A and B with `packages/frame/tests/probe_budget.test.ts`, apply B when it fits, and otherwise apply A and ask the user about B.
+  - [decision-test-waits-before-measuring.md](./decision-test-waits-before-measuring.md): an example. That item names this item in its **Background** as a question to the user before a byte count. Its option B puts the count first, as the **Recommendation** here does.
+- **Recommendation:** B. It removes both kinds of repeated read, where A keeps every style read. Do the work in this order:
+  1. At the time of the fix, draft A and B. The items under **Related** can change the probe size before then.
+  2. Build each draft with `npm run build`. Then count the probe bytes with `wc -c packages/frame/dist/browser/frame-probe.js`. `packages/frame/tests/probe_budget.test.ts` prints the size only when the test fails. Keep `npm test -- packages/frame/tests/probe_budget.test.ts` as the check that the result fits.
+  3. Apply B when the probe with B stays within the 12,288-byte cap.
+  4. Otherwise, apply A when the probe with A stays within the cap. Then record B in a new follow-up item with the kind Needs decision, because B needs a higher cap.
+  5. Otherwise, ask the user about the cap.
+  6. After you apply A or B, run `npm run test:browser -- tests/browser/frame_clipping.spec.ts tests/browser/highlight_mask.spec.ts`. No viewer unit test covers `component_geometry.ts`. `highlight_mask.spec.ts` checks the visible-frame clipping of the host mask, which calls `visibleFrameBox`.
+- **Action:** fix after merge, apply B, because a byte count at the time of the fix decides whether B fits under the probe cap.

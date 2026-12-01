@@ -117,3 +117,8 @@
   The Task also needs the `docs/mockups` catalogue.
 - **Done when:** A measurement shows whether a compact copy changes the
   startup usage pass, and this item records the result or the change merges.
+- **Related:**
+  - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md):
+    the same code, the harness default of 2 sidecars. That task adds a value
+    that starts a default pool. It keeps the default of 2 that step 6 here
+    uses.

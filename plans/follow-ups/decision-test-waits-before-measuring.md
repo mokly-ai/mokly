@@ -25,9 +25,9 @@
   - #634 at 10:45:39Z on 2026-12-01 added `probe-clip-reads-every-ancestor.md` and `probe-nested-range-candidate-search.md`. It left the frame probe at 12,285 bytes, with 3 bytes free under the probe cap.
   - #633 at 11:26:58Z on the same day cut the probe to 12,251 bytes, as `crates/mkc-mokly-contract/fixtures/inventory.json` records. That leaves 37 bytes free.
   - At `aaccbd8a9` of the branch above, both probe items had the kind Needs decision. Each said that its recommended fix may need more than the 37 free bytes. Nobody had counted the bytes of either fix.
-  - Later on 2026-12-01, the review fix of the same branch made both probe items count first:
-    - `probe-clip-reads-every-ancestor.md` now has the kind Fix after merge. Its **Action** applies B only when a byte count shows that B fits.
-    - `probe-nested-range-candidate-search.md` asks the user only after the timing of its option B and the byte count of its option D.
+  - Later on 2026-12-01, the review fixes of the same branch made both probe items count first. Both items now have the kind Fix after merge:
+    - The **Action** of `probe-clip-reads-every-ancestor.md` applies B, because a byte count at the time of the fix decides whether B fits under the probe cap. When only A fits, its **Recommendation** applies A. It then records B as a new Needs-decision item. It asks the user about the cap only when neither fits.
+    - The **Action** of `probe-nested-range-candidate-search.md` applies D, because a byte count at the time of the fix decides whether D fits under the probe cap. Its **Recommendation** times the list of its option B first. It asks the user only when D adds more bytes than are free under the cap.
 - **Problem:** An item can wait for the user on a condition that an agent could settle alone with a count or a timing. On 2026-12-01 two frame probe items asked the user to decide on the probe cap before anyone counted the bytes of their fixes.
 - **Impact if no action:** The user gets questions that one measurement would answer. The work waits for an answer that it may not need.
 - **Root question:** When does a condition that rests on a count or a timing make an item wait for the user?
@@ -44,5 +44,7 @@
 - **Related:**
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same class, item claims that their source does not back. There, item checks missed claims with a wrong unit, scope, or source event.
   - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same page. Its option B also changes the `ask the user` reason under "The Action line" of `outcomes.md`.
+  - [probe-clip-reads-every-ancestor.md](./probe-clip-reads-every-ancestor.md): an example of **Background**. Its **Recommendation** now counts the bytes of A and B before it asks the user about the cap.
+  - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): an example of **Background**. Its **Recommendation** now counts the bytes of D before it asks the user about the cap.
 - **Recommendation:** B. One rule puts each measurement that an agent can make before the question to the user.
 - **Action:** ask the user, because B changes the shared decision rules of every repository that uses them.

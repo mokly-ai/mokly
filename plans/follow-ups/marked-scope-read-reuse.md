@@ -118,16 +118,34 @@
     `plans/follow-ups/package-tsconfig-extends-reuse.md` records. A cache
     changes nothing for it.
 - **Task:**
-  1. Measure the scope reads of each Serve edit of the `docs/mockups`
-     catalogue, and their share of the `sidecar.bundle` span.
+  1. For each Serve edit of the `docs/mockups` catalogue, measure the work
+     that each approach below can remove, and its share of the
+     `sidecar.bundle` span.
      - Run `npx mokly serve --config mokly.config.json --debug-timings` from
        the repository root. It records `sidecar.bundle` and its child span
        `sidecar.bundle.mapped-lookups`.
      - The mapped span also times the other work above. No finer span
        exists, because `BundlePhase` in `measurements.ts` lists each phase.
-     - To time the scope reads of `ServeEditPaths` alone, time
-       `mapped.accept` and `mapped.finish` in `serveEditLookups`. A temporary
-       phase in a measurement build can time them.
+     - In the measurement builds of `main` and of each candidate, add
+       temporary phases for these timers:
+       - Outer timers: time `mapped.accept` and `mapped.finish` in
+         `serveEditLookups`, at
+         `packages/mokly/src/sidecar/serve-edit-lookups.ts:36` and line 45.
+         `mapped.accept` makes the scope reads. The two calls also select
+         candidate paths with `mappedSelection`, stage lookups, and check the
+         staged files on disk. Their sum is the most time that the selection
+         reuse can save. In the build of the selection reuse, keep the outer
+         timers around the whole selection of each import. They then also
+         time the check of its observations.
+       - Inner timer: inside the timer of `mapped.accept`, time
+         `ServeEditPaths.scope`, at
+         `packages/mokly/src/sidecar/serve-edit-paths.ts:104`. It times the
+         configuration reads alone. Its sum is the most time that the scope
+         cache can save. In the build of the scope cache, put it around the
+         cache lookup and its check.
+       - `mapped.accept` and `ServeEditPaths.scope` run once for each
+         authored bare import. So sum each timer over the compile of each
+         edit.
   2. Compare two exact approaches:
      - A cache of parsed scopes across edits, proven by digests. It keeps
        each parsed chain with the digest, the identity, or the absence of
@@ -147,11 +165,16 @@
   - Release builds of `main` and of the candidate change, with matching
     sidecars.
   - The `docs/mockups` catalogue.
-  - Timing records of the mapped span and of the scope reads.
+  - Timing records of the mapped span, of the outer timers of
+    `mapped.accept` and `mapped.finish`, and of the inner timer of
+    `ServeEditPaths.scope`.
   - The approval of the performance orchestrator.
-- **Done when:** A recorded measurement compares the scope read time of each
-  edit before and after the candidate change. The performance orchestrator
-  then ships one approach or records that the cost stays.
+- **Done when:** A recorded measurement compares, for each edit, the timer of
+  the work that each approach removes, before and after its candidate
+  change. For the scope cache, that is the `ServeEditPaths.scope` timer. For
+  the selection reuse, it is the sum of the `mapped.accept` and
+  `mapped.finish` timers. The performance orchestrator then ships one
+  approach or records that the cost stays.
 - **Related:**
   - [marked-request-walk-allocation.md](./marked-request-walk-allocation.md):
     the same mapped span. That item covers the shared request walk and the

@@ -3,8 +3,8 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from round 1 of the review of the branch `calummoore/perf-follow-ups-uoil`: the blocked wider fix of its finding 3.
-- **Location:** `skills/plans/scripts/follow-ups.sh` and its test `tests/follow_ups_test.sh` in the shared skills repository `Firna-AI/skills`. Also the section "Keeping an item current" of `skills/plans/references/follow-up-items.md` in the same repository.
-- **Reason:** The fix changes a script and a rule of the shared `plans` skill in `Firna-AI/skills`, which every repository that uses the skills follows.
+- **Location:** `skills/plans/scripts/follow-ups.sh` and its test `tests/follow_ups_test.sh` in the shared skills repository `Firna-AI/skills`. Also the sections "Writing an item" and "Keeping an item current" of `skills/plans/references/follow-up-items.md` in the same repository.
+- **Reason:** The fix changes a script and two rules of the shared `plans` skill in `Firna-AI/skills`, which every repository that uses the skills follows.
 
 - **Source:** Review.
 - **Category:** Process.
@@ -25,13 +25,15 @@
   - The review of that commit found all five copies. Its fix corrected `ancestor-churn-disables-durable-capture.md`. The three other items that the branch edits still keep the old sentence.
   - Four of the five items name `docs/protocol/mokly-sidecar-recipes.md`. `marked-scope-read-reuse.md` copies the rule without the path.
   - At `89aa10a0c`, 21 of the 701 items under `plans/follow-ups/` name `docs/protocol/mokly-sidecar-recipes.md`.
+  - The follow-up template of the `plans` skill says that an item must not depend on a link. "Writing an item" has no rule on where a link to a protocol section goes.
+  - The deleted item `capacity-item-discovery-trigger.md` recommended a link in place of the copied rule, as its wider fix. On 2026-12-01, commit `aaccbd8a9` of the branch `calummoore/perf-follow-ups-uoil` applied it in `capacity-reading-sampling-cost.md`. Before that commit, the fresh check of "Checking new items" in the `plans` skill read the changed item. It did not report the link.
 - **Problem:** No tool lists the items that cite a protocol file, heading, or line range that a change edits. The rule depends on a manual search. Each of three changes that edited copies of the old "Capture Modes" rule kept the old sentence.
 - **Impact if no action:** Items keep copies of protocol rules that later changes replaced. A reader who trusts such a copy builds or measures against a rule that is no longer in force.
 - **Root question:** How does a change that edits a protocol section find each item that copies that section?
 - **Options:**
   - **A.** Change nothing. Writers keep the manual search. Cost: a stale copy stays until a review finds it. Effort: Small.
-  - **B.** Add a report-only mode to `skills/plans/scripts/follow-ups.sh`. Given a diff, it lists each item that cites a changed protocol file, a changed heading, or a line range in a changed part. In "Keeping an item current", replace the manual search with this mode. The writer of the change then reads each listed item. Cost: the mode needs a test in `tests/follow_ups_test.sh`. The list is long for a page that many items cite. It misses an item that copies a rule without its path. "Writing an item" asks for that path. Effort: Medium.
-  - **C.** Replace each copied protocol rule with a link to its section. `capacity-reading-sampling-cost.md` did this on 2026-12-01 for the discovery triggers of "Sampling And Recycling" in `docs/protocol/mokly-sidecar-memory.md`. Cost: the item no longer stands alone for that rule, which "Writing an item" requires. Effort: Medium.
+  - **B.** Add a report-only mode to `skills/plans/scripts/follow-ups.sh`. Given a diff, it lists each item that cites a changed protocol file, a changed heading, or a line range in a changed part. In "Keeping an item current", replace the manual search with this mode. The writer of the change then reads each listed item. Add this rule to "Writing an item": each copied protocol rule keeps a link to its section beside the copy, not in its place. The report then also finds a copy by its link. Cost: the mode needs a test in `tests/follow_ups_test.sh`. The list is long for a page that many items cite. It misses an item that copies a rule without its path. "Writing an item" asks for that path. Effort: Medium.
+  - **C.** Replace each copied protocol rule with a link to its section. On 2026-12-01, commit `aaccbd8a9` of the branch `calummoore/perf-follow-ups-uoil` did this in `capacity-reading-sampling-cost.md`, for the discovery triggers of "Sampling And Recycling" in `docs/protocol/mokly-sidecar-memory.md`. The review of that branch then copied all four triggers beside the link, because "Writing an item" requires that an item stands alone. Cost: the item no longer stands alone for that rule, which "Writing an item" requires. Effort: Medium.
 - **Left out:** A gate that fails on a stale copy. It fails the goal, because no tool can tell a stale copy from a true one. A new gate also needs the user.
 - **Wider fix:** B, the widest option that keeps the rule that an item stands alone. C prevents new copies at the cost of that rule.
 - **Previous examples:**
@@ -47,4 +49,4 @@
   - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): the same code. Its option B changes the list of `follow-ups.sh`, which option B here extends.
   - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same code. Its option C changes the score of `follow-ups.sh`, which option B here extends.
 - **Recommendation:** B. It finds the copies to check at each change, without a manual search.
-- **Action:** ask the user, because B changes a rule and a script of the shared skills of every repository that uses them.
+- **Action:** ask the user, because B changes two rules and a script of the shared skills of every repository that uses them.

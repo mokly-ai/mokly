@@ -21,9 +21,11 @@
     `mokly build` and `mokly publish` fill once before they write output.
     Views that do not fit its 256 MiB bound render again when assembly writes
     them.
-  - Parallel output renders: since #639 merged on 2026-12-01, assembly in
-    `crates/mokly-static/src/assembly_views.rs` renders those dropped views on
-    every sidecar, instead of one at a time.
+  - Parallel output renders: since #639 of 2026-12-01, assembly in
+    `crates/mokly-static/src/assembly_views.rs` renders in parallel each view
+    that neither the head capture nor the render cache holds. The
+    number of sidecars that the pool can run limits how many of them render
+    at once. Low free memory can lower that number.
   - `output.stage`: the timing span of assembly that
     `mokly build --debug-timings` prints.
 - **Background:** The baseline in `docs/ops/build-template.md` is a standalone
