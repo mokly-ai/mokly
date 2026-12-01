@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 2, 4, and 5 on 2026-12-01. Decisions 3 and 6 wait for Cal.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -35,7 +35,8 @@ Contract owners:
 - A new page, `docs/protocol/mokly-frame-elements.md`: the element methods of
   the frame adapter and their rules.
 - A new page, `docs/protocol/mokly-viewer-element-selection.md`: element
-  selection on the canvas, and the host features that decision 5 chooses.
+  selection on the canvas, the element events, the element pick, element
+  markers, element highlight, and scroll to an element.
 - [Frame probe wire](../docs/protocol/mokly-frame-probe-wire.md) and
   [frame probe](../docs/protocol/mokly-frame-probe.md).
 - [Canvas selection](../docs/protocol/mokly-viewer-selection-canvas.md) and
@@ -90,50 +91,52 @@ for each view.
 
 ### 2. How a reader selects an element on the canvas
 
-- **Severity:** Medium. **Effort:** Medium.
+Chosen: **F**, on 2026-12-01, by Cal. A click selects the innermost component
+under the pointer, as now. A click on the selected component, or inside the
+component of the selected element, selects the element under the pointer. A
+click outside every component selects its element at once. Escape goes up one
+step, and hover outlines what the next click selects.
+
+- Reason: it keeps today's first click, and it works with a mouse and a touch
+  screen without a double-click, which selects text in the frame.
+- Rejected: **A**, Alt-click, because the gesture is hidden and a touch screen
+  has no equivalent. **B**, a double-click, because it selects a word in the
+  frame and can zoom on a touch screen. **C**, a canvas control, because it
+  adds a mode that the reader must turn off. **D**, every click selects the
+  element, because the component's props move one step away from every click.
+  **E**, a new Elements tab, because component props and element details
+  would live in separate tabs. **G**, elements in the Components list, because
+  the reader must find the element in a list, and the keyboard path of the
+  design gives the same access. **H**, a right-click menu, because it replaces
+  the browser's own menu in the frame.
+- Left out: element details on hover only, because a comment needs a chosen
+  element. Keyboard steps on the canvas alone, because they cannot choose the
+  element under the pointer.
+- The options check of 2026-11-30 added F, G, and H, and it moved the
+  recommendation from B to F.
+
+### 3. How an element reference finds its element in a later build
+
+Changed on 2026-12-01. Cal asked: "could we do some kind of best matching?"
+Options G and H add best matching. A third options check added I and J, and it
+moved the recommendation from G to I. Decision 5 chose element markers in this
+change, so this answer is part of this change.
+
+- **Severity:** Medium. **Effort:** Large.
 - **Source:** Design.
 - **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-viewer-selection-canvas.md:10-28`, `packages/viewer/src/shell/use_canvas_selection.ts:156-181`.
-- **Background:**
-  - In Inspect, a click on a frame selects the innermost component instance under the pointer. The selected tab of the right panel sets what a click does.
-  - At most one instance or one frame is selected at a time. Inspect's Selection section shows the selected instance.
-  - The product direction names Figma as the comparison point (`docs/product-direction.md:3-6`). In Figma, a click selects a layer, and a double-click selects a layer inside it.
-  - The compact layout has no keyboard modifiers on a touch screen.
-  - Inspect's Components section already selects an instance from a list (`docs/protocol/mokly-component-explorer.md:115-126`), so a keyboard can select instances.
-- **Problem:** No rule says how a reader chooses an element, rather than its component, on a frame.
-- **Impact if no action:** The mockups, the docs, and the selection code cannot start.
-- **Root question:** How does a reader choose a plain element, and still reach its component, with a mouse, a touch screen, or the keyboard? The options check of 2026-11-30 widened the question from a pointer on a frame.
-- **Options:**
-  - **A.** Alt-click (Option-click) selects the element under the pointer. A plain click still selects the component. The modifier is hidden, and a touch screen has no equivalent. Effort: Medium.
-  - **B.** A click selects the innermost component, as now. A double-click selects the element under the pointer. The Selection section shows the path from the component to the element, and Escape goes up one step. Each element needs a second click. A double-click also selects a word in the frame unless the runtime cancels it, and it can zoom on a touch screen. Effort: Medium.
-  - **C.** A canvas control turns on element selection. While it is on, a click selects the element under the pointer. The control adds a mode that the reader must turn off. Effort: Medium.
-  - **D.** A click selects the element under the pointer. The Selection section shows the element first and its component above it, with a link to the component. The component's props move one step away from every click. Effort: Medium.
-  - **E.** A new right-panel tab, such as Elements, sets clicks to select elements, under the rule that the tab sets what a click does. Component props and element details then live in separate tabs. Effort: Large.
-  - **F.** A click selects the innermost component under the pointer, as now. A click on the selected component, or inside the component of the selected element, selects the element under the pointer. A click outside every component selects its element at once. Escape goes up one step, and hover outlines what the next click selects. Two separate clicks or taps give B's result with no double-click. A reader who clicks a selected component again gets an element, not the same component. Effort: Medium.
-  - **G.** Inspect's Components section also lists each component's own elements under its instance, with the screen's own elements first. A row selects its element, and the canvas click stays as it is. It gives a keyboard and a touch path with no new gesture. The reader must find the element in a list, and the list waits for the map. Effort: Medium.
-  - **H.** A right-click on a frame opens a menu of the element under the pointer, its ancestors, and its component, like the Select layer menu of Figma. A plain click still selects the component. It replaces the browser's own menu in the frame while Inspect is open, and a long press on a touch screen does not open it reliably. Effort: Medium.
-- **Left out:** Element details on hover only, with no selection: it fails the goal, because a comment or an agent reference needs a chosen element. A keyboard step on the canvas alone, such as Enter for a child: it cannot choose the element under the pointer, so it is a part of each option, not an option.
-- **Wider fix:** None. This is a design question, not a class of defect.
-- **Previous examples:** `design/canvas/inspect/selection` draws the current component selection. Its empty Selection text already reads `Click an element on a frame to see its props.`
-- **Related:** Decision 3 sets what a host keeps of the chosen element. Decision 5 sets whether a host can pick an element. A host pick of an element ends on one click in every option.
-- **Recommendation:** F, after the options check. The first recommendation was B. F keeps today's first click and works with a mouse and a touch screen. It needs no double-click, which selects text in the frame.
-- **Action:** ask the user, because each option changes the canvas selection requirement, and each trades discoverability against an extra step or a mode.
-
-### 3. Whether an element reference survives a later build
-
-- **Severity:** Medium. **Effort:** Medium.
-- **Source:** Design.
-- **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-instances.md:53-87`, `docs/protocol/cloud/screen-comments.md:12-27`.
+- **Location:** `docs/protocol/mokly-instances.md:53-112`, `docs/protocol/mokly-comparison-region-pairing.md:28-40`, `docs/protocol/cloud/screen-comments.md:12-44`.
 - **Background:**
   - An instance key survives prop, style, order, and layout edits (`docs/protocol/mokly-instances.md:53-87`). A comment on an instance can follow later builds.
   - An element number changes when an element is added or removed earlier in the page.
-  - Mokly Cloud shows each publication from a separate origin, so it cannot read the page. It learns about elements only from the map and the frame probe.
+  - Mokly Cloud shows each publication from a separate origin, so it cannot read the page. It learns about elements only from the maps and the frame probe.
+  - Mokly Cloud keeps the files of every ready publication until its project is deleted (`docs/protocol/cloud/retention.md:11-19`), so the map of a comment's build stays readable.
   - Item 2 of workspace W-297 asks what a comment attaches to. Cal asked there for comments on any element, with a point as the fallback.
-  - The cloud's draft comments contract marks a thread outdated when its view changes, and offers View original (`docs/protocol/cloud/screen-comments.md:37-44`). So "gone" is a useful answer.
-- **Problem:** No rule says whether a host can find the same element in a later build.
-- **Impact if no action:** A comment on an element stays on one publication, or the comments work invents its own matching from the map.
-- **Root question:** How does a host find the same element in a later build, or learn that it is gone, without reading the page? The options check of 2026-11-30 added "or learn that it is gone", so that no option trades a wrong match for more matches.
+  - Instance resolution allows no guess (`docs/protocol/mokly-instances.md:108-112`). Region pairing pairs by a unique identity first, such as a unique `id`. It then accepts a scored guess only at 0.45 or more with a lead of 0.15 (`docs/protocol/mokly-comparison-region-pairing.md:28-40`).
+  - In the example catalogue, 70% of the elements have no text of their own, and 28% have a unique `id` or a unique tag and text inside their owner.
+- **Problem:** No rule says how a host finds the same element in a later build, how sure the match is, or when the element is gone.
+- **Impact if no action:** Element markers cannot keep a reference across builds, and Milestone 3 cannot fix the map fields.
+- **Root question:** How does a host find the same element in a later build, say how sure the match is, or learn that the element is gone, without reading the page?
 - **Options:**
   - **A.** A reference holds the view, its document key, and the element number. It resolves only on the same document. A host that needs a lasting anchor uses the owning instance. A style or text edit changes the document key, so it detaches every reference of the view. Effort: Small.
   - **B.** The core gives each element a key. The key is a digest of the element's owner scope and its tag path inside that scope. The owner scope is the owning instance or the entry, with the receiving slot. The tag path counts only the scope's own elements, by tag name and position among siblings with the same tag. The viewer exports `resolveElement`, which returns present, changed, or missing. It compares the key and a fingerprint of the tag, the `id`, and the `class`. An insert before the element among siblings with the same tag and class, such as list rows, moves the reference to a neighbour, and it still resolves present. Effort: Medium.
@@ -141,69 +144,97 @@ for each view.
   - **D.** Only an element that the author names gets a lasting key, through its `id` or a reserved `mokly-element` attribute. Every other element gets A. Authors must name each element that reviewers may comment on. Effort: Medium.
   - **E.** The core writes one structure digest into each map, over the rows without their source locations. A reference holds the element number and this digest. It resolves present only in a later map of the same view with the same digest, and missing otherwise. It survives style, text, and source-line edits, and it never names a different element. An element added or removed anywhere in the view detaches every element reference of the view. Effort: Small.
   - **F.** The core writes a structure digest for each owner region of a view: the tag, `id`, `class`, and parent of the region's own elements, with each nested region as one placeholder. A reference holds the region's owner, the element's position in the region, and the digest. The owner is the entry, an instance key, or a slot key. The reference resolves present when a later view has the same owner with the same digest. It resolves changed when the owner exists with another digest, so the host can fall back to the owning instance. Otherwise it resolves missing. It survives every edit outside the element's own region and never names a different element. An element added or removed in the same region, such as a new list row, detaches every reference of that region. Effort: Medium.
-- **Left out:** Anchoring by the element's text, which fails for elements without text, such as images and empty containers. A text digest in B's fingerprint is a variant of B. It costs one digest for each element in every map. Anchoring by source location, carried across commits through the Git diff: React renders have no element location, and the product direction names React mockups as the main audience, so it fails the goal. An alignment of the old and the new map, such as a diff of each region's children: it must guess among identical siblings, as B does, at a higher cost.
+  - **G.** Best matching from a stored description. The map also gives each element a short fingerprint of its text and the region digests of F. A reference holds the owner, the tag, the `id`, the classes, the tag path, the position, the text fingerprint, and the region digest. `resolveElement` returns present on F's exact match. Otherwise it scores each element of the same owner and tag, and it returns matched for the best one above a threshold with a lead, or changed, or missing. F's digest holds no text, so two siblings with the same markup that swap their text resolve present on the wrong sibling. One insert or class change in the region turns each reference of the region into a guess, also a unique `id` match. The reference holds raw classes and a tag path, so it can pass the 1,024-character limit of the comments draft. Effort: Large.
+  - **H.** G without the text fingerprint. The maps stay smaller, but siblings that share a tag and classes tie more often and resolve changed. If position breaks the tie, H names the neighbour after an insert, which is B's failure shown as a guess. Effort: Large.
+  - **I.** Align the map of the reference's build with the later map. The reference keeps A's small fields. Regions pair by owner key and placement. Unchanged runs of rows anchor first and resolve present. A single changed row between two anchors resolves present and says that it changed. A unique `id`, then a unique tag and text digest, resolve moved. Then a score with a minimum and a lead resolves matched, which the host shows as a guess. Each later element serves at most one earlier element. Otherwise the result is changed, or missing when the owner is gone. One implementation lives in a `mokly-*` crate, and a host runs it where it can read both maps, such as Mokly Cloud's server. The viewer draws markers on the element numbers that the host passes. A host without the earlier map cannot carry a reference forward. W-297 adds the server step. Each map gains a 32-bit digest of each element's own text: the example's maps grow from 1.23 MB to 1.50 MB with gzip. Effort: Large.
+  - **J.** Unique identity only, with no score. The reference holds F's fields, the digests of the element's `id` and own text, and whether each was unique in its owner. It resolves present on F's exact match. Otherwise an element of the same owner with the same unique `id`, or the same unique tag and text digest, resolves moved. Otherwise it resolves changed or missing, as F does. It never chooses among similar elements, and a server compares digests, so a Rust check cannot disagree with the viewer. A text edit detaches the reference, and any change in the region detaches each element without a unique identity, which is 72% of the example's elements. Effort: Large.
+- **Left out:** Anchoring by the element's text alone, because 70% of the elements have no text of their own. Anchoring by source location, carried across commits through the Git diff, because React renders have no element location. Matching inside the frame against the live page, because it needs a mounted frame for each view, and a server cannot check what an untrusted frame reports. The owning instance with a point inside its box, because it finds what now sits at the point, not the same element. W-297 keeps it as its point fallback. A match in the core at build time, because the core compares a build only with its merge base and never sees the build of a comment.
 - **Wider fix:** None. This is a design question, not a class of defect.
-- **Previous examples:** The instance key algorithm and `resolveInstance` solve the same question for instances, and they allow no match by DOM proximity (`docs/protocol/mokly-instances.md:108-112`). The region pairing contract says that a wrong pair is worse than no pair (`docs/protocol/mokly-comparison-region-pairing.md:43-46`).
-- **Related:** W-297 item 2: options B and F make its exact-element option possible. Decision 2 sets how a reader chooses the element that a reference names. Decision 5: when the host features wait, this decision can wait with them. Options B, D, E, and F add map fields, so a later choice needs element map version 2, a release, and a rebuild of each catalogue.
-- **Recommendation:** F, after the options check. The first recommendation was B. F costs the same as B, survives every edit outside the element's own region, and never names a different element, as the rules in force for instances and regions require.
-- **Action:** ask the user, because F fixes a reference format before the comments design, A defers the cost to the comments work, and B and F trade wrong matches against detached references.
+- **Previous examples:** `resolveInstance` allows no guess (`docs/protocol/mokly-instances.md:108-112`). Region pairing uses unique identities and then a scored guess with a minimum and a lead (`docs/protocol/mokly-comparison-region-pairing.md:28-40`). Option I applies that pattern to map rows.
+- **Related:** Decision 5 chose element markers, which keep references, so this answer is needed in this change. Decision 6 sets how the viewer loads a private catalogue's map. W-297 item 2: options B, F, G, H, I, and J make its exact-element option possible. The comments draft marks each thread of a materially changed view outdated (`docs/protocol/cloud/screen-comments.md:37-41`), so under that draft, matching decides only for views that a component edit affects without a material change. F to J pair regions by owner key and placement, because slot content that renders more than once has several regions with one key.
+- **Recommendation:** I, after the third options check. The earlier recommendations were B, F, and G. I gives a certain answer for common edits, such as an inserted row or a class change elsewhere in the region, where G guesses or detaches. It follows the region pairing pattern, keeps a small reference, and has one implementation, so the viewer and the server cannot disagree. G stays the choice when a reference must resolve without its earlier build. J is the safer choice when a wrong guess is worse than a detached comment.
+- **Action:** ask the user, because I adds guesses and a server step for the comments work, J refuses every guess, and G works without the earlier build. The options trade certainty against reach.
 
 ### 4. How much the frame probe script may grow
 
-- **Severity:** Medium. **Effort:** Small.
-- **Source:** Design.
-- **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-frame-probe.md:91-94`, `docs/protocol/mokly-export-browser.md:39`, `packages/frame/tests/probe_budget.test.ts:6-13`, `tests/probe_inert.test.ts:16-19`.
-- **Background:**
-  - The built frame probe must stay within 11,264 bytes, minified and uncompressed. The decision in force says "11 KiB, not 10 KiB, because the canvas input and the focus events need the room."
-  - The built probe is 11,256 bytes, 8 bytes under the budget. A string pool and Terser already shrink it.
-  - Element inspection adds element hit testing, element numbers, element measurement, and the runtime check to the probe.
-  - The live presence plan on the branch `calummoore/live-channel-foundation-implementation-n1hi` also adds a `canvas-pointer` event to the probe within the same budget.
-  - Mokly Cloud serves the script with gzip or Brotli (`docs/protocol/cloud/catalogue-delivery.md:84-117`). The probe is 5,857 bytes with gzip at level 9. The string pool saves 2,464 raw bytes but only 58 gzip bytes.
-- **Problem:** The probe has no room for element inspection.
-- **Impact if no action:** The probe budget tests fail, and cross-origin hosts get no element inspection.
-- **Root question:** How do cross-origin hosts get element inspection while the script in every published page stays small? The options check of 2026-11-30 widened the question from the number of the size rule to what the rule measures.
-- **Options:**
-  - **A.** Raise the budget to 13 KiB (13,312 bytes). This gives room for this change and for the presence pointer. Effort: Small.
-  - **B.** Raise the budget to the measured size after this change, rounded up to the next 256 bytes. The next probe change raises it again. Effort: Small.
-  - **C.** Keep 11 KiB, and shrink the existing probe code to make room. Nobody knows yet whether 1 to 2 KiB can go without weakening the checks. Effort: Large.
-  - **D.** Keep 11 KiB for the probe, and load a second script for element inspection on the first element request. This adds a second request, a second budget, and a second script to the publication boundary. The probe contract also forbids a network request from the script (`docs/protocol/mokly-frame-probe.md:91-92`), so D changes that rule too. Effort: Medium.
-  - **E.** Remove the budget. A browser caches the script once for each origin, so its size barely affects page loads. The guard that keeps the in-page code small and reviewable goes. Effort: Small.
-  - **F.** Measure the budget as the gzip size of the built probe at a fixed level, with a ceiling of 7 KiB (7,168 bytes). This leaves 1,311 bytes, about the room of A, and it limits the bytes that browsers download from Mokly Cloud. The string pool no longer decides whether the probe fits, so a later change can remove it. A host that serves files without compression sends raw bytes that the budget no longer limits. Effort: Small.
-- **Left out:** Hit testing on the host: the probe would still walk and measure every element to send their boxes, so it saves no probe bytes, and each geometry change would send a large message. Element inspection for same-origin hosts only, with Milestone 6 left for later: Mokly Cloud then gets no element inspection, so it fails the goal.
-- **Wider fix:** None. The budget is the guard, and this item sets its value.
-- **Previous examples:** The budget rose to 9 KiB in PR #76, and from 9 KiB to 11 KiB in PR #488 on 2026-11-24 for the canvas input and focus events.
-- **Related:** Milestone 6 waits for this answer. The live presence plan states the 11,264-byte budget too.
-- **Recommendation:** F, after the options check. The first recommendation was A. F limits what browsers download, gives about the same room as A, and frees the string pool.
-- **Action:** ask the user, because each option changes the budget decision in force or the probe's delivery.
+Chosen: **B**, on 2026-12-01, by Cal, who answered "grow as needed". The
+budget stays. Each change that needs more room raises it to the measured size
+of the built probe, rounded up to the next 256 bytes. The unit stays
+minified, uncompressed bytes.
 
-### 5. Whether hosts get element features in this change
+- Reason: the probe grows with each feature that needs it, and the budget
+  still stops growth that no change asked for.
+- Design call (2026-12-01): "grow as needed" reads as B, not E. Both let the
+  probe grow, and B keeps the guard.
+- Rejected: **A**, 13 KiB, because it fixes headroom that no change needs
+  yet. **C**, shrinking the existing code, because nobody knows whether the
+  room exists. **D**, a second script, because it adds a request, and the
+  probe contract forbids network requests from the script. **E**, no budget,
+  because it removes the guard. **F**, a gzip budget, because it changes the
+  unit of the rule.
+- Left out: hit testing on the host, because it saves no probe bytes.
+  Element inspection in Serve only, because Mokly Cloud would get none.
+- The options check of 2026-11-30 added F and recommended it.
+- On 2026-12-01, pull request #634 raised the budget from 11 KiB to 12 KiB
+  (12,288 bytes) for the measurement that keeps pages with many instances
+  responsive. After that change the probe is 12,251 bytes. Milestone 6 raises
+  the budget again under the rule above.
+- The live presence plan states the older 11,264-byte budget. Whichever change
+  lands second raises the budget again, under the same rule.
 
-- **Severity:** Medium. **Effort:** Medium.
-- **Source:** Design.
+### 5. Which element features hosts get in this change
+
+Chosen: **A**, on 2026-12-01, by Cal. This change adds element events, an
+element pick, element markers, element highlight, and scroll to an element,
+with the reference of decision 3. They follow the contracts of the instance
+features. Effort: Large.
+
+- Reason: the comments work then needs no Mokly code for element pins. It
+  still adds its point fallback.
+- Rejected: **B**, elements in the shell only, because later host features
+  would need a release and a rebuild of each catalogue. **C**, hover and click
+  events only, because under decision 2's F a click event can name another
+  element than the selected one. **D**, markers later, because the comments
+  work would then add viewer code for element markers. **E**, the reader's
+  selection as an event only, because it gives no markers and no lasting
+  reference.
+- Left out: host-drawn pins over the stage, because only the viewer sees the
+  pans, zooms, and scrolls, so such pins drift.
+- The options check of 2026-11-30 raised this decision and recommended D.
+- Decision 3 is part of this change, because element markers keep
+  references.
+
+### 6. How a private catalogue's element maps reach the viewer
+
+- **Severity:** Medium. **Effort:** Large.
+- **Source:** Design. The third options check found it, and a fourth options check widened it on 2026-12-01.
 - **Category:** Docs or spec.
-- **Location:** `packages/viewer/src/host/types.ts:24-102`, `docs/protocol/mokly-viewer-markers.md:5-15`.
+- **Location:** `docs/protocol/cloud/viewer.md:29-50`, `docs/protocol/mokly-shell-fences.md:52-57`, `packages/viewer/src/catalogue/sources.ts:71-88`, `packages/app/src/viewer/catalogue-source.web.ts:146-167`.
 - **Background:**
-  - The public viewer API gives hosts instance events, an instance pick, and instance markers. The marker contract says that point and region annotations are outside it.
-  - Mokly Cloud's app passes no inspection feature to the viewer today (`packages/app/src/viewer/published.web.tsx:140-150`). The comments work of W-297 will be the first host that uses them.
-  - Decision 1 chose the element map. Its text named comments on any element as a result, but it did not choose a host API.
-  - Each published catalogue carries the frame probe and the maps of the CLI that built it. A change to them needs a new wire or map number, a release, and a rebuild of each catalogue. The viewer's host API lives in the workspace package, which Mokly Cloud uses directly.
-  - W-297 item 2 is open, and Cal asked there for a point fallback. The marker contract leaves points out, so the comments work changes the host API in every option.
-- **Problem:** No rule says which element features this change gives to hosts.
-- **Impact if no action:** Milestones 6 and 7 and decision 3 cannot be sized.
-- **Root question:** How do hosts, such as Mokly Cloud's comments and a later agent chat, read, pick, mark, and keep a reference to any element, with no second change to the files that each published catalogue carries? The options check of 2026-11-30 split the question by where each part lives.
+  - Mokly Cloud's app reads the index and each entry detail itself, with the catalogue cookie of a private catalogue, and passes them to the viewer as objects.
+  - The catalogue cookie lives 300 seconds (`docs/protocol/cloud/catalogue-hosting.md:150-155`). The app renews it only when one of its own detail reads gets 401, and then it repeats the read once.
+  - The viewer's own reads omit credentials, as the shell fences require for an embedded viewer, and its API has no transport for them. Today these reads are comparison documents and removed previews. For a private catalogue they answer 401.
+  - The cloud docs say that private comparisons and previous versions wait for a viewer that documents a transport for every read that the package makes.
+  - The plan loads element maps as such a read. Free projects are public. On the team plan, new projects are private by default (`docs/protocol/cloud/billing-plan-gates.md:18`).
+- **Problem:** No rule says how the viewer loads the element map of a private catalogue.
+- **Impact if no action:** Element selection, element details, and element markers fail on every private publication in Mokly Cloud, which includes most team-plan projects.
+- **Root question:** How does the embedded viewer read the files that it needs from a private catalogue, when only the host holds the access and only the host can renew it?
 - **Options:**
-  - **A.** This change adds element events, an element pick, element markers, element highlight, and scroll to an element, with the reference of decision 3. They follow the contracts of the instance features. The comments work then needs no Mokly code for element pins, but it still adds its point fallback. The API ships before any host uses it. Effort: Large.
-  - **B.** This change keeps elements inside the viewer's own shell: selection and Inspect only. The comments work adds the host features that it needs, and decision 3 moves there. Those features then need a new wire or map number, a release, and a rebuild of each catalogue. Effort: Small.
-  - **C.** This change adds element hover and click events only, so that a host can read the element under the pointer. The pick, the markers, and decision 3 wait for the comments work, with the cost of B. Under decision 2's option F, the click event can name another element than the one that the reader selects. Effort: Small.
-  - **D.** The wire and the map carry every part that host features need now: the element pick rule, element measurement for a list of numbers, and decision 3's fields. This change ships the element events, the element pick, and `resolveElement`. Element markers wait for the comments work, which designs them with its point fallback. They then need viewer work only, with no new wire or map number. Effort: Medium.
-  - **E.** The viewer reports the shell's canvas selection, a frame, an instance, or an element, to the host on each change. A host reads the element that the reader chose and sees in Inspect, for an agent reference or a comment, with no pick. The instance selection becomes public too. No markers and no lasting reference come with it, so decision 3 waits with the cost of B. Effort: Medium.
-- **Left out:** Host-drawn pins in the `stageOverlay` slot, placed from an exposed element measurement: only the viewer sees the refresh triggers of the marker contract, such as pan, zoom, and frame scroll, so host pins drift.
-- **Wider fix:** None. This is a design question, not a class of defect.
-- **Previous examples:** Pull request #76 (`d7b0ac356`) added the instance pick with the embeddable viewer. Pull request #84 (`adac9e1d5`) added multi-instance highlights and markers. Both came before any host used them.
-- **Related:** Decision 3 waits for this answer when it is B, C, or E. Decision 2 covers the shell's own selection in every option, and option C conflicts with decision 2's option F.
-- **Recommendation:** D, after the options check. The first recommendation was A. D puts every part that a published catalogue carries into this change, so later host work needs no rebuild of each catalogue. It defers only the markers, which are viewer code and wait on the comments design.
-- **Action:** ask the user, because each option except B adds public API at a boundary that no requirement covers, and the options trade API before its first host against a later rebuild of each catalogue.
+  - **A.** Change nothing. Element inspection works in Serve, in static builds, and for public catalogues in Mokly Cloud. Private catalogues show the unavailable state, as their comparisons do now. The comments work then gets no element pins on private projects, against the reason of decision 5. Effort: Small.
+  - **B.** The viewer takes an optional host source for element maps, beside `detail`. Mokly Cloud's app loads each map with its catalogue cookie and passes it as an object. Its read renews after a 401 and repeats once, as its detail reads do. Private comparisons and previous versions stay unavailable. Effort: Medium.
+  - **C.** The viewer takes one optional credentials choice for every file that it reads itself, and Mokly Cloud's app sets it to send the catalogue cookie. The viewer cannot ask the host to renew the cookie, so its reads fail 300 seconds after each renewal, until a detail read renews it. It changes the rule that an embedded viewer omits credentials, and it conflicts with the recommended option of `plans/follow-ups/viewer-credential-rule.md`. Effort: Large.
+  - **D.** The viewer takes one optional host transport for every file that it reads itself: element maps, comparison documents, and previous versions. Mokly Cloud's app implements it with its catalogue cookie, and it renews after a 401 and repeats once. It works for any access, such as a token, and the package holds no credential itself. The web fonts of a private comparison still fail, because a document at the app origin loads its fonts without the cookie. Effort: Large.
+  - **E.** Each view's map moves into the entry detail, which the host already loads. The detail needs version 5 and grows on every navigation. Released CLIs write detail version 4, so their publications stop loading in Mokly Cloud until they are built again. Effort: Large.
+- **Left out:**
+  - A Mokly Cloud patch of the package's fetch, or a service worker that adds the cookie: it changes every request of the app document, and no export promises that the package calls the global `fetch` when it reads.
+  - Element maps inside the frame probe's messages: the map would cross the frame boundary from an untrusted page, against the reason of decision 1.
+  - C with a host renewal callback, and a typed host source for each kind of read: D is better on every point, with one prop for every read and no credential in the package.
+  - Not real choices: maps in the index, which loads before the first screen and would hold every map; an open address for the maps, which exposes private files; the frame adapter as the carrier, which is B behind the frame interface; a map route on the API origin, which is one way for a host to build B or D; and cookie-free access, which `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md` owns.
+- **Wider fix:** D. It removes the class of reads that fail for private catalogues, which comparisons and previous versions already show, and it keeps working when the access is not a cookie. C is a direct fix, because it must know that the access is a valid cookie.
+- **Previous examples:** Private comparisons and previous versions fail for the same reason (`docs/protocol/cloud/viewer.md:29-45`). The index and the details already go through the host for the same reason.
+- **Related:** Decision 5 chose element markers, which load maps too. Under decision 3's option I, Mokly Cloud's server reads maps with its own access, but the viewer still needs them for selection and details. C and D apply option B of `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, which Cal deferred on 2026-11-01. They make the overlay message of `plans/follow-ups/private-comparison-overlay-blocks-current.md` untrue. `plans/follow-ups/private-frames-break-after-cookie-expiry.md` has the same 300-second cause.
+- **Recommendation:** D, after the fourth options check. The first recommendation was C. D keeps private maps, comparisons, and previous versions readable for the whole session, because the host renews its access, and the package holds no credential. Choose B when private comparisons should stay with their deferred follow-up.
+- **Action:** ask the user, because B, C, and D add public viewer API that no requirement covers, and D also takes up a choice that Cal deferred on 2026-11-01.
 
 ## Design
 
@@ -242,7 +273,9 @@ for each view.
   positions, as decision 1 already said.
 - The map gives no CSS rules, no text, and no attribute other than `id` and
   `class`. Design call (2026-11-30): the details panel needs only these, and
-  each extra attribute grows every map.
+  each extra attribute grows every map. Decision 3 adds the fields that its
+  chosen option needs, such as region digests or a text fingerprint, which
+  does not hold the text.
 
 ### Element numbers
 
@@ -295,9 +328,11 @@ for each view.
 - A control preview of Serve carries the map of its temporary document
   beside its usage, so element inspection works on edited props too.
 - The viewer loads a map only on the first element interaction of a frame:
-  the interaction that decision 2 chooses, or a host feature that decision 5
-  chooses. It uses the fetch and credential rules of comparison documents and
-  keeps the map per document key.
+  the hover or the click inside a selected component of decision 2, an
+  element pick, an element marker, an element highlight, or a scroll to an
+  element. It keeps the map per document key. It uses the fetch rules of
+  comparison documents, and decision 6 sets how a private catalogue's map
+  loads.
 - Design call (2026-11-30): one file per document key, not a field of the
   entry detail. A detail loads on each navigation, and the maps are needed
   only for element work. The detail format and the cloud readers then stay as
@@ -313,8 +348,16 @@ for each view.
 - The runtime finds the element under the pointer, numbers it under the
   numbering rules, measures its boxes and its box model, and scrolls it into
   view. Box rules and clipping follow the instance rules. It reports the
-  element for hover, for a click, and for the interaction that decision 2
-  chooses.
+  element under the pointer with each hover and click.
+- Since pull request #634, hover and click reuse the last instance
+  measurement until the next geometry event, `list`, or `highlight`, because
+  one measurement of a large page can take longer than a frame. Design call
+  (2026-12-01): the element under the pointer comes from the browser's own
+  hit test, and the runtime measures an element only on request, so element
+  hover keeps that rule.
+- The runtime also measures a list of elements, for element markers and
+  highlights, and picks an element in a host pick. A pick blocks a click's
+  default action on the picked element, as it does for an instance.
 - Before the first element request, the host sends the map's element count
   and a checksum of its tag names in order. The runtime computes both for its
   document. When either differs, every element request fails with
@@ -331,20 +374,23 @@ for each view.
   existing note that an earlier Mokly built it. Design call (2026-11-30):
   no version 4 session in the new viewer. The wire contract and the format
   rule allow one version, and the decision of 2026-11-27 applied that rule to
-  version 3. Mokly Cloud then shows publications of 0.23.0 and earlier with
-  that note. The note goes when a release writes version 5 and the catalogue
-  is published again.
+  version 3. Mokly Cloud then shows the publications of every earlier
+  release, 0.24.0 included, with that note. The note goes when a release
+  writes version 5 and the catalogue is published again.
 - Before 1.0.0, a format takes at most one new number between two releases.
   When the live presence plan lands first in the same release window, this
   change adds its messages to that version 5, and the reverse.
 
 ### Viewer
 
-- The canvas selection holds a frame, an instance, or an element. Decision 2
-  sets how a reader selects an element. The element selection draws the
-  instance selection visuals: the outline, the handles, a name tag, a size
-  tag, and the padding redline. The name tag shows the tag name and the first
-  class.
+- The canvas selection holds a frame, an instance, or an element. Under
+  decision 2, a click on the selected component, or inside the component of
+  the selected element, selects the element under the pointer. A click
+  outside every component selects its element at once. Escape goes up one
+  step, and hover outlines what the next click selects.
+- The element selection draws the instance selection visuals: the outline,
+  the handles, a name tag, a size tag, and the padding redline. The name tag
+  shows the tag name and the first class.
 - Inspect's Selection section shows the selected element: its path from the
   owning component, its tag, `id`, and classes, its source location, and its
   size and box model. A chip names the owning component and selects it.
@@ -354,26 +400,25 @@ for each view.
 - Inspect's Selection section gives a keyboard path. The path from the owning
   component and the selected element's children are buttons, so a keyboard
   reader moves up and down from a selected component. Design call
-  (2026-11-30): a keyboard path in every option of decision 2, because the
+  (2026-11-30): a keyboard path beside the clicks of decision 2, because the
   options check found none, and the Components section already gives one for
   instances.
 
 ### Public API
 
-- Decision 5 sets which element features this change gives to hosts. With
-  any option but B, `@mokly/viewer` exports an `ElementRef` with the scope
+- Under decision 5, `@mokly/viewer` exports an `ElementRef` with the scope
   fields of `InstanceRef`, the element number, and the fields that
   decision 3 adds.
-- With option A or D, hover and click events report the element under the
-  pointer beside the instance. `startPick` takes an element target, and
-  `onPickEnd` reports the picked element. With option A, a `ViewerMarker`
-  can also name an element, and hosts can highlight and scroll to elements.
-- With option D, wire version 5 and the map also carry what element markers
-  will need, so that the comments work adds viewer code only.
+- Hover and click events report the element under the pointer beside the
+  instance. `startPick` takes an element target, and `onPickEnd` reports the
+  picked element.
+- A `ViewerMarker` can name an element. Hosts can highlight elements and
+  scroll to an element, as they do for instances. The marker states and the
+  refresh rules follow the marker contract.
 - The docs milestone sets the exact types.
 - Mokly Cloud's app passes no inspection feature to the viewer today
-  (`packages/app/src/viewer/published.web.tsx:140-150`), so it needs no
-  change for this plan.
+  (`packages/app/src/viewer/published.web.tsx:140-150`). Decision 6 sets
+  what the app passes so that private catalogues load their maps.
 
 ### Cloud
 
@@ -406,8 +451,8 @@ Tags: mockup
 
 Depends on: none
 
-Draw element selection in the design catalogue, in both viewports, for the
-interaction that decision 2 chooses. The page `design/canvas/inspect` already
+Draw element selection in the design catalogue, in both viewports, with the
+second click that decision 2 chose. The page `design/canvas/inspect` already
 renders five screens, so the element states go to a new child page.
 
 - [ ] Add the child page `design/canvas/inspect/elements` with its
@@ -420,8 +465,9 @@ renders five screens, so the element states go to a new child page.
   - [ ] the source location of an HTML element, and the owner's source for a
         React element;
   - [ ] the size and the box model.
-- [ ] Draw the way to select an element that decision 2 chooses, such as the
-      hover outline of the element that the next click would select.
+- [ ] Draw the hover outline of the element that the next click selects,
+      inside a selected component, and an element selected by a first
+      click outside every component.
 - [ ] Draw the keyboard path of the Selection section: the path buttons and
       the child element buttons.
 - [ ] Draw a frame whose element details are not available, with component
@@ -453,10 +499,12 @@ that links the milestone that builds it.
 - [ ] Add the version 5 section to `docs/protocol/mokly-frame-probe-wire.md`.
       Update `docs/protocol/mokly-frame-probe.md` and
       `docs/protocol/mokly-export-browser.md` with the element rules and the
-      budget that decision 4 sets.
-- [ ] Add `docs/protocol/mokly-viewer-element-selection.md`: element selection
-      under decision 2, with its keyboard path, and the host features and the
-      element reference under decisions 3 and 5. Link it from
+      budget rule of decision 4: the budget follows the measured size,
+      rounded up to the next 256 bytes.
+- [ ] Add `docs/protocol/mokly-viewer-element-selection.md`: the clicks of
+      decision 2 with the keyboard path, the element events, the element
+      pick, element markers, element highlight, scroll to an element, and
+      the element reference under decision 3. Link it from
       `docs/protocol/mokly-viewer-selection.md`, which is near the cap, from
       `docs/protocol/mokly-viewer-selection-canvas.md`, and from
       `docs/protocol/mokly-viewer-markers.md`.
@@ -470,7 +518,8 @@ that links the milestone that builds it.
       wire 5.
 - [ ] Update `docs/protocol/cloud/mokly-artifact-compatibility.md`,
       `docs/protocol/cloud/catalogue-hosting.md`, and
-      `docs/ops/mokly-release-cutover.md`.
+      `docs/ops/mokly-release-cutover.md`. Update the private artifact
+      limit of `docs/protocol/cloud/viewer.md` under decision 6.
 - [ ] Update the data flow of `docs/architecture/rust-core.md`, and split it
       if it passes 250 lines.
 - [ ] Add the new pages to `docs/protocol/README.md`.
@@ -493,7 +542,8 @@ tree, and keep it with its document. Nothing delivers it yet.
   - [ ] Leave out the map of a view with more than 1,000,000 elements.
 - [ ] Compute the element count and the tag checksum.
 - [ ] Add the reference data that decision 3 chooses: element keys for B, one
-      structure digest for E, or the region digests for F.
+      structure digest for E, the region digests for F, the region digests
+      and text fingerprints for G, or the text digests for I and J.
 - [ ] Keep the map in the document's `Artifact`
       (`crates/mokly-graph/src/cache.rs:20`) and in the render store entry,
       and raise the render store entry version.
@@ -544,20 +594,20 @@ Serve and the static build use this adapter.
 
 Depends on: 5
 
-Carry the element messages across origins. This milestone waits for
-decision 4.
+Carry the element messages across origins.
 
 - [ ] Add version 5 to `packages/frame/src/probe/schema.ts` and
       `packages/frame/src/probe/values.ts`, and delete version 4.
 - [ ] Add the element requests and events to the probe and to
-      `postMessageAdapter`, with the pick rule and the list measurement when
-      decision 5 needs them.
+      `postMessageAdapter`, with the element pick rule and the measurement
+      of a list of elements.
 - [ ] Move the earlier-version check in
       `packages/frame/src/adapters/earlier_probe.ts` from version 3 to
       version 4.
-- [ ] Set the budget of decision 4 in
-      `packages/frame/tests/probe_budget.test.ts`, and add new private names
-      to `packages/frame/scripts/probe-pool.mjs`.
+- [ ] Raise the budget in `packages/frame/tests/probe_budget.test.ts` to the
+      measured size of the built probe, rounded up to the next 256 bytes, as
+      decision 4 chose. Add new private names to
+      `packages/frame/scripts/probe-pool.mjs`.
 - [ ] Remove the repeated size check from `tests/probe_inert.test.ts` under
       the removal rule of the `testing` skill, because
       `packages/frame/tests/probe_budget.test.ts` covers it.
@@ -579,11 +629,16 @@ milestone has no visible UI.
 - [ ] Add the element selection to the reducer in
       `packages/viewer/src/shell/canvas_selection.ts`, with its clearing
       rules.
-- [ ] Add the host features that decision 5 chooses to
-      `packages/viewer/src/host/types.ts` and the host bridge, such as
-      `ElementRef`, the element events, the element pick, the selection
-      event, and element markers.
-- [ ] Export `resolveElement` when decision 3 chooses B, C, E, or F.
+- [ ] Add `ElementRef`, the element hover and click events, and the element
+      pick to `packages/viewer/src/host/types.ts` and the host bridge.
+- [ ] Add element markers, element highlight, and scroll to an element,
+      beside their instance forms in `packages/viewer/src/shell/frame_markers.ts`
+      and `packages/viewer/src/shell/frame_inspection_controller.ts`.
+- [ ] Add the resolver that decision 3 chooses: `resolveElement` in the
+      viewer for B, C, E, F, G, H, or J, or the map alignment in a
+      `mokly-*` crate for I.
+- [ ] Add the private catalogue access that decision 6 chooses, and pass it
+      from Mokly Cloud's app in `packages/app/src/viewer/published.web.tsx`.
 - [ ] Add viewer tests for the loader, the reducer, and the host features.
 
 ## Milestone 8: Element selection UI
@@ -594,7 +649,9 @@ Depends on: 1, 7
 
 Show element selection on the canvas and in Inspect, as the mockups draw it.
 
-- [ ] Add the element interaction of decision 2 to the canvas.
+- [ ] Add the clicks of decision 2 to the canvas: the second click, the
+      first click outside every component, Escape, and the hover outline
+      of the element that the next click selects.
 - [ ] Extend `CanvasSelection`, `InspectSelection`, `BoxModel`, and
       `SelectionPill` in `packages/ui/src` for an element.
 - [ ] Wire the element details in `packages/viewer/src/shell/selection_details.ts`
