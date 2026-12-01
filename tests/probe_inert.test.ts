@@ -63,11 +63,22 @@ test("before a valid handshake only the bounded message listener exists", () => 
   assert.equal(fixture.facts().trapped, 0);
 });
 
+test("the probe answers a host on an application scheme at its exact origin", () => {
+  const fixture = harness("?mokly-host=example-app%3A%2F%2Fshell");
+  fixture.send(encodeMessage(nonce, { type: "hello" }), "https://app.test");
+  assert.equal(fixture.messages.length, 0);
+  fixture.send(encodeMessage(nonce, { type: "hello" }), "example-app://shell");
+  assert.equal(fixture.messages.length, 1);
+  assert.equal(fixture.messages[0]!.origin, "example-app://shell");
+});
+
 test("missing, duplicate, opaque and noncanonical host parameters remain inert", () => {
   for (const query of [
     "",
     "?mokly-host=null",
     "?mokly-host=file%3A%2F%2F",
+    "?mokly-host=ftp%3A%2F%2Fapp.test",
+    "?mokly-host=example-app%3A%2F%2Fshell%2F",
     "?mokly-host=https%3A%2F%2Fapp.test%2F",
     "?mokly-host=https%3A%2F%2Fframes.test",
     "?mokly-host=https%3A%2F%2Fapp.test&mokly-host=https%3A%2F%2Fapp.test",

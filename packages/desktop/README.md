@@ -40,10 +40,9 @@ Only the main frame on `mokly-app://desktop` can use
 including clipboard reads and all subframe permissions.
 
 The workspace viewer loads its catalogue index and cloud chrome in the shell,
-but rejects its non-HTTP host when it mounts a screen frame. Screen previews
-need a change to the workspace viewer and frame probe. The smoke test waits for
-the catalogue index, records this limit and separately proves that catalogue
-CORS and framing admission work.
+and it mounts the screen frames of a publication. The smoke test waits for
+the catalogue index and a ready screen frame. It separately proves that
+catalogue CORS and framing admission work.
 
 ## Quick Start
 
@@ -126,7 +125,7 @@ Playwright system dependencies and `xvfb`. On Amazon Linux 2023, install
 `xorg-x11-server-Xvfb`, `gtk3`, `nss` and `alsa-lib` with `dnf`.
 The suite reuses the app's real API/catalogue harness. It first opens the
 shell with the API stopped, then starts its isolated stack. It tests the
-Origin header, persistent session cookie, desktop grant handoff, viewer limit, catalogue
+Origin header, persistent session cookie, desktop grant handoff, screen frames, catalogue
 admission, navigation and the share action's write to the system clipboard.
 It presses **Continue in browser**, captures the connect address, issues a grant
 through the real browser page and API, and delivers it through a second launch.
