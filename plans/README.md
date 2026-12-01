@@ -8,11 +8,6 @@ under [follow-ups](./follow-ups/).
 
 ## Active Plans
 
-- [Build template turns on swap](./build-template-turns-on-swap.md) — turn on
-  the 4 GiB swap file in the start command of the build template, remove the
-  runner's swap commands, remove the workload user's `sudo` grants, mount `/`
-  `nosuid`, and check swap, the failing `sudo` calls and `nosuid` in the
-  candidate assertion.
 - [Loading states match their content](./loading-states-match-content.md) —
   draw each wait of the app in the layout that it waits for, and show each
   write's wait on its own control.
