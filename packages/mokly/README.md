@@ -26,8 +26,8 @@ npm install --save-dev @mokly/mokly
 The binary comes from an optional dependency, so keep optional dependencies
 enabled when you install. React and React DOM 19 or newer are optional peer
 dependencies. Install them only when screens or components are written in
-React. A catalogue of HTML files needs neither package. Vite 8 is also an
-optional peer dependency. Install it only for the
+React. A catalogue of HTML files needs neither package. Vite 8.1.6 or a later
+Vite 8 release is also an optional peer dependency. Install it only for the
 [Vite adapter](../../docs/guides/authoring/vite.md). Under the adapter, each
 Storybook folder, named by a root or the default `.storybook` folder, gives
 the Vite setup of the stories and the mockups of its roots. Each such folder

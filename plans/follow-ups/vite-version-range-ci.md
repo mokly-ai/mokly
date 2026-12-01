@@ -9,7 +9,7 @@
   finding check. The update added the supported Storybook range, with two
   sentences outside the scope of that review that call the range tested.
 - **Location:**
-  - `packages/mokly/package.json:53`, `scripts/release/manifest.mjs:231`,
+  - `packages/mokly/package.json:53`, `scripts/release/manifest.mjs:232`,
     `package-lock.json:26226`, `.github/workflows/ci.yml:165`, and the section
     "Loading Vite" of `docs/protocol/mokly-vite-adapter.md`, for Vite.
   - For Storybook, lines at commit `3d4b495db`:
@@ -26,19 +26,18 @@
     `react-vite` and `nextjs-vite` frameworks.
   - The open TODO "Test the supported Storybook range in CI" of Milestone 32
     in `plans/storybook-support.md`, which waits for this item.
-- **Reason:** The floor test adds a second Vite to the lockfile, and the
-  newest end of each range needs the user's choice between a release smoke
-  and a scheduled job.
+- **Reason:** The newest end of each range needs the user's choice between
+  a release smoke and a scheduled job.
 
 - **Source:** Review.
 - **Category:** Test.
 - **Terms:**
   - **Peer range:** The versions of `vite` that `@mokly/mokly` names in its
-    optional peer dependency, `^8.0.0`.
+    optional peer dependency, `^8.1.6`.
   - **Storybook range:** The Storybook versions that Mokly names as tested,
     `^10.6.2`, in `testedStorybookRange` of
     `packages/mokly/src/sidecar/load-storybook-main.ts`.
-  - **Floor:** The oldest version of a range: Vite 8.0.0 for the peer range,
+  - **Floor:** The oldest version of a range: Vite 8.1.6 for the peer range,
     and Storybook 10.6.2 for the Storybook range.
   - **Newest end:** The newest published release inside a range.
   - **Release smoke:** The release check in
@@ -55,9 +54,9 @@
   - CI installs Vite 8.3.8 from the one workspace lockfile, at
     `package-lock.json:26226`. The runtime matrix of the viewer job, at
     `.github/workflows/ci.yml:165`, varies Node only. The release check at
-    `scripts/release/manifest.mjs:231` only compares the declared range with
+    `scripts/release/manifest.mjs:232` only compares the declared range with
     a second literal.
-  - The guide `docs/guides/authoring/vite.md:15` tells users to install
+  - The guide `docs/guides/authoring/vite.md:17` tells users to install
     `vite@^8`, which gives the newest Vite 8. No workflow moves the lockfile
     past 8.3.8. The daily dependency audit updates only packages with
     advisories, so it does not move Vite.
@@ -74,7 +73,12 @@
     `package.json:106-107`.
   - The release smoke installs no Vite, at
     `scripts/release/smoke_consumer.mjs:26`.
-  - No record shows that the current code passes at Vite 8.0.0.
+  - On 2026-11-30 track H ran the floor tests at Vite 8.0.0, with the same
+    output as at 8.3.8. The dependency audit then failed on the advisories of
+    Vite 8.0.0. Under answer B of track H decision 2 of
+    `plans/storybook-support.md`, of 2026-12-01, the published peer range
+    became `^8.1.6`, and the floor tests run against Vite 8.1.6 from the alias
+    `"vite-floor": "npm:vite@8.1.6"`.
   - The user excluded a new CI job in a similar case for older Git. See
     `plans/follow-ups/older-git-compatibility-ci.md`.
   - Mokly also loads the project's own Storybook. Design call 13 of the
@@ -112,9 +116,9 @@
     done. The TODO "Test the supported Storybook range in CI" waits for this
     item.
 - **Problem:**
-  - CI tests only Vite 8.3.8. A code change that stops loading Vite 8.0.x
-    still passes the Vite tests. No test runs a Vite 8 release that is newer
-    than the lockfile either.
+  - CI tests Vite 8.3.8, and it runs the config resolution, CSS transform,
+    and recipe replay cases of the adapter again at the floor, Vite 8.1.6. No
+    test runs a Vite 8 release that is newer than the lockfile.
   - CI tests only Storybook 10.6.2, the floor of the Storybook range. No test
     runs a newer Storybook 10 release, while two protocol pages and two error
     messages call the whole range tested.
@@ -252,5 +256,6 @@
   best: E makes the release check stricter, and F adds a scheduled job. The
   same answer applies to the Storybook range.
 - **Answer:** On 2026-11-30 the user chose D for the floor of each range. Track
-  H applies it. The newest end of each range still waits for the user, with
-  options E and F.
+  H applies it. The Vite part of D is built with the floor 8.1.6 of answer B
+  of track H decision 2 of `plans/storybook-support.md`, of 2026-12-01. The
+  newest end of each range still waits for the user, with options E and F.
