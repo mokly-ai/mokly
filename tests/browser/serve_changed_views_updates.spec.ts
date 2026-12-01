@@ -22,7 +22,7 @@ import {
 import { test } from "./serve_comparison_test.js";
 import {
   canvasFrame,
-  chooseVariant,
+  openVariant,
   expectFrameSource,
   NARROW_WINDOW,
   openCatalogueSheet,
@@ -117,7 +117,7 @@ test("component view evidence follows the selected saved variant", async ({
   await expectShownStatus(page, viewerStatePaths.chip, "Unmodified", false);
 
   // A set's Variants row opens the variant as its own entry.
-  await chooseVariant(page, "Night");
+  await openVariant(page, "Night");
 
   await expect(page).toHaveURL(
     new RegExp(`/view/${viewerStatePaths.nightChip}/$`, "u"),

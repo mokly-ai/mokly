@@ -154,10 +154,8 @@ other entry.
 
 ## Navigation, Changes, And Viewer Projection
 
-The [variant navigation contract](./mokly-variant-navigation.md) owns grouped
-rows, parent-kind icons, sibling navigation, comparison-mode retention,
-aggregate Changes behavior, removed-variant order and breadcrumbs, Dark
-availability, and public Viewer parity. The public model carries `variantOf`
+The [variant navigation contract](./mokly-variant-navigation.md) owns variant
+navigation, Changes, and Viewer projection. The public model carries `variantOf`
 exactly on variants and places current variants in their parent's tree node;
 catalogue v10 readers validate those relationships.
 

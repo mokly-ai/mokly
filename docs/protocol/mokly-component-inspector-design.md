@@ -72,8 +72,9 @@ holds its head alone.
 On a screen, the list checks the shown variant, and choosing a variant opens
 that variant. A component opens as its variant set. A saved variant's row opens
 that variant's own page, which selects its Light frame. The component's own
-example shares the set's page, so its row selects its own Light frame on
-every page of the set. The list checks the variant of the selected frame. Its Props edits one saved variant:
+example shares the set's page, so its row selects its own Light frame in
+place on the wide canvas. In the compact layout, which shows one frame at a
+time, it opens the set's page. The list checks the variant of the selected frame. Its Props edits one saved variant:
 the variant of the selected frame, or of the frame that holds the selected
 instance. While nothing is selected, Props asks the reader to choose a
 variant. Decision: Props on a variant set edits one frame's variant, not the

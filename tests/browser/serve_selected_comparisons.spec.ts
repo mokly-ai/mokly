@@ -20,7 +20,8 @@ import {
   selectedRequests,
 } from "./serve_comparison_ui.js";
 import {
-  chooseVariant,
+  chooseOwnExample,
+  openVariant,
   chooseViewport,
   openPanelTab,
   setFrames,
@@ -115,7 +116,7 @@ test("saved variant selection and refresh keep each compared row's comparison sc
   const requests = selectedRequests(page);
   await page.goto(`/view/${card}/`);
   await chooseViewport(page, "mobile");
-  await chooseVariant(page, "Featured");
+  await openVariant(page, "Featured");
   // The row opens Featured's own route, which selects its frame in the set.
   await expect(
     page.getByRole("button", { name: "Featured · Light", exact: true }),
@@ -153,9 +154,11 @@ test("saved variant selection and refresh keep each compared row's comparison sc
   for (const request of requests.slice(2))
     expect(request.searchParams.get("refresh")).toBe("1");
   // The parent keeps Overlay and its own comparison: its row requests nothing.
+  // The own example's row chooses its frame in place, so the address stays
+  // Featured's.
   await openPanelTab(page, "Inspect");
-  await chooseVariant(page, "Card");
-  await expect(page).toHaveURL(new RegExp(`/view/${card}/$`, "u"));
+  await chooseOwnExample(page, "Card");
+  await expect(page).toHaveURL(new RegExp(`/view/${featured}/`, "u"));
   await openPanelTab(page, "Changes");
   await page.getByRole("button", { name: "Side by side", exact: true }).click();
   const before = comparedFrame(page, /^Before Card · Light\b/u);

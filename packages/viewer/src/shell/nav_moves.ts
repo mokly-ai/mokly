@@ -47,7 +47,7 @@ export interface PresentedEntry {
  * counts each entry it lists, a pure move included. All counts only a change
  * beyond a move.
  */
-export function entryMarked(
+function entryMarked(
   entry: PresentedEntry,
   changesFilter: boolean,
   context: NavigationContext,

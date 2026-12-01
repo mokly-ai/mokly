@@ -12,7 +12,7 @@ import { test } from "./browser_test.js";
 import { mainHeading } from "./main_heading.js";
 import { useCaseStepFrame, useCaseSteps } from "./use_case_steps.js";
 import {
-  chooseVariant,
+  openVariant,
   DOCUMENT_FRAME,
   openInspectFold,
 } from "./workspace_actions.js";
@@ -104,7 +104,7 @@ test("a variant Usage waits for its parent detail and reuses it for a sibling", 
   // the sibling in Inspect reads neither its own detail nor the parent's
   // again. The catalogue lists no variants, so Inspect chooses it.
   const sibling = await holdDetail(page, "example/components/action/disabled");
-  await chooseVariant(page, "Disabled");
+  await openVariant(page, "Disabled");
   await expect(mainHeading(page, "Action")).toBeVisible();
   await expect(usage.getByRole("heading", { name: "Used by" })).toBeVisible();
   expect(sibling.reads()).toBe(0);

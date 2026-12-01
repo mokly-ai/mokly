@@ -96,23 +96,41 @@ export async function setFrames(
       await toggle(name).uncheck();
 }
 
-/**
- * Choose a row of Inspect's Variants: a screen's variant is a link that opens
- * it, and a variant set's row opens the variant's own page, which selects its
- * Light frame.
- */
-export async function chooseVariant(page: Page, title: string): Promise<void> {
-  const variants = page.locator('[data-inspect-section="variants"]');
-  // A changed row's name ends in its mark's word, and a removed row's label
-  // names its state.
+/** A Variants row's accessible name: its title, with its state or its mark. */
+function variantName(title: string): RegExp {
   const escaped = title.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
-  const name = new RegExp(`^${escaped}(?: · Removed| Changed)?$`, "u");
-  const row = variants
-    .getByRole("link", { name })
-    .or(variants.getByRole("button", { name }));
+  return new RegExp(`^${escaped}(?: · Removed| · Moved| Changed)?$`, "u");
+}
+
+/**
+ * Open a saved variant, or a removed row, through its link in Inspect's
+ * Variants list. It fails when the row is not a link, so a spec states the
+ * row kind that it expects.
+ */
+export async function openVariant(page: Page, title: string): Promise<void> {
+  const row = page
+    .locator('[data-inspect-section="variants"]')
+    .getByRole("link", { name: variantName(title) });
   await revealInPanel(page, row);
   await row.click();
 }
+
+/**
+ * Choose a variant set's own example through its button in Inspect's
+ * Variants list, which selects its frame in place on the wide canvas. It
+ * fails when the row is not a button.
+ */
+export async function chooseOwnExample(
+  page: Page,
+  title: string,
+): Promise<void> {
+  const row = page
+    .locator('[data-inspect-section="variants"]')
+    .getByRole("button", { name: variantName(title) });
+  await revealInPanel(page, row);
+  await row.click();
+}
+
 export async function expectFrameSource(
   frame: Locator,
   source: RegExp | string,
