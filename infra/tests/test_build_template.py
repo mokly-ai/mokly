@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 from support import ROOT
-from test_build_template_tools import ASSERTION, VERSION, BuildTemplateProbeFixture
+from test_build_template_tools import ASSERTION, SWAPS_HEADER, VERSION, BuildTemplateProbeFixture
 
 
 # Captured before the tests patch the environment, subprocess.run and shutil.which.
@@ -108,8 +108,55 @@ class BuildTemplateTests(BuildTemplateProbeFixture, unittest.TestCase):
                 ASSERTION.verify(VERSION)
             except ASSERTION.TemplateAssertionError as error:
                 self.fail(str(error))
-        self.assertEqual(run.call_count, 18)
+        self.assertEqual(run.call_count, 20)
         self.assertTrue(os.path.isfile(marker), "host ar did not write its success marker")
+
+    def test_wrong_or_missing_swapfile_fails(self):
+        for entries in (
+            "/workspace/swapfile file 4194300 0 -2\n",
+            "/swapfile file 4194304 0 -2\n",
+        ):
+            with self.subTest(entries=entries):
+                self.proc_files["/proc/swaps"] = SWAPS_HEADER + entries
+                with self.assertRaisesRegex(ASSERTION.TemplateAssertionError,
+                                            "^/proc/swaps must list /swapfile with size 4194300 KiB$"):
+                    ASSERTION.verify(VERSION)
+
+    def test_sudo_must_fail_in_both_modes(self):
+        for flag in ("-n", "-S"):
+            def sudo_succeeds(argv, **kwargs):
+                if argv == ["sudo", flag, "true"]:
+                    self.check_probe_call(kwargs)
+                    return SimpleNamespace(returncode=0, stdout="")
+                return self.run_command(argv, **kwargs)
+
+            with self.subTest(flag=flag), patch.object(
+                ASSERTION.subprocess, "run", side_effect=sudo_succeeds
+            ):
+                with self.assertRaisesRegex(ASSERTION.TemplateAssertionError,
+                                            f"^sudo {flag} true must fail for user$"):
+                    ASSERTION.verify(VERSION)
+
+    def test_missing_sudo_passes(self):
+        def missing_sudo(argv, **kwargs):
+            if argv[0] == "sudo":
+                self.check_probe_call(kwargs)
+                raise FileNotFoundError
+            return self.run_command(argv, **kwargs)
+
+        with patch.object(ASSERTION.subprocess, "run", side_effect=missing_sudo) as run:
+            ASSERTION.verify(VERSION)
+        commands = [call.args[0] for call in run.call_args_list]
+        self.assertIn(["sudo", "-n", "true"], commands)
+        self.assertIn(["sudo", "-S", "true"], commands)
+
+    def test_nosuid_is_required_on_root_mount(self):
+        self.proc_files["/proc/self/mountinfo"] = (
+            "29 1 254:0 / / rw,relatime - ext4 /dev/vda rw,discard\n"
+            "30 29 0:16 / /tmp rw,nosuid - tmpfs tmpfs rw\n"
+        )
+        with self.assertRaisesRegex(ASSERTION.TemplateAssertionError, "^/ must be mounted nosuid$"):
+            ASSERTION.verify(VERSION)
 
     def test_git_without_cat_file_nul_batches_fails(self):
         # Bookworm's Git 2.39.5 exits 129 on `cat-file -Z`, so Mokly cannot read a base.

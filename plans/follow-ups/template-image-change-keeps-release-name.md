@@ -16,6 +16,8 @@
   - No check compares a change of `infra/e2b/build/e2b.Dockerfile` with a change of `template_name`. Only the runbook and the reviewers keep the rule. Commits `6fbcfa806`, `b5bcb1ba4`, `1ce3ed0be`, and `e8243906f` each changed both files, because a person kept the rule.
   - On 2026-11-26, a review of the branch above found a follow-up proposal that changed the Dockerfile but probed only the release in use. The branch fixed the proposal text.
   - `xtask/src/policy/migration_check.rs` already reads a file at `origin/main` with `git show`, so a local run needs a fetched `origin/main`.
+  - Since 2026-11-30, `infra/e2b/build/build-template.mjs` also sets the start command of the template. It turns on swap and removes the `sudo` grants before E2B takes the snapshot. So a change of the start command changes each sandbox too, and no option below checks it. Commit `43d2f4a4c` changed the start command and `template_name` together, because a person kept the rule.
+  - On 2026-11-26 Cal decided that no verified fallback release is kept, so a failing release disables builds.
 - **Problem:** A change can edit the Dockerfile and keep the release name, and the gate passes. The checked-in Dockerfile then no longer matches the release that it names.
 - **Impact if no action:** An operator can read the checked-in Dockerfile as the definition of a release that was built from other bytes, or skip the new release and the probe that an image change needs.
 - **Root question:** How does the repository keep each checked-in Dockerfile tied to the release that it names?
@@ -30,6 +32,8 @@
 - **Previous examples:**
   - The proposal of the former follow-up item on the template's compiler guard, before the fix on 2026-11-26, changed the Dockerfile and probed only v6.
   - On 2026-11-26 two different images were built under the name `mokly-build-v6`. One was `main`'s `e2bdev/base` build `e58c1440` at 12:15Z. The other was the Debian build `b63ce806` of the branch `calummoore/builds-spike-a-plain-debian-base-for-the-aa76` at 12:43Z. Each branch had changed `template_name` from v5 to v6 against its own `origin/main`. The two builds share the template ID `mm5vcm4xv7inkey7ad9p`, so the bare ID starts the newer one.
-- **Related:** None. On 2026-11-26 Cal decided that no verified fallback release is kept, so a failing release disables builds.
+- **Related:**
+  - `plans/follow-ups/template-probe-pass-not-tied-to-assertion.md`: a shared fix. Its option B is a deploy-time receipt of a probe pass, like the receipt of D here, so one receipt can carry both.
+  - `plans/follow-ups/template-probe-proves-no-template-env.md`: its option B changes `infra/e2b/build/e2b.Dockerfile` and publishes a release, so it must also change `template_name`.
 - **Recommendation:** B. It catches a Dockerfile change that keeps its name, with the files that the change already edits, although it checks only that the name differs. D best protects the codebase.
 - **Action:** ask the user, because B, C, and D add a check that can stop a merge or a deploy.

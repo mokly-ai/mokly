@@ -28,7 +28,14 @@ export class AuthenticationError extends Error {}
 export class BuildError extends Error {}
 export class ServiceBusyError extends Error {}
 export function defaultBuildLogger() { return () => {}; }
-export function Template() { return { fromDockerfile: (dockerfile) => ({ dockerfile }) }; }
+export function Template() {
+  return {
+    fromDockerfile: (dockerfile) => ({
+      dockerfile,
+      setStartCmd: (startCommand, readyCommand) => ({ dockerfile, startCommand, readyCommand }),
+    }),
+  };
+}
 Template.build = async (template, name, options) => {
   const { onBuildLogs, ...buildOptions } = options;
   writeFileSync(process.env.STUB_RECORD, JSON.stringify({ seen, name, template, buildOptions }));
@@ -82,7 +89,16 @@ class BuildTemplateReleaseTests(unittest.TestCase):
             "apiKey": KEY, "apiUrl": "https://api.e2b.dev", "debug": False,
             "cpuCount": 2, "memoryMB": 4096, "skipCache": True})
         self.assertEqual(record["name"], "mokly-build-v9")
-        self.assertEqual(record["template"], {"dockerfile": "FROM e2bdev/base\n"})
+        start = (
+            'sudo -n sh -c "set -eu; fallocate -l 4GiB /swapfile; chmod 600 /swapfile; '
+            "mkswap /swapfile; swapon /swapfile; "
+            "sed -i '/^user ALL=(ALL:ALL) NOPASSWD: ALL$/d' /etc/sudoers; "
+            'gpasswd -d user sudo; passwd -l user; mount -o remount,nosuid /; '
+            'touch /run/mokly-template-ready"'
+        )
+        self.assertEqual(record["template"], {
+            "dockerfile": "FROM e2bdev/base\n", "startCommand": start,
+            "readyCommand": "test -e /run/mokly-template-ready"})
 
     def test_the_receipt_names_the_exact_build(self):
         result = self.release()

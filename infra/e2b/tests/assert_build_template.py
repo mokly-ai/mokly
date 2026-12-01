@@ -13,6 +13,7 @@ import tempfile
 
 
 TEMPLATE_HOME = "/home/user"
+SWAPFILE_SIZE_KIB = 4194300
 PROBE_KEY = "MKC_TEMPLATE_PROBE"
 PROBE_VALUE = "stream-process-added-env"
 BUILD_TOOLS = ("cc", "c++", "make", "pkg-config", "libtool")
@@ -77,14 +78,19 @@ def require(condition, message):
         raise TemplateAssertionError(message)
 
 
-def command(argv, cwd=None):
+def command(argv, cwd=None, *, must_fail=False):
     """Run a bounded probe on empty stdin without a shell or environment replacement."""
     try:
         result = subprocess.run(argv, capture_output=True, text=True, timeout=10, cwd=cwd,
                                 stdin=subprocess.DEVNULL)
     except (OSError, subprocess.TimeoutExpired) as error:
+        if must_fail and isinstance(error, FileNotFoundError):
+            return ""
         raise TemplateAssertionError(f"{argv[0]} could not run") from error
-    require(result.returncode == 0, f"{argv[0]} exited nonzero")
+    if must_fail:
+        require(result.returncode != 0, f"{' '.join(argv)} must fail for user")
+    else:
+        require(result.returncode == 0, f"{argv[0]} exited nonzero")
     return result.stdout.strip()
 
 
@@ -139,6 +145,29 @@ def verify_native_build(workspace):
     require(output == "native-build-ok", NATIVE_BUILD_FAILURE)
 
 
+def proc_fields(path):
+    try:
+        contents = Path(path).read_text(encoding="utf-8")
+    except (OSError, UnicodeError) as error:
+        raise TemplateAssertionError(f"{path} could not be read") from error
+    return (line.split() for line in contents.splitlines())
+
+
+def verify_swap_and_root_access():
+    require(
+        any(len(fields) >= 3 and fields[0] == "/swapfile" and fields[2] == str(SWAPFILE_SIZE_KIB)
+            for fields in proc_fields("/proc/swaps")),
+        f"/proc/swaps must list /swapfile with size {SWAPFILE_SIZE_KIB} KiB",
+    )
+    command(["sudo", "-n", "true"], must_fail=True)
+    command(["sudo", "-S", "true"], must_fail=True)
+    require(
+        any(len(fields) >= 6 and fields[4] == "/" and "nosuid" in fields[5].split(",")
+            for fields in proc_fields("/proc/self/mountinfo")),
+        "/ must be mounted nosuid",
+    )
+
+
 def verify(node_version):
     require(os.environ.get(PROBE_KEY) == PROBE_VALUE, "added environment entry is missing")
     require(os.environ.get("HOME") == TEMPLATE_HOME, "template HOME changed")
@@ -180,6 +209,7 @@ def verify(node_version):
             except PermissionError:
                 require(home == Path("/root"), "credential file cannot be inspected")
     require(not Path("/var/run/mokly-secrets").exists(), "cloud secret mount exists")
+    verify_swap_and_root_access()
 
 
 def main():

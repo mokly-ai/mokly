@@ -3,10 +3,10 @@
   "viewerVersion": "0.0.0",
   "corpusSha256": "5419535ec0ee56c28f046ba6389221911eed42b003a3f96227001040fcddd2b1",
   "files": {
-    "moves-export.tar.gz": "1210a42a43ab6dfacc6c872224d9d72852aff9d0d2cb0b5193882f8cd697c2ab",
-    "moves-index-v9.json": "6930b1c10bb974b31bfd52bc3e783bd347c0ff63929d0952e83c9761c25fa3bd",
-    "moves-inventory.json": "42f89a4fe208a0f76b8911e131eecf2aa9b524688cd2499bae5b9caace69162c",
+    "moves-export.tar.gz": "4fb205a6e4f5efc74c86d4735fea03757e058a95bb0bb70f8798a45aeb6ac4f9",
+    "moves-index-v9.json": "750d67afe3849fcd69c4e0466aaf80ae697998b44b58ee0839b4fe5d491ddb9e",
+    "moves-inventory.json": "5e67dd08200dc6cd8321c71b7fcc7e1f484163daa288c4b01650d9c263923c91",
     "moves-mokly-upload.json": "1e104bcbc74f010069377714b72f1e8f1d44ca5364353af0918ec09d5022426b",
-    "moves-plan.tar.gz": "c8113ac02234e5556ceedfb8b95641692f70ad31035936f691675123a5af2155"
+    "moves-plan.tar.gz": "fd5dd06b56c7adae5d978e856297b3ba642bd42f75e2dab92bf1a30958055e61"
   }
 }
