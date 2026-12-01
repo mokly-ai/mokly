@@ -105,7 +105,7 @@ test("untitled stories keep the component display name, component name, or file 
   const { definitions } = await describeFixture(context, [
     "untitled-display.stories.tsx",
     "untitled-name.stories.tsx",
-    "untitled-file.stories.tsx",
+    "untitled-file.compact.stories.tsx",
     "factories/untitled.stories.tsx",
   ]);
   assert.deepEqual(
@@ -116,7 +116,10 @@ test("untitled stories keep the component display name, component name, or file 
         title: "Display Button",
       },
       { handle: "untitled-name.stories.tsx#default", title: "NamedButton" },
-      { handle: "untitled-file.stories.tsx#default", title: "untitled-file" },
+      {
+        handle: "untitled-file.compact.stories.tsx#default",
+        title: "untitled-file",
+      },
       {
         handle: "factories/untitled.stories.tsx#default",
         title: "Untitled Factory Button",
