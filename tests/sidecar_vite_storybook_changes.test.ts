@@ -88,9 +88,10 @@ test("Changes reads each side's production dotenv for Next.js Storybook", async 
   const env = "packages/ui/.env.production";
   const variable = "NEXT_PUBLIC_MOKLY_PRODUCTION_FIXTURE";
   const root = await storyProject(context, {
-    [`${folder}/main.ts`]: `export default {
+    [`${folder}/main.ts`]: `import { fileURLToPath } from 'node:url';
+    export default {
       framework: { name: '@storybook/nextjs-vite', options: {
-        nextConfigPath: new URL('../next.config.mjs', import.meta.url).pathname,
+        nextConfigPath: fileURLToPath(new URL('../next.config.mjs', import.meta.url)),
       } },
       stories: ['../specs/*.stories.tsx'],
     };`,
