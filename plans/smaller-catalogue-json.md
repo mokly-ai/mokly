@@ -1,6 +1,6 @@
 # Smaller Catalogue JSON
 
-Status: Active, on the branch `calummoore/json-optimisation-plan-4bg8`. No pull request is open yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 2026-12-01. The milestones follow the answers. No item waits for the user, and the implementation waits for the user's approval of the plan.
+Status: Active, on the branch `calummoore/json-optimisation-plan-4bg8`. No pull request is open yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 2026-12-01. The milestones follow the answers. No item waits for the user. The user approved the implementation on 2026-12-01: "impl".
 
 Mokly writes one catalogue index, `mokly-viewer/index.json`, and one entry detail for each entry, `mokly-viewer/entries/{path}.json`. On `main` the catalogue of `Firna-AI/conductive` has 433.9 MB of this JSON. Its 20.8 MB index has 2,157,574 JSON nodes, and every page load and every Serve publication parses all of it. Most of the bytes repeat other bytes. Each variant copies its parent's prop schema into the index, each view repeats the usage records of the other views, and each usage link repeats its consumer.
 
@@ -64,7 +64,7 @@ Row 0 compares `main` with the 0.21.0 output. Each other row compares with the r
 - **Cloud reads:** the screens API and the check render parse 94% fewer index bytes. The receiver counts 125,212 index nodes, not 2,157,574.
 - **Growth:** the 64 MiB file ceiling holds about 88,000 index records, not about 5,600.
 - **Detail parsing:** all details hold 9.8 million JSON nodes, not 36.1 million.
-- **Build:** each pass over the output handles 355 MB less JSON. This machine hashes at 2.0 GB/s and writes at 1.35 GB/s, so each pass saves about 0.44 s of a 340 s build. Until the bounded-memory work of W-403 merges, the build holds every output file in memory, so its peak RSS falls by about 355 MB.
+- **Build:** each pass over the output handles 355 MB less JSON. This machine hashes at 2.0 GB/s and writes at 1.35 GB/s, so each pass saves about 0.44 s of a 340 s build. Before #629 the build held every output file in memory, so the smaller output would have lowered its peak RSS by about 355 MB. Since #629 the build writes each output file to its stage as it makes it, so the plan saves no peak RSS there.
 
 The snapshot change of item 5 C of W-404 saves bytes and files in pull-request builds only. W-404 measured it on conductive at `3371d05f` with 0.21.0:
 
@@ -78,17 +78,17 @@ The snapshot change of item 5 C of W-404 saves bytes and files in pull-request b
 
 The plan repeats none of this work.
 
-| Work                                                               | Where                                                  | State on 2026-11-30                                          |
-| ------------------------------------------------------------------ | ------------------------------------------------------ | ------------------------------------------------------------ |
-| Compact JSON for every exported JSON file                          | #610                                                   | Merged                                                       |
-| Upload limits for large catalogues, and API memory at those limits | #615                                                   | Merged                                                       |
-| Build template, attempt deadline and swap                          | #611, #616 and #614                                    | Merged                                                       |
-| Gzip Blob uploads                                                  | W-431 "compression file uploads", #620 and #622        | Merged: every Mokly Cloud environment lists gzip Blob bodies |
-| Spool usage records and output bytes to disk during assembly       | W-403 "write to disk to save memory"                   | Not pushed. It waits for its item 1                          |
-| Stream the output to the stage, and publish from disk              | W-434 "stream output", `plans/stream-static-output.md` | Plan only. It waits for its item 2 and its approval          |
-| Render each view once                                              | W-432 "cpu performance issue" and item 2 of W-403      | Open decision                                                |
-| Swap in the build template                                         | W-433 "mokly cloud build swapfile"                     | Plan in progress                                             |
-| A table of the open performance follow-up items                    | W-436 "perf follow ups"                                | Running                                                      |
+| Work                                                               | Where                                                                           | State on 2026-12-01                                                                 |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Compact JSON for every exported JSON file                          | #610                                                                            | Merged                                                                              |
+| Upload limits for large catalogues, and API memory at those limits | #615                                                                            | Merged                                                                              |
+| Build template, attempt deadline and swap                          | #611, #616 and #614                                                             | Merged                                                                              |
+| Gzip Blob uploads                                                  | W-431 "compression file uploads", #620 and #622                                 | Merged: every Mokly Cloud environment lists gzip Blob bodies                        |
+| Spool usage records and output bytes to disk during assembly       | W-403 "write to disk to save memory"                                            | Archived on 2026-11-30 without a pull request                                       |
+| Stream the output to the stage, and publish from disk              | W-434 "stream output", #629                                                     | Merged on 2026-11-30                                                                |
+| Render each view once                                              | W-432 "cpu performance issue", `plans/parallel-output-renders.md` on its branch | Code in progress, no pull request. It changes `crates/mokly-static/src/assembly.rs` |
+| Swap in the build template                                         | W-433 "mokly cloud build swapfile"                                              | In progress                                                                         |
+| A table of the open performance follow-up items                    | W-436 "perf follow ups"                                                         | Idle                                                                                |
 
 These approaches stay out of the plan:
 
@@ -562,7 +562,7 @@ Each call is mine, made on 2026-11-30 under the decision test, unless it names a
 - The shell model joins each moved field onto its record with an `omitted` state until the detail holds it. Reason: Props keeps its loading line and **Try again**. W-404 made this call on 2026-11-28.
 - A removed entry keeps one file in its comparison generation, as a family of one. Reason: a generation never changes after it is written, and a current family file changes with each Serve revision.
 - The index and detail fixtures take names without a format number, and the capture and smoke tools read one generated record of the accepted versions. Reason: each version raise renamed them by hand. W-404 made these calls on 2026-11-28.
-- The milestones that change `crates/mokly-static` or `crates/mokly-publish` start after the bounded-memory pull request of W-403 merges. Reason: both change the detail spool and the assembly. W-404 made this call on 2026-11-27. The plan of W-434 changes the same code, so the later of the two rebases.
+- The milestones that change `crates/mokly-static` or `crates/mokly-publish` start from `main` with #629 merged in. Reason: W-403 was archived on 2026-11-30 without a pull request, and #629 of W-434 rewrote the output stage that these milestones change. W-432 changes `crates/mokly-static/src/assembly.rs` on its own branch, so the later of the two branches merges the other. W-404 first made this call on 2026-11-27, for the pull request of W-403. I changed it on 2026-12-01.
 - The check of the result builds conductive at `154b2fe26` with the workspace CLI, in a scratch clone under `.context/`. Reason: on 2026-11-28 the user asked for no change in conductive.
 - The fixture generator and the live smoke check the real `publish` output, which a refused `publish` leaves in its private directory. Reason: under item 5 C of W-404, `mokly build` and `mokly publish` write different outputs, and each check must prove the bytes of its own command. W-404 made this call on 2026-11-28.
 - The Share panel change of item 3 E needs no mockup. Reason: it shows the state that a publication without a comparison already shows.
@@ -574,7 +574,7 @@ Each call is mine, made on 2026-11-30 under the decision test, unless it names a
 
 - Milestone 1 draws the mockups before any other work, because item 4 D changes what the inspector shows while a detail loads.
 - Milestones 3 and 6 to 9 run one after the other, because each changes the index or detail types and the fixtures. Milestones 4 and 5 can run beside them after Milestone 3.
-- The milestones that change `crates/mokly-static` or `crates/mokly-publish` start after the bounded-memory pull request of W-403 merges, as a design call says. Milestone 3 is the first of them.
+- The milestones that change `crates/mokly-static` or `crates/mokly-publish` start from `main` with #629 merged in, as a design call says. Milestone 3 is the first of them. On 2026-12-01 this branch merged `main` at `bfb41cfe8`, with #629.
 - One pull request carries every milestone, and a release follows it, as item 8 A of W-404 chose.
 
 A rule for each milestone that changes a Rust-owned shape or the output:
@@ -625,7 +625,7 @@ State the chosen requirements before any code changes. Each page whose behaviour
 
 ## Milestone 3: Index version 10
 
-Depends on: 2, and the merge of the bounded-memory pull request of W-403
+Depends on: 2
 
 Rows 1, 2 and 6 of the table: the index of conductive falls from 20.8 MB to about 1.4 MB. Until Milestone 4, the inspector head shows the moved text when the detail arrives, without the drawn waiting state.
 
@@ -739,7 +739,7 @@ Depends on: 4, 5 and 9
 Conductive is the large example catalogue. No change goes to its repository, and the local commit below stays in a scratch clone under `.context/smaller-catalogue-json/`.
 
 - [ ] Build conductive at `154b2fe26` with the workspace CLI, current-only.
-- [ ] Add one local commit that changes `components/common/icon-button` and the wrapper of conductive's renderer, `docs/mockups/src/render.tsx`, so that every view gets a before pane. Build it with Changes against its parent. W-404 measured 5.27 GB peak RSS for this build, so it needs a machine with more memory until the bounded-memory work merges.
+- [ ] Add one local commit that changes `components/common/icon-button` and the wrapper of conductive's renderer, `docs/mockups/src/render.tsx`, so that every view gets a before pane. Build it with Changes against its parent. W-404 measured 5.27 GB peak RSS for this build before #629. Record its peak RSS, and use a machine with more memory if the build needs it.
 - [ ] Publish each case to a fresh project of a local receiver, as the local procedure of `docs/ops/publish-smoke.md` says. Measure the `publish` output, not the standalone builds.
 - [ ] Require a before pane for every view of the published pull-request index, a marker entry for each pane document, and a successful load of each pane file.
 - [ ] Record the JSON bytes, the gzip bytes, the files, the index nodes, the index parse time, the bytes of a page, the build time and the peak RSS. Compare them with the tables of this plan. Item 9 A of W-404 sets no time target.
