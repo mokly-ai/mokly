@@ -16,11 +16,11 @@ export type SentenceDeclaration =
  * holds both the drawn page and the owning source to them. A page may also
  * name essential prose beside a title, as the admin's Free plan, the
  * unsupported-lockfile build's line, the plan refusal's line for everyone but
- * an owner, a reviewer's queued build's line and the fork card's line do. It
- * may also name the heading of an account panel, which no control, option or
- * state title carries. The install step read by a member or a reviewer draws
- * no control at all, and the GitHub installation landings say their outcome in
- * a heading and a line.
+ * an owner, a reviewer's queued build's line, the fork card's line and the
+ * private comparison overlay's line do. It may also name the heading of an
+ * account panel, which no control, option or state title carries. The install
+ * step read by a member or a reviewer draws no control at all, and the GitHub
+ * installation landings say their outcome in a heading and a line.
  * The GitHub accounts pane read by a member draws no control either, so it is
  * compared by the heading its accounts sit under.
  */
@@ -101,6 +101,11 @@ export const sentences: Partial<
   // The route's project read names itself in the frame's heading, for screen
   // readers, and the stage it answers for draws only placeholders.
   "product/viewer/standalone/project-loading": ["Opening your project"],
+  // The private comparison overlay offers no action and stays until the
+  // selection changes, so its line names the reader's one way back.
+  "product/viewer/standalone/catalogue/comparison": [
+    "Choose another screen to keep browsing.",
+  ],
 };
 
 /**

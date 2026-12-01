@@ -90,13 +90,23 @@ test("a refused private catalogue leaves a retry or a covered comparison", async
     expect(embedded.status()).toBe(401);
     expect(embeddedCookieNames).not.toContain(catalogueCookie);
     expect(embeddedCookieNames).not.toContain("mkc_session");
-    // The overlay draws the blocked stage card.
-    await expect(
-      page.getByRole("heading", { name: blockedTitle, exact: true }),
-    ).toBeVisible();
-    // The overlay offers no action, also beside its card.
+    // The overlay draws its own card, announced as an alert: the limit and the
+    // reader's way back.
     const overlay = page.locator('[data-mokly-slot="stageOverlay"]');
     await expect(overlay).toBeVisible();
+    const card = overlay.getByRole("alert").filter({
+      has: page.getByRole("heading", {
+        name: "Comparisons aren’t available for private publications",
+        exact: true,
+      }),
+    });
+    await expect(card).toBeVisible();
+    await expect(
+      card.getByText("Choose another screen to keep browsing.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    // The overlay offers no action, also beside its card.
     await expect(overlay.getByRole("button")).toHaveCount(0);
     await expect(overlay.getByRole("link")).toHaveCount(0);
   });
