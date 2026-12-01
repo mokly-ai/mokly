@@ -630,9 +630,18 @@ and helpers still stops the build. Invalid props for a `defineComponent`
 wrapper are one example.
 
 An error while Mokly reads the stories in a file stops the build with
-`bundle-failed` before any views render. Fix the story, or add `!mokly` to its
-tags. The tag leaves the story out of the Mokly catalogue and keeps it in
-Storybook.
+`bundle-failed` before any views render. The fix depends on the code that
+throws:
+
+- When the composition of one story throws, for example its `args`, fix the
+  story or add `!mokly` to its tags. Mokly does not compose a story that its
+  tags leave out, and the tag keeps the story in Storybook.
+- When the stories file, or a module that only it imports, cannot load on the
+  server, fix that code. You can also leave the file out of the catalogue with
+  the `exclude` glob of a [folder record](/docs/authoring/collections-and-tags/#give-a-folder-a-title-and-an-order).
+  Storybook still shows the file.
+- When the meta, the preview, or a module that several stories share throws,
+  fix that code. A `!mokly` tag on one story does not skip it.
 
 Use code that can render on the server without browser APIs such as `window`
 or `document`.
