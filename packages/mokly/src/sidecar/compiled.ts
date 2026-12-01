@@ -22,6 +22,7 @@ import {
 import { checkRecipeSize } from "./recipe-size.js";
 import { RegistryBridge } from "./registry-bridge.js";
 import { directoryFiles } from "./resolution-inputs.js";
+import { StoryComponents } from "./story-components.js";
 import { previewModules, previewsCurrent } from "./storybook-folders.js";
 import { toolchainIdentity } from "./toolchain.js";
 import { storybookSetupsCurrent } from "./vite-project-config.js";
@@ -86,6 +87,7 @@ export function restore(
       resolve(name, options),
     { paths: native.resolve.paths },
   );
+  const registrations = new RegistryBridge();
   return {
     id,
     params,
@@ -104,9 +106,10 @@ export function restore(
       ),
     ),
     handles: new Map(),
-    registrations: new RegistryBridge(),
+    registrations,
     savedSlots: new Map(),
     stories: new Map(),
+    storyComponents: new StoryComponents(registrations),
     require,
   };
 }

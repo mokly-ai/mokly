@@ -9,7 +9,7 @@ use crate::key::NodeKey;
 use crate::render_closure::{Parts, closure};
 use crate::render_exporters;
 use crate::render_inputs::{RenderInputs, RenderKeys};
-use crate::render_preparation::{Common, Prepared};
+use crate::render_preparation::{Common, Prepared, folder_story_registrations};
 use crate::render_reuse::Facts;
 use crate::workers::RenderWorkers;
 
@@ -39,10 +39,32 @@ pub(crate) fn build(
     mode: Mode<'_>,
 ) -> serde_json::Result<Built> {
     if !inputs.generation.folder_graphs.is_empty() {
+        if let Some(story_registrations) = folder_story_registrations(inputs.generation)? {
+            let generation = JavaScriptGeneration {
+                story_registrations,
+                ..inputs.generation.clone()
+            };
+            return build_folders(
+                &RenderInputs {
+                    generation: &generation,
+                    ..*inputs
+                },
+                workers,
+            );
+        }
         return build_folders(inputs, workers);
     }
+    build_graph(inputs, workers, mode, "")
+}
+
+fn build_graph(
+    inputs: &RenderInputs<'_>,
+    workers: Option<&dyn RenderWorkers>,
+    mode: Mode<'_>,
+    folder: &str,
+) -> serde_json::Result<Built> {
     let graph = &inputs.generation.modules;
-    let prepared = Prepared::new(inputs)?;
+    let prepared = Prepared::new(inputs, folder)?;
     let common = CommonParts::new(&prepared, graph);
     let Mode::Reuse(previous) = mode else {
         let jobs = prepared
@@ -115,7 +137,17 @@ fn build_folders(
             storybook_previews: shared.storybook_previews.clone(),
             runtime_packages: shared.runtime_packages.clone(),
             unattributed: shared.unattributed.clone(),
-            ..Default::default()
+            story_registrations: shared.story_registrations.clone(),
+            persistence_identity: None,
+            lease: None,
+            id: String::new(),
+            class_maps_digest: String::new(),
+            css_context: String::new(),
+            resolution_files: BTreeSet::new(),
+            resolution_directories: BTreeMap::new(),
+            imported_assets: BTreeSet::new(),
+            folder_graphs: [].into(),
+            package_imports: BTreeSet::new(),
         };
         let scoped = RenderInputs {
             generation: &generation,
@@ -125,7 +157,7 @@ fn build_folders(
             storybook_folders: inputs.storybook_folders,
             declarations: inputs.declarations,
         };
-        let keys = build(&scoped, workers, Mode::Full)?;
+        let keys = build_graph(&scoped, workers, Mode::Full, &graph.folder)?;
         modules.extend(
             keys.modules
                 .into_iter()
@@ -140,7 +172,7 @@ fn build_folders(
 
 /// Recreate temporary full-algorithm records without scheduling an exporter job.
 pub(crate) fn facts(inputs: &RenderInputs<'_>) -> serde_json::Result<Facts> {
-    let prepared = Prepared::new(inputs)?;
+    let prepared = Prepared::new(inputs, "")?;
     let common = CommonParts::new(&prepared, &inputs.generation.modules);
     Facts::new(&prepared, &common.renderer, &common.previews)
 }

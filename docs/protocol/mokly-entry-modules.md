@@ -180,7 +180,7 @@ A location is the repository-relative module path followed by
 reference is the imported value itself; a hand-written string that imitates
 one is a path and follows the path grammar. Diagnostics for unexported
 definitions name the title and the defining module. Under the Vite adapter, a
-[split between folder graphs](./mokly-vite-adapter-folder-graphs.md#splits-between-graphs)
+[split between folder graphs](./mokly-vite-adapter-graph-splits.md#splits-between-graphs)
 adds the clause
 `; the import {specifier} gives {file} in the Storybook folder {folder} and {other file} in {other folder}`
 to the end of the `unknown-link-definition` text.

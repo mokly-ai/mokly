@@ -4,7 +4,8 @@ import type { Definitions } from "../generated/sidecar/Definitions.js";
 import type { DescribeParams } from "../generated/sidecar/DescribeParams.js";
 import type { Story } from "../generated/sidecar/Story.js";
 
-import type { BundleExports, Generation } from "./bundle.js";
+import type { BundleExports } from "./bundle-exports.js";
+import type { Generation } from "./bundle.js";
 import { dataProps } from "./definition-fields.js";
 import type { ExportNameCache } from "./export-name-cache.js";
 import { storyHints } from "./story-hints.js";
@@ -53,6 +54,7 @@ export function describeStoryFile(
   cache: ExportNameCache,
 ): void {
   const read = readStories(generation, file, module, previews, cache);
+  const handle = `${file}#default`;
   const stories = read.stories.map((entry) => {
     const excludedProps: string[] = [];
     const props = storyProps(
@@ -75,6 +77,7 @@ export function describeStoryFile(
       const stored: StoredStory = {
         id,
         name: title,
+        componentHandle: handle,
         folder: read.folder,
         compose,
         beforeAll: read.beforeAll,
@@ -87,7 +90,9 @@ export function describeStoryFile(
         props,
         argTypes,
       });
-      const { ignoredParameters } = readStoryParameters(story.parameters.mokly);
+      const { contentSlots, ignoredParameters } = readStoryParameters(
+        story.parameters.mokly,
+      );
       return {
         saved: {
           slug: exportName,
@@ -98,12 +103,18 @@ export function describeStoryFile(
           ...(ignoredParameters.length ? { ignoredParameters } : {}),
         },
         argTypes,
+        contentSlots,
         stored,
       };
     },
   );
   if (!first) return;
-  const handle = `${file}#default`;
+  generation.storyComponents.register(
+    generation.entryGraphs.get(file) ?? "",
+    read.component,
+    handle,
+    first.contentSlots,
+  );
   generation.stories.set(handle, first.stored);
   result.components.push({
     excludedProps: first.saved.excludedProps,

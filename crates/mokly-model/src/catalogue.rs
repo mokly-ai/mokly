@@ -122,6 +122,14 @@ pub enum EntryContent {
         /// Supplied slot names on a variant, empty on a parent.
         #[serde(rename = "suppliedSlots")]
         supplied_slots: Vec<String>,
+        /// Whether this component entry comes from a stories file.
+        #[serde(
+            default,
+            rename = "fromStories",
+            skip_serializing_if = "std::ops::Not::not"
+        )]
+        #[ts(optional, as = "Option<bool>")]
+        from_stories: bool,
         /// Story metadata for public projection, excluded from serialized render inputs.
         #[serde(skip)]
         #[ts(skip)]

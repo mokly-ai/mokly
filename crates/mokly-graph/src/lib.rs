@@ -55,6 +55,7 @@ pub mod render_class;
 mod render_closure;
 mod render_exporters;
 pub mod render_inputs;
+mod render_module_records;
 mod render_preparation;
 mod render_reuse;
 pub mod route_inventory;

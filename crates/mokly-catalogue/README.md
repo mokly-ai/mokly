@@ -71,7 +71,7 @@ When `mokly-cli` loads the base configuration of a comparison, it keeps the
 working entries beside it in `ResolvedModules.working_source_packages`.
 `mokly-render` then passes the entries of each render in the
 [layout order](../../docs/protocol/mokly-comparison-packages.md#layout-order).
-The [source package rules](../../docs/protocol/mokly-configuration.md#source-packages)
+The [source package rules](../../docs/protocol/mokly-configuration-module-resolution.md#source-packages)
 own the accepted values.
 
 `WorkingTree` is the working-tree `SourceTree` adapter. It uses the shared

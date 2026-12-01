@@ -13,8 +13,11 @@ import { bareSpecifier } from "./specifier.js";
 import { viteFailure } from "./vite-errors.js";
 import { externalType, viteExternalFile } from "./vite-external.js";
 import { recordViteInput } from "./vite-inputs.js";
+import {
+  resolveViteJsxSource,
+  resolveViteLibrary,
+} from "./vite-module-resolve.js";
 import type { VitePluginReports } from "./vite-plugin-inputs.js";
-import { resolveViteLibrary } from "./vite-plugin.js";
 import type { ViteInputs } from "./vite-plugin.js";
 import type { ViteLookup } from "./vite-resolution.js";
 import {
@@ -64,7 +67,9 @@ export function createViteFetch(
       const id = viteId(url);
       if (id.startsWith(input.runtimeKey))
         return { externalize: id, type: "module" };
-      const library = await resolveViteLibrary(input, id, importer);
+      const library =
+        (await resolveViteLibrary(input, id, importer)) ??
+        (await resolveViteJsxSource(input, id, importer));
       const external = viteExternalFile(library ?? id);
       if (external) {
         const file = await input.paths.resolve(external);

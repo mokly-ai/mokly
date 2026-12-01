@@ -27,6 +27,7 @@ fn definitions() -> MethodResult {
         folders: Vec::new(),
         components: Vec::new(),
         stories: Vec::new(),
+        story_registrations: None,
         diagnostics: Vec::new(),
     })
 }
@@ -79,6 +80,7 @@ fn seed(worker: Unimock, loaded: bool) -> Pool {
                 entry_files: vec!["entry.ts".into()],
                 renderer: None,
                 stories_files: Vec::new(),
+                instance_name_props: None,
                 storybook_folders: Default::default(),
                 module_resolution: ModuleResolution::default(),
                 source_root: "/repo".into(),

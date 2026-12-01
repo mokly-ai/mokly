@@ -1,7 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_catalogue::render_sources::{
-    JavaScriptGeneration, RenderMethod, RenderSource, ResolvedDefinition,
+    JavaScriptGeneration, RenderMethod, RenderSource, ResolvedDefinition, StoryRegistration,
 };
 
 use super::{RenderInputs, RenderKeys};
@@ -95,6 +95,20 @@ impl Fixture {
     }
 
     fn keys(&self) -> RenderKeys {
+        self.keys_with_content_slots(None)
+    }
+
+    fn keys_with_content_slots(&self, content_slots: Option<bool>) -> RenderKeys {
+        let mut generation = self.generation.clone();
+        if let Some(content_slots) = content_slots {
+            generation.story_registrations = vec![StoryRegistration {
+                handle: format!("{STORIES}#default"),
+                identity: "button".into(),
+                content_slots,
+                modules: BTreeMap::from([(String::new(), vec![C.into()])]),
+            }]
+            .into();
+        }
         let entries = BTreeMap::from([(
             "st".to_owned(),
             RenderSource {
@@ -105,7 +119,7 @@ impl Fixture {
         )]);
         RenderKeys::build(
             &RenderInputs {
-                generation: &self.generation,
+                generation: &generation,
                 bindings: &self.bindings,
                 renderer: Some("renderer.tsx"),
                 entries: &entries,
@@ -127,6 +141,17 @@ impl Fixture {
             .resolution_digests
             .insert(name.into(), format!("{name}@2"));
     }
+}
+
+#[test]
+fn story_content_slots_change_the_render_key_outside_the_story_module() {
+    let fixture = Fixture::new();
+    let default = fixture.keys();
+    let enabled = fixture.keys_with_content_slots(Some(true));
+    let disabled = fixture.keys_with_content_slots(Some(false));
+    assert_ne!(default.module(S), enabled.module(S));
+    assert_ne!(enabled.module(S), disabled.module(S));
+    assert_eq!(enabled.module(T), disabled.module(T));
 }
 
 fn fallback() -> NodeKey {

@@ -57,6 +57,16 @@ stories files does not reload a setup. When the Storybook folder of a stories
 file changes, the file compiles with the setup that the
 [setup rules](./mokly-vite-adapter.md#the-setup) give its new folder.
 
+A setup stores whether the last `bundle` request that used it has stories
+files. A `bundle` request that changes this value, such as with the first
+stories file or without the last one, makes the setup transform every module
+again. The setup does not load again. A `transformViteCss` request keeps the
+stored value. Decision: the setup keeps the value of the last `bundle`
+request, because a `transformViteCss` request carries no stories files. A
+setup key with the value of each request was rejected, because each
+stylesheet transform after a bundle with stories would then load the setup
+again.
+
 Each setup uses one snapshot of the bytes or absence of each dotenv candidate.
 The config record includes the file selection probes and the bytes consumed
 by the config bundle. A compile fails with the changed input's name

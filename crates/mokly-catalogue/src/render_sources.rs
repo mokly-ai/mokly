@@ -55,6 +55,21 @@ pub struct JavaScriptGeneration {
     /// Handles of the definitions that the unattributed API made, whose declaring module
     /// the sidecar does not report.
     pub unattributed: BTreeSet<String>,
+    /// Story component registration inputs, in handle order.
+    pub story_registrations: Arc<[StoryRegistration]>,
+}
+
+/// One story component lookup and the module closures that can observe it.
+#[derive(Clone, Debug)]
+pub struct StoryRegistration {
+    /// The stories entry whose binding supplies the resolved path and title.
+    pub handle: String,
+    /// Component identity, or `opaque` when the core uses the stories closure.
+    pub identity: String,
+    /// Whether a use receives implicit content slots.
+    pub content_slots: bool,
+    /// Declaring modules by graph. An empty map addresses the shared render input.
+    pub modules: BTreeMap<String, Vec<String>>,
 }
 
 /// Private render inputs of the Vite folder that owns a set of entries.

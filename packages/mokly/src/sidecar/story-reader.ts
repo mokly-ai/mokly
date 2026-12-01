@@ -3,7 +3,8 @@ import { createRequire } from "node:module";
 import type * as Storybook from "@storybook/react";
 import type * as Csf from "storybook/internal/csf";
 
-import type { BundleExports, Generation } from "./bundle.js";
+import type { BundleExports } from "./bundle-exports.js";
+import type { Generation } from "./bundle.js";
 import type { ExportNameCache } from "./export-name-cache.js";
 import { orderedExports } from "./export-order.js";
 import { storybookTitle } from "./story-ids.js";
@@ -21,6 +22,7 @@ type CaptureContext = (
 export interface StoredStory {
   id: string;
   name: string;
+  componentHandle: string;
   folder: string;
   compose: (
     cleanups: Csf.CleanupCallback[],
@@ -45,6 +47,7 @@ interface ReadStory {
 }
 
 interface ReadStories {
+  component: unknown;
   folder: string;
   title: string;
   description: string;
@@ -165,6 +168,7 @@ export function readStories(
   const docs = record(stories[0]?.story.parameters.docs);
   const description = record(docs.description).component;
   return {
+    component: meta.component,
     folder,
     title,
     description: typeof description === "string" ? description : "",

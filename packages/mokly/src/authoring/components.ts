@@ -2,18 +2,26 @@ import type { ReactNode } from "react";
 
 import { validatePropValues } from "@mokly/viewer/data";
 
-import type { InstanceDraft } from "../generated/sidecar/InstanceDraft.js";
-import type { SlotDraft } from "../generated/sidecar/SlotDraft.js";
 import { SidecarError, detail } from "../sidecar/errors.js";
 
-import { copyData, digest, encodeData, reviewMaterialKey } from "./data.js";
+import { copyData } from "./data.js";
 import { withAuthoringErrors } from "./errors.js";
+import { resolveWrapperInstanceId } from "./instance-names.js";
 import { validateDestination } from "./links.js";
 import type { AuthoringRuntime, DefinitionData, Owner } from "./runtime.js";
 import { wrapperBrand } from "./runtime.js";
-import { inputOwner, invocationSource } from "./usage.js";
-
-const slots = new WeakMap<object, { owner: Owner; key: string }>();
+import {
+  rememberedSlot,
+  rememberSlot,
+  slotRegion,
+  suppliedSlot,
+} from "./supplied-slots.js";
+import {
+  instancePlacement,
+  instanceProps,
+  invocationSource,
+  renderInstance,
+} from "./usage.js";
 
 /** Render an adapter under instance ownership, while slots retain input ownership. */
 export function componentWrapper(definition: object, data: DefinitionData) {
@@ -33,35 +41,14 @@ export function componentWrapper(definition: object, data: DefinitionData) {
           `component ${registered.handle} requires its resolved catalogue path`,
         );
       validateDestination(registered.path);
-      const { moklyInstance, __moklySource, ...supplied } = input;
-      const id = moklyInstance ?? registered.path.split("/").at(-1)!;
-      if (
-        typeof id !== "string" ||
-        (moklyInstance !== undefined && !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id))
-      )
-        throw new Error("moklyInstance must be lowercase kebab-case");
-      if (parent.seen.has(id)) throw new Error(`duplicate instance ${id}`);
-      parent.seen.add(id);
-      const scope = JSON.stringify([
-        parent.kind,
-        parent.instanceKey ?? null,
-        parent.slotKey ?? null,
-      ]);
-      let orders = session.inputOrders.get(scope);
-      if (!orders) {
-        orders = new Map();
-        session.inputOrders.set(scope, orders);
-      }
-      const order = orders.get(id) ?? orders.size;
-      orders.set(id, order);
-      const key = digest([
-        "mokly-instance-v1",
-        parent.kind,
-        parent.instanceKey ?? null,
-        parent.slotKey ?? null,
-        id,
-      ]);
-      const region = session.nextRegion();
+      const { moklyInstance, __moklySource, __moklyKey, ...supplied } = input;
+      const { id, numbered } = resolveWrapperInstanceId(
+        registered.path.split("/").at(-1)!,
+        parent.seen,
+        moklyInstance,
+        __moklyKey,
+      );
+      const placement = instancePlacement(session, parent, id);
       const props: Record<string, unknown> = {};
       const slotProps: Record<string, ReactNode> = {};
       const names = (data.input.slots ?? []) as string[];
@@ -71,8 +58,8 @@ export function componentWrapper(definition: object, data: DefinitionData) {
             runtime,
             value as ReactNode,
             parent,
-            key,
-            region,
+            placement.key,
+            placement.regionId,
             name,
           );
         else props[name] = value;
@@ -95,23 +82,13 @@ export function componentWrapper(definition: object, data: DefinitionData) {
         session.sourceRoot,
         session.dependencyRoots,
       );
-      session.instances.push({
-        regionId: region,
-        key,
-        id,
+      const draft = {
+        ...placement,
         componentPath: registered.path,
-        owner: inputOwner(parent),
-        ...(parent.slotKey ? { slotKey: parent.slotKey } : {}),
-        order,
-        props: Object.fromEntries(
-          Object.entries(normalized).map(([name, value]) => [
-            name,
-            encodeData(value),
-          ]),
-        ) as InstanceDraft["props"],
-        propsKey: reviewMaterialKey(normalized),
+        ...instanceProps(normalized),
+        ...(numbered ? { numbered } : {}),
         ...(source ? { source } : {}),
-      });
+      };
       const render = data.input.render as (
         props: Record<string, unknown>,
         context: unknown,
@@ -122,26 +99,13 @@ export function componentWrapper(definition: object, data: DefinitionData) {
           session.context,
         );
       }
-      const owner: Owner = {
-        kind: "instance",
-        instanceKey: key,
-        seen: new Set(),
-      };
       const capture = React.useContext(runtime.contexts.styles);
-      const output = React.createElement(Adapter);
-      const owned = capture?.wrap(registered.path, output) ?? output;
-      return React.createElement(
-        React.Fragment,
-        null,
-        session.boundary(
-          `mokly-instance:start id="${region}" path="${registered.path}" instance="${key}" props="${reviewMaterialKey(normalized)}"`,
-        ),
-        React.createElement(
-          runtime.contexts.owner.Provider,
-          { value: owner },
-          owned,
-        ),
-        session.boundary(`mokly-instance:end id="${region}"`),
+      return renderInstance(
+        runtime,
+        session,
+        draft,
+        React.createElement(Adapter),
+        capture,
       );
     });
   }
@@ -157,54 +121,23 @@ function wrapSlot(
   region: string,
   name: string,
 ): ReactNode {
-  const forwarded =
-    node && typeof node === "object" ? slots.get(node) : undefined;
   const React = runtime.react;
   const session = runtime.session();
-  const key = digest(["mokly-slot-v1", instance, name]);
-  const owner = forwarded?.owner ?? parent;
-  const original: Owner = {
-    ...owner,
-    slotKey: owner.slotKey ?? key,
-  };
-  const draft: SlotDraft = {
-    key,
-    instanceKey: instance,
+  const placement = suppliedSlot(
+    session,
+    parent,
+    instance,
+    region,
     name,
-    owner: inputOwner(owner),
-    ...(forwarded ? { sourceSlotKey: forwarded.key } : {}),
-    instanceRegionId: region,
-    regionIds: [],
-  };
-  session.slots.push(draft);
+    rememberedSlot(node),
+  );
   function Slot() {
     return withAuthoringErrors(() => {
-      const slotRegion = session.nextRegion();
-      draft.regionIds.push(slotRegion);
       const capture = React.useContext(runtime.contexts.styles);
-      const ownerPath =
-        original.kind === "instance"
-          ? session.instances.find(
-              (instance) => instance.key === original.instanceKey,
-            )?.componentPath
-          : capture?.entryOwner;
-      const supplied = capture?.wrap(ownerPath, node) ?? node;
-      return React.createElement(
-        React.Fragment,
-        null,
-        session.boundary(
-          `mokly-slot:start id="${slotRegion}" instance="${region}" name="${name.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")}"`,
-        ),
-        React.createElement(
-          runtime.contexts.owner.Provider,
-          { value: { ...original, seen: new Set<string>() } },
-          supplied,
-        ),
-        session.boundary(`mokly-slot:end id="${slotRegion}"`),
-      );
+      return slotRegion(runtime, session, placement, capture)(node);
     });
   }
   const wrapped = React.createElement(Slot);
-  slots.set(wrapped, { owner: original, key });
+  rememberSlot(wrapped, placement);
   return wrapped;
 }

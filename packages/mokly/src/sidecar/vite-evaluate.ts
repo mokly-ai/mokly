@@ -9,12 +9,14 @@ import { AuthoringRuntime } from "../authoring/runtime.js";
 import type { ViteRecipe } from "../generated/sidecar/ViteRecipe.js";
 import type { ViteRendererState } from "../generated/sidecar/ViteRendererState.js";
 
-import type { BundleExports, Generation } from "./bundle.js";
+import type { BundleExports } from "./bundle-exports.js";
+import type { Generation } from "./bundle.js";
 import { cssModulePrefix } from "./css-modules.js";
 import { SidecarError, detail } from "./errors.js";
 import { inside, logical } from "./path-scope.js";
 import type { DeclaringExports } from "./registry-paths.js";
 import { registerNextFont } from "./registry-styles.js";
+import { StoryUses } from "./story-use.js";
 import { viteEvaluationFailure } from "./vite-errors.js";
 import { retainViteNodeInputs } from "./vite-node-peers.js";
 import { replayViteRenderer } from "./vite-renderer.js";
@@ -155,6 +157,7 @@ async function replayGraph(
         reviewMaterialKey,
       }),
       css: (file: string) => maps![file],
+      storyUses: new StoryUses(generation, { runtime: authoring, folder }),
       style: (name: keyof typeof styleAdapters, adapter: unknown) => {
         styleAdapters[name] = adapter;
       },

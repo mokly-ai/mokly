@@ -50,6 +50,7 @@ pub(crate) fn finish(
             class_map_digests: bundle.render.class_map_digests.clone(),
             runtime_packages: bundle.render.runtime_packages.clone(),
             unattributed: BTreeSet::new(),
+            story_registrations: Default::default(),
             resolution_files: bundle
                 .stamp
                 .files

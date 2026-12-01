@@ -41,14 +41,16 @@ export function markerHelpers(runtime: AuthoringRuntime) {
       const enabled = runtime.react.useContext(runtime.contexts.ignore);
       if (!enabled) return props.children;
       const session = runtime.session();
+      const [start, end] = session.boundaries(
+        `mokly-ignore:start id="${props.id}"${props.materialKey ? ` key="${props.materialKey}"` : ""}`,
+        `mokly-ignore:end id="${props.id}"`,
+      );
       return runtime.react.createElement(
         runtime.react.Fragment,
         null,
-        session.boundary(
-          `mokly-ignore:start id="${props.id}"${props.materialKey ? ` key="${props.materialKey}"` : ""}`,
-        ),
+        start,
         props.children,
-        session.boundary(`mokly-ignore:end id="${props.id}"`),
+        end,
       );
     });
   }

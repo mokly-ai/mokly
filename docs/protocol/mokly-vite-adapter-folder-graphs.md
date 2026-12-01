@@ -1,11 +1,13 @@
 # Vite Adapter Folder Graphs
 
-Status: Mokly does not tie the `component` of a stories meta to its entry yet. The [story component usage milestone](../../plans/storybook-support.md#milestone-35-story-component-usage) adds that lookup, and the [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) then moves it onto the keys that this page defines. The compiled recipe does not hold one copy of a shared module's code for each graph yet. It holds one copy for each module that imports it, in each graph. The [recipe module copies item](../../plans/follow-ups/vite-recipe-shared-module-copies.md) stores one copy for each graph. The rule for the renderer stylesheet that an HTML screen or component links under folder graphs waits for track H decision 3 in the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation). The directories that the package lookup of an owner alias probes are not inputs of a stylesheet yet. The [stylesheet lookup records item](../../plans/follow-ups/vite-stylesheet-keys-copy-lookups.md) makes them inputs.
+Status: The compiled recipe does not hold one copy of a shared module's code for each graph yet. It holds one copy for each module that imports it, in each graph. The [recipe module copies item](../../plans/follow-ups/vite-recipe-shared-module-copies.md) stores one copy for each graph. The rule for the renderer stylesheet that an HTML screen or component links under folder graphs waits for track H decision 3 in the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation). The directories that the package lookup of an owner alias probes are not inputs of a stylesheet yet. The [stylesheet lookup records item](../../plans/follow-ups/vite-stylesheet-keys-copy-lookups.md) makes them inputs.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md) and
 the [Storybook setup rules](./mokly-vite-adapter-storybook.md). It defines the
 compile of a catalogue whose roots name two or more
 [Storybook folders](./mokly-storybook.md#storybook-folders) under the adapter.
+The [graph split rules](./mokly-vite-adapter-graph-splits.md#splits-between-graphs)
+define the diagnostics for imports that resolve differently across graphs.
 
 ## Folder Graphs
 
@@ -154,13 +156,18 @@ key: a declaring module, an export name, and a member path.
   `forwardRef` type, then the first key in sorted order.
 
 Each lookup that ties a value to its entry uses these keys: the `Component`
-wrapper of a registered component, each definition reference in metadata or in a
-link, at describe time and at render time, and the `component` of a stories
-meta, also inside `memo` and `forwardRef`. A lookup reads the exports that the
-graph of the copy has at the time of the lookup. So a key also counts when a
-story loader first imports its declaring module, or when later code adds the own
-data property that the key names. Each render uses the copy of its own graph, as
-each Storybook does. The [style collection](./mokly-sidecar.md#style-collection)
+wrapper of a registered component, each definition reference in metadata or
+in a link, at describe time and at render time, and the `component` of a
+stories meta. For a `component`, the keys apply the
+[use relation](./mokly-story-component-uses.md#story-components): a key of
+the `component`, or of a component in its wrapper chain, leads to the
+rendered type, or a key of the `component` leads to a component in the
+wrapper chain of the rendered type. So `forwardRef(X)` does not match the
+`component` `memo(X)`. A lookup reads the exports that the graph of the copy
+has at the time of the lookup. So a key also counts when a story loader first
+imports its declaring module, or when later code adds the own data property
+that the key names. Each render uses the copy of its own graph, as each
+Storybook does. The [style collection](./mokly-sidecar.md#style-collection)
 of a render reads the style libraries of its own graph.
 
 A value has no key when no export leads to it through own data properties,
@@ -183,40 +190,6 @@ so tie a copy to the wrong entry. Decision: a member path has at most three
 properties, which is the smallest depth that reaches the `component` of a meta
 in every story form that Mokly reads. One or two properties were rejected,
 because they miss the `component` of a CSF Factories meta.
-
-## Splits Between Graphs
-
-A split is one import request that resolves to different files in two
-graphs. Two imports are one request when they have the same written specifier
-and, for a relative specifier, importers in the same directory. A split gives
-no warning. These errors can come from a split:
-
-- The `Component` wrapper of a registered component fails as an
-  [unexported component](./mokly-components.md#registry).
-- A link to a definition fails with
-  [`unknown-link-definition`](./mokly-entry-modules.md#diagnostics).
-
-When one of these errors occurs, and an import request that reaches the file
-of the failing value resolves in another graph to the file that declares the
-registered definition, the message of the error also names both files and
-both folders. The error keeps its code, and its message ends with this clause:
-
-```text
-; the import {specifier} gives {file} in the Storybook folder {folder} and {other file} in {other folder}
-```
-
-`{specifier}` is the JSON-quoted import specifier. `{file}` and `{folder}` are
-the file and the Storybook folder of the graph of the failing value.
-`{other file}` is the file that declares the registered definition, and
-`{other folder}` is the Storybook folder of its graph. Each path is a
-JSON-quoted repository-relative path. A use of a story component from the
-other file gives no message, because two files are two components.
-
-Decision: the existing errors name a split, and nothing new fails `--strict`.
-Rejected: a warning for each split, which fires on normal per-folder aliases,
-a warning only for a lookup that misses, a warning that `--strict` does not
-count, and one resolution of a workspace package name for every graph,
-because the stories of a folder then lose their own aliases.
 
 ## Limits
 

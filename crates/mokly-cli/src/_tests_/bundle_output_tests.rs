@@ -21,6 +21,7 @@ fn params() -> Bundle {
         entry_files: vec![],
         renderer: None,
         stories_files: vec![],
+        instance_name_props: None,
         storybook_folders: Default::default(),
         source_root: "/repo".into(),
         configuration_directory: ".".into(),

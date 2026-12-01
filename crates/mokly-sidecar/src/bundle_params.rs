@@ -31,6 +31,10 @@ pub struct Bundle {
     pub renderer: Option<String>,
     /// Repository-relative stories files in compile order.
     pub stories_files: Vec<String>,
+    /// Authored story use naming props. Omission selects the default order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub instance_name_props: Option<Vec<String>>,
     /// Repository-relative Storybook folder of each stories file.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     #[ts(optional, as = "Option<_>")]

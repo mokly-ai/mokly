@@ -23,6 +23,7 @@ fn bundle() -> Call {
             evaluation: None,
             entry_files: vec![],
             stories_files: vec![],
+            instance_name_props: None,
             storybook_folders: Default::default(),
             renderer: None,
             source_root: "/repo".into(),

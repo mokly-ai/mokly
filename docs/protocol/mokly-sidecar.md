@@ -126,7 +126,7 @@ extracted base commit. Resolution settings select each side's dependency
 installation under the [comparison tiers](./mokly-comparison.md#sides).
 React and React DOM resolve from that side's configuration directory through
 its settings, with one React runtime. The JSX development shim forwards to
-the consumer runtime and attaches invocation source only to Mokly wrappers.
+the consumer runtime, under the [compiled JSX rules](./mokly-story-component-uses.md#compiled-jsx-only).
 
 `bundle` evaluates no module of the generation, and `describe` evaluates it.
 `cssModules` must install all maps before `describe` evaluates the generation.

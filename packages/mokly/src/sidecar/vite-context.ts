@@ -14,8 +14,9 @@ import {
   invalidateViteModules,
 } from "./vite-invalidation.js";
 import type { ViteSnapshot } from "./vite-invalidation.js";
+import { ViteJsxSources } from "./vite-jsx-sources.js";
 import type { loadVite } from "./vite-peers.js";
-import type { ViteInputs } from "./vite-plugin.js";
+import type { ViteCompileSettings, ViteInputs } from "./vite-plugin.js";
 import { captureReactPeers, type VitePeers } from "./vite-react-peers.js";
 import { ViteLookup } from "./vite-resolution.js";
 import { setupSnapshot } from "./vite-setup-snapshot.js";
@@ -26,6 +27,8 @@ import type { ViteWatchEvent } from "./vite-watch-events.js";
 
 interface Setup extends Awaited<ReturnType<typeof viteSetup>> {
   key: string;
+  compile: ViteCompileSettings;
+  jsxSources: ViteJsxSources;
   snapshot?: ViteSnapshot;
   styles: ViteStyles;
   lookup: ViteLookup;
@@ -91,6 +94,7 @@ export class ViteContext {
         : path.resolve(paths.sourceRoot, this.folder);
     const input: ViteInputs = {
       params,
+      compile: this.setup?.compile ?? { storyUses: false },
       paths,
       runtimeKey: options.runtimeKey,
       entry: entry ?? "",
@@ -99,6 +103,7 @@ export class ViteContext {
       pluginInputs: new Map(),
       diagnostic: this.diagnostic,
       cssModules: new Set(),
+      jsxSources: new ViteJsxSources(),
       styles: new ViteStyles(),
       external: async () => undefined,
       lookup: new ViteLookup(paths, directory),
@@ -114,6 +119,7 @@ export class ViteContext {
       renderer: true,
       storiesFiles: false,
       storybookFolders: false,
+      instanceNameProps: false,
       moduleResolution: true,
       sourceRoot: true,
       configurationDirectory: true,
@@ -146,6 +152,10 @@ export class ViteContext {
       ),
     ]);
     const previous = this.setup?.key === key ? this.setup : undefined;
+    if (entry !== undefined)
+      input.compile = { storyUses: params.storiesFiles.length > 0 };
+    const compileChanged =
+      previous?.compile.storyUses !== input.compile.storyUses;
     if (entry !== undefined) previous?.ownedRebuildFiles.clear();
     const requested = params.viteInputs?.rebuildFiles ?? [];
     const requestedNames = new Set(requested);
@@ -182,6 +192,8 @@ export class ViteContext {
       this.setup = {
         ...setup,
         key,
+        compile: input.compile,
+        jsxSources: input.jsxSources,
         ownedRebuildFiles,
         styles: input.styles,
         lookup: input.lookup,
@@ -191,6 +203,8 @@ export class ViteContext {
       };
     }
     const setup = this.setup;
+    setup.compile = input.compile;
+    input.jsxSources = setup.jsxSources;
     input.styles = setup.styles;
     input.resolutions = setup.resolutions;
     input.lookup = setup.lookup;
@@ -208,12 +222,18 @@ export class ViteContext {
       for (const [file, digest] of changed.files)
         setup.observed.set(file, digest);
       if (entry !== undefined || events.size || changed.directories.size) {
-        if (changed.directories.size) input.resolutions.clear();
+        if (compileChanged || changed.directories.size)
+          input.resolutions.clear();
         for (const id of input.resolutions.keys()) {
           const file = viteFile(id);
           if (file && events.has(file)) input.resolutions.delete(id);
         }
-        invalidateViteModules(setup.server, setup.snapshot, changed, events);
+        invalidateViteModules(
+          setup.server,
+          compileChanged ? undefined : setup.snapshot,
+          changed,
+          events,
+        );
       }
       for (const [directory, names] of changed.directories)
         setup.snapshot?.directories.set(directory, names);

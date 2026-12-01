@@ -31,6 +31,7 @@ pub(super) fn bundle(root: &str) -> Bundle {
         entry_files: vec!["page.ts".into()],
         renderer: None,
         stories_files: vec![],
+        instance_name_props: None,
         storybook_folders: Default::default(),
         module_resolution: Default::default(),
         source_root: root.into(),

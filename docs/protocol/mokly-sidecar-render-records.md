@@ -29,23 +29,35 @@ registries keep selector attribution and their delivery grouping.
 Comparison uses the shared [style ownership](./mokly-comparison.md#style-ownership)
 and evidence reduction rules.
 
-`markers` is the ordered list of authenticated API placements. Each record has
-`id`, optional `parentId`, and `payload`. The payload is one of
-`{ kind: "instance", key }`, `{ kind: "slot", key }`,
+`markers` is the ordered list of authenticated API placements in the output.
+Each record has `id`, optional `parentId`, and `payload`. The payload is one
+of `{ kind: "instance", key }`, `{ kind: "slot", key }`,
 `{ kind: "ignore", materialKey? }`, `{ kind: "link", to }`, or
 `{ kind: "output" }`.
 `parentId` names the nearest generated enclosing marker, including ignore
 and link markers. The sidecar captures these records only from its private
-API boundary tokens. It rejects consumer-authored reserved comments. The core
-checks payloads, physical parents, and complete consumption before grafting.
-The [rendering boundary](./mokly-rendering.md#rendering-boundary) uses this
-same shape.
+API boundary tokens. It rejects consumer-authored reserved comments.
+
+Each placement has a start token and an end token. When neither token of a
+placement reaches the output, the placement has no records, under the
+[unrendered branch rule](./mokly-instances.md#ownership-regions). It has no
+marker record. An instance placement also has no instance draft, and the slots
+that it receives have no slot drafts. A slot placement also has no entry in
+the `regionIds` of its slot draft. This rule holds for each kind of
+placement, such as the placements of story component uses, of
+`defineComponent` wrappers and their slots, and of `MockLink asChild` links.
+When only one token of a placement reaches the output, the render fails. A
+token that reaches the output as text also fails the render. The core checks
+payloads, physical parents, and the consumption of every listed record before
+grafting. The [rendering boundary](./mokly-rendering.md#rendering-boundary)
+uses this same shape.
 
 An output placement marks the adapter result before consumer renderer wrappers.
 Its private pair is `mokly-output:start id="…"` and `mokly-output:end id="…"`.
 The core consumes it on an HTML invocation. On the component's own view, the
 core uses it to attach the one root range around only the adapter output.
-A renderer that omits its input node supplies an empty output placement.
+A renderer that omits its input node, or renders it only in a branch that the
+render replaces, supplies an empty output placement.
 No output marker reaches served bytes, and no sidecar emits `mokly-root`.
 Generated placement ids avoid collisions with authored ignore ids. Root output
 must satisfy the [root-range rules](./mokly-component-usage-records.md#root-output-boundary).
@@ -94,12 +106,16 @@ Each instance placement has these fields:
   [wire form](./mokly-component-props.md#canonical-wire-props).
 - Optional `source`: the JSX invocation's repository-relative path and
   one-based line and column. It never enters identity or prop digests.
+- Optional `numbered`: `true` when the id took a number under the
+  [numbered id rules](./mokly-instance-ids.md#numbered-ids). The core then
+  raises the `instance-numbered` warning.
 
 Repeated placement of one input instance returns one draft per region. Each
 placement agrees on the logical inputs. Encounter order is zero-based within
 each input owner and original receiving slot. Nested slot providers share
 that scope's encounter counter, and repeated placement of the same input
-keeps its first order. The component root of its own
+keeps its first order. An instance without a draft takes no order, so the
+orders of each scope stay contiguous. The component root of its own
 entry is not a used instance and has no instance draft.
 
 ## Slot Drafts And Inputs

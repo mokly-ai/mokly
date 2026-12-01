@@ -12,8 +12,35 @@ export interface DeclaringExports {
 }
 
 export const absent = Symbol("missing declaring path");
+export const forwardRefType = Symbol.for("react.forward_ref");
+const memoType = Symbol.for("react.memo");
 
 type Modules = ReadonlyMap<string, DeclaringExports>;
+
+export interface ComponentChain<T> {
+  head: readonly T[];
+  members: readonly T[];
+}
+
+export class DeclaringPathIndex {
+  private readonly paths = new WeakMap<object, ValueKey[]>();
+
+  constructor(private readonly modules: Modules) {
+    walkDeclaringPaths(modules, (value, key) => {
+      const keys = this.paths.get(value);
+      if (keys) keys.push(key);
+      else this.paths.set(value, [key]);
+    });
+  }
+
+  keys(value: object): readonly ValueKey[] {
+    return this.paths.get(value) ?? [];
+  }
+
+  value(key: ValueKey): unknown {
+    return valueAtPath(this.modules, key);
+  }
+}
 
 function objectValue(value: unknown): value is object {
   return (
@@ -26,18 +53,41 @@ function dataProperty(value: object, name: string): unknown {
   return descriptor && "value" in descriptor ? descriptor.value : absent;
 }
 
+export function reactType(value: object): unknown {
+  return types.isProxy(value) ? absent : dataProperty(value, "$$typeof");
+}
+
+export function innerType(value: object): object | undefined {
+  const tag = reactType(value);
+  const inner =
+    tag === memoType
+      ? dataProperty(value, "type")
+      : tag === forwardRefType
+        ? dataProperty(value, "render")
+        : undefined;
+  return objectValue(inner) ? inner : undefined;
+}
+
 export function componentValues(value: unknown): Set<object> {
   const values = new Set<object>();
   while (objectValue(value) && !values.has(value)) {
     values.add(value);
-    if (types.isProxy(value)) break;
-    const type = dataProperty(value, "$$typeof");
-    if (type === Symbol.for("react.memo")) value = dataProperty(value, "type");
-    else if (type === Symbol.for("react.forward_ref"))
-      value = dataProperty(value, "render");
-    else break;
+    value = innerType(value);
   }
   return values;
+}
+
+/** A story use requires one chain to contain the other chain's head. */
+export function matchesComponentChain<T>(
+  type: object,
+  values: ReadonlySet<unknown>,
+  registration: ComponentChain<T>,
+  resolve: (key: T) => unknown,
+): boolean {
+  return (
+    registration.members.some((member) => resolve(member) === type) ||
+    registration.head.some((head) => values.has(resolve(head)))
+  );
 }
 
 export function valueAtPath(modules: Modules, key: ValueKey): unknown {

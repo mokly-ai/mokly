@@ -10,17 +10,19 @@ import { assetModule, assetType, consumerLoader } from "./asset-imports.js";
 import type { VirtualOrigin } from "./bundle-errors.js";
 import { detail } from "./errors.js";
 import { importPath, resolveImport } from "./importer-resolution.js";
+import { jsxModuleSource } from "./jsx-module-source.js";
+import { jsxSourcesPlugin } from "./jsx-sources-plugin.js";
 import type { ModulePaths } from "./module-paths.js";
 import { plannedResult } from "./native-plan.js";
 import { importCallbackKey, nativeResolution } from "./native-resolution.js";
 import type { Resolution } from "./native-resolution.js";
 import type { ConsumerRequire } from "./paths.js";
+import { transformEsbuildStoryBodies } from "./story-body-transform.js";
 import { styleAdaptersPlugin } from "./style-adapters-plugin.js";
 import {
   authoringModulePath,
   authoringModuleSource,
   cssModuleSource,
-  jsxDevelopmentModuleSource,
   runtimeImportAllowed,
 } from "./virtual-modules.js";
 
@@ -44,6 +46,7 @@ export function consumerPlugins(
   const root = params.sourceRoot;
   return [
     require.peerPlugin,
+    jsxSourcesPlugin(params, paths, inputs.virtualOrigins),
     styleAdaptersPlugin(params, inputs.virtualOrigins),
     {
       name: "mokly-consumer",
@@ -98,7 +101,10 @@ export function consumerPlugins(
               contents: assetModule(paths.name(args.path), inputs.files),
               loader: "text",
             };
-          return { contents, loader: loader as Loader };
+          const code = params.storiesFiles.length
+            ? transformEsbuildStoryBodies(contents, args.path, loader, paths)
+            : undefined;
+          return { contents: code ?? contents, loader: loader as Loader };
         });
         // A repository-owned importer of `@mokly/mokly` (real path in the
         // repository, outside node_modules, dependency roots and this package)
@@ -134,17 +140,19 @@ export function consumerPlugins(
             };
           return { path: runtimeKey + args.path, external: true };
         });
-        // The development JSX runtime is a shim: `jsxDEV` forwards to the
-        // consumer's `react/jsx-runtime` and passes the call site as
-        // `__moklySource` only to `defineComponent` wrappers, which strip it.
-        build.onResolve({ filter: /^react\/jsx-dev-runtime$/ }, () => ({
-          path: "jsx",
+        build.onResolve({ filter: /^react\/jsx-dev-runtime$/ }, (args) => ({
+          path:
+            !params.storiesFiles.length || paths.repositoryOwned(args.importer)
+              ? "jsx"
+              : "dependency",
           namespace: "mokly-jsx",
         }));
-        build.onLoad({ filter: /.*/, namespace: "mokly-jsx" }, () => ({
-          contents: jsxDevelopmentModuleSource(
+        build.onLoad({ filter: /.*/, namespace: "mokly-jsx" }, (args) => ({
+          contents: jsxModuleSource(
             root,
             params.configurationDirectory,
+            args.path === "jsx" && params.storiesFiles.length > 0,
+            "development",
           ),
           resolveDir: root,
           loader: "js",

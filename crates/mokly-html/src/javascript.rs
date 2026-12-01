@@ -20,6 +20,7 @@ use crate::diagnostic_code::Code;
 use crate::error::{HtmlError, Result, invalid};
 use crate::expansion::{After, Expansion, Mode, Placeholders};
 use crate::fragment::{Fragment, FragmentRequest, RenderKind};
+use crate::instance_names::numbered_warning;
 use crate::javascript_request::{self, Invocation};
 use crate::{fragment_rebase, fragment_validation, ignore_checks, markers, parse, relative_links};
 
@@ -112,6 +113,28 @@ impl Engine<'_> {
             &self.request.catalogue.model.entries,
         )?;
         fragment_validation::component_order(&nodes, &mut self.components);
+        if !result.numbered_instances.is_empty() {
+            self.warnings.extend(
+                result
+                    .instances
+                    .iter()
+                    .filter(|instance| result.numbered_instances.contains(&instance.key))
+                    .map(|instance| {
+                        let story = self.request.catalogue.model.entries.iter().any(|entry| {
+                            entry.metadata.path == instance.component_id
+                                && matches!(
+                                    entry.content,
+                                    EntryContent::Component {
+                                        from_stories: true,
+                                        ..
+                                    }
+                                )
+                        });
+                        let hint = if story { "key" } else { "moklyInstance" };
+                        numbered_warning(instance, self.request.entry, hint)
+                    }),
+            );
+        }
         fragment_rebase::rebase(
             &mut nodes,
             &mut result.instances,

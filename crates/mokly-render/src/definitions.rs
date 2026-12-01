@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::definition_provider::{Definitions, ProvidedStory};
 use mokly_catalogue::discovery::{SourceFile, SourceKind};
-use mokly_catalogue::render_sources::{DefinitionIssue, ResolvedDefinition};
+use mokly_catalogue::render_sources::{DefinitionIssue, ResolvedDefinition, StoryRegistration};
 use mokly_model::axes::EntryKind;
 use mokly_model::catalogue::FolderRecord;
 
@@ -23,6 +23,19 @@ pub(crate) fn describe(
     }
     let (mut generation, described) = bundle::describe(runtime, config, files)?;
     generation.unattributed = unattributed(&described, files);
+    let mut registrations: Vec<_> = described
+        .story_registrations
+        .unwrap_or_default()
+        .into_iter()
+        .map(|record| StoryRegistration {
+            handle: record.handle,
+            identity: record.identity,
+            content_slots: record.content_slots,
+            modules: record.modules,
+        })
+        .collect();
+    registrations.sort_by(|left, right| left.handle.cmp(&right.handle));
+    generation.story_registrations = registrations.into();
     let mut result = Definitions {
         sources: generation
             .modules

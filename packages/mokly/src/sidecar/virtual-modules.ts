@@ -39,22 +39,13 @@ export function runtimeImportAllowed(
   return specifier.startsWith(cssModulePrefix)
     ? namespace === "mokly-css"
     : specifier === "mokly:runtime" &&
-        ["mokly-authoring", "mokly-css", "mokly-style"].includes(namespace);
-}
-
-/** Build the JSX shim with call-site paths resolved from the configuration. */
-export function jsxDevelopmentModuleSource(
-  root: string,
-  configurationDirectory: string,
-): string {
-  return `import { jsx, jsxs, Fragment } from "react/jsx-runtime";
-        import { resolve } from "node:path";
-        export { Fragment };
-        export function jsxDEV(type, props, key, staticChildren, source) {
-          if (type && type[Symbol.for("mokly.component")] && source)
-            props = {...props, __moklySource: {...source, fileName: resolve(${JSON.stringify(path.resolve(root, configurationDirectory))}, source.fileName)}};
-          return (staticChildren ? jsxs : jsx)(type, props, key);
-        }`;
+        [
+          "mokly-authoring",
+          "mokly-css",
+          "mokly-style",
+          "mokly-jsx",
+          "mokly-jsx-source",
+        ].includes(namespace);
 }
 
 /** Build the CSS Modules stub with caller-selected runtime and class imports. */

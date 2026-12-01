@@ -92,6 +92,7 @@ fn prepared_bundle(context: &str) -> Call {
             entry_files: vec!["entry.ts".into()],
             renderer: None,
             stories_files: vec![],
+            instance_name_props: None,
             storybook_folders: Default::default(),
             source_root: "/base".into(),
             configuration_directory: ".".into(),

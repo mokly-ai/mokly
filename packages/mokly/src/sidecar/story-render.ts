@@ -43,6 +43,7 @@ export function renderStory(
     async (session, scope) => {
       const stored = generation.stories.get(params.storyId)!;
       const { id: storyId, name } = stored;
+      session.storyComponentHandle = stored.componentHandle;
       try {
         return await renderStoredStory(
           generation,
