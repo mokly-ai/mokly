@@ -279,6 +279,7 @@
   - `plans/follow-ups/cold-start-base-overlap-memory.md` asks the user for a
     memory rule for early base work at cold start. Option B adds a bound of the
     same kind, so choose the two rules together.
+  - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: its option C wraps `prefetch_tasks`, which this item changes.
 - **Recommendation:** A. It bounds the lead with no memory outside the cache
   charge, keeps every protocol rule, and keeps the compact restore as its
   fallback. D best protects the codebase, at a Large cost and with a new bound.

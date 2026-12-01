@@ -17,3 +17,4 @@
 - **Impact if no action:** A comparison build can reach the build's time or disk limit without warning.
 - **Needs:** The deployed change and a build that has a comparison.
 - **Done when:** The measure is recorded, and each limit that it passes has a follow-up item or a fix.
+- **Related:** `plans/follow-ups/conductive-cloud-build-time-check.md`: the same kind of measurement on a real repository build.

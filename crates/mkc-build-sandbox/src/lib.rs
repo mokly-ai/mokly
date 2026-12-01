@@ -25,4 +25,3 @@ mod redact;
 mod session;
 mod start;
 mod supervisor;
-mod swap;

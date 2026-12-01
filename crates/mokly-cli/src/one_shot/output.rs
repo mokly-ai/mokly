@@ -19,7 +19,7 @@ impl Lines {
         self.terminal.stdout(&one_shot_summary::built(
             &self.style,
             &directory,
-            artifact.files.len(),
+            artifact.ownership.files.len() + 1,
             elapsed,
         ));
         self.terminal

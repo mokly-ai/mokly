@@ -16,7 +16,6 @@ use crate::install::Install;
 use crate::process::remaining;
 use crate::process_log::ProcessResult;
 use crate::publish::Publish;
-use crate::swap::Swap;
 
 #[async_trait]
 pub(crate) trait BuildSession: Send + Sync {
@@ -28,8 +27,6 @@ pub(crate) struct Session<'a> {
     pub(crate) sink: Arc<dyn BuildLogSink>,
     pub(crate) clock: Arc<dyn BuildClock>,
     pub(crate) checkout: &'a dyn Checkout,
-    /// Set up swap before probing for lockfiles.
-    pub(crate) swap: &'a dyn Swap,
     pub(crate) install: &'a dyn Install,
     pub(crate) publish: &'a dyn Publish,
 }
@@ -40,7 +37,6 @@ impl BuildSession for Session<'_> {
         self.start(BuildStep::Checkout).await?;
         self.checkout.checkout().await?;
         self.start(BuildStep::Install).await?;
-        self.swap.enable().await?;
         let installed = self.install.install().await?;
         self.start(BuildStep::Publish).await?;
         self.publish.prepare(installed.as_deref()).await

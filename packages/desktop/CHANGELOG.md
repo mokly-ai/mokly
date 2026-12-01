@@ -1,5 +1,32 @@
 # Changelog
 
+## [0.4.1](https://github.com/mokly-ai/mokly/compare/desktop-v0.4.0...desktop-v0.4.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **frame:** mount screen frames in hosts on their own scheme ([#633](https://github.com/mokly-ai/mokly/issues/633)) ([b267fde](https://github.com/mokly-ai/mokly/commit/b267fde0e90c0e567d184667d1ae65ca1b4f2b01))
+* **viewer:** keep the page in place when Inspect reveals Selection ([#627](https://github.com/mokly-ai/mokly/issues/627)) ([2b77e61](https://github.com/mokly-ai/mokly/commit/2b77e612cb08a033c2620f711f2f7b37b767f01b))
+
+
+### Performance Improvements
+
+* **frame:** stop large published pages from hanging the frame probe ([#634](https://github.com/mokly-ai/mokly/issues/634)) ([ab5d858](https://github.com/mokly-ai/mokly/commit/ab5d858c42825f266af44301bc8296aba6228038))
+
+## [0.4.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.3.0...desktop-v0.4.0) (2026-11-30)
+
+
+### Features
+
+* **cloud:** add npm run dev:cloud to start the local stack ([#530](https://github.com/mokly-ai/mokly/issues/530)) ([1e63e25](https://github.com/mokly-ai/mokly/commit/1e63e25a8eec93280a09a5800dd0edf8823627a2))
+* **cloud:** give each build attempt thirty minutes ([#616](https://github.com/mokly-ai/mokly/issues/616)) ([2b6c093](https://github.com/mokly-ai/mokly/commit/2b6c0933ba2f576a812ba0480444534cc23868da))
+
+
+### Bug Fixes
+
+* **desktop:** show Check for updates in a Help menu on every platform ([#604](https://github.com/mokly-ai/mokly/issues/604)) ([716a328](https://github.com/mokly-ai/mokly/commit/716a3285e47ff1e84a6b5d5f86c9f627237af92d))
+* **frame:** name preview pages that an earlier Mokly built ([#602](https://github.com/mokly-ai/mokly/issues/602)) ([dc1c617](https://github.com/mokly-ai/mokly/commit/dc1c617cc8080a098867f0644788b8d41d65c2fa))
+
 ## [0.3.0](https://github.com/mokly-ai/mokly/compare/desktop-v0.2.0...desktop-v0.3.0) (2026-11-27)
 
 

@@ -30,7 +30,7 @@ export const frameView: FrameMount = {
 };
 
 /** Fake immediate window and deterministic timers, without real network or DOM IO. */
-export function fakeFrame() {
+export function fakeFrame(hostOrigin = "https://app.test") {
   const events = new EventTarget();
   const timers = new Map<number, () => void>();
   const posts: { data: string; origin: string }[] = [];
@@ -38,7 +38,7 @@ export function fakeFrame() {
   const attributes = new Map<string, string>();
   let timer = 0;
   const win = Object.assign(events, {
-    location: { origin: "https://app.test" },
+    location: { origin: hostOrigin },
     crypto: webcrypto,
     setTimeout(callback: () => void) {
       const id = ++timer;

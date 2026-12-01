@@ -54,6 +54,9 @@
 - **Wider fix:** C. A cancellation that always releases the reservation
   removes the blocked later builds for every phase.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: the same cause, queued build work that continues after a stop signal.
+  - `plans/follow-ups/terminal-interrupt-names-no-restores.md`: the same interrupt rule.
 - **Recommendation:** A, then B when the release binary also exits late.
   The delay was seen only with the debug binary.
 - **Action:** fix after merge, apply A, because the delay has no release

@@ -21,4 +21,3 @@ mod resume_tests;
 mod script;
 mod security_tests;
 mod support;
-mod swap_tests;

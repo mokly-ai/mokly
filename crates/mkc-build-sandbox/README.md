@@ -7,8 +7,6 @@ this crate at the composition root to construct a `dyn BuildRunner`.
 
 - Create or recover one bounded sandbox and destroy it when the attempt ends.
 - Check out the exact head, install tracked dependencies, and run the public CLI.
-- Turn on a 4 GiB swap file at the start of install, and run the swap cleanup
-  after a failed swap command.
 - Deliver redacted output without waiting for the log sink on the reading task.
 - Resume supervised publish in its existing sandbox and detach for hand-off.
 
@@ -38,13 +36,6 @@ under `/home/user`. The configuration path ends in `.json`, such as
 `mokly.config.json`. The CLI builds in a private directory outside the
 worktree. The consumer must ignore install and build output.
 Dirty files fail publish with `git-uncommitted`.
-
-Install starts with four `sudo -n` commands that turn on a 4 GiB swap file,
-before the lockfile probe. A swap command that exits nonzero or reports no exit
-status ends the swap setup with one warning. The runner then runs the swap
-cleanup `sudo -n rm -f /swapfile`. The
-[swap rule](../../docs/protocol/cloud/cloud-build-sandbox.md#swap) says when
-the build continues.
 
 The runner reports the sandbox provider reference to the sink before checkout.
 A short Node launcher starts the publish supervisor in a new session. The
@@ -149,7 +140,6 @@ its backend.
 
 - [Runner](./src/runner.rs) opens a new attempt or resumes one. [Cleanup](./src/cleanup.rs) owns sandbox destruction.
 - [Checkout](./src/checkout.rs), [install](./src/install.rs), and [publish](./src/publish.rs).
-- [Swap](./src/swap.rs), the swap commands at the start of install, their warning, and the swap cleanup.
 - [Process driver](./src/process.rs), [stream reader](./src/output.rs), and [shared log staging](./src/process_log.rs).
 - [Supervisor asset](./src/publish_supervisor.mjs), [launcher](./src/supervisor.rs), and [poll loop](./src/publish_poll.rs).
 - [Publish execution](./src/publish_run.rs) coordinates polling, sink conflicts, and detach.
@@ -161,6 +151,6 @@ its backend.
 ### Related Docs
 
 - [Cloud build runner](../../docs/protocol/cloud/cloud-build-runner.md).
-- [Cloud build sandbox](../../docs/protocol/cloud/cloud-build-sandbox.md), including its [swap](../../docs/protocol/cloud/cloud-build-sandbox.md#swap).
+- [Cloud build sandbox](../../docs/protocol/cloud/cloud-build-sandbox.md).
 - [Supervised publish](../../docs/protocol/cloud/cloud-build-takeover.md#supervisor).
 - [Upload exchange](../../docs/protocol/cloud/publication-upload-exchange.md).

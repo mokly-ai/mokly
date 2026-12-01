@@ -61,5 +61,6 @@
   - `plans/follow-ups/screens-api-reparses-index.md`: the same cause. The size of the index that Mokly Cloud stores sets the parse cost of each page of the screens API, and option C here cuts most of it.
   - `plans/follow-ups/screen-page-memory-bound.md`: the same cause. Option B here doubles the title that one screen page can carry, which that item bounds.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same cause. Option B here doubles every parse shape that that item records.
+  - `plans/follow-ups/conductive-cloud-build-time-check.md`: that task publishes a newer conductive commit, which this ceiling can stop.
 - **Recommendation:** C. It makes the index smaller for every reader, the browser included, while B only moves the ceiling and doubles the memory that one blob can take.
 - **Action:** ask the user, because C changes the index format and B changes the 64 MiB file requirement, and no option is clearly best.

@@ -90,7 +90,8 @@ accepted frame links and Back/Forward; it is observational, not a second
 router. Unknown frame-link behaviour for standalone, uncontrolled, and
 controlled hosts is owned by the
 [navigation contract](./mokly-navigation.md#enhanced-navigation-and-safe-degradation).
-Instance hover and click report scoped keys and current frame-relative boxes;
+Instance hover and click report scoped keys and frame-relative boxes of the
+latest measurement, as the [wire protocol](./mokly-frame-probe-wire.md) says;
 hover exit uses null and empty boxes, clicks always have an instance. Flow
 events identify the owning use case and step without changing the screen's
 key. Titles and props come from the index and the detail, never from

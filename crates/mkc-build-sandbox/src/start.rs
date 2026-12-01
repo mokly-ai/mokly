@@ -27,7 +27,6 @@ use crate::publish_run::{PublishLaunch, PublishRun};
 use crate::runner::SandboxBuildRunner;
 use crate::session::{BuildSession, Session};
 use crate::supervisor::Supervisor;
-use crate::swap::SwapFile;
 
 impl SandboxBuildRunner {
     pub(crate) async fn start(
@@ -180,7 +179,6 @@ impl SandboxBuildRunner {
             sink: sink.clone(),
             clock: self.clock.clone(),
             checkout: &CheckoutRunner { request, process },
-            swap: &SwapFile { request, process },
             install: &DependencyInstaller { request, process },
             publish: &Publisher { request, process },
         };

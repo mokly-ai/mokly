@@ -71,8 +71,8 @@ added D, E and F and changed the wider fix from C to F. Its summary is in
 - **Category:** Product bug.
 - **Location:** `crates/mkc-build-sandbox/src/session.rs:27-35`.
 - **Background:** An attempt runs three steps. `checkout` runs several short
-  git commands. `install` enables swap, probes the lockfiles, and runs one
-  install command. `publish` runs one `mokly` process, which renders the
+  git commands. `install` probes the lockfiles and runs one install command.
+  `publish` runs one `mokly` process, which renders the
   catalogue and uploads it. The worker passes the upload token only to the
   publish process, and the database stores only a hash of that token.
 - **Problem:** A takeover before `publish` must know which commands ran, and
@@ -95,7 +95,7 @@ added D, E and F and changed the wider fix from C to F. Its summary is in
     a checkpoint after each command. A takeover replaces the hash of the
     unused upload grant under the lease fence. Effort: Large.
   - **C.** Keep every step. Each command resumes from a checkpoint, and each
-    checkout and swap command becomes safe to run twice. Effort: Large.
+    checkout command becomes safe to run twice. Effort: Large.
   - **E.** Run checkout and install again in the same sandbox and attempt.
     The git objects and the package cache stay, so the second run is fast.
     Checkout must become safe to run twice. A late second run can end
@@ -290,6 +290,9 @@ Depends on: 4, 5
 ## Milestone 7: Verification, commit, review, and pull request
 
 Depends on: every other milestone
+
+The merge with `main` is recorded in
+`.context/build-takeover-on-worker-stop/merge-resolution.md`.
 
 - [ ] Run a local takeover smoke with `npm run dev:cloud` and an E2B key:
       start two API processes, stop one during publish, and check that the

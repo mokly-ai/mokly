@@ -19,5 +19,8 @@
   - **C.** Remove the default body of `hint_projections`, so that a wrapper that does not forward it fails the build. Effort: Small (estimate). It adds a build error, so it needs the user's approval.
 - **Left out:** Extending the historical PostCSS integration test with a Git command count, because another workspace owns that test file now and A catches the same defect without Node or Git.
 - **Wider fix:** C, because it stops the class at compile time for each new wrapper.
+- **Related:**
+  - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: the same file, `cancelled_work.rs`, and the same class, a wrapper duty that fails with no sign.
+  - `plans/follow-ups/stream-forwarders-untested.md`: the same class of untested forwarder.
 - **Recommendation:** A and B (estimate), without a new build error.
 - **Action:** fix after merge, with options A and B. Ask the user before C.
