@@ -115,8 +115,19 @@ test("hover and click reuse the measured boxes until a geometry event", (t) => {
   assert.deepEqual(report(), failed);
   button.getClientRects = () => Object.assign([moved], { item: () => moved });
   assert.deepEqual(report(), failed);
+  // The pointer exit needs no boxes, so the kept error does not hold it.
+  events.length = 0;
+  doc.dispatchEvent(new win.Event("pointerleave"));
+  fixture.flush();
+  assert.deepEqual(events, [{ type: "hover", key: null, boxes: [] }]);
   fixture.changed();
   assert.deepEqual(report(), reported([movedBox, repeatedBox]));
+  // Clearing a highlight also ends the reuse.
+  const back = new win.DOMRect(20, 20, 20, 20);
+  button.getClientRects = () => Object.assign([back], { item: () => back });
+  assert.deepEqual(report(), reported([movedBox, repeatedBox]));
+  runtime.__highlight([], "off");
+  assert.deepEqual(report(), reported([innerBox, repeatedBox]));
 });
 
 test("the core uses the supplied link classifier and pick takes precedence", (t) => {

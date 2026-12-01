@@ -37,8 +37,8 @@ export const probeRuntime = (
   let focusPending = false;
   let lastFocus: boolean | null | undefined;
   // Hover and click reuse the last measurement, or its error, until the
-  // next geometry event, because one list of a large page can take longer
-  // than a frame. Every measurement replaces the kept one.
+  // next geometry event, `list`, or `highlight`, because one list of a large
+  // page can take longer than a frame.
   let listed: (() => readonly InstanceBoundary[]) | undefined;
   const measure = () => {
     try {
@@ -68,12 +68,12 @@ export const probeRuntime = (
     send({ type: "error", code: inspectionError(error) });
   };
   const point = (event: MouseEvent | null) => {
-    const boundaries = list();
     let boundary: InstanceBoundary | undefined;
     let deepest = -1;
     if (event) {
       const { clientX, clientY } = event;
-      for (const candidate of boundaries) {
+      // A pointer exit needs no measurement, so a kept error cannot hold it.
+      for (const candidate of list()) {
         if (active && !keys.includes(candidate.key)) continue;
         for (const { id, boxes } of candidate.ranges) {
           const depth = depths[Number(id.slice(2))]!;
@@ -250,6 +250,8 @@ export const probeRuntime = (
       mode: "off" | "highlight" | "pick",
     ) =>
       run(() => {
+        // Every highlight request ends the reuse, a clear and a refusal too.
+        listed = undefined;
         if (mode !== "off") {
           reader.__keys(requested);
           measure();
