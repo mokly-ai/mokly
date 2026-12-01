@@ -94,7 +94,9 @@ interface FrameAdapter {
 declare function sameOriginAdapter(): FrameAdapter;
 declare function postMessageAdapter(options: {
   frameOrigin: string;
-  access?: () => Promise<{ token: string; expiresAt: number }>;
+  access?: (request: {
+    workerFailed: boolean;
+  }) => Promise<{ token: string; expiresAt: number }>;
   onAccessFailure?: () => void;
 }): FrameAdapter;
 ```
@@ -218,6 +220,7 @@ access worker.
 
 - [Frame package](./mokly-frame-package.md)
 - [Frame access](./mokly-frame-access.md)
+- [Frame access renewal](./mokly-frame-access-renewal.md)
 - [Frame adapter usage](./mokly-frame-adapter-usage.md)
 - [Frame box model](./mokly-frame-box-model.md)
 - [Frame canvas input](./mokly-frame-canvas-input.md)

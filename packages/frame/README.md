@@ -75,9 +75,15 @@ start page and the access worker, the host
 passes `postMessageAdapter` an `access` callback, which answers with an access
 token of that server, and `onAccessFailure`. A frame without a credential then loads
 the start page, which asks the adapter for a token and registers the access
-worker. The worker adds the token to the requests of the frame. The
+worker. The worker adds the token to the requests of the frame. The probe of
+a document that the worker controls asks for a token once after its
+handshake, and only frames that asked get renewed tokens. The `access`
+callback gets `workerFailed: true` when the start page opens under a worker
+whose token failed, so the host answers with a token that it gets anew. The
 [frame access contract](../../docs/protocol/mokly-frame-access.md) defines the
-start page, the worker, the access channel, the loop guard and the renewal.
+start page, the worker, the access channel and the loop guard, and the
+[frame access renewal contract](../../docs/protocol/mokly-frame-access-renewal.md)
+defines the renewal and the relay.
 
 A host `pagehide` into the back-forward cache keeps the mount and its renewal.
 On restore, the adapter sends `hello` with the same nonce to check the probe.
@@ -123,8 +129,8 @@ adapter. Serve and the static build deliver it at
 static build injects it into the current documents that it writes. The
 [frame probe README](./src/probe/README.md) describes its bundle, its
 validation, the published map and markers, and its geometry. After its
-handshake, the probe also relays renewed access tokens to the access worker
-that controls its document.
+handshake, the probe asks once for an access token when the access worker
+controls its document, and it relays the tokens it gets to that worker.
 
 ## Quick Start
 
@@ -212,14 +218,16 @@ of spelling them in source.
 - [`src/adapters/access_phase.ts`](./src/adapters/access_phase.ts) runs the
   start page and probe handshakes of one mount.
 - [`src/adapters/access_renewal.ts`](./src/adapters/access_renewal.ts) schedules
-  token renewal and delivers the answer to ready frames of the adapter.
+  token renewal and delivers the answer to the ready frames that asked for a
+  token.
 - [`src/access/channel.ts`](./src/access/channel.ts) validates and encodes
   access messages.
 - [`src/access/start.ts`](./src/access/start.ts) runs the cookie check and the
-  worker hand-off before the start page reloads.
+  worker hand-off before the start page reloads, and it removes a controlling
+  access worker when the cookie check passes.
 - [`src/access/worker.ts`](./src/access/worker.ts) authenticates requests to its
   own origin and uses [`token_store.ts`](./src/access/token_store.ts) to keep
-  the latest token in IndexedDB. The store compares the rejected and stored
+  the newest delivered token in IndexedDB. The store compares the rejected and stored
   token values and deletes a match in one write transaction.
 - [`src/adapters/message_transport.ts`](./src/adapters/message_transport.ts)
   — `messageTransport`, the bounded request and reply state of one

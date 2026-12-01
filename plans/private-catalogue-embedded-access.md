@@ -601,7 +601,7 @@ Depends on: the answers to D9 and D10
 Nothing of the access channel has been released yet, so its version 1 can
 change its message shapes.
 
-- [ ] Update `docs/protocol/mokly-frame-access.md` for these rules:
+- [x] Update `docs/protocol/mokly-frame-access.md` for these rules:
   - After its handshake, the relay sends the existing `request` once, only
     when the access worker controls its document (D9 D).
   - The adapter answers a `request` after `ready` with its token, and it
@@ -613,12 +613,13 @@ change its message shapes.
     controls the page, the start page unregisters that worker before it
     reloads (D9 G).
   - The access worker stores the newest delivered token (token order D).
-- [ ] Update `docs/protocol/mokly-frame-adapter.md` for the argument that the
+  - Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
+- [x] Update `docs/protocol/mokly-frame-adapter.md` for the argument that the
       `access` callback gets, and `docs/protocol/cloud/viewer-host.md`
       ("Sources"): when a call says that the access worker already controls
       the page, the host runs a new exchange; otherwise the two-minute reuse
-      stays.
-- [ ] Align the access pages with the merge of `main` #602, which rejects a
+      stays. Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
+- [x] Align the access pages with the merge of `main` #602, which rejects a
       page from an earlier Mokly with the error `version`: scope the
       sentence of `mokly-frame-access.md` that earlier releases keep
       inspection to pages whose probe speaks the current wire version, state
@@ -626,9 +627,11 @@ change its message shapes.
       failure path after a reload, and state in
       `docs/protocol/mokly-frame-probe-wire.md` what a version 3 reply during
       a back-forward cache restore does (the merged adapter disposes the
-      session and rejects pending requests with `version`).
-- [ ] Update the READMEs of `packages/frame` and `packages/app` where they
-      describe these rules.
+      session and rejects pending requests with `version`). Branch:
+      `calummoore/embedded-access-renewal-by-request-fvgi`.
+- [x] Update the READMEs of `packages/frame` and `packages/app` where they
+      describe these rules. Branch:
+      `calummoore/embedded-access-renewal-by-request-fvgi`.
 
 ## Milestone 9d: Mokly renewal by request
 

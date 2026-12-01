@@ -29,8 +29,10 @@ define the handshake, the messages, and their limits.
 After the handshake, the probe uses the same parent and origin checks to
 receive access messages. It validates them with
 [`../access/channel.ts`](../access/channel.ts) and forwards tokens to the
-access worker that controls the document. The
-[frame access contract](../../../../docs/protocol/mokly-frame-access.md#access-relay)
+access worker that controls the document. When that worker controls the
+document, the probe also sends one access `request` after its first
+handshake. The
+[frame access renewal contract](../../../../docs/protocol/mokly-frame-access-renewal.md#access-relay)
 defines the relay.
 
 After the handshake, a `pagehide` into the back-forward cache keeps the session

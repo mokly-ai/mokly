@@ -66,12 +66,16 @@ The start page reads the `mokly-host` parameter of its own URL under the
 of the frame probe. Without exactly one valid HTTP(S) origin that differs from
 its own origin, the start page stays inert. Otherwise it does these steps:
 
-1. It sends one `request` message to `window.parent`.
+1. It sends one `request` message to `window.parent`. Its `controlled` field
+   is `true` when the access worker already controls the start page, which
+   means that the frame host refused the requests of that worker.
 2. It accepts the first valid `token` message, as the
    [access channel](#access-channel) defines.
 3. It requests its own URL from its own origin with the cookies of the browser
-   and without the token. When the answer is successful, it sends `reload`
-   and reloads its document. It registers no worker.
+   and without the token. When the answer is successful, it unregisters the
+   access worker that controls the start page, if one does, then sends
+   `reload` and reloads its document. It registers no worker. A failed
+   unregistration does not stop the reload.
 4. Otherwise it registers the access worker with the scope `/`, gives the
    worker the token, and waits until the worker holds the token. Then it sends
    `reload` and reloads its document.
@@ -80,11 +84,13 @@ its own origin, the start page stays inert. Otherwise it does these steps:
 
 Decision: the cookie first, then the worker, because a browser whose cookie
 works then keeps the `HttpOnly` cookie and stores no token that scripts can
-read.
+read. The start page also removes a worker that the cookie makes unnecessary,
+so later documents of that origin load with the cookie and ask for no token.
 
 A registration stays after its frames close. Later documents of the same frame
-origin load through the worker without the start page. So a reader sees one
-reload on the first screen of each frame origin.
+origin load through the worker without the start page, and their relay asks
+for a token, as [renewal](./mokly-frame-access-renewal.md#renewal) says. So a
+reader sees one reload on the first screen of each frame origin.
 
 ## Access Worker
 
@@ -93,8 +99,10 @@ The access worker obeys these rules:
 - It accepts a token only in a valid `token` message from a document of its
   own origin. The start page and the relay send it the same `token` message
   that they got from the host.
-- It keeps the token with the latest `expiresAt` in storage that survives a
-  restart of the worker.
+- It keeps the token of the newest valid `token` message that it received,
+  in storage that survives a restart of the worker. Decision: the newest
+  token, not the token with the latest `expiresAt`, because nothing verifies
+  an `expiresAt`.
 - It adds `Authorization: Bearer {token}` to each request that its documents
   make to its own exact origin, and to no other request.
 - It keeps an `Authorization` header that a request already has, and the
@@ -133,7 +141,7 @@ the adapter of the host, and `F` is the start page or the relay in the frame.
 
 | Type          | Direction | Fields               |
 | ------------- | --------- | -------------------- |
-| `request`     | F → H     | none                 |
+| `request`     | F → H     | `controlled`         |
 | `token`       | H → F     | `token`, `expiresAt` |
 | `reload`      | F → H     | none                 |
 | `unavailable` | F → H     | none                 |
@@ -141,18 +149,23 @@ the adapter of the host, and `F` is the start page or the relay in the frame.
 `token` is a string of 1 to 4,096 characters that matches
 `/^[A-Za-z0-9._~+\/-]+=*$/`, the `token68` form of an HTTP credential.
 `expiresAt` is a positive safe integer: the expiry in milliseconds since the
-Unix epoch, as `Date.now()` counts.
+Unix epoch, as `Date.now()` counts. `controlled` is a boolean: whether the
+access worker controls the document that sends the `request`.
 
 The adapter accepts an access message only when `event.source` is the
 `contentWindow` of its frame and `event.origin` is `frameOrigin`. The start
 page and the relay accept a `token` message only when `event.source` is
-`window.parent` and `event.origin` is the `mokly-host` origin. Only the start
-page sends `request`, `reload` and `unavailable`. Access messages carry no
-session nonce, because the start page runs before a session exists.
+`window.parent` and `event.origin` is the `mokly-host` origin. The start page
+and the relay send `request`. Only the start page sends `reload` and
+`unavailable`. Access messages carry no session nonce, because the start page
+runs before a session exists.
 
 Decision: a channel of its own, not new types of the probe wire, because the
-probe wire rejects unknown types and versions, and pages of earlier releases
-keep their inspection with a newer adapter.
+probe wire rejects unknown types and versions. So a page of an earlier
+release keeps its inspection with a newer adapter when its frame probe speaks
+the current wire version. A page whose frame probe speaks an earlier wire version
+gets the `version` rejection of the
+[probe wire](./mokly-frame-probe-wire.md#wire-protocol-v4).
 
 ## Adapter Options
 
@@ -161,9 +174,17 @@ two optional callbacks of `postMessageAdapter`.
 
 `access` answers with an access token of the frame host and its `expiresAt`.
 The adapter can call `access` for several frames at once, so a host shares
-one token between those calls. The adapter keeps the token in memory only, and
-it sends the token only to `frameOrigin`. An answer whose token breaks the
-grammar above, or whose `expiresAt` has passed, counts as a rejected call.
+one token between those calls. Each call gets `{ workerFailed }`. It is `true`
+only for a start page `request` whose `controlled` is `true`. Then the token
+that the access worker holds failed, and it can be the token that the host
+shares, so the host answers with a token that it gets anew. The adapter keeps
+the token in memory only, and it sends the token only to `frameOrigin`. An
+answer whose token breaks the grammar above, or whose `expiresAt` has passed,
+counts as a rejected call.
+
+Decision: the start page says when the worker failed, not a new token on each
+call, because the shared token then serves every other call with no extra
+work for the frame host.
 
 `onAccessFailure` reports that a frame of the adapter can open no access
 route. The adapter calls it at most once for each mount.
@@ -171,20 +192,21 @@ route. The adapter calls it at most once for each mount.
 ## Access Phase
 
 An access phase starts when the frame sends `request` while its mount waits
-for its document. The adapter answers at most one `request` in each mount. It
-stops the handshake with the start page, calls `access`, and sends the answer
-as a `token` message. The 5,000 ms limit of the
+for its document. The adapter answers at most one such `request` in each
+mount. It stops the handshake with the start page, calls `access`, and sends
+the answer as a `token` message. The 5,000 ms limit of the
 [mount rules](./mokly-frame-adapter.md#public-interface) does not apply to the
 start page. After `reload`, the adapter waits for the next document of the
 frame without a time limit. Then it sends `hello` under the
 [handshake rules](./mokly-frame-probe-wire.md#cross-origin-mount-and-handshake).
-The phase ends when the frame probe of that document answers `ready`. The
-adapter ignores a `request` after `ready`.
+The phase ends when the frame probe of that document answers `ready`.
+[Renewal](./mokly-frame-access-renewal.md#renewal) says how the adapter
+answers a `request` after `ready`.
 
 The access phase fails, and the mount rejects with `unavailable`, when one of
 these events occurs:
 
-- The frame sends a second `request` in the same mount.
+- The frame sends a second `request` in the same mount before `ready`.
 - The frame sends `unavailable`.
 - The frame sends neither `reload` nor `unavailable` within 10 seconds after
   the adapter sent the token.
@@ -195,36 +217,15 @@ For each of these failures except a rejected `access` call, the adapter calls
 `onAccessFailure` for that mount. A rejected call sends no report, because the
 host knows its own failure. Disposal ends an access phase and sends no report.
 
+After `reload`, a version 3 `ready` that the adapter recognizes, under the
+rules of [wire protocol v4](./mokly-frame-probe-wire.md#wire-protocol-v4),
+takes precedence over these failures. The mount rejects with `version`, and
+the adapter does not call `onAccessFailure`. Decision: `version`, not an
+access failure, because only a new build of that page opens it.
+
 Decision: the adapter keeps this loop guard itself, for each mount, not as a
 marker in the storage of the frame origin, because the frames of one catalogue
 load the start page together, and a shared marker would fail the other frames.
-
-## Renewal
-
-While the adapter holds a token and has a mounted frame, it renews the token.
-A renewal calls `access` and sends the answer as a `token` message to each
-frame whose handshake completed. A renewal starts when 60 seconds remain
-before `expiresAt`, but no sooner than 10 seconds after the previous `access`
-call. Only one renewal runs at a time. A failed renewal sends nothing and runs
-again at the next renewal time. On each `visibilitychange` to a visible page
-and on each `pageshow`, a renewal whose time has passed runs at once.
-
-Decision: renewal also on `visibilitychange`, because iOS pauses the timers of
-background tabs, and on `pageshow`, because the timers of a page in the
-back-forward cache stop. A loaded page gets `pageshow` only when the browser
-restores it from that cache.
-
-## Access Relay
-
-The [frame probe](./mokly-frame-probe.md) holds the relay. After its
-handshake, the frame probe accepts a `token` message as the access channel
-defines. It forwards the message to the access worker of its own origin when
-that worker controls its document, and otherwise it drops the token. The relay
-sends no message to the host.
-
-Decision: the relay lives in the frame probe, not in a second script in every
-screen, because it uses the trust check of the frame probe and adds no script
-to the documents.
 
 ## Browser Reach
 
@@ -238,6 +239,7 @@ the frame origin, get no route either.
 
 - [Viewer frame adapter](./mokly-frame-adapter.md)
 - [Frame probe handshake and wire protocol](./mokly-frame-probe-wire.md)
+- [Frame access renewal](./mokly-frame-access-renewal.md)
 - [Frame probe](./mokly-frame-probe.md)
 - [Frame package](./mokly-frame-package.md)
 - [Static build browser and identity](./mokly-export-browser.md)

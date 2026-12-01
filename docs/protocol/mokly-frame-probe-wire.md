@@ -147,6 +147,12 @@ a page that an earlier Mokly built, so the reader knows to build it again.
 Support for the version 3 session was rejected, because the viewer would lose
 measurement and canvas input on those pages.
 
+A [restore check](#cross-origin-mount-and-handshake) also sends the version 3
+`hello` and `dispose`. A version 3 `ready` with the original nonce, from the
+exact frame and origin, during that check disposes the mount at once. The
+adapter sends the version 4 `dispose`, pending requests reject with `version`,
+later requests reject with `disposed`, and no error event is sent.
+
 | Type              | Direction | Additional fields                                                             |
 | ----------------- | --------- | ----------------------------------------------------------------------------- |
 | `measure`         | H → F     | `requestId`, `key`                                                            |
