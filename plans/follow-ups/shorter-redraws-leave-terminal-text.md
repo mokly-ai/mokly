@@ -1,0 +1,40 @@
+# Shorter redraws leave text on terminals
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`, finding 3 of review round 1.
+- **Location:** `crates/mokly-cli/src/one_shot/redraw.rs:19` to `:44` (the `Terminal` implementation of `Redraw`), `crates/mokly-cli/src/one_shot/mode.rs:49` to `:55` (`ProgressMode::terminal`) and `:67` to `:79` (`command_output`), and `docs/protocol/mokly-terminal-progress.md:96` to `:110` (Redraw Mode).
+- **Reason:** The defect needs plain output and redraw mode on an interactive terminal, and its fix does not get harder after the merge.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Redraw mode:** plain output with `MOKLY_PROGRESS=redraw`, which ends each start, step, and count line with a carriage return so that the next stdout text replaces it.
+  - **Open line:** a stdout line that ends with a carriage return and waits for the text that replaces it.
+  - **`Redraw` decorator:** the terminal writer in `crates/mokly-cli/src/one_shot/redraw.rs` that wraps stdout and stderr in redraw mode and sees every write.
+  - **Rich spinner:** the one progress line of rich output on a terminal, which the CLI redraws in place every 80 milliseconds.
+  - **Build card:** the viewer screen of Mokly Cloud that shows a build's state, its steps, and its output in an Output box.
+- **Background:**
+  - Mokly Cloud sets redraw mode for `mokly publish` and reads the bytes through a pipe. Its build card applies carriage returns.
+  - A user can also select plain output on a terminal, with `MOKLY_OUTPUT=plain` or with `CI` set, and then set `MOKLY_PROGRESS=redraw`. `docs/protocol/mokly-terminal-progress.md:99` to `:100` says: "Plain output redraws only with it, also on a terminal."
+  - At a carriage return, a terminal moves the cursor to the start of the row. The next text overwrites the row from its start and leaves every later character in place.
+  - The rich spinner avoids this. Each of its frames starts with `\r\x1b[2K`, a carriage return and the ANSI sequence that erases the line, as `docs/protocol/mokly-terminal-output.md:66` to `:69` requires.
+  - A comparison in redraw mode writes `Comparing with origin/main · rendering base catalogue\r`, then `Comparing with origin/main · finding changes\r`, then `Changes ready · 0 changes (7.5s)` and a newline. Each shorter line leaves the end of the longer line before it.
+  - `command_output` at `crates/mokly-cli/src/one_shot/mode.rs:67` knows whether stdout is a terminal, and `style.columns` holds the terminal width. Only the rich modes use the terminal flag.
+- **Problem:** The `Redraw` decorator writes each replacement over the earlier text and erases nothing. A replay of the saved redraw bytes of `mokly build` with a comparison, under terminal cursor rules, left `Changes ready · 0 changes (7.5s)ding changescatalogue` on one row. A count line wider than the terminal wraps, and each redraw then leaves one stale row: an 80-column tmux pane kept three.
+- **Screenshot:** None, because nobody captured a picture, and the evidence is the byte replay and the tmux pane that the Problem gives.
+- **Impact if no action:** Shorter status and result lines stay visibly corrupt on the terminal after the command exits. Long count lines also leave stale rows.
+- **Root question:** What must plain output with `MOKLY_PROGRESS=redraw` write when stdout is a terminal?
+- **Options:**
+  - **A.** Clear the row before each progress line that redraw mode frames, and limit temporary labels to one row. An erase only in `ProgressMode::line` at `crates/mokly-cli/src/one_shot/mode.rs:44` misses lines that other code writes, such as the Changes line. That row then still ends with `ding changes`. Effort: Small.
+  - **B.** Bound temporary labels to one row, and pad each shorter replacement with spaces to the display width of the earlier row. The writer must keep the width of the earlier row. Effort: Small.
+  - **C.** Share one terminal row writer between the rich spinner and redraw mode on a terminal, with one operation that replaces a row. Keep the carriage-return framing for pipes. Effort: Medium.
+  - **D.** Change the `Redraw` decorator only when stdout is a terminal. Before the first stdout text after an open line, write `\x1b[2K`. Cut each open line to `style.columns` with `bounded` of `crates/mokly-cli/src/output.rs:192`. Pass the terminal flag and the width from `command_output`. Pipes keep the same bytes, so Mokly Cloud sees no change. The decorator sees every stdout write, so the erase also covers the Changes line and the result line. Test the decorator in terminal mode with a recorded terminal. Keep the pipe cases of `crates/mokly-cli/src/_tests_/one_shot_redraw_tests.rs` byte for byte. Add one sentence to the Redraw Mode section of the progress page, in the words of the spinner rule. Effort: Small.
+  - **E.** Ignore `MOKLY_PROGRESS=redraw` when stdout is a terminal, so that plain output there prints full lines. It changes the redraw rule of the progress page, which lets plain output redraw on a terminal. That rule is a design call of 2026-11-30, not a user decision. Effort: Small.
+- **Left out:**
+  - An erase in `SystemTerminal` of `crates/mokly-cli/src/terminal.rs`, the writer that every command shares. It does not know which line is open or which mode wrote it.
+  - A change to the CI log pages that show the bytes. The CLI cannot change them, and they are not terminals.
+- **Wider fix:** D. The one writer that sees every stdout write erases and bounds each replacement, so no other kind of line can leave a tail.
+- **Previous examples:** `0c8245f8d` fixed the same short-over-long problem for the rich spinner. It added the erase that `docs/protocol/mokly-terminal-output.md:66` to `:69` still requires.
+- **Related:** `plans/follow-ups/upload-retry-shows-old-count.md`: the same redraw writer. Its fix writes the shorter `Uploading catalogue…` line over a longer count line, and D erases that tail on a terminal. Fix this item before that one, or with it.
+- **Recommendation:** D. It fixes both symptoms in the one place that sees every stdout write, and pipes keep their exact bytes.
+- **Action:** fix after merge, apply D, because this Rare product bug is not High, and its fix does not get harder after the merge.

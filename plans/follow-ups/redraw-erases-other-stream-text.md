@@ -1,0 +1,47 @@
+# A redraw erases another stream's warning
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`, finding 51 of review round 1.
+- **Location:** `packages/app/src/viewer/build-log.ts:179` (the stream-change check) and `:181` to `:191` (the piece loop of `outputLines`), `crates/mkc-publications/src/build_log_text.rs:45` to `:67` (`BuildLogTail::push`), `docs/protocol/cloud/viewer-builds.md:149` to `:151` (the rule for text of the other stream), and `packages/app/src/_tests_/viewer/build-log.test.ts:56` (the test of the join across streams).
+- **Reason:** The recommended option changes a rule of the viewer builds page and a tested behaviour of `main`, so the fix waits for the user.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Build card:** the viewer screen of Mokly Cloud that shows a build's state and its output.
+  - **Check tail:** the last 50 lines of the log of a failed or timed-out build, which its GitHub check shows in a fenced block.
+  - **Redraw:** a lone carriage return makes the next text of the same stream replace the open line.
+  - **Open line:** the unfinished last line of a reader, which later text can join or a redraw can replace.
+  - **System line:** a line that Mokly Cloud writes itself around each process, such as `exit 0`, stored as a chunk of the `system` stream.
+- **Background:**
+  - A cloud build stores stdout, stderr, and system lines as separate chunks, in the order of the log.
+  - The build card folds the chunks into lines in `outputLines` of `packages/app/src/viewer/build-log.ts`. The check tail folds them in `BuildLogTail::push` of `crates/mkc-publications/src/build_log_text.rs`.
+  - Both readers let a partial line of stdout join the next text of stderr, and the other way round. On `main` both readers did the same. The test at `packages/app/src/_tests_/viewer/build-log.test.ts:56` checks it: stdout `added 1 pack` and stderr `age` show as one line, `added 1 package`.
+  - This branch added redraws to both readers. `docs/protocol/cloud/viewer-builds.md:149` to `:151` says that text of the other stream ends a line that waits for its redraw. So the output keeps the order of the log.
+  - Both readers record the stream of a redraw only at its carriage return, at `build-log.ts:185` to `:186` and `build_log_text.rs:63` to `:64`. By then the open line can already hold text of the other stream.
+  - On 2026-12-01, scratch runs of both readers gave the same results. Stderr `warning: slow screen` with no newline, then stdout `first count\r` and `last count\r`, showed only `last count`. Stderr `warning: slow screen`, then stdout `\rcount 1` and `\rcount 2`, showed only `count 2`.
+  - In the second case the open line holds only stderr text when the stdout carriage return comes.
+- **Problem:** A redraw can replace an open line that holds text of the other stream. A warning on stderr then shows on neither the build card nor the check tail.
+- **Screenshot:** None, because the defect needs a crafted log that no product screen shows on demand, and the evidence is the scratch run of both readers.
+- **Impact if no action:** A progress update can erase a diagnostic from both places where a developer reads a failed build.
+- **Root question:** Which earlier output may a progress update replace?
+- **Options:**
+  - **A.** At a carriage return, end the open line when it holds any text of the other stream, before the line can become a redraw line. The warning stays in both cases above. But a count that shares the line with the warning stays visible as a stale count. Effort: Small.
+  - **B.** Track which stream wrote each part of the open line. At a redraw, keep the text of the other stream and replace only the text of the redraw stream. Cover the interleaving in both readers. Effort: Medium.
+  - **C.** End every unfinished line when the stream changes, in both readers. Each line then belongs to one stream, with a few lines of change in each reader. It changes the rule of `docs/protocol/cloud/viewer-builds.md:149` to `:151`. Text of the other stream then ends every unfinished line, not only a line that waits for its redraw. A partial line no longer joins the text of the other stream, which changes the behaviour that the test at `packages/app/src/_tests_/viewer/build-log.test.ts:56` checks. It also ends a partial line before a system line in the check tail. Add the cases to `packages/app/src/_tests_/viewer/build-log.test.ts` and `crates/mkc-publications/src/_tests_/build_checks/tail_tests.rs`. Effort: Small.
+  - **D.** At a carriage return, end the text of the other stream as a line of its own. The redraw then replaces only the text of its own stream, on the next line. A partial line without a redraw still joins the text of the other stream, as on `main`. Effort: Medium.
+- **Left out:**
+  - Keep the current rule. It lets a progress update erase a warning, so it fails the goal.
+  - One open line for each stream. It breaks the order of the log, which `docs/protocol/cloud/viewer-builds.md:142` requires.
+  - One terminal cursor for both streams, as a terminal emulator has. The count then overwrites the warning, so it fails the goal.
+  - A fix in the CLI or the runner. The text comes from other processes, and the runner keeps the bytes as they come.
+  - A fold in the log API. The user's decision of 2026-11-30 rejected an API fold inside each chunk, because a run across chunks leaves stale lines. A fold across the whole log in the API is option F of `plans/follow-ups/log-readers-fold-separately.md`, which is still open.
+- **Wider fix:** C. No line can hold text of two streams, so no redraw can reach the text of another stream. C also fixes the join of a partial line with the next system line in the check tail.
+- **Previous examples:** The check tail joins a partial line with the next system line. After stdout `bun.lock` with no newline and the system line `exit 0`, it shows `bun.lockexit 0`, while the build card shows two lines. `output_tail` at `crates/mkc-publications/src/build_check_summary.rs:47` to `:51` pushes every chunk, system chunks included, into `BuildLogTail`.
+- **Related:**
+  - `plans/follow-ups/check-tail-redraws-across-elision.md`: the same code, `BuildLogTail`. That item ends the open line at the elision gap, and C here ends it at each stream change. Build both rules into one state when both land.
+  - `plans/follow-ups/check-corrupts-text-at-chunk-cuts.md`: the same code, `BuildLogTail::push`. One state of the reader can serve both items.
+  - `plans/follow-ups/log-readers-fold-separately.md`: the wider question of how the two readers stay alike. With its option E, the cases of this item go into the shared table. With its option F, this fix lands in the one fold.
+  - `plans/follow-ups/cloud-progress-folding-unproven.md`: it checks the same fold of the build card on a real build. Run it again after this fix.
+- **Recommendation:** C. Each line belongs to one stream, so a redraw can never reach a warning, and each reader needs only a few lines. B and D keep the join across streams of `main`, at a higher cost.
+- **Action:** ask the user, because C changes the rule of `docs/protocol/cloud/viewer-builds.md:149` to `:151` and the join that `packages/app/src/_tests_/viewer/build-log.test.ts:56` checks. No user decision covers that change. Its High severity makes it a fix before the merge once the user answers.

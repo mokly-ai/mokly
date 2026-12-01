@@ -1,0 +1,43 @@
+# Both log readers fold the log separately
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`: the working agent raised it from the wider fix of finding 52 of review round 1.
+- **Location:** `packages/app/src/viewer/build-log.ts:153` to `:196` (`outputLines`) with its tests in `packages/app/src/_tests_/viewer/build-log.test.ts`, and `crates/mkc-publications/src/build_log_text.rs:37` to `:84` (`BuildLogTail`) with its tests in `crates/mkc-publications/src/_tests_/build_checks/tail_tests.rs`.
+- **Reason:** Each fix that prevents the class is blocked: E is a test for the class, and F changes the requirement of the log API.
+- **Category:** Code structure.
+
+- **Terms:**
+  - **Build card:** the viewer screen of Mokly Cloud that shows a build's state and its output.
+  - **Check tail:** the last 50 lines of the log of a failed or timed-out build, which its GitHub check shows in a fenced block.
+  - **Fold:** the rules that turn stored log chunks into display lines: carriage returns, stream changes, system lines, and the gap where the store dropped output.
+  - **Shared case table:** one data file of input chunks and expected lines that the tests of both languages read.
+  - **System line:** a line that Mokly Cloud writes itself around each process, such as `exit 0`, stored as a chunk of the `system` stream.
+- **Background:**
+  - The build card folds the stored log in TypeScript, in `outputLines`. The check tail folds the same log in Rust, in `BuildLogTail`. Each reader has its own tests.
+  - `docs/protocol/cloud/changes-check-builds.md:40` to `:41` says that the check applies carriage returns as the build card does.
+  - On 2026-11-30 the user decided how the cloud build output shows progress. The log API keeps lone carriage returns, and the build card and the check tail apply them. It rejected an API fold inside each chunk, because a run across chunks leaves stale lines.
+  - On 2026-11-30 a one-time comparison ran 600,000 random cases, with three seeds, through a copy of the Rust reader and through `outputLines`. It found no difference.
+  - Each case had one to eight stdout or stderr chunks. Each chunk had up to six characters from `a`, `b`, a carriage return, and a newline. No case had a system line or an elision gap, so the comparison could not find the differences below. It also checks only that the readers agree, so a defect that both readers share passes.
+  - The review of 2026-12-01 found two differences that the tests did not catch. At the elision gap the build card ends the open line, and the check tail carries it across. At a partial line before a system line, the build card shows two lines and the check tail shows one. For `bun.lock` and then `exit 0`, the check tail shows `bun.lockexit 0`.
+  - Of the open fixes, only option C of `plans/follow-ups/redraw-erases-other-stream-text.md` fixes the second difference. E here finds it once the table lists the case. F fixes it only when the one fold takes the rule of the build card.
+  - Two more open questions touch the readers. `plans/follow-ups/redraw-erases-other-stream-text.md` changes both readers. `plans/follow-ups/check-corrupts-text-at-chunk-cuts.md` changes the check tail or the store.
+  - Each new rule of the fold lands in two readers, and each difference adds work to a later merge of the two.
+  - The repository already has a shared case table. `crates/mkc-domain/src/_tests_/fixtures/return_to_cases.json` holds return-address cases, and both `crates/mkc-domain/src/_tests_/validation_tests.rs:56` and `packages/app/src/_tests_/return-to.test.ts:19` read it.
+  - The options keep the letters E and F that the same options have in `plans/follow-ups/check-tail-redraws-across-elision.md`. A is the option to change nothing.
+- **Problem:** The build card and the check tail fold the same stored log with two separate implementations, and separate tests did not keep them alike. They differ at the elision gap and at a partial line before a system line.
+- **Impact if no action:** The two views of one build can disagree again after each change to the fold. Each change also costs work in two languages.
+- **Root question:** How do the build card and the check tail stay alike when they fold the same log?
+- **Options:**
+  - **A.** Change nothing. Each reader keeps its own tests, and a review must find each difference. Effort: Small.
+  - **E.** Keep a shared case table of reader cases, with chunks in and lines out. The Rust tests of the check tail and the TypeScript tests of the build card both read it, as the tests of `return_to_cases.json` do. A case that one reader fails then fails in its suite. E counts as a test for the class: it exists to catch any difference between the two readers, not one defect. Each later rule of either reader then needs its case in the table. It still finds only the differences that its cases list. Effort: Medium.
+  - **F.** Fold the log once in Rust, and serve the folded lines from the API to the build card and the check tail. It changes the log API, the build card, and three protocol pages: `docs/protocol/cloud/cloud-build-api.md`, `docs/protocol/cloud/viewer-builds.md`, and `docs/protocol/cloud/changes-check-builds.md`. It partly reverses the user's decision of 2026-11-30, because the API would fold the log and the readers would no longer apply carriage returns. A fold across the whole log is not the rejected fold inside each chunk. It changes a requirement of the log API, so it needs the user. Effort: Large.
+- **Left out:** None. The options cover the three distinct approaches: change nothing, find each difference, or keep only one fold.
+- **Wider fix:** F. One fold removes the second implementation, so the readers cannot differ. E is the detection form of the same fix.
+- **Previous examples:** The two differences in the Background, at the elision gap and before a system line. `crates/mkc-domain/src/_tests_/fixtures/return_to_cases.json` is an earlier case in which one rule lives in Rust and in TypeScript, and a shared case table keeps the two alike.
+- **Related:**
+  - `plans/follow-ups/check-tail-redraws-across-elision.md`: the first difference. Its fix edits `BuildLogTail`, and this item is its wider fix. That item does not wait for this one.
+  - `plans/follow-ups/redraw-erases-other-stream-text.md`: it changes `BuildLogTail::push` and `outputLines`, and its option C is the only open fix of the second difference. With E, its cases go into the table. With F, its fix lands in the one fold.
+  - `plans/follow-ups/check-corrupts-text-at-chunk-cuts.md`: it changes how `BuildLogTail::push` decodes chunks. With E, its split cases go into the table.
+- **Recommendation:** E. It catches each listed difference in both suites at a medium cost, and it keeps the log API as it is. F best protects the codebase, because it removes the second fold, so take F if the readers differ again.
+- **Action:** ask the user, because both fixes that prevent the class are blocked: E is a test for the class, and F changes the requirement of the log API.

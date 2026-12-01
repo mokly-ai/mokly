@@ -1,0 +1,46 @@
+# The check redraws across dropped output
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`, finding 52 of review round 1.
+- **Location:** `crates/mkc-publications/src/build_check_summary.rs:19` to `:61` (`output_tail`) and its chunk loop at `:47` to `:51`, `crates/mkc-publications/src/build_log_text.rs:37` to `:84` (`BuildLogTail`), and `crates/mkc-publications/src/_tests_/build_checks/tail_tests.rs:82` to `:116` (the test helper). The helper always sets `head_sequence: 0` and `elided_bytes: 0`.
+- **Reason:** The defect needs a build whose log passes the one MiB that Mokly Cloud keeps, and its fix does not get harder after the merge.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Build card:** the viewer screen of Mokly Cloud that shows a build's state and its output.
+  - **Check tail:** the last 50 lines of the log of a failed or timed-out build, which its GitHub check shows in a fenced block.
+  - **Elision:** when a build's log passes one MiB, Mokly Cloud keeps its first 256 KiB, the head, and drops the oldest output after it.
+  - **Log window:** one read of the stored log after a cursor, with at most 100 chunks or 256 KiB, which also reports the elision.
+  - **Redraw:** a lone carriage return makes the next text of the same stream replace the open line.
+- **Background:**
+  - The build card and the check tail read the same stored log. The build card folds it in `outputLines` of `packages/app/src/viewer/build-log.ts`. The check folds it in `BuildLogTail` of `crates/mkc-publications/src/build_log_text.rs`.
+  - Each log window reports the gap. `head_sequence` is the last chunk of the kept head, and `elided_bytes` counts the dropped bytes. `BuildLogWindow` at `crates/mkc-store-interface/src/build_log.rs:51` to `:54` holds both. The build row holds them as `log_head_sequence` and `log_elided_bytes`.
+  - The store splits the chunk that crosses the 256 KiB head boundary at the exact byte, as `docs/protocol/cloud/cloud-build-api.md:121` to `:125` says. So the head often ends inside a line.
+  - The build card ends the open line at the gap and draws an elision line there, at `packages/app/src/viewer/build-log.ts:161` to `:168`.
+  - `docs/protocol/cloud/changes-check-builds.md:40` to `:41` says: "Before it counts the lines, the check applies carriage returns as the build card does."
+  - `output_tail` reads the log window after window and pushes every chunk into one `BuildLogTail`. It never reads `head_sequence` or `elided_bytes`.
+  - The check tail keeps only the last 50 lines. So the defect shows in the check only when fewer than 50 lines follow the gap.
+  - On `main`, the check turned each lone carriage return into a newline, so no line waited for a redraw at the gap. This branch keeps lone carriage returns, so the defect is a regression of this branch.
+  - A scratch copy of `BuildLogTail` showed both shapes. In the first, the head ended with `Rendering catalogue · 3120 of 11030 documents\r`. Then came the newest output, `Rendering catalogue · 9800 of 11030 documents\r` and `Rendering catalogue (16m 28s)` with a newline. The tail kept only `Rendering catalogue (16m 28s)`.
+  - In the second shape, the head ended inside a line with `Rendering cata`, and the same newest output followed. The tail lost `Rendering cata` and kept only the end line after it.
+- **Problem:** The check carries its redraw state across the gap. So the first later text of a stream can replace the last kept head line, or a partial head line that it joined. The build card keeps that head text above its elision line.
+- **Screenshot:** None, because nobody captured a picture, and the evidence is the scratch run of the reader that the Background gives.
+- **Impact if no action:** The check can omit a line that the build card still shows from the kept log. The two views of one build then disagree.
+- **Root question:** How should the check keep the lines on each side of dropped output?
+- **Options:**
+  - **A.** In `output_tail`, read `head_sequence` and `elided_bytes` from each log window. When `elided_bytes` is above zero, end the open line before the first chunk after `head_sequence`. A new `BuildLogTail` method can end the open line and drop a waiting redraw. Add a regression case to `crates/mkc-publications/src/_tests_/build_checks/tail_tests.rs` for each shape: a pending redraw and a partial line at the cut. Let one case put the gap between two log windows. The helper `output_tail` of that file answers only the first read, through `matching!(_, _, 0, 100)` at `:97` to `:107`. So the two-window case needs a helper that also answers the read after the first window. Effort: Small.
+  - **B.** Give the check reader each chunk's sequence and stream, and end an open line at a sequence gap. `plans/follow-ups/check-corrupts-text-at-chunk-cuts.md` asks whether the reader should also join the bytes of consecutive chunks of one stream before it decodes them. If it does, that run of bytes ends at the gap too. Effort: Medium.
+  - **C.** Fold the kept head and the newest output on their own, then take the last 50 lines of the joined result. It needs two passes over the kept sections. Effort: Medium.
+  - **D.** End the open line at the gap, and also write an elision line there, as the build card does. It adds text to the check that its contract does not state, so it needs the user. Effort: Small.
+  - **E.** Keep one table of reader cases that the Rust tests of the check and the TypeScript tests of the build card both read. It is a test for the class, so it needs the user. Effort: Medium.
+  - **F.** Fold the log once in Rust, and serve the folded lines from the API to the build card and the check. It changes the log API, the build card, and three protocol pages: `docs/protocol/cloud/cloud-build-api.md`, `docs/protocol/cloud/viewer-builds.md`, and `docs/protocol/cloud/changes-check-builds.md`. So it needs the user. Effort: Large.
+- **Left out:** Add only an elision label to the check. A label alone leaves the redraw waiting, so the first later text still replaces the kept line.
+- **Wider fix:** F. One fold cannot differ between two readers. `plans/follow-ups/log-readers-fold-separately.md` asks the user to choose between F, E, and no change. This item does not wait for that answer.
+- **Previous examples:** The two readers also differ at a partial line before a line that Mokly Cloud writes itself. After `bun.lock` with no newline and the `exit 0` line that follows each process, the check shows `bun.lockexit 0`, and the build card shows two lines. The build card has ended the open line at the gap since `5cba4dc4b`.
+- **Related:**
+  - `plans/follow-ups/log-readers-fold-separately.md`: the wider fix of this item. It asks how the two readers stay alike. This item does not wait for it.
+  - `plans/follow-ups/redraw-erases-other-stream-text.md`: the same code, `BuildLogTail`. Its option C ends the open line at each stream change, and A here ends it at the gap. Build both rules into one state when both land.
+  - `plans/follow-ups/check-corrupts-text-at-chunk-cuts.md`: the same code, `BuildLogTail::push`. If that item takes its option B or F, its run of bytes or its carry must also end at the gap that A here finds.
+- **Recommendation:** A. It makes the check meet its contract at the gap, with fields that each log window already carries. F best protects the codebase, because one fold cannot differ between the readers, but it needs the user.
+- **Action:** fix after merge, apply A, because this Rare product bug is not High, and its fix does not get harder after the merge.

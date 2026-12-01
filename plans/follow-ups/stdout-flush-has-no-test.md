@@ -1,0 +1,35 @@
+# No test catches a removed stdout flush
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`: a new problem that the check of finding 4 of review round 1 found.
+- **Location:** `crates/mokly-cli/src/terminal.rs:23` to `:28` (`SystemTerminal::stdout`) with the flush at `:27`, and `crates/mokly-cli/tests/command_tests.rs`, the home of the new test case.
+- **Reason:** The flush works today, and the test is a new Unix process case in a file that this branch does not change.
+- **Category:** Test.
+
+- **Terms:**
+  - **Redraw frame:** a progress line that redraw mode, `MOKLY_PROGRESS=redraw`, ends with a carriage return and no newline, such as `Loading configuration…\r`.
+  - **Fault gate:** a debug-only hook of `crates/mokly-cli/src/test_faults/mod.rs` that holds the command at a named point until the test sends `SIGINT`.
+- **Background:**
+  - `SystemTerminal::stdout` writes every stdout text of the CLI, then flushes. It is the only product writer of stdout. The two `println!` calls under `crates/mokly-cli/src/test_faults/` are debug-only probes.
+  - This branch added the flush. Its design call of 2026-11-30 says that stdout flushes after each write. The reason is that a redraw line ends without a newline, and a line-buffered stream would hold it back.
+  - Rust's standard output buffers by line. On Rust 1.98.1, a probe printed `Loading configuration…\r` with `print!` and no flush, with stdout redirected to a file. The file held 0 bytes while the probe waited, and 25 bytes after it exited. With a flush, the 25 bytes were there at once.
+  - Mokly Cloud reads the stdout of the publish step while it runs. Without the flush, each redraw frame would wait for the next newline, so the build card would show no count while a phase runs.
+  - Every test that runs a real process in redraw mode reads stdout after the exit, and Rust flushes stdout at a normal exit. The redraw case of `crates/mokly-cli/tests/publish_tests.rs:56` uses `Command::output`. The unit tests write to a recorded terminal, not to stdout.
+  - The `config` fault gate holds `build` and `publish` at the read of `mokly.config.json`, at `crates/mokly-cli/src/test_faults/mod.rs:170` to `:186`. `crates/mokly-cli/src/static_runtime.rs:59` starts the `Loading configuration` phase before that read. So when the gate holds `build` in redraw mode, stdout has received `Loading configuration…\r` and nothing else.
+  - The gate at `crates/mokly-cli/src/test_faults/mod.rs:55` to `:65` writes its name to the file that `MOKLY_TEST_STATIC_READY` names, then waits for `SIGINT`. It holds only on Unix.
+  - `available()` at `crates/mokly-cli/tests/serve_terminal_tests.rs:76` reads the number of bytes that a descriptor holds, with the `FIONREAD` ioctl of `libc`. `crates/mokly-cli/tests/command_tests.rs` holds the stream contracts of the binary and has 104 lines.
+- **Problem:** No test fails when the flush at `crates/mokly-cli/src/terminal.rs:27` goes away. A refactor of the writer can drop it, and every test still passes.
+- **Impact if no action:** A change to `SystemTerminal` can hold back each redraw frame of a cloud build until the next newline, with a green gate. The build card then shows no count while a phase runs.
+- **Root question:** How can a test prove that a redraw frame reaches stdout while the command still runs?
+- **Options:**
+  - **A.** Add a Unix-only process case to `crates/mokly-cli/tests/command_tests.rs`. Make a temporary Git checkout with `{}` as `mokly.config.json`, as `checkout()` at `crates/mokly-cli/tests/publish_tests.rs:23` does. Start the crate's `mokly` binary there with `build --no-changes` and a piped stdout. Set `MOKLY_OUTPUT=plain`, `MOKLY_PROGRESS=redraw`, and `MOKLY_TEST_STATIC_FAULTS=config`. Set `MOKLY_TEST_STATIC_READY` to a file in the temporary directory. Wait for that file, with a hang guard of at least 10 seconds. Then read the bytes that the pipe holds, with `FIONREAD` or a non-blocking read. Assert that they are exactly `Loading configuration…\r`. Send `SIGINT` and wait for the exit. Remove the flush once to see the case fail. Effort: Small.
+  - **B.** Add a Node case with the existing fault helpers. Start `build` through `faultCommand` of `tests/helpers/static_faults.ts:50`, with the `config` fault and `MOKLY_PROGRESS=redraw`. Wait for `faultReadiness` of `tests/helpers/static_signal.ts:45`. Then wait for stdout to end with `Loading configuration…\r`, and send `SIGINT`. It runs the npm shim, which passes the stdout of the native binary through. Node reads the pipe on its own schedule, so a missing flush fails only at the hang guard. Effort: Small.
+  - **C.** Give `SystemTerminal` an injected writer, and unit-test it with a `std::io::LineWriter` over a shared buffer. Assert that a text that ends with `\r` reaches the buffer at once. It needs no process, but it changes product code for the test, and the test picks the buffer that stands in for Rust's stdout. Effort: Small.
+- **Left out:**
+  - A `flush` method on the `Terminal` trait that the `Redraw` decorator calls, with a mock test of the call. A removed flush inside `SystemTerminal` still passes that test, so it fails the goal.
+  - Change nothing. A refactor can then drop the flush unseen, so it fails the goal.
+- **Wider fix:** None. `SystemTerminal` is the only product writer of stdout, so one test of its flush covers every command.
+- **Previous examples:** None found.
+- **Recommendation:** A. It reads the real binary's stdout during a fixed wait, so a removed flush fails at once, with no clock and no product change.
+- **Action:** fix after merge, apply A, because the flush works today, and the new test case goes in a file outside this branch.

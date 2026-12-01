@@ -147,6 +147,10 @@
   that rich mode cut the scripts hint in Serve and in a failed `build` or
   `publish`. The fix that the user chose on 2026-10-29 added the rich hint
   line of an error to the exception of the width rule.
+- **Related:** `plans/follow-ups/unused-discovery-summary-formatter.md`
+  deletes the wrapper `changes_output::summary` at
+  `crates/mokly-cli/src/changes_output.rs:62` to `:65`. That moves the lines
+  of `changes_output.rs` that this item cites, so check them again after it.
 - **Recommendation:** A. It is the smallest option that makes the contract
   match the full diagnostics on `origin/main`. E best protects the codebase.
 - **Action:** ask the user, because A changes the width rule for each base

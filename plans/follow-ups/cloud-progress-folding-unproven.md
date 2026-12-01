@@ -1,0 +1,40 @@
+# Cloud progress folding is unproven on a release
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Post-merge task.
+- **Added:** 2026-12-01, from the first unchecked post-merge task of the plan `plans/build-log-progress.md`, which the branch `calummoore/build-logs-progress-m2em` deletes.
+- **Location:** None.
+- **Reason:** The check needs an npm release of `@mokly/mokly` that prints the progress lines, and no such release exists before this change merges.
+- **Category:** Test.
+
+- **Terms:**
+  - **Progress lines:** the lines that plain `mokly build` and `mokly publish` print on stdout while they run, for each phase, comparison step, render count, and upload count.
+  - **Redraw mode:** plain output with `MOKLY_PROGRESS=redraw`, which ends each start, step, and count line with a carriage return so that the next stdout text replaces it.
+  - **Build card:** the viewer screen of Mokly Cloud that shows a build's state, its steps, and its output in an Output box.
+  - **Runner:** the Mokly Cloud code in `crates/mkc-build-sandbox` that runs each build in a one-shot sandbox: checkout, install, and `mokly publish`.
+- **Background:**
+  - Before this change, plain `publish` printed nothing between its directory lines and its result. A main-branch cloud build of the repository `Firna-AI/conductive` took 8 to 11 minutes, so the build card looked stuck.
+  - The change makes the runner set `MOKLY_PROGRESS=redraw` for the publish step, at `crates/mkc-build-sandbox/src/command.rs:53`. The log API keeps lone carriage returns. `outputLines` of `packages/app/src/viewer/build-log.ts` replaces the open line on the build card. The runner shows each complete line at once.
+  - The build card reads the log every three seconds. Redraw mode redraws a count at most once every 3 seconds.
+  - The runner picks the CLI in `crates/mkc-build-sandbox/src/publish.rs`. It runs the repository's own CLI when it finds a `node_modules/.bin/mokly` from the directory of the configuration up to the install directory. Otherwise it runs the newest npm release with `npm exec --yes --package=@mokly/mokly@latest -- mokly publish`.
+  - On 2026-12-01 the newest release is 0.23.0, which prints no progress lines. The first release after this change merges prints them.
+  - The tests check each part alone: the CLI bytes, the runner environment, the API text, and the build card with fixed chunks. No run has joined a real sandbox, a released CLI, and the deployed build card.
+  - The cloud build of this repository runs the unbuilt workspace CLI and fails, as `plans/follow-ups/own-mokly-check-runs-unbuilt-workspace-cli.md` says. So it cannot serve this check.
+- **Task:**
+  - Wait for the first `@mokly/mokly` release after this change merges. Read its version with `npm view @mokly/mokly version`.
+  - Pick a repository with a large catalogue that Mokly Cloud builds, such as `Firna-AI/conductive`.
+  - Make its build run that release. Update its `@mokly/mokly` dependency and its lockfile, or use a repository with no installed CLI.
+  - Push a commit. Open the build card on a desktop browser and on a phone while the publish step runs.
+  - Check that each phase shows one line, that the render count changes in place, and that each end line replaces its count line.
+  - Check that the result line `Published Mokly catalogue. …` replaces the last upload count, and that the fetch progress of git folds too.
+  - Save the screenshots and the notes under the git-ignored `.context/` folder of the workspace that does the check.
+  - Give the dated result in the description of the pull request that deletes this item. Name the release version, the build address, and what the build card showed.
+  - Record each defect as a follow-up item, or fix it.
+- **Impact if no action:** A defect that only the joined parts show, such as a held redraw frame or a release without the setting, reaches users unseen. The build card then looks stuck again during long builds.
+- **Needs:** The first `@mokly/mokly` release after this change merges, and Mokly Cloud deployed with this change. Also a repository with a large catalogue that Mokly Cloud builds, and access to its build card.
+- **Done when:** The description of the pull request that deletes this item gives the dated result: the release version, the build, and what the build card showed. Each defect has a follow-up item or a fix.
+- **Related:**
+  - `plans/follow-ups/build-mockups-draw-version-without-progress.md`: it waits for the same release.
+  - `plans/follow-ups/own-mokly-check-runs-unbuilt-workspace-cli.md`: the same choice of CLI in `crates/mkc-build-sandbox/src/publish.rs`. While that item is open, the build of this repository cannot run this check.
+  - `plans/follow-ups/redraw-erases-other-stream-text.md`: it changes the same fold of the build card that this task checks on a real build.
+  - `plans/follow-ups/cloud-cache-line-names-unreachable-directory.md`: it changes the same publish output, whose environment `crates/mkc-build-sandbox/src/command.rs:53` sets.
