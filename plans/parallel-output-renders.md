@@ -64,6 +64,11 @@ Contract owners:
   have not started skip their render. The graph's render path keeps its own
   cancellation checks. A cancellation check in each task was dropped, because
   `check_cancelled` has no default and every generation mock would need it.
+- My call, 2026-12-01, changed after review finding 1: a task that has not
+  started also skips its read when the command signal is set. It reads the
+  signal through the stage writer's cancellation handle. The graph's render
+  path checks cancellation, but a restore from the head capture and its
+  source fallback do not, so an interrupt could still start queued restores.
 - My call, 2026-11-30: when the stream ends before it supplies every
   document, assembly fails with the internal error `IncompleteDocuments`
   instead of writing a partial catalogue. No product path reaches it today.

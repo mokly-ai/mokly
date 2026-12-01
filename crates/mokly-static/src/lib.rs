@@ -105,3 +105,7 @@ mod stage_writer_tests;
 #[cfg(test)]
 #[path = "_tests_/assembly_views_tests.rs"]
 mod assembly_views_tests;
+
+#[cfg(test)]
+#[path = "_tests_/assembly_view_usage_tests.rs"]
+mod assembly_view_usage_tests;
