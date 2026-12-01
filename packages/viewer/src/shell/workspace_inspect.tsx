@@ -6,7 +6,8 @@
  * Nested components, and a leaf has none. A removed screen's previous
  * version has no current bindings, props or usage, so it ends after Frames;
  * a removed variant of a set keeps its saved props and its own lists.
- * A request to show the selection scrolls Inspect to its Selection section.
+ * A request to show the selection scrolls Inspect to its Selection section,
+ * and only Inspect: the shell around it and the host's page stay in place.
  */
 
 import { useEffect, useRef, type ReactNode } from "react";
@@ -28,6 +29,7 @@ import {
   type FramesHighlightControl,
   type FramesSectionModel,
 } from "./inspect_frames.js";
+import { scrollToStartWithin } from "./scroll_within.js";
 
 /** A folded section's content and its count, where one is known. */
 export interface InspectFoldModel {
@@ -60,7 +62,8 @@ export function WorkspaceInspect({ model }: { model: WorkspaceInspectModel }) {
   const selection = useRef<HTMLElement>(null);
   const reveal = model.reveal;
   useEffect(() => {
-    if (reveal > 0) selection.current?.scrollIntoView({ block: "start" });
+    const section = selection.current;
+    if (reveal > 0 && section) scrollToStartWithin(section);
   }, [reveal]);
   return (
     <InspectPanel>

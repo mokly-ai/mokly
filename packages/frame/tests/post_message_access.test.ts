@@ -27,7 +27,7 @@ test("an adapter without access ignores access messages and still handshakes", a
   frame.access("unavailable");
   frame.access("reload");
   const mounted = await frame.ready();
-  assert.deepEqual(frame.messageTypes(), ["hello"]);
+  assert.deepEqual(frame.messageTypes(), ["hello", "hello", "dispose"]);
   assert.equal(onAccessFailure.mock.callCount(), 0);
   mounted.dispose();
 });
@@ -46,7 +46,10 @@ test("the access request stops the start page handshake before or after its load
     if (earlier) frame.access("request");
     frame.load();
     if (!earlier) frame.access("request");
-    assert.deepEqual(frame.messageTypes(), earlier ? [] : ["hello"]);
+    assert.deepEqual(
+      frame.messageTypes(),
+      earlier ? [] : ["hello", "hello", "dispose"],
+    );
     if (!earlier) frame.send({ type: "ready" }, frame.nonce());
     clock.tick(20_000);
     assert.equal(access.mock.callCount(), 1);
@@ -58,7 +61,7 @@ test("the access request stops the start page handshake before or after its load
     clock.tick(30_000);
     assert.deepEqual(
       frame.messageTypes(),
-      earlier ? ["token"] : ["hello", "token"],
+      earlier ? ["token"] : ["hello", "hello", "dispose", "token"],
     );
     frame.load();
     const mounted = await frame.ready();

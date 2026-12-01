@@ -145,9 +145,9 @@ the cloud stores and serves, and the private artifact limit.
 Published pages use `mokly-viewer/client/frame-probe.js`, channel
 `mokly-frame-probe` and frame wire version 4. A viewer and a page with
 different frame wire versions reject each other's frame protocol, so pages
-that a Mokly release with an earlier frame wire version published do not
-work in the viewer. Republish such catalogues after the matching app
-deploys. Stored publications are not converted.
+from a Mokly release with an earlier wire version do not work in the viewer.
+For wire version 3, the viewer asks the reader to update Mokly and publish again.
+Republish such catalogues after the matching app deploys. Stored publications are not converted.
 
 The start page `mokly-viewer/client/access-start.html`, the access worker
 `mokly-viewer/client/access-worker.js` and the relay of the frame probe use

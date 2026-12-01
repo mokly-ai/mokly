@@ -39,11 +39,15 @@ test("renewal starts a minute before expiry and sends one token to every ready f
   assert.equal(access.mock.callCount(), 1);
   clock.tick(1);
   assert.equal(access.mock.callCount(), 2);
-  const hello = direct.posts.at(-1);
+  const [v4Hello, v3Hello, v3Dispose] = direct.posts;
   const beforeRestore = direct.posts.length;
   direct.window.dispatchEvent(pageTransition("pagehide"));
   direct.window.dispatchEvent(pageTransition("pageshow"));
-  assert.deepEqual(direct.posts.slice(beforeRestore), [hello]);
+  assert.deepEqual(direct.posts.slice(beforeRestore), [
+    v4Hello,
+    v3Hello,
+    v3Dispose,
+  ]);
   await direct.ready();
   first.document.dispatchEvent(new Event("visibilitychange"));
   clock.tick(20_000);
@@ -90,8 +94,17 @@ test("renewal observes the ten second interval after access phases and failures"
   clock.tick(1);
   await setImmediate();
   assert.equal(access.mock.callCount(), 3);
-  assert.deepEqual(first.messageTypes(), ["hello", "token", "hello"]);
-  assert.deepEqual(other.messageTypes(), ["hello", "token", "hello"]);
+  const expected = [
+    "hello",
+    "hello",
+    "dispose",
+    "token",
+    "hello",
+    "hello",
+    "dispose",
+  ];
+  assert.deepEqual(first.messageTypes(), expected);
+  assert.deepEqual(other.messageTypes(), expected);
   clock.tick(9_999);
   assert.equal(access.mock.callCount(), 3);
   const delivery = first.nextPost();
@@ -119,7 +132,9 @@ test("visible pages and pageshow renew immediately and disposal removes their li
   );
   await frame.start();
   frame.access("reload");
+  const beforeLoad = frame.posts.length;
   frame.load();
+  const [v4Hello, v3Hello, v3Dispose] = frame.posts.slice(beforeLoad);
   const probe = probeHarness(
     readFileSync(
       new URL("../dist/browser/frame-probe.js", import.meta.url),
@@ -127,14 +142,13 @@ test("visible pages and pageshow renew immediately and disposal removes their li
     ),
     new URL(frame.replacements[0]!).search,
   );
-  const hello = frame.posts.at(-1)!;
   const exchange = (data: string) => {
     const before = probe.messages.length;
     probe.send(data);
     assert.equal(probe.messages.length, before + 1);
     frame.raw(probe.messages[before]!.data);
   };
-  exchange(hello.data);
+  exchange(v4Hello!.data);
   const mounted = await frame.mount;
 
   clock.setTime(now + 60_000);
@@ -153,9 +167,11 @@ test("visible pages and pageshow renew immediately and disposal removes their li
   clock.setTime(now + 120_000);
   probe.listeners.get("pageshow")?.(pageTransition("pageshow"));
   frame.window.dispatchEvent(pageTransition("pageshow"));
-  assert.deepEqual(frame.posts.slice(beforeRestore), [hello]);
+  const restored = frame.posts.slice(beforeRestore);
+  assert.deepEqual(restored, [v4Hello, v3Hello, v3Dispose]);
   const shown = frame.nextPost();
-  exchange(frame.posts.at(-1)!.data);
+  const [restoredV4Hello] = restored;
+  exchange(restoredV4Hello!.data);
   assert.deepEqual(probe.messages[1], probe.messages[0]);
   assert.equal(access.mock.callCount(), 3);
   const renewed = await shown;

@@ -1,0 +1,31 @@
+# Log text can state an outcome that later code changes
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-11-28, from the branch `calummoore/build-sandbox-add-4-gib-of-swap-rjrb`, the blocked wider fix of review finding 5 of round 2.
+- **Location:** In the shared skills repository `Firna-AI/skills`: the diagnostics bullet under `## Architecture` of `skills/rust/SKILL.md`, which loads at each Rust edit, and the `## Diagnostics` section of `skills/rust/references/architecture.md`. In this repository: the swap warning in `crates/mkc-build-sandbox/src/swap.rs`, the one known case.
+- **Reason:** The fix belongs to a separate branch of the shared skills repository, and a Mokly branch does not change that repository.
+
+- **Terms:**
+  - **Shared skill:** a rule file of `Firna-AI/skills`. Agents in this repository read `rust` before each Rust edit.
+  - **Swap cleanup:** `sudo -n rm -f /swapfile`, which the cloud build runner runs after a failed swap command, as the `## Swap` section of `docs/protocol/cloud/cloud-build-sandbox.md` says.
+- **Background:**
+  - The cloud build runner logs one warning when a swap command fails. Then it runs the swap cleanup, and then the build goes on.
+  - Before the swap branch's last fix, the warning said "build swap setup failed. The build continues without swap". The cleanup that runs after the warning can still end the attempt, and a `swapon` that reported no exit status can leave swap on. So the text could be false.
+  - The swap branch changed the message so that it states only what happened, a failed swap command, and kept the fields.
+  - The `## Diagnostics` section of the shared `rust` skill says to use `tracing` in libraries and when direct terminal output is allowed. It says nothing about what a message may claim.
+  - A search of the Rust log messages under `crates/` and `xtask/` found seven other messages that state a later outcome: `crates/mkc-publications/src/build_reconciliation.rs:78` ("build sandbox cleanup will retry"), `crates/mkc-publications/src/preflight.rs:44` and `crates/mkc-publications/src/completion.rs:67` ("retention will recover the attempt"), `crates/mkc-api/src/github_worker/worker.rs:77` and `crates/mkc-billing/src/worker/worker.rs:94` ("will be retried or retained"), and `crates/mkc-api/src/preview_seed/retry.rs:41` and `crates/mokly-server/src/diagnostics.rs:25` ("retrying"). A read of each on 2026-11-28 found that its outcome follows by design: a reconciliation pass that repeats, a delivery that `failed` retries or retains, a separate retention job, or a retry loop. So none of them states an outcome that later code in the same flow can still change.
+- **Problem:** No rule stops a log message from stating an outcome that later code can still change, so a reviewer must find each case.
+- **Impact if no action:** A later message can again tell an operator that a build continues, or that a retry follows, when later code ends the attempt. An operator then reads a false account of an attempt.
+- **Root question:** How does each log message stay true for every path that follows it?
+- **Options:**
+  - **A.** Keep no rule, and correct each case in review, as the swap branch did. Effort: Small.
+  - **B.** Add one rule to the shared `rust` skill: "A log message states what happened. It does not state an outcome that later code can still change." Put it in the diagnostics bullet of `skills/rust/SKILL.md` and in the `## Diagnostics` section of `skills/rust/references/architecture.md`, as option B of `plans/follow-ups/fake-store-rule-only-in-review.md` puts its rule in both files. The change goes to `Firna-AI/skills` as its own pull request. Effort: Small.
+- **Left out:** A lint of log text, because no lint can tell which later code can change an outcome, and a new lint needs the user.
+- **Wider fix:** B. `skills/rust/SKILL.md` loads before each Rust edit, so the rule reaches each new message.
+- **Previous examples:** The swap warning of the swap branch, before its last fix. The seven other messages above are not cases of the class.
+- **Related:**
+  - `plans/follow-ups/process-driver-owns-attempt-ending-outcomes.md` comes from the same review round and the same swap failure path. It changes the process driver, not a rule.
+  - `plans/follow-ups/unimock-default-delegation-rule.md` and `plans/follow-ups/fake-store-rule-only-in-review.md` also change `skills/rust/references/architecture.md` in `Firna-AI/skills`, so one skills branch can carry all three rules.
+- **Recommendation:** B. One sentence in a rule that each Rust edit reads prevents the class at little cost. A is the fallback if the user keeps shared skills short, because the class has one known case and the swap branch fixed it.
+- **Action:** fix after merge, apply B, because the work belongs to a separate branch of the shared skills repository.

@@ -92,10 +92,7 @@
 - **Related:** [verbatim-prefix-helpers.md](./verbatim-prefix-helpers.md)
   concerns two helpers that remove the verbatim prefix before a comparison.
   Both items have the same cause, the verbatim form, so one branch can
-  settle both. `plans/follow-ups/rust-tests-have-no-hang-guard.md` adds
-  entries for `tokio::runtime::Handle::block_on` and
-  `tokio::task::block_in_place` to the same new `clippy.toml`. The branch
-  that comes first creates the file, and the other adds its entries.
+  settle both.
   [ignored-module-path-spelling.md](./ignored-module-path-spelling.md) has
   the same class in the same file, `crates/mokly-git/src/disk.rs`: two
   spellings of one path compare unequal, there for Unicode and case.

@@ -30,6 +30,8 @@ pub trait InputTree: SourceTree {
         paths: &[String],
         module_digests: &BTreeMap<String, Option<String>>,
     ) -> Result<()>;
+    /// Return the first recorded content digest without reading the source again.
+    fn captured_digest(&self, path: &Path) -> Result<String>;
     /// Verify every explicitly read source and its resolved identity.
     ///
     /// The final recheck compares root membership, unreadable markers,
@@ -221,6 +223,16 @@ impl InputTree for CapturedTree {
         tracing::Span::current().record("retained_bytes", self.snapshot.retained_bytes() as u64);
         Ok(())
     }
+    fn captured_digest(&self, path: &Path) -> Result<String> {
+        self.reads
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .get(path)
+            .and_then(Observation::value)
+            .cloned()
+            .ok_or_else(|| Error::InputsChanged { path: path.into() })
+    }
+
     #[tracing::instrument(name = "output.recheck", skip_all, err, fields(input_paths = tracing::field::Empty, retained_bytes = tracing::field::Empty))]
     fn verify(&self) -> Result<()> {
         self.evidence.verify(self, self.live.as_ref())?;

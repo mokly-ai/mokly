@@ -7,7 +7,9 @@ use mkc_build_interface::request::Comparison;
 use crate::command::{REPO, args};
 
 use super::fixtures::{SHA, request};
-use super::script::{Call, checkout, checkout_end, fallback, fallback_for, local_test, locks};
+use super::script::{
+    Call, checkout, checkout_end, fallback, fallback_for, local_test, locks, swap,
+};
 use super::support::Harness;
 
 #[tokio::test]
@@ -27,6 +29,7 @@ async fn current_only_uses_latest_cli_and_exact_commands_and_step_notifications(
         "github.com/owner/repo",
         "--no-changes",
     ]);
+    calls.extend(swap());
     calls.extend([locks(), local_test(REPO), publish]);
     let harness = Harness::new(request(), calls);
     assert!(matches!(harness.run().await, BuildOutcome::Completed));
@@ -107,8 +110,9 @@ async fn comparison_uses_the_full_fetch_ladder_only_when_needed() {
                 }
             }
         }
+        calls.push(checkout_end());
+        calls.extend(swap());
         calls.extend([
-            checkout_end(),
             locks(),
             local_test(REPO),
             fallback_for(request.config_path.as_str(), Some("origin/main")),

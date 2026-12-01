@@ -9,6 +9,7 @@ import { origin } from "../probe/values.js";
 
 import { frameHandshake } from "./access_phase.js";
 import { accessRenewal } from "./access_renewal.js";
+import { earlierHandshake, earlierReady } from "./earlier_probe.js";
 import { FrameError } from "./frame_error.js";
 import { notifyFrameListeners } from "./frame_event_listeners.js";
 import { frameUrl, ownFrame } from "./frame_mount.js";
@@ -72,7 +73,7 @@ export function postMessageAdapter(options: {
         restoreTimer = undefined;
       };
       const dispose = (
-        code: "disposed" | "timeout" | "unavailable" = "disposed",
+        code: "disposed" | "timeout" | "unavailable" | "version" = "disposed",
       ) => {
         if (disposed) return;
         if (ready) {
@@ -102,7 +103,11 @@ export function postMessageAdapter(options: {
         // The restore deadline determines whether the session survives.
         if (restoreTimer === undefined) dispose("timeout");
       });
-      const hello = () => transport.send({ type: "hello" });
+      const hello = () => {
+        transport.send({ type: "hello" });
+        // A page that an earlier Mokly built answers only its own version.
+        for (const message of earlierHandshake(nonce)) post(message);
+      };
       const handshake = frameHandshake(
         win,
         hello,
@@ -207,6 +212,13 @@ export function postMessageAdapter(options: {
         )
           return;
         if (handshake.receive(event.data)) return;
+        if (
+          (!ready || restoreTimer !== undefined) &&
+          earlierReady(event.data, nonce)
+        ) {
+          if (ready || handshake.ready()) dispose("version");
+          return;
+        }
         const message = transport.receive(event.data);
         if (!message) return;
         if (message.type === "ready") {

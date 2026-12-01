@@ -14,7 +14,7 @@ use mkc_publications::transaction::StoreTransactions;
 use mkc_store_interface::publication::PublicationState;
 use mkc_store_interface::publication_changes::{Changes, Counts};
 use mkc_store_interface::publication_event::{CatalogueGrant, EventKind, PublicationEvent};
-use mkc_store_interface::publication_screens::{Scheme, ScreenView, Viewport};
+use mkc_store_interface::publication_screens::{Scheme, ScreenViews, Viewport};
 use mkc_store_interface::store::Callback;
 use mkc_store_interface::user::User;
 use unimock::{MockFn, Unimock, matching};
@@ -93,11 +93,10 @@ fn maintenance_keeps_ready_children_and_explicit_expiry_applies_its_release_poli
             q.insert_publication_file(&private_metadata)?;
             q.insert_publication_screen_views(
                 old.id,
-                &[ScreenView {
-                    screen_path: "start".parse().unwrap(),
-                    viewport: Viewport::Desktop,
-                    scheme: Scheme::Light,
-                }],
+                &[ScreenViews::new(
+                    "start".parse().unwrap(),
+                    [(Viewport::Desktop, Scheme::Light)],
+                )],
             )?;
             assert!(q.ready_publication(old.id, changes)?);
             assert!(q.ready_publication(latest.id, Changes::NoComparison)?);
