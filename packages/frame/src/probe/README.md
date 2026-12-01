@@ -80,7 +80,12 @@ commands and the path of the built script.
   [`markers.ts`](./markers.ts).
 - [`inspection.ts`](./inspection.ts) and [`geometry.ts`](./geometry.ts) list
   the instance boundaries, measure their clipped boxes and an instance's
-  unclipped box model, and scroll to an instance.
+  unclipped box model, and scroll to an instance. One `geometry` call
+  serves one list: it measures each node and hit-tests each cut once for
+  all nested ranges, and a grid over the viewport finds the elements that
+  can cover a box.
+- [`pieces.ts`](./pieces.ts) cuts a covered box into its visible parts and
+  keeps only the outermost boxes of a range.
 - [`content_box.ts`](./content_box.ts) measures the document's content box
   from the body children and the document origin.
 - [`clipping.ts`](./clipping.ts) holds the clipping rules that the same-origin
