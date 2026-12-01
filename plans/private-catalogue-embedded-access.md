@@ -601,13 +601,18 @@ Depends on: the answers to D9 and D10
 Nothing of the access channel has been released yet, so its version 1 can
 change its message shapes.
 
-- [ ] Update `docs/protocol/mokly-frame-access.md`: - After its handshake, the relay sends the existing `request` once,
-      only when the access worker controls its document (D9 D). - The adapter answers a `request` after `ready` with its token, and it
-      sends later renewals only to frames that asked (D9 D). A frame joins
-      the renewal clock only when it has asked and is ready. - The start page's `request` says whether an access worker already
-      controls the page (D10 E). - When the start page's cookie check passes while an access worker
-      controls the page, the start page unregisters that worker before it
-      reloads (D9 G). - The access worker stores the newest delivered token (token order D).
+- [ ] Update `docs/protocol/mokly-frame-access.md` for these rules:
+  - After its handshake, the relay sends the existing `request` once, only
+    when the access worker controls its document (D9 D).
+  - The adapter answers a `request` after `ready` with its token, and it
+    sends later renewals only to frames that asked (D9 D). A frame joins the
+    renewal clock only when it has asked and is ready.
+  - The start page's `request` says whether an access worker already
+    controls the page (D10 E).
+  - When the start page's cookie check passes while an access worker
+    controls the page, the start page unregisters that worker before it
+    reloads (D9 G).
+  - The access worker stores the newest delivered token (token order D).
 - [ ] Update `docs/protocol/mokly-frame-adapter.md` for the argument that the
       `access` callback gets, and `docs/protocol/cloud/viewer-host.md`
       ("Sources"): when a call says that the access worker already controls

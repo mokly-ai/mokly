@@ -98,11 +98,9 @@ the details. Missing data is never replaced by examples or invented counts.
 
 Omitted `frameAdapter` uses `sameOriginAdapter()`. Cross-origin hosts
 explicitly provide `postMessageAdapter({ frameOrigin })` under the
-[adapter protocol](./mokly-frame-adapter.md). A host whose frame host needs a
-credential on every file except the start page and the access worker also
-passes the `access` and `onAccessFailure` options of the
-[frame access contract](./mokly-frame-access.md). One adapter can mount several
-independent frames; it owns no global document state.
+[adapter protocol](./mokly-frame-adapter.md), with the
+[frame access](./mokly-frame-access.md) options for a private frame host. One
+adapter can mount several independent frames; it owns no global document state.
 A preview frame whose mount rejects, or whose session fails after it loaded,
 shows `This preview could not be loaded.` below the frame with `Try again`.
 Try again mounts that frame again and keeps the rest of the shell as it is. A
@@ -245,9 +243,8 @@ defines the shell tree and its state.
 The viewer fetches only the index, the details, documents, removed previews,
 and comparison generation files of its artifact origin root, under the fetch
 rules of the [shell delivery contract](./mokly-shell-delivery.md#fetch-and-fences).
-It sends no telemetry and reads no cookies. Consumer code never
-enters the browser through the viewer. The
-[frame probe](./mokly-frame-probe.md) script and the start page and access
-worker of the [frame access route](./mokly-frame-access.md) are the React-free
-parts of the package. Several viewers can mount in one document with
-independent state, and each cleans up on unmount.
+It sends no telemetry and reads no cookies. Consumer code never enters the
+browser through the viewer. The [frame probe](./mokly-frame-probe.md) and
+[frame access](./mokly-frame-access.md) files are its React-free parts.
+Several viewers can mount in one document with independent state, and each
+cleans up on unmount.
