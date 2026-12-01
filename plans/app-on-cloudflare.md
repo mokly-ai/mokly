@@ -277,6 +277,97 @@ Answered 2026-11-30 by Cal: E. The item stays as the record of the options.
   the check found that real requests reach.)
 - **Action:** answered by the user: E.
 
+### 3. How a release keeps its app build and API together
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Implementation.
+- **Category:** Code structure.
+- **Location:** Milestones 5 and 6; `infra/scripts/rollout.sh`,
+  `.github/workflows/deploy.yml`, `.github/workflows/preview.yml`.
+- **Terms:**
+  - **Production branch:** the one branch of a Pages project that serves its
+    `<project>.pages.dev` address. Every other branch is a preview branch.
+- **Background:** When a release's Helm upgrade or smoke check fails,
+  `rollout.sh` restores the previous Helm release. Today that also restores
+  the app, because the app is part of the Helm release. Milestone 1 wrote the
+  requirement that a failed release also restores its app build, for stable
+  releases and PR previews. Milestone 2 found that Pages rolls back only a
+  project's production branch: a preview branch cannot roll back (code
+  8000040), and a direct upload cannot be retried (code 8000055). In one
+  `mokly-app` project, `production` is the production branch, and
+  `main-preview` and `pr-N` are preview branches.
+- **Problem:** The plan cannot restore `main-preview` or `pr-N` with a
+  Pages rollback.
+- **Impact if no action:** After a failed main-preview or PR release, the
+  branch serves the new app against the restored old API until the next
+  release.
+- **Root question:** How does a release switch an environment's app build
+  and API so that a failure at any step leaves the previous pair serving
+  together, in production, main-preview and each PR preview? (The options
+  check replaced "how does each environment get back its build", which
+  assumed the build goes live before the rollout and needs a restore.)
+- **Options:**
+  - **A.** Two projects. `mokly-app` holds production on its production
+    branch. `mokly-app-preview` holds main-preview on its production branch,
+    `main-preview`, and the PR previews on preview branches `pr-N`. Both
+    stable environments restore with the Pages rollback API. A failed PR
+    release keeps its new build until the next push, and the PR comment says
+    so. Cost: a second project; PR previews lose the restore that the
+    2026-12-01 design call gave them. Effort: Small.
+  - **B.** One project. Each release uploads its Pages build as a GitHub
+    Actions artifact. A failed release downloads the artifact of the last
+    successful release of that environment and deploys it again. Cost:
+    finding that run and its artifact, the artifact retention (90 days by
+    default), and a restore step that can fail on its own. Effort: Medium.
+  - **C.** A, and PR previews also restore by B's artifact redeploy. Cost:
+    the artifact plumbing of B for PR previews only. Effort: Medium.
+  - **D.** One project per environment, PR previews included: each PR
+    project's production branch can roll back. Cost: a project per open PR,
+    created and deleted by the preview workflow through the REST API.
+    Effort: Medium.
+  - **E.** Switch after the release passes, in one project (added by the
+    options check). Each release first deploys its build to a candidate
+    branch that no router host maps to: `production-next`,
+    `main-preview-next` or `pr-N-next`. The smoke check reads the candidate.
+    After the smoke check passes, the release deploys the same files to the
+    serving branch; Pages skips files it already holds. A failure at any
+    earlier step never touches the serving branch, so no environment needs a
+    restore. When the serving branch has no deployment yet, the release
+    deploys there directly. Cost: two deployments per release, against the
+    100-newest retention and the build limit that Milestone 2 could not
+    settle; a promote that fails after the smoke check leaves the new API
+    with the old app until the next release; destroy deletes two branches
+    per PR. Effort: Medium.
+  - **F.** Rebuild the previous revision (added by the options check). The
+    release reads the live revision from the branch's `/_config` first, and
+    after a failure rebuilds and deploys it. Cost: a full app build in the
+    failure path; for a PR the rebuild runs PR code in its own job without
+    the token. Effort: Medium.
+- **Left out:** A new revision-named branch for each release, switched after
+  the smoke check: E's fixed candidate branch is better on every point, with
+  no new alias that waits for its certificate and nothing per release to
+  delete. No restore in any environment: it fails the goal for production. A
+  router pointer to a deployment-specific
+  `<hash>.<project>.pages.dev` address: it is the pointer store of decision 1
+  option A, which the user did not choose.
+- **Wider fix:** E. The serving branch changes only after every check
+  passes, so a failure of any kind before the switch leaves the old pair
+  serving. A to D and F must each hook every failure path after the deploy:
+  today a failure between the Pages deploy and `helm upgrade` (in
+  `rollout.sh`, the PR `release` job or `preview-deploy.sh`) runs no Helm
+  rollback. A's separate production project is also no credential boundary,
+  because the Pages token has account scope.
+- **Previous examples:** None found.
+- **Recommendation:** E. It keeps the previous build and API together after
+  a failure at any step, in every environment, with no restore code, and it
+  keeps the one project that this branch's pages and the router follow-up
+  describe. After the router switch, users also get the new app after the new
+  API passes, not up to 15 minutes before it. (The first pass recommended A,
+  which drops the PR pairing and still has to hook every failure path.)
+- **Action:** ask the user, because E costs two deployments per release
+  against a build limit that Milestone 2 could not settle, and A keeps one
+  deployment but drops the PR restore that this plan's pages state.
+
 ## Milestone 1: Documentation and protocol
 
 Depends on: none
@@ -313,19 +404,30 @@ them. This needs a Cloudflare Pages token, so the user or an operator runs
 the deploys, or grants a temporary secret. Save the results under
 `.context/app-on-cloudflare/`.
 
-- [ ] Create a scratch Pages project. Deploy one real build with `404.html`,
+- [x] Create a scratch Pages project. Deploy one real build with `404.html`,
       `_headers`, `_health` and `_config` to its production branch and to a
       `pr-1` branch.
-- [ ] Record, for both aliases: the status and body for a missing asset, a
+- [x] Record, for both aliases: the status and body for a missing asset, a
       missing extensionless path and `/index.html`; every header that Pages
       adds; whether `_headers` sets the CSP, the cache headers and the JSON
       type of `_health` and `_config`; whether Pages adds `noindex` to branch
       aliases.
-- [ ] Record whether a branch alias can roll back to an earlier deployment,
+- [x] Record whether a branch alias can roll back to an earlier deployment,
       whether direct uploads count against the plan's deploy limit, and the
       export's file count against the 20,000-file limit.
-- [ ] Delete the scratch project.
-- [ ] Update this plan for each result that differs from its design.
+- [x] Delete the scratch project.
+- [x] Update this plan for each result that differs from its design.
+
+Results (2026-12-01): `.context/app-on-cloudflare/pages-findings.md`. Every
+serving rule holds through `_headers` and `404.html`. Pages adds
+`Access-Control-Allow-Origin: *` and `Referrer-Policy` to every response, and
+`X-Robots-Tag: noindex` on preview-branch aliases; `/index.html` returns 308
+to `/`. Only a project's production branch can roll back; a preview branch
+cannot, and a direct upload cannot be retried, which decision 3 answers. A
+new branch alias fails TLS for about two minutes. Wrangler 4.164
+`pages project create` delegates to Workers, so projects are created through
+the REST API or the dashboard. Whether direct uploads count against the
+500-builds limit is not documented.
 
 ## Milestone 3: PR Pages deploys run no PR code with the token
 
@@ -373,20 +475,21 @@ Build each environment's app as a Pages-ready folder, not a container image.
 - [ ] Move `infra/docker/app-build-config.mjs` to `packages/app/scripts/` and
       update `packages/desktop/scripts/build.mjs` and the
       `desktop-release.yml` path filter.
-- [ ] Replace `infra/scripts/build-app.sh` with a build that writes
+- [ ] Add, beside `infra/scripts/build-app.sh`, a build that writes
       `.context/app/<environment>/`: the export, `build-config.json`,
       `_config`, `_health`, an empty `404.html`, and a `_headers` file with
-      the CSP from `build-config.json`, `X-Content-Type-Options`, `immutable`
-      for hashed files, `no-cache` for others and `no-store` for `_health`
-      and `_config`. `build-release.sh` builds one per environment.
-- [ ] Move the build-config cases of `infra/tests/test_app_server.py` and the
-      archive cases of `test_release.py` to the new build, with cases for the
-      generated `_headers`.
-- [ ] Move the desktop CSP contract test and export table to the `_headers`
-      generator.
-- [ ] Remove the app image from `check-image.sh` and the `cloud-infrastructure`
-      suite, and add the Pages build to the suite. Update the `xtask` CLI
-      tests that name the app image.
+      the CSP from `build-config.json`, `X-Content-Type-Options` and
+      `no-cache` on `/*`, then one exact rule per hashed file that detaches
+      `Cache-Control` with `! Cache-Control` and sets `immutable`, and
+      `no-store` with `application/json` for `_health` and `_config`. `build-release.sh` builds one per environment.
+- [ ] Add tests of the new build and its generated `_headers`. Keep
+      `infra/tests/test_app_server.py` and the app archive cases of
+      `test_release.py` while the app image stays.
+- [ ] Give the `_headers` generator and `infra/docker/app-server.mjs` one
+      shared CSP function, so the desktop CSP contract test covers both.
+- [ ] Add the Pages build to the `cloud-infrastructure` suite. Keep the app
+      image in `check-image.sh` and the suite: decision 2 keeps the GKE app
+      until `plans/follow-ups/app-router-switch-to-pages.md` removes it.
 
 ## Milestone 5: Stable releases deploy to Pages
 
@@ -395,19 +498,23 @@ Depends on: 2 and 4
 The router and the GKE app do not change yet.
 
 - [ ] Document the operator step in `docs/ops/deploy.md`: create the
-      `mokly-app` project with production branch `production`.
+      Pages projects that decision 3 names, through the REST API or the
+      dashboard, because Wrangler 4.164 `pages project create` delegates to
+      Workers.
 - [ ] `deploy.yml`: `release-main-preview` deploys the main-preview build to
       branch `main-preview`, and `release-production` deploys the production
       build to `production`, each before its Helm rollout. Only these `main`
       jobs hold the token.
 - [ ] `rollout.sh`: when it restores the previous Helm release after a failed
       upgrade or smoke check, it also restores the previous Pages deployment
-      of that branch, by the method that Milestone 2 found.
+      of that branch, by the method that decision 3 chooses.
 - [ ] `render-values.py` reads `MKC_*APP_CONFIG` for the API settings outside
       the app loop.
 - [ ] `smoke.py`: the environment's Pages alias answers `/_config` with the
-      release revision and passes the app-served and boot-asset checks.
-      Update `test_smoke.py`.
+      release revision and passes the app-served and boot-asset checks. It
+      sends a browser user agent, because Cloudflare's bot check answers
+      error 1010 to the default Python one, and retries a new alias's TLS
+      failures for up to three minutes. Update `test_smoke.py`.
 
 ## Milestone 6: PR previews deploy to Pages
 
@@ -417,7 +524,7 @@ Depends on: 3 and 4
       and the deploy job of Milestone 3 deploys it to branch `pr-N` of
       `mokly-app` before the Helm release.
 - [ ] When a PR rollout fails and Helm rolls back, restore the previous
-      `pr-N` Pages deployment in a `cloudflare-pages` job, as stable releases
+      `pr-N` Pages deployment, by the method that decision 3 chooses, in a `cloudflare-pages` job, as stable releases
       do. Design call (agent, 2026-12-01): today the app and the API roll back
       together inside one Helm release, and this plan keeps browser behaviour
       unchanged, so the restore keeps that pairing. The other choices were to
