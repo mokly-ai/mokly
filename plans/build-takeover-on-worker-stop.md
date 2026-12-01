@@ -166,9 +166,12 @@ same day found the gaps that the items marked "check" close.
 - **Claim takes over.** An expired running row at its takeover point gets a
   new lease token on the same attempt. The attempt, its operation ID, its
   deadline and its upload grant stay. The pod resumes the poll loop outside
-  the transaction. When the sandbox or the supervisor is gone, the pod
-  finalizes the attempt as an infrastructure failure, as recovery does
-  today. A row before its takeover point is recovered as today.
+  the transaction. When the sandbox is gone or the supervisor's heartbeat
+  goes stale, the pod finalizes the attempt as an infrastructure failure, as
+  recovery does today. A record still missing when the record window ends
+  gives the deadline outcome, as the poll table of the takeover page says
+  (round 3 review, 2026-12-01). A row before its takeover point is recovered
+  as today.
 - **Capacity counts every running row.** The workspace limit of two counts
   `running` rows, not only rows with live leases, so a takeover never passes
   the limit. The options check found this sound.
