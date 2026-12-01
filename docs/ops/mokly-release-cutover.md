@@ -3,9 +3,41 @@
 This runbook covers a Mokly change that changes a format that the receiver or
 the viewer reads. The cloud uses the workspace Mokly packages, so the Deploy
 run of the merge commit deploys such a change; no package release or pin bump
-is involved. The runbook holds the frame upgrade from wire version 3 to 4
-and the earlier 0.18 format cutover from 0.14.
+is involved. The runbook holds the cutover to catalogue index 10 and entry
+detail 5, the frame upgrade from wire version 3 to 4, and the earlier 0.18
+format cutover from 0.14.
 [Deployment](./deploy.md) holds the publish proof commands.
+
+## Index 10 Cutover
+
+This cutover keeps every account, project and publication. It needs no
+database reset, and the cloud converts no stored publication.
+
+1. Let the Deploy run of the merge commit deploy the API, the catalogue
+   server and the app. From then on the receiver accepts only catalogue index
+   10, and the app's viewer reads only entry detail 5.
+2. Until the first release that writes index 10 ships, expect every upload
+   from a released CLI to fail with HTTP 426 `upload-unsupported-version`.
+   An upload whose plan the old receiver accepted gets the same 426 at
+   completion, and its attempt closes with `unsupported-version`. A cloud
+   build with such a CLI settles as rejected. The required publish smoke uses
+   the workspace CLI in this window, as
+   [Publish smoke](./publish-smoke.md) says.
+3. Keep the ready publications from before the deploy as history. Their links
+   open the viewer's version error. Their `listScreens` answers 503
+   `operation-unavailable`, so the Share panel hides its Screen group. A
+   rerequest of their GitHub check gives the neutral result. A new upload of
+   the same commit returns the old publication, so a branch gets a readable
+   catalogue only from a new commit.
+4. After the first release that writes index 10 ships, raise the build
+   runner's `MIN_MOKLY_VERSION` to that release, with its recovery texts, in a
+   change of its own.
+5. Publish a new commit of each active branch, the dogfood catalogue
+   included, with that release.
+6. Record the preview capture again with
+   `infra/scripts/record-catalogue-capture.py` against that release.
+7. Run the [publish proof](./deploy.md#publish-proof) with that release, and
+   record it.
 
 ## Frame Upgrade
 
@@ -15,8 +47,7 @@ and the earlier 0.18 format cutover from 0.14.
    committed checkout of the deployed commit. Use the publish command below.
 3. Run the [publish proof](./deploy.md#publish-proof).
 
-The upload envelope remains 3, the index remains 9, and entry details remain 4.
-The upgrade needs no database reset. Existing publications keep their bytes.
+The frame upgrade changes no other format. The upgrade needs no database reset. Existing publications keep their bytes.
 Their frame interaction needs a new publication from a matching CLI.
 
 The steps below apply only to environments that still need the earlier

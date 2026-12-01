@@ -1,6 +1,6 @@
 # Markdown Documents
 
-Status: Follow-up work remains in the [related documents viewer item](../../plans/follow-ups/related-docs-viewer-compatibility.md).
+Status: Follow-up work remains in the [related documents viewer item](../../plans/follow-ups/related-docs-viewer-compatibility.md). The related docs move from the index to the entry's detail in [Milestone 3](../../plans/smaller-catalogue-json.md#milestone-3-index-version-10).
 
 ## Discovery
 
@@ -178,10 +178,10 @@ The catalogue model records a document with `kind: "document"`, its
 repository-relative resource files the document references; `relatedDocs` is
 empty. The [read model](./mokly-catalogue.md) emits `CatalogueDocument` with
 `kind: "document"` and `colorSchemes`, and the document's
-[entry detail](./mokly-shell-delivery.md#entry-detail) has empty `views`.
+[entry detail](./mokly-entry-details.md#entries-and-views) has empty `views`.
 Details show the description, tags, and source path. When another entry's
-`relatedDocs` repository path names a current document, the index carries
-`mock:<document path>` in that entry's `details.relatedDocs`. Other paths stay
+`relatedDocs` repository path names a current document, that entry's detail
+carries `mock:<document path>` in its related docs. Other paths stay
 display labels, and removed entries keep the base side's labels. The viewer
 derives the URL: the Related docs row shows each such reference as a link to the
 document's `/view/<path>/`, labelled with the document's title, and every

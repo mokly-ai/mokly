@@ -1,5 +1,7 @@
 # Viewer Read Model
 
+Status: The `operation-unavailable` answer for an older index version waits for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10), and the Share panel that hides its Screen group for it waits for [Milestone 5](../../../plans/smaller-catalogue-json.md#milestone-5-share-panel-without-a-screens-list).
+
 The six GET operations in [OpenAPI](../../api/openapi.json) supply the
 cloud chrome in [Viewer](./viewer.md). They read retained database observations
 and accepted publication artifacts; they never call GitHub during a request,
@@ -156,8 +158,9 @@ the ready transition; current-only uploads store the explicit `no-comparison`
 state with null counts. Unfinished/failed attempts without an accepted
 observation are `unavailable` with null counts. Observations are immutable and
 retained after expiry. The viewer hides the screen list and screen-specific
-share controls for `no-comparison`; publication-level sharing remains
-available and omits any package-owned selected screen before calling
+share controls for `no-comparison` and for an `operation-unavailable` list,
+and any other list failure keeps its failure state; publication-level sharing
+remains available and omits any package-owned selected screen before calling
 `getShareLink`.
 
 ## Cloud Builds
@@ -196,7 +199,10 @@ The catalogue index supplies the package's screen metadata as
 [Viewer catalogue](./viewer-catalogue.md) defines. The API
 screen list and share validation project comparison-backed publications only.
 Current-only `listScreens` and screen-specific Share return 503
-`operation-unavailable`. Publication-level Share remains available. Do not
+`operation-unavailable`, and so does `listScreens` for an older stored index
+version; invalid stored data returns `internal-error`. Decision: an older
+version is unavailable metadata, because old publications stay after a format
+change and no code reads two format families. Publication-level Share remains available. Do not
 call unavailable metadata an empty catalogue or erase package selection.
 
 The projection reads the catalogue index stored with the publication: each

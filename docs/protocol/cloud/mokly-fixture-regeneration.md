@@ -1,5 +1,7 @@
 # Mokly Fixture Regeneration
 
+Status: The live smoke with the workspace CLI waits for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10), and the checks of the real `mokly publish` output for [Milestone 9](../../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+
 This is the fixture sub-contract of [Artifact compatibility](./mokly-artifact-compatibility.md).
 The procedure uses the workspace CLI and viewer that `npm run build` builds.
 
@@ -28,8 +30,13 @@ stays small while it holds the viewer shell bundle and its font.
 The live smoke uses a separate producer-owned 0.19 fixture under
 `scripts/cloud/fixtures/`, whose checked-in catalogue is source only.
 It must not consume the product catalogue or the contract fixture. The live
-smoke and the deployed proof use the newest npm release, `@mokly/mokly@latest`.
-They record the installed version. See [Publish smoke](../../ops/publish-smoke.md).
+smoke publishes with the workspace CLI until the first release that writes
+catalogue index 10, because every earlier release writes an index that the
+receiver refuses. The deployed proof, and the live smoke from that release on,
+use the newest npm release, `@mokly/mokly@latest`. They record the installed
+version. Decision: the proof of the published package moves past the merge of
+a format change, because no published release can pass the receiver before
+that change ships. See [Publish smoke](../../ops/publish-smoke.md).
 
 ## Reproducible Output
 
@@ -49,10 +56,13 @@ The comparison must include direct screen, component, use-case, page and
 document Changes, changed view states, CSS selector evidence and an affected
 consumer of a component implementation change that Changes does not include.
 
-`mokly build --strict --out` writes the complete export into an ignored
-directory of the checkout, with Changes against the baseline commit.
-`mokly publish --strict` then sends its Plan request to a
-loopback receiver, which records the request body and refuses the upload.
+`mokly publish --strict` builds with Changes against the baseline commit and
+sends its Plan request to a loopback receiver, which records the request body
+and refuses the upload with HTTP 426. The refused `publish` keeps its output
+in its private directory, and that output is the complete export. Decision:
+the fixtures check the real `publish` output, not a `mokly build` of the same
+commit, because `publish` writes no after side, and each check must prove the
+bytes of its own command.
 The publish names repository `github.com/mokly-ai/mokly-cloud`,
 branch `fixture`, config `mokly.config.json`, the same base and a null pull
 request. The Plan's marker declares the files of the complete

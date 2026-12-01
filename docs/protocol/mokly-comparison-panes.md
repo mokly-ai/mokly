@@ -1,5 +1,7 @@
 # Comparison Pane Presentation
 
+Status: The after root under `static/` for the output of `mokly publish` waits for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+
 ## Behavior
 
 Compare works on the frames of the
@@ -25,21 +27,13 @@ Serve, the static build, and embedded viewers with either adapter use one
 presentation path for every pane document. Once a compared row's generation
 is established, the viewer fetches every document that the row's shown frames
 need, before reporting ready.
-Each address must be on the configured source origin beneath
-`snapshots/before/` or `snapshots/after/` of that immutable generation: the
-root that the row's live selection redirected to, or the pinned `comparisonUrl`.
+Each address must be on the configured source origin beneath the
+[root of its side](#pane-roots).
 The GET carries the comparison's abort signal and uses the comparison
 credential rule: `credentials: "omit"` for pinned delivery and
 `credentials: "same-origin"` for live delivery. The standalone shell sends
 `credentials: "same-origin"` for both, under the
 [shell fetch rules](./mokly-shell-fences.md#fetch-and-fences).
-
-The entry detail addresses panes by entry identity, view axes, and view
-state. The viewer derives each side's
-`snapshots/<side>/mokly-generated/<viewRoute(...)>` address from the entry's
-path, and the before side from the detail's `before` path, which names a
-[moved](./mokly-moves.md) entry's previous path; no entry route or snapshot
-path travels in the index or the details.
 
 Acceptance, parsing, and transformation follow the
 [removed previews contract](./mokly-removed-previews.md#frames-and-lifecycle)
@@ -74,6 +68,26 @@ scrolling, key forwarding, and the guard.
 
 Captured snapshot files, the details, packaged artifacts, and served bytes
 stay byte-identical. The edits above exist only in the in-memory presentation.
+
+### Pane Roots
+
+Each pane side has one root, which gives both the address of a pane document
+and the rule that admits it. The before root is `snapshots/before/` of the
+immutable generation: the generation that the row's live selection redirected
+to, or the pinned `comparisonUrl`. The after root is `snapshots/after/` of
+that generation, or `static/` of the source origin when the index says that
+the after pane reads the current document. The output of `mokly publish`
+says so, because it holds no after side, under the
+[generation rule](./mokly-changes-serving.md#comparison-engine).
+
+The entry detail addresses panes by entry identity, view axes, and view
+state. The viewer derives each address as the root of its side, then
+`mokly-generated/`, then the `viewRoute(...)` of the entry's path, because
+`snapshots/<side>/` mirrors `static/`. The before side uses the detail's
+`before` path, which names a [moved](./mokly-moves.md) entry's previous path;
+no entry route or snapshot path travels in the index or the details. The
+loader admits only an address beneath the root of its side, never the root
+itself.
 
 ## Scrolling
 
@@ -189,12 +203,11 @@ generations.
 ## Embedded Fetch Set
 
 An embedded viewer may fetch, on the source origin, every path beneath the
-advertised generation's `snapshots/before/` and `snapshots/after/` directories
-once a comparison is selected, under the CORS, `credentials: "omit"`,
-`nosniff`, and `text/html` rules of the
-[static delivery contract](./mokly-export-delivery.md). The host CORS
-requirement of that contract covers `mokly-viewer/diffs/generations/**`, which
-holds the pane documents. A `srcdoc` document inherits the embedding
+[root of each pane side](#pane-roots) once a comparison is selected, under the
+CORS, `credentials: "omit"`, `nosniff`, and `text/html` rules of the
+[static delivery contract](./mokly-export-delivery.md#headers-caching-and-revalidation).
+The host CORS rule of that contract covers the whole catalogue origin, so it
+covers both roots. A `srcdoc` document inherits the embedding
 document's Content Security Policy; an embedded host must allow the artifact
 origin and generated inline styles for the resources a pane document needs.
 No comparison document is fetched until a reader selects a diff mode.

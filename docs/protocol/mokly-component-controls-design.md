@@ -1,5 +1,7 @@
 # Component Controls Design
 
+Status: The family file that a variant's Props waits for comes with [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
+
 ## Controls Panel
 
 The Props and controls artboards, except the one of a screen without props,
@@ -49,7 +51,7 @@ Pending state keeps the last valid preview visible and shows Updating preview.
 In the compact layout that status is a pill at the top of the shown frame,
 above the open panel sheet.
 Rendering failure also retains that preview, with Try again and Reset actions.
-Retry leads back through the pending design state. A comparison shows the
+Try again leads back through the pending design state. A comparison shows the
 saved variant, and Props edits the current frames that Inspect shows. Published
 saved-variant designs keep values readable and variant links usable; their
 secondary guidance is Open this catalogue locally to edit props. Switching
@@ -59,7 +61,7 @@ While no live descriptor is installed, the fields are read-only under
 fields stay editable. When editing cannot start, `Editing could not start.`
 offers Try again, which fetches the live descriptor again. Until all route
 details arrive, Props shows `Loading props…` and no fields. A current
-component variant waits for its own detail and its parent's detail. A failed
+component variant waits for its family file, which holds its parent too. A failed
 load shows `Props couldn’t be loaded.` with Try again after all route details
 settle. A removed entry, a
 component without declared controls, and an entry without props show read-only
@@ -99,14 +101,14 @@ rendered artboard.
 
 Other Canvas artboards show the same Props section in their own context:
 
-| Entry                                                 | Props state                                               |
-| ----------------------------------------------------- | --------------------------------------------------------- |
-| `design/canvas/inspect/props`                         | A screen's own props, with no instance selected           |
-| `design/canvas/stage/component-set/disabled`          | The Disabled saved variant chosen                         |
-| `design/canvas/components/compare/props`              | Editable props on the current frames during Overlay       |
-| `design/canvas/components/removed`                    | A removed saved variant's saved props, read-only          |
-| `design/canvas/components/usage/loading` and `failed` | Props waiting for the parent's detail, or failing with it |
-| `design/canvas/loading/entry` and `failed`            | Props waiting for the entry's detail, or failing with it  |
+| Entry                                                 | Props state                                              |
+| ----------------------------------------------------- | -------------------------------------------------------- |
+| `design/canvas/inspect/props`                         | A screen's own props, with no instance selected          |
+| `design/canvas/stage/component-set/disabled`          | The Disabled saved variant chosen                        |
+| `design/canvas/components/compare/props`              | Editable props on the current frames during Overlay      |
+| `design/canvas/components/removed`                    | A removed saved variant's saved props, read-only         |
+| `design/canvas/components/usage/loading` and `failed` | Props waiting for the family file, or failing with it    |
+| `design/canvas/loading/entry` and `failed`            | Props waiting for the entry's detail, or failing with it |
 
 No artboard draws a component without declared controls, because every
 component of the example declares controls.

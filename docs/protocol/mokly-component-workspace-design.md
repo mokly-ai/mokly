@@ -160,7 +160,7 @@ inputs, but does not generate visual-analysis prose. Temporary control edits
 stay separate from saved comparison evidence.
 
 The comparison details read the routed entry's direct reasons from its
-[entry detail](./mokly-shell-delivery.md#entry-detail), so they show them as
+[entry detail](./mokly-entry-details.md#entries-and-views), so they show them as
 soon as the detail arrives: in Current before any comparison loads, in a loaded
 comparison, and under either filter. Each reason is one sentence, shown once
 whatever supplies it. As the designs show, the reason sentences follow the

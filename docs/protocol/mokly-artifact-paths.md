@@ -1,5 +1,7 @@
 # Path-Derived Artifact Paths
 
+Status: Generations that hold only the snapshots that a reader opens, and after panes that read the current documents, wait for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+
 ## Layout
 
 Every entry owns one directory named by its path under the
@@ -119,7 +121,10 @@ validates its typed axes and its path before composing a relative POSIX
 path.
 
 These functions define the snapshot and preview layout. Every producer and
-reader of a comparison generation derives its paths from this layout. The
+reader of a comparison generation derives its paths from this layout. A
+generation holds only the snapshots that a reader can open, under the
+[generation rule](./mokly-changes-serving.md#comparison-engine), and the
+output of `mokly publish` holds no `snapshots/after/` tree. The
 catalogue index and the entry details carry paths and axes, never these file
 names. A generation also holds the viewer's faces at
 `snapshots/mokly-viewer/fonts/Geist-Variable.woff2` and
@@ -177,7 +182,10 @@ included, and every removed preview resolve from the generation that the
 index's `comparisonUrl` names. Their `snapshots/before/` and `snapshots/after/`
 paths are generation-local, never current `/static/` paths, and use their own
 adapters, as do transient renders under `mokly-viewer/components/renders/` of
-the [component controls contract](./mokly-component-controls.md). A
+the [component controls contract](./mokly-component-controls.md). An after
+pane that reads the current document takes the current `static/` path of its
+view under the [pane roots](./mokly-comparison-panes.md#pane-roots), with the
+same pane adapter. A
 provider-normalized extensionless URL identifies the same document through
 `providerNormalizedHtmlPath`.
 

@@ -1,6 +1,6 @@
 # Component Controls
 
-Status: The [select option builder](../../plans/follow-ups/select-option-builder.md) repairs duplicate or unusable select choices from Storybook and schema choices.
+Status: The [select option builder](../../plans/follow-ups/select-option-builder.md) repairs duplicate or unusable select choices from Storybook and schema choices. The prop schema, the controls and the control order move from the index to the detail in [Milestone 3](../../plans/smaller-catalogue-json.md#milestone-3-index-version-10), and into one family file in [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
 
 ## Scope And User Behaviour
 
@@ -23,7 +23,9 @@ file's `argTypes` enrich the derived controls as the sidecar contract states.
 `defineScreen` and `defineComponent` may declare `controls` to replace the
 derived ones; a declared control must name a declared prop, and optionality
 and types come only from the schema. A prop whose shape has no control is
-shown but not editable. The read model carries the result as `controls`.
+shown but not editable. The detail file of each screen or component family
+carries the result as `controls`, once for the family, under the
+[entry details](./mokly-entry-details.md#files).
 
 The [generated control type](../../packages/model/src/generated/catalogue/ComponentControl.ts)
 defines its data shape.
@@ -31,15 +33,21 @@ defines its data shape.
 Controls keep their explicit declaration order. Derived controls follow schema
 property order. Inferred schemas use first-seen prop order: own props first,
 then variant props in variant order. Uneditable properties are omitted.
-Each visual entry's detail carries that order in `controlOrder`. Saved variants
-inherit it. The viewer follows the detail's order instead of sorting prop names.
+The detail file of each screen or component family carries that order once in
+`controlOrder`, beside the prop schema and the controls, and its saved
+variants use it. A historical file carries those of its one entry. The viewer
+follows the file's order instead of sorting prop names.
 Until all route details arrive, Props shows `Loading props…` and no
-fields, so the fields first appear in that order and never move. A current
-component variant waits for its own detail and its parent's detail under the
-[route delivery rules](./mokly-shell-delivery.md#fetch-and-fences). A failed
-detail shows `Props couldn’t be loaded.` with `Try again` after all route
+fields, so the fields first appear in that order and never move. A variant
+waits for its family file, which holds its parent too, under the
+[route delivery rules](./mokly-shell-fences.md#fetch-and-fences). A failed
+file shows `Props couldn’t be loaded.` with `Try again` after all route
 details settle.
-Showing the index's fields at once was rejected: the index carries no order.
+Decision: each screen family file holds its own prop schema, controls and
+control order, as a component family does, so that a route fetches one file
+and makes no request that waits for another. Schema files that screens share
+were rejected, because a route then waits for its family file, or for an index
+field, before it can request the schema.
 
 Text length is a non-negative integer of Unicode code points, as the schema's
 `maxLength` counts; the shell checks it itself and never uses the input's

@@ -1,19 +1,21 @@
 # Comparison Generation And Serving
 
+Status: The historical files wait for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family), and the snapshots that only a reader opens, with the output of `mokly publish` without an after side, for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+
 ## Generation And Serving
 
 A comparison generation is an immutable set of files under
 `mokly-viewer/diffs/generations/<generation>/`: `entries/<entry path>.json`,
-the entry detail of each removed entry under
-the [shell delivery contract](./mokly-shell-delivery.md#entry-detail); the
+the historical file of each removed entry under
+the [entry details](./mokly-entry-details.md#files); the
 removed previews of the [removed previews contract](./mokly-removed-previews.md);
-and the before and after snapshots with their transitive resources at the
+and the snapshots that a reader can open, with their resources, at the
 paths of the [artifact path contract](./mokly-artifact-paths.md). It holds no
 review file: the index and the entry details carry the comparison's public
 facts under the
 [comparison contract](./mokly-comparison.md#review-result-v8-and-snapshot-v4).
 A file of a generation never changes after it is written or captured. Generation files
-carry no deployment id and no revision: a removed entry's detail carries its
+carry no deployment id and no revision: a historical file carries its
 `detailId` and `snapshotId` instead, so one comparison gives the same bytes in
 every build and in every Serve process. The generation name hashes the files
 as they are. Every generation route answers GET and HEAD with
@@ -30,7 +32,7 @@ generation: `comparisonUrl` is the artifact-root-relative path of its root,
 or `null` while Changes is not ready, is unavailable, or is disabled. A selected-only generation of the
 [on-demand contract](./mokly-on-demand.md) leaves it `null`, and a superseded
 completion cannot set it. Serve keeps the advertised classification's JSON
-files, the removed entries' details and previews, while the current index
+files, the removed entries' historical files and previews, while the current index
 names it. Its snapshot files expire after 60 idle seconds. Reading a
 generation renews its idle retention. After replacement, cached JSON and
 snapshots follow the same idle rule. Cached files do not keep an old base
@@ -56,7 +58,8 @@ each status move as one state under
 [updates in Serve](./mokly-shell-delivery.md#updates-in-serve): the index and
 the details are replaced in one step, `revision` rises by one, and the event
 stream carries the new revision as its message id. The classification's
-generation holds the removed entries' details and previews and no snapshot.
+generation holds the removed entries' historical files and previews and no
+snapshot.
 No shell request waits for a comparison, and no comparison data or snapshot
 is requested until a reviewer selects a diff mode or opens a removed entry.
 
@@ -210,12 +213,14 @@ every comparison of its last accepted classification or none.
 
 ## Build And Publish
 
-`build` writes one complete comparison into the output directory unless
+`build` writes one comparison into the output directory unless
 `--no-changes` is given: it resolves the merge base once, renders both
 sides through the render graph, classifies every entry and view, and writes
 the generation beside the index, whose `comparisonUrl` names it and whose
-`changesStatus` is `ready`. A static host serves the generation as plain
-files. The [static delivery contract](./mokly-export-delivery.md) owns the
+`changesStatus` is `ready`. The generation holds the snapshots that a
+reader can open, under the
+[generation rule](./mokly-changes-serving.md#comparison-engine). A static
+host serves the generation as plain files. The [static delivery contract](./mokly-export-delivery.md) owns the
 hosting rules, and a generation URL is never rewritten to another generation.
 The viewer fetches and validates snapshot documents under the generation and
 presents them in script-disabled frames; it never loads them as frame URLs.
@@ -233,7 +238,8 @@ its `changesStatus` is `disabled`.
 
 `publish` builds into its own directory outside the repository and uploads the
 generation with the rest of the output through the
-[upload exchange](./mokly-upload-exchange.md). A published catalogue serves
+[upload exchange](./mokly-upload-exchange.md). Under the same rule, its
+generation holds no after side. A published catalogue serves
 one generation until the next publication replaces it. Refresh and retry in a
 built or published catalogue fetch the same generation. Only a new build and
 deployment changes the comparison; a tab that meets a different

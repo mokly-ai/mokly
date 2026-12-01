@@ -1,12 +1,14 @@
 # Embeddable Viewer API
 
+Status: The `EntryDetailV5` type waits for [Milestone 3](../../plans/smaller-catalogue-json.md#milestone-3-index-version-10), and the `detail` source that answers a family file waits for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
+
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md). The contract defines their
 behavior and delivery rules.
 
 ```ts
 import type { CSSProperties, ReactNode, Ref } from "react";
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/viewer";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/viewer";
 import type { FrameAdapter, Box, FrameNavigation } from "@mokly/viewer";
 import type { InstanceRef, ViewerMarker, MarkerState } from "@mokly/viewer";
 
@@ -21,10 +23,11 @@ interface ViewerSelection {
   search: string;
   tags: readonly string[];
 }
-/** The catalogue index v9 as an object, or its absolute HTTP(S) URL. */
+/** The catalogue index as an object, or its absolute HTTP(S) URL. */
 type IndexSource = CatalogueReadModel | string | URL;
-type DetailResult = EntryDetailV4 | string | URL;
-/** One entry detail v4, or its URL; a removed entry names its snapshot. */
+type DetailResult = EntryDetailV5 | string | URL;
+/** One detail file, or its URL: a current family's file by the path of its
+ * parent, or a removed entry's historical file by its path and snapshot. */
 type DetailSource = (
   entryPath: string,
   snapshotId?: string,

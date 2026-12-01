@@ -1,5 +1,7 @@
 # Publication Upload
 
+Status: The receiver gate of catalogue index 10 waits for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10).
+
 Mokly Cloud adopts the public [upload v3 contract](../mokly-upload.md)
 from the published `@mokly/mokly` package. The open repository
 owns the wire format; this document defines the cloud receiver's choices where
@@ -51,7 +53,7 @@ and cannot be `.` or `..`. Repository identity is an authorization
 assertion, never proof of ownership.
 
 The receiver accepts upload envelope 3, ownership marker 3 and catalogue
-index 9 only. It accepts any syntactically valid producer
+index 10 only. It accepts any syntactically valid producer
 SemVer, including prerelease/build metadata: schema validation governs
 acceptance independently of producer version. This is not a promise that
 future schemas are supported. Every versioned artifact probes its version

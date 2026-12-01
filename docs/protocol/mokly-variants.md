@@ -1,5 +1,7 @@
 # Variants
 
+Status: The family file that holds a parent and its current variants waits for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
+
 ## Purpose And Boundary
 
 A variant records one entry with one deliberate shift: the same kind, the same
@@ -159,7 +161,11 @@ rows, parent-kind icons, sibling navigation, comparison-mode retention,
 aggregate Changes behavior, removed-variant order and breadcrumbs, Dark
 availability, and public Viewer parity. The public model carries `variantOf`
 exactly on variants and places current variants in their parent's tree node;
-catalogue v9 readers validate those relationships.
+the catalogue readers validate those relationships. A current variant has no
+detail file of its own: the [family file](./mokly-entry-details.md#files) of
+its parent holds it after the parent, in authored order, and its index record
+carries no `detailId`. It uses its parent's prop schema, controls and control
+order. A removed variant keeps its own historical file.
 
 ## Related Docs
 

@@ -1,35 +1,49 @@
 # Deployment and security
 
+Status: Mokly will [move entry metadata and document keys to the details](../../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10). It will [write family detail files with prop schemas and a size limit](../../../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family). Published comparisons will [read current documents for the after pane](../../../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+
 This page belongs to the [`@mokly/viewer` README](../../README.md). It explains how to host the catalogue files for the viewer.
 
-The catalogue is static files. `mokly build` writes the shell stub, the index,
-the deployment file, one detail per entry, the documents, the comparison generation, the shell
-bundle, styles, and fonts into one output directory. Deploy that directory at
-the root of an HTTP(S) origin with correct MIME types, `index.html` directory
-indexes, query-insensitive file lookup, and no SPA fallback; the host runs no
-process. The viewer derives every file from an entry's path: shell pages at
-`/view/<path>/`, rendered views and documents under
-`/static/mokly-generated/`, the index at `/mokly-viewer/index.json`, the
-deployment file at `/mokly-viewer/deployment.json`, and the details under
-`/mokly-viewer/entries/`. The
-[static delivery contract](../../../../docs/protocol/mokly-export-delivery.md) and the
-[viewer namespace](../../../../docs/protocol/mokly-viewer-namespace.md#public-paths)
-define the complete path, header, sandbox, and CSP requirements.
+`mokly build` writes the shell stub, the index, the deployment file, the detail
+files, the documents, the comparison generation, the shell bundle, styles, and
+fonts into one output directory. Serve that directory as static files at the
+root of an HTTP(S) origin. Set the correct MIME types. Enable `index.html`
+directory indexes. Ignore query parameters for file lookup. Disable SPA
+fallback.
+
+The viewer opens shell pages at `/view/<path>/` and reads rendered views and
+documents under `/static/mokly-generated/`. It reads the index at
+`/mokly-viewer/index.json` and the deployment file at `/mokly-viewer/deployment.json`.
+
+The build writes one current detail file for each family at
+`/mokly-viewer/entries/{parent path}.json`. A family contains a parent entry and
+its variants. Each screen family file holds its prop schema. The detail files
+hold descriptions, rationales, related docs, and document keys. Each family
+file must be at most 64 MiB before compression. The build warns above 32 MiB.
+Above 64 MiB, the build fails. The error names the family and tells you how to
+reduce the file size.
+
+A static comparison from `mokly build` uses snapshots for both panes.
+`mokly publish` writes only before snapshots. The after pane of a published
+comparison reads the current document from the publication origin. If you host
+`mokly publish` output, keep each publication at an origin whose files never
+change.
+
+For the full path, header, sandbox, and CSP requirements, see the
+[static delivery contract](../../../../docs/protocol/mokly-export-delivery.md)
+and the [viewer namespace](../../../../docs/protocol/mokly-viewer-namespace.md#public-paths).
 
 - **Same origin:** no CORS configuration is needed. Omit `frameAdapter` or pass
   `sameOriginAdapter()` explicitly. Frames keep the sandbox `allow-same-origin`,
   and consumer scripts stay disabled.
-- **Cross origin:** configure `postMessageAdapter` with the catalogue's exact,
-  real origin; an opaque `null` origin is rejected. Send
-  `Access-Control-Allow-Origin: <exact app origin>` and
-  `X-Content-Type-Options: nosniff` on GET, HEAD, and error responses for every
-  [public path](../../../../docs/protocol/mokly-viewer-namespace.md#public-paths)
-  of the catalogue. Use
-  `Vary: Origin` when you select the allowed origin dynamically. The viewer uses
-  no wildcard CORS and no credentials; it fetches with `credentials: "omit"`.
-  Frames use `sandbox="allow-same-origin allow-scripts"`, so the frame probe
-  at `mokly-viewer/client/frame-probe.js` runs inside current documents, and
-  the host must ignore the `mokly-host` query parameter for file lookup.
+- **Cross origin.** Serve the catalogue from a dedicated origin. Configure
+  `postMessageAdapter` with the catalogue's exact origin. The adapter rejects
+  an opaque `null` origin. Send `Access-Control-Allow-Origin: <exact app origin>`,
+  `Vary: Origin`, and `X-Content-Type-Options: nosniff` on every response from
+  the catalogue origin, including error responses. The viewer fetches with
+  `credentials: "omit"`. Frames use `sandbox="allow-same-origin allow-scripts"`.
+  This lets the frame probe at `mokly-viewer/client/frame-probe.js` run inside
+  current documents. Ignore the `mokly-host` query parameter for file lookup.
 - **Caching:** the deployment file, index, and details of one deployment never change. Serve
   them with revalidation, `Cache-Control: no-cache` or an equivalent validator
   policy, so the next navigation sees a new deployment. A comparison generation

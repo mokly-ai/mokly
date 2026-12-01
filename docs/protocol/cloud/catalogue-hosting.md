@@ -1,5 +1,7 @@
 # Catalogue Hosting
 
+Status: Index version 10 waits for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10), the family files for [Milestone 7](../../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family), and the after side read from the current documents for [Milestone 9](../../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+
 The catalogue server serves user-authored catalogues from a wildcard
 catalogue domain, never from the API or app origin. It serves the exact
 indexed bytes of an authorized ready publication and neither evaluates nor
@@ -78,7 +80,7 @@ Every stored file keeps its export-relative path from the
 | `/view/<path>/index.html`                                                      | Exact shell file, retaining extension                                   |
 | `/static/mokly-generated/**`                                                   | Current generated documents, styles and resources                       |
 | `/static/**`                                                                   | Exact indexed authored asset closure                                    |
-| `/mokly-viewer/index.json`, `/mokly-viewer/entries/**`                         | Exact indexed catalogue index and current entry details                 |
+| `/mokly-viewer/index.json`, `/mokly-viewer/entries/**`                         | Exact indexed catalogue index and current family files                  |
 | `/mokly-viewer/deployment.json`                                                | Exact indexed deployment file                                           |
 | `/mokly-viewer/client/**`, `/mokly-viewer/shell.css`, `/mokly-viewer/fonts/**` | Exact indexed shell bundle, frame probe, styles and fonts               |
 | `/mokly-viewer/diffs/generations/<generation>/**`                              | Exact indexed comparison file, `no-store`; never rewrite its generation |
@@ -121,16 +123,22 @@ Comparison resources under `mokly-viewer/diffs/**` use `no-store` on every URL.
 
 ## Viewer Resource Reads
 
-The app fetches `mokly-viewer/index.json` and each entry detail it needs.
-A current entry's detail is `mokly-viewer/entries/<path>.json`.
-Index 9 `comparisonUrl` is null or
+The app fetches `mokly-viewer/index.json` and each detail file it needs.
+A current family's file is `mokly-viewer/entries/<family path>.json`, where
+`<family path>` is the path of the family's parent.
+Index 10 `comparisonUrl` is null or
 `mokly-viewer/diffs/generations/<64 lowercase hex>/`, without a leading slash;
-resolve it from the catalogue origin root. A removed entry's
-detail is `entries/<path>.json` inside that generation.
-Comparison panes and removed screen previews read
-`snapshots/<side>/mokly-generated/<path>/index.<viewport>[.dark].html`
-inside that generation. The before side of a move uses the detail's `before`
-path, which names the previous path. Removed pages and documents
+resolve it from the catalogue origin root. A removed entry's historical
+file is `entries/<path>.json` inside that generation.
+Removed screen previews and the before side of comparison panes read
+`snapshots/before/mokly-generated/<path>/index.<viewport>[.dark].html`
+inside that generation. The after side of a comparison pane reads the current
+document `static/mokly-generated/<path>/index.<viewport>[.dark].html`,
+because the output of `mokly publish` has no after side, under the
+[pane roots](../mokly-comparison-panes.md#pane-roots). The catalogue origin
+keeps those bytes, because the files of a publication never change. The
+before side of a move uses the detail's `before` path, which names the
+previous path. Removed pages and documents
 fetch `previews/<path>/index.json` there, with `schemaVersion: 3`, `baseRef`,
 `baseCommit` and `path`, then their historical
 `snapshots/before/mokly-generated/<path>/index[.dark].html` and referenced

@@ -1,5 +1,7 @@
 # Preview Catalogue Capture
 
+Status: The capture receiver's gate of index 10 waits for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10).
+
 This is the capture sub-contract of [Preview seed](./preview-seed.md).
 
 ## Catalogue Capture
@@ -94,7 +96,7 @@ The receiver answers the CLI as the released exchange requires:
 | Complete: `POST` with no body after every missing hash arrived            | Marks the exchange complete; a repeat answers the same                                      | 201, no body  |
 
 The plan archive must hold exactly upload envelope 3, the schema 3 ownership
-marker and the index 9 `mokly-viewer/index.json`, each declared in the marker
+marker and the index 10 `mokly-viewer/index.json`, each declared in the marker
 with its exact digest and size. The
 plan lists in `missing` every distinct declared hash except the plan archive's
 own files, in ascending order, with a random upload ID, an expiry sixty minutes

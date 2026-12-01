@@ -1,15 +1,16 @@
 # Component Usage Records
 
-Status: No receiver checks the usage records of an upload yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud.
+Status: No receiver checks the usage records of an upload yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. The record table of each family file waits for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family), and the encoded records for [Milestone 8](../../plans/smaller-catalogue-json.md#milestone-8-records-that-name-each-other-by-position).
 
 ## Record Shapes
 
 Usage records derive from the ownership regions of the composed trees under
-the [comparison contract](./mokly-comparison.md#tree-model). A view's usage travels as the `usage` of that view in the
-[entry detail](./mokly-shell-delivery.md#entry-detail) and feeds the
+the [comparison contract](./mokly-comparison.md#tree-model). A view's usage travels in the
+[detail file](./mokly-entry-details.md#entries-and-views) of its family, in the
+form of [Encoded Records](#encoded-records), and feeds the
 [comparison records](./mokly-component-comparison-records.md). The generated
 [`CatalogueUsage`](../../packages/model/src/generated/catalogue/CatalogueUsage.ts)
-type and the record types that it imports define the shapes.
+type and the record types that it imports define the decoded shapes.
 
 References are local to one view except `componentId`, which names a
 registered component parent by its path. The entry owner is the screen or
@@ -20,7 +21,7 @@ Instance and slot keys are lowercase 64-hex SHA-256 digests of UTF-8 JSON,
 without a final LF. Their preimages are
 `["mokly-instance-v1", owner.kind, owner.kind === "instance" ? owner.instanceKey : null, slotKey ?? null, id]`
 and `["mokly-slot-v1", instanceKey, name]`. Those domain strings are permanent
-protocol identifiers. Readers recompute keys and reject mismatches or
+protocol identifiers. Readers compute keys from their preimages and reject
 conflicting duplicates. Keys are not entry paths, selectors, or file names.
 
 `id` is the instance id of the [instance contract](./mokly-instances.md),
@@ -29,7 +30,7 @@ which an HTML screen declares with `mokly-instance` and a React render with
 canonical digest. `source` is the optional invocation location: the component
 element's file, line, and column for an HTML screen, or the location the
 sidecar reports for a React render. It is secondary metadata and never enters
-keys, props digests, or Changes.
+keys, props digests, or Changes, and a detail file never carries it.
 
 ## Ownership And Ordering
 
@@ -40,8 +41,8 @@ names its earlier record in `sourceSlotKey` and keeps the original owner; that
 chain must end. Owner, slot-source, and range-parent graphs are acyclic and
 complete.
 
-Instances sort by key. `order` separately records contiguous zero-based
-encounter order within each `(owner, slotKey)` scope. Local ids are unique in
+In memory, instances sort by key, and `order` separately records contiguous
+zero-based encounter order within each `(owner, slotKey)` scope. Local ids are unique in
 a scope. Replaying a slot may place one logical instance several times, but
 every placement agrees on props and owner. Slots sort by key and stay recorded
 when supplied but not rendered.
@@ -58,6 +59,30 @@ not input identity. Moving or duplicating unchanged slot material does not by
 itself mark a caller changed. Logical id, order, props, and owner changes are
 material under the
 [component attribution contract](./mokly-component-changes.md).
+
+## Encoded Records
+
+A detail file holds each distinct instance, slot and range record of its
+views once, in its record table, under the
+[entry details](./mokly-entry-details.md#files). The table lists records in
+the order in which the entries and their views first name them. A record holds
+no `key`, `propsKey`, `order` or `source`. It names its owner instance, its
+receiving slot, a slot's receiving instance and source slot, and a range's
+target by the position of the first table record with that key. Each view
+names its records by position. It lists its instances by ascending `order`,
+then by key, so that each `(owner, slotKey)` scope keeps its encounter order,
+its slots by key, and its ranges in tree order. A usage row keeps its
+`instanceKey`, because that key names an instance in another file.
+
+A reader decodes each view into the records above. It computes each instance
+and slot key from its preimage, each `propsKey` from the props, and each
+`order` from the place of the instance among the instances of its scope in
+the view's list. A position outside its table and a cycle of positions are
+invalid data. Decision: a detail file stores no value that a reader can
+compute, and no `source`, because the keys, the props digests and the orders
+were about a third of the gzip bytes of the details, and no reader of a detail
+uses `source`. Stored keys, also a list that holds each key once, were
+rejected, because every reader already has the hash code.
 
 ## Root Output Boundary
 
@@ -97,12 +122,16 @@ of the entry detail.
 
 Every screen and component entry has one usage record per view, in the order
 mobile/light, mobile/dark, desktop/light, desktop/dark. A view with no
-instances has an explicit empty record. In the entry detail a view's `usage`
+instances has an explicit empty record. In a detail file a view's `usage`
 is `ready`, `pending`, or `unavailable` and never omitted.
 
 A receiver's [upload check](./mokly-upload-validation.md#catalogue-content)
-rejects invalid hashes, missing references, cycles, incorrect ordering,
-duplicate records, invalid source locations, and owners absent from the view.
-It ignores unknown fields, under the
+rejects an invalid `instanceKey` of a usage row, positions outside their
+table, cycles, incorrect ordering, conflicting duplicate records, and owners
+absent from the view. It ignores unknown fields, under the
 [serialization contract](./mokly-catalogue-serialization.md#versions). The
-viewer trusts the usage records of a detail of its version.
+viewer trusts the usage records of a detail file of its version, with one
+exception: it stops on a position outside its table and on a cycle of
+positions, because it cannot decode the view without them, and the route
+shows the unavailable state of the
+[shell fences](./mokly-shell-fences.md#fail-closed-rules).

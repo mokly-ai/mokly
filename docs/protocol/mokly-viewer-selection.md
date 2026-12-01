@@ -1,6 +1,6 @@
 # Viewer Selection, Events And Shell State
 
-Status: A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher.
+Status: A cleanup error of host slot or marker content that a teardown removes can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher. The reload from the document keys of the details waits for [Milestone 3](../../plans/smaller-catalogue-json.md#milestone-3-index-version-10).
 
 This continues the [embeddable viewer contract](./mokly-viewer.md), which
 defines the props and the types that this page uses.
@@ -100,7 +100,7 @@ pointer inspection events. Every current, visible frame with ready usage can
 emit authenticated hover and click events. A click leaves an idle highlight
 intact and ends inspection only while a pick is active. A detail update
 refreshes the usage of mounted frames without reloading a frame whose
-`documentKey` is unchanged. Inspection ownership, evidence invalidation,
+`documentKey` in the refreshed details is unchanged. Inspection ownership, evidence invalidation,
 multi-frame highlighting, marker positioning and boundary refreshes belong to
 the [marker contract](./mokly-viewer-markers.md).
 

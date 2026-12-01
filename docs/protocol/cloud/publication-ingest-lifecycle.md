@@ -116,8 +116,8 @@ expiry. Other attempt IDs, including another build in the same project, are
 `not-found`. These checks read Postgres on each request and transaction;
 replicas share no authorization cache or upload ledger.
 
-Build uploads require the same 0.19.0 artifacts as project uploads: upload
-envelope 3, ownership marker 3 and catalogue index 9. A build
+Build uploads require the same artifact versions as project uploads, those
+of the [version boundary](./mokly-artifact-compatibility.md#version-boundary). A build
 token adds authorization and identity rules; it does not select another
 format.
 

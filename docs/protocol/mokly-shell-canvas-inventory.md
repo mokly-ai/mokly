@@ -119,11 +119,9 @@ and each folder holds at most five screens.
   the dock, and only the sheet that the Phone sheet column names. The dock
   holds Fit only while the canvas holds a section.
 - While the selected entry's detail loads, or after it failed, Inspect's head
-  shows the title, the status and the Details rows that the catalogue index
-  gives. One line stands in place of the description: `Loading description…`,
-  or `Description couldn’t be loaded.` with Try again. The rationale and the
-  Related docs row show only once the detail arrives. A mobile render of such
-  a state on the Inspect tab opens the Inspect sheet.
+  waits for it as the
+  [inspector design](./mokly-component-inspector-design.md#inspect) says. A
+  mobile render of such a state on the Inspect tab opens the Inspect sheet.
 - Each Canvas screen browses the
   [depicted catalogue](./mokly-shell-design-catalogue.md#canvas-states) on the
   canonical branch or on one of the Canvas branches that the depicted

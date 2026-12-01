@@ -1,5 +1,7 @@
 # Component Pages And Screen Inspection
 
+Status: The family file that holds a component variant with its parent waits for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
+
 ## Catalogue And Component Pages
 
 Components are a distinct entry kind in a dedicated collapsible Components
@@ -90,12 +92,13 @@ rendered-resource evidence, follows the
 rule. Comparison details use validated reasons, paired prop values, and
 related changed components; they never infer visual explanations from pixels
 or add a banner above the canvas. Usage contains Used by screens and
-components. These lists come from the `workspace` of the
-[entry detail](./mokly-shell-delivery.md#entry-detail): `usedBy`, `affected`,
-`relatedComponents`, and `inputChanges`. A changed component also exposes
-Affected screens. A current component variant shows its parent's Used by and
-Affected lists from the parent's detail. Its related changed components and
-input changes stay specific to its own views. A removed variant shows its own
+components. These lists come from the
+[entry details](./mokly-entry-details.md#usage-lists): the usage lists
+`usedBy` and `affected` of the family file, and the `relatedComponents` and
+`inputChanges` of the entry. A changed component also exposes Affected
+screens. A current component variant shows its parent's Used by and Affected
+lists, which its family file holds. Its related changed components and input
+changes stay specific to its own views. A removed variant shows its own
 lists. Removed consumers link to their Removed state, which keeps their
 comparison evidence. Lists distinguish direct and transitive use and show
 actual instance and view counts without counting reused flow frames as
@@ -106,8 +109,8 @@ handling belong to the shell.
 
 The index carries no usage, so no cross-route list is derived from it. Until
 all route details arrive, Usage shows `Loading usage…` with no counts, list
-headings, rows, or empty state. A current component variant waits for its own
-detail and its parent's detail. A detail that fails to load or is rejected
+headings, rows, or empty state. A current component variant waits for its
+family file, which holds its parent too. A detail that fails to load or is rejected
 leaves the entry unavailable with a retry control under the shell delivery
 contract. Retry preserves the state of the inspector and local edits. Only a
 ready detail with a complete workspace may show the zero-consumer state.

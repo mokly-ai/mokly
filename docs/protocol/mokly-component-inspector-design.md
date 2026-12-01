@@ -1,5 +1,7 @@
 # Component Inspector Design
 
+Status: Inspect's head does not wait for the entry's detail yet. [Milestone 4](../../plans/smaller-catalogue-json.md#milestone-4-inspector-head-waits-for-its-detail) draws its waiting and failed states.
+
 ## Right Panel
 
 Every entry shares one inspector: the right panel, which floats over the
@@ -61,6 +63,18 @@ Inspect holds these sections in this order, each when the entry has it:
    [explorer contract](./mokly-component-explorer.md#components-in-the-screen-inspector),
    with its explicit empty and unavailable states. A composed component names
    this section Nested components, and a leaf component has none.
+
+Inspect's head shows the title, the change status and the Details rows that
+the catalogue index gives at once. The description, the rationale and the
+related docs come with the routed entry's
+[detail](./mokly-entry-details.md#entries-and-views). While the detail loads,
+one line stands where the description goes: `Loading description…`. After
+the detail failed to load, the line reads `Description couldn’t be loaded.`,
+with an action that loads the route's details again. The rationale section
+and the Related docs row show only when the detail arrives. Decision: one line
+stands for the three fields, because the index cannot say whether an entry
+has a rationale or related docs, so a waiting section could stand for
+nothing.
 
 Props, Usage and Components are folded sections: native disclosures whose head
 names the section and its count where one is known. Never combine the entire

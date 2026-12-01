@@ -1,5 +1,7 @@
 # Changes Check
 
+Status: The neutral result for a stored index of an older index version waits for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10).
+
 The Changes check is the GitHub check run posted for each ready publication
 from its durable publication event. An installation-authorized adapter over
 the GitHub App's check client delivers it, and the API schedules delivery when
@@ -190,7 +192,12 @@ Rerequests identify the stored publication, re-read its state and its stored
 catalogue index, and upsert the same result with a fresh event retry budget.
 They never rebuild, ingest, fetch a moving base or change
 publication bytes. An expired publication returns neutral with
-a link to the project; it is not invalid ingest. A mismatched repository/head
+a link to the project; it is not invalid ingest. A stored index of an older
+index version gives the neutral result of a publication without a comparison
+at a rerequest, at a ready event that arrives after the format deploy, and at
+a published build's check; it is not invalid ingest either, because old
+publications stay after a format change. A stored index with invalid data
+stays a permanent delivery failure. A mismatched repository/head
 rerequest cannot update another publication's check. [GitHub App](./github-app.md)
 deduplicates webhook deliveries before they reach a rerequest.
 

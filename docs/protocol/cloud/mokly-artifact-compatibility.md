@@ -1,6 +1,6 @@
 # Mokly Artifact Compatibility
 
-Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check.
+Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check. Index version 10, entry detail version 5 and the answers to older publications wait for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10), and the family files for [Milestone 7](../../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
 
 The cloud uses the public artifacts and documented exports of the workspace
 packages `@mokly/mokly`, `@mokly/viewer` and `@mokly/ui` together. The
@@ -11,9 +11,7 @@ Use file artifacts and documented exports only. Never import Mokly internals,
 vendor source or patch its runtime. The Mokly protocol docs of the same commit
 are the contract, and the format inventory, the generated declarations and the
 public readers decide each version. Where a Mokly prose page names another
-number, such as `schemaVersion: 8` for the index in
-[Mokly shell delivery](../mokly-shell-delivery.md), the cloud still requires
-index 9.
+number, the [version boundary](#version-boundary) still decides.
 
 ## Contract Sources
 
@@ -32,7 +30,8 @@ Read these Mokly protocol docs and fixtures from this repository:
   [catalogue delivery](../mokly-catalogue-delivery.md),
   [catalogue serialization](../mokly-catalogue-serialization.md),
   [catalogue changes](../mokly-catalogue-changes.md) with its Changes count,
-  [moves](../mokly-moves.md), [shell delivery](../mokly-shell-delivery.md) and
+  [moves](../mokly-moves.md), [shell delivery](../mokly-shell-delivery.md),
+  [entry details](../mokly-entry-details.md) and
   [`fixtures/catalogue-v9.json`](../fixtures/catalogue-v9.json).
 - Static output and delivery: [export](../mokly-export.md),
   [publication](../mokly-publication.md),
@@ -92,8 +91,8 @@ versions. The cloud uses them together.
 | Upload envelope                        | 3                              | Strict ten-field `mokly-upload.json` parser                           |
 | Export ownership marker                | 3                              | `.mokly-export-artifact` parser                                       |
 | Plan response/exchange                 | 1                              | Plan, blob and completion transport                                   |
-| Catalogue index                        | 9                              | Plan checks, Changes count, check links, screens and the app's viewer |
-| Entry detail                           | 4                              | The receiver's content check and the app's viewer                     |
+| Catalogue index                        | 10                             | Plan checks, Changes count, check links, screens and the app's viewer |
+| Entry detail                           | 5                              | The receiver's content check and the app's viewer                     |
 | Static deployment file                 | 1                              | Served unchanged; the receiver parses none                            |
 | Frame probe wire envelope              | 4                              | Packaged frame adapter and frame probe                                |
 | Removed page/document preview metadata | 3                              | Packaged removed-preview reader                                       |
@@ -109,18 +108,18 @@ unknown fields are ignored.
 Require an object root before probing its artifact version; positional arrays
 are invalid bundles, including arrays that begin with a version number.
 Check an artifact version before its typed body or paths. The receiver
-accepts only envelope 3, marker 3 and index 9. Every other
+accepts only envelope 3, marker 3 and index 10. Every other
 envelope or index version, and every marker version other than 3, returns
 HTTP 426 `upload-unsupported-version`, with the artifact kind in the typed
 error. The API reason and data shape are in
 [REST API](./rest-api.md#reason-catalogue). SemVer syntax is independent;
 a producer version string never authorizes a different schema.
 
-Decision: the envelope 3 and index 9 gates are the only version gates, and the
+Decision: the envelope 3 and index 10 gates are the only version gates, and the
 receiver has no `moklyVersion` floor. These gates already answer
-426 to every earlier producer: releases up to 0.16 write envelope 2, and 0.17
-writes index 8. Rejected: a floor at 0.18.0, because it refuses no extra
-producer; a separate gate for each detail and preview file, because the
+426 to every earlier producer: releases up to 0.16 write envelope 2, and each
+later release before index 10 writes an older index. Rejected: a release floor,
+because it refuses no extra producer; a separate gate for each detail and preview file, because the
 [content check](../mokly-upload-validation.md#catalogue-content) already
 checks each detail version, and the receiver parses no preview file; and
 accepting only the workspace version, because it refuses compatible published
@@ -138,18 +137,18 @@ the comparison paths per
 
 Exports use these paths; the cloud stores and serves them unchanged.
 
-| Export-relative path                                                        | Purpose                                                                           |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| `index.html`, `404.html`, `view/<path>/index.html`                          | The shell stub, with the same bytes for every route                               |
-| `static/mokly-generated/<path>/index[.<viewport>][.dark].html`              | Current rendered views and documents                                              |
-| `static/mokly-generated/styles/**`, `static/mokly-generated/assets/**`      | Bundled stylesheets and CSS assets                                                |
-| `static/**` outside the generated tree                                      | Referenced authored closure                                                       |
-| `mokly-viewer/index.json`                                                   | Catalogue index 9, also carried in the Plan archive                               |
-| `mokly-viewer/entries/<path>.json`                                          | Entry detail 4 of each current entry                                              |
-| `mokly-viewer/deployment.json`                                              | Static deployment file 1                                                          |
-| `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | Shell bundle, frame probe, styles and fonts                                       |
-| `mokly-viewer/diffs/generations/<64 lowercase hex>/**`                      | Removed details, snapshots, their resources and removed previews, with `no-store` |
-| `mokly-upload.json`, `.mokly-export-artifact`                               | Private ingest metadata                                                           |
+| Export-relative path                                                        | Purpose                                                                            |
+| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| `index.html`, `404.html`, `view/<path>/index.html`                          | The shell stub, with the same bytes for every route                                |
+| `static/mokly-generated/<path>/index[.<viewport>][.dark].html`              | Current rendered views and documents                                               |
+| `static/mokly-generated/styles/**`, `static/mokly-generated/assets/**`      | Bundled stylesheets and CSS assets                                                 |
+| `static/**` outside the generated tree                                      | Referenced authored closure                                                        |
+| `mokly-viewer/index.json`                                                   | Catalogue index 10, also carried in the Plan archive                               |
+| `mokly-viewer/entries/<family path>.json`                                   | Entry detail 5: the family file of each current family                             |
+| `mokly-viewer/deployment.json`                                              | Static deployment file 1                                                           |
+| `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | Shell bundle, frame probe, styles and fonts                                        |
+| `mokly-viewer/diffs/generations/<64 lowercase hex>/**`                      | Historical files, snapshots, their resources and removed previews, with `no-store` |
+| `mokly-upload.json`, `.mokly-export-artifact`                               | Private ingest metadata                                                            |
 
 A comparison generation holds no review file. Mokly writes no
 private manifest and no comparison summary, and the
@@ -176,7 +175,7 @@ The standalone shell sends `credentials: "same-origin"` on its
 index, detail, deployment, comparison and removed-preview reads.
 The root React API
 accepts index and detail objects, so the app fetches the index and every
-detail itself, for public and private catalogues, with the catalogue cookie
+detail file itself, for public and private catalogues, with the catalogue cookie
 for a private one. The package has no transport for comparison documents or
 removed previews. Private comparisons and removed-entry previews stay unavailable
 in the embedded viewer. The standalone shell needs a catalogue cookie
@@ -245,6 +244,6 @@ in the same change, so no code reads two format families. A staged change
 whose receiver and app read both families was rejected, because that code is
 thrown away at the next step. Decision: the cloud converts no stored
 publication to a new format, because the new viewer cannot render an old
-catalogue. A reader for stored 0.14.0 reviews was rejected. The
-[deploy runbook](../../ops/deploy.md) gives the reset that removes the old
-publications.
+catalogue. A reader for stored 0.14.0 reviews was rejected. Old publications
+stay, and the [release cutover](../../ops/mokly-release-cutover.md) says what
+they show.

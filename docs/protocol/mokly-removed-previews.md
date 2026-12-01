@@ -1,5 +1,7 @@
 # Removed Content Previews
 
+Status: The historical file of each removed entry waits for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
+
 ## Behavior
 
 Opening a removed screen, page, or document shows its previous version: the
@@ -77,9 +79,9 @@ A removed entry's previous version is rendered from the base commit into the
 comparison generation that the index's `comparisonUrl` names, and it is
 delivered under the generation routes of the
 [shell delivery contract](./mokly-shell-delivery.md#routes) together with the
-removed entry's [detail](./mokly-shell-delivery.md#entry-detail) at
+removed entry's [historical file](./mokly-entry-details.md#files) at
 `mokly-viewer/diffs/generations/<generation>/entries/<path>.json`. That
-detail carries `generation` and `snapshotId`, and its `views` list the
+file carries `snapshotId`, and the views of its one entry list the
 historical views that exist. Each historical document sits under the
 generation's before side at the address the
 [comparison pane contract](./mokly-comparison-panes.md) derives from the
@@ -87,7 +89,7 @@ entry path and the view axes: one document per historical view for a screen,
 the light document for a page, and one document per scheme in the removed
 record's `colorSchemes` for a document.
 
-A removed screen's historical views are the views of its removed detail,
+A removed screen's historical views are the views of its historical file,
 each with the `removed` state. Pages and documents have no comparison
 record; their documents are delivered the same way. A removed page or
 document also carries the removed preview metadata at
@@ -103,7 +105,7 @@ classification. Uncaptured views render again from the same base inputs.
 The generation's routes answer with `nosniff` and GET/HEAD parity, and its
 files carry the cache policy of the
 [comparison serving contract](./mokly-comparison-serving.md#generation-and-serving). `build` writes every
-removed entry's detail, documents, and preview metadata into the generation,
+removed entry's historical file, documents, and preview metadata into the generation,
 with the documents' transitive resource closure under the
 [resources](./mokly-comparison.md#resources) rule, before installation. Those
 files enter the deployment identity and the ownership inventory, and a
@@ -123,7 +125,7 @@ types are the shapes.
 `snapshotId` is the opaque identity the
 [catalogue contract](./mokly-catalogue.md#serialization-identity-and-versions)
 defines. It selects the exact removed record and generation, and the removed
-entry's detail repeats it. It is a selection key, not an authorization
+entry's historical file repeats it. It is a selection key, not an authorization
 capability, and grants no access to preview bytes. `preview.kind` states the
 entry's kind for the preview; Serve and `build` both emit it when a
 generation exists, and a removed component entry carries none.
@@ -141,15 +143,15 @@ record carries `preview`, and only when `comparisonUrl` is non-null.
 The viewer first resolves the selected snapshot and removed record from the
 index. It resolves the advertised generation against the source origin root
 for object and URL sources. A removed screen's preview takes its views from
-the removed entry's detail that the route loads and accepts under the
-[fences](./mokly-shell-delivery.md#fetch-and-fences) of the shell delivery
-contract. The preview does not read that detail again. The standalone shell
-fetches that detail from the advertised generation. An embedded viewer takes
-it from its host's `detail` source under the
+the historical file that the route loads and accepts under the
+[shell fences](./mokly-shell-fences.md#fetch-and-fences). The preview does
+not read that file again. The standalone shell fetches that file from the
+advertised generation. An embedded viewer takes it from its host's `detail`
+source under the
 [embeddable viewer contract](./mokly-viewer.md#package-and-props). Decision:
 one read serves the route and the preview, not a second read with its own
 checks, because one read applies the fetch rule and the fence once and gives
-the detail one source. A removed page or document reads its preview metadata
+the file one source. A removed page or document reads its preview metadata
 only from the advertised generation. Validated views may then name a
 historical document only on the source origin beneath the advertised
 generation's before-side directory. The viewer never discovers the selected
@@ -162,11 +164,10 @@ navigation message exists for them.
 ## Frames And Lifecycle
 
 Serve, the static build, and embedded viewers with either adapter use one
-presentation path. After the removed entry's detail validates, the viewer
-fetches the historical document of every shown frame before reporting ready.
-Its URL must be on the configured source origin beneath the before-side
-directory of the generation that the index's
-`comparisonUrl` names and the detail's `generation` confirms. The GET carries
+presentation path. After the removed entry's historical file validates, the
+viewer fetches the historical document of every shown frame before reporting
+ready. Its URL must be on the configured source origin beneath the before-side
+directory of the generation that the index's `comparisonUrl` names. The GET carries
 the mount's abort signal and the credential rule of the
 [comparison pane contract](./mokly-comparison-panes.md). Comparison loaders
 also accept the after side; removed previews never do.

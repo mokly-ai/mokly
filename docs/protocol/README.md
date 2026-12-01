@@ -110,6 +110,7 @@ What the shell reads: the catalogue index and entry detail, their routes, identi
 - [Catalogue Serialization, Identity And Versions](./mokly-catalogue-serialization.md)
 - [Catalogue Tree](./mokly-catalogue-tree.md)
 - [Combined Path And Output Format Versions](./mokly-format-versions.md)
+- [Entry Details](./mokly-entry-details.md)
 - [Live catalogue evidence updates](./mokly-live-evidence.md)
 - [Model Package](./mokly-model-package.md)
 - [Portable Viewer Namespace And Version Gates](./mokly-viewer-namespace.md)

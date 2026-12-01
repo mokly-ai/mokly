@@ -1,6 +1,6 @@
 # Publication Index And Changes
 
-Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check.
+Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check. The gate of index version 10 waits for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10).
 
 This is the catalogue index sub-contract of
 [upload validation](./publication-upload-validation.md). Mokly's
@@ -23,9 +23,9 @@ the same Changes.
 
 ## Versions And Entry Paths
 
-Probe `schemaVersion` before any other field. Accept the integer 9 only.
-Any present value other than the integer 9, including 8 or the
-string `"9"`, returns HTTP 426 `upload-unsupported-version`. The
+Probe `schemaVersion` before any other field. Accept the integer 10 only.
+Any present value other than the integer 10, including 9 or the
+string `"10"`, returns HTTP 426 `upload-unsupported-version`. The
 internal error records the index artifact kind, and the response uses the
 fixed [REST copy](./rest-api-surface.md#implemented-surface). A
 missing version and a malformed body return 400 `upload-invalid-bundle`.

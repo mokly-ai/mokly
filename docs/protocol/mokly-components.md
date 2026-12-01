@@ -1,5 +1,7 @@
 # Registered Components
 
+Status: A component's prop schema, controls and props move from the index to its detail in [Milestone 3](../../plans/smaller-catalogue-json.md#milestone-3-index-version-10), and into one family file in [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
+
 ## Product Contract
 
 A registered component owns a catalogue page, optional variant entries, and
@@ -187,12 +189,13 @@ configured and declared stylesheets. Serve, `build`,
 and Changes use the same rendered documents. Nothing is written to the
 repository.
 
-The read model gives a component entry `propSchema`, `props` in the wire form,
-`slots`, `suppliedSlots`, `controls`, `views`, and `variantOf` exactly on a
-variant, under the [catalogue contract](./mokly-catalogue.md); a parent has
-its own views and an empty `suppliedSlots`. Per-view usage, resource
-evidence, and the workspace lists travel in the entry detail of the
-[shell delivery contract](./mokly-shell-delivery.md#entry-detail).
+The index record of a component carries `slots`, `suppliedSlots`, `views`,
+and `variantOf` exactly on a variant, under the
+[catalogue contract](./mokly-catalogue.md); a parent has its own views and an
+empty `suppliedSlots`. The family file of the
+[entry details](./mokly-entry-details.md) carries `propSchema` and `controls`
+once for the family, each entry's `props` in the wire form, per-view usage
+and resource evidence, and the usage lists.
 Comparison metadata and props contain no timestamps, absolute checkout paths,
 function bodies, or transient control values. Only data props are serialized
 as values; slots serialize ownership references and rendered material, never

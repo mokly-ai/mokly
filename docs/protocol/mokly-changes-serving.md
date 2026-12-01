@@ -1,5 +1,7 @@
 # Changes Serving And Comparison
 
+Status: The historical files wait for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family), and the snapshots that only a reader opens, with the output of `mokly publish` without an after side, for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+
 Continuation of [Changes And Screen Comparisons](./mokly-changes.md).
 
 ## Generation and serving
@@ -47,9 +49,28 @@ output directory of `build`, with its symlink-resolved in-repository target,
 is excluded from source capture and resource comparison, so a build never affects
 its own Changes.
 
-A complete comparison is one generation: the entry detail v4 of every
-removed entry, the removed previews, and the snapshots of both sides with
-their transitive resources. The review result v8 of the
+A complete comparison is one generation: the historical file of every
+removed entry, the removed previews, and the snapshots of the documents that
+a reader can open, with their resources. These are each view of each entry
+that has an eligible view under the
+[screen controls](./mokly-changes-controls.md#screen-controls), each document
+of each removed entry, and each catalogue document that a kept document
+embeds, transitively, on the same side. A generation holds only the resources
+of the kept documents. The output of `mokly publish` holds no after side, and
+its index says that the after pane reads the current document, under the
+[pane roots](./mokly-comparison-panes.md#pane-roots). The output of
+`mokly build` keeps both sides, and Serve keeps its own captured sides under
+the [selected comparison contract](./mokly-selected-comparisons.md).
+Decision: a generation holds only what a reader can open, because the viewer
+fetches a snapshot only for a comparable view and for a removed entry. Both
+sides of every view were rejected, because a pull request without a
+comparable view then still writes a snapshot of every document. Decision:
+`publish` writes no after side, because a receiver keeps each publication at
+an origin whose files never change. `build` keeps its after side, because a
+generic host can replace a current document between the deployment check and
+the fetch of a pane.
+
+The review result v8 of the
 [comparison contract](./mokly-comparison.md#review-result-v8-and-snapshot-v4)
 stays in memory, and the index and the entry details carry its public facts.
 No HTML report, no summary file, and no navigation payload is written; the terminal reports the counts and the
@@ -57,13 +78,13 @@ diagnostics. The [catalogue change contract](./mokly-catalogue-changes.md#change
 defines the Changes count; the terminal reports it with the moved count and
 the ignored-only diagnostic count beside it.
 
-Base and head panes live under separate snapshot roots named by
+Base and head snapshots live under separate snapshot roots named by
 `snapshotViewPath` in the [artifact path contract](./mokly-artifact-paths.md),
 with `previousPath` for the before side of a paired entry. A side that a
-view's state lacks has no document: `added` has no before side, and `removed`
-has no after side. Local resources that a pane's HTML or CSS references are
-copied transitively, binary fonts and images included; explicit HTTP(S) and
-`data:` resources stay external. Snapshot bytes are the composed documents of
+view's state lacks has no document: `added` has no before side, and
+`removed` has no after side. Local resources that a kept pane document's HTML
+or CSS references are copied transitively, binary fonts and images included;
+explicit HTTP(S) and `data:` resources stay external. Snapshot bytes are the composed documents of
 each side, byte for byte, even when ignore normalization changes a
 classification. No timestamp and no absolute path enters the JSON. The
 [review validation contract](./mokly-component-review-validation.md) owns

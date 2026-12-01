@@ -798,11 +798,11 @@ scheduled; see [maintenance](./maintenance.md) and
 ## Mokly Release Cutover
 
 A Mokly change that changes the upload or catalogue formats needs an ordered
-cutover after its merge: deploy the receiver first, reset the stable
-environments, republish the dogfood catalogue and recreate the labelled PR
-previews. [Mokly release cutover](./mokly-release-cutover.md) covers the
-0.19.0 frame upgrade and the earlier format cutover. The frame upgrade needs
-republication without a database reset.
+cutover after its merge, which deploys the receiver first.
+[Mokly release cutover](./mokly-release-cutover.md) gives the steps of each
+cutover. The index 10 cutover keeps every account, project and publication,
+and needs no database reset. The 0.19.0 frame upgrade needs republication
+without a database reset.
 
 The dated proofs above remain historical evidence. Record a new credentialed
 proof after the cutover; local Markdown checks do not supply it.

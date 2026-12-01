@@ -1,6 +1,6 @@
 # Portable Viewer Namespace And Version Gates
 
-Status: No receiver rejects `usage` or `resourceEvidence` in an index yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud.
+Status: No receiver rejects `usage` or `resourceEvidence` in an index yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. Index version 10 and entry detail version 5 wait for [Milestone 3](../../plans/smaller-catalogue-json.md#milestone-3-index-version-10), and the family files for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
 
 ## Paths And Single Ownership
 
@@ -12,10 +12,10 @@ fixed.
 
 | Path below `mokly-viewer/`                                   | Purpose                                                         | Where         |
 | ------------------------------------------------------------ | --------------------------------------------------------------- | ------------- |
-| `index.json`                                                 | the catalogue index v9                                          | Serve, output |
+| `index.json`                                                 | the catalogue index v10                                         | Serve, output |
 | `deployment.json`                                            | the deployment file v1                                          | output only   |
-| `entries/<entry path>.json`                                  | one entry detail v4 per current entry                           | Serve, output |
-| `diffs/generations/<generation>/entries/<entry path>.json`   | the entry detail v4 of a removed entry                          | Serve, output |
+| `entries/<family path>.json`                                 | one family file, entry detail v5, per current family            | Serve, output |
+| `diffs/generations/<generation>/entries/<entry path>.json`   | the historical file, entry detail v5, of a removed entry        | Serve, output |
 | `diffs/generations/<generation>/snapshots/**`, `previews/**` | snapshot documents and resources, removed page preview metadata | Serve, output |
 | `diffs/generations/<generation>/`                            | the generation root, which renews a retained generation         | Serve only    |
 | `client/**`, `shell.css`, `fonts/**`                         | the shell bundle, the frame probe, styles, and fonts            | Serve, output |
@@ -46,7 +46,7 @@ slash; HTTP URLs prepend `/`:
 ```text
 mokly-viewer/index.json
 mokly-viewer/deployment.json
-mokly-viewer/entries/<entry path>.json
+mokly-viewer/entries/<family path>.json
 mokly-viewer/diffs/generations/<64 lowercase hex>/entries/<entry path>.json
 static/mokly-generated/<document route>
 static/<catalogue-relative authored closure file>
@@ -59,8 +59,8 @@ contains a review file. The upload Plan contains only `mokly-upload.json`,
 full-artifact upload; Blob digest, size, and snapshot
 accounting follow the [upload exchange](./mokly-upload-exchange.md).
 Catalogue references, frame URLs, the frame probe, geometry and navigation
-checks, CORS allowlists, deployment hashing, receiver fixtures, archive
-assertions, and provider adapters all use these exact paths. `/view/` and
+checks, deployment hashing, receiver fixtures, archive assertions, and
+provider adapters all use these exact paths. `/view/` and
 `/static/` keep their meanings. No other file or alias
 exists under `mokly-viewer/`, and a host does not rewrite another path to the
 index.
@@ -85,7 +85,7 @@ unreadable deployment file, including one with another version, changes
 nothing. The deployment file requires schema version 1 and is static-only;
 Serve never writes or answers it. No other envelope exists.
 
-Index v9 carries identity-only entries: no layout prefix, per-entry route,
+The index carries identity-only entries: no layout prefix, per-entry route,
 `documentPath`, or `fragmentPath`. A reader derives every file from the
 entry's path, viewport, and scheme through the artifact path contract. The
 index carries no `usage` and no `resourceEvidence`. The detail carries them.

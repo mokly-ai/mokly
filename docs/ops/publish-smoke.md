@@ -6,12 +6,15 @@ needed. The process smoke creates a unique Postgres schema, uses temporary
 storage and API-created projects/tokens, then drops the schema after its child
 processes exit.
 
-The published-CLI path installs `@mokly/mokly@latest` from npm in an isolated
-prefix. Its other dependencies resolve to versions published at least an hour
-before the run, or before that release when it is newer. So a third-party
-release that npm is still publishing cannot make the install fail.
-It records that version and runs its executable against the frozen v0.19 source
-fixture on a clean committed checkout.
+Until the first release that writes catalogue index 10, the CLI path publishes
+with the workspace CLI that `npm run build` builds, because every earlier
+release writes an index that the receiver refuses with HTTP 426. From that
+release on, the published-CLI path installs `@mokly/mokly@latest` from npm in
+an isolated prefix. Its other dependencies resolve to versions published at
+least an hour before the run, or before that release when it is newer. So a
+third-party release that npm is still publishing cannot make the install fail.
+The path records the version of its CLI and runs that CLI against the frozen
+v0.19 source fixture on a clean committed checkout.
 Neither path turns a current-only upload into an
 available `listScreens` or screen-specific Share API response; those paths
 remain `operation-unavailable` under the comparison-only API projection
@@ -95,8 +98,10 @@ It publishes through the
      --repository github.com/mokly-ai/mokly-cloud
    ```
 
-   `SMOKE_CONSUMER` is the smoke's isolated installation prefix. Every build,
-   publish, and recording command uses its one executable. The smoke rejects
+   `SMOKE_CONSUMER` is the smoke's isolated installation prefix. Until the
+   first release that writes catalogue index 10, the workspace CLI takes the
+   place of its executable. Every build, publish, and recording command uses
+   that one executable. The smoke rejects
    linked packages, linked executables, and paths outside that installation.
    It records the version from the installed package.
    `MOKLY_ENDPOINT` is the exact local
@@ -113,9 +118,11 @@ It publishes through the
    `--base HEAD~1` compares the two clean committed revisions, and the CLI
    renders the base side from the first commit's sources. The
    smoke requires a stored upload envelope 3 with the installed version and a
-   catalogue index 9 whose Changes count includes the changed screen.
-   It compares the served files byte for byte with a strict
-   build of the same commit and base. The second run
+   catalogue index 10 whose Changes count includes the changed screen.
+   It compares the served files byte for byte with the real output of a
+   `publish` of the same commit and base, which a `publish` that a loopback
+   receiver refuses keeps in its private directory. A strict build is not the
+   reference, because `publish` writes no after side. The second run
    reports `Mokly catalogue already published for this commit.` and leaves
    one ready
    publication. The explicit canonical repository identity keeps the smoke

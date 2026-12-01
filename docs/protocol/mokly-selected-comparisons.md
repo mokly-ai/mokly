@@ -1,5 +1,7 @@
 # Selected live comparisons
 
+Status: The family file of a variant's entry waits for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family), and the pane roots of a static build for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+
 A selected comparison compares, in Serve on demand, each compared row that the
 canvas shows, head against base, in the row's shown views. It reads only those
 rows' views and their resources. It never renders the whole catalogue,
@@ -40,7 +42,9 @@ previous version is delivered with its detail under the generation that the
 index's `comparisonUrl` names, under
 [removed previews](./mokly-removed-previews.md). Current browsing never
 requests comparison documents. A static build requests no selection: it
-resolves every compared row's documents against its packaged `comparisonUrl`.
+resolves every compared row's documents at the
+[pane roots](./mokly-comparison-panes.md#pane-roots) of its packaged
+`comparisonUrl`.
 Its shell checks the
 [deployment file](./mokly-export-delivery.md#static-navigation) once for each
 change, when it opens the comparison or changes the shown views or the mode,
@@ -113,13 +117,13 @@ Changes evidence produces the retryable comparison failure state; the server
 never falls back to an exhaustive foreground build.
 
 The selection returns no comparison record. The
-[detail](./mokly-shell-delivery.md#entry-detail) of the selection's entry
+[detail](./mokly-entry-details.md#entries-and-views) of the selection's entry
 carries its comparison facts: its `before` address, view states, ignored
 regions, rule and resource evidence with owners, and direct reasons, under the
 [comparison records](./mokly-component-comparison-records.md). A component
 parent's generation captures the documents of its own views, and a variant's
 generation only the variant's documents. The parent record still supplies
-the variant's evidence ownership in the variant's detail. Catalogue-wide
+the variant's evidence ownership in the variant's entry of the family file. Catalogue-wide
 affected-consumer evidence stays in the entry detail's workspace. A missing
 entry fails without capturing documents.
 

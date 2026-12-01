@@ -13,8 +13,8 @@ Authored sources define the catalogue: HTML screens, components, and pages,
 use case files, Markdown documents, folder records, entry modules, and
 stories files under the configured roots, plus the configuration file, the
 renderer module, and the configured stylesheets. The catalogue model is built
-from them in memory on every start and after every watched change. The [catalogue index v9](./mokly-shell-delivery.md#catalogue-index)
-and the [entry detail v4](./mokly-shell-delivery.md#entry-detail) are the
+from them in memory on every start and after every watched change. The [catalogue index](./mokly-shell-delivery.md#catalogue-index)
+and the [entry details](./mokly-entry-details.md) are the
 public form of the model.
 
 ## Discovery And Validation
@@ -96,7 +96,7 @@ Git only through the bounded comparison work of the
 entry, captures the head during the build check for Changes and output, reports
 warnings, and writes the static site into the directory `--out` names,
 `mokly-static/` at the repository root by default, which Git must ignore. It
-writes the shell stub per route, the index, one detail per entry, every
+writes the shell stub per route, the index, the entry details, every
 document, the comparison generation, the viewer bundle, styles, and fonts
 under the [static build contract](./mokly-export.md) and the
 [static delivery contract](./mokly-export-delivery.md). An error fails the

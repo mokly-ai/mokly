@@ -1,5 +1,7 @@
 # Catalogue Upload v3
 
+Status: The comparison generation of `publish` without an after side waits for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+
 ## Boundary
 
 Receivers, hosted or self-hosted, need only the published `@mokly/mokly`
@@ -56,7 +58,9 @@ its own private directory outside the repository. The `Mokly publish build` line
 [terminal errors contract](./mokly-terminal-errors.md) names that output, under the
 [static build contract](./mokly-export.md) and its ownership rules. `--config`
 uses normal discovery. Comparisons are included by default: `--base` overrides
-`review.base` (default `origin/main`). `--no-changes` skips base lookup and
+`review.base` (default `origin/main`). The comparison generation of `publish`
+holds no after side, under the
+[generation rule](./mokly-changes-serving.md#comparison-engine). `--no-changes` skips base lookup and
 comparison generation, including removed entries and comparison assets and
 controls. It rejects an explicit `--base`. Both modes build and validate the
 catalogue. Build warnings fail the command before output installation or upload
@@ -161,7 +165,7 @@ Readers reject missing/extra upload-manifest fields and duplicate JSON keys.
 
 - `moklyVersion` is the installed package's exact SemVer, including prerelease
   or build metadata, at most 255 UTF-8 bytes. `schemaVersion` versions this
-  envelope independently of the catalogue index v9.
+  envelope independently of the catalogue index version.
 - `repository` obeys the identity grammar above; it is an assertion to authorize,
   not proof of repository ownership. `host` is at most 253 bytes; owner and name
   are each at most 255 bytes.

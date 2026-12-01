@@ -1,5 +1,7 @@
 # Cloud Build Runner
 
+Status: The receiver gate of catalogue index 10 waits for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10).
+
 The runner executes one [cloud build](./cloud-builds.md) attempt in a one-shot
 E2B sandbox. `mkc-build-interface` owns the `BuildRunner` trait (one `run`
 operation returning a boxed, cancellable future), `BuildRequest`, `BuildLogSink`, `BuildStep` and `BuildOutcome`.
@@ -134,8 +136,12 @@ to D (or R without an install). The first `node_modules/.bin/mokly` found is
 the repository's CLI. The runner first runs `<that path> --version`; a
 nonzero exit, output that is not a SemVer, or a version below
 `MIN_MOKLY_VERSION` ends the run as `UnsupportedMoklyVersion`.
-`MIN_MOKLY_VERSION` is 0.18.0, the first release that writes upload envelope 3
-with catalogue index 9, the only versions the receiver accepts.
+`MIN_MOKLY_VERSION` is 0.18.0, the first release that writes upload envelope 3.
+The receiver accepts only catalogue index 10, so a release that writes an
+older index passes the floor and gets HTTP 426 at upload. Decision: the floor
+rises to the first release that writes index 10 only after that release ships,
+because the toolchain gate requires the workspace version to meet the floor,
+and versions advance only through the release pull request.
 Otherwise it runs `<that path> publish --config
 <config_path> --repository github.com/<owner>/<name> <mode>`. When no candidate has a CLI, the runner uses the newest npm release:
 `npm exec --yes --package=@mokly/mokly@latest -- mokly publish` with the same
