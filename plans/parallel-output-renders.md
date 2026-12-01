@@ -125,9 +125,11 @@ Evidence: `.context/parallel-output-renders/measurements.md`.
 
 Depends on: every other milestone
 
-- [ ] Rebase onto `main` after the stream output pull request merges.
-- [ ] Add a follow-up item under `plans/follow-ups/` for the disk-backed
+- [x] Rebase onto `main` after the stream output pull request merges.
+- [x] Add a follow-up item under `plans/follow-ups/` for the disk-backed
       capture, option C of the decision, so that each view renders once.
+- [x] State the window of rendered views in the memory rule of
+      `docs/protocol/mokly-export.md`, which still said one view at a time.
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
 - [ ] Commit with Conventional Commits and push the branch.
 - [ ] Review the complete local diff against `origin/main` with the
@@ -140,6 +142,8 @@ Depends on: every other milestone
 - [ ] Open the pull request. Its description gives the decisions and the
       design calls of this plan with their dates, a permalink to this plan,
       and the follow-up items that the change adds.
+
+Evidence: `.context/parallel-output-renders/follow-up-items-check-1.md`.
 
 ## Post-merge follow-up (non-blocking)
 

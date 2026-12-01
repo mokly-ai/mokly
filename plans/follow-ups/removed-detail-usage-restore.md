@@ -122,6 +122,7 @@
   `crates/mokly-compare/src/projection_inputs.rs`, restored each kept base
   document through `comparison_document` only for its usage, until
   2026-11-16.
+- **Related:** `plans/follow-ups/head-capture-overflow-renders-twice.md`: its option B changes `capture_with_bound` and `CapturedGeneration::render`, which this item names.
 - **Recommendation:** C. It removes the restore and keeps every check and
   error of the current reads. B is simpler, and it gives a base without a
   capture the checks of a captured base. Choose B if the user accepts that
