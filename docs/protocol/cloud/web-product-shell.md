@@ -198,8 +198,8 @@ disclosure per [Viewer host](./viewer-host.md#version-failure).
 The desktop shell of [Desktop application](./desktop-app.md) serves this web
 route from its bundled export at the desktop origin, which the API and the
 catalogue hosts admit, so the catalogue frames and the access-grant cookie
-work as in a browser. Managed screen frames remain subject to the
-[current viewer limit](./desktop-app.md#current-viewer-limit). iOS and Android host
+work as in a browser. Managed screen frames mount as
+[screen frames](./desktop-app.md#screen-frames) says. iOS and Android host
 the web viewer route in a web view with native chrome around it, and receive
 the catalogue access-grant cookie rather than the app session. No mobile build
 ships in this scope; the web route is what a native header drives.

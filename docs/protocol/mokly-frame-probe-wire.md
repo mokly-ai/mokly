@@ -8,7 +8,12 @@ exchanges messages with the [frame probe](./mokly-frame-probe.md).
 
 `frameOrigin` is required: a canonical serialized HTTP(S) origin with no path,
 query, fragment, userinfo, or opaque `"null"` value. It must differ from the
-app origin and equal the view URL's origin. Reject `file:`, `data:`, `srcdoc`,
+app origin and equal the view URL's origin. The app origin is the host
+origin. It is a serialized origin of any scheme with an authority, such as
+an application shell's own scheme. An opaque `"null"` origin and a `file:`
+origin are not host origins. Decision: a host on its own scheme mounts
+frames, because a desktop shell serves the viewer from such an origin; an
+HTTP(S)-only host rule was rejected, because it blocked every frame there. Reject `file:`, `data:`, `srcdoc`,
 opaque frames and redirects to another origin. Set exactly
 `sandbox="allow-same-origin allow-scripts"`; grant no forms, popups, downloads
 or top-navigation token. The frame must be hosted on a separate origin from
@@ -20,7 +25,7 @@ On each mount, generate 128 random bits using `crypto.getRandomValues` and
 encode them as 32 lowercase hex characters. Set one `mokly-host` query parameter
 to the app's exact serialized origin, using URL query encoding; preserve the
 view's validated hash and other approved parameters. The frame probe requires
-exactly one valid HTTP(S) host-origin parameter distinct from its own origin.
+exactly one valid host-origin parameter distinct from its own origin.
 The static host must ignore queries for file lookup. Never derive trust from
 `document.referrer`, a message-supplied origin, or a wildcard.
 
