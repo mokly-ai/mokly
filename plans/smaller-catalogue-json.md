@@ -719,10 +719,10 @@ Depends on: 3
 
 Item 3 E: the Share panel of an old publication hides its Screen group, as it does for a publication without a comparison.
 
-- [ ] Read the `product-ui` and `typescript` skills.
-- [ ] Let the Share panel treat `operation-unavailable` from `listScreens` as no list, and hide its Screen group, in `packages/app/src/viewer/panels/share.tsx`.
-- [ ] Add a test: an `operation-unavailable` list gives the panel without its Screen group, and any other failure, also a 503 with another reason such as `unavailable` or `migrations-pending`, still shows "Screens couldn’t load" with **Try again**.
-- [ ] Open the Share panel of an old publication in the app, and save a screenshot under `.context/smaller-catalogue-json/`.
+- [x] Read the `product-ui` and `typescript` skills. Branch: `calummoore/smaller-json-milestone-5-share-panel-bfnb`.
+- [x] Let the Share panel treat `operation-unavailable` from `listScreens` as no list, and hide its Screen group, in `packages/app/src/viewer/panels/share.tsx`. Branch: `calummoore/smaller-json-milestone-5-share-panel-bfnb`.
+- [x] Add a test: an `operation-unavailable` list gives the panel without its Screen group, and any other failure, also a 503 with another reason such as `unavailable` or `migrations-pending`, still shows "Screens couldn’t load" with **Try again**. Branch: `calummoore/smaller-json-milestone-5-share-panel-bfnb`.
+- [x] Open the Share panel of an old publication in the app, and save a screenshot under `.context/smaller-catalogue-json/`. Branch: `calummoore/smaller-json-milestone-5-share-panel-bfnb`.
 
 ## Milestone 6: Usage rows
 
