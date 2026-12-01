@@ -218,6 +218,9 @@
     `CssError::RootRoute`, so that a root module path that cannot form a
     route reports the catalogued row and not the internal wrapper. Answer D
     here removes only the Storybook folder case, so that item stays.
+  - [shared-preview-css-per-folder.md](./shared-preview-css-per-folder.md): the
+    same folder forms at `bundle_style_roots.rs:141-145`. Its option C gives the
+    later sheets of a shared preview file the route form that this item decides.
 - **Recommendation:** D. The always-on rules forbid a new build error without
   the user, and D removes it with every working route kept.
 - **Action:** ask the user, because each option either keeps a new build

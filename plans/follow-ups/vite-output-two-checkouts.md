@@ -52,7 +52,7 @@
   - Design call 26 of `plans/storybook-support.md`, made on 2026-11-18,
     applies the same reason to the failure reason that Mokly shows for a
     story that cannot render: the text holds no absolute path.
-    `docs/protocol/mokly-storybook-failures.md:150-153` states it as a
+    `docs/protocol/mokly-storybook-failures.md:152-155` states it as a
     decision.
   - The font plugin of `@storybook/nextjs-vite` names each `next/font/local`
     font `font-` and an MD5 hash of its sources. It does this at line 152 of

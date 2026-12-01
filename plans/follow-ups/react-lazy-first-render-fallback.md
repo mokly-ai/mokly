@@ -37,7 +37,7 @@
   - A view shows lazy content when its module loaded before the render, for
     example after a top-level `await import()`
     (`tests/fixtures/vite/src/page.mockup.ts:7`) or a Storybook loader
-    (`docs/protocol/mokly-storybook.md:136`).
+    (`docs/protocol/mokly-storybook.md:138`).
 - **Problem:** The first render of a generation that reaches a `React.lazy`
   component gives its Suspense fallback, or fails when no boundary encloses
   it. A later view of the same generation in the same worker can render the

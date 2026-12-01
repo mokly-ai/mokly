@@ -74,6 +74,9 @@
     2026-11-23, set the `file` loader rule and the loader order. They
     change the value of an import, not its module name, so they do not
     cover this problem.
+  - [file-loader-token-wording.md](file-loader-token-wording.md) corrects the
+    term **Asset import** of this item: the import gives the component an
+    asset token, not a URL. Neither item waits for the other.
 - **Recommendation:** C. A valid esbuild import then bundles, and the digest
   rule of the bundling contract holds.
 - **Action:** fix after merge, apply C, because the failure exists before

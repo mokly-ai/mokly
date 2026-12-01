@@ -85,7 +85,7 @@
 - **Background:**
   - Under the Vite adapter, Mokly loads Storybook's merged setup for each
     Storybook folder. Unless the setup sets a root, its Vite root is the
-    parent of the folder (`docs/protocol/mokly-vite-adapter.md:76-78`). The
+    parent of the folder (`docs/protocol/mokly-vite-adapter.md:77-79`). The
     Storybook setup page says that this is as in the folder's own Storybook
     (`docs/protocol/mokly-vite-adapter-storybook.md:21-22`).
   - Storybook does the same. Its Vite builder sets `root` to the parent of
@@ -126,7 +126,7 @@
     item as not available yet.
   - The font plugin of the same package reads `process.cwd()` itself (line
     269). Mokly's setup uses Vite's mode `development`
-    (`docs/protocol/mokly-vite-adapter.md:73`). In that mode, the font
+    (`docs/protocol/mokly-vite-adapter.md:74`). In that mode, the font
     plugin joins `process.cwd()` with the importer's path (lines 273 and 282
     to 286). It writes the result into the font CSS as `url(/@fs/{path})`,
     and it reads no font file (lines 164 and 170).
@@ -255,7 +255,7 @@
     parent of that folder. That rule also holds for `app()`, the setup that
     loads the Vite config of that parent. Before it, the root was the
     configuration directory. The rule is at
-    `docs/protocol/mokly-vite-adapter.md:76-78`.
+    `docs/protocol/mokly-vite-adapter.md:77-79`.
   - The review of the branch
     `calummoore/storybook-track-h-storybook-setup-on-mc34` found the same
     class for a relative `viteConfigPath` on 2026-11-29. Mokly resolved it
@@ -291,6 +291,9 @@
     with a local font in two folders and compares every generated file. So
     it shows whether a change here of the directory of the local font paths
     makes the font names or files depend on the checkout folder.
+  - [nextjs-dotenv-other-node-env.md](./nextjs-dotenv-other-node-env.md): the
+    same `refreshNextEnv` function. That item decides which dotenv names the
+    read hook accepts under each `NODE_ENV`.
 - **Recommendation:** B. At Small effort, the plugins read the project of the
   folder's parent in both cases, which the protocol already names as the
   root of the setup, and no project changes its `main.*`. C best protects

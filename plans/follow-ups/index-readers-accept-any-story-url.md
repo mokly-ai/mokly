@@ -125,6 +125,9 @@
   - `plans/follow-ups/contract-violation-table-test.md`: the same reader
     contract. It asks for one rejected document for each `ContractViolation`,
     so the new variant of D adds a case there.
+  - [storybook-url-schema-host-rule.md](./storybook-url-schema-host-rule.md):
+    not a repeat. That item covers the configured `storybook.url` in the shipped
+    schema.
 - **Recommendation:** D. The readers then apply the rule of the build, so a
   receiver rejects an index that the build never writes. C best protects the
   codebase, because its type cannot hold another address.

@@ -136,6 +136,8 @@
   - [story-class-uses-with-refs.md](./story-class-uses-with-refs.md) shares
     code. A class story component use with an explicit `ref` records nothing,
     and its option C also instruments the class constructor.
+  - [story-class-initialization-slots.md](./story-class-initialization-slots.md):
+    its option E builds the one class hook that option C here asks for.
 - **Recommendation:** C. It covers the reported write, later assignments, and
   an own accessor `render` with one Small runtime change. E protects the
   codebase best, but its one extra case is a `defineProperty` write during

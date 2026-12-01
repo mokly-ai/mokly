@@ -1,0 +1,145 @@
+# Recorded props collapse distinct input types
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 253, with the new problem of its check.
+- **Location:** `packages/mokly/src/sidecar/story-prop-values.ts:15-27`, the `scalar` function, `:29-35`, the `dateText` function, and `:97-153`, the `propDigest` function. `packages/mokly/src/sidecar/story-use-props.ts:64-71`, the `mokly:props` digest of `copyProps`, `:94-122`, the `copyValue` function, `:124-134`, the `copyElement` function, and `:136-160`, the `copyContainer` function. `crates/mokly-model/src/material.rs:19`, the `props_key` function, and `crates/mokly-model/src/usage_context.rs:72`, where a reader checks it. `crates/mokly-compare/src/instance_impact.rs:30-47` and `crates/mokly-compare/src/projection_inputs.rs:63-66`, where Changes reads the props key. `docs/protocol/mokly-story-component-recorded-props.md`, section "Value Forms". `tests/story_use_props.test.ts:56`.
+- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option E changes the value forms of `docs/protocol/mokly-story-component-recorded-props.md`, and no recorded user decision covers that change.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Story component use:** a JSX element whose type is the `component` of
+    a stories file's meta. Mokly records it as an instance of that stories
+    entry.
+  - **Recorded props:** the props of a use in the data form of the record,
+    under the section "Value Forms" of the recorded props page.
+  - **Props key:** a digest of the recorded props of a use. The sidecar
+    computes it, and the Rust core computes it again from the record with
+    `props_key`.
+  - **Implementation proof:** a pair of uses with equal inputs and different
+    output. Changes then lists the receiving component as changed.
+- **Background:**
+  - Changes pairs a use of the base with the use of the same key on the
+    branch. The pair is an implementation proof when its path, its props
+    key, its slots with their owners, and its supplied content are equal,
+    and its output differs, at `instance_impact.rs:30-47`.
+  - When the props key differs, the screen gets an input change, at
+    `projection_inputs.rs:63-66`.
+  - The section "Value Forms" gives the forms in words. `NaN`, the
+    infinities, and a bigint record as a tagged text. A valid `Date` records
+    as its ISO text. A function inside an object records as one fixed text.
+    An element records as its canonical form, with its type name, its key,
+    and its props.
+  - The code gives the texts, at `story-prop-values.ts:17-25` and `:153`:
+    `mokly:accessor`, `mokly:function`, `mokly:number:NaN`,
+    `mokly:bigint:5`, `mokly:string:` with a JSON text, and `mokly:digest:`
+    with a digest.
+  - A string that is well formed records unchanged. A string that is not
+    well formed records as a `mokly:string:` text, at lines 22-25.
+  - The props of an element with a key that is not data, or with too many
+    keys, record as `{ "mokly:props": ... }` with a digest, in `copyProps` at
+    `story-use-props.ts:64-71`. An object with a reserved key, such as
+    `constructor`, records as a digest text, at line 145.
+  - On 2026-11-26 the user chose that every prop value records without a
+    failure. On 2026-11-19 the user chose that function props stay out of
+    the record.
+- **Problem:**
+  - Two inputs that a component can tell apart give one record and one
+    props key. A probe of 2026-12-01 gave equal records for each of these
+    pairs:
+    - a `Date` and its ISO string
+    - `NaN` and the string `"mokly:number:NaN"`
+    - `5n` and the string `"mokly:bigint:5"`
+    - a nested function and the string `"mokly:function"`
+    - a getter and the string `"mokly:accessor"`
+    - a `Map` and its digest text
+    - a supplied element and a plain object with the same `type`, `key`, and
+      `props`
+  - A component that branches on the type of an input then renders other
+    output for the same props key. The test
+    `story use props record date and tagged non-JSON scalars`, at
+    `tests/story_use_props.test.ts:56`, checks each text form alone. So no
+    test compares two such inputs.
+- **Screenshot:** Compare a screen that supplies a date with one that
+  supplies its ISO string. Mark the consumer's missing direct change in
+  Changes.
+- **Impact if no action:** Changes can omit the input edit of a screen. A
+  changed output with an equal props key can also count as a change of the
+  receiving component.
+- **Root question:** How does a caller's edit between two inputs that its
+  component can tell apart stay in Changes, while function props stay out?
+- **Options:**
+  - **A.** Reserve the prefix `mokly:` for the texts that Mokly generates,
+    and escape each authored string that starts with it, also a key such as
+    `mokly:props`. Give a `Date` its own prefix. This changes how such
+    strings and dates appear in records. Effort: Medium.
+  - **B.** Compare the rendered output of a use whose recorded values are
+    ambiguous. This keeps the wire shape, but it can give an edit of the
+    component alone to its consumers. Effort: Medium.
+  - **C.** Give each recorded value an explicit kind, and put the kinds in the
+    digest. Keep ordinary strings unchanged. Update the shared format, the
+    readers, and the generated types. Effort: Large.
+  - **D.** Record a valid `Date`, `NaN`, the infinities, a bigint, a nested
+    function, and an accessor as the digest text of their typed form. An
+    input change then shows a digest where it now shows a date. The element
+    collision stays. Effort: Small.
+  - **E.** Do A. Also record an authored plain object with exactly the keys
+    `type`, `key`, and `props` as a digest text, as the recorder already
+    does for an object with a reserved key. This closes the element
+    collision and keeps the element form. Cost: such an object and each
+    escaped string are less readable in the record. Effort: Medium.
+  - **F.** Add one digest of the typed form of all data props to the record
+    of each use, under a reserved prop name. Keep every current value form.
+    The props key of each use changes once. Effort: Medium.
+  - **G.** Add this case to
+    [story-use-implementation-proof.md](./story-use-implementation-proof.md),
+    and apply its option C. That option compares the region of a use whose
+    component code is the same on both sides as the consumer's own output.
+    G waits for that decision. Effort: Medium.
+- **Left out:**
+  - Change only the hash of the sidecar. The Rust reader then cannot check
+    the props key from the record.
+  - A typed digest in a new field outside the recorded props. F is better on
+    every point.
+  - State the limit in the docs. It fails the goal, because Changes still
+    omits the edit.
+  - Compare each story use as part of the consumer's own output. It fails the
+    goal, because an edit of the component's own render then shows on each
+    screen that uses it.
+  - A warning on a change of kind. The comparison cannot see a lost kind,
+    and `--strict` would fail.
+- **Wider fix:** C. The record then tells ordinary text from other values at
+  every level.
+- **Previous examples:**
+  [story-element-type-identity.md](./story-element-type-identity.md):
+  supplied component types collapse to one recorded name and hide a caller
+  edit.
+- **Related:**
+  - [story-use-implementation-proof.md](./story-use-implementation-proof.md):
+    work that waits for this item. Its option C also
+    shows such a swap on the screen when the component code is the same on
+    both sides, which is G here. Its option A alone stops the false
+    component change, so the swap then drops out of Changes. Apply the fix
+    of this item before that option A, or with it.
+  - [story-element-type-identity.md](./story-element-type-identity.md): the
+    same cause, two caller inputs that give one record. Its option E and C
+    here both change the recorded form of a supplied element. Make them one
+    change.
+  - [usage-record-format-versions.md](./usage-record-format-versions.md):
+    work that waits. C adds kinds to the published value, which needs a new
+    format number. C then joins that one format raise.
+  - [story-content-container-copies.md](./story-content-container-copies.md):
+    a weak link. It cites the same `copyContainer` function, for the record
+    of an array subclass.
+- **Recommendation:** E, changed from the review's C by its check. E closes
+  every collision that the probe found. It changes no wire shape, reader,
+  generated type, cloud contract, or format number. C best protects the
+  codebase.
+- **Action:** ask the user, because E changes the value forms of
+  `docs/protocol/mokly-story-component-recorded-props.md`, and no recorded
+  user decision covers that change.
+- **Done when:** Each pair of inputs above gives two props keys, and a test
+  shows it. The status line of
+  `docs/protocol/mokly-story-component-recorded-props.md` then no longer
+  names this case.

@@ -5,12 +5,21 @@
 - **Added:** 2026-11-25, from round 1 of the implementation review of the
   branch `calummoore/storybook-track-d-finish-nkpi`, finding 35, option D.
   The branch applied option B of that finding, a direct fix for
-  `import.meta.resolve`. This item is its wider fix.
-- **Location:** `packages/mokly/src/sidecar/vite-config-source.ts:26`,
-  `packages/mokly/src/sidecar/vite-config-bundle.ts:157`,
-  `packages/mokly/src/sidecar/vite-config-context.ts:25`,
-  `packages/mokly/src/sidecar/vite-config-resolution.ts:19`, and
-  `tests/sidecar_vite_config_loading.test.ts:26`.
+  `import.meta.resolve`. This item is its wider fix. Updated on 2026-12-01
+  from the branch `calummoore/mokly-storybook-integration`, Milestone 38
+  review round 1 of `plans/storybook-support.md`, finding 202, as an example
+  of the class.
+- **Location:** `packages/mokly/src/sidecar/vite-config-source.ts:33-39`,
+  the `import.meta` values of each config module,
+  `packages/mokly/src/sidecar/vite-config-bundle.ts:131-135`, the rule of
+  the config bundle for each resolved file, and `:176-181`, the run from a
+  `data:` URL,
+  `packages/mokly/src/sidecar/vite-config-context.ts:10-47`, the source
+  context, `packages/mokly/src/sidecar/vite-config-resolution.ts:40-42`, the
+  `viteConfigSpecifier` function, and `:73-83`, the resolve hook,
+  `tests/sidecar_vite_config_loading.test.ts:26`, and
+  `tests/sidecar_vite_config_loading.test.ts:123`, the test "Vite {side}
+  bundles installed JSON imports for Changes".
 - **Reason:** D replaces the config loader of the adapter, a Large change
   beyond the direct fix of the branch that found it.
 
@@ -36,19 +45,21 @@
     It throws for `import.meta.resolve` in a CommonJS config, at
     `node_modules/vite/dist/node/chunks/node.js:38103`. Its substitute takes
     an optional second argument, at `node.js:38102`, and uses a parent
-    namespace, at `node.js:407`.
+    namespace, at `node.js:408`.
   - Mokly's use of Vite writes no file. An orchestrator design call of
-    2026-11-18 and `docs/protocol/mokly-vite-adapter.md:104` state it.
+    2026-11-18 and `docs/protocol/mokly-vite-adapter.md:95-96` state it.
   - On the base side, the location of a config module is in the base
     extraction, which has no `node_modules`, as
     `tests/vite_changes.test.ts:32` shows. So that location alone cannot
     resolve a package. Packages come from the side's selected installation.
-  - The resolve hook that `withViteConfigResolution` installs gives the
-    config's package lookups the side's lookup only while `loadViteConfig`
-    runs. See `packages/mokly/src/sidecar/vite-config.ts:30` and
-    `packages/mokly/src/sidecar/vite-config-resolution.ts:19`. Vite runs a
-    plugin `config` hook later, in `resolveConfig`, at
-    `packages/mokly/src/sidecar/vite-setup.ts:119`.
+  - One Node resolve hook gives the package lookups of config modules the
+    side's lookup, at
+    `packages/mokly/src/sidecar/vite-config-resolution.ts:73-83`. The setup
+    load, `resolveConfig` included, runs inside
+    `recordViteConfigResolution`, at
+    `packages/mokly/src/sidecar/vite-setup.ts:60-61`. Later hooks run inside
+    `withViteConfigResolution`, such as the watch events at
+    `packages/mokly/src/sidecar/vite-context.ts:174-176`.
   - Vite's exported `loadConfigFromFile` writes into `node_modules/.vite-temp`,
     at `node.js:38171`. It resolves externals with Vite's own resolver from
     the config's directory, at `node.js:38066`. Vite does not export
@@ -69,14 +80,16 @@
     file, and a relative resolution failed.
   - The direct fix lists each module value by hand. A value that it does not
     list repeats this defect.
-  - The config wrapper resolves a computed `import()` with CommonJS
-    `require.resolve` and then `pathToFileURL`, at
-    `packages/mokly/src/sidecar/vite-config-context.ts:25`. So a package
-    whose `exports` has only an `import` condition fails, and a dual package
-    loads its `require` entry. An unprefixed builtin name such as `"path"`
-    becomes a file path in the working directory. The review of 2026-11-25
-    found this. D removes the wrapper, because Node then resolves `import()`
-    itself.
+  - The review of 2026-11-25 also found that the config wrapper resolved a
+    computed `import()` with CommonJS `require.resolve`. Commit `dfbc46c4c`
+    of the same day replaced that step. The wrapper now passes the specifier
+    and the file URL of the config module to the resolve hook, with the
+    original import conditions, at `vite-config-context.ts:41-45`. This is
+    one more value that the wrapper lists by hand. D removes the wrapper,
+    because Node then resolves `import()` itself.
+  - Each bundler rule is one more place where Mokly's loader can differ from
+    Vite's default loader. The JSON case under **Previous examples** is such
+    a case.
 - **Impact if no action:** A config that Vite accepts can fail in Mokly
   before the first catalogue entry compiles.
 - **Root question:** How does each config module get every `import.meta`
@@ -124,17 +137,30 @@
 - **Wider fix:** D. B still lists each module value by hand, so a value that
   it does not list repeats this defect. D lets Node bind every `import.meta`
   value to the module's own file.
-- **Previous examples:** Commit `fa9b18de2` restored per-file config metadata
-  and local CommonJS imports.
+- **Previous examples:**
+  - Commit `fa9b18de2` restored per-file config metadata and local CommonJS
+    imports.
+  - On 2026-12-01, a review of the branch
+    `calummoore/mokly-storybook-integration` found that the config bundle
+    passed each installed JSON file to Node as an external `file:` URL. An
+    in-memory probe of `import pkg from "react/package.json"` failed with
+    `ERR_IMPORT_ATTRIBUTE_MISSING`, which says that the module needs an import
+    attribute of `type: json`. Vite 8.3.8 bundles a resolved `.json` file, at
+    `node_modules/vite/dist/node/chunks/node.js:38081`.
+  - Commit `fe7af4236` of the same day keeps each resolved JSON file in the
+    config bundle and records its bytes as a setup input, at
+    `vite-config-bundle.ts:132-134`. Its test at
+    `tests/sidecar_vite_config_loading.test.ts:123` covers default and named
+    imports of an installed manifest and of another installed JSON file, on
+    both sides of Changes. D must keep
+    that test passing, because JSON imports are among the bundler rules that
+    move into the hooks.
 - **Related:**
   - `plans/follow-ups/vite-setup-error-location.md`: D replaces the config
     bundle that builds the error locator, so D must return a per-file
     locator.
   - `plans/follow-ups/vite-setup-read-time-evidence.md`: the load hook of D
     can take the read-time digest of each config module.
-  - The branch that found this item records each repository file that Node
-    resolves while the config loads. The resolve hook of D can hold that
-    record too.
   - `plans/follow-ups/vite-base-workspace-export.md`: same code. Its fix goes
     inside `ViteLookup`, which the config bundle and the resolve hook of D
     both call. After D, each import of the Vite config resolves through Node
@@ -149,9 +175,16 @@
     `bundleViteConfig`, before esbuild reads the file. D here must keep that
     check in its resolve or load hook.
   - `plans/follow-ups/storybook-preset-outside-roots.md`: the same code. Its
-    option C changes `recordLocalModule`, which the resolve hook in
-    `packages/mokly/src/sidecar/vite-config-resolution.ts` calls. The resolve
-    hook of D here must keep that record.
+    option C changes `recordLocalModule`, at
+    `packages/mokly/src/sidecar/vite-config-resolution.ts:129`, which the
+    resolve hook calls at `:78`. That record holds each repository file that
+    Node resolves while the config loads. The resolve hook of D here must keep
+    that record.
+  - `plans/follow-ups/base-extraction-committed-links.md` and
+    `plans/follow-ups/vite-outside-env-directory.md`: weak links. Both rely on
+    the `__dirname` define of each config module, at
+    `packages/mokly/src/sidecar/vite-config-source.ts:34`. D replaces that
+    define, because Node then binds the values of the module's own file.
 - **Recommendation:** D. Node then binds every `import.meta` value and every
   import of a config module to its own file, so no value needs a hand copy.
 - **Action:** fix after merge, apply D, because D replaces the config loader

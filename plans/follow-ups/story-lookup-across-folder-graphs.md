@@ -152,6 +152,9 @@
   - [installed-story-components-across-folder-graphs.md](./installed-story-components-across-folder-graphs.md)
     shares code. Its option B adds keys for installed values, so the rule of
     this item then also ranks installed keys.
+  - [vite-split-clause-declaring-files.md](./vite-split-clause-declaring-files.md)
+    shares a file. It changes the `split` method of `registry-bridge.ts`,
+    not `get`. Neither item waits for the other.
   - [folder-graph-key-projection.md](./folder-graph-key-projection.md) reads
     the lists that this item decides. It does not wait for this answer.
 - **Recommendation:** D. B keeps the first-match fallback, so a copy of

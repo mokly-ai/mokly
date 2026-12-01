@@ -69,7 +69,7 @@
     The map is complete, because an attached extraction lists the whole tree
     (`crates/mokly-compare/src/sources_extraction.rs:27`).
   - The setup identity uses logical names and digests, under
-    `docs/protocol/mokly-vite-adapter-inputs.md:42`. The config record probes
+    `docs/protocol/mokly-vite-adapter-inputs.md:44`. The config record probes
     each config candidate again at snapshot time
     (`packages/mokly/src/sidecar/vite-setup-snapshot.ts:39`), and the reuse
     stamp probes again (`packages/mokly/src/sidecar/vite-context.ts:110`).
@@ -196,7 +196,7 @@
     defect. Effort: Medium.
   - **G.** For a committed config link whose target the base commit does not
     hold, apply the env precedence rules of
-    `docs/protocol/mokly-vite-adapter-inputs.md:94` to the target. The target
+    `docs/protocol/mokly-vite-adapter-inputs.md:96` to the target. The target
     is absent when the Git index holds it. Else the base reads the
     working-tree file that the head reads, and that read takes part in the
     freshness checks. G pairs with C or F, and it needs the read redirection
@@ -235,7 +235,7 @@
   - A copy of each link target at the link path, with no link on disk, as a
     general approach. It fails the goal for a linked config with relative
     imports or `__dirname`. The head resolves them beside the target
-    (`packages/mokly/src/sidecar/vite-config-source.ts:32`), and a copy
+    (`packages/mokly/src/sidecar/vite-config-source.ts:34`), and a copy
     resolves them beside the link. C keeps a copy only as its fallback for
     hosts that cannot create links.
   - A Node `fs` overlay for every read of the base sidecar. It fails the

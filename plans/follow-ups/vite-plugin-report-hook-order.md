@@ -31,7 +31,7 @@
   - **Source inventory:** The list of source files that Mokly uses to stop
     their publication through document links.
 - **Background:**
-  - `docs/protocol/mokly-vite-adapter-inputs.md:22` makes each plugin report
+  - `docs/protocol/mokly-vite-adapter-inputs.md:24` makes each plugin report
     an input of the compile. `docs/protocol/mokly-vite-adapter-styles.md:32`
     makes each file that a stylesheet transform reports a watched input and a
     protected input of the source inventory.

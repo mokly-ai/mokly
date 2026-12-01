@@ -70,8 +70,10 @@
 - **Previous examples:**
   [bundle-recipe-query-suffix.md](bundle-recipe-query-suffix.md), where an
   import name differs from the resolved file path.
-- **Related:** [file-loader-token-wording.md](file-loader-token-wording.md)
-  edits the same "Loader choices" section of the styles guide.
+- **Related:**
+  [unsuffixed-stylesheet-imports.md](unsuffixed-stylesheet-imports.md) has the
+  same failure, "Bundled source bytes were not recorded", and the same fix:
+  dispatch by the resolved file in the load hook. The two items can merge.
 - **Recommendation:** D. It holds in every resolution mode and adds no
   error. E protects the codebase best.
 - **Action:** fix after merge, apply D, because the two fix rounds of the

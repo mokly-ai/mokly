@@ -20,7 +20,7 @@
   - Three rules forbid links:
     - `docs/protocol/mokly-publication.md:93`, in "Consistent Publication Snapshot", which starts at `:84`: `mokly publish` never follows a link when it reads its installed output.
     - `docs/protocol/mokly-public-closure.md:17`: a link at any part of a public file's path is refused.
-    - `docs/protocol/mokly-export-safety.md:12`: output checks reject escapes through link ancestors.
+    - `docs/protocol/mokly-export-safety.md:14`: output checks reject escapes through link ancestors.
   - On 2026-11-30 a review found that the publish reader opened the whole path with `O_NOFOLLOW`, which protects only the last part, so it followed a directory link earlier in the path. The review graded it High. The branch fixed the publish reader with a confined reader in `crates/mokly-static/src/file_read.rs`, so the remaining work here is Low.
   - Two confined walks already exist: Serve's `public_read.rs` and the catalogue's `working_tree_stream.rs`. Both start from the root `/` with `open_ambient_dir` and walk an absolute path.
   - `working_tree_read::read` opens the whole path with `O_NOFOLLOW`. Its callers get paths that `WorkingTree::project` already resolved on purpose with `dunce::canonicalize` (`working_tree.rs:39`), and the imported-styles rules allow links that stay inside the repository. The default `read_public` in `crates/mokly-source-interface/src/tree.rs:91-93` also ends in `working_tree_read::read`. So public-file reads, which the public-closure rule covers, use the weaker reader. One such caller is the head side of the comparison public copy at `crates/mokly-static/src/comparison_files.rs:48`.

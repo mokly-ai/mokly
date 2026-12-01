@@ -10,7 +10,7 @@
   `Object.entries` before they check its name.
   `packages/mokly/src/sidecar/stories.ts:46`, where `describe` reads the
   `mokly` parameter of each story before any `beforeAll` setup runs.
-  `docs/protocol/mokly-storybook-setup.md:86-95`, the table of malformed
+  `docs/protocol/mokly-storybook-setup.md:88-97`, the table of malformed
   values in "Globals For Views". `tests/storybook_strict_build.test.ts:117`,
   the strict build test of malformed parameters.
 - **Reason:** The failure names the stories file, so the author can remove
@@ -87,8 +87,16 @@
 - **Previous examples:** Commit `d935e6a66` added `copyData` in
   `packages/mokly/src/authoring/data.ts:12`, which copies authored props
   without invoking accessors.
-- **Related:** `plans/follow-ups/story-parameter-surrogate-warnings-merge.md`,
-  the same code in `story-parameters.ts`. Neither fix waits for the other.
+- **Related:**
+  - `plans/follow-ups/story-parameter-surrogate-warnings-merge.md`,
+    the same code in `story-parameters.ts`. Neither fix waits for the other.
+  - [storybook-setup-before-describe.md](./storybook-setup-before-describe.md):
+    the same option. Option C of that item is E here, so one answer of that
+    option settles both. Here it fixes only a getter that needs the setup,
+    not the getter of an ignored name.
+  - [storybook-listing-composition-failures.md](./storybook-listing-composition-failures.md):
+    the same class. The catch of option B of that item can also cover a throwing
+    getter at `describe`.
 - **Recommendation:** A. It keeps a single-level map of ignored names from
   stopping the build, with a small change to the parser. A leaves the getter
   on a supported name open: D and E fix it, and each needs the user. C best

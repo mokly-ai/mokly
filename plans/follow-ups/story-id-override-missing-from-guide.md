@@ -10,7 +10,7 @@
     Storybook guide.
   - `plans/storybook-support.md:2323`, design call G3, and line 2352, design
     call G9, while that plan exists.
-  - `docs/protocol/mokly-storybook-links.md:50`, in the section "Storybook
+  - `docs/protocol/mokly-storybook-links.md:52`, in the section "Storybook
     Ids", which states the override.
   - `packages/mokly/src/sidecar/story-ids.ts:95`, where Mokly takes each id
     from the `__id` of Storybook's index input.
@@ -93,9 +93,14 @@
   found the same omission in the section "Failures" of
   `docs/protocol/mokly-storybook-main.md`. That section gave the fallback ids
   from the meta fields alone. Its fix links the id rules now.
-- **Related:** `plans/follow-ups/unused-main-candidate-fails-reads.md`
-  describes design call G9 in its **Background**, and it notes that G9
-  leaves out the override. Neither item waits for the other.
+- **Related:**
+  - `plans/follow-ups/unused-main-candidate-fails-reads.md` describes design
+    call G9 in its **Background**, and it notes that G9 leaves out the
+    override. Neither item waits for the other.
+  - `plans/follow-ups/storybook-link-id-url-check.md`: the same ID rule. Its
+    option D adds to the limits of a literal ID: an empty ID and an ID with a
+    control character get no link. The guide text of A here must use that
+    rule. Neither item waits for the other.
 - **Recommendation:** A. Authors then get the whole order in the guide, and
   the design calls match the protocol while the plan exists.
 - **Action:** fix after merge, apply A, because the omission is older than

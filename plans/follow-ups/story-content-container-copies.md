@@ -95,6 +95,12 @@
     gives the receiver an `implementation` reason.
   - [content-slots-switch-and-mokly-elements.md](./content-slots-switch-and-mokly-elements.md)
     shares code with its option D, which also reads the content copies.
+  - [story-content-identity-keys.md](./story-content-identity-keys.md): the same
+    `shape` and `copy` functions. That item keeps `Map` keys and `Set` members
+    as supplied, with the rule of a slot without a placement of E here.
+  - [story-recorded-props-value-kinds.md](./story-recorded-props-value-kinds.md):
+    a weak link, the same `copyContainer` function, for the record of inputs
+    that the record cannot tell apart.
 - **Recommendation:** E. It removes the throw for every array subclass. The
   transparent region keeps each edit of such content in the consumer's
   comparison, as for a slot that never renders.

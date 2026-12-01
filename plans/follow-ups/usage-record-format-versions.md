@@ -115,6 +115,9 @@
   - [story-element-type-identity.md](./story-element-type-identity.md)
     shares the raise with its option C only. That option adds a sign to the
     usage record of a use whose supplied type has no name.
+  - [story-recorded-props-value-kinds.md](./story-recorded-props-value-kinds.md):
+    work that waits for this answer. Option C of that item adds kinds to the
+    published value, which needs a new format number.
 - **Recommendation:** A, with two refinements. Raise the catalogue index
   together with the entry detail, because the only gates of the receiver are
   the envelope and the index. Make the raise after the answer to

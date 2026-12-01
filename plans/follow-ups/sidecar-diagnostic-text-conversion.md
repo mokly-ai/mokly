@@ -13,9 +13,9 @@
   - `packages/mokly/src/sidecar/errors.ts:14-16`, `detail`, which turns a
     thrown value into text for about 25 calls in
     `packages/mokly/src/sidecar/`.
-  - `packages/mokly/src/sidecar/vite-errors.ts:121-139`, `viteDetail`, the
-    path rewrite of Vite diagnostics. Line 132 holds its path matcher.
-    `packages/mokly/src/sidecar/vite-urls.ts:51-59`, `viteName`, which gives
+  - `packages/mokly/src/sidecar/vite-errors.ts:144-162`, `viteDetail`, the
+    path rewrite of Vite diagnostics. Line 155 holds its path matcher.
+    `packages/mokly/src/sidecar/vite-urls.ts:53-61`, `viteName`, which gives
     a file its logical name, or its base name outside every root.
   - `packages/mokly/src/sidecar/story-reason.ts`, `storyReason`, the
     conversion and the path rewrite of the reason of a failed story.
@@ -115,7 +115,7 @@
     `{every entry file of the generation, joined by ", "}: Cannot convert object to primitive value`.
     So the error names no entry, viewport, or scheme. The catch of
     `describe` has the same problem, with `bundle-failed`.
-  - The Vite matcher at `vite-errors.ts:132` accepts a path right after `<`.
+  - The Vite matcher at `vite-errors.ts:155` accepts a path right after `<`.
     So a Vite diagnostic that quotes markup reads `<div>` in place of
     `</div>`. The matcher reads `/div` as a path outside every root, and
     `viteName` gives its base name. A probe of the matcher gave
@@ -188,6 +188,11 @@
     its absolute path, through `detail`. Its option B adds one formatter for
     those diagnostics, which can live in the module of B here, and does not
     wait for it. Its option C needs the path tokenizer of B here.
+  - `plans/follow-ups/story-reason-path-boundaries.md`: the same code. Its
+    option D gives `storyReason` and `viteDetail` one path-end rule for
+    brackets, parentheses, joined paths, and trailing separators. The
+    tokenizer of B here must keep that rule. Neither item waits for the
+    other.
 - **Recommendation:** B. It fixes the conversion and the path boundaries
   once, and each producer keeps the rules that its protocol page states.
 - **Action:** fix after merge, apply B, because sharing the module changes

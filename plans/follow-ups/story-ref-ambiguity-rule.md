@@ -161,6 +161,9 @@
   - [story-uses-in-module-scope-jsx.md](./story-uses-in-module-scope-jsx.md)
     shares code. The matcher also reads the candidates of module-level
     elements.
+  - [story-ref-number-equality.md](./story-ref-number-equality.md) shares
+    code. It makes the matcher compare each prop with `Object.is`, which
+    works with each option here.
 - **Recommendation:** D. One rule in both paths removes the shared cause of
   the pass-through case and of the first case of the empty-refs item. C
   protects the codebase best, because it also fixes the order case and the

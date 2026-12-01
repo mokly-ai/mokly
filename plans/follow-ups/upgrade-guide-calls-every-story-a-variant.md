@@ -74,8 +74,12 @@
   its protocol page to describe the same behaviour.
 - **Previous examples:** Lines 94 and 95 of the same guide say that each
   component render sets up its own providers, which is also wrong.
-- **Related:** `plans/follow-ups/upgrade-guide-overstates-component-providers.md`,
-  the same file. One branch can fix both. Neither fix waits for the other.
+- **Related:**
+  - `plans/follow-ups/upgrade-guide-overstates-component-providers.md`,
+    the same file. One branch can fix both. Neither fix waits for the other.
+  - [story-parent-order-storybook-index.md](./story-parent-order-storybook-index.md):
+    under option D of that item, the source-order rule that this item copies
+    changes to Storybook's story order.
 - **Recommendation:** A. The bullet then matches the protocol, and the reader
   still sees what changes for a stories file.
 - **Action:** fix after merge, apply A, because the line is outside the scope

@@ -4,7 +4,10 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-25, from the branch
   `calummoore/storybook-asset-follow-ups-cibm`, review round 1, check of
-  finding 3.
+  finding 3. Updated on 2026-12-01 from the branch
+  `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of
+  `plans/storybook-support.md`, the check of finding 403, which added the
+  charset case.
 - **Location:** `crates/mkc-store-interface/src/blob.rs:18-19`,
   `crates/mkc-store-pg/src/blob.rs:95-111`,
   `crates/mkc-publications/src/reservation/reserve.rs:119-130`, and
@@ -33,6 +36,16 @@
   - A later publication that reuses the hash does not change that blob row.
     So the type is the type of one path, which can have another extension
     than the other paths of the same bytes.
+  - `delivered_content_type` comes from `crates/mokly-content-types`. It
+    returns the declared type of an imported asset as it is, such as
+    `text/vtt` for `.vtt`. It adds `; charset=utf-8` to a guessed `text/*`
+    type and to `application/json`, at `crates/mokly-content-types/src/lib.rs:67-79`,
+    under `docs/protocol/mokly-content-types.md`. The older ingest used
+    `mime_guess`, which gives `text/html` for HTML.
+  - So a blob row reserved before the deploy of the charset rule holds an
+    older type than the new path rows of the same extension, such as
+    `text/html` beside `text/html; charset=utf-8`. The blob type then differs
+    from the type of a path that has the same extension.
   - Hosting sends the type of each publication file row:
     `publication_file` in `crates/mkc-store-pg/src/blob.rs:127-154` reads
     `publication_files.content_type`, and
@@ -65,11 +78,12 @@
     file, under `crates/mkc-db/README.md`.
 - **Problem:** Each blob row stores the type of the first path that reserved
   its hash, and no product code reads it. The field and its doc comment do
-  not say that the type belongs to one path only.
+  not say that the type belongs to one path only. A blob row from before the
+  charset rule can differ even from a path of the same extension.
 - **Impact if no action:** A later change can read the blob type for a path
-  with another extension and send the wrong type, because the field looks
-  like the type of the bytes. Each new blob row also stores a value with no
-  use.
+  with another extension, or for a newer path of the same extension, and
+  send the wrong type, because the field looks like the type of the bytes.
+  Each new blob row also stores a value with no use.
 - **Root question:** Which stored record holds the content type of a
   published file?
 - **Options:**
@@ -99,6 +113,14 @@
 - **Previous examples:**
   [asset-resource-plan-variants.md](./asset-resource-plan-variants.md): a
   Mokly asset plan also carries a content type that delivery does not read.
+- **Related:**
+  - [cloud-store-path-content-type-test.md](./cloud-store-path-content-type-test.md):
+    the same cause. Its option A adds a real Postgres test that reads the type
+    of each path back. Its option C is option C here. That test does not wait
+    for this answer.
+  - [blob-publication-files-query-unused.md](./blob-publication-files-query-unused.md):
+    the same file, `crates/mkc-store-pg/src/blob.rs`. Neither item waits for
+    the other.
 - **Recommendation:** C. It removes a stored value without a reader, and the
   project is not in production. B is the smallest change that keeps the
   field out of the interface.

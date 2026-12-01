@@ -4,9 +4,9 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-28, from review round 1 of the branch
   `calummoore/storybook-track-e-storybook-folders-87sk`, finding 204.
-- **Location:** `crates/mokly-render/src/bundle_styles.rs:158`, where
+- **Location:** `crates/mokly-render/src/bundle_style_roots.rs:66`, where
   `prepare_roots` compiles the renderer and each preview to get their
-  closures, and `crates/mokly-render/src/bundle_styles.rs:225`, where
+  closures, and `crates/mokly-render/src/bundle_styles.rs:178`, where
   `prepare` then asks for the class maps of the other roots.
   `crates/mokly-render/src/stylesheet_class_maps.rs:31`, the check that
   allows a cold batch. `crates/mokly-render/src/stylesheet_commit.rs:37`,
@@ -97,9 +97,13 @@
   finished prerequisites instead of on a globally empty cache.
 - **Previous examples:** Commit `8ce9a1ee8` added bounded parallel compilation
   for independent startup stylesheets.
-- **Related:** `plans/follow-ups/stylesheet-delivery-record.md`: the same code.
-  The batches carry the drop sets of the earlier roots. If that item adds a
-  delivery record, the batches must carry the record.
+- **Related:**
+  - `plans/follow-ups/stylesheet-delivery-record.md`: the same code.
+    The batches carry the drop sets of the earlier roots. If that item adds a
+    delivery record, the batches must carry the record.
+  - [shared-preview-css-per-folder.md](./shared-preview-css-per-folder.md): a
+    weak link. Its option C adds a preview root for each later folder that
+    shares a preview file, so more roots compile before the batch.
 - **Recommendation:** B. It keeps one source for the closure, the compiled
   record, and it makes the stage order explicit.
 - **Action:** fix after merge, apply B, because the fix reaches shared

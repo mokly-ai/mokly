@@ -12,7 +12,7 @@
     takes `module.default` as the meta.
   - `packages/mokly/src/sidecar/story-reader.ts:261`, `entryTitle`, and
     `packages/mokly/src/sidecar/story-ids.ts:15`, `storybookTitle`.
-  - `docs/protocol/mokly-storybook.md:20`, the CSF Factories form, and the
+  - `docs/protocol/mokly-storybook.md:22`, the CSF Factories form, and the
     section "Names, Tags, And The Description".
 - **Reason:** The defect predates the branch that found it, which fixed only
   the Storybook id of such a file.
@@ -96,6 +96,8 @@
     `beforeEach` cleanups of a render. That item changes how their errors
     reach the result. The note "Not checked" here asks whether a factory
     meta's `beforeEach` gets its cleanup at all.
+  - [untitled-index-story-title.md](./untitled-index-story-title.md): the same
+    `entryTitle` function, another defect. Neither item waits for the other.
 - **Recommendation:** A. It reads the fields that the author wrote, as
   Storybook does, and it also gives the composition the factory's `input`.
 - **Action:** fix after merge, apply A, because the Low and Rare defect

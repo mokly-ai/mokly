@@ -128,6 +128,12 @@
     `beforeEach` cleanups. It notes, not checked, that a factories file with
     `export default meta` may give its meta's `beforeEach` no cleanup of
     Mokly. Neither fix waits for the other.
+  - [storybook-setup-failure-process-replacement.md](./storybook-setup-failure-process-replacement.md):
+    the same cleanup errors. The choice here of which cleanup error wins also
+    decides which error the setup runner of that item keeps.
+  - [storybook-listing-composition-failures.md](./storybook-listing-composition-failures.md):
+    the same section "Failed Views" and the rule of which errors are fatal. Its
+    option B must keep the fatal rule that this item chooses.
 - **Recommendation:** B. It keeps the fatal result and the order of the
   ordinary errors, and the mark of Mokly's own errors gives it its test. D
   best protects the codebase, because it also covers errors that Storybook,

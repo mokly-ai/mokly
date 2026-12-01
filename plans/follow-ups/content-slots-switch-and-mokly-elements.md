@@ -127,6 +127,9 @@
   - [story-compile-rule-for-lowercase-bindings.md](./story-compile-rule-for-lowercase-bindings.md)
     has the same effect. A component with a lowercase binding is not
     compiled, so its elements reach such a receiver as Mokly elements.
+  - [story-content-identity-keys.md](./story-content-identity-keys.md): the same
+    `elementSlot` function. Option C of that item removes the Mokly element that
+    the switch handles here.
 - **Recommendation:** D. It makes the switch keep its promise for all four
   kinds, with no author action. If the user keeps C, add the third and the
   fourth kind to the three pages. Say that the third kind has no author

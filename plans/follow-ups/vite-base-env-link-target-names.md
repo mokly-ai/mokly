@@ -7,7 +7,7 @@
   the finding check of finding 141 found. One fix covers both.
 - **Location:** `crates/mokly-compare/src/base_vite_env.rs:60`,
   `crates/mokly-compare/src/base_vite_env.rs:77`,
-  `crates/mokly-compare/src/base_vite_env.rs:129`,
+  `crates/mokly-compare/src/base_vite_env.rs:118`,
   `crates/mokly-render/src/bundle_inputs.rs:30`, and
   `packages/mokly/src/sidecar/vite-context.ts:82`.
 - **Reason:** The cost is extra base preparations and larger requests, not
@@ -31,13 +31,13 @@
     sidecar must know whether the base commit and the Git index hold the
     final target.
   - `setup_sources`, at `crates/mokly-compare/src/base_vite_env.rs:30`, reads
-    every committed link. `target_names`, at line 77, collects the four
-    dotenv names and the file name of every link target. The record then
-    lists every tree entry and every index path with one of these names, at
-    line 60 to line 71. Each index pattern matches the name in any
-    directory, at line 94.
+    every committed link. `target_names`, at line 77, collects the file name
+    of every link target. The record then lists every tree entry and every
+    index path whose name starts with `.env` or is one of these names, at
+    line 60 to line 74. The index sample uses one `.env*` pattern and one
+    pattern for each target name, each in any directory, at line 85.
   - The freshness check of a kept base samples the index with the same
-    patterns and compares the list, at line 129.
+    patterns and compares the list, at line 118.
   - Each base `bundle` and `transformViteCss` request carries the record, at
     `crates/mokly-render/src/bundle_inputs.rs:30`. The sidecar also
     stringifies it into its setup key, at
@@ -59,7 +59,7 @@
 - **Options:**
   - **A.** Resolve each committed file link to the exact repository path of
     its final target in Rust, through the pinned tree. Record those exact
-    paths and the four dotenv names. Sample the index with exact pathspecs
+    paths and every `.env*` path. Sample the index with exact pathspecs
     for the targets. Test a staged unrelated file that has the name of a link
     target, and a link chain. Effort: Medium.
   - **B.** Keep the record, but let the base sidecar report the exact paths
@@ -76,9 +76,15 @@
 - **Wider fix:** A. Exact target paths give the request, the setup key, and
   the freshness check the same small set, whatever names the tree holds.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/base-link-target-batch-reads.md`: the same
-  function. Its batch reader reads the same link blobs, and its options keep
-  every committed link available, which A also needs.
+- **Related:**
+  - `plans/follow-ups/base-link-target-batch-reads.md`: the same
+    function. Its batch reader reads the same link blobs, and its options keep
+    every committed link available, which A also needs.
+  - [nextjs-dotenv-other-node-env.md](./nextjs-dotenv-other-node-env.md): the
+    same Git inventory in `base_vite_env.rs`. Since a fix of 2026-12-01 on the
+    branch `calummoore/mokly-storybook-integration`, a `.env` prefix rule covers
+    the dotenv names, and `target_names` holds only the link target names. The
+    fix here must keep the prefix rule.
 - **Recommendation:** A. It fixes both symptoms with one exact set of paths.
 - **Action:** fix after merge, apply A, because the cost is extra base work,
   not wrong output, and the batch read item changes the same function.

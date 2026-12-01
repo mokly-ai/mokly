@@ -44,6 +44,8 @@
 - **Related:**
   - `plans/follow-ups/stream-forwarders-untested.md`: the same wrapper implementations and the neighbouring trait defaults at `types.rs:208` and `:215`.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: its option C rewrites `workers.md:25`, which option A also changes.
+  - [blob-publication-files-query-unused.md](./blob-publication-files-query-unused.md):
+    the same class: a product method that only tests call.
 - **Recommendation:** A. A search found no product caller.
 - **Action:** fix after merge, apply A, because the method is outside the files
   of the branch that found it, and the dead-code conditions need a full check

@@ -45,7 +45,7 @@
   - The baseline of a bundled JavaScript module is the digest of the bytes
     that the sidecar bundled. The baseline of every other input is its first
     captured digest.
-  - `docs/protocol/mokly-vite-adapter-inputs.md:11` makes the Vite config,
+  - `docs/protocol/mokly-vite-adapter-inputs.md:13` makes the Vite config,
     its imports, the env files, the PostCSS config candidates, the `rebuild`
     rule matches, and the files that plugins report inputs of a Vite compile.
   - The sidecar checks its setup observations after the compile, at
@@ -66,7 +66,7 @@
     `crates/mokly-sidecar/src/pool_exchange.rs:104`). Its new digests then
     pass beside JavaScript from the old setup.
   - The base side reads untracked dotenv files from the working tree, under
-    `docs/protocol/mokly-vite-adapter-inputs.md:97`.
+    `docs/protocol/mokly-vite-adapter-inputs.md:99`.
     `crates/mokly-render/src/bundle_finish.rs:23` records these reads only for
     the kept-base freshness check. So an edit between the head compile and
     the base compile can give a false change in Changes.

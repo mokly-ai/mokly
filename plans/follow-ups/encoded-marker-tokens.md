@@ -90,6 +90,11 @@
   wrapper token that leaks as text fails" at
   `tests/sidecar_story_suspense.test.ts:78-86`. That case uses
   `encodeURIComponent`, which keeps the token literal.
+- **Related:**
+  - [slot-marker-free-text.md](./slot-marker-free-text.md): the same marker path
+    of the sidecar. Option C of that item writes each marker comment from a
+    typed payload, and its option E removes the slot name from the sidecar's
+    marker. Neither item waits for the other.
 - **Recommendation:** D. One change covers every HTML form, also in content
   that the parser drops. C protects the codebase best.
 - **Action:** fix after merge, apply D, because the case is rare and the fix

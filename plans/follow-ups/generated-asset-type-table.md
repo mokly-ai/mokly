@@ -51,8 +51,12 @@
 - **Wider fix:** E. One export serves the generator, Serve, the stylesheet
   check, and the content type rule that Serve and Mokly Cloud share.
 - **Previous examples:** None found.
-- **Related:** None. The content type rule that needed the same export
-  for Mokly Cloud was done on 2026-11-25.
+- **Related:**
+  - The content type rule that needed the same export for Mokly Cloud was
+    done on 2026-11-25.
+  - [vite-txt-asset-delivery.md](./vite-txt-asset-delivery.md): the same
+    extension list in `asset-imports.ts`. Option D of that item changes the role
+    of `.txt` in the list.
 - **Recommendation:** E. It removes the second list and serves the Cloud too.
 - **Action:** fix after merge, apply E, because it changes a shared crate and
   the shared code generation outside the branch that found it.

@@ -34,7 +34,7 @@
   - `docs/guides/cli/serve.md:70`, `docs/guides/authoring/screens.md:235`,
     and `docs/guides/cli/options-and-exit-status.md:51`.
   - `docs/protocol/mokly-upload.md:63`, `docs/protocol/README.md:19`, and
-    `docs/protocol/mokly-export.md:33`, `:124`, and `:223`.
+    `docs/protocol/mokly-export.md:35`, `:126`, and `:225`.
   - `docs/protocol/mokly-runtime.md:99`, `docs/protocol/mokly-package.md:86`,
     and `docs/protocol/mokly-terminal-help.md:84` and `:120`.
   - `examples/basic/specs/design/library/README.md:204`.

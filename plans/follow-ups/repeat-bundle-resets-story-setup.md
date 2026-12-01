@@ -8,8 +8,8 @@
   stores each `bundle` result under its generation ID.
   `packages/mokly/src/sidecar/compiled.ts:164`, the candidate loop of
   `reuse`, and line 211, where it restores a new object for the requested ID.
-  `packages/mokly/src/sidecar/story-setup.ts:20`, where the active setup is
-  compared with the story's generation by object identity.
+  `packages/mokly/src/sidecar/story-setup.ts:42-45`, where the active setup
+  is compared with the story's generation by object identity.
 - **Reason:** No render fails, because the pool sends the preparation again,
   so only one extra evaluation and one extra setup remain.
 
@@ -111,6 +111,18 @@
     across a `bundle` reply that returns a held ID. That is safe only after
     C here. Until then, a replaced object gets its preparation only because
     the pool clears those records.
+  - `plans/follow-ups/storybook-render-listener-leak.md`: the same setup
+    record. Since 2026-12-01 the record holds a weak reference to its
+    generation and still compares it by object identity. That item frees
+    released generations, and its option B would key the setup by a token of
+    each generation object, which keeps the defect here. Neither item waits
+    for the other.
+  - [storybook-setup-failure-process-replacement.md](./storybook-setup-failure-process-replacement.md):
+    the same check of the active generation in `setupStories`. Neither item
+    waits for the other.
+  - [storybook-setup-before-describe.md](./storybook-setup-before-describe.md):
+    the same `setupStories` function. Its option C adds calls of it at
+    `describe`.
 - **Recommendation:** C. It keeps the one-owner rule of B in the step that
   installs every bundle result, so it also covers results that do not come
   from reuse, and it costs less than B.

@@ -81,7 +81,7 @@
   - **C.** Let assembly write each head view to the private stage during the
     capture, at its turn in route order, so that assembly does not read the
     views again. The stage writer and its checkpoints then run during the
-    build check. This breaks `docs/protocol/mokly-export.md:125-126`, where
+    build check. This breaks `docs/protocol/mokly-export.md:127-128`, where
     `--strict` fails the build on a warning before any write. It is the
     reordered build that the decision at
     `docs/protocol/mokly-comparison-serving.md:114-118` rejected. Effort:

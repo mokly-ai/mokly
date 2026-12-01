@@ -98,7 +98,7 @@
     `crates/mokly-static/src/fingerprint_walk.rs:21`.
   - Two design calls of track G, of 2026-11-28, bound the fix:
     - `url` is not a render input. A change of `url` changes no document,
-      view, or comparison, as `docs/protocol/mokly-storybook-links.md:40`
+      view, or comparison, as `docs/protocol/mokly-storybook-links.md:42`
       says.
     - A root with `dir` can give `url` while its `main.*` is missing or fails
       to load. Its files then take their ids from the meta `id` or the meta

@@ -94,7 +94,7 @@
     `docs/protocol/mokly-vite-adapter-storybook.md:44-46` calls `^10.6.2` the
     tested Storybook range.
   - `docs/protocol/mokly-storybook-main.md:108-110` rejects a version check,
-    because it adds a new error. `docs/protocol/mokly-vite-adapter.md:53-54`
+    because it adds a new error. `docs/protocol/mokly-vite-adapter.md:54-55`
     rejects one for Vite in the same words.
     `docs/protocol/mokly-vite-adapter-storybook.md:46-47` rejects a new error
     for a folder whose Storybook setup does not load.
@@ -240,6 +240,10 @@
     a Storybook release that changes `vite-plugin-storybook-nextjs`, and for
     Mokly's tests to cover that release. This item decides how the tests
     cover a Storybook release.
+  - [react-optional-peers-block-react-18.md](./react-optional-peers-block-react-18.md):
+    the same peer declarations and release check. Its wider fix gives each
+    optional peer the range `*`, so the floor test here must then read the Vite
+    range from code.
 - **Design call:** D for the floor. The working agent of the branch that
   found this item chose it on 2026-11-25. It waits until after the merge,
   because it adds a second Vite to the lockfile. D adds no CI job and no

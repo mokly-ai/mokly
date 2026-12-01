@@ -23,7 +23,7 @@
     stamp reloads the setup, and a change during a compile fails the
     compile.
 - **Background:**
-  - `docs/protocol/mokly-vite-adapter-inputs.md:11` lists the inputs of a
+  - `docs/protocol/mokly-vite-adapter-inputs.md:13` lists the inputs of a
     Vite compile. The file names of the configuration directory are not on
     the list.
   - `setupSnapshot` adds the names of every file and link of the

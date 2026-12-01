@@ -33,7 +33,7 @@
     `.env.development.local` from `envDir`. `vite dev` loads an `envDir`
     outside the checkout and watches its four files
     (`node_modules/vite/dist/node/chunks/node.js:37704`, `node.js:24778`).
-  - `docs/protocol/mokly-vite-adapter-inputs.md:14` makes the four candidates
+  - `docs/protocol/mokly-vite-adapter-inputs.md:16` makes the four candidates
     setup inputs that move every render key. An env candidate keeps its own
     logical path, and both sides can read a link target outside the
     repository, at line 89 to line 91.
@@ -43,16 +43,16 @@
     Git index holds from the working tree. Another design call of that date
     says that reads that only the base side makes add no watch input. A third
     one skips a PostCSS config outside the roots with a diagnostic, at
-    `docs/protocol/mokly-vite-adapter-inputs.md:45`.
+    `docs/protocol/mokly-vite-adapter-inputs.md:47`.
   - Equal setup inputs use equal render identities on both sides. Their
     logical names and digests decide the identity, not their physical read
-    paths (`docs/protocol/mokly-vite-adapter-inputs.md:42`). A path relative
+    paths (`docs/protocol/mokly-vite-adapter-inputs.md:44`). A path relative
     to each side's source root is not equal for a literal absolute
     directory, because the checkout and the extraction are at different
     places.
   - On the base side, Vite resolves `envDir` against the extraction in
     Mokly's cache. `__dirname` is in the extraction
-    (`packages/mokly/src/sidecar/vite-config-source.ts:32`), and so is
+    (`packages/mokly/src/sidecar/vite-config-source.ts:34`), and so is
     `process.cwd()` (`crates/mokly-sidecar/src/pool_options.rs:15`). Vite
     gives Mokly only the resolved absolute path.
   - No Vite diagnostic shows an absolute path
@@ -61,7 +61,7 @@
     So each name and each diagnostic uses the `envDir` setting and the file
     names only.
   - A comparison needs `repoRoot` at the Git top level
-    (`docs/protocol/mokly-configuration.md:154`), so no commit holds a file
+    (`docs/protocol/mokly-configuration.md:156`), so no commit holds a file
     outside it.
   - Module confinement stays for JavaScript and CSS modules, under
     `docs/protocol/mokly-sidecar-modules.md:74`. An env file is not a module.
@@ -196,6 +196,10 @@
     names an outside file by its real path, which conflicts with the naming
     rule of D here. One answer of the user should choose the naming rule of
     both items. Its option D waits for the answer here.
+  - [nextjs-dotenv-other-node-env.md](./nextjs-dotenv-other-node-env.md): the
+    same check of the source root and the dependency directories in the read
+    hook, and the same section "The Base Side". That item decides the dotenv
+    names of a Next.js setup. Neither item waits for the other.
 - **Recommendation:** D. It adds the base rule and the watch rule that C
   leaves open. Without the base rule, a config that computes `envDir` from
   `__dirname` reads an absent directory in Mokly's cache on the base side,

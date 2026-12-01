@@ -79,11 +79,14 @@
   rejects, for every reply. B adds the warning to A.
 - **Previous examples:** The paths of `story-parameters.ts` already use
   `toWellFormed()` against this failure.
-- **Related:** `plans/follow-ups/story-parameter-surrogate-warnings-merge.md`,
-  the same cause: that item keeps apart the warnings of parameter keys that
-  differ only in a lone surrogate. It still needs its own visible text when
-  this item replaces lone surrogates in the encoder. Neither fix waits for the
-  other.
+- **Related:**
+  - `plans/follow-ups/story-parameter-surrogate-warnings-merge.md`,
+    the same cause: that item keeps apart the warnings of parameter keys that
+    differ only in a lone surrogate. It still needs its own visible text when
+    this item replaces lone surrogates in the encoder. Neither fix waits for the
+    other.
+  - [slot-marker-free-text.md](./slot-marker-free-text.md): a weak link, the
+    same class. One character in a slot name stops the build there.
 - **Recommendation:** B. The input is recoverable, because a UTF-8 document
   can only show U+FFFD for a lone surrogate. So Mokly can continue and tell
   the author where the string is, as the user chose on 2026-11-25 for

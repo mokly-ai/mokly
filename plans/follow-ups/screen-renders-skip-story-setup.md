@@ -62,6 +62,13 @@
 - **Previous examples:** On 2026-11-20 the Storybook support plan decided that
   each sidecar keeps at most one active setup, for the same class: two loaded
   generations kept two setups on the shared globals.
+- **Related:**
+  - [storybook-setup-failure-process-replacement.md](./storybook-setup-failure-process-replacement.md):
+    the same setup record. Its option E adds a rule for a `beforeAll` hook
+    without a cleanup, which also defeats option B here.
+  - [storybook-setup-before-describe.md](./storybook-setup-before-describe.md):
+    the same question of when the setup is active. Its option C makes the setup
+    active before `describe`.
 - **Recommendation:** A. The setup is shared by the whole process by design,
   so every render of its generation then sees the same state. B keeps screens
   free of Storybook's setup, but a hook without a cleanup defeats it.

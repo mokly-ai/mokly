@@ -132,6 +132,9 @@
     that a class story component use with a `ref` records nothing. An empty
     ref on a class element falls under that limit today. F here does not
     cover the class case, so that item keeps it.
+  - [story-ref-number-equality.md](./story-ref-number-equality.md) shares a
+    wider fix. Its option B is the carrier of C here, and that carrier still
+    needs its `Object.is` comparison. Neither item waits for the other.
 - **Recommendation:** F. B needs a carrier that survives the `for...in` props
   copy of React. Such a carrier is either visible to parents or depends on an
   internal detail of React.

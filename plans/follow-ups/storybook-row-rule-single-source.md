@@ -147,6 +147,12 @@
     `ExternalLink`. That item moves the rule that hides its new-tab label to
     a shared class. The package row of B draws the same link, so the two
     items do not conflict.
+  - [story-mockup-details-rows.md](./story-mockup-details-rows.md): the same
+    `StoryHead`. Option E of that item, one package component for the Details
+    rows, also closes this item.
+  - [canvas-component-heads-details-rows.md](./canvas-component-heads-details-rows.md):
+    option C of that item, one package component for the Details rows, also
+    closes this item.
 - **Recommendation:** B. One package row serves the shell and the mockups,
   and one package test covers it.
 - **Action:** fix after merge, apply B, because B reaches four packages and

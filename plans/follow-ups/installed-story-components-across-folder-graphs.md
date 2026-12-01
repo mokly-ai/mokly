@@ -118,6 +118,10 @@
   - [story-registration-keys-for-late-loaded-modules.md](./story-registration-keys-for-late-loaded-modules.md)
     shares data. B adds installed modules to the per-graph `modules` lists
     that item changes.
+  - [vite-plugin-generated-declaring-exports.md](./vite-plugin-generated-declaring-exports.md)
+    shares a wider fix. Its option D classifies the exports of each module at
+    evaluation, which also gives installed packages their keys. Neither item
+    waits for the other.
 - **Recommendation:** B. It gives installed values the keys that the section
   "One Entry For Each Value" already requires, with no rule change.
 - **Action:** fix after merge, apply B, because the likelihood is Rare, the

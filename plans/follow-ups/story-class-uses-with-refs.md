@@ -61,6 +61,8 @@
     shares code: the class render tracking of `StoryClassRenders`. Its
     option C gives each class instance a `render` accessor, and option C here
     instruments the class constructor. Build both on one class hook.
+  - [story-class-initialization-slots.md](./story-class-initialization-slots.md):
+    its option E builds the one class hook that option C here asks for.
 - **Recommendation:** C. It keeps the element type and records the common
   case.
 - **Action:** fix after merge, apply C, because the use renders correctly

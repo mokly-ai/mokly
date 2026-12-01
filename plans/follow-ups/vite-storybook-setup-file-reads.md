@@ -6,7 +6,7 @@
   `calummoore/storybook-track-g-storybook-links-gkdf`, review round 3. The
   finding check of finding 95 found it outside the scope.
 - **Location:**
-  - `docs/protocol/mokly-vite-adapter-inputs.md:18` to line 22, the inputs
+  - `docs/protocol/mokly-vite-adapter-inputs.md:20` to line 22, the inputs
     of a Storybook setup in the section "Inputs And Serve".
   - The same page, line 75 to line 80, the decision on the other reads of a
     setup.
@@ -110,6 +110,10 @@
     question for the reads of `main.*` before discovery. Its option B gives
     those reads the `rebuild` route of the Vite setup. Neither waits for the
     other.
+  - [nextjs-dotenv-other-node-env.md](./nextjs-dotenv-other-node-env.md): the
+    same Storybook bullet of the inputs page and the same read wrapper, which
+    skips each `.env*` read. That item decides which dotenv files of a Storybook
+    setup are inputs. One edit of the bullet can serve both items.
 - **Recommendation:** A. The page then states what the code does, and Serve
   keeps the reloads that authors get today.
 - **Action:** ask the user, because A narrows the decision of

@@ -138,6 +138,10 @@
     shares the clone path. Its option A makes a clone from a props-copying
     runtime record as a React clone does. Two changed clones of that kind
     then also stop the build.
+  - [story-ref-number-equality.md](./story-ref-number-equality.md): options
+    that conflict at the rule level. Its option A compares the props of a
+    forwarded-ref use with `Object.is`. D here must compare the inputs of
+    slot placements with the same equality.
 - **Recommendation:** C. With A or B, every `--strict` build of such a screen
   still fails on a warning that the author cannot clear. A `cloneElement` key
   never reaches the id.

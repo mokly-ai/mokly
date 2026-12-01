@@ -5,9 +5,9 @@
 - **Added:** 2026-11-28, from review round 1 of the branch
   `calummoore/storybook-track-e-storybook-folders-87sk`, the wider fix E of
   finding 202, which also covers a new problem of its finding check.
-- **Location:** `crates/mokly-render/src/bundle_styles.rs:145`, where
+- **Location:** `crates/mokly-render/src/bundle_style_roots.rs:51`, where
   `prepare_roots` drops the renderer's and the preview's files from a later
-  root. `crates/mokly-render/src/bundle_styles.rs:171`, where
+  root. `crates/mokly-render/src/bundle_style_roots.rs:78`, where
   `stylesheet_closure` builds the drop set from the recorded inputs of a
   bundle. `crates/mokly-css/src/compiler_assets.rs:58`, where the compiler
   records the link name and the real path of a stylesheet.
@@ -94,9 +94,13 @@
 - **Wider fix:** A. One record of what each bundle delivered serves every drop,
   under every name and on both compile paths.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/cold-stylesheet-batch-after-prerequisites.md`:
-  the same code. Its batches carry the drop sets of the earlier roots, so
-  under A they must carry the delivery record.
+- **Related:**
+  - `plans/follow-ups/cold-stylesheet-batch-after-prerequisites.md`:
+    the same code. Its batches carry the drop sets of the earlier roots, so
+    under A they must carry the delivery record.
+  - [shared-preview-css-per-folder.md](./shared-preview-css-per-folder.md): the
+    same preview drop sets in `prepare_roots`. That item delivers a separate
+    preview sheet for each folder that shares a preview file.
 - **Recommendation:** A. It separates delivery from watching, so each drop
   matches the CSS that the earlier root emitted.
 - **Action:** fix after merge, apply A, because it changes the renderer pruning

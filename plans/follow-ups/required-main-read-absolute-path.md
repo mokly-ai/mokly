@@ -125,6 +125,9 @@
     of fix. Its option B gives every caller of `detail` one module for safe
     diagnostic text. The formatter of B here can live in that module, but B
     does not wait for it. C here needs the path tokenizer of that module.
+  - `plans/follow-ups/story-reason-path-boundaries.md`: the same rewrite
+    rules. Its option D gives the path rewrites one path-end rule, which C
+    here then also uses.
 - **Recommendation:** B. It fixes the required read and the framework lookup
   with one rule for the file name.
 - **Action:** fix after merge, apply B, because an unreadable selected file is

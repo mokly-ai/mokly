@@ -116,6 +116,13 @@
     one recorded name gives a false proof of the receiving component. C here
     shows such a swap on the screen. A here alone drops the swap from
     Changes, so apply that item or C here before or with A.
+  - [story-content-identity-keys.md](./story-content-identity-keys.md): waits
+    for this answer, only for its options A, D, and F. They leave the elements
+    of a `Map` key or a `Set` member without a slot region.
+  - [story-recorded-props-value-kinds.md](./story-recorded-props-value-kinds.md):
+    work that waits. Its option G applies C here to inputs that the record
+    cannot tell apart. A here alone drops those input swaps out of Changes,
+    so apply that item's fix before A here, or with it.
 - **Recommendation:** C. B misses React context and code inside content
   without slots, and it removes the proof of every use with an `onClick`. If
   the user keeps the row for function prop edits in the Changes table, apply

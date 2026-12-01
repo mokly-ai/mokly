@@ -20,7 +20,7 @@
   - **Base side and head side:** the merge-base commit, which the build reads from Git with `GitTree`, and the working tree, which it reads with `WorkingTree`.
   - **Streaming write:** the stage-writer write that the branch added for public files. It copies through a fixed buffer, hashes while it writes, and checks the digest captured at the first read.
 - **Background:**
-  - `mokly build` writes each output file to the stage as it makes it. `docs/protocol/mokly-export.md:128-138` says that output assembly holds the bytes of one resource or public file at a time, while it writes that file, and at most twice the worker count of rendered views, and that its memory grows with the number of output files and entries and with the worker count, not with the total bytes of the output.
+  - `mokly build` writes each output file to the stage as it makes it. `docs/protocol/mokly-export.md:130-140` says that output assembly holds the bytes of one resource or public file at a time, while it writes that file, and at most twice the worker count of rendered views, and that its memory grows with the number of output files and entries and with the worker count, not with the total bytes of the output.
   - On 2026-11-30 the branch made the public-file copy of the main output a streaming write.
   - Opaque assets already go through a digest-checked copy, `copy_to` (`asset_delivery.rs:45-50`), but `read_bytes` copies the stream into one `Vec` before the stage write. `resource_bytes.rs:17` checks the 64 MiB file limit (`FILE_LIMIT`, `crates/mokly-model/src/output/validation.rs:9`) first.
   - The comparison copies each side's public files at `comparison_files.rs:48` through `read_public`:

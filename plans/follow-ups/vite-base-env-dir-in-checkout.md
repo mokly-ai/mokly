@@ -24,7 +24,7 @@
     checks pass.
 - **Background:**
   - The base side applies precedence rules to each env candidate, under
-    `docs/protocol/mokly-vite-adapter-inputs.md:94` to line 97. A file that
+    `docs/protocol/mokly-vite-adapter-inputs.md:96` to line 97. A file that
     the base commit holds comes from the base commit. A file that the base
     commit lacks and the Git index holds is absent. Each other file comes
     from the working tree. The working-tree reads take part in the freshness
@@ -70,10 +70,14 @@
   the config wrote.
 - **Previous examples:** `plans/follow-ups/base-extraction-committed-links.md`
   records other base reads that miss the base commit.
-- **Related:** `plans/follow-ups/vite-outside-env-directory.md`: the same
-  base selector. Its option D covers an `envDir` outside the checkout. This
-  item covers an `envDir` inside the checkout. The two rules do not overlap,
-  so either change can land first.
+- **Related:**
+  - `plans/follow-ups/vite-outside-env-directory.md`: the same
+    base selector. Its option D covers an `envDir` outside the checkout. This
+    item covers an `envDir` inside the checkout. The two rules do not overlap,
+    so either change can land first.
+  - [nextjs-dotenv-other-node-env.md](./nextjs-dotenv-other-node-env.md): the
+    same read hook in `vite-working-env.ts`, another cause: a Next.js dotenv
+    file under another `NODE_ENV`. Either change can land first.
 - **Recommendation:** A. It applies the precedence rules that the inputs page
   already states, so it changes no requirement.
 - **Action:** fix after merge, apply A, because the case needs an absolute

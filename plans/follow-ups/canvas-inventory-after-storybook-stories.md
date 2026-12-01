@@ -132,6 +132,11 @@
   copied test count stale, as
   [design-screen-lists-single-source.md](design-screen-lists-single-source.md)
   records.
+- **Related:**
+  - [canvas-component-heads-details-rows.md](./canvas-component-heads-details-rows.md):
+    the same list of Details rows at
+    `docs/protocol/mokly-shell-design.md:155-158`. One edit of the list can
+    serve both items.
 - **Recommendation:** A. It makes the indexes agree with the authored
   catalogue, keeps their format, and removes no text from `origin/main`.
 - **Action:** fix after merge, apply A, because the pages lie outside the

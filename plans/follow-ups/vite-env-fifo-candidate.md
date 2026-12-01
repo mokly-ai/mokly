@@ -24,7 +24,7 @@
   - Vite 8.3.8 reads an env candidate that is a regular file or a FIFO, at
     `node_modules/vite/dist/node/chunks/node.js:6179`. Tools that supply
     secrets can give an env file as a FIFO.
-  - `docs/protocol/mokly-vite-adapter-inputs.md:14` makes the env files that
+  - `docs/protocol/mokly-vite-adapter-inputs.md:16` makes the env files that
     Vite reads setup inputs, present or absent. Each setup uses one snapshot
     of the bytes or absence of each dotenv candidate, at line 36. The page
     does not name FIFOs.

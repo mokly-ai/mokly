@@ -263,6 +263,10 @@
     `packages/mokly/src/sidecar/resolution-inputs.ts`, which turns lookup
     files into metadata inputs. That item decides which candidate manifests
     of a marked compile enter them. Each item can merge alone.
+  - `plans/follow-ups/vite-standalone-stylesheet-evidence-by-setup.md`: the
+    same result type, `ViteCssResult`. Its option E adds a field for the
+    inputs of other setups and returns the selected folder. Give the new
+    fields of both items one shape. Neither item waits for the other.
 - **Recommendation:** D, changed from A on 2026-11-30. One record for each
   resolution covers the lookups that a stylesheet copies from earlier
   requests and the lookup directories that it drops, for both requests.

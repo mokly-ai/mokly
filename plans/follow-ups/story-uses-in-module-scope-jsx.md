@@ -182,6 +182,9 @@
     and [story-ref-ambiguity-rule.md](./story-ref-ambiguity-rule.md) share
     code: the ref lookup also matches the candidates of module-level
     elements.
+  - [story-class-initialization-slots.md](./story-class-initialization-slots.md):
+    the same class hook at `story-class-renders.ts:39-40`, for the slots that a
+    class reads outside `render`. A change of the hook must keep both fixes.
 - **Recommendation:** E. It gives each early element the late result when
   Mokly knows the story components, fixes all three symptoms, and keeps the
   fallback for installed story components.

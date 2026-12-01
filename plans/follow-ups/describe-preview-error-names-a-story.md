@@ -84,6 +84,9 @@
     `readStories` in `packages/mokly/src/sidecar/story-reader.ts`. That item
     changes which meta it reads for a factories file. This item changes which
     file a preview error names. The two changes do not conflict.
+  - [storybook-listing-composition-failures.md](./storybook-listing-composition-failures.md):
+    the same code, not a repeat. That item decides whether a story error while
+    Mokly lists the stories gives a failed view.
 - **Recommendation:** C. One step composes the preview, so its errors name the
   preview file, and the change stays Small on the one-walk `describe`. Test a
   throwing preview setting, which must name the preview file, apart from a

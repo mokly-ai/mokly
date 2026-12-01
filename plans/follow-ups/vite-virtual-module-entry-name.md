@@ -193,6 +193,14 @@
     same replay code in `packages/mokly/src/sidecar/vite-evaluate.ts`. That
     item changes the replay map beside the missing-fetch message that this
     item changes. Neither fix changes the other.
+  - `plans/follow-ups/vite-plugin-generated-declaring-exports.md`: the same
+    code, `viteName` and `viteModuleName`. Its option C gives each virtual
+    module a portable module name for its declaring keys, so the label of
+    this item must use the same name. Neither item waits for the other.
+  - `plans/follow-ups/story-reason-path-boundaries.md`: the same code,
+    `viteDetail`. This item changes its label at
+    `packages/mokly/src/sidecar/vite-errors.ts:150-153`, and option D there
+    changes its path pattern at `:155`. The two changes do not conflict.
 - **Recommendation:** B, changed from A by the update of 2026-11-29. Both
   error paths already know the importer, so B leads the author to the file
   to change at Small effort. It keeps the rule against virtual ids in

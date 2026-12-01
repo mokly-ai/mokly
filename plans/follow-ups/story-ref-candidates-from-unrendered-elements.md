@@ -132,6 +132,9 @@
   - [story-uses-in-module-scope-jsx.md](./story-uses-in-module-scope-jsx.md)
     shares code. A module-level element has no owner, so E keeps its
     candidate.
+  - [story-ref-number-equality.md](./story-ref-number-equality.md) shares
+    code. It makes the matcher compare each prop with `Object.is`, which
+    works with each option here.
 - **Recommendation:** E. A and B drop the whole earlier batch, so a child
   whose element `useMemo` kept from the discarded pass loses its only
   candidate. D protects the codebase best. After E, this item keeps the case

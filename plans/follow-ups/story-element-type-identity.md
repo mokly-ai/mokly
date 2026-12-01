@@ -149,6 +149,10 @@
     that E needs for an installed type.
   - [usage-record-format-versions.md](./usage-record-format-versions.md)
     shares a format raise with C only.
+  - [story-recorded-props-value-kinds.md](./story-recorded-props-value-kinds.md):
+    the same cause: two caller inputs that give one record. Option C of that
+    item and E here both change the recorded form of a supplied element. Make
+    them one change.
 - **Recommendation:** E, with C as the fallback for each type that E cannot
   identify. E changes the props digest for a swap of two types with one name,
   which C alone does not cover. Option C of the implementation proof item

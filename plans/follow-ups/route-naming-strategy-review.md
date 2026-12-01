@@ -150,6 +150,9 @@
     the terminal shows that failure inside an internal error wrapper. Options
     B and D here would give every path a route and remove that failure. That
     item still fixes the wrapper for a missing CSS `@import`.
+  - [shared-preview-css-per-folder.md](./shared-preview-css-per-folder.md): the
+    answer here can change the route text of its options B and C, which give the
+    later sheets of a shared preview file a route.
 - **Recommendation:** A, until a user reports a file name that the portable
   rule rejects, or until Mokly Cloud needs immutable asset caching. B is then
   the next step, and C is not worth its new mechanisms while revalidation
