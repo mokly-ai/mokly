@@ -8,6 +8,7 @@ import type { Generation } from "./bundle.js";
 import type { ExportNameCache } from "./export-name-cache.js";
 import { orderedExports } from "./export-order.js";
 import { storybookTitle } from "./story-ids.js";
+import { previewSetupHooks } from "./story-setup.js";
 import { storybookFolder, storybookPeer } from "./storybook-folders.js";
 import { withStorybookIo } from "./storybook-load.js";
 
@@ -30,7 +31,7 @@ export interface StoredStory {
     cleanups: Csf.CleanupCallback[],
     captureContext: CaptureContext,
   ) => PortableStory;
-  beforeAll: ProjectAnnotations["beforeAll"];
+  beforeAll: readonly Csf.BeforeAll[];
   dataKeys: readonly string[];
 }
 
@@ -165,7 +166,7 @@ export function readStories(
     folder,
     title,
     description: typeof description === "string" ? description : "",
-    beforeAll: project.beforeAll,
+    beforeAll: previewSetupHooks(csf, previewConfig, annotations),
     stories,
   };
 }

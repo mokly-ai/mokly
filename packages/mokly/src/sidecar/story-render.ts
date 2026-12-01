@@ -20,7 +20,7 @@ import type { RenderScope } from "./render-session.js";
 import { readStoryParameters } from "./story-parameters.js";
 import type { StoredStory } from "./story-reader.js";
 import { storyReason } from "./story-reason.js";
-import { setupStories } from "./story-setup.js";
+import { drainCleanups, setupStories } from "./story-setup.js";
 
 type PreparedContext = StoryContext<ReactRenderer> & {
   unboundStoryFn?: LegacyStoryFn<ReactRenderer>;
@@ -80,10 +80,10 @@ async function renderStoredStory(
   scope: RenderScope,
 ): Promise<RenderResult> {
   const cleanups: CleanupCallback[] = [];
-  let renderFailed = false;
+  let result: RenderResult;
   try {
     const Story = await prepareStory(generation, stored, params, cleanups);
-    return renderMarkup(
+    result = renderMarkup(
       generation,
       session,
       scope,
@@ -99,11 +99,12 @@ async function renderStoredStory(
       },
     );
   } catch (error) {
-    renderFailed = true;
+    await drainCleanups(cleanups);
     throw error;
-  } finally {
-    await runCleanups(cleanups, renderFailed);
   }
+  const failure = await drainCleanups(cleanups);
+  if (failure) throw new StoryWorkError(failure.error);
+  return result;
 }
 
 async function prepareStory(
@@ -149,21 +150,4 @@ async function prepareStory(
   } catch (error) {
     throw new StoryWorkError(error);
   }
-}
-
-async function runCleanups(
-  cleanups: CleanupCallback[],
-  renderFailed: boolean,
-): Promise<void> {
-  let firstFailure: { error: unknown } | undefined;
-  while (cleanups.length) {
-    const cleanup = cleanups.pop()!;
-    try {
-      await cleanup();
-    } catch (error) {
-      firstFailure ??= { error };
-    }
-  }
-  if (!renderFailed && firstFailure)
-    throw new StoryWorkError(firstFailure.error);
 }

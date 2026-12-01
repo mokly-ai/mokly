@@ -1,10 +1,32 @@
+import type * as Csf from "storybook/internal/csf";
+
 import type { Generation } from "./bundle.js";
-import type { StoredStory } from "./story-reader.js";
+
+interface SetupAnnotations {
+  beforeAll?: Csf.BeforeAll | Csf.BeforeAll[];
+  default?: Pick<SetupAnnotations, "beforeAll">;
+}
+
+export function previewSetupHooks(
+  csf: typeof Csf,
+  preview: unknown,
+  annotations: unknown,
+): Csf.BeforeAll[] {
+  const configured = csf.isPreview(preview)
+    ? [...(preview.input.addons ?? []), preview.input]
+    : [annotations];
+  const sources: unknown[] = [...csf.getCoreAnnotations(), ...configured];
+  return sources.flatMap((source) => {
+    const config = source as SetupAnnotations | undefined;
+    const hooks = config?.default?.beforeAll ?? config?.beforeAll;
+    return Array.isArray(hooks) ? hooks : hooks ? [hooks] : [];
+  });
+}
 
 interface ActiveSetup {
-  generation: Generation;
+  generation: WeakRef<Generation>;
   folder: string;
-  cleanup: Awaited<ReturnType<StoredStory["beforeAll"]>>;
+  cleanups: Csf.CleanupCallback[];
 }
 
 let activeSetup: ActiveSetup | undefined;
@@ -13,23 +35,47 @@ const failures = new WeakMap<Generation, Map<string, unknown>>();
 export async function setupStories(
   generation: Generation,
   folder: string,
-  beforeAll: StoredStory["beforeAll"],
+  hooks: readonly Csf.BeforeAll[],
 ): Promise<void> {
   const generationFailures = failures.get(generation);
   if (generationFailures?.has(folder)) throw generationFailures.get(folder);
-  if (activeSetup?.generation === generation && activeSetup.folder === folder)
+  if (
+    activeSetup?.generation.deref() === generation &&
+    activeSetup.folder === folder
+  )
     return;
 
   const previous = activeSetup;
   activeSetup = undefined;
-  await previous?.cleanup?.();
+  if (previous) {
+    const failure = await drainCleanups(previous.cleanups);
+    if (failure) throw failure.error;
+  }
 
+  const cleanups: Csf.CleanupCallback[] = [];
   try {
-    const cleanup = await beforeAll();
-    activeSetup = { generation, folder, cleanup };
+    for (const hook of hooks) {
+      const cleanup = await hook();
+      if (cleanup) cleanups.push(cleanup);
+    }
+    activeSetup = { generation: new WeakRef(generation), folder, cleanups };
   } catch (error) {
     if (generationFailures) generationFailures.set(folder, error);
     else failures.set(generation, new Map([[folder, error]]));
+    await drainCleanups(cleanups);
     throw error;
   }
+}
+
+export async function drainCleanups(cleanups: Csf.CleanupCallback[]) {
+  let firstFailure: { error: unknown } | undefined;
+  while (cleanups.length) {
+    const cleanup = cleanups.pop()!;
+    try {
+      await cleanup();
+    } catch (error) {
+      firstFailure ??= { error };
+    }
+  }
+  return firstFailure;
 }
