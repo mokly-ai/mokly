@@ -73,6 +73,63 @@ test("hover and click choose the innermost reportable range in every mode", (t) 
   assert.deepEqual(events.at(-1), { type: "hover", key: null, boxes: [] });
 });
 
+test("hover and click reuse the measured boxes until a geometry event", (t) => {
+  const fixture = runtimeFixture(t);
+  const { runtime, events, doc, win } = fixture;
+  runtime.__subscribe(["hover", "click"]);
+  const report = () => {
+    events.length = 0;
+    fixture.point("pointermove");
+    fixture.flush();
+    fixture.point("click");
+    return events;
+  };
+  const reported = (boxes: readonly object[]) => [
+    { type: "hover", key: inner, boxes },
+    { type: "click", key: inner, boxes },
+  ];
+  assert.deepEqual(report(), reported([innerBox, repeatedBox]));
+  const moved = new win.DOMRect(22, 20, 20, 20);
+  const button = doc.querySelector<HTMLElement>('[data-box="inner"]')!;
+  button.getClientRects = () => Object.assign([moved], { item: () => moved });
+  button.getBoundingClientRect = () => moved;
+  assert.deepEqual(report(), reported([innerBox, repeatedBox]));
+  fixture.changed();
+  const movedBox = { x: 22, y: 20, width: 20, height: 20 };
+  assert.deepEqual(report(), reported([movedBox, repeatedBox]));
+  // A failed list replaces the kept boxes, also without a geometry event.
+  const many = Array.from(
+    { length: 65 },
+    (_, index) => new win.DOMRect(20 + index * 2, 45, 1, 1),
+  );
+  button.getClientRects = () =>
+    Object.assign(many, { item: (index: number) => many[index] ?? null });
+  assert.throws(
+    () => runtime.__list(),
+    (error) => error === "limit",
+  );
+  const failed = [
+    { type: "error", code: "limit" },
+    { type: "error", code: "limit" },
+  ];
+  assert.deepEqual(report(), failed);
+  button.getClientRects = () => Object.assign([moved], { item: () => moved });
+  assert.deepEqual(report(), failed);
+  // The pointer exit needs no boxes, so the kept error does not hold it.
+  events.length = 0;
+  doc.dispatchEvent(new win.Event("pointerleave"));
+  fixture.flush();
+  assert.deepEqual(events, [{ type: "hover", key: null, boxes: [] }]);
+  fixture.changed();
+  assert.deepEqual(report(), reported([movedBox, repeatedBox]));
+  // Clearing a highlight also ends the reuse.
+  const back = new win.DOMRect(20, 20, 20, 20);
+  button.getClientRects = () => Object.assign([back], { item: () => back });
+  assert.deepEqual(report(), reported([movedBox, repeatedBox]));
+  runtime.__highlight([], "off");
+  assert.deepEqual(report(), reported([innerBox, repeatedBox]));
+});
+
 test("the core uses the supplied link classifier and pick takes precedence", (t) => {
   const navigation = {
     screenPath: "details",
