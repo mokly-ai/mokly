@@ -115,6 +115,15 @@ test("the Affected section shows each row's recorded counts and opens its first 
         usedBy: [],
         affected: [
           row({ instances: 3, views: 2 }),
+          Object.assign(
+            row({
+              viewport: "desktop",
+              instanceKey: "c".repeat(64),
+              instances: 4,
+              views: 3,
+            }),
+            { later: 1 },
+          ),
           row({
             entryPath: "components/removed",
             entryKind: "component",
@@ -147,6 +156,11 @@ test("the Affected section shows each row's recorded counts and opens its first 
         title: "Consumer screen",
         href: `/view/screens/consumer/?viewport=mobile&scheme=light&instance=${"a".repeat(64)}`,
         counts: "Direct use · 3 instances · 2 views",
+      },
+      {
+        title: "Consumer screen",
+        href: `/view/screens/consumer/?viewport=desktop&scheme=light&instance=${"c".repeat(64)}`,
+        counts: "Direct use · 4 instances · 3 views",
       },
       {
         title: "Removed consumer · Removed",

@@ -3,7 +3,15 @@
 use crate::axes::{ColorScheme, Viewport};
 use crate::public_detail::{UsageRow, VisualKind};
 
-use super::{UsageConsumer, UsageOccurrence, group};
+use super::{UsageAccumulator, UsageConsumer, UsageOccurrence};
+
+fn group(uses: Vec<UsageOccurrence<'_>>) -> Vec<UsageRow> {
+    let mut rows = UsageAccumulator::default();
+    for occurrence in uses {
+        rows.add(occurrence);
+    }
+    rows.into_rows()
+}
 
 fn occurrence<'a>(path: &'a str, key: &'a str) -> UsageOccurrence<'a> {
     UsageOccurrence {
