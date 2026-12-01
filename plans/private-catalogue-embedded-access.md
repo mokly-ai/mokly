@@ -573,14 +573,22 @@ Depends on: 9, and the answer to D8
 Milestone 9 left the comparison overlay on the shared blocked card, because
 its own words wait for D8.
 
-- [ ] Give `ComparisonOverlay` in
+- [x] Give `ComparisonOverlay` in
       `docs/mockups/src/screens/product/viewer/published-slots.tsx` the card
       that D8 chooses, and check its words against
       `docs/protocol/cloud/product-copy.md`.
-- [ ] Run the cloud mockup check that `docs/mockups/README.md` gives, and
+      Branch: `calummoore/embedded-access-comparison-overlay-words-8ej5`.
+- [x] Run the cloud mockup check that `docs/mockups/README.md` gives, and
       look at the comparison screen at desktop and mobile widths.
-- [ ] Update the design and the TODOs of this plan for each problem that the
+      Branch: `calummoore/embedded-access-comparison-overlay-words-8ej5`.
+      Screenshots: `.context/private-catalogue-embedded-access/9ab/`.
+- [x] Update the design and the TODOs of this plan for each problem that the
       mockup shows.
+      The mockup showed no problem of the design. My call, 2026-12-01: the
+      card keeps the error tone of the blocked card, so it stays an alert,
+      as `docs/protocol/cloud/web-app.md` requires of an error section. The
+      pull request of the branch reports two items outside its scope.
+      Branch: `calummoore/embedded-access-comparison-overlay-words-8ej5`.
 
 ## Milestone 9b: Comparison overlay words in the app
 
@@ -588,12 +596,14 @@ Tags: ui
 
 Depends on: 9a
 
-- [ ] Give `comparisonOverlay` in `packages/app/src/viewer/published.web.tsx`
+- [x] Give `comparisonOverlay` in `packages/app/src/viewer/published.web.tsx`
       the card of Milestone 9a, so it no longer reuses `AccessBlocked`.
-- [ ] Update the comparison step of `packages/app/src/_tests_/viewer/access.spec.ts`
+      Branch: `calummoore/embedded-access-comparison-overlay-words-8ej5`.
+- [x] Update the comparison step of `packages/app/src/_tests_/viewer/access.spec.ts`
       for the new title, keep its check of no button or link in the overlay
       slot, and remove the status line of `docs/protocol/cloud/viewer.md` that
       links this milestone.
+      Branch: `calummoore/embedded-access-comparison-overlay-words-8ej5`.
 
 ## Milestone 9c: Documentation for renewal by request
 

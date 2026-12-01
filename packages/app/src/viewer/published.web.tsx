@@ -16,17 +16,17 @@ import { viewerHostProps } from "../layout/drag-covers";
 import type { FrameAccess } from "./access-exchange";
 import { packageSlots } from "./bar";
 import { catalogueArtifactOrigin } from "./catalogue-source.web";
+import { ComparisonUnavailable } from "./comparison-unavailable";
 import type { ViewerHostProps } from "./host";
 import { fromPackageSelection, toPackageSelection } from "./package-selection";
 import { PlaceholderViewer } from "./placeholder";
 import { CatalogueSourceContext } from "./source-context";
-import { AccessBlocked } from "./stage";
 
 function comparisonOverlay(): PackageSlots["stageOverlay"] {
   return {
     content: (
       <div className="fo-viewer-overlay fo-stage-canvas">
-        <AccessBlocked />
+        <ComparisonUnavailable />
       </div>
     ),
     pointerEvents: "auto",
@@ -59,7 +59,8 @@ function comparisonKey(
  * reported error goes to the document's source, which latches a `version`
  * error until a new source or a document reload, and the stage then draws the
  * version card in place of the package. A private `comparison` error adds the
- * stage overlay, which draws the blocked stage card.
+ * stage overlay, which draws `ComparisonUnavailable` until the selection
+ * changes.
  */
 export function ViewerHost(props: ViewerHostProps) {
   const {
