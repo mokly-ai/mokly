@@ -173,7 +173,9 @@ fn prepare(
     let render = test_faults::render(render);
     let service: &dyn StaticBuild = &static_build::Builder {
         render,
-        assembler: Arc::new(CatalogueAssembler { tree }),
+        assembler: Arc::new(CatalogueAssembler {
+            tree: captured.clone(),
+        }),
         inputs: captured,
         cancellation: context.cancellation.clone(),
         drain: drain.clone(),

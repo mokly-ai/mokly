@@ -1,19 +1,41 @@
 //! In-flight cancellation and bounded scheduling use explicit future gates.
 
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::time::Duration;
 
 use futures_util::FutureExt;
 use tokio::sync::Notify;
+use tokio::time::timeout;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::error::Error;
+use crate::accounting::Receipt;
+use crate::error::{Error, Result};
 use crate::exchange::{Client, Exchange};
 use crate::http::{HttpMock, Step};
 use crate::runtime::{CancellationMock, ClockMock};
-use crate::snapshot::Prepared;
 
-use super::support::{active, artifact, clock, missing, plan, reporter, response, settings};
+use super::support::{active, clock, missing, plan, prepared, reporter, response, settings};
+
+const READINESS_HANG_GUARD: Duration = Duration::from_secs(10);
+
+async fn wait_for_readiness(
+    ready: &Notify,
+    publication: Pin<&mut dyn Future<Output = Result<Receipt>>>,
+    event: &str,
+) {
+    let stalled = format!("publication readiness hang guard expired before {event}");
+    timeout(READINESS_HANG_GUARD, async {
+        tokio::select! {
+            () = ready.notified() => {}
+            result = publication => panic!("exchange finished before {event}: {result:?}"),
+        }
+    })
+    .await
+    .expect(&stalled);
+}
 
 struct InFlight(Arc<AtomicUsize>);
 impl Drop for InFlight {
@@ -22,16 +44,18 @@ impl Drop for InFlight {
     }
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn first_blob_failure_drops_in_flight_requests_and_starts_no_queued_blob() {
     let started = Arc::new(AtomicUsize::new(0));
     let running = Arc::new(AtomicUsize::new(0));
+    let both_started = Arc::new(Notify::new());
     let failure = Arc::new(Notify::new());
     let missing = missing();
     let fail_digest = missing.iter().next().unwrap().clone();
     let planned = plan(missing);
     let captured = Arc::clone(&started);
     let in_flight = Arc::clone(&running);
+    let requests_started = Arc::clone(&both_started);
     let notify = Arc::clone(&failure);
     let http = Unimock::new((
         HttpMock::send
@@ -47,11 +71,15 @@ async fn first_blob_failure_drops_in_flight_requests_and_starts_no_queued_blob()
                 let failed = request.url.path().ends_with(&fail_digest);
                 let running = Arc::clone(&in_flight);
                 let started = Arc::clone(&captured);
+                let requests_started = Arc::clone(&requests_started);
                 let notify = Arc::clone(&notify);
                 Box::pin(async move {
-                    started.fetch_add(1, Ordering::SeqCst);
+                    let previous = started.fetch_add(1, Ordering::SeqCst);
                     running.fetch_add(1, Ordering::SeqCst);
                     let _guard = InFlight(running);
+                    if previous == 1 {
+                        requests_started.notify_one();
+                    }
                     if failed {
                         notify.notified().await;
                         Ok(response(400))
@@ -67,12 +95,12 @@ async fn first_blob_failure_drops_in_flight_requests_and_starts_no_queued_blob()
         clock: clock(),
         reporter: reporter(),
     };
-    let prepared = Prepared::new(&artifact(false)).unwrap();
+    let prepared = prepared(false);
     let settings = settings(2);
     let cancellation = active();
     let future = client.publish(&prepared, &settings, &cancellation);
     tokio::pin!(future);
-    assert!(future.as_mut().now_or_never().is_none());
+    wait_for_readiness(&both_started, future.as_mut(), "two requests started").await;
     assert_eq!(started.load(Ordering::SeqCst), 2);
     assert_eq!(running.load(Ordering::SeqCst), 2);
     failure.notify_waiters();
@@ -81,11 +109,13 @@ async fn first_blob_failure_drops_in_flight_requests_and_starts_no_queued_blob()
     assert_eq!(started.load(Ordering::SeqCst), 2);
 }
 
-#[tokio::test]
+#[tokio::test(start_paused = true)]
 async fn cancellation_during_a_request_aborts_it_and_never_retries_or_completes() {
     for step in [Step::Plan, Step::Blob, Step::Complete] {
         let cancel = Arc::new(Notify::new());
         let notification = Arc::clone(&cancel);
+        let started = Arc::new(Notify::new());
+        let request_started = Arc::clone(&started);
         let cancellation = Unimock::new((
             mokly_git::command::CancellationMock::is_cancelled
                 .each_call(matching!())
@@ -108,8 +138,10 @@ async fn cancellation_during_a_request_aborts_it_and_never_retries_or_completes(
                 .answers_arc(Arc::new(move |_, request, _| {
                     let response = planned.clone();
                     let current = request.step;
+                    let request_started = Arc::clone(&request_started);
                     Box::pin(async move {
                         if current == step {
+                            request_started.notify_one();
                             std::future::pending().await
                         } else {
                             assert_eq!(current, Step::Plan);
@@ -131,11 +163,11 @@ async fn cancellation_during_a_request_aborts_it_and_never_retries_or_completes(
                 Arc::new(Unimock::new(()))
             },
         };
-        let prepared = Prepared::new(&artifact(false)).unwrap();
+        let prepared = prepared(false);
         let settings = settings(2);
         let future = client.publish(&prepared, &settings, &cancellation);
         tokio::pin!(future);
-        assert!(future.as_mut().now_or_never().is_none());
+        wait_for_readiness(&started, future.as_mut(), &format!("{step:?} started")).await;
         cancel.notify_waiters();
         assert!(matches!(future.await, Err(Error::Cancelled)));
     }
@@ -174,7 +206,7 @@ async fn cancellation_stops_a_pending_backoff_without_a_second_attempt() {
         clock: Arc::new(clock),
         reporter: Arc::new(Unimock::new(())),
     };
-    let prepared = Prepared::new(&artifact(false)).unwrap();
+    let prepared = prepared(false);
     let settings = settings(1);
     let future = client.publish(&prepared, &settings, &cancellation);
     tokio::pin!(future);
@@ -197,11 +229,7 @@ async fn an_already_cancelled_command_starts_no_request() {
     };
     assert!(matches!(
         client
-            .publish(
-                &Prepared::new(&artifact(false)).unwrap(),
-                &settings(8),
-                &cancellation
-            )
+            .publish(&prepared(false), &settings(8), &cancellation)
             .await,
         Err(Error::Cancelled)
     ));

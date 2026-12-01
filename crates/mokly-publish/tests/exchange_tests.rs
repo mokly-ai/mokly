@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::sync::{Arc, Mutex};
 
+use mokly_model::output::artifact::Artifact;
 use mokly_model::output::validation::{MARKER, digest};
 use mokly_publish::completion::Outcome;
 use mokly_publish::exchange::{Client, Exchange};
@@ -11,9 +12,8 @@ use mokly_publish::http::ReqwestHttp;
 use mokly_publish::redaction::Secret;
 use mokly_publish::runtime::{CommandCancellation, SilentReporter, SystemClock};
 use mokly_publish::settings::Settings;
-use mokly_publish::snapshot::Prepared;
 use serde_json::{Value, json};
-use support::catalogue::{artifact, validate_plan};
+use support::catalogue::{artifact, prepare, validate_plan};
 use support::server::{Response, Server};
 
 mod support;
@@ -29,12 +29,8 @@ struct Receiver {
 async fn finalized_output_is_uploaded_and_a_second_publication_keeps_the_first() {
     for comparison in [false, true] {
         let directory = tempfile::tempdir().unwrap();
-        let output = artifact(directory.path().join("publish"), comparison);
-        for file in &output.files {
-            let path = output.directory.join(&file.path);
-            fs::create_dir_all(path.parent().unwrap()).unwrap();
-            fs::write(path, &file.bytes).unwrap();
-        }
+        let output = artifact(directory.path().join("publish"), comparison, &[]);
+        let prepared = prepare(&output);
         let state = Arc::new(Mutex::new(Receiver::default()));
         let observed = Arc::clone(&state);
         let expected = output.clone();
@@ -76,10 +72,10 @@ async fn finalized_output_is_uploaded_and_a_second_publication_keeps_the_first()
                     state.stored.insert(digest(bytes), bytes.clone());
                 }
                 let digests: BTreeSet<_> = expected
+                    .ownership
                     .files
                     .iter()
-                    .filter(|file| file.path != MARKER)
-                    .map(|file| digest(&file.bytes))
+                    .map(|file| file.sha256.clone())
                     .collect();
                 let missing: Vec<_> = if state.published {
                     Vec::new()
@@ -102,9 +98,12 @@ async fn finalized_output_is_uploaded_and_a_second_publication_keeps_the_first()
                 assert_eq!(digest(&request.body), declared);
                 assert!(
                     expected
+                        .ownership
                         .files
                         .iter()
-                        .any(|file| digest(&file.bytes) == declared && file.bytes == request.body)
+                        .any(|file| file.sha256 == declared
+                            && fs::read(expected.directory.join(&file.path)).unwrap()
+                                == request.body)
                 );
                 state.stored.insert(declared.to_owned(), request.body);
                 Response::json(204, Vec::new())
@@ -115,10 +114,10 @@ async fn finalized_output_is_uploaded_and_a_second_publication_keeps_the_first()
                 assert_eq!(request.headers["accept"], "application/json");
                 assert!(
                     expected
+                        .ownership
                         .files
                         .iter()
-                        .filter(|file| file.path != MARKER)
-                        .all(|file| state.stored.contains_key(&digest(&file.bytes)))
+                        .all(|file| state.stored.contains_key(&file.sha256))
                 );
                 let status = if state.published { 200 } else { 201 };
                 state.published = true;
@@ -136,13 +135,12 @@ async fn finalized_output_is_uploaded_and_a_second_publication_keeps_the_first()
             clock: Arc::new(SystemClock),
             reporter: Arc::new(SilentReporter),
         };
-        let prepared = Prepared::new(&output).unwrap();
         let result = client
             .publish(&prepared, &settings, &CommandCancellation::default())
             .await
             .unwrap();
         assert_eq!(result.completion.outcome, Outcome::Published);
-        assert_eq!(result.uploaded, output.files.len() - 1);
+        assert_eq!(result.uploaded, output.ownership.files.len());
         assert_eq!(result.unchanged, 0);
         let calls = state.lock().unwrap().calls.len();
         assert_eq!(calls, 4);
@@ -152,12 +150,7 @@ async fn finalized_output_is_uploaded_and_a_second_publication_keeps_the_first()
             .unwrap();
         assert_eq!(result.completion.outcome, Outcome::AlreadyPublished);
         assert_eq!(state.lock().unwrap().calls.len(), calls + 2);
-        for file in &output.files {
-            assert_eq!(
-                fs::read(output.directory.join(&file.path)).unwrap(),
-                file.bytes
-            );
-        }
+        assert_installed_files(&output);
         server.finish().await;
     }
 }
@@ -165,12 +158,8 @@ async fn finalized_output_is_uploaded_and_a_second_publication_keeps_the_first()
 #[tokio::test]
 async fn failed_upload_keeps_the_complete_installed_byte_snapshot() {
     let directory = tempfile::tempdir().unwrap();
-    let output = artifact(directory.path().join("publish"), true);
-    for file in &output.files {
-        let path = output.directory.join(&file.path);
-        fs::create_dir_all(path.parent().unwrap()).unwrap();
-        fs::write(path, &file.bytes).unwrap();
-    }
+    let output = artifact(directory.path().join("publish"), true, &[]);
+    let prepared = prepare(&output);
     let server = Server::start(Arc::new(|request| {
         assert_eq!(request.method, "POST");
         assert_eq!(request.target, "/plan");
@@ -188,22 +177,25 @@ async fn failed_upload_keeps_the_complete_installed_byte_snapshot() {
         reporter: Arc::new(SilentReporter),
     };
     let result = client
-        .publish(
-            &Prepared::new(&output).unwrap(),
-            &settings,
-            &CommandCancellation::default(),
-        )
+        .publish(&prepared, &settings, &CommandCancellation::default())
         .await;
     assert!(matches!(
         result,
         Err(mokly_publish::error::Error::Unauthorized)
     ));
-    assert!(output.directory.is_dir());
-    for file in &output.files {
-        assert_eq!(
-            fs::read(output.directory.join(&file.path)).unwrap(),
-            file.bytes
-        );
-    }
+    assert_installed_files(&output);
     server.finish().await;
+}
+
+fn assert_installed_files(output: &Artifact) {
+    assert!(output.directory.is_dir());
+    for file in &output.ownership.files {
+        let bytes = fs::read(output.directory.join(&file.path)).unwrap();
+        assert_eq!(bytes.len() as u64, file.size);
+        assert_eq!(digest(&bytes), file.sha256);
+    }
+    assert_eq!(
+        fs::read(output.directory.join(MARKER)).unwrap(),
+        output.ownership.bytes().unwrap()
+    );
 }
