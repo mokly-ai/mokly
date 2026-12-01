@@ -1,50 +1,55 @@
-# Private catalogues lose Changes and blocked-cookie access
+# Private catalogues fail where cookies are blocked
 
 - **Severity:** High. **Likelihood:** Common. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-11-01, from decision 5 of the Mokly 0.18.0 upgrade on the branch `calummoore/mokly-cli-upgrade`. It merges `plans/follow-ups/private-viewer-artifacts-lack-transport.md`, added on 2026-10-30 from Milestone 13V of the deleted `plans/mokly-cloud-follow-ups.md`.
-- **Location:** `packages/app/src/viewer/stage.tsx`, the `AccessBlocked` stage. `crates/mkc-catalogue-server/src/response.rs:180` and `:194`, the catalogue cookie and its clearing cookie. `docs/protocol/cloud/viewer.md` and `docs/protocol/cloud/catalogue-hosting.md`, section "Private Access".
-- **Reason:** On 2026-11-01 the user chose to remove the new-tab fallback during the upgrade and to restore private access in a later change.
+- **Added:** 2026-11-01, from decision 5 of the Mokly 0.18.0 upgrade on the branch `calummoore/mokly-cli-upgrade`. It merges `plans/follow-ups/private-viewer-artifacts-lack-transport.md`, added on 2026-10-30 from Milestone 13V of the deleted `plans/mokly-cloud-follow-ups.md`. Narrowed on 2026-12-01 on the branch `calummoore/json-data-views-mm0d`, because Cal chose its former option B, the host transport, that day. The file name keeps its earlier words, because other items and plans name this path.
+- **Location:** `packages/app/src/viewer/stage.tsx:234-253`, the `AccessBlocked` card. `packages/app/src/viewer/access.ts:85-86`, the confirmation read that finds a refused cookie, and `packages/app/src/viewer/stage-view.tsx:145-148`, which shows the card. `crates/mkc-catalogue-server/src/response.rs:183` and `:197`, the catalogue cookie and its clearing cookie. `packages/app/src/_tests_/viewer/access.spec.ts:183-196`, the browser step of the card. `docs/protocol/cloud/viewer.md`, sections "Private Artifact Limit" and "Catalogue Isolation", and `docs/protocol/cloud/catalogue-hosting.md`, section "Private Access".
+- **Reason:** On 2026-11-01 the user chose to remove the new-tab fallback during the upgrade and to restore private access in a later change. On 2026-12-01 Cal chose the host transport for the viewer's own reads, which leaves this blocked-cookie question open.
 - **Category:** Product bug.
 
 - **Terms:**
-  - **Private catalogue:** a publication of a private project. Private is the default visibility. Every file needs a 300-second cookie on the catalogue's own origin, which the app gets through an access grant.
+  - **Private catalogue:** a publication of a private project. A project of a workspace on the Team plan is private by default, and a project on the free plan is public. Every file of a private catalogue needs a 300-second cookie on the catalogue's own origin, which the app gets through an access grant.
   - **Third-party cookie:** a cookie for a site that is not in the address bar. Inside the app, the catalogue origin is such a site.
   - **Partitioned cookie:** a cookie with the `Partitioned` attribute. The browser keeps it separately for each top-level site, also where it blocks other third-party cookies.
   - **Standalone shell:** the `index.html` page of a published catalogue, which shows the catalogue without the app.
-  - **Package-owned read:** a request that `@mokly/viewer` makes itself, such as a comparison document, a removed-entry preview or the standalone shell's index.
+  - **Host transport:** an optional function that a host gives `@mokly/viewer`. The viewer passes its own reads of element maps, comparison documents, and previous versions to it, so that the host sends its own credential. `docs/protocol/mokly-shell-fences.md`, section "Host Transport", defines it.
 - **Background:**
   - The catalogue server sets the cookie only in its answer to the app's `POST /_access`. The cookie is `__Host-mkc_catalogue` with `Secure`, `HttpOnly`, `SameSite=None` and `Max-Age=300`, and without `Partitioned`.
   - Chrome and Edge allow third-party cookies by default. Firefox keeps them in a separate store for each top-level site. Safari and iOS web views block them.
   - The app uses the workspace `@mokly/viewer`. The app fetches the catalogue index and every entry detail itself, with the cookie, and passes them to the viewer as objects, at `packages/app/src/viewer/catalogue-source.web.ts:107`.
-  - The embedded viewer sends its package-owned reads, such as comparison documents and removed-entry previews, without the cookie. A pinned delivery uses `credentials: "omit"`, and the `credentials: "same-origin"` of a live delivery sends no cookie to the cross-origin catalogue. `docs/protocol/mokly-viewer.md:68` and `docs/protocol/mokly-comparison-panes.md:28-30` hold these rules.
-  - Since release 0.19.0, the standalone shell sends `credentials: "same-origin"` with every read, as `docs/protocol/mokly-shell-fences.md:53-55` requires. The 0.18.0 standalone shell used `credentials: "omit"`.
-  - On 2026-11-01 the user chose to remove **Open catalogue in a new tab**. A blocked cookie now shows a final message, and a private-comparison error shows an overlay without an action.
-  - The removed tab never had a cookie where the app's cookie was blocked: such a browser refuses the cookie or keeps it in the app's store. With 0.18.0, the standalone shell also could not load a private index. Nobody has checked the 0.19.0 standalone shell in a browser that keeps the cookie in the catalogue's own store.
+  - After the exchange, the app reads the catalogue root with the cookie at `access.ts:85-86`. A browser that refused the cookie fails that read, and `stage-view.tsx:145-148` then shows the `AccessBlocked` card. The browser step at `access.spec.ts:183-196` covers that card.
+  - On 2026-12-01 Cal chose a host transport for every file that the viewer reads itself: element maps, comparison documents, and previous versions. The app's transport sends the catalogue cookie, and a read that answers 401 runs the access exchange once more and repeats once. `docs/protocol/mokly-shell-fences.md`, section "Host Transport", and `docs/protocol/cloud/viewer-host.md`, section "Sources", state it. The viewer and the app do not have the transport yet, and both pages mark it with a status line. Once the app passes it, private Changes and previous versions load in the app wherever the browser keeps the cookie. The web fonts of those documents still load without the cookie.
+  - The transport does not help a browser that refuses the cookie. Every private read then answers 401, the screen frames included.
+  - Since release 0.19.0, the standalone shell sends `credentials: "same-origin"` with every read, as `docs/protocol/mokly-shell-fences.md` requires. The 0.18.0 standalone shell used `credentials: "omit"`.
+  - On 2026-11-01 the user chose to remove **Open catalogue in a new tab**, and the protocol docs now require a final message without an action. The app still shows the card **Open the catalogue in its own tab** with that action, at `stage.tsx:234-253`, until `plans/follow-ups/blocked-cookie-message-has-no-words.md` gets its words.
+  - The new tab never had a cookie where the app's cookie was blocked: such a browser refuses the cookie or keeps it in the app's store. With 0.18.0, the standalone shell also could not load a private index. Nobody has checked the 0.19.0 standalone shell in a browser that keeps the cookie in the catalogue's own store.
   - The decisions in force forbid a cloud-side patch or wrapper of package internals, a replacement of global `fetch`, a deep import, the exposure of private files, and a token in a URL query. The cloud uses only the documented exports of the Mokly packages, and Mokly never depends on the cloud, as `docs/protocol/repository-layout.md` requires.
   - Caniuse, read on 2026-11-01, lists `Set-Cookie: Partitioned` in Chrome and Edge 114, Firefox 141 and Safari 26.2, also on iOS. WebKit's Safari 26.2 notes confirm partitioned cookies in embedded cross-site frames.
   - No repository doc names the supported browsers or their minimum versions.
-- **Problem:**
-  - Where third-party cookies are blocked, readers cannot open a private catalogue in the app, and no fallback exists.
-  - In every browser, private Changes and removed-entry previous versions fail, because the package-owned reads carry no cookie.
-- **Impact if no action:** Safari and iOS readers cannot read private catalogues, and no reader sees private Changes. Private is the default visibility, so most catalogues are affected.
-- **Root question:** How does a reader see a private catalogue, with its Changes, in every supported browser?
+- **Problem:** Where third-party cookies are blocked, readers cannot open a private catalogue in the app, and no working fallback exists: the new-tab action that the app still shows never loads it.
+- **Impact if no action:** Safari and iOS readers cannot read private catalogues. Projects on the Team plan are private by default, so most paid catalogues are affected.
+- **Root question:** How does a reader open a private catalogue in a browser that blocks third-party cookies?
 - **Options:**
-  - **A.** Add the `Partitioned` attribute to the catalogue cookie and its clearing cookie. Private current screens then open inside the app in current Chrome, Edge, Firefox and Safari, also where third-party cookies are blocked. Older browsers keep the final message. A browser test must prove that the screen frames and the app's fetches share the cookie in each browser, because Chrome keys the partition also by a cross-site ancestor. The desktop shell's `mokly-app` origin needs its own test. The cookie rule of `docs/protocol/cloud/catalogue-hosting.md` changes. Private Changes still fail. Effort: Medium.
-  - **B.** Add a documented host transport to `@mokly/viewer` that covers every package-owned read of an embedded viewer, and use it in the app in the same change. The transport must not name the cloud. The viewer protocol pages change. Then prove private Changes, the comparison modes and previous versions against the real local API and catalogue server. Keep public reads credential-free. The standalone half of the earlier option, a standalone shell that sends the cookie to its own origin, shipped in release 0.19.0. Effort: Large.
-  - **C.** Do B, and bring back the new tab with a first-party grant exchange. The app posts a new grant from a top-level form to `/_access` in the new tab, so the grant never goes into a URL. The server then sets the cookie in its own store. It needs a form variant of `/_access` and a way to renew the 300-second cookie without an app session. It works in every browser, also in Safari before 26.2. Effort: Large.
+  - **A.** Add the `Partitioned` attribute to the catalogue cookie and its clearing cookie. Private catalogues then open inside the app in current Chrome, Edge, Firefox and Safari, also where third-party cookies are blocked. Older browsers keep the final message. A browser test must prove that the screen frames, the app's fetches, and the host transport share the cookie in each browser, because Chrome keys the partition also by a cross-site ancestor. The desktop shell's `mokly-app` origin needs its own test. The cookie rule of `docs/protocol/cloud/catalogue-hosting.md` changes. Effort: Medium.
+  - **C.** Bring back the new tab with a first-party grant exchange. The app posts a new grant from a top-level form to `/_access` in the new tab, so the grant never goes into a URL. The server then sets the cookie in its own store. It needs a form variant of `/_access` and a way to renew the 300-second cookie without an app session. It works in every browser, also in Safari before 26.2, but only in a separate tab. Effort: Large.
   - **D.** Replace the cookie with a secret hostname for each grant, so that no read needs a credential and every browser works. The secret travels in `Origin` headers to other hosts, and anyone with the URL can use it until it expires. Each renewal changes the origin and remounts the viewer, unless the hostname lives as long as the session. It overturns the rule that access tokens never go in URLs. Effort: Large.
 - **Left out:**
-  - A service worker that sends the package's reads again with a credential. It patches the package's documented `credentials: "omit"` rule, which the package boundary rule forbids.
-  - Reads through the API, or a bearer header. Screen frames and the package's own reads can carry neither, so it fails the goal.
+  - Option B, a documented host transport for the viewer's own reads, which Cal chose on 2026-12-01, as the background says.
+  - A service worker, because a worker on the app's address never sees the frame loads of the catalogue, and the host transport already carries the viewer's own reads.
+  - Reads through the API, or a bearer header. Screen frames can carry neither, so it fails the goal.
   - A token in the query or the path. The viewer resolves every read from the origin root, and the rule that tokens never go in a query stays.
   - A catalogue domain on the app's site. It breaks the rule that user-authored HTML never shares a site with the app session.
   - The Storage Access API. Only a document that asks gets access, and the frames hold user-authored HTML that the cloud must not change.
   - A cloud viewer page on the catalogue origin. It breaks the rule that the app hosts the one viewer package, and it puts cloud code beside user-authored HTML.
   - Text that asks readers to allow third-party cookies. A is better on every point.
-  - Private comparison files that need no credential. It breaks the rule that private files are never exposed.
-- **Wider fix:** D, because only a cookie-free access design covers the package's reads without credentials and browsers without partitioned cookies.
-- **Previous examples:** The 0.5.0 private artifact limit that `docs/protocol/cloud/viewer.md` stated before the upgrade.
-- **Related:** `plans/follow-ups/viewer-frames-refuse-desktop-host.md`, same code. The desktop shell's origin decides whether its frames and its cookie test can pass.
-- **Recommendation:** A. A partitioned cookie restores private current screens inside the app in every current browser with no token in a URL. B is still needed for private Changes, and D protects the codebase best.
+- **Wider fix:** D, because only a cookie-free access design opens a private catalogue inside the app in every browser. C works in every browser too, but only in a separate tab.
+- **Previous examples:** None found for a refused cookie. The 0.5.0 private artifact limit of `docs/protocol/cloud/viewer.md` covered the viewer's own reads, which the host transport now carries.
+- **Related:**
+  - `plans/follow-ups/viewer-frames-refuse-desktop-host.md`, same code. The desktop shell's origin decides whether its frames and its cookie test can pass.
+  - `plans/follow-ups/blocked-cookie-message-has-no-words.md`, same card. Its words show while this item stays open.
+  - `plans/follow-ups/private-comparison-overlay-blocks-current.md`, same code. The private comparison overlay reuses the `AccessBlocked` card of `stage.tsx`.
+  - `plans/follow-ups/private-frames-break-after-cookie-expiry.md`, same cookie. Option A here and option B there change the same cookie string at `response.rs:183` and the same "Private Access" rule.
+  - `plans/follow-ups/viewer-credential-rule.md`, conflicting options. Option C here needs the standalone shell's same-origin reads, which option B there removes.
+  - `plans/follow-ups/viewer-access-cookie-check-reads-no-cookies.md`, same test. Its cookie check at `access.spec.ts:31` and `:67` reads no `Cookie` header, and the proof of option A needs that check to work.
+- **Recommendation:** A. A partitioned cookie restores private catalogues inside the app in every current browser with no token in a URL. D protects the codebase best.
 - **Action:** ask the user, because the recommended option changes the cookie rule of `docs/protocol/cloud/catalogue-hosting.md`, and the user deferred this choice on 2026-11-01.

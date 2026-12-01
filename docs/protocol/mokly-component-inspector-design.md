@@ -1,5 +1,7 @@
 # Component Inspector Design
 
+Status: The shell shows no element in Selection and keeps its earlier empty hint, until [Milestone 8 of the element inspection plan](../../plans/element-inspection.md#milestone-8-element-selection-ui) builds them.
+
 ## Right Panel
 
 Every entry shares one inspector: the right panel, which floats over the
@@ -51,8 +53,8 @@ Inspect holds these sections in this order, each when the entry has it:
    variants, with their count.
 4. Frames: the count of the shown frames, and the
    [Frames filter](./mokly-shell-canvas-stage.md#frames-filter).
-5. Selection: the selected instance or frame, as [Selection](#selection)
-   describes it.
+5. Selection: the selected frame, instance, or element, as
+   [Selection](#selection) describes it.
 6. Props: the entry's own props, with their field count; on an editable entry
    they are the [controls](./mokly-component-controls-design.md).
 7. Usage: Used by and, when relevant, Affected screens, with independent
@@ -79,18 +81,40 @@ whole set, because each frame renders its own saved props.
 ## Selection
 
 While nothing is selected, the Selection section reads
-`Click an element on a frame to see its props.` With an instance selected, the
-section's head holds a chip with the instance's component, which opens the
-component's page, and the label of the frame where the reader selected it. The
-section then lists the props and slots that the instance's owner supplies,
-each value as code, as the
+`Click an element on a frame to inspect it.` Decision: one hint that is true
+for every click, because a click can select an element, and an element has no
+props.
+
+With an instance selected, the section's head holds a chip with the
+instance's component, which opens the component's page, and the label of the
+frame where the reader selected it. The section then lists the props and
+slots that the instance's owner supplies, each value as code, as the
 [explorer contract](./mokly-component-explorer.md#components-in-the-screen-inspector)
-states. The instance's size, its box model and its component's source file
-follow. The box model draws the padding of each side around the content size,
-as one image whose accessible name gives the same numbers in words. An
-instance without a box model shows its size alone. The
+states. The instance's size, its box model, an Elements row and its
+component's source file follow. The box model draws the padding of each side
+around the content size, as one image whose accessible name gives the same
+numbers in words. An instance without a box model shows its size alone. The
 [canvas selection](./mokly-viewer-selection-canvas.md#sizes) contract defines
-the sizes.
+the sizes. The Elements row names the top elements of the instance's region,
+each as a button that selects it, under the
+[keyboard path](./mokly-viewer-element-selection.md#keyboard-path). On a frame
+whose element details are not available, a line below the head reads
+`Element details aren’t available for this frame.`, and the section has no
+Elements row.
+
+With an element selected, the section's head holds a chip with the instance or
+the entry that the element
+[belongs to](./mokly-viewer-element-selection.md#terms), and the label of the
+frame where the reader selected it. The chip of an instance names its
+component and its id, such as `Action · primary`, and selects that instance.
+The chip of an element that belongs to the entry names the entry. The section
+then shows the element's path as buttons, its tag, its `id` and its classes
+when it has them, its size and its box model, its children as buttons, and
+its source. The source is the element's own line in its HTML template. An
+element without a source that belongs to an instance shows the line where the
+instance is used, after its component's name, such as
+`Action at src/components/toolbar/toolbar.mokly.tsx:27`. An element without a
+source that belongs to the entry shows the entry's source file without a line.
 
 With a frame of a variant set selected, the section's head holds a Frame chip
 with the frame's size, and its rows name the variant and the scheme that the
@@ -132,15 +156,20 @@ The `design/canvas/**` family depicts the right panel in both viewports. Each
 entry's files derive from its path under the
 [artifact path contract](./mokly-artifact-paths.md):
 
-| Entry                               | State                                                                                   |
-| ----------------------------------- | --------------------------------------------------------------------------------------- |
-| `design/canvas/inspect/unchanged`   | An unmodified, light-only screen, with Inspect alone                                    |
-| `design/canvas/inspect/selection`   | An instance selected on Mobile · Light; saved states select the Toolbar and its Actions |
-| `design/canvas/inspect/sections`    | Usage and Components unfolded below the selection                                       |
-| `design/canvas/inspect/props`       | Props unfolded                                                                          |
-| `design/canvas/inspect/frames`      | The Frames filter with Dark off and Highlight components on                             |
-| `design/canvas/stage/component-set` | A variant set; saved states choose a variant and select the Toolbar's Actions           |
-| `design/canvas/outcomes/added`      | An added screen with both tabs; saved states show Changes and select its instances      |
+| Entry                                | State                                                                                   |
+| ------------------------------------ | --------------------------------------------------------------------------------------- |
+| `design/canvas/inspect/unchanged`    | An unmodified, light-only screen, with Inspect alone                                    |
+| `design/canvas/inspect/selection`    | An instance selected on Mobile · Light; saved states select the Toolbar and its Actions |
+| `design/canvas/inspect/sections`     | Usage and Components unfolded below the selection                                       |
+| `design/canvas/inspect/props`        | Props unfolded                                                                          |
+| `design/canvas/inspect/frames`       | The Frames filter with Dark off and Highlight components on                             |
+| `design/canvas/elements/selected`    | An element selected inside the selected Toolbar on Mobile · Light                       |
+| `design/canvas/elements/hover`       | The hover outline of the element that the next click selects                            |
+| `design/canvas/elements/outside`     | An element outside every component; a saved state selects Invoice's pay button          |
+| `design/canvas/elements/path`        | The keyboard path of the Toolbar's top element; a saved state moves one step down       |
+| `design/canvas/elements/unavailable` | A frame without element details, where component inspection stays                       |
+| `design/canvas/stage/component-set`  | A variant set; saved states choose a variant and select the Toolbar's Actions           |
+| `design/canvas/outcomes/added`       | An added screen with both tabs; saved states show Changes and select its instances      |
 
 The [comparison pane designs](./mokly-comparison-pane-designs.md) list the
 artboards of the Changes tab.

@@ -1,6 +1,6 @@
 # Embeddable Mokly Viewer
 
-Status: Some cleanup errors from removed host content can become catalogue failures. The [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix.
+Status: Some cleanup errors from removed host content can become catalogue failures. The [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) owns that fix. The viewer reads no element maps and takes no host transport yet, until [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) and [Milestone 10](../../plans/element-inspection.md#milestone-10-host-transport-for-the-viewers-own-reads) add them.
 
 ## Package And Props
 
@@ -240,9 +240,9 @@ defines the shell tree and its state.
 ## Host Independence
 
 The viewer fetches only the index, the details, documents, removed previews,
-and comparison generation files of its artifact origin root, under the fetch
-rules of the [shell delivery contract](./mokly-shell-delivery.md#fetch-and-fences).
-It sends no telemetry and reads no cookies. Consumer code never
+comparison generation files, and element maps of its artifact origin root,
+under the fetch rules of the [shell delivery contract](./mokly-shell-delivery.md#fetch-and-fences),
+or through its host transport. It sends no telemetry and reads no cookies. Consumer code never
 enters the browser through the viewer. The
 [frame probe](./mokly-frame-probe.md) script is the one React-free part of the
 package. Several viewers can mount in one document with independent state, and

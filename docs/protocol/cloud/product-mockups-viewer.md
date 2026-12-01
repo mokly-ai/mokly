@@ -155,17 +155,10 @@ final message with no action.
 flight and the refusal as its variants, because the chrome and the branch are
 the same in each and only the card inside the stage differs.
 
-The `product/viewer/standalone/catalogue/comparison` variant draws the overlay
-that a failed private comparison read shows in the embedded layout's
-`stageOverlay` slot, over the shown preview, with no action. The
-package parts stay visible around it, and the drawing does not imply private
-comparison support. Neither this overlay nor the blocked-cookie card offers
-the catalogue in a new tab, under the
-[private artifact limit](./viewer.md#private-artifact-limit) of Viewer.
-The drawing shows that overlay over the shown preview in all four
-viewport/scheme documents, and a browser test requires each to match the
-preview rectangle. The real app browser smoke owns runtime
-geometry.
+A private comparison draws as a public one does, because the app reads its
+documents through the package's host transport, under the
+[private artifact limit](./viewer.md#private-artifact-limit) of Viewer. The
+blocked-cookie card offers no new tab, under the same section.
 
 The disk browser smoke opens each viewer drawing from the build output, and it
 fails on every browser error and on every request outside that output. The

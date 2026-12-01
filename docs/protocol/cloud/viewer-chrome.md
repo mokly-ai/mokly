@@ -1,5 +1,7 @@
 # Viewer Chrome
 
+Status: The app still fills `stageOverlay` after a failed private comparison, until [Milestone 11 of the element inspection plan](../../../plans/element-inspection.md#milestone-11-private-comparisons-in-mokly-clouds-app) removes that overlay.
+
 This is the slot and publication-chrome sub-contract of [Viewer](./viewer.md).
 The slots are those of the workspace `@mokly/viewer` of
 [Viewer host](./viewer-host.md). The account trigger, the account menu and its
@@ -54,10 +56,10 @@ package loader, the ready package shell and a change between the two layouts.
 Restoration is bounded: it ends when the reader focuses another control,
 interacts again, opens another overlay or leaves the route. The package keeps
 its own top bar and catalogue. Cloud also fills the
-Changes tab's [check slot](./viewer-chrome-check.md) and, for a private
-comparison, `stageOverlay`, as the [private artifact
-limit](./viewer.md#private-artifact-limit) defines. It leaves `railStart`,
-`railEnd`, `sidePanel` and `emptyState` empty. Each panel trigger opens one
+Changes tab's [check slot](./viewer-chrome-check.md). It leaves `railStart`,
+`railEnd`, `sidePanel`, `stageOverlay` and `emptyState` empty, and a private
+comparison that fails shows the package's own failure state, as the [private
+artifact limit](./viewer.md#private-artifact-limit) defines. Each panel trigger opens one
 cloud overlay, the account trigger and **More** open a menu, and only one
 overlay is open at a time.
 

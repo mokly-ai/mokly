@@ -1,6 +1,6 @@
 # Component Controls
 
-Status: The [select option builder](../../plans/follow-ups/select-option-builder.md) repairs duplicate or unusable select choices from Storybook and schema choices.
+Status: The [select option builder](../../plans/follow-ups/select-option-builder.md) repairs duplicate or unusable select choices from Storybook and schema choices. A render response carries no element map yet, until [Milestone 4 of the element inspection plan](../../plans/element-inspection.md#milestone-4-map-delivery) adds it.
 
 ## Scope And User Behaviour
 
@@ -115,6 +115,7 @@ interface RenderSuccess {
   previewUrl: string;
   props: ComponentWireProps; // the complete validated props
   usage: CatalogueUsage; // the rendered view's usage, status "ready"
+  elements: ElementMapV1 | null; // the temporary document's element map
 }
 ```
 
@@ -131,13 +132,16 @@ overridden, and no second renderer or React resolution exists.
 
 A successful response returns an opaque render id, the revision, a sandboxed
 preview URL beneath `/mokly-viewer/components/renders/<render-id>/`, the
-validated props, and the view's usage from the composed tree; render
+validated props, the view's usage from the composed tree, and the
+[element map](./mokly-element-map.md) of the temporary document, or null for
+a view that gets no map; render
 resources resolve beneath that prefix through the same adapter as Browse.
 Malformed or expired ids are rejected. The response never enters the
 catalogue model, the index, a detail, or a publication.
 
 Preview documents stay script-disabled. The shell swaps only the matching
-preview frame and uses the returned usage for inspection and highlighting. No
+preview frame and uses the returned usage and element map for inspection,
+element selection, and highlighting. No
 client-side prop interpolation or arbitrary HTML execution substitutes for
 the server render. A failed validation or render keeps the last valid
 preview, shows an actionable error, and offers retry and reset.

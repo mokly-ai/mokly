@@ -9,7 +9,8 @@ For Mokly:
 - [Protocol docs](./protocol/README.md) — the specification of the Rust core,
   the render sidecar, the Browse shell, and the release and verification
   tooling.
-- [Rust core](./architecture/rust-core.md) and
+- [Rust core](./architecture/rust-core.md), with its
+  [comparison and memory](./architecture/rust-core-comparison.md), and
   [package boundary](./architecture/package-boundary.md) — the architecture of
   Mokly and the boundary between Mokly and each consumer.
 - [Developer guide](./development/README.md) — the tools and the commands for

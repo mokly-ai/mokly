@@ -2,25 +2,35 @@
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-11-17, from the gap list `plans/follow-ups/mokly-upstream-gaps-to-file.md`, which the Mokly 0.18.0 upgrade of the cloud wrote on 2026-11-02 on the branch `calummoore/mokly-cli-upgrade`. The move of Mokly Cloud into this repository split that list into items.
-- **Location:** `packages/ui/src/embedded-layout/host-slot.tsx:51-100`, and the cloud drawing of the overlay in `docs/mockups/src/screens/product/viewer/published-slots.tsx`.
-- **Reason:** A fix adds a public prop to a `@mokly/ui` component, which the user decides.
+- **Added:** 2026-11-17, from the gap list `plans/follow-ups/mokly-upstream-gaps-to-file.md`, which the Mokly 0.18.0 upgrade of the cloud wrote on 2026-11-02 on the branch `calummoore/mokly-cli-upgrade`. The move of Mokly Cloud into this repository split that list into items. Updated on 2026-12-01 on the branch `calummoore/json-data-views-mm0d`: the cloud mockups no longer draw stage overlay content.
+- **Location:** `packages/ui/src/embedded-layout/host-slot.tsx:63-118`, the `StageOverlay` slot. `packages/ui/src/embedded-layout/embedded-layout.tsx:56`, the public `stageOverlay` field of `EmbeddedSlots`, and `:216-218`, which passes it to `StageOverlay`.
+- **Reason:** A fix adds a public field to the `stageOverlay` slot of `EmbeddedSlots` in `@mokly/ui`, which the user decides.
 
 - **Source:** Design.
 - **Category:** Mockup.
+- **Terms:**
+  - **Stage overlay:** the `stageOverlay` slot of `EmbeddedLayout` in `@mokly/ui`, where a host puts content over the shown preview of the stage.
+  - **Static depiction:** a drawing of a package part in a mockup, which runs no script and so cannot measure, such as the SVG lengths of `HighlightMask`.
+  - **Host transport:** an optional function that a host gives `@mokly/viewer` for the files that the viewer reads itself. Mokly Cloud's app sends the catalogue cookie through it.
 - **Background:**
-  - `StageOverlay` of `@mokly/ui` is the slot that covers the shown preview surface of its stage host. It renders `hidden`, and it shows only after a layout effect measures the preview, in `packages/ui/src/embedded-layout/host-slot.tsx:51-100`.
+  - `StageOverlay` is the internal part of `@mokly/ui` that draws the stage overlay slot. It covers the shown preview surface of its stage host. It renders `hidden`, at `packages/ui/src/embedded-layout/host-slot.tsx:110`, and only its layout effect shows it, at `:100`, after it measures the preview.
+  - `@mokly/ui/embedded-layout` exports `EmbeddedLayout`, `EmbeddedSlots`, `HostSlotName`, and the marker layer, not `StageOverlay`. A host fills the slot through `EmbeddedSlots.stageOverlay`.
   - A static mockup runs no layout effect, so it cannot show the slot.
   - `HighlightMask` of `@mokly/ui` has a static depiction: a drawing that cannot measure gives SVG lengths, as `packages/ui/src/highlight-mask/highlight-mask.tsx:1-16` states.
-  - So the cloud mockups draw the stage overlay content without the package slot, in `docs/mockups/src/screens/product/viewer/published-slots.tsx`. The Mokly 0.18.0 upgrade of the cloud found this.
-- **Problem:** A static mockup cannot show `StageOverlay`, so mockups draw the overlay in another way.
-- **Impact if no action:** A mockup of the overlay can drift from the placement that the package gives.
+  - Until 2026-12-01, the cloud mockups drew the app's one stage overlay content, the private comparison overlay. `docs/mockups/src/screens/product/viewer/published-viewer.tsx` filled the package `stageOverlay` slot, which stayed hidden in the static drawing, and drew a second copy over the preview through the `overlay` prop of `PublishedWorkspace`. `published-slots.tsx` in the same folder defined that overlay, `ComparisonOverlay`. The Mokly 0.18.0 upgrade of the cloud found this.
+  - On 2026-12-01 Cal chose a host transport for the files that the viewer reads itself, so private comparisons load in the app, and the private comparison overlay goes. The cloud mockups removed its drawing that day, in commit `a072670fa`. `docs/protocol/cloud/viewer-chrome.md` now says that the cloud leaves `stageOverlay` empty. The app still fills the slot at `packages/app/src/viewer/published.web.tsx:128-135`, until the change that adds the transport removes the overlay.
+  - So no mockup draws stage overlay content today, and no host in this repository fills the slot once that change lands.
+- **Problem:** A static mockup cannot show the stage overlay, because the slot renders `hidden` at `host-slot.tsx:110` and only a layout effect shows it. A mockup of stage overlay content must draw it in another way.
+- **Impact if no action:** A future mockup of stage overlay content can drift from the placement that the package gives. No mockup draws such content today.
 - **Root question:** How does a static mockup show the stage overlay slot?
 - **Options:**
-  - **A.** Keep the drawing in the mockups. Effort: Small.
-  - **B.** Give `StageOverlay` a static placement, like the static depiction of `HighlightMask`: a prop that sets the box in lengths of the drawing and shows the slot without a measurement. Move the cloud drawing to it. Effort: Medium.
+  - **A.** Keep the slot without a static form. A future mockup of overlay content draws it in its own way. Effort: Small.
+  - **B.** Give the `stageOverlay` field of `EmbeddedSlots` a static placement, like the static depiction of `HighlightMask`: a field that sets the box in lengths of the drawing, so that `StageOverlay` shows the slot without a measurement. A future mockup of overlay content then uses it. Effort: Medium.
 - **Left out:** Show the overlay before the first measurement. A live host then shows a misplaced overlay for one frame.
 - **Wider fix:** B. Each static drawing then uses the package slot.
-- **Previous examples:** `HighlightMask` has a static depiction for the same reason.
-- **Recommendation:** B. Mockups then draw the package component, as the repository rules for design mockups ask.
-- **Action:** ask the user, because B adds a public prop to `@mokly/ui`, which no requirement covers.
+- **Previous examples:** `HighlightMask` has a static depiction for the same reason. `EmbeddedLayout` already takes `interactive`, a static-depiction prop, at `packages/ui/src/embedded-layout/embedded-layout.tsx:104-109`, which is the closest model for B. `docs/mockups/src/components/responsive-menu.tsx:133-137` and `docs/mockups/src/screens/product/viewer/published-canvas.ts:55-59` draw other package parts that cannot measure in a static document.
+- **Related:**
+  - `plans/follow-ups/private-comparison-overlay-blocks-current.md`, same code: its overlay was the only stage overlay content of the app and of the mockups. The change that adds the host transport removes it and deletes that item.
+  - `plans/follow-ups/workspace-presentation-rule-not-exported.md` and `plans/follow-ups/viewer-data-hides-detail-paths.md`, same class: a mockup or a host copies package behaviour that the package does not give in a usable form.
+- **Recommendation:** B. Mockups then draw the package component, as `docs/mockups/README.md:28-30` asks for the viewer family: a static depiction of `@mokly/ui` parts that keeps the package's own look. No mockup needs it today, so A costs nothing until a mockup draws overlay content again.
+- **Action:** ask the user, because B adds a public field to `@mokly/ui`, which no requirement covers.

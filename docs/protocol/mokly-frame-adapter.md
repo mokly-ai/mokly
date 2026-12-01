@@ -1,5 +1,7 @@
 # Viewer Frame Adapter
 
+Status: No adapter reports `element` or a click without an instance key yet, a click without a pointer position still reports the point at the frame's top-left corner, and a right-button `auxclick` still counts as a click. [Milestone 5 of the element inspection plan](../../plans/element-inspection.md#milestone-5-same-origin-element-inspection) fixes both click rules and adds the element support to `sameOriginAdapter`, and [Milestone 6](../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5) adds it to `postMessageAdapter`.
+
 ## Public Interface
 
 The [frame package](./mokly-frame-package.md) defines these types and the
@@ -55,8 +57,18 @@ type FrameErrorCode =
   | "disposed"
   | "version";
 type FrameEvent =
-  | { type: "hover"; key: string | null; boxes: readonly Box[] }
-  | { type: "click"; key: string; boxes: readonly Box[] }
+  | {
+      type: "hover";
+      key: string | null;
+      boxes: readonly Box[];
+      element?: number;
+    }
+  | {
+      type: "click";
+      key: string | null;
+      boxes: readonly Box[];
+      element?: number;
+    }
   | { type: "navigation"; navigation: FrameNavigation }
   | { type: "pick-end"; reason: "escape" }
   | { type: "geometry" }
@@ -138,37 +150,6 @@ while host presentation activates or a measurement runs causes one trailing
 refresh of the current session. It starts no competing boundary list and is
 not lost behind a stale result.
 
-Automatic inspection subscriptions require that frame's own ready, validated,
-bounded usage. Pending or unavailable usage and usage limit failures still
-allow navigation and opted-in canvas input. Ordinary pointer input then
-triggers no hover or click measurement, geometry refresh, or instance event.
-Both adapters share this rule. Explicit inspection requests still reject
-unavailable usage.
-
-Both built-in adapters implement optional `updateUsage` for validated evidence
-on the same document. It clears that frame's old inspection state,
-replaces the usage snapshot and updates its event subscription. A
-pending/unavailable-to-ready update enables hover/click inspection without a
-document load or new session. The reverse transition disables inspection.
-Navigation and opted-in canvas input continue. The viewer calls `updateUsage`
-when the URL, viewport, scheme and step stay the same. A custom adapter that
-omits it receives a replacement mount
-for changed usage. Updates reject after disposal and their failures retain
-session cancellation ownership. `updateUsage` is a host-side method. The wire
-protocol has no message for it.
-
-When a frame's usage changes, the viewer invalidates its old inspection work.
-It restores valid masks, outlines and host labels after the selected sessions
-finish updating. Public highlights remain confined to their referenced frame,
-including when a sibling is pending or updates independently. Every previously
-referenced key must remain in ready usage; otherwise clear all current
-presentation and end an active pick once with the viewer's `evidence` reason.
-Pending pick activation is cancelled with `disposed` and no start/end event; a
-fresh activation waits for the updated sessions. Unrelated updates do not
-cancel or redraw inspection. Updates are ordered per session; superseded
-success/failure has no current host effects. This coordination belongs to the
-viewer, not the frame probe protocol.
-
 Boxes are finite CSS pixels relative to the frame's visible content viewport,
 after internal scrolling, clipping ancestors and occlusion, before host scaling.
 Widths/heights are nonnegative. Multi-root/text instances can have several
@@ -198,11 +179,27 @@ links; Escape emits `pick-end`. Every adapter follows the hover rule of the
 `hover` names the instance that a `click` at the same point would report.
 While the latest `highlight` call holds mode `highlight` or `pick`, hover and
 click report only its keys; in mode `off`, they report any instance. Of nested
-reportable instances under the pointer, the innermost wins. Subscriptions
+reportable instances under the pointer, the innermost wins. A click without a
+pointer position, such as Enter or Space on a focused control, reports its
+target, not the point at the frame's top-left corner. A right-button
+`auxclick` is not a click. Subscriptions
 share one installation and return idempotent cleanup. Disposal removes
 listeners, observers and scheduled work, rejects pending operations, and is
 idempotent. Host-side errors use the codes above; diagnostics are not
 extracted from consumer text.
+
+## Usage
+
+Inspection needs the ready usage of the mount's document. The
+[frame usage contract](./mokly-frame-usage.md) defines when a mount inspects,
+the optional `updateUsage`, and how the viewer coordinates a usage change.
+
+## Elements
+
+The optional element methods check, measure, scroll to, and pick the elements
+of the mount's document, and `hover` and `click` name the element under the
+pointer in `element`. The [frame elements contract](./mokly-frame-elements.md)
+defines them, and a click whose `key` is null.
 
 ## Box Model
 
@@ -233,13 +230,15 @@ documents bypass it.
 `postMessageAdapter` mounts a frame on a separate origin. The
 [frame probe handshake and wire protocol](./mokly-frame-probe-wire.md) define
 its mount, its handshake with the frame probe, its wire protocol, and its
-[`version` rejection](./mokly-frame-probe-wire.md#wire-protocol-v4). The
+[`version` rejection](./mokly-frame-probe-wire.md#wire-protocol-v5). The
 [frame probe contract](./mokly-frame-probe.md) defines the frame probe script
 that the static build injects.
 
 ## Related Docs
 
 - [Frame package](./mokly-frame-package.md)
+- [Frame usage](./mokly-frame-usage.md)
+- [Frame elements](./mokly-frame-elements.md)
 - [Frame box model](./mokly-frame-box-model.md)
 - [Frame canvas input](./mokly-frame-canvas-input.md)
 - [Frame content box](./mokly-frame-content-box.md)

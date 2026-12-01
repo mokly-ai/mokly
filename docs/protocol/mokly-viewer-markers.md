@@ -1,6 +1,6 @@
 # Viewer Markers And Multi-Instance Highlights
 
-Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher.
+Status: A cleanup error of marker content that the viewer removes or hides can still become a catalogue error, until the [host content cleanup item](../../plans/follow-ups/host-content-cleanup-errors.md) moves host content above the catalogue catcher. Element markers do not exist yet, until [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds them.
 
 ## Purpose And Boundary
 
@@ -9,19 +9,22 @@ can highlight several exact instances at once. This lets a host render comment
 markers without adding a comment, tenant, auth or storage model to the viewer.
 The host owns marker content, accessibility, interaction and persistence.
 
-Markers address only component instances represented by an
-[`InstanceRef`](./mokly-instances.md). Point and region annotations are outside
-this contract. The viewer exposes no raw geometry, selectors or portal target.
-The standalone shell of Serve and the static build renders no marker layer.
+Markers address component instances represented by an
+[`InstanceRef`](./mokly-instances.md), and elements represented by an
+[`ElementRef`](./mokly-element-references.md#element-reference). The
+[element selection contract](./mokly-viewer-element-selection.md#host-features)
+gives the rules of an element marker, and this page gives the rules of an
+instance marker and the rules that both share. Point and region annotations
+are outside this contract. The viewer exposes no raw geometry, selectors or
+portal target. The standalone shell of Serve and the static build renders no
+marker layer.
 
 ## Public Contract
 
 ```ts
-interface ViewerMarker {
-  id: string;
-  instance: InstanceRef;
-  content: ReactNode;
-}
+type ViewerMarker =
+  | { id: string; instance: InstanceRef; content: ReactNode }
+  | { id: string; element: ElementRef; content: ReactNode };
 type MarkerStatus = "visible" | "hidden" | "unavailable";
 interface MarkerState {
   id: string;

@@ -1,5 +1,7 @@
 # Frame Probe Handshake And Wire Protocol
 
+Status: Version 5 is not built yet, and both peers speak version 4 until [Milestone 6 of the element inspection plan](../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5) moves them.
+
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines how `postMessageAdapter` mounts a frame on a separate origin and
 exchanges messages with the [frame probe](./mokly-frame-probe.md).
@@ -132,18 +134,8 @@ the highlight mask and the package labels and to refresh host marker placement.
 
 Version 4 keeps every rule of [version 3](#wire-protocol-v3), and its
 `subscribe` request accepts five more event names. It adds requests for the
-box model of an instance and the content box of a document. Its envelope
-carries `version: 4`. Each peer accepts only its own version. A version 3 probe
-and a version 4 viewer reject each other's handshake.
-
-After each load, a version 4 adapter also sends the version 3 `hello` and then
-the version 3 `dispose`, both with the same nonce. A version 4 probe ignores
-them. A version 3 probe answers `ready` and then stops its work. A version 3
-`ready` with that nonce, from the exact frame and origin, rejects the pending
-mount with `version`. The adapter never runs a version 3 session. Decision (2026-11-27): the viewer names
-a page that an earlier Mokly built, so the reader knows to build it again.
-Support for the version 3 session was rejected, because the viewer would lose
-measurement and canvas input on those pages.
+box model of an instance and the content box of a document.
+[Version 5](#wire-protocol-v5) keeps these messages.
 
 | Type              | Direction | Additional fields                                                             |
 | ----------------- | --------- | ----------------------------------------------------------------------------- |
@@ -189,6 +181,54 @@ messages.
 The probe sends at most one wheel, one pinch, and one focus or blur message per
 animation frame. It sends at most 60 wheel messages, 60 pinch messages, and
 60 focus or blur messages combined per second. It sends key events immediately.
+
+## Wire Protocol v5
+
+Version 5 keeps every rule of [version 3](#wire-protocol-v3) and
+[version 4](#wire-protocol-v4), and it adds the element messages of the
+[frame elements contract](./mokly-frame-elements.md). Its envelope carries
+`version: 5`. Each peer accepts only its own version, so a version 4 probe and
+a version 5 viewer reject each other's handshake.
+
+After each load, a version 5 adapter also sends the version 4 `hello` and then
+the version 4 `dispose`, both with the same nonce. A version 5 probe ignores
+them. A version 4 probe answers `ready` and then stops its work. A version 4
+`ready` with that nonce, from the exact frame and origin, rejects the pending
+mount with `version`. The adapter never runs a version 4 session. Decision:
+the viewer names a page that an earlier Mokly built, so the reader knows to
+build it again. A session of the earlier version was rejected, because the
+format rule allows one version, and the viewer would lose element inspection
+on those pages.
+
+| Type                 | Direction | Additional fields                                   |
+| -------------------- | --------- | --------------------------------------------------- |
+| `check-elements`     | H → F     | `requestId`, `count: number`, `tagChecksum: number` |
+| `list-elements`      | H → F     | `requestId`, `elements: number[]`                   |
+| `element-boundaries` | F → H     | `requestId`, `boundaries: ElementBoundary[]`        |
+| `measure-element`    | H → F     | `requestId`, `element: number`                      |
+| `scroll-to-element`  | H → F     | `requestId`, `element: number`                      |
+| `pick-elements`      | H → F     | `requestId`, `active: boolean`                      |
+
+`check-elements`, `scroll-to-element` and `pick-elements` return `ack` or
+`error`. `list-elements` returns `element-boundaries` or `error`.
+`measure-element` returns the version 4 `box-model` reply or `error`.
+`ElementBoundary` has exactly the fields `element` and `boxes`. The
+boundaries hold each requested number once, sorted by number, and their boxes
+follow the box bounds of version 3.
+
+`hover` and `click` also accept the optional field `element`, and `click`
+accepts `key: null` with an empty `boxes` list. A `click` carries a key, an
+element, or both. `count` is an integer from 0 to 1,000,000, and `tagChecksum`
+an integer from 0 to 4,294,967,295. Each element number is an integer from 0
+to 999,999. The probe reports no `element` for an element whose number is
+1,000,000 or more. An `elements` list holds at most 1,024 unique numbers. A
+result holds at most 8,192 boxes, with at most 64 boxes for each element.
+
+The errors keep the codes of version 3. A failed or missing runtime check
+gets `invalid-boundary`, a number at or above the checked count gets
+`missing-instance`, and a result outside the bounds gets `limit`. Element data
+contains element numbers, the count, the checksum, and boxes only, never a
+tag, text, attribute, or selector.
 
 ## Frame Probe Script
 

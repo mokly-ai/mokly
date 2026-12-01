@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 6 by 2026-12-01. Decisions 7 and 8 wait for Cal.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 6 by 2026-12-01. Decisions 7, 8, and 9 wait for Cal.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -69,6 +69,7 @@ Replaced ways:
 
 - Frame probe wire version 4 → version 5. Moved in Milestone 6. Version 4 is
   deleted in Milestone 6. Consumers:
+  - the shipped upgrade guide `docs/guides/start/upgrade.md`;
   - the frame probe and `postMessageAdapter` in `packages/frame`;
   - the earlier-version check that names pages of an earlier Mokly;
   - the frame tests in `packages/frame/tests` and `tests/`;
@@ -330,6 +331,36 @@ viewer's own reads keep omitting credentials.
 - **Recommendation:** F, built with H, after the options check. The first recommendation was B. F lets a click select a component that a link covers, keeps links outside every component following, and needs no mode. H keeps keyboard and modified clicks on links working.
 - **Action:** ask the user, because each option except A changes the link rule of the canvas selection contract, and A leaves links unselectable by a click.
 
+### 9. How a broken element map is kept from showing wrong details
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium.
+- **Source:** Implementation. Milestone 2 found it on 2026-12-01, and the options check of the same day widened it.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-element-map.md`, sections "Format" and "Reads", `docs/protocol/mokly-element-references.md`, `docs/protocol/mokly-viewer.md:48-57`, and the map reader TODO of Milestone 4.
+- **Background:**
+  - The viewer checks only the version of the index and the details. The recorded decision says that no viewer checks their content, because a check in every viewer either ships the core's readers or keeps a second copy of the rules that drifts (`docs/protocol/mokly-viewer.md:48-57`). The receiver check of the read model is not built yet.
+  - Two components read maps: the viewer, for element details, and the alignment crate of decision 3, on a host server such as Mokly Cloud's.
+  - A map row points to its parent, its region, and its strings by number. A parent that points at itself, or at a later row, can loop a walk up the path without end.
+  - The map declares its element count and tag checksum, and the runtime check sends these declared values to the frame. Rows that contradict them pass the check.
+  - A map read has no size limit, but the host transport contract says that the viewer checks the size limit of each read's contract.
+  - The frame already checks the references and the parent order of the usage ranges before it uses them (`packages/frame/src/probe/metadata.ts:23-73`).
+- **Problem:** No rule says what a component does with a map of the supported version that breaks the format's rules.
+- **Impact if no action:** A broken map can show wrong element details, loop a walk up the path, or fail more than its own element details.
+- **Root question:** What stops an element map of the supported version that breaks the format's rules from showing wrong details, or from failing more than its own element details, in each component that reads maps?
+- **Options:**
+  - **A.** Check nothing, as for the index and the details. A broken parent can loop a walk, and rows can contradict the declared count and checksum. Effort: Small.
+  - **B.** The viewer's map reader checks what the viewer follows: the shapes and the size limit, the row count, that every number points inside its table, that every parent comes before its child, that the count and the checksum match the rows, and that the region table matches the view's usage records. A failed check makes element details unavailable for that document key, and the viewer keeps the failure for the key, as it keeps a 404. The recorded no-check rule of `docs/protocol/mokly-viewer.md` then names the read model only. Effort: Small.
+  - **C.** Mokly Cloud's receiver checks each map at upload. The receiver check that it would extend is not built, it rejects a whole upload for one optional file, and Serve gets no check. Effort: Medium.
+  - **D.** Tolerant reads with no content check. The viewer reads the map through accessors that never throw: a number outside its table reads as no value, and a parent that is not below its child reads as no parent. The viewer computes the count and the checksum from the rows, and the map drops both fields. A broken `id`, `class`, or source then shows as no value, which is a wrong detail. Effort: Small.
+  - **E.** B in every component that reads maps. The element map page lists the rules of a valid map once. B's reader in `@mokly/model` checks them for the viewer, and a Rust reader in `mokly-model` checks them before the alignment crate uses a map; a pair with a failed map follows no reference. One test corpus of broken maps and of the core's real output runs against both readers, so the two copies cannot drift without a failed test. A receiver can run the Rust reader at upload later, as in C. Effort: Medium.
+  - **F.** The runtime checksum also covers each element's parent number. A wrong parent link, or a script that moves an element under another parent, then fails the runtime check. It combines with B, D, or E, and costs a few probe bytes. Effort: Small.
+- **Left out:** The core's Rust readers in the browser as WebAssembly, because Cal rejected them on 2026-11-03 for their size and Mokly Cloud's content security policies block WebAssembly. A TypeScript check generated from the Rust rules, because E's shared corpus finds the same drift for less work. A check by the core of its own output, because Cal chose on 2026-11-03 that the core does not check its output before it writes it. A map digest in the index, because a writer that writes a broken map also writes its digest.
+- **Wider fix:** E. One rule list that every map reader checks, with one shared corpus, still holds when the format gains a field or a new reader appears.
+- **Previous examples:** The recorded no-check decision of `docs/protocol/mokly-viewer.md:48-57`. The frame's check of the usage ranges at `packages/frame/src/probe/metadata.ts:23-73`.
+- **Related:** Decision 3: the alignment crate reads maps on a host server. Milestones 4 and 9 build the two readers.
+- **Recommendation:** E, after the options check. The first recommendation was B. For a little more work than B, one rule list and one corpus protect both readers, so a broken map costs only its element details in the viewer and only its references on a server. F adds the parent links to the runtime check at small cost.
+- **Action:** ask the user, because B and E add a rejection rule that no requirement covers, and they narrow the recorded no-check decision of the viewer.
+
 ## Design
 
 ### Terms
@@ -490,6 +521,9 @@ viewer's own reads keep omitting credentials.
   step, and hover outlines what the next click selects. Decision 7 sets which
   component decides when components nest or hold slot content, and
   decision 8 sets what a click on a link does.
+- A frame without element details keeps today's clicks: a click selects a
+  component, and a click on a link follows it. Design call (2026-12-01): the
+  scope of element clicks exists only where the viewer can name elements.
 - While Highlight components is on, a click selects components only, as
   today, and element clicks resume when it is off. Design call (2026-12-01):
   the switch is a component view, and its frame reports only the outlined
@@ -651,6 +685,32 @@ viewer's own reads keep omitting credentials.
   - `plans/follow-ups/viewer-credential-rule.md` keeps its rule for a
     viewer without a transport.
 
+### Design calls of Milestone 2
+
+The docs implementor made these calls on 2026-12-01, and the protocol pages
+state them. Each settles a detail that the decisions above leave open.
+
+- The map is one canonical JSON object with one string table, in first-use
+  order, and tuple rows, so equal maps have equal bytes.
+- Region `n` of the map's region table is region `r-n` of the usage records.
+- The tag checksum and the text digest are 32-bit FNV-1a over UTF-8, because
+  the probe computes FNV-1a in a few bytes. The own text joins the child text
+  nodes, collapses ASCII whitespace, and trims.
+- Serve answers maps with `no-store`, as the index and the details. A failed
+  map read emits no `onError`.
+- A mount offers five optional element methods, and the viewer uses them only
+  when a mount has all five. Wire version 5 adds six messages, with the
+  bounds of the instance messages.
+- A click event keeps its instance and carries the element beside it, which
+  stays empty until the frame's map is loaded and checked.
+- `startPick` takes an `"instance"` or an `"element"` target. One highlight
+  shows at a time, across instances and elements.
+- The transport carries element maps, comparison documents, and previous
+  versions only. A new `transport` prop remounts nothing.
+- Alignment compares rows by tag, namespace, `id`, `class`, and text digest,
+  not by source location.
+- The control render response carries the map of its temporary document.
+
 ### Size and cost
 
 - The example catalogue has 710 screen and component views, with a median of
@@ -732,74 +792,88 @@ Write the requirements and the decisions in force for the work below. Each
 new or changed page whose behaviour is not built yet starts with a status line
 that links the milestone that builds it.
 
-- [ ] Add `docs/protocol/mokly-element-map.md`: the map format and version,
+- [x] Add `docs/protocol/mokly-element-map.md`: the map format and version,
       the element numbers, the route in Serve and the static build, and the
       fetch rules.
-- [ ] Add `docs/protocol/mokly-frame-elements.md`: the element methods of a
+- [x] Add `docs/protocol/mokly-frame-elements.md`: the element methods of a
       mounted frame, the runtime check, the boxes and box model of an
       element, and their errors. Link it from `docs/protocol/mokly-frame-adapter.md`,
       which is at the 250-line cap.
-- [ ] Add the version 5 section to `docs/protocol/mokly-frame-probe-wire.md`.
+- [x] Add the version 5 section to `docs/protocol/mokly-frame-probe-wire.md`.
       Update `docs/protocol/mokly-frame-probe.md` and
       `docs/protocol/mokly-export-browser.md` with the element rules and the
       budget rule of decision 4: the budget follows the measured size,
       rounded up to the next 256 bytes.
-- [ ] Add `docs/protocol/mokly-viewer-element-selection.md`: the clicks of
+- [x] Add `docs/protocol/mokly-viewer-element-selection.md`: the clicks of
       decision 2 with the keyboard path, the element events, the element
       pick, element markers, element highlight, and scroll to an element.
       Link it from
       `docs/protocol/mokly-viewer-selection.md`, which is near the cap, from
       `docs/protocol/mokly-viewer-selection-canvas.md`, and from
       `docs/protocol/mokly-viewer-markers.md`.
-- [ ] Update `docs/protocol/mokly-component-inspector-design.md` with the
+- [x] Update `docs/protocol/mokly-component-inspector-design.md` with the
       element Selection section, the Elements row, the hint "Click an
       element on a frame to inspect it.", and the new artboards.
-- [ ] Update the pages that describe the changed mockups:
+- [x] Update the pages that describe the changed mockups:
       `docs/protocol/mokly-shell-canvas-inventory.md` (the table and its
       counts), `docs/protocol/mokly-design-component-library-canvas.md`
       (the element kind and the hover form of the Selection part), and
       `docs/protocol/mokly-shell-design-catalogue.md` (Invoice is an HTML
       screen).
-- [ ] Update the cloud pages that name the removed private comparison
+- [x] Update the cloud pages that name the removed private comparison
       drawings or the overlay: `docs/protocol/cloud/product-mockups-viewer.md`,
       `docs/protocol/cloud/mockup-tooling.md`, and
       `docs/protocol/cloud/viewer-chrome.md`.
-- [ ] Add `docs/protocol/mokly-element-references.md`: the element
+- [x] Add `docs/protocol/mokly-element-references.md`: the element
       reference, the region table, the text digest, the alignment of two
       maps with its results, its integer weights and thresholds, and the
       alignment crate as its one implementation.
-- [ ] Update `docs/protocol/mokly-viewer-api.md` with the element types and
+- [x] Update `docs/protocol/mokly-viewer-api.md` with the element types and
       the host transport.
-- [ ] Update the credential rules of `docs/protocol/mokly-shell-fences.md`
+- [x] Update the credential rules of `docs/protocol/mokly-shell-fences.md`
       and `docs/protocol/mokly-export-delivery.md` for the host transport.
-- [ ] Update `docs/protocol/mokly-artifact-paths.md`,
+- [x] Update `docs/protocol/mokly-artifact-paths.md`,
       `docs/protocol/mokly-shell-delivery.md`, `docs/protocol/mokly-export.md`,
       and `docs/protocol/mokly-component-controls.md` with the map route.
-- [ ] Update `docs/protocol/mokly-format-versions.md` with element map 1 and
+- [x] Update `docs/protocol/mokly-format-versions.md` with element map 1 and
       wire 5.
-- [ ] Update `docs/protocol/cloud/mokly-artifact-compatibility.md` with the
+- [x] Update `docs/protocol/cloud/mokly-artifact-compatibility.md` with the
       map paths, the host transport, and the alignment crate as a
       documented export. Update `docs/protocol/cloud/catalogue-hosting.md`
       and `docs/ops/mokly-release-cutover.md`.
-- [ ] Narrow the private artifact limit of `docs/protocol/cloud/viewer.md`
+- [x] Narrow the private artifact limit of `docs/protocol/cloud/viewer.md`
       to the web fonts of comparison documents, and remove its overlay rule.
       Update the sources of `docs/protocol/cloud/viewer-host.md` with the
       transport.
-- [ ] Update the follow-up items that name the private artifact limit or its
+- [x] Update the follow-up items that name the private artifact limit or its
       cause, in the same commit as the cloud doc edits:
-  - [ ] narrow
+  - [x] narrow
         `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`
         to its blocked-cookie question, with decision 6 and its date;
-  - [ ] link the transport from
+  - [x] link the transport from
         `plans/follow-ups/private-frames-break-after-cookie-expiry.md` and
         `plans/follow-ups/viewer-credential-rule.md`;
-  - [ ] note decision 6 in
+  - [x] note decision 6 in
         `plans/follow-ups/private-comparison-overlay-blocks-current.md`,
         which Milestone 11 deletes.
-- [ ] Update the data flow and the crate table of
+- [x] Update the data flow and the crate table of
       `docs/architecture/rust-core.md` with the maps and the
       `mokly-element-match` crate, and split it if it passes 250 lines.
-- [ ] Add the new pages to `docs/protocol/README.md`.
+- [x] Add the new pages to `docs/protocol/README.md`.
+- [ ] Write the click rules that decisions 7 and 8 settle in
+      `docs/protocol/mokly-viewer-element-selection.md`,
+      `docs/protocol/mokly-viewer-selection-canvas.md`, and
+      `docs/protocol/mokly-component-inspector-design.md`: the clicks on
+      nested components and slot content, the clicks on links, the hover,
+      and the component chip and source of slot content.
+- [ ] Write the map content rules that decision 9 settles in
+      `docs/protocol/mokly-element-map.md`, section "Reads", and in
+      `docs/protocol/mokly-viewer.md` and
+      `docs/protocol/mokly-element-references.md` when its option needs
+      them.
+
+Evidence: `.context/element-inspection/milestone-2/`, with the design calls
+of the docs in `design-calls.md` and the follow-up item checks.
 
 ## Milestone 3: Element maps in the core
 
@@ -844,7 +918,8 @@ Serve, `build`, and `publish` deliver the maps, and the cloud fixtures follow.
       `crates/mokly-static/src/assembly.rs`, with the ownership inventory
       and the deployment identity.
 - [ ] Carry the map of a control preview with its usage.
-- [ ] Add a reader for the map to `@mokly/model`, with its version gate.
+- [ ] Add a reader for the map to `@mokly/model`, with its version gate and
+      the content check that decision 9 chooses.
 - [ ] Regenerate the cloud contract fixtures with `cargo xtask mokly-fixtures`,
       and commit them.
 - [ ] Add tests for the routes, the static output, and the reader.
@@ -890,6 +965,9 @@ Carry the element messages across origins.
       the removal rule of the `testing` skill, because
       `packages/frame/tests/probe_budget.test.ts` covers it.
 - [ ] Update the frame tests and the browser specs that name version 4.
+- [ ] Add an "Upgrade to frame wire version 5" section to the shipped guide
+      `docs/guides/start/upgrade.md`, beside its version 4 section, with the
+      `external docs implementor`.
 - [ ] Regenerate the cloud contract fixtures, which hold the probe bytes.
 
 ## Milestone 7: Element selection in the viewer
@@ -934,6 +1012,9 @@ Show element selection on the canvas and in Inspect, as the mockups draw it.
 - [ ] Wire the element details in `packages/viewer/src/shell/selection_details.ts`
       and the Inspect container.
 - [ ] Show the state of a frame whose element details are not available.
+- [ ] Update the section "Select on a frame" of the shipped guide
+      `docs/guides/catalogue/details.md` for element selection, with the
+      `external docs implementor`.
 - [ ] Add browser specs for element selection in Serve, in a static build,
       and with `postMessageAdapter`.
 

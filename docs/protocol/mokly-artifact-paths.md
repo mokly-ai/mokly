@@ -1,5 +1,7 @@
 # Path-Derived Artifact Paths
 
+Status: No element map exists at its path yet. [Milestone 4 of the element inspection plan](../../plans/element-inspection.md#milestone-4-map-delivery) adds the maps and their route helpers.
+
 ## Layout
 
 Every entry owns one directory named by its path under the
@@ -154,6 +156,14 @@ and the pathname without its final `.html` for other static artifacts. A
 query, fragment, encoded separator, dot segment, or other prefix returns
 `undefined`; callers preserve an already separated query and hash. `viewHref`
 of a path with no entry opens the missing view.
+
+## Element Map Paths
+
+The [element map](./mokly-element-map.md#routes) of a screen or component
+view is `mokly-viewer/elements/<document key>.json`, relative to the artifact
+origin root. Its name comes from the view's `documentKey` in the catalogue
+index, not from the entry's path, and every reader derives it from that key.
+No map lives under `static/mokly-generated/` or in a comparison generation.
 
 ## Frames And Reverse Mapping
 

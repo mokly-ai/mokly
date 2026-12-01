@@ -1,5 +1,7 @@
 # Frame Probe
 
+Status: The probe has no element support yet. [Milestone 6 of the element inspection plan](../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5) adds it and raises the budget under the rule below.
+
 The frame probe is the in-frame script of the cross-origin
 [frame adapter](./mokly-frame-adapter.md). The
 [frame package](./mokly-frame-package.md) builds it. Decision: the script and
@@ -69,7 +71,12 @@ On request it measures the box model of one instance, under the
 [`measure` request](./mokly-frame-probe-wire.md#wire-protocol-v4). On request
 it also measures the document's [content box](./mokly-frame-content-box.md).
 It reports [canvas input and focus](./mokly-frame-canvas-input.md) while the
-host subscribes to those events.
+host subscribes to those events. Each hover and click names the element under
+the pointer by its number. On request the probe runs the runtime check,
+measures listed elements and the box model of one element, scrolls to an
+element, and picks an element, under the
+[frame elements contract](./mokly-frame-elements.md) and the
+[version 5 messages](./mokly-frame-probe-wire.md#wire-protocol-v5).
 The content box follows the document's own layout, so a component that fills
 its block shows at full width. The shell draws the
 [Highlight components](./mokly-component-explorer.md#highlight-components)
@@ -80,7 +87,7 @@ and the box model. Host labels and keyboard-accessible instance lists use
 public catalogue titles. Do not clone or restyle consumer content.
 
 Outgoing fields contain only validated ASCII identities and control values,
-numeric geometry and input values, and focus visibility.
+numeric geometry and input values, element numbers, and focus visibility.
 
 ## Delivery Constraints
 
@@ -89,10 +96,16 @@ embed the script or negotiate a session. Local script-disabled frames keep the
 same-origin adapter's inspection even when published copies contain the inert
 script.
 No React, server module, cookie, network request, or host-specific integration is
-included in the IIFE. The built `client/frame-probe.js` stays within a
-**12 KiB (12,288 bytes) minified, uncompressed** script budget.
-Decision: 12 KiB, not 11 KiB, because the canvas input, the focus events, and
-the measurement that keeps pages with many instances responsive need the room.
+included in the IIFE. The built `client/frame-probe.js` stays within its
+script budget of **12,288 bytes, minified and uncompressed**. A change that
+needs more room raises the budget to the measured size of the built probe,
+rounded up to the next 256 bytes, and the unit stays minified, uncompressed
+bytes. Decision: the budget follows the probe's measured size, because the
+probe grows with each feature that needs it, and the budget still stops growth
+that no change asked for. A fixed headroom, a second script, a gzip budget,
+and no budget were rejected: no change needs the headroom yet, a second script
+adds a network request, a gzip budget changes the unit of the rule, and no
+budget removes the guard.
 The budget excludes the separately bounded per-document inert metadata, which
 is not executable code.
 

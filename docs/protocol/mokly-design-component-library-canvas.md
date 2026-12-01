@@ -57,12 +57,18 @@ its switch are native controls that work in place.
 2. **Zoom pill:** zoom in percent, presentation `pill/fit`, and optional Zoom
    out, Zoom in and Fit destinations. Controls: zoom and presentation. The
    `fit` presentation is Fit alone, as the phone dock holds it.
-3. **Selection:** name, width and height, optional padding and border, and the
-   selected kind `instance/frame`. Controls: name, width, height, padding,
-   border and kind. An instance draws an outline with eight handles, its name
-   tag, its size tag, and the redline of its padding where the instance is
-   large enough to read. A frame draws an outline with a handle at each corner
-   and its size. The marks keep their size at every zoom.
+3. **Selection:** name, width and height, optional padding and border, the
+   selected kind `instance/frame/element`, an under-the-pointer flag, and an
+   optional destination. Controls: name, width, height, padding, border, kind
+   and the under-the-pointer flag. An instance or an element draws an outline
+   with eight handles, its name tag, its size tag, and the redline of its
+   padding where it is large enough to read. An element's name tag gives its
+   tag and its first class. A frame draws an outline with a handle at each
+   corner and its size. Under the pointer, the part draws what the next click
+   selects: a thin outline with no handles, no size and no redline, and its
+   name in a soft tag. That tag links to the destination, the artboard that
+   shows the click's outcome, or is a picture of itself. The marks keep their
+   size at every zoom.
 4. **Swipe divider:** the divider's position in percent, from 5 to 95.
    Control: position. It draws the line, its grip, and the `Before` and
    `Current` tags.

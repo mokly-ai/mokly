@@ -1,5 +1,7 @@
 # Comparison Pane Presentation
 
+Status: No viewer passes a pane document read to a host transport yet. [Milestone 10 of the element inspection plan](../../plans/element-inspection.md#milestone-10-host-transport-for-the-viewers-own-reads) adds it.
+
 ## Behavior
 
 Compare works on the frames of the
@@ -32,7 +34,9 @@ The GET carries the comparison's abort signal and uses the comparison
 credential rule: `credentials: "omit"` for pinned delivery and
 `credentials: "same-origin"` for live delivery. The standalone shell sends
 `credentials: "same-origin"` for both, under the
-[shell fetch rules](./mokly-shell-fences.md#fetch-and-fences).
+[shell fetch rules](./mokly-shell-fences.md#fetch-and-fences). An embedded
+viewer whose host gives a [host transport](./mokly-shell-fences.md#host-transport)
+passes the read to the transport instead, and keeps every check below.
 
 The entry detail addresses panes by entry identity, view axes, and view
 state. The viewer derives each side's
@@ -192,7 +196,8 @@ An embedded viewer may fetch, on the source origin, every path beneath the
 advertised generation's `snapshots/before/` and `snapshots/after/` directories
 once a comparison is selected, under the CORS, `credentials: "omit"`,
 `nosniff`, and `text/html` rules of the
-[static delivery contract](./mokly-export-delivery.md). The host CORS
+[static delivery contract](./mokly-export-delivery.md), or through its host
+transport. The host CORS
 requirement of that contract covers `mokly-viewer/diffs/generations/**`, which
 holds the pane documents. A `srcdoc` document inherits the embedding
 document's Content Security Policy; an embedded host must allow the artifact

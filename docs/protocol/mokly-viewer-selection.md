@@ -244,6 +244,7 @@ follow the [shell destination contract](./mokly-shell-destinations.md).
 
 - [Embeddable viewer](./mokly-viewer.md)
 - [Canvas selection](./mokly-viewer-selection-canvas.md)
+- [Element selection](./mokly-viewer-element-selection.md)
 - [Viewer markers and multi-instance highlights](./mokly-viewer-markers.md)
 - [Shell delivery and read model routes](./mokly-shell-delivery.md)
 - [Catalogue navigation](./mokly-navigation.md)

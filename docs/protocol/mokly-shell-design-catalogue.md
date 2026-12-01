@@ -11,7 +11,7 @@ navigation, the entry paths and the details agree across screens:
   `Example tour`, and the `Getting started` page. `Account` holds
   `Billing & Payments`, titled by its folder record because its slug is
   `billing`, with the Invoice screen, its Overdue variant, and the Payment
-  terms document.
+  terms document. Invoice is an HTML screen.
 - `Account` also holds `Profile`, a screen at `account/profile` that is its
   folder's own page because its module is `account/profile/index.mockup.tsx`.
   Its row follows `Billing & Payments`, because a folder row sorts before an
@@ -79,7 +79,8 @@ The Canvas states of the canonical branch depict these entries:
 
 - Welcome, which the branch changed, stands on the overview as four frames,
   with its Changes tab and the five compare modes. It is also the subject of
-  the selection, the tag search and the entry loading states.
+  the selection, the element selection, the tag search and the entry loading
+  states.
 - Details, which the branch added, depicts an added entry, whose Changes tab
   offers Current alone. It is also the subject of screen inspection.
 - Profile, which the branch did not modify and which renders in Light only,
@@ -87,7 +88,8 @@ The Canvas states of the canonical branch depict these entries:
 - Payment terms, which moved unchanged, opens as one reading frame, and its
   right panel also has Changes.
 - Invoice, which moved with edits, compares in Overlay on its Light frames
-  with the version at its previous path.
+  with the version at its previous path. It is an HTML screen without
+  components, so an element selected on it shows its own template line.
 - The Action and the Toolbar, two unmodified components, open as their variant
   sets, and the Props states edit and show the Action's saved variants.
 - The Example tour, a use case whose steps are Welcome and Details, opens as
@@ -151,8 +153,10 @@ itself:
 - Zoom in on the overview opens `design/canvas/stage/zoomed`, whose Fit
   returns to the overview. Every other Fit opens its own fitted artboard.
 - An instance in a component tree, a highlight label and a variant in Inspect
-  open the artboard that shows that selection. A sheet's close opens the
-  artboard that shows the sheet closed.
+  open the artboard that shows that selection. The Elements row, the owner
+  chip, a step of an element's path, and a child open the artboard that shows
+  their element or instance selected, where one exists, and are pictures
+  otherwise. A sheet's close opens the artboard that shows the sheet closed.
 - Payment terms has no Changes artboard, so its Changes tab is a picture.
 - On a branch of its own, a row or a control opens an artboard of that branch,
   and every other row or control is a picture.

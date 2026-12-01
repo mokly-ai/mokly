@@ -1,6 +1,6 @@
 # Rust Core Architecture
 
-Status: The sidecar release thread and finite file response bodies do not tell the render store that Serve is busy yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them.
+Status: The sidecar release thread and finite file response bodies do not tell the render store that Serve is busy yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them. The element maps and the `mokly-element-match` crate do not exist yet, until [Milestone 3 of the element inspection plan](../../plans/element-inspection.md#milestone-3-element-maps-in-the-core), [Milestone 4](../../plans/element-inspection.md#milestone-4-map-delivery), and [Milestone 9](../../plans/element-inspection.md#milestone-9-element-reference-alignment) add them.
 
 Mokly is a Rust core, a Node render sidecar, and a browser viewer. This page is
 the map: the processes, the components and their responsibilities, the
@@ -53,6 +53,7 @@ npx mokly ...                  @mokly/mokly shim: Node version gate, binary look
 | `mokly-watch`            | Watch rules, invalidation, and rebuild requests.                                                                      | `catalogue`, `css`, `source-interface`                                                                                                                      |
 | `mokly-static`           | The static output of `build` and its output transaction.                                                              | `model`, `compare`, `platform`, `catalogue`, `graph`, `html`, `source-interface`                                                                            |
 | `mokly-publish`          | The upload exchange with a catalogue service.                                                                         | `git`, `model`                                                                                                                                              |
+| `mokly-element-match`    | The alignment of two element maps, which follows an element reference into a later build. No command runs it.         | `model`                                                                                                                                                     |
 | `mokly-cli`              | The `mokly` binary: the command grammar, terminal output, and the composition of the other crates for each command.   | `compare`, `watch`, `render`, `sidecar`, `server`, `html`, `css`, `graph`, `catalogue`, `source-interface`, `model`, `publish`, `git`, `platform`, `static` |
 
 `mokly-static` and `mokly-publish` share output shapes through `mokly-model`
@@ -92,7 +93,7 @@ catalogue model: paths, folders, variants, props, the component registry
 render graph: one node per output, keyed by the hash of its inputs
         |
         v
-composed documents, one per view, kept in the render cache
+composed documents and element maps, one per view, kept in the render cache
         |
         +---- serve:   documents on request, live updates on change
         +---- build:   renders and captures every view once, then writes shell
@@ -124,6 +125,12 @@ composed documents, one per view, kept in the render cache
    again only after the document leaves the render cache. The
    [comparison contract](../protocol/mokly-comparison.md) reads the ownership
    tree that composition keeps with each document.
+5. For each screen and component view, the core numbers the elements of the
+   composed tree into the view's
+   [element map](../protocol/mokly-element-map.md) and keeps the map with the
+   document. Serve and `build` deliver the map beside the document. A host
+   that follows an element reference into a later build aligns two maps with
+   `mokly-element-match`, outside every Mokly command.
 
 ## Render Graph
 
@@ -182,54 +189,21 @@ processes while Serve is idle. `build` and `publish` render without the store.
 ## Shell Delivery
 
 The Browse shell is a browser application. Serve and `build` deliver one
-identical stub page per shell route, the catalogue index, and one entry detail
-per entry. Serve adds the live descriptor and the update event stream. The
-shell renders itself from the index and the route's details. A current
-component variant also reads its parent's detail. The shell fetches those
-details on navigation and reloads only the frames whose document key changed.
-No process renders shell HTML, so a catalogue without JavaScript starts no
-sidecar. The
+identical stub page per shell route, the catalogue index, one entry detail
+per entry, and one element map per screen and component view. Serve adds the
+live descriptor and the update event stream. The shell renders itself from the
+index and the route's details. A current component variant also reads its
+parent's detail. The shell fetches those details on navigation and reloads
+only the frames whose document key changed. It reads an element map only on
+the first element interaction of a frame. No process renders shell HTML, so a
+catalogue without JavaScript starts no sidecar. The
 [shell delivery contract](../protocol/mokly-shell-delivery.md) owns the
 routes, the shapes, and the fences.
 
-## Comparison Model
+## Comparison And Memory
 
-Comparison works on trees, never on text offsets. The
-[comparison contract](../protocol/mokly-comparison.md) owns the rules:
-
-- Both sides of a view are trees that the core composes in memory. Ownership
-  and ignore regions are tree annotations. An element's owner is the
-  innermost region that contains it.
-- Materiality compares canonical trees after ignored regions and head styles
-  are removed. Styles count through rule evidence only. Attribute order,
-  entity spelling, and formatting differences are not changes.
-- CSS attribution uses a rule-level diff, selector matching, and a
-  conservative keep list.
-- Both sides render from sources with the current Mokly version: the head
-  from the working tree, the base from the base commit's Git tree. JavaScript
-  inputs at the base run from extracted base sources under the dependency
-  tiers of the comparison contract.
-
-## Memory Bounds
-
-- Comparison data lives in the core, outside the sidecar's JavaScript heap. A
-  view's trees are discarded when its comparison ends. Each result holds at
-  most one base capture, with its own byte budget, separate from the render
-  cache. Serve keeps at most one base capture between classifications. A
-  build result also holds one head capture with its own 256 MiB bound.
-  Inputs above a side's budget read that side's sources: the pinned base
-  sources for the base, and the head sources for the head.
-- Parsed CSS, the render cache, the base-side extraction cache, the
-  dependency cache, the bundle cache, and the render store are bounded by
-  bytes. The render cache keeps the documents that its full tier evicts in a
-  compact tier inside the same bound, and render store writes stay inside it
-  too. A dependency install has a time limit.
-- Sidecars are recycled after a fixed number of renders or when their
-  resident size passes a fixed cap. The fragment cache makes a recycle cheap.
-  The [sidecar memory contract](../protocol/mokly-sidecar-memory.md) owns
-  the limits.
-- The [diagnostics contract](../protocol/mokly-timings.md) records the time
-  and memory budgets for the large fixture.
+The [comparison and memory page](./rust-core-comparison.md) describes the
+comparison model of the core and the bounds of its memory.
 
 ## Formats
 
@@ -243,9 +217,11 @@ format.
 ## Related Docs
 
 - [Package and consumer boundary](./package-boundary.md)
+- [Comparison and memory](./rust-core-comparison.md)
 - [Sidecar contract](../protocol/mokly-sidecar.md)
 - [HTML screens](../protocol/mokly-html-screens.md) and
   [HTML components](../protocol/mokly-html-components.md)
 - [Comparison](../protocol/mokly-comparison.md)
 - [Shell delivery](../protocol/mokly-shell-delivery.md)
 - [Format inventory](../protocol/mokly-format-versions.md)
+- [Element map](../protocol/mokly-element-map.md)

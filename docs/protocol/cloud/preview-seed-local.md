@@ -1,5 +1,7 @@
 # Local Preview Seed
 
+Status: The local stack still covers the private comparison with an overlay, until [Milestone 11 of the element inspection plan](../../../plans/element-inspection.md#milestone-11-private-comparisons-in-mokly-clouds-app) loads it through the host transport.
+
 This sub-contract of [Preview seed](./preview-seed.md) defines the local
 preview account and the local capture and seed commands.
 
@@ -40,10 +42,7 @@ runs `serve` when it gets none.
 The [workspace README](../../development/cloud.md#local-preview-stack) gives the commands.
 Sign in on `<app origin>/sign-in` with the password from
 `.context/preview-password` in **Password**. The project remains private. The
-viewer reads comparison documents without credentials, so its private
-comparison stops at
-the documented
+app reads its comparison documents through the host transport of
+[Viewer host](./viewer-host.md#sources), so the private Changes load as public
+ones do. Their web fonts stay under the
 [private artifact limit](./viewer.md#private-artifact-limit).
-The viewer then shows an overlay without an action for
-Changes, and it does not claim that private Changes loaded. The
-current catalogue stays browsable.

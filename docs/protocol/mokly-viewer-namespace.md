@@ -1,6 +1,6 @@
 # Portable Viewer Namespace And Version Gates
 
-Status: No receiver rejects `usage` or `resourceEvidence` in an index yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud.
+Status: No receiver rejects `usage` or `resourceEvidence` in an index yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. No route answers under `elements/` yet, until [Milestone 4 of the element inspection plan](../../plans/element-inspection.md#milestone-4-map-delivery) adds the maps.
 
 ## Paths And Single Ownership
 
@@ -15,6 +15,7 @@ fixed.
 | `index.json`                                                 | the catalogue index v9                                          | Serve, output |
 | `deployment.json`                                            | the deployment file v1                                          | output only   |
 | `entries/<entry path>.json`                                  | one entry detail v4 per current entry                           | Serve, output |
+| `elements/<document key>.json`                               | the element map v1 of one screen or component view              | Serve, output |
 | `diffs/generations/<generation>/entries/<entry path>.json`   | the entry detail v4 of a removed entry                          | Serve, output |
 | `diffs/generations/<generation>/snapshots/**`, `previews/**` | snapshot documents and resources, removed page preview metadata | Serve, output |
 | `diffs/generations/<generation>/`                            | the generation root, which renews a retained generation         | Serve only    |
@@ -26,6 +27,7 @@ fixed.
 
 The [shell delivery contract](./mokly-shell-delivery.md#routes) owns the
 first three rows and the stub routes `/`, `/view/<route>`, and `/404.html`; the
+[element map](./mokly-element-map.md#routes),
 [comparison serving](./mokly-comparison-serving.md),
 [removed previews](./mokly-removed-previews.md),
 [on-demand](./mokly-on-demand.md), and
@@ -47,6 +49,7 @@ slash; HTTP URLs prepend `/`:
 mokly-viewer/index.json
 mokly-viewer/deployment.json
 mokly-viewer/entries/<entry path>.json
+mokly-viewer/elements/<document key>.json
 mokly-viewer/diffs/generations/<64 lowercase hex>/entries/<entry path>.json
 static/mokly-generated/<document route>
 static/<catalogue-relative authored closure file>
@@ -69,7 +72,8 @@ index.
 
 The public paths of a catalogue are `mokly-viewer/index.json`,
 `mokly-viewer/deployment.json`,
-`mokly-viewer/entries/**`, `static/**`, `mokly-viewer/client/**`,
+`mokly-viewer/entries/**`, `mokly-viewer/elements/**`, `static/**`,
+`mokly-viewer/client/**`,
 `mokly-viewer/shell.css`, `mokly-viewer/fonts/**`, and the immutable
 generations under `mokly-viewer/diffs/generations/**`. Serve answers
 `live.json`, `events`, `diffs/selection`, and `components/**` to the

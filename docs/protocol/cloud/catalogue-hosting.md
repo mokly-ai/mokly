@@ -1,5 +1,7 @@
 # Catalogue Hosting
 
+Status: Publications hold no element maps, and the app's viewer reads private comparisons and previous versions without the cookie, until [Milestone 4 of the element inspection plan](../../../plans/element-inspection.md#milestone-4-map-delivery) writes the maps and [Milestone 10](../../../plans/element-inspection.md#milestone-10-host-transport-for-the-viewers-own-reads) adds the host transport.
+
 The catalogue server serves user-authored catalogues from a wildcard
 catalogue domain, never from the API or app origin. It serves the exact
 indexed bytes of an authorized ready publication and neither evaluates nor
@@ -79,6 +81,7 @@ Every stored file keeps its export-relative path from the
 | `/static/mokly-generated/**`                                                   | Current generated documents, styles and resources                       |
 | `/static/**`                                                                   | Exact indexed authored asset closure                                    |
 | `/mokly-viewer/index.json`, `/mokly-viewer/entries/**`                         | Exact indexed catalogue index and current entry details                 |
+| `/mokly-viewer/elements/**`                                                    | Exact indexed element maps                                              |
 | `/mokly-viewer/deployment.json`                                                | Exact indexed deployment file                                           |
 | `/mokly-viewer/client/**`, `/mokly-viewer/shell.css`, `/mokly-viewer/fonts/**` | Exact indexed shell bundle, frame probe, styles and fonts               |
 | `/mokly-viewer/diffs/generations/<generation>/**`                              | Exact indexed comparison file, `no-store`; never rewrite its generation |
@@ -134,7 +137,9 @@ path, which names the previous path. Removed pages and documents
 fetch `previews/<path>/index.json` there, with `schemaVersion: 3`, `baseRef`,
 `baseCommit` and `path`, then their historical
 `snapshots/before/mokly-generated/<path>/index[.dark].html` and referenced
-resources. The standalone shell reads the index, the details and
+resources. On the first element interaction of a frame, the package reads
+`mokly-viewer/elements/<document key>.json`, the element map of a current
+screen or component view. The standalone shell reads the index, the details and
 `mokly-viewer/deployment.json` from the same origin. These are
 exact indexed files from the catalogue origin. No live Serve endpoint becomes
 a publication resource.
@@ -174,12 +179,12 @@ fallback.
 
 Only the app's `POST /_access` sets the catalogue cookie. The app sends it on
 its own index and detail reads, and the browser sends it on current screen
-frames. The embedded viewer's comparison and removed-preview reads
-send no credentials, so they return 401 for a private catalogue.
-The standalone shell sends same-origin cookies and needs an existing
-catalogue cookie in its own browser store. A private-comparison error shows an
-overlay without an action, and the app offers no new-tab link.
-This makes no file public. The
+frames. The app's host transport sends it on the embedded viewer's own reads:
+the element maps, the comparison documents and the previous versions. The
+documents of a comparison generation load their web fonts without the cookie,
+so those font reads return 401 for a private catalogue. The standalone shell
+sends same-origin cookies and needs an existing catalogue cookie in its own
+browser store, and the app offers no new-tab link. This makes no file public. The
 [private artifact limit](./mokly-artifact-compatibility.md#private-artifact-limit)
 gives the reads and the decision.
 

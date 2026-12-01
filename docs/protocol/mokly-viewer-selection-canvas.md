@@ -1,5 +1,7 @@
 # Canvas Selection
 
+Status: The canvas selects no element yet. [Milestone 8 of the element inspection plan](../../plans/element-inspection.md#milestone-8-element-selection-ui) adds the element clicks, Escape, and the hover outline.
+
 This continues the [selection contract](./mokly-viewer-selection.md). The
 [canvas stage](./mokly-shell-canvas-stage.md) defines the canvas and its zoom,
 and the [canvas frames](./mokly-shell-device-chrome.md#canvas-frames) define
@@ -21,11 +23,15 @@ A click that follows a link under the
 selects nothing. On a variant set, a click on a frame's label selects that
 frame, and choosing a variant in Inspect selects the variant's Light frame.
 Selecting an instance in the component tree selects it as a click does, on the
-frame whose instances the tree lists. A click on the empty canvas, or Escape,
-clears the selection. An Escape that a canvas frame forwards under the
-[canvas input rules](./mokly-frame-canvas-input.md#keys) clears it too. While
-Highlight components is on or a host pick is active, Escape ends that first and
-keeps the selection. At most one instance or one frame is selected at a time.
+frame whose instances the tree lists. A later click can select a plain element
+under the [element selection](./mokly-viewer-element-selection.md#clicks)
+rules. A click on the empty canvas clears the selection. Escape clears a
+selected instance or frame, and on a selected element it steps up one level
+under the element selection rules. An Escape that a canvas frame forwards under
+the [canvas input rules](./mokly-frame-canvas-input.md#keys) acts in the same
+way. While Highlight components is on or a host pick is active, Escape ends
+that first and keeps the selection. At most one frame, instance, or element is
+selected at a time.
 
 In Changes, a click on a frame selects nothing, and the canvas draws no
 selection. The frames keep the compare mode, and a drag on the Swipe divider
@@ -127,6 +133,7 @@ Light frame. A Used by link's instance is selected on that frame too.
 ## Related Docs
 
 - [Viewer selection, events and shell state](./mokly-viewer-selection.md)
+- [Element selection](./mokly-viewer-element-selection.md)
 - [Component inspector design](./mokly-component-inspector-design.md)
 - [Viewer frame adapter](./mokly-frame-adapter.md)
 - [Viewer markers and multi-instance highlights](./mokly-viewer-markers.md)

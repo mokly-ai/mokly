@@ -1,9 +1,10 @@
 # Mokly Artifact Compatibility
 
-Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check.
+Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check. The element maps, frame wire version 5, the alignment crate, and the host transport do not exist yet, until [Milestone 4 of the element inspection plan](../../../plans/element-inspection.md#milestone-4-map-delivery), [Milestone 6](../../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5), [Milestone 9](../../../plans/element-inspection.md#milestone-9-element-reference-alignment), and [Milestone 10](../../../plans/element-inspection.md#milestone-10-host-transport-for-the-viewers-own-reads) add them.
 
 The cloud uses the public artifacts and documented exports of the workspace
-packages `@mokly/mokly`, `@mokly/viewer` and `@mokly/ui` together. The
+packages `@mokly/mokly`, `@mokly/viewer` and `@mokly/ui`, and of the workspace
+crate `mokly-element-match`, together. The
 receiver, the app, the mockups, the site and the tooling implement these
 formats.
 
@@ -43,7 +44,10 @@ Read these Mokly protocol docs and fixtures from this repository:
 - Viewer: [viewer](../mokly-viewer.md), [viewer API](../mokly-viewer-api.md),
   [shell fences](../mokly-shell-fences.md),
   [comparison panes](../mokly-comparison-panes.md),
-  [frame adapter](../mokly-frame-adapter.md) and
+  [frame adapter](../mokly-frame-adapter.md),
+  [element map](../mokly-element-map.md),
+  [element selection](../mokly-viewer-element-selection.md),
+  [element references](../mokly-element-references.md) and
   [`fixtures/entry-details-v4.json`](../fixtures/entry-details-v4.json), with
   the viewer README, public declarations and documented exports.
 - Shared UI: [UI package](../mokly-ui-package.md), with the `@mokly/ui` README
@@ -65,13 +69,16 @@ Cloud's additional receiver choices live in [Publication upload](./publication-u
 
 ## Workspace Package Inventory
 
-| Package         | Workspace path    | Cloud use                                                            |
-| --------------- | ----------------- | -------------------------------------------------------------------- |
-| `@mokly/mokly`  | `packages/mokly`  | The CLI that serves, builds and publishes catalogues, and its guides |
-| `@mokly/viewer` | `packages/viewer` | The embedded viewer and its public readers                           |
-| `@mokly/ui`     | `packages/ui`     | The presentational parts that the viewer mockups compose             |
+| Package               | Workspace path               | Cloud use                                                            |
+| --------------------- | ---------------------------- | -------------------------------------------------------------------- |
+| `@mokly/mokly`        | `packages/mokly`             | The CLI that serves, builds and publishes catalogues, and its guides |
+| `@mokly/viewer`       | `packages/viewer`            | The embedded viewer and its public readers                           |
+| `@mokly/ui`           | `packages/ui`                | The presentational parts that the viewer mockups compose             |
+| `mokly-element-match` | `crates/mokly-element-match` | The alignment that follows an element reference into a later build   |
 
-The three packages share one version. The CLI depends on the exact viewer
+The three npm packages share one version. A cloud crate links the documented
+export `mokly-element-match` through the Cargo workspace. The CLI depends on
+the exact viewer
 version, and the viewer depends on the exact `@mokly/ui` version. The one
 lockfile links every cloud project that consumes a package to its workspace
 path, and no project installs a registry copy. Decision: workspace use, not
@@ -95,7 +102,8 @@ versions. The cloud uses them together.
 | Catalogue index                        | 9                              | Plan checks, Changes count, check links, screens and the app's viewer |
 | Entry detail                           | 4                              | The receiver's content check and the app's viewer                     |
 | Static deployment file                 | 1                              | Served unchanged; the receiver parses none                            |
-| Frame probe wire envelope              | 4                              | Packaged frame adapter and frame probe                                |
+| Element map                            | 1                              | Served unchanged; the receiver parses none; the app's viewer reads it |
+| Frame probe wire envelope              | 5                              | Packaged frame adapter and frame probe                                |
 | Removed page/document preview metadata | 3                              | Packaged removed-preview reader                                       |
 | Historical snapshot identity domain    | `mokly-historical-snapshot-v3` | Package-generated 64 lowercase hex identity                           |
 
@@ -146,6 +154,7 @@ Exports use these paths; the cloud stores and serves them unchanged.
 | `static/**` outside the generated tree                                      | Referenced authored closure                                                       |
 | `mokly-viewer/index.json`                                                   | Catalogue index 9, also carried in the Plan archive                               |
 | `mokly-viewer/entries/<path>.json`                                          | Entry detail 4 of each current entry                                              |
+| `mokly-viewer/elements/<document key>.json`                                 | Element map 1 of each current screen and component view                           |
 | `mokly-viewer/deployment.json`                                              | Static deployment file 1                                                          |
 | `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | Shell bundle, frame probe, styles and fonts                                       |
 | `mokly-viewer/diffs/generations/<64 lowercase hex>/**`                      | Removed details, snapshots, their resources and removed previews, with `no-store` |
@@ -170,17 +179,15 @@ has no comparison. See [Mockups](./mockups.md) and
 
 ## Private Artifact Limit
 
-The viewer sends `credentials: "omit"` on URL sources, the static
-deployment file, comparison pane documents and removed-preview documents.
-The standalone shell sends `credentials: "same-origin"` on its
-index, detail, deployment, comparison and removed-preview reads.
-The root React API
-accepts index and detail objects, so the app fetches the index and every
-detail itself, for public and private catalogues, with the catalogue cookie
-for a private one. The package has no transport for comparison documents or
-removed previews. Private comparisons and removed-entry previews stay unavailable
-in the embedded viewer. The standalone shell needs a catalogue cookie
-in its own browser cookie store.
+The root React API accepts index and detail objects, so the app fetches the
+index and every detail itself, for public and private catalogues, with the
+catalogue cookie for a private one. For a private catalogue the app also
+passes the viewer's [host transport](../mokly-shell-fences.md#host-transport),
+which reads the element maps, the comparison documents and the previous
+versions with the cookie. The documents of a comparison generation load their
+web fonts without the cookie, so a private catalogue refuses those reads. The
+standalone shell sends `credentials: "same-origin"` on its own reads, so it
+needs a catalogue cookie in its own browser cookie store.
 
 Only the app's `POST /_access` sets the catalogue cookie. A browser that
 blocks third-party cookies refuses that cookie or keeps it in the app's own
@@ -188,19 +195,18 @@ store, so a new tab or the system browser never holds it. Decision: the app
 offers no **Open catalogue in a new tab** recovery,
 because a browser that refused the app cookie has none for that tab either.
 The cloud never patches the package at run time, replaces global `fetch`,
-deep-imports internals or exposes private files to restore these reads,
-because it uses only the viewer's documented exports. A credentialed
-transport is a change to the viewer package and its protocol. See
+deep-imports internals or exposes private files, because it uses only the
+viewer's documented exports. See
 [Viewer](./viewer.md#private-artifact-limit) and
 [Catalogue hosting](./catalogue-hosting.md#private-access).
 
 ## Frame Boundary
 
 Published pages use `mokly-viewer/client/frame-probe.js`, channel
-`mokly-frame-probe` and frame wire version 4. A viewer and a page with
+`mokly-frame-probe` and frame wire version 5. A viewer and a page with
 different frame wire versions reject each other's frame protocol, so pages
 from a Mokly release with an earlier wire version do not work in the viewer.
-For wire version 3, the viewer asks the reader to update Mokly and publish again.
+For wire version 4, the viewer asks the reader to update Mokly and publish again.
 Republish such catalogues after the matching app deploys. Stored publications are not converted.
 
 The public index and detail readers gate versions and return copies.
@@ -210,23 +216,12 @@ They do not validate content. The receiver checks the content, as
 ## Fixture Ownership
 
 The contract fixtures are committed golden files beside their consumer, not
-disposable generated output. `cargo xtask mokly-fixtures` regenerates them
-from the workspace build, `--check` fails on any byte or filename drift, and
-the `cloud-fixtures` suite
-runs check mode unconditionally. Neither mode publishes a catalogue or edits the product
-catalogue. Check mode also runs one authored index Changes-count corpus
-through the Rust reader and the public `readCatalogueIndex` of the viewer.
-The rule for that corpus is in
-[Publication index](./publication-review.md#reader-conformance-and-cloud-checks).
-The [fixture procedure](./mokly-fixture-regeneration.md) defines the frozen
-sources, the fixed commits, the artifacts, the archive order and the checks.
+disposable generated output. The [fixture procedure](./mokly-fixture-regeneration.md)
+defines their regeneration, check mode, the frozen sources, the fixed
+commits, the artifacts, the archive order, the index Changes-count corpus and
+the [CLI-code fixture](./mokly-fixture-regeneration.md#cli-failure-codes).
 Preserve real producer bytes; never normalize drift to conceal a decoder
 mismatch.
-
-The [CLI-code fixture](./mokly-fixture-regeneration.md#cli-failure-codes) adds
-public CLI failure evidence to the fixture inventory and its checksums. The worker's
-mapped codes are tested against it; regeneration and check mode run the
-workspace CLI's failure scenarios in temporary repositories.
 
 ## Mokly Changes
 
