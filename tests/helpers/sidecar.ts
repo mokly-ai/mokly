@@ -1,7 +1,6 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import path from "node:path";
-import { createInterface } from "node:readline";
 import type { TestContext } from "node:test";
 
 import type { BundleParams } from "../../packages/mokly/src/generated/sidecar/BundleParams.js";
@@ -44,7 +43,7 @@ export function startSidecar(
     number,
     { resolve(value: unknown): void; reject(error: Error): void }
   >();
-  createInterface({ input: child.stdout }).on("line", (line) => {
+  function receive(line: string) {
     const value = JSON.parse(line);
     if (value.event === "operation") {
       operations.push(value.params);
@@ -65,6 +64,12 @@ export function startSidecar(
         }),
       );
     else waiter.resolve(value.result);
+  }
+  let trailing = "";
+  child.stdout.setEncoding("utf8").on("data", (chunk: string) => {
+    const lines = (trailing + chunk).split("\n");
+    trailing = lines.pop() ?? "";
+    for (const line of lines) receive(line);
   });
   child.on("exit", () => {
     for (const waiter of pending.values())

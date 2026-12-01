@@ -32,7 +32,7 @@ export function markerRecords(session: RenderSession) {
     },
     add(token: string, { comment, pairedToken }: MarkerToken) {
       const match =
-        /^mokly-(instance|slot|ignore|link|output):(start|end) (.*)$/.exec(
+        /^mokly-(instance|slot|ignore|link|output):(start|end) ([^\r\n]*)$/.exec(
           comment,
         );
       if (!match) throw new Error("unknown authenticated marker");

@@ -113,6 +113,7 @@ const cases = {
   installed: () => saved,
   radix: () => <LinkButton><a href="/docs" className="link">Docs</a></LinkButton>,
   array: (label = "Tab") => <Count>{[<i key="a">A</i>, "Text", <Tab key="b" label={label} />]}</Count>,
+  lineSeparators: () => <Count><i key={"left\\u2028right"}>Line</i><i key={"left\\u2029right"}>Paragraph</i></Count>,
   text: () => <StringCase>Text</StringCase>,
   only: () => <Only><Tab label="Only" /></Only>,
   content: () => <Tabs><Tab key="a" label="A" /></Tabs>,

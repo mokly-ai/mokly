@@ -114,6 +114,30 @@ for (const vite of [false, true]) {
     const recorded = await fixture.compile(vite);
     const useOnly = await fixture.compile(vite, ["FieldTab.stories.tsx"]);
     await context.test(
+      "Unicode line separators in React keys keep slot placements",
+      async () => {
+        const result = await recorded.screen({ scenario: "lineSeparators" });
+        assert.equal(
+          withoutUsageMarkers(result.html),
+          '<div data-count="2"><i>Line</i><i>Paragraph</i></div>',
+        );
+        assert.deepEqual(
+          result.slots.map(({ name }) => name),
+          ["children-left\u2028right", "children-left\u2029right"],
+        );
+        const [receiver] = result.instances;
+        assert.equal(receiver?.componentPath, "Count");
+        assert.deepEqual(
+          result.markers.filter(({ payload }) => payload.kind === "slot"),
+          result.slots.map(({ key, regionIds }) => ({
+            id: regionIds[0],
+            parentId: receiver?.regionId,
+            payload: { kind: "slot", key },
+          })),
+        );
+      },
+    );
+    await context.test(
       "anonymous default wrapper keeps its own properties and story title",
       async () => {
         assert.equal(recorded.title("Panel.stories.tsx#default"), "Panel");
