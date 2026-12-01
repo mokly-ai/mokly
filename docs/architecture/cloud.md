@@ -78,7 +78,8 @@ its own access cookie and for a bearer token that holds the same signed
 capability. It accepts either credential on every private request. Without a
 credential, it serves a private publication's own Mokly start page and access
 worker, and no other file of it. Those two files let the screen frames open
-in browsers that refuse the cookie.
+in a browser that refuses the cookie, if that browser meets the
+[browser reach](../protocol/mokly-frame-access.md#browser-reach) rules.
 [Catalogue private access](../protocol/cloud/catalogue-private-access.md)
 defines the credentials and this embedded access route, and
 [Catalogue delivery](../protocol/cloud/catalogue-delivery.md#headers-and-cache)
@@ -101,7 +102,8 @@ catalogue with the cookie, or with the bearer token where the browser refuses
 the cookie. It also gives the viewer's frame adapter the token for the screen
 frames. [Catalogue isolation](../protocol/cloud/viewer.md#catalogue-isolation)
 and the [host sources](../protocol/cloud/viewer-host.md#sources) define these
-rules, and [Data flows](./cloud-data-flows.md#viewing) shows the route.
+rules and what the reader sees when a frame cannot open.
+[Data flows](./cloud-data-flows.md#viewing) shows the route.
 
 ## Boundaries
 

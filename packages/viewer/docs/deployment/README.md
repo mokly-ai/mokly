@@ -31,26 +31,16 @@ define the complete path, header, sandbox, and CSP requirements.
   at `mokly-viewer/client/frame-probe.js` runs inside current documents, and
   the host must ignore the `mokly-host` query parameter for file lookup.
 - **Frame access:** a frame host, the server of the catalogue origin, can
-  need a credential on every file. Its screens then still open in a
-  cross-origin frame whose browser refuses its cookie. The build writes a
-  start page and an access worker under `mokly-viewer/client/`. The frame host
-  serves both without a credential and accepts its access token as
-  `Authorization: Bearer`. Pass
-  [`postMessageAdapter`](../../../../docs/protocol/mokly-frame-adapter.md#cross-origin-adapter)
-  an `access` callback, which answers with an access token of the frame host,
-  and an `onAccessFailure` callback. A frame without a credential loads the
-  start page, which asks the adapter for a token. Where the browser refuses
-  the cookie, the start page gives the token to the access worker and reloads.
-  The worker then adds the token to the requests of the frame. The relay in
-  the [frame probe](../../../../docs/protocol/mokly-frame-probe.md#access-relay)
-  asks for a token when the worker controls its document, and the adapter
-  renews the token of each frame that asked. The
-  [frame access contract](../../../../docs/protocol/mokly-frame-access.md)
-  gives the
-  [frame host requirements](../../../../docs/protocol/mokly-frame-access.md#frame-host-requirements),
-  and the
-  [frame access renewal contract](../../../../docs/protocol/mokly-frame-access-renewal.md)
-  gives the renewal rules.
+  need a credential on every file. The build writes a start page and an
+  access worker under `mokly-viewer/client/`, so that its screens can still
+  open in a cross-origin frame whose browser refuses its cookie. The frame
+  host must serve both files without a credential. It must accept its access
+  token as `Authorization: Bearer` on every request, and obey the other
+  [frame host requirements](../../../../docs/protocol/mokly-frame-access.md#frame-host-requirements).
+  [Browser reach](../../../../docs/protocol/mokly-frame-access.md#browser-reach)
+  says which browsers can take this route. The
+  [viewer README](../../README.md#render-a-cross-origin-catalogue) gives the
+  `access` and `onAccessFailure` options of `postMessageAdapter`.
 - **Caching:** the deployment file, index, and details of one deployment never change. Serve
   them with revalidation, `Cache-Control: no-cache` or an equivalent validator
   policy, so the next navigation sees a new deployment. A comparison generation

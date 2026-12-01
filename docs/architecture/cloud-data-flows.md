@@ -59,13 +59,19 @@ requests of the frames. The relay in the
 [frame probe](../protocol/mokly-frame-probe.md#access-relay) of each screen
 that the worker controls asks for a token after its handshake. Before the
 token expires, the adapter sends a new one to each frame that asked, and the
-relay passes it to the worker. When no route can work, the app shows one
-blocked stage in place of the catalogue.
+relay passes it to the worker.
 [Frame access](../protocol/mokly-frame-access.md),
 [Frame access renewal](../protocol/mokly-frame-access-renewal.md),
-[Catalogue private access](../protocol/cloud/catalogue-private-access.md#embedded-access-route),
-[Catalogue isolation](../protocol/cloud/viewer.md#catalogue-isolation) and the
-[host sources](../protocol/cloud/viewer-host.md#sources) define the route.
+[Catalogue private access](../protocol/cloud/catalogue-private-access.md#embedded-access-route)
+and the [host sources](../protocol/cloud/viewer-host.md#sources) define the
+route.
+
+Only a browser that meets the
+[browser reach](../protocol/mokly-frame-access.md#browser-reach) rules can take
+the embedded access route. When the adapter reports that a frame can open no
+access route, the app shows one blocked stage in place of the catalogue.
+[Catalogue isolation](../protocol/cloud/viewer.md#catalogue-isolation) gives
+the failure rules of the app.
 
 ## Sign-in and accounts
 

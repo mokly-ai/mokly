@@ -171,10 +171,14 @@ Read [Deployment and security](./docs/deployment/README.md) before you ship this
 configuration.
 
 When the catalogue host needs a credential on every file, also pass
-`postMessageAdapter` an `access` callback and an `onAccessFailure` callback.
-`access` returns a promise of `{ token, expiresAt }`: an access token of the
-catalogue host, and its expiry in milliseconds since the Unix epoch. `onAccessFailure` tells
-your application that this browser can open no access route. The
+`postMessageAdapter` an `access` callback. `access` returns a promise of
+`{ token, expiresAt }`: an access token of the catalogue host, and its expiry
+in milliseconds since the Unix epoch. The optional `onAccessFailure` callback
+reports only the failures that the frame access contract lists in its
+[access phase](../../docs/protocol/mokly-frame-access.md#access-phase). It
+does not report a rejected `access` call, because your application knows that
+failure. It does not report a browser that sends no `Sec-Fetch-Dest`, such as
+Safari before 16.4, because that browser never gets the start page. The
 [frame access contract](../../docs/protocol/mokly-frame-access.md) gives the
 requirements of the catalogue host, the start page, and the access worker.
 

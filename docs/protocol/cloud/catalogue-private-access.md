@@ -36,8 +36,10 @@ browser that blocks third-party cookies but has no partitioned cookies refuses
 the cookie. That browser opens frames through the
 [embedded access route](#embedded-access-route), and the app sends the bearer
 token on its own reads there. A reader for whom neither route works
-gets the blocked stage of [Viewer](./viewer.md#catalogue-isolation). There is
-no new-tab recovery and no query-token fallback. Decision: the cookie is
+gets the blocked stage of [Viewer](./viewer.md#catalogue-isolation). In Safari
+before 16.4, which sends no `Sec-Fetch-Dest`, the frames show the frame error
+of the viewer instead. There is no new-tab recovery and no query-token
+fallback. Decision: the cookie is
 partitioned, rather than replaced by a secret hostname for each grant. The
 cookie then works inside the app in current Chrome, Edge, Firefox and Safari
 26.2 and later, and DNS, TLS and requests to other servers would leak a secret
