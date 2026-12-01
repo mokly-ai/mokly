@@ -1,9 +1,11 @@
 import { randomBytes } from "node:crypto";
+import path from "node:path";
 
 import type { BundleParams } from "../generated/sidecar/BundleParams.js";
 
 import type { ConsumerRequire } from "./paths.js";
 import { ViteContext, viteModulePaths } from "./vite-context.js";
+import { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
 import type { VitePeers } from "./vite-react-peers.js";
 import type { ViteWatchEvent } from "./vite-watch-events.js";
@@ -50,6 +52,10 @@ export class ViteContexts {
     let peers: VitePeers | undefined;
     const runtimeKey = `mokly:runtime:${randomBytes(24).toString("hex")}`;
     const opened = new Map<string | undefined, OpenViteGraph>();
+    const owners =
+      all.filter(({ folder }) => folder !== undefined).length > 1
+        ? new ViteOwnerAliases()
+        : undefined;
     for (const request of all) {
       const { folder, entry } = request;
       const graph = await this.context(folder).open(
@@ -59,9 +65,17 @@ export class ViteContexts {
         await viteModulePaths(params),
         { entry, peers, runtimeKey, changed: changes.get(folder)!, events },
       );
+      if (folder !== undefined)
+        await owners?.add(
+          path.dirname(
+            path.resolve(graph.input.lookup.paths.sourceRoot, folder),
+          ),
+          graph.input.lookup,
+        );
       if (entry !== undefined) peers ??= graph.input.peers;
       if (requested.has(folder)) opened.set(folder, graph);
     }
+    for (const { input } of opened.values()) input.lookup.ownerAliases = owners;
     return opened;
   }
 

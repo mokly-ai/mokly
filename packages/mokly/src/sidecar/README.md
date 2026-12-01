@@ -219,7 +219,7 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   - The `env` hook of Storybook's common preset gives its result to
     `replaceStorybookEnv`.
   - The plugin factory of `vite-plugin-storybook-nextjs` first calls
-    `refreshNextEnv`.
+    `refreshNextEnv`, and it passes its plugins through `withNextFonts`.
 
   On Node 22, the load hook also reads the source of a CommonJS module that
   the asynchronous loader leaves empty, and it keeps Node's own `require` for
@@ -751,7 +751,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   [`vite-contexts.ts`](./vite-contexts.ts) holds `ViteContexts`, the contexts
   of one side by folder. Its `open` collects the changes of every context,
   sends each watched event to every server, and gives every graph the React
-  peers of the first graph that has an entry.
+  peers of the first graph that has an entry. When it opens two or more folder
+  graphs, it also gives the `ViteLookup` of each graph one shared
+  `ViteOwnerAliases`.
   [`vite-context.ts`](./vite-context.ts) defines `ViteContext`, which keeps one
   Vite server for the JavaScript and stylesheet requests of one Storybook
   folder of a side, or of a side without a folder. Its setup key takes only
@@ -819,8 +821,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   names a failing config file or import from the esbuild location or source map.
 - [`vite-resolution.ts`](./vite-resolution.ts) owns the shared `ViteLookup`.
   Setup loads, the Mokly plugin, runner fetches, stylesheet imports, React
-  peers, and external imports use it on both sides. It applies aliases, then
-  tries each importer from
+  peers, and external imports use it on both sides. Its `withOwnerAlias`
+  applies an owner alias first, when `ownerAliases` gives one. It then applies
+  its own aliases, and tries each importer from
   [`vite-lookup-paths.ts`](./vite-lookup-paths.ts): the original path, its mapped
   installation path, then `node_modules` at each package root. It records package
   root candidates. `nodeEntry` asks Vite's server environment for the file that
@@ -830,6 +833,38 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   hold the packages and the files that the selected Storybook preview mocks. An
   import of one of them resolves to a module that Vite compiles, not to a Node
   external.
+- [`vite-owner-aliases.ts`](./vite-owner-aliases.ts) holds
+  `ViteOwnerAliases`, which maps the parent directory of each Storybook folder
+  to the `ViteLookup` of its graph, under the
+  [workspace package alias rules](../../../../docs/protocol/mokly-vite-adapter-folder-graphs.md#workspace-package-aliases).
+  Two folders with one parent give that directory no owner. Its `resolve`
+  reads the workspace package of a repository importer with
+  `WorkspaceSources.package`. It walks from the package root up to the source
+  root, and the first mapped directory gives the owner, or no owner on a tie.
+  When the owner is another graph and
+  one of its `resolve.alias` entries matches the specifier, it returns the
+  owner's alias result. It returns nothing when the specifier names a
+  package: the importer's own package when its manifest has `exports`, or a
+  package directory with a `package.json` that Node lookup or a dependency
+  root finds. Each package directory that it checks, and its parent, become
+  lookup directories. It records the `package.json` that it probes in each
+  such directory in `ViteLookup.ownerAliasManifests`, at the requested path
+  and not at the target of a link. The record holds the digest of the file, or
+  `null` when it is absent, at the time of the lookup. A later probe of the
+  same path that reads another digest fails the request. A bundle request
+  keeps the records of the last bundle of its setup, because a cached
+  JavaScript transform can keep an owner alias with no new lookup. A
+  stylesheet request starts with no records. `viteMetadata` adds each record
+  to the metadata inputs of the request. Before a bundle builds its recipe,
+  `verifyOwnerAliasManifests` reads each recorded path again. A stylesheet
+  transform reads each metadata input again before it returns. A changed file
+  fails the request with "changed during Vite compilation". The snapshots of
+  the last bundle and of each stylesheet keep the records. At the start of
+  each later request, `changedViteInputs` reads each recorded path again. So
+  these checks see the removal of a package link also when its target stays.
+  A stylesheet result reports its metadata inputs, but no lookup directories.
+  So the `package.json` is the stylesheet input that changes when the package
+  is added or removed.
 - [`vite-peers.ts`](./vite-peers.ts) runs one esbuild peer lookup for Vite and
   peers other than React, then loads Vite and finds its real package path.
   The lookup itself loads no `main.*`, so the reuse probe and the stylesheet
@@ -943,8 +978,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   included. It gives the existing folders and one probe for each candidate:
   the real directory of the folder, or `null` when the folder is absent.
   `storybookSetupsCurrent` probes the candidates again and compares the
-  results. `loadViteProjectConfig` gives the merged Storybook setup of one
-  folder, or the app config of the configuration directory without a folder.
+  results. `stylesheetFolder` selects the folder of a `transformViteCss`
+  request, as the Vite stylesheet list below says. `loadViteProjectConfig`
+  gives the merged Storybook setup of one folder, or the app config of the
+  configuration directory without a folder.
   With an optional file, it gives
   the result of the file's default export, which it calls with
   `storybookFolder` and the lazy `app()` and `storybook()` loaders. `app()`
@@ -998,6 +1035,31 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   keeps the cache of SWC plugins in memory. The imports of Next's SWC
   download, its lockfile patch, and its SWC failure event from the bindings
   give functions that do nothing.
+- [`storybook-vite-next-fonts.ts`](./storybook-vite-next-fonts.ts) holds
+  `withNextFonts`, the Next.js font adapter. The plugin factory of
+  `vite-plugin-storybook-nextjs` gives it the plugins and the `dir` of the
+  factory. It wraps the plugin `vite-plugin-storybook-nextjs-font` and keeps
+  the font resolution of the framework. In the server environment, its load
+  hook gives each virtual font module of that plugin the server form of
+  `serverFontSource`. The server form keeps the default export of the module,
+  the font object, and drops the code that writes style elements into
+  `document`. It passes the `@font-face` rules and the class rules of the CSS
+  literals of the module to `runtime.nextFont` of the generation runtime. It
+  imports each font file that the CSS names as `url(/@fs/{path})` with a
+  `?url` import, so the asset plugin of [`vite-assets.ts`](./vite-assets.ts)
+  gives the file an asset token. `vite-plugin.ts` lets the font module import
+  `mokly:runtime`, as it lets Mokly's style modules. The wrapped resolve hook
+  rewrites the path of each `next/font/local` request, which SWC writes
+  relative to `dir`, to a path relative to `process.cwd()`, from which the
+  font plugin reads the file. In the server environment, the hook then gives
+  the `fontFaceDeclaration` of each local font a new family from
+  `portableLocalFont`, because the plugin names the family from the absolute
+  font paths. The new family is `font-` and a SHA-256 digest of the
+  `@font-face` rules and the `styles`, `weights`, and `variable` options.
+  Before the digest, the rules lose their family, and the logical name of each
+  font file replaces its `/@fs/` URL. The plugin then builds `className`,
+  `variable`, and `style` from the new family, so they are equal in every
+  checkout folder and on both sides of Changes.
 - [`storybook-vite-plugins.ts`](./storybook-vite-plugins.ts) names the
   browser-only plugins that Mokly removes in `storybookBrowserPlugins`.
   `storybookEnvPlugin` keeps only the named `import.meta.env.STORYBOOK_*`
@@ -1059,8 +1121,19 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `Action.CSS`, fails with "Vite reads only a lowercase stylesheet suffix". It
   requests one stylesheet through the setup as an inline module. A request for
   a stylesheet that JavaScript imports names the Storybook folder of its
-  graph. A request without a folder uses the only folder, or a setup without
-  a folder when the roots name several.
+  graph. For another request, `stylesheetFolder` selects the folder under the
+  [folder graph rules](../../../../docs/protocol/mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file).
+  With one folder, it is that folder. With several folders, it is the
+  `rootStorybookFolder` of the request when that folder exists, then the
+  deepest folder whose parent directory holds the stylesheet, unless two
+  folders share that parent, and then the first folder. The core leaves out
+  `rootStorybookFolder` when the deepest roots name different folders. With
+  several folders, the request opens every folder graph, so the owner aliases
+  also apply on a fresh worker, and the result adds the setup and env inputs
+  of the other graphs. When the request names no graph folder and two or more
+  folders are candidates, the result carries the folder probes as
+  `storybookSetups`, and a probe that changed during the transform sends
+  `fresh-worker-required`.
   [`vite-css-transform.ts`](./vite-css-transform.ts) defines
   `ViteCssTransform`, whose `run` method runs that request. It returns the CSS,
   the class map of a CSS Module, and the digests of the inputs of the
@@ -1072,8 +1145,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   installs. They set Mokly's scoped names on both CSS transformers. They route
   Vite's stylesheet resolver through `resolveViteStylesheet` of
   [`vite-stylesheet-lookup.ts`](./vite-stylesheet-lookup.ts) during a
-  transform. It resolves the authored import with Vite's resolver, and again
-  without the relative preference. When the two files differ, it keeps the
+  transform. It applies an owner alias first, as `ViteLookup` does. It then
+  resolves the authored import with Vite's resolver, and again without the
+  relative preference. When the two files differ, it keeps the
   relative file. Only a package import gets the workspace source step.
   For each file that this resolver resolves, they record the direct importer.
   They wrap `vite:css` and `vite:css-post`, so one native transform gives the
@@ -1143,7 +1217,15 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   the graph.
 - [`src/sidecar/styles.ts`](./styles.ts) holds `collectStyles`, which takes
   the render scope and collects the styles of one render with the runtime and
-  the style libraries of the graph of that scope. It
+  the style libraries of the graph of that scope. It also adds the
+  `next/font` CSS of that graph. During the evaluation of a graph,
+  `runtime.nextFont` gives each font sheet to `registerNextFont` of
+  [`src/sidecar/registry-styles.ts`](./registry-styles.ts), which keeps the
+  sheets with the style adapters of the graph. The sheet is in the compiled
+  code of the font module, so a recipe replay registers it again with no
+  fetch. For each render, `nextFontStyles` keeps the class rules that match
+  the class tokens of the fragment, and each `@font-face` rule of a family
+  that those rules or an inline `font-family` declaration name. It
   filters the React Native Web registry text with the `RegistryIndex` of the
   generation, from
   [`src/sidecar/registry-index.ts`](./registry-index.ts). `registryIndexOf`

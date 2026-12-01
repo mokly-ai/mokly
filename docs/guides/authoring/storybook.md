@@ -118,7 +118,8 @@ Mokly bundles this CSS and links it only in documents for that folder's stories.
 After any configured and component-declared stylesheets, a successful story
 document links the available bundles in this order.
 
-1. The Mokly renderer's stylesheet.
+1. The Mokly renderer's stylesheet, except with several Storybook folders
+   under the Vite adapter.
 2. The selected preview's stylesheet.
 3. The stories file's stylesheet.
 
@@ -128,6 +129,32 @@ delivers. Vite applies this rule only to stylesheets that JavaScript imports.
 A CSS Module counts as delivered only when the earlier bundle scopes it under
 the same path.
 See [Imported styles in Vite](/docs/authoring/vite/#imported-styles).
+
+With several Storybook folders under the Vite adapter, a story links no
+renderer stylesheet, as in its own Storybook. So its preview and stories file
+bundles keep the renderer files that they import. Each screen and component
+links the renderer stylesheet of its own folder's setup.
+
+### Next.js fonts
+
+With `@storybook/nextjs-vite` and the Vite adapter, stories and screens can
+use `next/font/google` and `next/font/local`. Each font gives the font object
+of your Storybook, with fields such as `className`, `style`, and `variable`.
+Mokly names a local font from the repository path of each font file and from
+the font options. So a local font gets the same class names and font family in
+every checkout folder and on both sides of Changes. These names differ from
+the names that your Storybook gives the font.
+
+Mokly puts the font rules that a page uses in the head of that page. This
+includes a font that a component uses only through its `style` object. Mokly
+delivers each local font file as an
+[imported asset](/docs/authoring/styles/#import-images-fonts-and-media).
+
+Mokly gets the CSS of a Google font from Google Fonts, as Storybook does. So
+Mokly needs the network to compile a story or screen that uses a Google font.
+Each page that uses a Google font then loads its font files from Google. A
+Mokly Cloud publication loads fonts only from its own origin, so it shows the
+fallback font in place of a Google font.
 
 ## Link to your published Storybook
 

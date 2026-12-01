@@ -47,6 +47,10 @@ See [Use the Storybook Vite setup](/docs/authoring/storybook/#use-the-storybook-
 With several Storybook folders, each root uses its folder's setup to compile
 its JavaScript entries and their imports. A root without a folder uses the
 setup and preview mocks of the first root with a folder, in `roots` order.
+Files in a workspace package keep the path aliases of the package's own
+Storybook folder, such as `@/`, also when another folder's setup compiles
+them. That setup still resolves each import that names a package, such as
+`lodash`.
 
 The setup uses command `serve` and mode `development` for every Mokly
 command, including Serve and `build`.
@@ -162,7 +166,9 @@ and `.sss`. Install the preprocessor in your project as you do for `vite dev`.
 For example, install `sass` to use `.scss` files.
 
 For stylesheets that JavaScript imports, a preview or entry bundle leaves out
-files that the renderer already delivers. A stories file's bundle also skips
+files that the renderer already delivers. With several Storybook folders, only
+screen and component bundles do this, with the renderer stylesheet of their
+own folder's setup. A stories file's bundle also skips
 JavaScript imports of files that its preview already delivers. Vite inlines
 local `@import` rules, so those rules can include the same CSS in a later bundle.
 

@@ -150,7 +150,7 @@ The exact message is
 The prefix identifies the invoking entry. The defining module can be an
 imported helper. If its module is outside the owned repository sources,
 `{definedIn}` is `unknown module`. Under the Vite adapter, a
-[split between folder graphs](./mokly-vite-adapter-folder-graphs.md#splits-between-graphs)
+[split between folder graphs](./mokly-vite-adapter-graph-splits.md#splits-between-graphs)
 adds the clause
 `; the import {specifier} gives {file} in the Storybook folder {folder} and {other file} in {other folder}`
 to the end of the message. Mokly never registers an unreachable component

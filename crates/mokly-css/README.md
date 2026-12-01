@@ -192,6 +192,9 @@ also fails when that exception no longer differs.
   delivers the transformed stylesheets of one root.
 - [`src/types.rs`](./src/types.rs) defines the `StylesheetBundler` and
   `CssProcessor` boundaries and the `StylesheetRoot` and `Bundle` records.
+  `ViteStylesheetFolder` names the folder graph whose setup transforms a root.
+  A `PrefixedRenderer` root writes its folder before its module path in its
+  route.
 - The stylesheet asset types and the unsupported-extension list come from
   [`mokly-content-types`](../mokly-content-types/src/lib.rs).
 - [`src/paths.rs`](./src/paths.rs) supplies the shared portable path rule

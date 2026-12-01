@@ -259,6 +259,10 @@
   - `plans/follow-ups/vite-static-build-input-evidence.md`: work that waits
     for the answer. If C or D admits setup files outside the roots, the
     static build rule of that item must say whether they take part.
+  - `plans/follow-ups/vite-virtual-module-entry-name.md`: a weak link. The
+    error of `setupChanged` follows the rule of
+    `docs/protocol/mokly-vite-adapter.md:157-158` that no Vite diagnostic
+    shows a virtual module, and option C of that item changes that rule.
   - `plans/follow-ups/vite-storybook-setup-file-reads.md`: the same section
     and the same list of Storybook setup inputs. That item decides whether
     the synchronous file reads of the setup load inside the roots are setup

@@ -1,9 +1,9 @@
-//! Select module stylesheet roots while retaining existing renderer delivery and pruning.
+//! Select module stylesheet roots and prune earlier stylesheet closures.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_catalogue::render_sources::JavaScriptFolderGraph;
-use mokly_css::types::{StylesheetBundler, StylesheetRoot};
+use mokly_css::types::{StylesheetBundler, StylesheetRoot, ViteStylesheetFolder};
 
 use crate::error::{RenderError, Result};
 use crate::stylesheets;
@@ -13,6 +13,7 @@ pub(crate) struct ModuleRoots<'a> {
     pub(crate) modules: &'a BTreeMap<String, Vec<String>>,
     pub(crate) renderer: Option<&'a str>,
     pub(crate) entries: &'a [String],
+    pub(crate) react_entries: &'a BTreeSet<&'a str>,
     pub(crate) previews: &'a BTreeMap<String, String>,
     pub(crate) loaders: &'a BTreeMap<String, String>,
     pub(crate) vite: bool,
@@ -24,23 +25,36 @@ pub(crate) fn prepare_roots(
 ) -> Result<Vec<StylesheetRoot>> {
     let previews: BTreeSet<_> = inputs.previews.values().map(String::as_str).collect();
     let roots = scan(&inputs, &previews);
-    let mut renderer_closure = BTreeSet::new();
+    let mut renderer_closures = BTreeMap::<Option<String>, BTreeSet<String>>::new();
     let mut preview_closures: BTreeMap<(Option<String>, String), BTreeSet<String>> =
         BTreeMap::new();
     let mut prepared = Vec::with_capacity(roots.len());
     for mut root in roots {
         let is_renderer = Some(root.path.as_str()) == inputs.renderer;
         let is_preview = previews.contains(root.path.as_str());
+        let folder = root
+            .vite_folder
+            .as_ref()
+            .map(|folder| folder.path().to_owned());
         if !is_renderer {
-            let preview_closure = inputs.previews.get(&root.path).and_then(|preview| {
-                preview_closures.get(&(root.vite_folder.clone(), preview.clone()))
-            });
+            let renderer_closure = if inputs.graphs.is_empty()
+                || (!is_preview && inputs.react_entries.contains(root.path.as_str()))
+            {
+                renderer_closures.get(&folder)
+            } else {
+                None
+            };
+            let preview_closure = inputs
+                .previews
+                .get(&root.path)
+                .and_then(|preview| preview_closures.get(&(folder.clone(), preview.clone())));
             root.stylesheets.retain(|path| {
-                !renderer_closure.contains(path)
+                !renderer_closure.is_some_and(|closure| closure.contains(path))
                     && !preview_closure.is_some_and(|closure| closure.contains(path))
             });
             if !inputs.vite {
-                root.excluded.clone_from(&renderer_closure);
+                root.excluded
+                    .extend(renderer_closure.into_iter().flatten().cloned());
                 root.excluded
                     .extend(preview_closure.into_iter().flatten().cloned());
             }
@@ -51,9 +65,9 @@ pub(crate) fn prepare_roots(
         if is_renderer || is_preview {
             let closure = stylesheet_closure(compiler, &root, inputs.vite)?;
             if is_renderer {
-                renderer_closure = closure;
+                renderer_closures.insert(folder, closure);
             } else {
-                preview_closures.insert((root.vite_folder.clone(), root.path.clone()), closure);
+                preview_closures.insert((folder, root.path.clone()), closure);
             }
         }
         prepared.push(root);
@@ -93,8 +107,16 @@ fn scan(inputs: &ModuleRoots<'_>, previews: &BTreeSet<&str>) -> Vec<StylesheetRo
             inputs.vite,
         );
     }
-    let mut roots = stylesheets::scan_roots(inputs.modules, inputs.renderer, inputs.loaders, true);
+    let mut roots = Vec::new();
+    let mut earlier_renderer = false;
     for graph in inputs.graphs {
+        let renderer = inputs.renderer.filter(|_| {
+            graph.renderer
+                && graph
+                    .roots
+                    .iter()
+                    .any(|root| inputs.react_entries.contains(root.as_str()))
+        });
         let previews: BTreeSet<_> = inputs
             .previews
             .iter()
@@ -108,16 +130,22 @@ fn scan(inputs: &ModuleRoots<'_>, previews: &BTreeSet<&str>) -> Vec<StylesheetRo
             .map(String::as_str);
         for mut root in stylesheets::scan_roots(
             &graph.modules,
-            previews.into_iter().chain(entries),
+            renderer.into_iter().chain(previews).chain(entries),
             inputs.loaders,
             true,
         ) {
-            if inputs.renderer == Some(root.path.as_str()) {
+            let is_renderer = renderer == Some(root.path.as_str());
+            if !is_renderer && inputs.renderer == Some(root.path.as_str()) {
                 continue;
             }
-            root.vite_folder = Some(graph.folder.clone());
+            root.vite_folder = Some(if is_renderer && earlier_renderer {
+                ViteStylesheetFolder::PrefixedRenderer(graph.folder.clone())
+            } else {
+                ViteStylesheetFolder::Standard(graph.folder.clone())
+            });
             roots.push(root);
         }
+        earlier_renderer |= renderer.is_some();
     }
     roots
 }

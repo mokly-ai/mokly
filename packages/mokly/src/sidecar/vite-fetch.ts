@@ -1,10 +1,15 @@
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 
-import type { EnvironmentModuleGraph, ViteDevServer } from "vite";
+import type {
+  DevEnvironment,
+  EnvironmentModuleGraph,
+  ViteDevServer,
+} from "vite";
 
 import type { ViteFetchResult } from "../generated/sidecar/ViteFetchResult.js";
 
+import { bareSpecifier } from "./specifier.js";
 import { viteFailure } from "./vite-errors.js";
 import { externalType, viteExternalFile } from "./vite-external.js";
 import { recordViteInput } from "./vite-inputs.js";
@@ -14,7 +19,7 @@ import {
 } from "./vite-module-resolve.js";
 import type { VitePluginReports } from "./vite-plugin-inputs.js";
 import type { ViteInputs } from "./vite-plugin.js";
-import { fetchViteImport } from "./vite-resolution.js";
+import type { ViteLookup } from "./vite-resolution.js";
 import {
   viteEntry,
   viteFile,
@@ -31,6 +36,19 @@ export type ViteFetch = (
 export interface ViteImports {
   deps: string[];
   renderer?: { url: string; importer: string };
+}
+
+/** Runner bare imports must use the same resolved file as plugin imports. */
+async function fetchViteImport(
+  lookup: ViteLookup,
+  fetch: DevEnvironment["fetchModule"],
+  ...args: Parameters<DevEnvironment["fetchModule"]>
+) {
+  const [source, importer, options] = args;
+  if (!bareSpecifier(source)) return fetch(...args);
+  const result = await lookup.resolve(source, importer);
+  if (!result) return fetch(...args);
+  return fetch(result.resolved.id, result.importer, options);
 }
 
 /** The only server fetch boundary; a future router can select a server here. */

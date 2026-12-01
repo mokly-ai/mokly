@@ -27,5 +27,6 @@
 - **Left out:** Waiting for finalization in the failed-renewal branch, because B is better on every point. Storing the warning for later delivery, because it changes the persistence contract and needs a migration.
 - **Wider fix:** C. It removes the race and ties the log line to the task that commits.
 - **Previous examples:** `crates/mkc-publications/src/_tests_/build_worker/renewal_tests.rs` shows that a failed renewal drops pending work.
+- **Related:** `plans/follow-ups/flaky-mkc-api-build-request-refusals.md`: the same build claim loop in `crates/mkc-api/src/build_runtime.rs`, with a different cause and fix. Neither item waits for the other.
 - **Recommendation:** C. A alone covers both triggers. B also stops a renewal from running against a lease that finalization clears.
 - **Action:** fix after merge, apply C, because the loss is rare and the fix rule defers a rare product bug that is not High.

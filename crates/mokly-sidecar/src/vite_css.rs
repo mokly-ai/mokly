@@ -14,10 +14,14 @@ use crate::methods::Bundle;
 pub struct TransformViteCss {
     /// Side source and installation settings, without JavaScript entries.
     pub setup: Bundle,
-    /// Folder graph of an imported stylesheet, when selected by a JavaScript root.
+    /// Folder graph of a stylesheet imported by JavaScript.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub storybook_folder: Option<String>,
+    /// The deepest containing root's Storybook folder for a standalone stylesheet.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub root_storybook_folder: Option<String>,
     /// Logical source name used for attribution.
     pub stylesheet: String,
     /// Selected physical source file.

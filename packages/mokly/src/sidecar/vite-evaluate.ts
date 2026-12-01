@@ -15,6 +15,7 @@ import { cssModulePrefix } from "./css-modules.js";
 import { SidecarError, detail } from "./errors.js";
 import { inside, logical } from "./path-scope.js";
 import type { DeclaringExports } from "./registry-paths.js";
+import { registerNextFont } from "./registry-styles.js";
 import { StoryUses } from "./story-use.js";
 import { viteEvaluationFailure } from "./vite-errors.js";
 import { retainViteNodeInputs } from "./vite-node-peers.js";
@@ -160,6 +161,7 @@ async function replayGraph(
       style: (name: keyof typeof styleAdapters, adapter: unknown) => {
         styleAdapters[name] = adapter;
       },
+      nextFont: (css: string) => registerNextFont(styleAdapters, css),
     };
     const classes = new Map<string, Record<string, string>>();
     const cssNamespaces = new Map<unknown, Record<string, string>>();

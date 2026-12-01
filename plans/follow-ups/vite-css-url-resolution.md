@@ -198,6 +198,11 @@
   - `plans/follow-ups/vite-base-workspace-export.md`: same code. C sends a
     bare package URL through the package lookup of `resolveViteStylesheet`,
     so the fix of that item must also cover it.
+  - `plans/follow-ups/renderer-route-folder-path.md`: a weak link, the same
+    class. A Storybook folder path that the portable segment rule rejects
+    fails the renderer route of a later folder graph with a message that
+    names the renderer module. Its cause is the folder path in the route, so
+    the fixes share no code.
 - **Recommendation:** C. It has the same Medium effort as B, and it reuses
   the lookup that the `@import` branch already uses. It also covers tsconfig
   paths and the package lookup, which the alias step of B misses. If the user

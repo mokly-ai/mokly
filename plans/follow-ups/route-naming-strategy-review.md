@@ -38,6 +38,13 @@
     `.storybook`, in every generated route. No route that worked before
     changes. Mokly's own `node_modules/.mokly-roots/` segment becomes
     `dot-mokly-roots`.
+  - Answer F of decision 18e-7 of the Storybook support plan, which the user
+    chose on 2026-11-30, adds one route form under the Vite adapter. When the
+    roots name several Storybook folders, each folder graph after the first
+    that renders a screen or a component delivers its renderer stylesheet at
+    `styles/{folder path}/{renderer module path}.css`, with both paths in the
+    route form, such as `styles/packages/ui/dot-storybook/src/renderer.tsx.css`.
+    The first such graph keeps the route of the renderer module.
   - Storybook and Vite write flat names with a content hash, such as
     `assets/preview-3f9a1c.css`. Their main reason is caching: a changed file
     gets a new URL, so hosts can cache each file forever.
@@ -92,6 +99,13 @@
 - **Previous examples:** The `.mokly-roots` segment that Mokly Cloud rejects,
   which track E records in `plans/follow-ups/mokly-roots-route-is-private-in-cloud.md`
   on its branch.
+- **Related:**
+  - `plans/follow-ups/renderer-route-folder-path.md`: a shared wider fix,
+    and work that waits for this answer. The renderer route of each later
+    folder graph copies the Storybook folder path, so a folder segment that
+    the portable segment rule rejects fails the build. Its option D escapes
+    such a segment, as option D here does for every route. Option B here
+    would replace that route.
 - **Recommendation:** A, until a user reports a file name that the portable
   rule rejects, or until Mokly Cloud needs immutable asset caching. B is then
   the next step, and C is not worth its new mechanisms while revalidation

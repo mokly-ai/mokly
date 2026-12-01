@@ -46,7 +46,7 @@ export class ModulePaths {
   readonly lookupFiles = new Set<string>();
   readonly lookupDirectories = new Set<string>();
   readonly workspaceLookups = new WorkspaceLookups(this);
-  private readonly workspace: WorkspaceSources;
+  readonly workspace: WorkspaceSources;
   private readonly configured: ConfiguredModuleFiles;
   private readonly observed = new Set<string>();
 

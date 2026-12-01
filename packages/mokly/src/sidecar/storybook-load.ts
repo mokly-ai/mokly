@@ -118,12 +118,16 @@ function storybookModuleSource(
       export function env(...args) { return replaceStorybookEnv(original.apply(this, args)); }
     `;
   } else if (filename.endsWith("/vite-plugin-storybook-nextjs/dist/index.js")) {
+    const fonts = JSON.stringify(
+      new URL("./storybook-vite-next-fonts.js", import.meta.url).href,
+    );
     body = `
       import original from ${original};
       import { refreshNextEnv } from ${adapters};
+      import { withNextFonts } from ${fonts};
       export default function nextPlugin(options) {
         refreshNextEnv(${JSON.stringify(url)}, options?.dir);
-        return original(options);
+        return withNextFonts(original(options), options?.dir);
       }
     `;
   } else {

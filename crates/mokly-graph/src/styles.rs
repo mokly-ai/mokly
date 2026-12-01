@@ -1,13 +1,12 @@
 //! Configured stylesheet roots and ordered view-specific links.
 
 use std::collections::BTreeMap;
-use std::iter;
 use std::sync::OnceLock;
 
 use globset::{GlobBuilder, GlobMatcher};
 use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_css::names::ModuleNames;
-use mokly_css::types::{Bundle, StylesheetRoot};
+use mokly_css::types::{Bundle, StylesheetRoot, ViteStylesheetFolder};
 use mokly_html::tree;
 use mokly_html::tree::Node;
 use mokly_model::axes::ColorScheme;
@@ -15,6 +14,7 @@ use mokly_model::routes;
 
 use crate::delivery_inputs::DeliveryInputs;
 use crate::error::{GraphError, Result, invalid};
+use crate::stylesheet_routes::StylesheetRoutes;
 use crate::types::ResourcePlan;
 
 pub(crate) fn register_modules(
@@ -28,30 +28,6 @@ pub(crate) fn register_modules(
     names
         .register(&bundle.css_modules)
         .map_err(|source| GraphError::Css { source })
-}
-
-#[derive(Default)]
-struct StylesheetRoutes {
-    local: BTreeMap<String, String>,
-    modules: BTreeMap<String, String>,
-}
-
-impl StylesheetRoutes {
-    fn registered(resources: &BTreeMap<String, ResourcePlan>) -> Self {
-        let mut routes = Self::default();
-        for (route, resource) in resources {
-            if resource.asset.is_some() {
-                continue;
-            }
-            let by_source = if resource.root.local_css {
-                &mut routes.local
-            } else {
-                &mut routes.modules
-            };
-            by_source.insert(resource.root.path.clone(), route.clone());
-        }
-        routes
-    }
 }
 
 /// Compiled stylesheet `match` globs and registered routes for one generation.
@@ -93,17 +69,21 @@ impl Matchers {
 /// one: an edit changes the node's input key, and changed delivered CSS changes the
 /// keys of the views that link it. Local values without a repository path are skipped;
 /// loading and declaration validation reject them for normal inputs.
-pub(crate) fn roots(
-    config: &ResolvedConfig,
-    inputs: &DeliveryInputs,
-) -> BTreeMap<String, StylesheetRoot> {
-    let mut roots = local_roots(config, &inputs.component_stylesheets);
+pub(crate) fn roots(config: &ResolvedConfig, inputs: &DeliveryInputs) -> Vec<StylesheetRoot> {
+    let mut roots: BTreeMap<_, _> = local_roots(config, &inputs.component_stylesheets)
+        .into_iter()
+        .map(|(path, root)| ((path, None), root))
+        .collect();
     for root in &inputs.stylesheet_roots {
+        let prefix = root
+            .vite_folder
+            .as_ref()
+            .and_then(ViteStylesheetFolder::route_prefix);
         roots
-            .entry(root.path.clone())
+            .entry((root.path.clone(), prefix.map(str::to_owned)))
             .or_insert_with(|| root.clone());
     }
-    roots
+    roots.into_values().collect()
 }
 
 /// The standalone stylesheet roots that the catalogue config or components declare.
@@ -177,9 +157,10 @@ pub(crate) fn links(input: &LinkInput<'_>) -> Result<Vec<String>> {
         resources,
         module,
     } = input;
+    let renderer = config.renderer();
     let registered = matchers
         .routes
-        .get_or_init(|| StylesheetRoutes::registered(resources));
+        .get_or_init(|| StylesheetRoutes::registered(resources, renderer.as_deref()));
     let mut links = Vec::new();
     let mut shared = Vec::new();
     let mut specific = Vec::new();
@@ -258,18 +239,19 @@ pub(crate) fn links(input: &LinkInput<'_>) -> Result<Vec<String>> {
             links.push(href);
         }
     }
-    let renderer = config.renderer();
-    for root in renderer
-        .as_deref()
+    let renderer = registered.renderer(inputs, module, renderer.as_deref());
+    let preview = inputs
+        .story_previews
+        .get(*module)
+        .and_then(|path| registered.modules.get(path));
+    for css in renderer
         .into_iter()
-        .chain(inputs.story_previews.get(*module).map(String::as_str))
-        .chain(iter::once(*module))
+        .chain(preview)
+        .chain(registered.modules.get(*module))
     {
-        if let Some(css) = registered.modules.get(root) {
-            let href = routes::relative(route, css);
-            if !links.contains(&href) {
-                links.push(href);
-            }
+        let href = routes::relative(route, css);
+        if !links.contains(&href) {
+            links.push(href);
         }
     }
     Ok(links)
@@ -294,3 +276,7 @@ pub(crate) fn install(nodes: &mut [Node], stylesheets: &[String]) {
 fn external(value: &str) -> bool {
     value.starts_with("http://") || value.starts_with("https://")
 }
+
+#[cfg(test)]
+#[path = "_tests_/stylesheet_links_tests.rs"]
+mod stylesheet_links_tests;

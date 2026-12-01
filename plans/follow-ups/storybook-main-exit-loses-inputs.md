@@ -118,6 +118,11 @@
     function, `readStorybook`. Its option D changes which main candidates the
     parent reads, and C here changes how the reads of the load reach the
     parent. They do not conflict.
+  - `plans/follow-ups/sidecar-shutdown-keeps-esbuild.md`: a weak link,
+    Storybook's TypeScript loader. A sidecar that loaded Storybook's merged
+    Vite setup in its main thread stayed alive after its `shutdown` reply.
+    This item keeps that loader in a worker for one read. The two fixes
+    share no code.
   - `plans/follow-ups/storybook-discovery-reads-framework.md`: the same
     worker function, `read`. That item gives the worker request and result
     a `stories` variant and a `framework` variant. C here adds a message

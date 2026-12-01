@@ -107,7 +107,7 @@ impl Graph {
         let mut stylesheet_resolution_files = BTreeSet::new();
         let mut stylesheet_resolution_roots = BTreeMap::new();
         let roots = styles::roots(&config, &self.inputs);
-        let configured: Vec<_> = styles::roots(&config, &DeliveryInputs::default())
+        let configured: Vec<_> = styles::local_roots(&config, &BTreeMap::new())
             .into_keys()
             .collect();
         let private_before: BTreeSet<_> = catalogue
@@ -118,11 +118,10 @@ impl Graph {
             .cloned()
             .collect();
         let local_roots: Vec<_> = roots
-            .values()
+            .iter()
             .filter(|root| root.local_css)
             .map(|root| root.path.clone())
             .collect();
-        let roots: Vec<_> = roots.into_values().collect();
         let bundles = self.workers.stylesheets(&roots, self)?;
         for (root, bundle) in roots.into_iter().zip(bundles) {
             comparison_input::stylesheet_imports(&mut stylesheet_imports, &root, &bundle);

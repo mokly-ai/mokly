@@ -2128,6 +2128,9 @@ These calls are mine, made on 2026-11-06 unless a call gives another date.
 15. A story document links the preview file's bundled CSS directly after the
     renderer's CSS. Reason: stories already get the renderer's CSS, and
     removing it would change existing catalogues.
+    Changed on 2026-11-30 by answer F of decision 18e-7 and design call H18:
+    under folder graphs, a story document links no renderer stylesheet, and
+    a catalogue with one Storybook folder or none keeps this call.
 16. Mokly delivers the asset types that Vite knows, such as images, fonts,
     and media, as files by default. `moduleResolution.loaders` still wins.
     Reason: these are the imports that Vite and Storybook turn into URLs.
@@ -4585,15 +4588,15 @@ answer B of decision 18e, and the `sb.mock()` warning of decision 12.
       effects run once in each graph, each shared module compiles once in
       each graph, and the compiled recipe holds one copy for each graph.
       State the requirements, not the servers or the transport. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [ ] Bring decisions 18e-6 and 18e-7 to the user. Decision 18e-6 asks how
+- [x] Bring decisions 18e-6 and 18e-7 to the user. Decision 18e-6 asks how
       a workspace package's source keeps its own path aliases while one
       render gets one file for each package name. Decision 18e-7 asks how
       each screen, component, and story document gets each shared stylesheet
       when several folder graphs transform it differently. Write their
       answers into `docs/protocol/mokly-vite-adapter-folder-graphs.md`, and
-      remove the sentences of its status line that name these rules.
-- [ ] Bring track H decision 1 to the user, and write its answer into
-      `docs/protocol/mokly-vite-adapter-storybook.md`.
+      remove the sentences of its status line that name these rules. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Bring track H decision 1 to the user, and write its answer into
+      `docs/protocol/mokly-vite-adapter-storybook.md`. Answer E of 2026-11-30, written in `c8151acf9`. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Update `docs/protocol/mokly-configuration.md` for the folder graphs of
       answer B of decision 18e: the Storybook folder of a root selects the
       graph of the root's files, under the first rule of answer D of decision
@@ -4686,14 +4689,14 @@ changes only its own lines of this plan.
 - H11. Made on 2026-11-29 for answer E of decision 18e-1 and design call J2.
   A mock does not reach an import of the mocked module inside an installed
   package that Node loads, because no Vite plugin sees that import. The
-  Storybook setup page states this limit, and names `ssr.noExternal` of the
+  Storybook mocks page states this limit, and names `ssr.noExternal` of the
   optional file as the way to compile such a package in Vite. Reason: the
   user's answer to decision 18e-1 left out a package that Node loads, for this
   reason, and compiling every importer in Vite would fail each CommonJS
   importer.
 - H12. Made on 2026-11-29 for decision 12. When the optional file returns
   `app()`, the setup has no mock plugins, so `sb.mock()` calls have no effect,
-  and Mokly gives no warning. The Storybook setup page states it. Reason:
+  and Mokly gives no warning. The Storybook mocks page states it. Reason:
   decision 12 gives the warning only when the Vite adapter is off, and a
   warning under the adapter would be a new warning that fails `--strict`.
 - H13. Made on 2026-11-29 for design call D6 and the inputs of Storybook's
@@ -4737,6 +4740,37 @@ changes only its own lines of this plan.
   otherwise the first match in the sorted order of answer D of decision
   18e-2. Reason: one export can lead to a different definition in each
   graph, and the first match then gave the other definition's entry.
+- H18. Made on 2026-11-30 for answer F of decision 18e-7. The rule that a
+  story document links no renderer stylesheet applies only under folder
+  graphs, when the roots name two or more Storybook folders. A catalogue with
+  one Storybook folder or none keeps design call 15. Reason: option F takes
+  its story rule from option E, which says "Under folder graphs", and a
+  catalogue with one folder has no second graph whose renderer CSS could
+  differ.
+- H19. Made on 2026-11-30 for answer F of decision 18e-7. The renderer
+  stylesheet of each graph after the first that renders a screen or a
+  component delivers at `styles/{folder path}/{renderer module path}.css`,
+  with both paths in the route form of the imported stylesheet rules, such as
+  `styles/packages/ui/dot-storybook/src/renderer.tsx.css`. The existing route
+  collision check catches a clash with a real module root. Reason: the
+  answer requires a route that names the graph, and the folder path names it
+  with the route rules in force and no new kind of segment.
+- H20. Made on 2026-11-30 for answer F of decision 18e-6. When two Storybook
+  folders share the deepest parent of a workspace package, the package has
+  no owner, so no owner aliases apply. Reason: the rule names "the deepest"
+  Storybook folder, and a tie has no single deepest folder.
+- H21. Made on 2026-11-30 for design call H7. When different Storybook
+  folders tie at one step of the H7 order, the step gives no folder, and
+  the next step decides. Reason: each step names "the deepest" root or
+  folder, and a tie has no single deepest one, as design call H20 says for
+  owner aliases.
+- H22. Made on 2026-11-30 for answer E of track H decision 1 and finding 402
+  of the track H review. A `next/font/local` font takes its name from the
+  logical path of each of its font files and from its font options. Reason:
+  the rules that equal inputs give equal bytes and that the checkout folder
+  is not an input, as design call 26 says, settle the names, and answer E
+  does not cover them. Storybook's own development names hash the absolute
+  path of each font file, so they change with the checkout folder.
 
 #### Track H decision 1: `next/font` in Next.js code under Vite
 
@@ -4774,6 +4808,68 @@ changes only its own lines of this plan.
 - **Recommendation:** E, changed from B by the options check of 2026-11-29. It shows the fonts of both loaders with rules in force, style collection and asset tokens in collected styles, while B needs a kind of stylesheet with no file. Choose F when a Mokly Cloud publication must show Google fonts. G best protects the codebase.
 - **Action:** ask the user, because E lets a compile depend on the network, C and H add a failure or a warning, and no option is clearly best.
 - **Answer:** E, chosen by the user on 2026-11-30. A server form of the font module gives the font CSS to style collection, and `next/font/local` files become Mokly assets.
+
+#### Track H decision 2: The Vite floor fails the dependency audit
+
+- **Severity:** Medium. **Effort:** Small, the grade of B.
+- **Source:** Implementation: answer D of `plans/follow-ups/vite-version-range-ci.md`, on 2026-11-30. An options check ran on the same day.
+- **Category:** Process.
+- **Location:** `packages/mokly/package.json` (the `vite` peer range `^8.0.0`), `docs/protocol/mokly-package.md:27`, `scripts/release/manifest.mjs:232`, `docs/protocol/dependency-security.md` ("Reviewed Workspace Exceptions" and the maintenance choices), the audit scripts under `scripts/verification/`, and the saved patch `.context/storybook-support/track-h/vite-floor.patch` in the workspace.
+- **Terms:**
+  - **Floor:** the lowest version that a declared range admits. The floor of `^8.0.0` is Vite 8.0.0.
+  - **Dependency audit:** `npm run dependencies:check -- --baseline`, a stage of the repository suite that fails on an npm advisory that no reviewed exception covers.
+- **Background:**
+  - On 2026-11-30 the user chose option D of the range item: install the Vite floor under an npm alias, `"vite-floor": "npm:vite@8.0.0"`, run the Vite-dependent tests a second time against it, and tie the floor to the declared range.
+  - The build works: config loading, recipe replay, CSS Module hooks, and stylesheet resolution give the same output on Vite 8.0.0 and on the locked 8.3.8.
+  - The lockfile then holds Vite 8.0.0, and the audit reports 10 advisories at `node_modules/vite-floor`: three High, six Moderate, and one Low. None reaches Mokly's use of Vite: Mokly creates Vite in middleware mode with no HTTP server, WebSocket, watcher, or `transformIndexHtml` call.
+  - No exception record of the audit rule in force can cover an aliased package: the schema needs the path to end in `node_modules/vite`, and the reported name is `vite`.
+  - Vite 8.1.6, a backport of 2026-10-06, is the earliest Vite 8 release with no known advisory. It also accepts the workspace's esbuild 0.28, so the alias needs no esbuild override.
+  - The floor work is saved as a patch and is not on the branch. The other parts of the answers build without it.
+- **Problem:** The test that answer D asks for puts a Vite release with known advisories into the workspace lockfile, and the repository suite then fails its audit.
+- **Impact if no action:** The floor of the Vite range stays untested, so a release can name a Vite version that no test ran.
+- **Root question:** How does Mokly keep testing the floor of its Vite range while the dependency audit stays clean, also when later Vite advisories reach the tested release?
+- **Options:**
+  - **A.** A floor test installs Vite 8.0.0 in a temporary folder at test time. The workspace lockfile holds no floor, so the audit does not see it. The test needs the registry, which the offline test installs avoid. Effort: Medium.
+  - **B.** Raise the floor of the published `vite` peer range to `^8.1.6`, and install Vite 8.1.6 under the alias. The audit passes under the rules in force. Consumers on Vite 8.0.x must upgrade. It changes the published range, `docs/protocol/mokly-package.md`, and the release manifest check, and the security page lists the exact pin with the rule to raise the pin and the floor together. Effort: Small.
+  - **C.** Keep the floor at 8.0.0, and change the audit script and its rules so that a reviewed dev-only record can cover an aliased package, with one record for each of the 10 advisories and an `until` date. It relaxes a security check. Effort: Medium.
+  - **D.** Drop the floor test of Vite, and keep only the Storybook tie assertion. Effort: Small.
+  - **E.** Add a record kind for a test-only floor alias: one record names the alias, and the audit checks that its version equals the floor of the published peer range and that no published package reaches it. While both checks hold, it covers every advisory at that location with no renewal. It follows the existing `private-app` kind. A later advisory at the alias then passes with no new review. Effort: Medium. Added by the options check of 2026-11-30.
+  - **F.** Run the floor tests in a scheduled job that installs the declared floor in a temporary folder, not in the pull-request gate. A change that breaks the floor can merge, and the break shows the next day. Effort: Medium. Added by the options check of 2026-11-30.
+- **Left out:** An update bot that raises the floor after each advisory: the update job must fail when a `package.json` changes, which keeps the bot away from published contracts. A floor of `^8.3.3`, which admits no release with an advisory: it also rejects the patched 8.1.6 to 8.2.6, and no advisory reaches Mokly's use.
+- **Wider fix:** E, because it keeps the floor test clean through later advisory batches without a change of the published range.
+- **Previous examples:** The scoped `glob` override for GHSA-3g3m-2fjr-6pw4 in commit `aed444f46`.
+- **Related:** Answer D of `plans/follow-ups/vite-version-range-ci.md`, which this decision completes. A later advisory on 8.1.6 fails the daily and release audits under B, and the pin must then move.
+- **Recommendation:** B, at 8.1.6. It is the only option that keeps the floor in the workspace lockfile, as answer D chose, and passes the audit under the rules in force. E best protects against the next advisory batch, but it changes an audit rule.
+- **Action:** ask the user, because B changes the published peer range of `@mokly/mokly`, C and E change a security audit rule, and no option is clearly best.
+- **Answer:** waits for the user.
+
+#### Track H decision 3: Renderer CSS of HTML documents under folder graphs
+
+- **Severity:** High. **Likelihood:** Common. **Effort:** Medium, the grade of D.
+- **Source:** Review: finding 401 of the review of 2026-11-30, with its finding check merged.
+- **Category:** Product bug.
+- **Location:** `crates/mokly-render/src/vite_folder_graphs.rs:90-98`, `crates/mokly-graph/src/styles.rs:242`, `crates/mokly-graph/src/document_composition.rs:58`, `crates/mokly-graph/src/planning.rs:110` and `:203`, and `packages/mokly/src/sidecar/render-session.ts:12`.
+- **Terms:**
+  - **HTML document:** a screen or component entry written in HTML. It can embed a registered React component of another catalogue root.
+- **Background:**
+  - Under answer F of decision 18e-7, each folder graph that renders a React screen or component builds its own renderer stylesheet, and each screen and component document links the renderer stylesheet of its own graph.
+  - An embedded React component renders in the graph of its own module, with that graph's renderer and its CSS Module class names, as answer B of decision 18e says.
+  - Before commit `e90215448`, every document linked the one renderer stylesheet of the catalogue.
+- **Problem:** An HTML document links the renderer stylesheet of its own root's graph, not of the graph where its embedded component renders. When its own graph renders no React content, it links no renderer stylesheet at all, also when it embeds no React component.
+- **Impact if no action:** An embedded component renders without its renderer CSS, or with class names that its linked stylesheet does not match. An HTML-only catalogue root lost the renderer CSS that it had before.
+- **Root question:** Which renderer styles does a screen or component document load when its React content comes from another folder graph, from several graphs, or from none?
+- **Options:**
+  - **A.** For an HTML document with React content from one graph, link that graph's renderer stylesheet. Documents with several graphs and documents with no React content still have no rule. Effort: Medium.
+  - **B.** Link each renderer stylesheet that the document's React content used, carried from each render, in a defined order. The global rules of two sheets can compete, and the key needs a render first. Effort: Medium.
+  - **C.** Scope the renderer styles to the fragment that used them, from render provenance, with a rule for which renderer rules stay global. It changes how renderer CSS reaches a document. Effort: Large.
+  - **D.** Take the graphs from the component list that planning and composition already pass to the link step: each embedded component maps to its module and its graph. Link the renderer stylesheet of each such graph, in the configuration order of the graphs, so the later graph's global rules win. A document with no React content keeps a renderer link as before `e90215448`. Keys and links use one selection with no render result. Effort: Medium. Added by the finding check.
+- **Left out:** The first folder's renderer stylesheet everywhere: its CSS and class names can differ from the ones that the embedded component uses, and answer F of 18e-7 rejected it. A render in the graph of the HTML document: it breaks answer B of 18e. A renderer stylesheet that the document's graph builds only for its CSS: answer F rejected it. Renderer CSS as collected style elements: D gives the same cascade with better caching.
+- **Wider fix:** C, because each fragment then keeps its own renderer styles, also when several renderers compete.
+- **Previous examples:** Commit `12c42135c`, which linked the stylesheet of the selected Storybook preview to the document that uses it.
+- **Related:** Finding 105, which keeps a renderer out of a graph that renders no React content. Answer F of decision 18e-7, which this decision completes for HTML documents.
+- **Recommendation:** D. It gives one rule for one, several, or no graphs, from data that planning already has, and the configuration order settles the competing global rules. C best keeps each fragment's styles apart.
+- **Action:** ask the user, because no rule says which renderer stylesheets one document links when its React content renders in several graphs, in which order, or what a document with no React content links, and the answer changes the stylesheet list of the rendering contract.
+- **Answer:** waits for the user.
 
 ## Milestone 31: Imported assets on the Vite adapter
 
@@ -4813,16 +4909,23 @@ Depends on: 30
       packages, to the one React runtime of Milestone 14. Run the catalogue
       renderer in each graph that renders React. Send each watched change to
       every server. No configuration field changes. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [ ] Run each entry in its graph under the first rule of answer D of
+- [x] Run each entry in its graph under the first rule of answer D of
       decision 18c and answer A of decision 18e-4, with answer B of decision
       18a for a file that no rule assigns. For an importer inside a workspace
       package, apply the `resolve.alias` entries of the Storybook folder that
       owns the package first, as answer B of decision 18e-5 says, under the
-      answer to decision 18e-6.
-- [ ] Build the shared stylesheets of several graphs under the answer to
+      answer to decision 18e-6. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Build the shared stylesheets of several graphs under the answer to
       decision 18e-7: the renderer stylesheet, each configured and declared
       stylesheet, and the renderer files that the preview and entry
-      stylesheets of each graph drop.
+      stylesheets of each graph drop. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [ ] Build the renderer links of HTML documents under folder graphs under
+      the answer to track H decision 3.
+- [x] Give the font modules of `next/font` their server form under
+      `@storybook/nextjs-vite`, as answer E of track H decision 1 says: the
+      same font object, the font CSS through style collection with each
+      `@font-face` rule that a render uses, also through the `style` object,
+      and each `next/font/local` file as a delivered asset. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Add the bridge, one shared module with a clear interface. It covers
       every registry lookup: the wrapper, the deferred links, the use
       references, the render-time links, and story components with their
@@ -4861,9 +4964,18 @@ Depends on: 30
       development packages under the dependency rules. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [ ] Test the supported Storybook range in CI with a `react-vite` fixture
       and a `nextjs-vite` fixture. Add the development packages under the
-      dependency rules. This TODO waits for the user's answer to
-      [vite-version-range-ci.md](follow-ups/vite-version-range-ci.md), which
-      chooses the range tests for Vite and for Storybook.
+      dependency rules. This TODO waits for the user's answer for the newest
+      end of each range in
+      [vite-version-range-ci.md](follow-ups/vite-version-range-ci.md): a
+      release smoke or a scheduled job.
+- [ ] Test the floor of the Vite peer range and of the Storybook range, as
+      answer D of 2026-11-30 in
+      [vite-version-range-ci.md](follow-ups/vite-version-range-ci.md) says:
+      run the adapter tests whose result depends on Vite APIs or internals
+      again against `vite@8.0.0` from an npm alias in the workspace lockfile,
+      check their output, and tie the alias version to the floor of the
+      declared peer range and the floor of `testedStorybookRange` to the
+      installed Storybook version.
 - [x] Test that `__mocks__` redirects, automocks, and spies of `sb.mock()`
       render, also for a package whose Node entry differs from its browser
       entry, that a `viteFinal` plugin applies to stories and mockups, that

@@ -1,11 +1,13 @@
 # Vite Adapter Folder Graphs
 
-Status: The rule of the workspace package aliases waits for decision 18e-6, and the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes its answer. The rule for a stylesheet that the documents of several graphs link waits for decision 18e-7, and the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation) writes its answer. The setup of a stylesheet that no graph imports also waits for that decision. The compiled recipe does not hold one copy of a shared module's code for each graph yet. It holds one copy for each module that imports it, in each graph. The [recipe module copies item](../../plans/follow-ups/vite-recipe-shared-module-copies.md) stores one copy for each graph.
+Status: The compiled recipe does not hold one copy of a shared module's code for each graph yet. It holds one copy for each module that imports it, in each graph. The [recipe module copies item](../../plans/follow-ups/vite-recipe-shared-module-copies.md) stores one copy for each graph. The rule for the renderer stylesheet that an HTML screen or component links under folder graphs waits for track H decision 3 in the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation). The directories that the package lookup of an owner alias probes are not inputs of a stylesheet yet. The [stylesheet lookup records item](../../plans/follow-ups/vite-stylesheet-keys-copy-lookups.md) makes them inputs.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md) and
 the [Storybook setup rules](./mokly-vite-adapter-storybook.md). It defines the
 compile of a catalogue whose roots name two or more
 [Storybook folders](./mokly-storybook.md#storybook-folders) under the adapter.
+The [graph split rules](./mokly-vite-adapter-graph-splits.md#splits-between-graphs)
+define the diagnostics for imports that resolve differently across graphs.
 
 ## Folder Graphs
 
@@ -40,8 +42,9 @@ copy of each module that is equal in every graph were rejected too.
   stylesheet, takes the setup of the first folder that these steps give: the
   Storybook folder of the deepest root whose directory holds the stylesheet,
   then the deepest Storybook folder whose parent directory holds it, then the
-  folder of the first root, in configuration order, that names one. Each
-  other file that no rule of this page gives a setup takes the last step.
+  folder of the first root, in configuration order, that names one. A step at
+  which different folders tie gives no folder. Each other file that no rule of
+  this page gives a setup takes the last step.
 - The selected preview file of a folder runs in the graph of that folder.
 - The catalogue renderer runs once in each graph that renders a React screen
   or component. Each such render uses the renderer of its own graph. A graph
@@ -59,8 +62,9 @@ Each graph has its own module graph, under the
 stylesheet order, and the
 [render input key](./mokly-watch.md#invalidation-through-the-render-graph) of
 an entry come from the module graph of its own graph. Each graph transforms
-the stylesheets that its modules import with its own setup, and the
-stylesheet of an entry uses the transforms of its own graph. The compiled
+the stylesheets that its modules import with its own setup. The stylesheet of
+an entry, and the [renderer CSS](./mokly-vite-adapter-styles.md#folder-graphs)
+of a screen or a component, use the transforms of their own graph. The compiled
 recipe holds every graph, so a replay restores every graph. Each change reaches the
 plugins of every setup, under the
 [Serve rules](./mokly-vite-adapter-inputs.md#inputs-and-serve), also a setup
@@ -90,8 +94,7 @@ Decision: one React serves every graph, because hooks fail when one render
 uses two copies of React, and the first folder's setup selects it, as for the
 entries of a root without a folder. Rejected: a React for each graph, a React
 without the setup aliases, which changes the rule that a setup alias selects
-React, and a failure when two setups select different files, which adds a
-build error.
+React, and a new build error when two setups select different files.
 
 ## Workspace Package Aliases
 
@@ -100,18 +103,27 @@ A workspace package is a repository directory outside `node_modules` whose
 [workspace package source rule](./mokly-comparison-packages.md#workspace-package-sources)
 says. The Storybook folder that owns a workspace package is the deepest
 Storybook folder of the catalogue whose parent directory is the package root
-or holds it. For an importer inside a workspace package, a graph first
-applies the `resolve.alias` entries of the setup of the folder that owns the
-package, and then its own aliases. The plugins of that setup do not apply.
-Every other importer of a graph uses only the aliases of its own graph.
+or holds it. When two folders share that parent directory, the package has no
+owner. The owner aliases of the package are the `resolve.alias` entries of the
+setup of that folder. For an importer inside the package, a graph first
+applies the owner aliases, and then its own aliases, to a specifier that names
+no package, such as `@/Button`. A specifier names a package when Node package
+lookup from its importer finds an installed or workspace package for it, such as
+`lodash` or `lodash/merge`. Each directory and `package.json` that this lookup
+probes, present or absent, is a compile input. A `package.json` input uses the
+requested path and its state at lookup time, so the removal of a package link
+changes it also when the link target stays. The plugins of the owner's setup do
+not apply. Every other import of a graph uses only the aliases of its own graph.
 
-Decision: the source of a package resolves the aliases of its own folder in
-every graph. So a source that shares an alias key, such as `@/`, with the
-importing folder does not resolve to a file of the importing folder.
-Rejected: the aliases of the importing graph alone, the build file of the
-package in place of its source, and the whole setup of the owner for the
-files of the package, because its plugins can conflict with the importing
-setup.
+Decision: an owner alias applies only to a specifier that names no package, so
+a source that shares an alias key, such as `@/`, with the importing folder
+does not resolve to a file of the importing folder, and one render gets one
+file for each package name. Rejected: owner aliases for every specifier, for
+targets inside the package, or for keys that the importing graph also has,
+which can give one package two files in one render, the aliases of the
+importing graph alone, the tsconfig `paths` of the package, the aliases of the
+owner's app setup, the build file of the package, and the whole setup of the
+owner, whose plugins can conflict with the importing setup.
 
 ## One Entry For Each Value
 
@@ -152,12 +164,11 @@ the `component`, or of a component in its wrapper chain, leads to the
 rendered type, or a key of the `component` leads to a component in the
 wrapper chain of the rendered type. So `forwardRef(X)` does not match the
 `component` `memo(X)`. A lookup reads the exports that the graph of the copy
-has at the time of the lookup. So a key also counts
-when a story loader first imports its declaring module, or when later code
-adds the own data property that the key names. Each render uses the copy of
-its own graph, as each Storybook does. The
-[style collection](./mokly-sidecar.md#style-collection) of a render reads the
-style libraries of its own graph.
+has at the time of the lookup. So a key also counts when a story loader first
+imports its declaring module, or when later code adds the own data property
+that the key names. Each render uses the copy of its own graph, as each
+Storybook does. The [style collection](./mokly-sidecar.md#style-collection)
+of a render reads the style libraries of its own graph.
 
 A value has no key when no export leads to it through own data properties,
 for example a value from a cache or from a call at render time. Such a value
@@ -180,41 +191,6 @@ properties, which is the smallest depth that reaches the `component` of a meta
 in every story form that Mokly reads. One or two properties were rejected,
 because they miss the `component` of a CSF Factories meta.
 
-## Splits Between Graphs
-
-A split is one import request that resolves to different files in two
-graphs. Two imports are one request when they have the same written specifier
-and, for a relative specifier, importers in the same directory. A split gives
-no warning. These errors can come from a split:
-
-- The `Component` wrapper of a registered component fails as an
-  [unexported component](./mokly-components.md#registry).
-- A link to a definition fails with
-  [`unknown-link-definition`](./mokly-entry-modules.md#diagnostics).
-
-When one of these errors occurs, and an import request that reaches the file
-of the failing value resolves in another graph to the file that declares the
-registered definition, the message of the error also names both files and
-both folders. The error keeps its code, and its message ends with this
-clause:
-
-```text
-; the import {specifier} gives {file} in the Storybook folder {folder} and {other file} in {other folder}
-```
-
-`{specifier}` is the JSON-quoted import specifier. `{file}` and `{folder}` are
-the file and the Storybook folder of the graph of the failing value.
-`{other file}` is the file that declares the registered definition, and
-`{other folder}` is the Storybook folder of its graph. Each path is a
-JSON-quoted repository-relative path. A use of a story component from the
-other file gives no message, because two files are two components.
-
-Decision: the existing errors name a split, and nothing new fails `--strict`.
-Rejected: a warning for each split, which fires on normal per-folder aliases,
-a warning only for a lookup that misses, a warning that `--strict` does not
-count, and one resolution of a workspace package name for every graph,
-because the stories of a folder then lose their own aliases.
-
 ## Limits
 
 - A module that several graphs load compiles and runs once in each graph, at
@@ -224,14 +200,11 @@ because the stories of a folder then lose their own aliases.
   graph, under the
   [recipe size rule](./mokly-sidecar-recipes.md#compiled-recipe).
 - A shared file that needs an alias that only the setup of another folder has
-  fails in a graph without that alias. It fails in the same way in the
-  Storybook of the folder of that graph. For the files of a workspace package
-  that a Storybook folder owns, the
-  [package aliases](#workspace-package-aliases) add the aliases of that
-  folder. The files of a package that no Storybook folder owns use only the
-  aliases of the graph that loads them.
+  fails in a graph without that alias, as it fails in the Storybook of the
+  folder of that graph, except through the
+  [owner aliases](#workspace-package-aliases) of its workspace package.
 - The process shares one spy registry, under the
-  [mock rules](./mokly-vite-adapter-storybook.md#mocks), and one active
+  [mock rules](./mokly-vite-adapter-storybook-mocks.md#mocks), and one active
   `beforeAll` setup, under the
   [story setup rules](./mokly-storybook-setup.md#setup-before-render). A story
   of another folder runs the cleanup of the active setup first, and then the

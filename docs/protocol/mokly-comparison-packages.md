@@ -1,6 +1,6 @@
 # Comparison Package Selection
 
-Status: Package imports can still select a source for a configured stylesheet. The [configured stylesheet follow-up](../../plans/follow-ups/configured-stylesheet-package-imports.md) covers exact paths for these imports. The `ignored-module` warning misses Git-ignored files that only a page-render `require` loads. See the [page-render require follow-up](../../plans/follow-ups/ignored-module-page-render-requires.md). Under the Vite adapter, the aliases of the Storybook folder that owns a workspace package are not available yet. The [Storybook setup milestone](../../plans/storybook-support.md#milestone-32-storybooks-setup-on-the-vite-adapter) adds them.
+Status: Package imports can still select a source for a configured stylesheet. The [configured stylesheet follow-up](../../plans/follow-ups/configured-stylesheet-package-imports.md) covers exact paths for these imports. The `ignored-module` warning misses Git-ignored files that only a page-render `require` loads. See the [page-render require follow-up](../../plans/follow-ups/ignored-module-page-render-requires.md).
 
 This page defines where the [comparison sides](./mokly-comparison.md#sides)
 resolve JavaScript and CSS packages. The [dependency contract](./mokly-base-dependencies.md)
@@ -76,8 +76,8 @@ applies this rule to that file on the head and the base. The rule reads the
 specifier after the setup applies its aliases. For an importer inside a
 workspace package, the
 [aliases of the folder that owns the package](./mokly-vite-adapter-folder-graphs.md#workspace-package-aliases)
-apply first. A setup alias whose target is a path keeps that target, as a
-relative import does. When Node loads a module
+apply first to a specifier that names no package. A setup alias whose target
+is a path keeps that target, as a relative import does. When Node loads a module
 for the Vite config at run time, such as the target of a computed `require`,
 Mokly keeps an existing build file on the selected side, as in step 4.
 `resolveExtensions` has no effect under the adapter, so step 3 tries `.tsx`,

@@ -68,7 +68,7 @@ both sides were rejected, because the copies drift and increase the code size.
 | `renderStory`       | generation, story id, props, viewport, colour scheme                                                                                                                                                                                                                                                                                        | render result or [story failure](./mokly-storybook-failures.md#failed-views)                                                                                                      |
 | `renderPage`        | generation, handle                                                                                                                                                                                                                                                                                                                          | `{ html, resources }`                                                                                                                                                             |
 | `processCss`        | context, source root, repository roots, resolution settings, PostCSS module, source path, text                                                                                                                                                                                                                                              | `{ text, dependencies, readEvidence }`                                                                                                                                            |
-| `transformViteCss`  | [`TransformViteCssParams`](../../packages/mokly/src/generated/sidecar/TransformViteCssParams.ts): the side's `bundle` settings with empty entry and stories file lists, the logical stylesheet path, and the selected physical file                                                                                                         | [`ViteCssResult`](../../packages/mokly/src/generated/sidecar/ViteCssResult.ts), with `importedBy` for the [`composes` rule](./mokly-vite-adapter-styles.md#stylesheet-transforms) |
+| `transformViteCss`  | [`TransformViteCssParams`](../../packages/mokly/src/generated/sidecar/TransformViteCssParams.ts): the side's `bundle` settings with empty entry and stories file lists, the logical stylesheet path, the selected physical file, and the optional Storybook folder of its graph or of the deepest root that holds it                        | [`ViteCssResult`](../../packages/mokly/src/generated/sidecar/ViteCssResult.ts), with `importedBy` for the [`composes` rule](./mokly-vite-adapter-styles.md#stylesheet-transforms) |
 | `bindings`          | generation, handle-to-path-and-title table                                                                                                                                                                                                                                                                                                  | nothing                                                                                                                                                                           |
 | `disposeContext`    | PostCSS context                                                                                                                                                                                                                                                                                                                             | nothing                                                                                                                                                                           |
 | `prepareContext`    | PostCSS context and module, source root, repository roots, and resolution settings                                                                                                                                                                                                                                                          | nothing                                                                                                                                                                           |
@@ -142,19 +142,21 @@ A render keeps style delivery separate from comparison ownership under the
 [render records contract](./mokly-sidecar-render-records.md#results). Emotion
 and styled-components retain one render-local server extraction. Their rules
 name the registered component that used them, in component and screen renders.
-Slot content keeps its supplier. The sidecar also collects `<style>` elements in the fragment. For a persistent registry such
-as the React Native Web sheet from `AppRegistry.getApplication`, it returns
-only rules whose class selectors match the fragment's class tokens, their
-required at-rules and keyframes, and the registry's element-level resets.
-Unused rules and rules used only by earlier renders are excluded. Results
-are independent of render order. Rules keep first-appearance order.
-The binary deduplicates rules by identity across fragments and places them in
-the document head before configured stylesheets. Unknown styling libraries
-contribute only the `<style>` elements in the fragment.
-Comparison applies the shared [style
-ownership](./mokly-comparison.md#style-ownership) rules to those owners and
-emits the shared per-rule evidence, including one excluded record when no
-changed rule is kept.
+Slot content keeps its supplier. The sidecar also collects `<style>` elements
+in the fragment. For a persistent registry, such as the React Native Web sheet
+from `AppRegistry.getApplication` or the font CSS of
+[`next/font`](./mokly-vite-adapter-storybook.md#nextjs-fonts), it returns only
+rules whose class selectors match the fragment's class tokens, their required
+at-rules and keyframes, and the registry's element-level resets. An inline
+`font-family` declaration in the fragment requires the `@font-face` rules of
+each `next/font` family that it names. Unused rules and rules used only by
+earlier renders are excluded. Results are independent of render order. Rules keep first-appearance
+order. The binary deduplicates rules by identity across fragments and places
+them in the document head before configured stylesheets. Unknown styling
+libraries contribute only the `<style>` elements in the fragment. Comparison
+applies the shared [style ownership](./mokly-comparison.md#style-ownership)
+rules to those owners and emits the shared per-rule evidence, including one
+excluded record when no changed rule is kept.
 
 ## Markers In Fragments
 
@@ -234,13 +236,9 @@ never start a sidecar or fail for these reasons. Each
 [read of `main.*` before discovery](./mokly-storybook-main.md#reads-before-discovery)
 counts as JavaScript.
 
-## Security
-
-See [Sidecar Security](./mokly-sidecar-security.md).
-
 ## Related Docs
 
-- [Sidecar head bundle affinity](./mokly-sidecar-head-bundle-affinity.md)
+- [Sidecar security](./mokly-sidecar-security.md), [Sidecar head bundle affinity](./mokly-sidecar-head-bundle-affinity.md)
 - [Sidecar restored reuse](./mokly-sidecar-restored-reuse.md)
 - [Entry props and variants](./mokly-entry-props.md), [Rust core architecture](../architecture/rust-core.md)
 - [HTML screens](./mokly-html-screens.md), [Rendering and document assembly](./mokly-rendering.md)

@@ -123,6 +123,10 @@
   - [serve-pause-warm-head.md](./serve-pause-warm-head.md), the same code:
     its option B cancels one worker and starts a replacement in that slot. A
     fix here sets the exit rule of that replacement.
+  - [sidecar-shutdown-keeps-esbuild.md](./sidecar-shutdown-keeps-esbuild.md),
+    the same kill path: a sidecar that stays alive after its `shutdown` reply
+    reaches the forced kill at the two-second deadline at each recycle. Its
+    option B makes that path rare again.
 - **Recommendation:** C. One stop-and-exit-wait transition keeps every replacement
   inside the bound and reports every failure, with no second path that can
   drift.

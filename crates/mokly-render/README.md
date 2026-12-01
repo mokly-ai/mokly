@@ -28,9 +28,11 @@ roots. If the main file selects roots, a loader failure gives
 its source readers, physical input reader, sidecar pool, worker scheduler, and
 byte-bounded render cache. Construction starts no sidecar. Description is serialized across clones of one
 runtime. Each attempt has fresh source and dependency snapshots. An HTML-only catalogue with no renderer has
-no bundle, class-map exchange, description, or render request. A configured
-renderer is bundled and inventoried even without JavaScript entries. Consumer PostCSS can run
-without a JavaScript bundle.
+no bundle, class-map exchange, description, or render request. With one graph,
+a configured renderer is bundled and inventoried even without JavaScript
+entries. With several Vite folder graphs, each graph that renders a React
+screen or component bundles its own renderer stylesheet with its own setup.
+Consumer PostCSS can run without a JavaScript bundle.
 
 Catalogue preparation resolves paths, variants, controls, schemas, props,
 slots, and component elements in Rust. The adapter retains handles separately
@@ -497,21 +499,34 @@ view after the edit and counts real process starts and hello calls.
   adds the reported inputs of the Vite transforms to the render keys. With
   several Storybook folders, `BundleStyles` keeps the class maps, the named
   bindings, and the inputs of each folder graph apart, and `folder_maps` gives
-  them to `cssModules`.
+  them to `cssModules`. For a stylesheet root of a folder graph other than a
+  preview, it keeps only the setup inputs. The delivered CSS of that root
+  already covers the files that its transform reports as dependencies, in the
+  keys of the documents that link it.
   `local_input_digest` covers the configured and declared stylesheet roots.
 - [`src/bundle_style_roots.rs`](./src/bundle_style_roots.rs) holds
   `prepare_roots`, which excludes from each later root the stylesheets that
   the renderer or the selected preview already delivers. It counts a CSS
   Module as delivered only when that earlier bundle has a class map for its
-  path. With several folder graphs, it reads the preview and entry roots from
-  the module graph of their own graph and gives each root its folder. The
-  renderer roots keep one transform without a folder.
+  path. With several folder graphs, it reads the renderer, preview, and entry
+  roots from the module graph of their own graph and gives each root its
+  folder. Only a graph that has the renderer and a screen or component entry
+  gets a renderer root. Each such root after the first gets
+  `ViteStylesheetFolder::PrefixedRenderer`, so its route names its folder.
+  Only the roots of screen and component entries leave out the files of the
+  renderer closure of their own graph. Preview and stories file roots keep
+  them.
 - [`src/vite_folder_graphs.rs`](./src/vite_folder_graphs.rs) turns the folder
   graphs of a Vite result into the `JavaScriptFolderGraph` render inputs of
   `mokly-catalogue`. Each Vite folder graph gives its entries their import
   closure, stylesheet order, CSS Module bindings, and render input keys.
   `include_styles` adds the stylesheet inputs and the class map digests of
-  each folder.
+  each folder. `react_entries` lists the modules that export a screen or a
+  component. `renderer_folders` maps each such module of a graph to the folder
+  of that graph, and each authored HTML screen and component to the folder of
+  its root, or to the first graph's folder when its root has no folder graph.
+  Each screen and component document links the renderer stylesheet of that
+  folder, when that folder has one.
 - [`src/bundle_attempt.rs`](./src/bundle_attempt.rs) sends each core `bundle`
   request with the `capture` mode of the runtime and its optional
   `PostcssPreparation` in its `catalogue.bundle` span, gives each result's
@@ -554,7 +569,9 @@ view after the edit and counts real process starts and hello calls.
   kept every record. `attempt` passes the head store reference of the runtime
   to `CachedStylesheets::with_head`. Only a base runtime has one.
   Under the Vite adapter, `attempt` builds a `ViteRootCompiler` without
-  consumer PostCSS.
+  consumer PostCSS. With several Storybook folders, the key of its records
+  also holds the roots that select the setup of a stylesheet that no graph
+  imports.
 - [`src/stylesheet_resolution.rs`](./src/stylesheet_resolution.rs) maps the
   side's module resolution settings, with its ordered source package layouts,
   to the stylesheet compiler.
@@ -600,7 +617,16 @@ view after the edit and counts real process starts and hello calls.
   `transformViteCss` request with the side's bundle settings and the selected
   physical file. `for_folder` gives the transform of one folder graph, and an
   imported stylesheet request then names the folder of its JavaScript root.
+  With several Storybook folders, a request without a folder names
+  `root_storybook_folder`: the Storybook folder of the deepest root whose
+  directory holds the stylesheet. It names none when no root holds the
+  stylesheet, or when the deepest roots name different folders. The sidecar
+  takes the other steps of the
+  [folder graph rules](../../docs/protocol/mokly-vite-adapter-folder-graphs.md#the-graph-of-each-file).
   It caches each result and its dotenv inputs by folder and stylesheet path.
+  `record_inputs` adds the dotenv inputs and the `storybook_setups` probes of
+  each result to the stamp of the compilation, and each probed folder to its
+  resolution files.
 - [`src/stylesheet_capture.rs`](./src/stylesheet_capture.rs) defines
   `RecordingTree`, the source tree of one compilation, which keeps each read
   digest and projection. It also defines `Capture`, the stamp entries and the

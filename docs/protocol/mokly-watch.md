@@ -51,8 +51,8 @@ document, fragment, and stylesheet bundle survives:
   under the rules below. The old generation is disposed after adoption, and
   its final graph or request releases it. An HTML-only edit never rebundles.
 - An edit to a configured or imported stylesheet, or to a PostCSS dependency,
-  recomputes the stylesheet bundle. Documents depend on its emitted CSS and
-  generated asset digests. Equal output keeps their document keys.
+  recomputes the stylesheet bundle. Documents that link it depend on its
+  emitted CSS and generated asset digests. Equal output keeps their keys.
 - An edit to a referenced resource recomputes the documents that reference
   it and clears their resource evidence.
 - A configuration change reloads the configuration under the

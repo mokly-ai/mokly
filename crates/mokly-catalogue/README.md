@@ -56,8 +56,8 @@ inputs still hold both the lexical and the physical path of each module.
 
 `mokly-render` and `mokly-graph` read the renderer and the PostCSS module in
 the resolved form, which is the form in which the module graph names each
-module. Bundle requests, render input keys, the renderer's stylesheet root
-and link, and the module that each PostCSS request names use that form.
+module. Bundle requests, render input keys, the stylesheet roots and links of
+the renderer, and the module that each PostCSS request names use that form.
 Configured and declared stylesheets keep the form of `repository_path`. Their
 stylesheet roots and links and the declared stylesheet check use it.
 

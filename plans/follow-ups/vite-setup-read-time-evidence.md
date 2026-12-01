@@ -184,6 +184,10 @@
     option C adds a new kind of input to the setup input record, for the
     files outside the roots that `recordLocalModule` skips today. Build both
     changes on one record.
+  - `plans/follow-ups/vite-stylesheet-keys-copy-lookups.md`: the same kind of
+    record. Its option D reports the lookups of each request from one record
+    for each resolution, and C here derives the metadata inputs of a setup
+    from one read record. Give the two records one design.
   - `plans/follow-ups/vite-storybook-setup-file-reads.md`: the same record.
     That item decides whether the synchronous file reads of the Storybook
     setup load stay setup inputs. Its wrapper already takes the digest of

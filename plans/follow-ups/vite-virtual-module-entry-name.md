@@ -1,6 +1,6 @@
 # Virtual module errors name no file to open
 
-- **Severity:** Medium. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-25, from round 2 of the implementation review of the
   branch `calummoore/storybook-track-d-finish-nkpi`: a new problem that the
@@ -12,31 +12,36 @@
   question from the name of the module to the file to change, because the
   evaluation case already has a fixed label. It also raised the likelihood
   from Rare to Common, and it changed the recommendation from A to B.
+  Updated on 2026-11-30 for commit `aa2307144`, which built the `next/font`
+  server form and so removed the `next/font` case. That update set the
+  likelihood back to Rare and corrected the code lines.
 - **Location:**
   - `packages/mokly/src/sidecar/vite-urls.ts:53`, where `viteName` gives
     "entry module" for an id without a file.
-  - `packages/mokly/src/sidecar/vite-errors.ts:144-151`, `viteDetail`, whose
-    default label is "entry module", at line 147.
+  - `packages/mokly/src/sidecar/vite-errors.ts:144-162`, `viteDetail`, whose
+    default label is "entry module", at line 147. Its replace of a virtual id
+    is at lines 150-153.
+  - `packages/mokly/src/sidecar/vite-urls.ts:65-71`, `viteModuleName`, which
+    calls `viteName`.
   - `packages/mokly/src/sidecar/vite-errors.ts:17-32`, `viteFailure`, the
     message of a transform or resolution failure.
   - `packages/mokly/src/sidecar/vite-errors.ts:34-48`,
     `viteEvaluationFailure`, which gives the label "virtual module" at line 41.
-  - `packages/mokly/src/sidecar/vite-evaluate.ts:118-127`, `atModule`, which
+  - `packages/mokly/src/sidecar/vite-evaluate.ts:128-137`, `atModule`, which
     names the first module that sees an evaluation error, with "virtual
-    module" for an id without a file at line 124.
-  - `packages/mokly/src/sidecar/vite-evaluate.ts:229-234`, the missing-fetch
+    module" for an id without a file at line 134.
+  - `packages/mokly/src/sidecar/vite-evaluate.ts:245-251`, the missing-fetch
     error of a replay, which gives "entry module" for an importer without a
-    file at line 233.
-  - `packages/mokly/src/sidecar/vite-fetch.ts:129`, where a fetch failure
+    file at line 249.
+  - `packages/mokly/src/sidecar/vite-fetch.ts:170`, where a fetch failure
     passes the importer as its fallback id.
   - `tests/sidecar_vite.test.ts:124`, `:160`, `:173`, and `:198`, the tests
     of these names.
   - `docs/protocol/mokly-vite-adapter.md:155-158`, in the section "Module
     Graph", where option B adds that a failure in a virtual module names its
     importer.
-- **Reason:** The fix reaches `vite-errors.ts`, `vite-urls.ts`, and
-  `vite-fetch.ts`, which the diff of track H does not change, and the build
-  error itself stays intact.
+- **Reason:** The fix reaches `vite-errors.ts` and `vite-urls.ts`, which the
+  diff of track H does not change, and the build error itself stays intact.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -60,12 +65,16 @@
     diagnostic.
   - `viteName` names each id without a file "entry module", at
     `packages/mokly/src/sidecar/vite-urls.ts:53`.
+  - `viteName` also gives the name of `viteModuleName`, which names module
+    namespaces at `vite-evaluate.ts:189` and import targets at
+    `vite-graph-compile.ts:134`. Both run only for an id with a file or with
+    declared exports, so a new label in `viteName` does not reach them.
   - `viteDetail` puts the same words in place of each virtual id in a
     message, such as an id that starts with `\0`, `virtual:`, `mokly:`, or
-    `/@id/`, at `packages/mokly/src/sidecar/vite-errors.ts:144-151`.
+    `/@id/`, at `packages/mokly/src/sidecar/vite-errors.ts:150-153`.
   - A fetch failure, a transform or a resolution failure, names the id of
     the thrown value when it has one, and else the importer
-    (`vite-fetch.ts:129`, `vite-errors.ts:17-32`). Vite 8.3.8 gives each
+    (`vite-fetch.ts:170`, `vite-errors.ts:17-32`). Vite 8.3.8 gives each
     plugin error the plugin name and the id of the module that the plugin
     worked on (`node_modules/vite/dist/node/chunks/node.js:8867-8868`). So a
     failure in a virtual module reads "entry module".
@@ -89,19 +98,26 @@
     (`node_modules/vite-plugin-storybook-nextjs/dist/index.js:259` and
     `:321`). The code of that module calls `document.getElementById` (line
     239), and Node has no `document`.
-  - A trace of 2026-11-29 with a story that imports a Google font gave
+  - A trace of 2026-11-29 with a story that imported a Google font gave
     `Story render failed bundle-failed virtual module: document is not defined`.
-    Track H decision 1 of the Storybook support plan waits for the user
-    since 2026-11-29. It decides how `next/font` works under the adapter.
+    On 2026-11-30 the user answered track H decision 1 of the Storybook
+    support plan with option E, a server form of the font module. Commit
+    `aa2307144` built it, so this failure is gone for the font module of the
+    plugin release 10.6.2.
+  - The server form applies only when `serverFontSource` finds the module
+    shape that it expects, at
+    `packages/mokly/src/sidecar/storybook-vite-next-fonts.ts:141-193`. Else it
+    returns at line 152 or line 169, line 72 keeps the browser form, and the
+    failure comes back.
 - **Problem:** A failure in the virtual module of a plugin names no file that
   the author can open. A transform or resolution failure, or a message that
   names a virtual id, says "entry module", so the author looks at Mokly's
   virtual entry, which did not fail. An evaluation failure says only
-  "virtual module", with no importer and no plugin, so the `next/font`
-  failure does not lead the author to the import of the font.
+  "virtual module", with no importer and no plugin. So the `next/font`
+  failure of 2026-11-29 did not lead the author to the import of the font.
 - **Impact if no action:** The author can look for the error in the wrong
-  place, or find no place at all. While `next/font` fails under the
-  adapter, each Next.js project that uses it meets the second case.
+  place, or find no place at all. Each virtual module of a setup plugin that
+  throws during evaluation meets the second case.
 - **Root question:** How does a Vite diagnostic of a virtual module, other
   than Mokly's virtual entry, lead the author to the file to change, with no
   virtual id in the text?
@@ -110,7 +126,7 @@
     fixed label, such as "a virtual module", and add the plugin name when
     the error gives one. Keep "entry module" only for Mokly's virtual entry.
     Test a failing `virtual:` module of a setup plugin. The evaluation
-    message already gives such a label, and the `next/font` failure shows
+    message already gives such a label, and the `next/font` failure showed
     that the label alone names no file to open. Effort: Small.
   - **B.** Name the importer of the virtual module, which the author can
     open, beside the fixed label of A. Both error paths have the importer at
@@ -152,19 +168,27 @@
     on the esbuild path, where a failed evaluation names every input file.
     The Vite path already names the first module, so the fixes share no
     code.
-  - Track H decision 1: most of its options remove the `next/font`
-    evaluation failure. Its option A keeps it, and this item then decides
-    how that failure reads.
+  - Track H decision 1, answered with option E on 2026-11-30: commit
+    `aa2307144` built its server form of the font module, which removed the
+    `next/font` evaluation failure for the plugin release 10.6.2. So this
+    item does not decide how that failure reads. Other virtual modules still
+    need it, and so does a font module of another plugin release that keeps
+    the browser form.
+  - `plans/follow-ups/storybook-preset-outside-roots.md` and
+    `plans/follow-ups/vite-server-close-failures.md`: weak links. Their new
+    messages follow the rule of `docs/protocol/mokly-vite-adapter.md:157-158`
+    that no Vite diagnostic shows a virtual module. Option C here changes
+    that rule.
   - `plans/follow-ups/vite-failed-dynamic-imports.md`: the same messages.
     Its option B records the fetch-failure message of
-    `packages/mokly/src/sidecar/vite-fetch.ts:129` in the compiled recipe,
+    `packages/mokly/src/sidecar/vite-fetch.ts:170` in the compiled recipe,
     and it throws that message when evaluation needs the module. So the
     recorded text follows the answer of this item.
   - `plans/follow-ups/nextjs-vite-config-root.md`: the same plugin package,
     `vite-plugin-storybook-nextjs`. That item changes the directory from
-    which the plugin reads its Next.js project, also for local fonts. Its
-    font paths show only after the `next/font` failure that this item names
-    goes, under the answer to track H decision 1.
+    which the plugin reads its Next.js project. The `next/font` case of this
+    item is gone since commit `aa2307144` for the plugin release 10.6.2, so
+    the two fixes share no code.
   - `plans/follow-ups/vite-recipe-shared-module-copies.md`: a weak link, the
     same replay code in `packages/mokly/src/sidecar/vite-evaluate.ts`. That
     item changes the replay map beside the missing-fetch message that this

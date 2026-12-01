@@ -23,6 +23,7 @@ export interface ViteSnapshot {
   metadata: Record<string, string | null>;
   reports: ReadonlySet<string>;
   directories: Map<string, string[]>;
+  ownerAliasManifests: ReadonlyMap<string, string | null>;
 }
 
 export async function snapshotViteInputs(
@@ -31,17 +32,23 @@ export async function snapshotViteInputs(
   setup: SetupSnapshot,
 ): Promise<ViteSnapshot> {
   const { paths } = input;
+  const { ownerAliasManifests } = input.lookup;
   const setupFiles = new Set(setup.inputs.map(({ file }) => file));
   return {
     files: new Map(input.files),
     reports: new Set(input.pluginInputs.keys()),
+    ownerAliasManifests,
     metadata: Object.fromEntries(
       Object.entries(metadata.inputs).filter(
         ([file]) =>
-          !setupFiles.has(file) &&
-          ((!inside(paths.sourceRoot, file) &&
-            !paths.dependencyDirectory(file)) ||
-            Object.hasOwn(metadata.metadataInputs, paths.metadataName(file))),
+          ownerAliasManifests.has(file) ||
+          (!setupFiles.has(file) &&
+            ((!inside(paths.sourceRoot, file) &&
+              !paths.dependencyDirectory(file)) ||
+              Object.hasOwn(
+                metadata.metadataInputs,
+                paths.metadataName(file),
+              ))),
       ),
     ),
     directories: new Map(
@@ -65,12 +72,22 @@ export async function changedViteInputs(
   const events = new Map<string, ViteWatchEvent>();
   const sources = new Map<string, string>();
   const stylesheetDependencies = new Map<string, string | null>();
+  const stylesheetManifests = new Set<string>();
   for (const [file, bytes] of snapshot?.files ?? [])
     sources.set(file, createHash("sha256").update(bytes).digest("hex"));
-  for (const { file, digest, dependencies } of stylesheets) {
+  for (const {
+    file,
+    digest,
+    dependencies,
+    ownerAliasManifests,
+  } of stylesheets) {
     sources.set(file, digest);
     for (const [dependency, digest] of dependencies)
       stylesheetDependencies.set(dependency, digest);
+    for (const [manifest, digest] of ownerAliasManifests) {
+      stylesheetDependencies.set(manifest, digest);
+      stylesheetManifests.add(manifest);
+    }
   }
   for (const file of observed.keys())
     if (!sources.has(file)) observed.delete(file);
@@ -83,7 +100,7 @@ export async function changedViteInputs(
     const before = prior === undefined ? sources.get(file) : prior;
     const dependencyBefore = stylesheetDependencies.get(file);
     const after =
-      dependencyBefore === undefined
+      dependencyBefore === undefined || stylesheetManifests.has(file)
         ? await fileDigest(file)
         : await currentViteReportDigest(file);
     if (before !== undefined && after !== before) {
@@ -100,7 +117,8 @@ export async function changedViteInputs(
   if (snapshot) {
     for (const [file, digest] of Object.entries(snapshot.metadata)) {
       const current =
-        snapshot.reports.has(file) || stylesheetDependencies.has(file)
+        !snapshot.ownerAliasManifests.has(file) &&
+        (snapshot.reports.has(file) || stylesheetDependencies.has(file))
           ? await currentViteReportDigest(file)
           : await fileDigest(file);
       if (current !== digest) metadata = true;

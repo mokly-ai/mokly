@@ -134,15 +134,18 @@
 - **Previous examples:** Design call 20, in `storybookBrowserPlugins` at
   `packages/mokly/src/sidecar/storybook-vite-plugins.ts:5-16`. Design call
   S1, in `storybookEnvPlugin` at lines 19 to 54 of the same file. Track H
-  decision 1: the font module of the same plugin reads `document` in Node.
+  decision 1: the font module of the same plugin read `document` in Node,
+  until commit `aa2307144` gave it a server form.
 - **Related:**
   - `plans/follow-ups/nextjs-vite-config-root.md`: the same plugin package.
     Its option C and option C of this item can be one contribution to
     `vite-plugin-storybook-nextjs`.
-  - Track H decision 1 of the Storybook support plan waits for the user
-    since 2026-11-29. It decides how `next/font` works under the adapter.
-    Its option G also contributes a server form to this plugin, so one
-    contribution can carry G and option C of this item.
+  - Track H decision 1 of the Storybook support plan decides how
+    `next/font` works under the adapter. On 2026-11-30 the user chose its
+    option E: Mokly gives the font module a server form, and the font CSS
+    reaches each document through style collection. The user did not choose
+    its option G, a server form inside this plugin, so option C of this item
+    shares no contribution with a font change.
   - `plans/follow-ups/vite-version-range-ci.md`: work that waits for the
     answer. Option C here needs Mokly's tests to cover a new Storybook
     release, and that item decides how the tests cover a Storybook release.

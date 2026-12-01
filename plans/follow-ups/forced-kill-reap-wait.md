@@ -99,6 +99,10 @@
   - [serve-pause-warm-head.md](./serve-pause-warm-head.md), the same code:
     the worker-only request cancellation of its option B kills one worker and
     waits for its exit, so a fix here changes how that cancellation ends.
+  - [sidecar-shutdown-keeps-esbuild.md](./sidecar-shutdown-keeps-esbuild.md),
+    the same kill path: a sidecar that stays alive after its `shutdown` reply
+    reaches the forced kill at the two-second deadline at each stop. Its
+    option B makes that path rare again.
 - **Recommendation:** B. One bounded wait keeps every caller live and reports
   the stuck process, and the pending kill still ends it when the kernel lets
   it.

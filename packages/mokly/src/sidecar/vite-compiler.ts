@@ -19,10 +19,12 @@ import {
   viteStylesheetFailure,
 } from "./vite-errors.js";
 import { compileViteGraph } from "./vite-graph-compile.js";
+import { verifyOwnerAliasManifests } from "./vite-owner-aliases.js";
 import { loadVite, withVitePeers } from "./vite-peers.js";
 import {
   probeStorybookSetups,
   storybookSetupsCurrent,
+  stylesheetFolder,
 } from "./vite-project-config.js";
 import { viteRecipe } from "./vite-recipe.js";
 import type { CompiledViteGraph } from "./vite-recipe.js";
@@ -92,6 +94,8 @@ export class ViteCompiler {
         const toolchain = await viteToolchain(version, vite.root);
         if (!(await storybookSetupsCurrent(params.sourceRoot, probes)))
           throw new FreshViteWorker();
+        for (const { open } of compiledGraphs)
+          await verifyOwnerAliasManifests(open.input.lookup);
         const { compiled, modules } = viteRecipe(
           params,
           compiledGraphs,
@@ -127,22 +131,45 @@ export class ViteCompiler {
         const vite = await loadVite(require);
         if (!vite.api.isCSSRequest(request.stylesheet))
           throw new Error("Vite reads only a lowercase stylesheet suffix");
-        const { folders } = await this.folders(params);
-        const folder =
-          request.storybookFolder ??
-          (folders.length === 1 ? folders[0] : undefined);
-        const opened = await this.contexts.open(vite.api, require, params, [
-          { folder },
-        ]);
-        const { setup, input, directory } = opened.get(folder)!;
+        const { folders, probes } = await this.folders(params);
+        const folder = stylesheetFolder(request, folders);
+        const storybookSetups =
+          request.storybookFolder === undefined &&
+          Object.keys(probes).length > 1
+            ? probes
+            : undefined;
+        const graphFolders =
+          folders.length > 1 ? [...new Set([...folders, folder])] : [folder];
+        const opened = await this.contexts.open(
+          vite.api,
+          require,
+          params,
+          graphFolders.map((folder) => ({ folder })),
+        );
+        const { setup, input } = opened.get(folder)!;
         const { css } = this.contexts.context(folder);
         const { result, snapshot } = await withViteConfigResolution(
           input.lookup,
           () => css.run(setup, input, request.stylesheet, request.file),
         );
-        await verifySetup(setup, directory, input.paths);
+        for (const [candidate, graph] of opened) {
+          await verifySetup(graph.setup, graph.directory, graph.input.paths);
+          if (candidate === folder) continue;
+          for (const { name, digest } of graph.setup.state.inputs)
+            if (!Object.hasOwn(result.metadataInputs, name))
+              result.metadataInputs[name] = digest;
+          result.envInputs = [
+            ...(result.envInputs ?? []),
+            ...graph.setup.state.envInputs,
+          ];
+        }
+        if (
+          storybookSetups &&
+          !(await storybookSetupsCurrent(params.sourceRoot, storybookSetups))
+        )
+          throw new FreshViteWorker();
         setup.stylesheets.set(request.file, snapshot);
-        return result;
+        return { ...result, ...(storybookSetups && { storybookSetups }) };
       });
     } catch (error) {
       if (error instanceof FreshViteWorker) throw error;

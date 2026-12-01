@@ -9,6 +9,7 @@ import {
   storyBodySource,
   transformStoryBodies,
 } from "./story-body-transform.js";
+import { nextFontModulePrefix } from "./storybook-vite-next-fonts.js";
 import {
   authoringModuleSource,
   cssModuleSource,
@@ -114,7 +115,8 @@ export function moklyViteFirstPlugin(
               ? "mokly-jsx"
               : importer?.startsWith("\0mokly-authoring:")
                 ? "mokly-authoring"
-                : importer?.startsWith("\0mokly-style:")
+                : importer?.startsWith("\0mokly-style:") ||
+                    importer?.startsWith(nextFontModulePrefix)
                   ? "mokly-style"
                   : importer && viteStylesheet(viteFile(importer) ?? "")
                     ? "mokly-css"

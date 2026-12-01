@@ -2,7 +2,7 @@ import { realpathSync } from "node:fs";
 import fs from "node:fs/promises";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import type { DevEnvironment, Rollup } from "vite";
+import type { Alias, DevEnvironment, Rollup } from "vite";
 
 import { missingFile } from "./file-digests.js";
 import type { ModulePaths } from "./module-paths.js";
@@ -15,6 +15,7 @@ import {
   viteMissingImport,
   viteSourceResolution,
 } from "./vite-lookup-paths.js";
+import type { ViteOwnerAliases } from "./vite-owner-aliases.js";
 import type { loadVite } from "./vite-peers.js";
 import { viteContainerResolver } from "./vite-resolve-dispatch.js";
 import type { ViteResolve } from "./vite-resolve-dispatch.js";
@@ -35,6 +36,9 @@ export class ViteLookup {
   private module: ViteResolve = async () => null;
   private inline: ViteResolve = async () => null;
   private fetch: DevEnvironment["fetchModule"] | undefined;
+  aliases: readonly Alias[] = [];
+  ownerAliases: ViteOwnerAliases | undefined;
+  ownerAliasManifests = new Map<string, string | null>();
   mockPackages: ReadonlySet<string> = new Set();
   mockFiles: ReadonlySet<string> = new Set();
 
@@ -59,6 +63,7 @@ export class ViteLookup {
       ...environment.config,
     };
     const alias = vite.createIdResolver(config);
+    this.aliases = config.resolve.alias;
     this.alias = (source, importer) =>
       alias(environment, source, importer, true);
     this.module = viteContainerResolver(environment);
@@ -95,10 +100,11 @@ export class ViteLookup {
     dispatch: ViteResolve,
     inline = this.mockPackages.has(source),
   ): Promise<ViteResolution | null> {
-    const target = await this.aliased(source, importer);
+    const selectedSource = await this.withOwnerAlias(source, importer);
+    const target = await this.aliased(selectedSource, importer);
     const candidates = this.importers(target, importer);
     for (const [index, candidate] of candidates.entries()) {
-      const request = { source, target, candidate, importer };
+      const request = { source: selectedSource, target, candidate, importer };
       let resolved = await dispatch(request);
       if (inline && resolved?.external)
         resolved = viteFile(resolved.id)
@@ -144,6 +150,10 @@ export class ViteLookup {
     return (await this.alias(source, importer)) ?? source;
   }
 
+  async withOwnerAlias(source: string, importer?: string): Promise<string> {
+    return (await this.ownerAliases?.resolve(this, source, importer)) ?? source;
+  }
+
   resolveFile(
     file: string,
     specifier: string,
@@ -165,6 +175,7 @@ export class ViteLookup {
     source: string,
     importer?: string,
   ): Promise<ViteResolution | null> {
+    source = await this.withOwnerAlias(source, importer);
     const target = await this.aliased(source, importer);
     const file = viteFile(target);
     if (file) {
@@ -272,17 +283,4 @@ export class ViteLookup {
       })
     );
   }
-}
-
-/** Runner bare imports must use the same resolved file as plugin imports. */
-export async function fetchViteImport(
-  lookup: ViteLookup,
-  fetch: DevEnvironment["fetchModule"],
-  ...args: Parameters<DevEnvironment["fetchModule"]>
-) {
-  const [source, importer, options] = args;
-  if (!bareSpecifier(source)) return fetch(...args);
-  const result = await lookup.resolve(source, importer);
-  if (!result) return fetch(...args);
-  return fetch(result.resolved.id, result.importer, options);
 }

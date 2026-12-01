@@ -10,6 +10,7 @@ import { emotionOwners } from "./emotion-ownership.js";
 import type { EmotionCache } from "./emotion-ownership.js";
 import { HtmlInput } from "./html_input.js";
 import { registryIndexOf } from "./registry-index.js";
+import { nextFontStyles } from "./registry-styles.js";
 import type { RenderScope } from "./render-session.js";
 import type { InlineAttribution } from "./style-ownership.js";
 import { styledOwners } from "./styled-ownership.js";
@@ -164,6 +165,8 @@ export function collectStyles(
       input,
     );
     if (registry) styles.push({ css: registry, owners: [] });
+    const fonts = nextFontStyles(adapters, input);
+    if (fonts) styles.push({ css: fonts, owners: [] });
     const emotionInline = emotionCapture?.inlineAttribution();
     const styledInline = styledCapture?.inlineAttribution();
     return {

@@ -130,6 +130,9 @@
     `transformViteCss` request can open the setup first, as here. Its options
     C and D change the settings of that request, and its options A and B
     change the module paths with which the config loads.
+  - `plans/follow-ups/vite-virtual-module-entry-name.md`: the same class for
+    module errors, and the same file `vite-errors.ts`. The two fixes do not
+    conflict.
 - **Recommendation:** D, not the review's B. D is B at the one step that both
   requests share. It reuses the locator that the loader already builds, for
   the same Medium effort.

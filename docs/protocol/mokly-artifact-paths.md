@@ -24,8 +24,9 @@ views like a variant. The logical entry route of every kind is
 identifier and not a document.
 
 Resources share the namespace: a root's bundled stylesheet at
-`styles/<module path>.css` and a stylesheet or JavaScript asset at
-`assets/<asset path>` under the
+`styles/<module path>.css`, or at `styles/<folder path>/<module path>.css`
+for the renderer stylesheet of a later Vite folder graph, and a stylesheet or
+JavaScript asset at `assets/<asset path>` under the
 [imported stylesheet contract](./mokly-imported-styles.md) and the
 [JavaScript asset contract](./mokly-imported-assets.md). Each such path is a
 repository-relative or logical path in the

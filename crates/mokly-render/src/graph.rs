@@ -28,7 +28,10 @@ use crate::leases::FinishPreparation;
 use crate::runtime::Runtime;
 use crate::source_lease::LeasedTree;
 use crate::stylesheets::StylesheetAttempt;
-use crate::{bundle_attempt, bundle_styles, declarations, definition_handle, sources, stylesheets};
+use crate::{
+    bundle_attempt, bundle_styles, declarations, definition_handle, sources, stylesheets,
+    vite_folder_graphs,
+};
 
 pub(crate) struct JavaScriptGraph {
     pub(crate) runtime: Runtime,
@@ -115,6 +118,7 @@ impl JavaScriptGraph {
             dependency_aliases: side.dependency_aliases.clone(),
             render_keys: None,
             stylesheet_roots: Vec::new(),
+            renderer_folders: None,
             story_previews: BTreeMap::new(),
             imported_assets: Vec::new(),
             component_stylesheets: BTreeMap::new(),
@@ -214,6 +218,7 @@ impl JavaScriptGraph {
                 })
                 .collect();
             let modules: Vec<_> = entry_modules.values().cloned().collect();
+            let react_entries = vite_folder_graphs::react_entries(&catalogue.javascript.entries);
             let story_previews = bundle_attempt::story_previews(
                 &generation.storybook_previews,
                 &generation.modules,
@@ -226,6 +231,7 @@ impl JavaScriptGraph {
                     graphs: &generation.folder_graphs,
                     renderer: renderer.as_deref(),
                     entries: &modules,
+                    react_entries: &react_entries,
                     previews: &story_previews,
                     loaders: &side.module_resolution.loaders,
                     vite: config.vite(),
@@ -239,6 +245,12 @@ impl JavaScriptGraph {
                 dependency_aliases: side.dependency_aliases.clone(),
                 render_keys: Some(keys),
                 stylesheet_roots,
+                renderer_folders: vite_folder_graphs::renderer_folders(
+                    config,
+                    &catalogue.inventory,
+                    &generation.folder_graphs,
+                    &react_entries,
+                ),
                 story_previews,
                 component_stylesheets: declarations,
                 imported_assets: imported_assets::prepare(

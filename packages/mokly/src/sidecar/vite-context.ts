@@ -209,6 +209,10 @@ export class ViteContext {
     input.resolutions = setup.resolutions;
     input.lookup = setup.lookup;
     input.lookup.updatePaths(paths);
+    // Cached JS transforms can keep an earlier owner alias without resolving it again.
+    input.lookup.ownerAliasManifests = new Map(
+      entry === undefined ? undefined : setup.snapshot?.ownerAliasManifests,
+    );
     input.lookup.bind(vite, setup.server.environments.ssr!);
     if (entry !== undefined) {
       input.external = viteExternalResolver(vite, setup.server, input.lookup);

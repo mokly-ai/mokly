@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use mokly_css::paths;
-use mokly_css::types::{Bundle, StylesheetRoot};
+use mokly_css::types::{Bundle, StylesheetRoot, ViteStylesheetFolder};
 use mokly_model::material::digest;
 use serde_json::json;
 
@@ -48,6 +48,14 @@ pub(crate) fn input(config: &NodeKey, root: &StylesheetRoot, bundle: &Bundle) ->
         }),
     );
     let mut inputs = vec![config.0.as_bytes(), recipe.0.as_bytes()];
+    if root
+        .vite_folder
+        .as_ref()
+        .and_then(ViteStylesheetFolder::route_prefix)
+        .is_some()
+    {
+        inputs.push(bundle.route.as_bytes());
+    }
     inputs.extend(paths.iter().map(|key| key.as_bytes()));
     key(NodeKind::Stylesheet, &inputs)
 }
