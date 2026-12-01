@@ -1,5 +1,7 @@
 # Static Build Safety And Public Files
 
+Status: A build creates its output reservation and the missing parent directories before it checks the output against the roots from `main.*`. The [reservation order item](../../plans/follow-ups/output-reservation-before-storybook-roots.md) checks the whole boundary before the first write.
+
 This document supplements the [static build contract](./mokly-export.md)
 with output confinement and ownership reservations.
 

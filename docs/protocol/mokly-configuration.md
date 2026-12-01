@@ -1,5 +1,7 @@
 # Mokly Configuration Contract
 
+Status: The shipped schema still accepts some `storybook.url` values that the core rejects, such as `https://example.com:bad`, so an editor shows no error for them. The [Storybook URL schema item](../../plans/follow-ups/storybook-url-schema-host-rule.md) decides the host and port rule of the schema.
+
 This page defines the fields, path resolution, and validation of the
 [package contract](./mokly-package.md).
 

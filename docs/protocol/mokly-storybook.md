@@ -1,5 +1,7 @@
 # Storybook Stories
 
+Status: A story that a destructured declaration exports does not take its place in source order yet, so the parent page can be a later story. The [story parent order item](../../plans/follow-ups/story-parent-order-storybook-index.md) decides the order of the stories, also for an authored `__namedExportsOrder`.
+
 ## Stories Files
 
 A stories file is a `*.stories.{ts,tsx,js,jsx}` file that a root matches. The

@@ -43,8 +43,8 @@ and base dependency selection read package roots in this form, so a working
 tree and a Git tree name the same package root. A symbolic link before `..`
 does not change that root, and the manifest check reads only it.
 
-Loading gives each configured module, the renderer and the PostCSS module,
-one resolved form. It removes `.`, `..`, and empty segments first, as
+Loading gives each configured module one resolved form, which
+`ResolvedModules` holds. It removes `.`, `..`, and empty segments first, as
 `repository_path` does. The source tree then resolves that path, and the
 resolved form is the repository-relative path of the file that it reaches.
 The working tree follows symbolic links, so `link/renderer.tsx` gives
@@ -54,10 +54,11 @@ links, so a module path that it accepts keeps its lexical form.
 form. Validation messages still repeat the authored values, and the authored
 inputs still hold both the lexical and the physical path of each module.
 
-`mokly-render` and `mokly-graph` read the renderer and the PostCSS module in
-the resolved form, which is the form in which the module graph names each
-module. Bundle requests, render input keys, the stylesheet roots and links of
-the renderer, and the module that each PostCSS request names use that form.
+`mokly-render` and `mokly-graph` read each configured module from
+`ResolvedModules` in the resolved form, which is the form in which the module
+graph names each module. Bundle requests, render input keys, the stylesheet
+roots and links of the renderer, and the module that each PostCSS request
+names use that form.
 Configured and declared stylesheets keep the form of `repository_path`. Their
 stylesheet roots and links and the declared stylesheet check use it.
 
@@ -104,7 +105,8 @@ root, `Discoverer` applies the exclusions of every folder record to every
 selected file. A record takes its path from the deepest entry whose directory
 holds the record and that owns a story kept below the record's directory.
 If no such entry exists, it uses the deepest entry directory that holds the
-record.
+record. Folder records compare directories by resolved location, as the
+overlap check does.
 
 Expansion adds the local files read during root discovery to the authored inputs,
 under the reported path
@@ -272,16 +274,17 @@ The property test of the source maps over the vendored HTML corpus lives in
   which find and load the configuration into a `ResolvedConfig`.
 - [`src/config_types.rs`](./src/config_types.rs) defines the authored `Config`
   shape, the `ResolvedConfig` that later stages read, and `ResolvedModules`,
-  which holds the resolved renderer and PostCSS module paths and, beside a
-  base configuration, the working `sourcePackages` entries.
-  `ViteConfig` is the `vite` switch. It accepts `true`, `false`, or
-  `ViteOptions`, an object without fields. `ResolvedConfig::vite` tells whether
-  a side compiles JavaScript through its project's Vite setup.
+  which holds the resolved path of each configured module and, beside a base
+  configuration, the working `sourcePackages` entries.
+  `ViteConfig` is the `vite` switch, and `ViteOptions` is its object form. The
+  [configuration contract](../../docs/protocol/mokly-configuration.md#shape)
+  gives their accepted values. `ResolvedConfig::vite` tells whether a side
+  compiles JavaScript through its project's Vite setup.
 - [`src/config_validation.rs`](./src/config_validation.rs) provides `parse`,
   which validates the configuration text against the shipped schema and the
   semantic rules, and normalizes the folders of each `sourcePackages` entry.
 - [`src/config_inputs.rs`](./src/config_inputs.rs) confines local inputs at
-  load and resolves the renderer and the PostCSS module.
+  load and resolves each configured module.
 - [`src/config_paths.rs`](./src/config_paths.rs) gives
   `ResolvedConfig::repository_path`, the lexical resolver of config-relative
   paths, and `package_roots` in that form. Its `renderer` and `postcss`

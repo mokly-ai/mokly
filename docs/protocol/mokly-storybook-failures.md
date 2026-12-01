@@ -1,5 +1,7 @@
 # Storybook Story Failures
 
+Status: A reason does not keep the whole relative form of a path yet when the path holds a bracket or a parenthesis or ends in a separator, and it can keep an absolute path that `:`, `=`, or `|` joins to a path under a known root. The [path boundary item](../../plans/follow-ups/story-reason-path-boundaries.md) gives the rewrite one path-end rule. A story whose composition throws while Mokly reads the stories of its file still stops the build with `bundle-failed`, in place of a failed view. The [listing composition item](../../plans/follow-ups/storybook-listing-composition-failures.md) decides how such a story fails.
+
 This page continues the [Storybook stories contract](./mokly-storybook.md). It
 defines what Mokly does when a story cannot render.
 

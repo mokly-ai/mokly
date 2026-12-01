@@ -1,5 +1,7 @@
 # Vite Adapter
 
+Status: A Vite diagnostic still cuts a path at a `)`, and it can keep an absolute path that `:`, `=`, or `|` joins to a path under a known root. The [path boundary item](../../plans/follow-ups/story-reason-path-boundaries.md) gives the rewrite one path-end rule.
+
 This page extends the [sidecar bundling contract](./mokly-sidecar.md#bundling)
 and the [module source rules](./mokly-sidecar-modules.md). It defines the Vite
 adapter. The [Storybook setup rules](./mokly-vite-adapter-storybook.md) and the
@@ -13,11 +15,10 @@ rule of this page applies. When the adapter is on, Mokly compiles JavaScript
 and transforms stylesheets through the project's own Vite setup. The setup is
 the Vite configuration that Mokly uses for one side of a comparison.
 
-Decision: an optional adapter compiles JavaScript and transforms stylesheets
-through the project's Vite setup. Vite is Storybook's default builder, and the
-adapter removes Mokly's copies of the project's JavaScript and CSS setup.
-Rejected: esbuild plugins, an adapter for JavaScript only, Vite for every
-project, and webpack and Rspack adapters.
+Decision: an optional adapter uses the project's Vite setup for JavaScript and
+stylesheets. Vite is Storybook's default builder, and the adapter replaces
+Mokly's copies of that setup. Rejected: esbuild plugins, an adapter for
+JavaScript only, Vite for every project, and webpack and Rspack adapters.
 
 ## The `vite` Field
 
@@ -87,8 +88,7 @@ each setup, and the default export returns the setup that Mokly uses, under the
 
 ## The Vite Server
 
-Mokly runs every setup, also a setup that the optional file returns, under
-these rules:
+Every setup, also one that the optional file returns, runs under these rules:
 
 - Vite runs with no HTTP server, no hot module replacement, no file watcher,
   no dependency pre-bundling, and no pre-transform requests.

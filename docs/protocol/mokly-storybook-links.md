@@ -1,5 +1,7 @@
 # Storybook Links
 
+Status: A literal Storybook id that is empty, or that holds a control character, can still give a story URL, which opens another story or none. The [link id check item](../../plans/follow-ups/storybook-link-id-url-check.md) keeps a URL only when it gives back the exact id.
+
 This page continues the [Storybook stories contract](./mokly-storybook.md). It
 defines how each page of a stories entry links the same story in the
 published Storybook of its root. The published Storybook is the Storybook

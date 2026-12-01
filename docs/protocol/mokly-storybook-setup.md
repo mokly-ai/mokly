@@ -1,5 +1,7 @@
 # Storybook Story Setup
 
+Status: The changes of a `beforeAll` hook that returns no cleanup, or that throws after it made them, stay in the renders of other folders of the same sidecar. The [setup failure process item](../../plans/follow-ups/storybook-setup-failure-process-replacement.md) decides how the sidecar drops them. The sidecar also composes the stories of a file for `describe` without the setup of its folder yet, so the saved props of a story can miss the changes of its setup. The [setup before describe item](../../plans/follow-ups/storybook-setup-before-describe.md) decides when the setup runs.
+
 This page continues the [Storybook stories contract](./mokly-storybook.md). It
 defines how the sidecar sets up each story render, and the globals that each
 view gives a story.
@@ -44,11 +46,16 @@ the active setup belongs to another generation or another folder, the sidecar
 runs its cleanup first. Then it runs the `beforeAll` hook of the story's
 preview, and that setup becomes the active one. So a sidecar runs the hook of
 each folder once for each generation, and again only after the setup of
-another generation or folder replaced it. The release of a generation runs no
-cleanup. The last setup gets no cleanup when the sidecar exits. A loader, a
-hook, a cleanup, or a render that throws fails the render under the
-[story failure rules](./mokly-storybook-failures.md#failed-views). When a `beforeAll`
-hook throws, it does not run again for that generation and folder. Each later
+another generation or folder replaced it. The setup runs each `beforeAll` hook
+that Storybook composes for the preview, in Storybook's order, and it keeps the
+cleanup that each hook returns. The cleanup of a setup runs these cleanups in
+reverse order, each once, also when one of them throws. When a hook throws,
+the cleanups of the hooks before it run in the same way. The release of a
+generation runs no cleanup. The last setup gets no cleanup when the sidecar
+exits. A loader, a hook, a cleanup, or a render that throws fails the render
+under the [story failure rules](./mokly-storybook-failures.md#failed-views).
+When a `beforeAll` hook throws, it does not run again for that generation and
+folder. Each later
 story render of that generation and folder fails with its error, and the
 active setup stays active. The stories of other folders still render. Mokly
 runs no `play` function and no `afterEach` hook.

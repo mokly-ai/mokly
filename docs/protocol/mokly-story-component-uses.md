@@ -1,5 +1,7 @@
 # Story Component Uses
 
+Status: A component that finds supplied content by identity, such as through a `Map` key, a `Set` member, or a value that two props share, does not find it yet, because Mokly copies the containers of the content. The [content identity item](../../plans/follow-ups/story-content-identity-keys.md) decides how the content keeps its identity. A slot name that holds a carriage return, another control character, or a Unicode noncharacter stops the build. The [slot marker item](../../plans/follow-ups/slot-marker-free-text.md) decides how the marker carries the name. A class component that reads its content outside `render`, such as in its constructor or in a later callback, renders that content outside its slot. The [class initialization item](../../plans/follow-ups/story-class-initialization-slots.md) decides how each class phase gets the slots. A forwarded-ref use with an unchanged `NaN` prop records nothing yet, and a clone that changes `0` to `-0` still records the use. The [ref number equality item](../../plans/follow-ups/story-ref-number-equality.md) compares the props with `Object.is`.
+
 This page continues the [instance contract](./mokly-instances.md). It defines
 the uses of story components, how they render, and the slots that each use
 records. The [instance id rules](./mokly-instance-ids.md) give the id of each

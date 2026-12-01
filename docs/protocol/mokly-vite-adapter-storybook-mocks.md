@@ -1,5 +1,7 @@
 # Vite Adapter Storybook Mocks
 
+Status: With the adapter off, Mokly does not find an `sb.mock()` call yet when a TypeScript wrapper such as `as` surrounds its argument, `sb`, or `sb.mock`, or when `+` joins its module name. The [mock scan item](../../plans/follow-ups/storybook-mock-scan-type-assertions.md) finds the wrapped calls.
+
 This page continues the
 [Vite adapter Storybook setup](./mokly-vite-adapter-storybook.md). It defines
 the mocks of `sb.mock()` under the adapter, and the warning for these calls

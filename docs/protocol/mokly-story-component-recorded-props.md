@@ -1,5 +1,7 @@
 # Story Component Recorded Props
 
+Status: Two inputs that a component can tell apart can still give one record, such as a `Date` and its ISO text, `NaN` and its tagged text, or an element and a plain object of the same shape, so an edit between them drops out of Changes. The [recorded props kinds item](../../plans/follow-ups/story-recorded-props-value-kinds.md) decides how the record keeps them apart.
+
 This page continues the
 [story component use contract](./mokly-story-component-uses.md). It defines
 the forms in which each story component use records its props, and the type
