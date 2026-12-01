@@ -1,0 +1,49 @@
+# Package folder reuse page keeps dated decisions
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-01, from review round 1 of PR #635 on the branch `calummoore/embedded-access-comparison-overlay-words-8ej5`, as a problem outside its scope.
+- **Location:** `docs/protocol/mokly-sidecar-folder-reuse.md:23-28`, `:54-59`, `:61-64`, `:79-81`, `:82-88`, `:106-111` and `:121-125`. For option B also `docs/protocol/mokly-viewer.md:128`, `docs/protocol/mokly-frame-probe-wire.md:145`, `docs/protocol/cloud/cloud-build-template.md:15` and `:74`, and `docs/protocol/cloud/cloud-build-sandbox.md:23` and `:52`.
+- **Reason:** These pages belong to the Mokly sidecar, viewer and frame probe and to the cloud builds, which the branch that found the problem does not change.
+
+- **Terms:**
+  - **Decision in force:** the choice that a protocol doc keeps next to its requirement, with the rejected alternatives and the reason, as the `documentation` skill says.
+  - **Dated record:** the date, the decider and the option letters of a decision. The `documentation` skill keeps it in the plan of the change, then in the pull request description.
+  - **Performance orchestrator:** the agent that led the Mokly performance work in its own workspace. The page names it as the decider of six decisions.
+- **Background:**
+  - `docs/protocol/mokly-sidecar-folder-reuse.md`, "Package Folder Reuse", holds the reuse rules of the Mokly sidecar for imports that esbuild selects through a package folder mapping.
+  - The `documentation` skill says: "Do not keep a dated decision log in a protocol doc." A protocol doc gives each decision in force in one or two sentences: the choice, the rejected alternative and the reason.
+  - The page keeps seven dated decisions. Each one already gives its choice, its rejected alternatives and its reason:
+    - Line 23, section "Marked Live Checks", by the performance orchestrator on 2026-11-19: the folders that esbuild checks after a folder mapping join the live checks.
+    - Line 54, section "Private Folder Files", by the performance orchestrator on 2026-11-19: folder files stay in the private reuse evidence of a marked compilation.
+    - Line 61, section "Private Folder Files", by Cal on 2026-11-27: keep the recorded kind of each workspace lookup. It gives each rejected option in words and with a letter, "(A)", "(B)" or "(C)", which only the record of that decision explains.
+    - Line 79, section "Metadata Bounds", by the performance orchestrator on 2026-11-19: correct output and bounded memory outrank reuse at a bound.
+    - Line 82, section "Metadata Bounds", by the performance orchestrator on 2026-11-20: the depth bound withholds the marker as the byte bounds do.
+    - Line 106, section "PnP Package Roots", by the performance orchestrator on 2026-11-20: the `full` capture and the marked checks keep the reachable roots.
+    - Line 121, section "PnP Package Roots", by the performance orchestrator on 2026-11-20: the state-file observation stays when the filter removes a matching root.
+  - Five other protocol pages date seven decisions in a shorter form, such as "Decision (2026-11-20):" or "(decided 2026-11-24)". Six of them, on four pages, give their reason beside the date. Option B lists them.
+  - The seventh, `docs/protocol/cloud/cloud-build-lifecycle.md:101`, gives "the user's choice, 2026-11-28" in place of a reason to choose thirty minutes over sixty. No record gives that reason.
+  - Commit `2b6c0933b` of PR #616 made that change. It says only that the user chose thirty minutes on 2026-11-28, and then it repeats the build times that the page gives. So that line needs the user's reason before anyone can rewrite it, and neither option changes it.
+  - Seven follow-up items name the folder reuse page. At least five of them have options that edit it, as **Related** says.
+- **Problem:** The page keeps a dated decision log of seven entries, each with its decider, and one entry names option letters. The `documentation` skill puts this history in the plan or the pull request description.
+- **Impact if no action:** Agents copy the dated form into new decisions, as five more pages show. The page also names deciders and option letters that only the record of each decision explains.
+- **Root question:** How do the protocol docs keep each decision in force without its dated record?
+- **Options:**
+  - **A.** On this page, write each of the seven decisions in the form "Decision: {choice}, not {rejected alternatives}, because {reason}." Remove the date, the decider and the letters "(A)", "(B)" and "(C)". Keep each choice, each rejected alternative and each reason. First find the plan or the pull request description that keeps the dated record of each decision, for example with `git log -S` on its words. When no record exists, copy the dated record into the pull request description of the fix. Then check each follow-up item that names an edited section, as the `plans` skill says. Effort: Small.
+  - **B.** Do A, and do the same for six dated decisions on four other protocol pages: `docs/protocol/mokly-viewer.md:128`, `docs/protocol/mokly-frame-probe-wire.md:145`, `docs/protocol/cloud/cloud-build-template.md:15` and `:74`, and `docs/protocol/cloud/cloud-build-sandbox.md:23` and `:52`. Each of them gives its reason beside the date, so B removes only the date there. Effort: Medium.
+- **Left out:**
+  - Change nothing. The page keeps history that the `documentation` skill puts in the plan or the pull request description.
+  - Remove the decisions. The `documentation` skill keeps each choice, rejected alternative and reason in the protocol doc, so that an agent does not propose a rejected alternative again.
+  - Move the dated log to another page under `docs/`. The `documentation` skill puts dated history in the plan or the pull request description, not in docs.
+  - A check that fails on a date in a protocol decision. The `testing` skill says that protocol docs never get a test.
+  - The item has two options only. The `documentation` skill fixes the home of each part of a decision, so only the scope of the change varies.
+- **Wider fix:** None. The `documentation` skill rule already holds the class, and the `testing` skill rules out a check of protocol docs. B ends the cases that exist today, except the line at `cloud-build-lifecycle.md:101`, which needs the user's reason first.
+- **Previous examples:** `docs/protocol/cloud/product-copy.md`, section "Private Comparison Card", named the date and the plan option of its decision until the review round that found this item removed them on 2026-12-01. The five other pages in **Background** are other current cases.
+- **Related:**
+  - `plans/follow-ups/dangling-candidate-link-pin.md`, `plans/follow-ups/marked-paths-render-metadata.md`, `plans/follow-ups/overlapping-reachable-pnp-roots.md`, `plans/follow-ups/runtime-only-workspace-loads.md` and `plans/follow-ups/runtime-require-reuse-digests.md`, same page. An option of each edits a rule or a decision on this page. A fix of any of them writes its new decisions on this page without a date.
+  - `plans/follow-ups/runtime-require-reuse-digests.md`, `plans/follow-ups/restored-require-module-cache.md` and `plans/follow-ups/build-output-mockup-omits-swap-commands.md`, same decisions. The first two name decisions of this page by their dates. The third names the swap decision of 2026-11-28 at `cloud-build-sandbox.md:52`. An item may keep those dates. After the fix, a reader finds each decision on its page by its subject.
+  - `plans/follow-ups/removed-preview-retry-focus.md`, same page for option B. It names the recovery focus decision of 2026-11-20 at `mokly-viewer.md:128`. Its option A adds a row to the table at `mokly-viewer.md:119-126`, and its option B edits that rule.
+  - `plans/follow-ups/build-deny-rules-e2b-rejects.md`, same decision for option B. Its option C reopens the decision of 2026-11-24 at `cloud-build-sandbox.md:23`.
+  - `plans/follow-ups/template-probe-proves-no-template-env.md`, same decision for option B. It names the change of 2026-11-24 that dropped the exact `PATH` check, at `cloud-build-template.md:74`. Its options A and E change that documented proof.
+- **Recommendation:** B. The same edit fits each page, so one branch ends every dated decision whose reason the page already gives.
+- **Action:** fix after merge, apply B, because the pages are outside this branch's scope, and a move of history to its home needs no answer from the user.
