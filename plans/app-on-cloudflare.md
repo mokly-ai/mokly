@@ -431,6 +431,8 @@ Depends on: 3 and 4
 
 Depends on: every other milestone
 
+Merge decisions of `origin/main` (f5964a93a): `.context/app-on-cloudflare/merge-justifications.md`.
+
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
 - [ ] Commit with Conventional Commits and push the branch.
 - [ ] Review the complete local diff against `origin/main` with the
