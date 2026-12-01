@@ -95,10 +95,28 @@ test("hover and click reuse the measured boxes until a geometry event", (t) => {
   button.getBoundingClientRect = () => moved;
   assert.deepEqual(report(), reported([innerBox, repeatedBox]));
   fixture.changed();
-  assert.deepEqual(
-    report(),
-    reported([{ x: 22, y: 20, width: 20, height: 20 }, repeatedBox]),
+  const movedBox = { x: 22, y: 20, width: 20, height: 20 };
+  assert.deepEqual(report(), reported([movedBox, repeatedBox]));
+  // A failed list replaces the kept boxes, also without a geometry event.
+  const many = Array.from(
+    { length: 65 },
+    (_, index) => new win.DOMRect(20 + index * 2, 45, 1, 1),
   );
+  button.getClientRects = () =>
+    Object.assign(many, { item: (index: number) => many[index] ?? null });
+  assert.throws(
+    () => runtime.__list(),
+    (error) => error === "limit",
+  );
+  const failed = [
+    { type: "error", code: "limit" },
+    { type: "error", code: "limit" },
+  ];
+  assert.deepEqual(report(), failed);
+  button.getClientRects = () => Object.assign([moved], { item: () => moved });
+  assert.deepEqual(report(), failed);
+  fixture.changed();
+  assert.deepEqual(report(), reported([movedBox, repeatedBox]));
 });
 
 test("the core uses the supplied link classifier and pick takes precedence", (t) => {

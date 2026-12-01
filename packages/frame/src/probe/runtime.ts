@@ -36,10 +36,22 @@ export const probeRuntime = (
   let pointer: MouseEvent | null | false = false;
   let focusPending = false;
   let lastFocus: boolean | null | undefined;
-  // Hover and click reuse the last list until the next geometry event,
-  // because one list of a large page can take longer than a frame.
-  let listed: readonly InstanceBoundary[] | undefined;
-  const list = () => (listed ??= reader.__list());
+  // Hover and click reuse the last measurement, or its error, until the
+  // next geometry event, because one list of a large page can take longer
+  // than a frame. Every measurement replaces the kept one.
+  let listed: (() => readonly InstanceBoundary[]) | undefined;
+  const measure = () => {
+    try {
+      const boundaries = reader.__list();
+      listed = () => boundaries;
+    } catch (error) {
+      listed = () => {
+        throw error;
+      };
+    }
+    return listed();
+  };
+  const list = () => (listed ? listed() : measure());
   const emit = (event: Exclude<ProbeRuntimeEvent, { type: "error" }>) => {
     if (events.includes(event.type)) send(event);
   };
@@ -232,7 +244,7 @@ export const probeRuntime = (
   };
   win.addEventListener("pagehide", dispose, options);
   return {
-    __list: () => run(() => (listed = reader.__list())),
+    __list: () => run(measure),
     __highlight: (
       requested: readonly string[],
       mode: "off" | "highlight" | "pick",
@@ -240,7 +252,7 @@ export const probeRuntime = (
       run(() => {
         if (mode !== "off") {
           reader.__keys(requested);
-          listed = reader.__list();
+          measure();
         }
         keys = requested;
         active = mode !== "off";

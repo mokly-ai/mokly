@@ -110,9 +110,10 @@ nested documents or trust arbitrary messages from consumer scripts.
 for the keys and the mode of the latest `highlight`.
 Hover/geometry updates coalesce to one of each per animation frame, at most
 60 of each per second; pointer exit reports `key: null, boxes: []`. Re-measure
-after geometry events. `hover` and `click` use the boxes of the last
-measurement until the next geometry event, so a style change that raises no
-geometry event keeps the earlier boxes. Decision: reuse, not a new measurement
+after geometry events. `hover` and `click` use the result of the last
+measurement, its boxes or its error, until the next geometry event, `list`, or
+`highlight`. So a style change that raises no geometry event keeps the earlier
+result. Decision: reuse, not a new measurement
 for each pointer frame, because one measurement of a page with many instances
 can take longer than a frame. Inspection data contains keys and boxes only, plus range
 ids and the bounded control/navigation metadata above: never consumer text,

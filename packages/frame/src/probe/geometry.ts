@@ -33,21 +33,25 @@ export const geometry = (doc: Document) => {
     for (let x = left; x <= right; x++)
       for (let y = top; y <= bottom; y++) visit((cells[x * GRID + y] ||= []));
   };
-  for (const node of doc.querySelectorAll("body *"))
-    for (const rect of node.getClientRects()) {
-      const box = edges(rect),
-        shown = combineEdges(box, frame);
+  // One list reads the rectangles of each element once.
+  const read = new Map<Node, Edges[]>();
+  for (const node of doc.querySelectorAll("body *")) {
+    const rects = [...node.getClientRects()].map(edges);
+    read.set(node, rects);
+    for (const box of rects) {
+      const shown = combineEdges(box, frame);
       if (!visible(shown)) continue;
       const index = occluders.push([node, box]) - 1;
       span(shown, (cell) => cell.push(index));
     }
+  }
   // A node's boxes and the hit test of each cut do not depend on the range,
   // so nested ranges reuse them.
   const measured = new Map<Node, Edges[]>();
   const boxesOf = (node: Node) => {
     let boxes = measured.get(node);
     if (!boxes) {
-      const rects = [...nodeRects(doc, node)].map(edges);
+      const rects = read.get(node) ?? [...nodeRects(doc, node)].map(edges);
       // A rectangle outside the viewport stays outside after clipping.
       const clip = rects.some((rect) => visible(combineEdges(rect, frame)))
         ? clipNode(node, frame)
