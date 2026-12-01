@@ -170,9 +170,11 @@ requires that `node`, `npm`, `npx`, `corepack`, `python3` and `git` each
 resolve to one real file on `PATH`.
 It requires that `/proc/swaps` lists `/swapfile` with 4194300 KiB, which is
 4 GiB less the one 4 KiB page of the swap header. It requires that
-`sudo -n true` and `sudo -S true` with empty input both fail, so the workload
-user has no `sudo` grant. A template without `sudo` passes this check. It
-requires that `/proc/self/mountinfo` shows `nosuid` for `/`.
+`sudo -n true` and `sudo -S true` with empty input both fail. A template
+without `sudo` passes this check. It requires that `/proc/self/mountinfo` shows
+`nosuid` for `/`. Under `nosuid`, `sudo` stops before it reads its rules, so a
+pass does not prove that the `sudo` grants are gone. The start command removes
+the `NOPASSWD` rule only when it has the exact form that E2B writes.
 The E2B team key stays in the operator process.
 
 Choose the build reference to probe, and set `CANDIDATE_REFERENCE` to it:

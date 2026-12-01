@@ -109,9 +109,13 @@ Design calls, all my calls on 2026-11-30:
   first call was to merge the runner first and move each environment after the
   merge. The review showed that both environments ran `mokly-build-v10`, so
   builds would run with no swap between the two steps.
-- After an environment moves to `mokly-build-v11`, no earlier release meets the
+- Rollback during the rollout, my call on 2026-12-01 after review finding 6:
+  while main-preview runs `mokly-build-v11` with the runner of `main`, a
+  rollback restores its `mokly-build-v10` reference
+  `8qnsulmlnusbrzsrknvd:5eee4395-f51a-405c-b0cc-91addaa81d2b`, because that
+  runner still turns on swap. After the merge, no earlier release meets the
   template contract, so a rollback disables builds. The decision of 2026-11-26
-  in `docs/ops/build-template.md` already accepts this fallback.
+  in `docs/ops/build-template.md` already accepts that fallback.
 
 Contract owners:
 
@@ -281,8 +285,10 @@ Depends on: every other milestone
 
 Depends on: 3
 
-Move each environment to `mokly-build-v11` so that no build runs without swap,
-as the user decision on review finding 2 says. The GitHub Actions variables
+Move main-preview to `mokly-build-v11` before the pull request opens, as the
+user decision on review finding 2 says. The production step happens just before
+the merge, after this plan is gone, so the pull request description carries it
+as an unchecked pre-merge task. The GitHub Actions variables
 `MKC_MAIN_PREVIEW_APP_CONFIG` and `MKC_PRODUCTION_APP_CONFIG` hold the build
 references.
 
@@ -294,8 +300,6 @@ references.
       the check says "Catalogue ready to review.", and the build log shows
       the failed swap commands of the old runner and no other failure. Record
       it under `### Environments` of the runbook.
-- [ ] Just before the merge, set `builds.template` of production to the same
-      reference. The pull request description repeats this step.
 
 ## Decisions
 
