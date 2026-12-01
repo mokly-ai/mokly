@@ -8,7 +8,7 @@
 
 - **Terms:**
   - **Frame probe:** the script in each published page, built from `packages/frame/src/probe/index.ts` into `packages/frame/dist/browser/frame-probe.js`.
-  - **Probe cap:** the 12,288-byte limit of `docs/protocol/mokly-frame-probe.md:93`, checked by `packages/frame/tests/probe_budget.test.ts` and `tests/probe_inert.test.ts`. The probe was 12,285 bytes on 2026-12-01.
+  - **Probe cap:** the 13,312-byte limit of `docs/protocol/mokly-frame-probe.md:93`, checked by `packages/frame/tests/probe_budget.test.ts` and `tests/probe_inert.test.ts`. The probe was 12,580 bytes on 2026-12-01, after the canvas active frame change.
   - **Range:** the part of a preview document between the start and end markers of one component instance, read by `packages/frame/src/probe/ranges.ts`.
   - **List:** one `list` request, which measures the boxes of every range.
   - **Viewport grid:** the 16 by 16 table in `geometry` that holds, for each cell of the viewport, the indices of the element rectangles that meet that cell, in document order.

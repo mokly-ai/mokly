@@ -89,23 +89,16 @@ fix, but no later event is planned.
 
 ### 5. The probe size budget
 
-Open. Found while building Milestone 2 on 2026-12-01. The built probe is
-12,580 bytes, minified and uncompressed. The budget is 12,288 bytes. The probe
-of `origin/main` was 12,251 bytes. The scroll forwarding and the press report
-add about 330 bytes after the agent compacted the new wheel code.
+Decision (2026-12-01, user, option A): raise the probe budget to 13 KiB,
+13,312 bytes, in `mokly-frame-probe.md` and its two tests. The built probe is
+12,580 bytes. The probe of `origin/main` was 12,251 bytes, and the scroll
+forwarding and the press report add about 330 bytes after the agent
+compacted the new wheel code.
 
-- **Root question:** How does the probe keep a size budget with the scroll
-  forwarding and the press report in it?
-- **A.** Raise the budget to 13 KiB, 13,312 bytes, in
-  `mokly-frame-probe.md` and its two tests. Effort: Small.
-- **B.** Cut about 300 bytes of the existing probe code, without a change of
-  behaviour. The probe is already minified with a string pool, so the cut
-  needs a search for code to remove or merge. Effort: Medium.
-- **C.** Drop `canvas-press` and activate on a visible or pointer
-  `canvas-focus`, which the probe already reports. This brings back the
-  defects that design call 6B fixed. Effort: Medium.
-- **Recommendation:** A. The probe stays a small fraction of a page, and B
-  only buys back a few hundred bytes at a real risk to the probe.
+Rejected: option B, cut about 300 bytes of the existing probe code, because
+the minified probe leaves little to cut, at a real risk to the probe.
+Rejected: option C, drop `canvas-press` and activate on focus, because it
+brings back the defects that design call 6B fixed.
 
 ## Design
 
@@ -204,7 +197,7 @@ viewer does not ask for it yet, so the product keeps today's behaviour.
 - [x] Move the browser frame adapter fixtures to version 5, and regenerate
       the cloud contract fixtures with `cargo xtask mokly-fixtures`.
 - [x] Update the frame package README and the probe README.
-- [ ] Keep the built probe within its size budget, as decision 5 says. It is
+- [x] Keep the built probe within its size budget, as decision 5 says. It is
       12,580 bytes, over the 12,288-byte budget of
       `docs/protocol/mokly-frame-probe.md`.
 

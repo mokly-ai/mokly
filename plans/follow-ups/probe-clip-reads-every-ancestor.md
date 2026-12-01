@@ -7,7 +7,7 @@
 - **Reason:** Every option needs probe bytes, the probe has 3 free bytes under its cap, and the cap is a protocol rule.
 
 - **Terms:**
-  - **Frame probe:** the script in each published page, built from `packages/frame/src/probe/index.ts`. `docs/protocol/mokly-frame-probe.md:93` caps it at 12,288 bytes, and it was 12,285 bytes on 2026-12-01.
+  - **Frame probe:** the script in each published page, built from `packages/frame/src/probe/index.ts`. `docs/protocol/mokly-frame-probe.md:93` caps it at 13,312 bytes, and it was 12,580 bytes on 2026-12-01.
   - **List:** one `list` request, which measures the boxes of every component instance in a page.
   - **`clipNode`:** the function in `packages/frame/src/probe/clipping.ts` that clips one node's box to the overflow and `contain` of its ancestors. The probe and `visibleFrameBox` in `packages/viewer/src/shell/component_geometry.ts` use it.
 - **Background:**
