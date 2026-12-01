@@ -15,5 +15,6 @@
 - **Left out:** A test for the class of drift. It needs the user's approval and a shared check removes the drift itself.
 - **Wider fix:** A.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/frame-readme-overstates-version-rejection.md`, same file `earlier_probe.ts`: its option C would add older versions to the check that option A here changes.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A, because it touches the current wire schema.

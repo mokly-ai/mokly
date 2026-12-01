@@ -13,6 +13,8 @@ import { canvasFrame, publishedProject } from "./support";
 const shell = "[data-mokly-shell]";
 const startPage = `/${accessStartPath}`;
 const index = "/mokly-viewer/index.json";
+const exchangePath = "/_access";
+const renewedFrameToken = "renewed-frame-token";
 const blockedTitle = "This publication can’t open in this browser";
 
 function originOf(catalogueUrl: string | null): string {
@@ -198,19 +200,17 @@ test("a failed bearer confirmation offers Try again", async ({ page }) => {
   await expect(page.locator(shell)).toBeVisible();
 });
 
-test("a private frame that cannot open with its token replaces the viewer with the blocked stage", async ({
-  page,
-}) => {
+async function openUnavailableFrame(page: Page, controlled: boolean) {
   const made = await publishedProject(page, "unavailable-frame-access");
   const origin = originOf(made.catalogueUrl);
   await routeAccessStatus(page, origin, "/", "abort", false);
-  const frameTokens = await routeUnavailableFrame(page, origin);
+  const frameTokens = await routeUnavailableFrame(page, origin, controlled);
   let exchanges = 0;
   page.on("request", (request) => {
     const url = new URL(request.url());
     if (
       url.origin === origin &&
-      url.pathname === "/_access" &&
+      url.pathname === exchangePath &&
       request.method() === "POST"
     )
       exchanges += 1;
@@ -224,15 +224,71 @@ test("a private frame that cannot open with its token replaces the viewer with t
     );
   });
 
-  await open(page, made.publicationPath);
+  const path = controlled
+    ? `${made.publicationPath}?viewport=desktop`
+    : made.publicationPath;
+  await open(page, path);
   await expect(page.locator(shell)).toBeVisible();
   const authorization = await (await indexRead).headerValue("authorization");
   expect(authorization).toMatch(/^Bearer /);
+  if (controlled) {
+    // The server can issue the same token twice in one second. Keep the POST
+    // real and give its successful reply a distinct token for the test frame.
+    await page.route(new URL(exchangePath, origin).href, async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      const response = await route.fetch();
+      if (!response.ok()) return route.fulfill({ response });
+
+      const body: unknown = await response.json();
+      if (
+        typeof body !== "object" ||
+        body === null ||
+        !("token" in body) ||
+        typeof body.token !== "string"
+      )
+        return route.fulfill({ response });
+      return route.fulfill({
+        response,
+        json: { ...body, token: renewedFrameToken },
+      });
+    });
+  }
   await page.getByRole("link", { name: /^Start( Changed)?$/ }).click();
   await expectBlockedStage(page);
   await expect(page.locator(shell)).toHaveCount(0);
   expect(frameTokens.length).toBeGreaterThan(0);
+  return {
+    authorization,
+    frameTokens,
+    get exchanges() {
+      return exchanges;
+    },
+  };
+}
+
+test("a private frame that cannot open with its token replaces the viewer with the blocked stage", async ({
+  page,
+}) => {
+  const { authorization, exchanges, frameTokens } = await openUnavailableFrame(
+    page,
+    false,
+  );
   for (const token of frameTokens)
     expect(`Bearer ${token}`).toBe(authorization);
   expect(exchanges).toBe(1);
+});
+
+test("a private frame with a failed worker gets a new token", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date());
+  const { authorization, exchanges, frameTokens } = await openUnavailableFrame(
+    page,
+    true,
+  );
+  expect(exchanges).toBe(2);
+  for (const token of frameTokens) {
+    expect(`Bearer ${token}`).not.toBe(authorization);
+    expect(token).toBe(renewedFrameToken);
+  }
 });

@@ -1,4 +1,4 @@
-import { encodeAccessMessage, type AccessToken } from "../access/channel.js";
+import { encodeAccessMessage } from "../access/channel.js";
 import type {
   FrameAdapter,
   FrameEvent,
@@ -8,7 +8,7 @@ import { onPageExit } from "../page_exit.js";
 import { origin } from "../probe/values.js";
 
 import { frameHandshake } from "./access_phase.js";
-import { accessRenewal } from "./access_renewal.js";
+import { accessRenewal, type RequestAccess } from "./access_renewal.js";
 import { earlierHandshake, earlierReady } from "./earlier_probe.js";
 import { FrameError } from "./frame_error.js";
 import { notifyFrameListeners } from "./frame_event_listeners.js";
@@ -25,7 +25,7 @@ import { forwardPostMessageEvent } from "./post_message_events.js";
 /** Explicit opt-in for a separately hosted, nonopaque consumer document. */
 export function postMessageAdapter(options: {
   frameOrigin: string;
-  access?: () => Promise<AccessToken>;
+  access?: RequestAccess;
   onAccessFailure?: () => void;
 }): FrameAdapter {
   const frameOrigin = options.frameOrigin;
@@ -88,7 +88,6 @@ export function postMessageAdapter(options: {
         handshake.dispose();
         finishRestore();
         transport.dispose(code);
-        releaseRenewal?.();
         release();
         if (!ready) rejectReady(new FrameError(code));
         if (code === "timeout") notify({ type: "error", code });
@@ -118,6 +117,7 @@ export function postMessageAdapter(options: {
             post(encodeAccessMessage({ type: "token", ...token }));
             renewal.remember(token);
           },
+          joinRenewal: () => renewal.add(win, post),
           onFailure: options.onAccessFailure,
         },
       );
@@ -225,6 +225,7 @@ export function postMessageAdapter(options: {
           if (ready) finishRestore();
           else if (handshake.ready()) {
             ready = true;
+            handshake.joinRenewalAfterReload();
             if (listeners.size) subscribed();
             resolveReady(mounted);
           }
@@ -253,9 +254,6 @@ export function postMessageAdapter(options: {
         }
       };
       release = ownFrame(frame, unload);
-      const releaseRenewal = renewal?.add(win, (message) => {
-        if (ready) post(message);
-      });
       view.signal?.addEventListener("abort", unload, { once: true, signal });
       win.addEventListener("message", receive, { signal });
       win.addEventListener("pagehide", hide, { signal });

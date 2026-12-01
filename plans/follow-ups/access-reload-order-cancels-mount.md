@@ -3,14 +3,14 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-28, from the review of the branch `calummoore/embedded-access-start-page-worker-and-1p13`, finding 4.
-- **Location:** `packages/frame/src/adapters/access_phase.ts:79-81`, `:86-87` and `:95-98`, and `packages/frame/src/access/start.ts:82-87`, where the start page posts `reload` and then reloads.
+- **Location:** `packages/frame/src/adapters/access_phase.ts:94-96`, `:101-102` and `:115-118`, and `packages/frame/src/access/start.ts:97-103`, where the start page posts `reload` and then reloads.
 - **Reason:** Only Firefox can deliver the two events in the wrong order, and only under load. A later adapter release fixes it for every published start page, because each one sends `reload` before it reloads.
 
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
   - **Start page:** the public Mokly page `mokly-viewer/client/access-start.html` that a private frame loads when it has no credential. It asks the host for a token, then posts `reload` on the `mokly-frame-access` channel and reloads itself.
-  - **Relay:** the code in the frame probe of a published screen that passes a token from the adapter to the access worker. It sends no message to the host.
+  - **Relay:** the code in the frame probe of a published screen that passes a token from the adapter to the access worker. After the first handshake of a document that the access worker controls, it sends one `request` with `controlled: true` to the host, as `docs/protocol/mokly-frame-access-renewal.md`, section "Access Relay", says. It sends no other message to the host.
   - **Access phase:** the stages of `postMessageAdapter` from the start page load to the handshake of the reloaded screen. After `reload`, the adapter waits for the next frame `load` and then sends `hello`.
 - **Background:**
   - The adapter expects the `reload` message first and the replacement document's frame `load` event second. In the `start-loaded` stage, a frame `load` disposes the mount, and a later `reload` is ignored without a failure report.
@@ -27,10 +27,10 @@
   - **A.** In `access_phase.ts`, record the replacement `load` and the `reload` message independently after the start page's own `load`, and start the handshake when both have arrived. Count the start page's own `load` first, so that an early `reload` also works. Keep the 10-second deadline until `reload` arrives. Add one order test to `packages/frame/tests/post_message_access.test.ts`. Risk: two independent flags add one more state to the phase. Effort: Small.
   - **B.** The host acknowledges `reload` before the start page navigates. This changes the access messages and the published start page. Effort: Medium.
   - **C.** The adapter reloads the frame itself after `reload`. This changes the start page steps and the meaning of `reload`. Effort: Medium.
-  - **D.** The reloaded document's probe sends an access `loaded` message, so both signals travel on the ordered message path. This changes the relay rule that the relay sends nothing to the host, and adds probe bytes. Effort: Medium.
+  - **D.** The reloaded document's probe sends an access `loaded` message, so both signals travel on the ordered message path. This adds a message type to the access channel and a second relay message, and adds probe bytes. Effort: Medium.
 - **Left out:** A fixed delay, because it gives no order. Sending `hello` at the first `load` after the token, because it breaks the rule that `hello` follows `reload`.
-- **Wider fix:** D, because the replacement document then signals on the ordered message path. D alone still leaves the early `reload` before the start page's own `load`, and it changes the relay rule of `docs/protocol/mokly-frame-access.md`, so it needs the user. If the open plan decision on renewal (D9) makes the relay send `request` to the host, D no longer adds a new relay rule. B, C, and D each change published files, so each still needs A for start pages that are already published.
+- **Wider fix:** D, because the replacement document then signals on the ordered message path. D alone still leaves the early `reload` before the start page's own `load`, and it changes the access channel and the relay rule of `docs/protocol/mokly-frame-access-renewal.md`, so it needs the user. The relay already sends `request` to the host, but only after the handshake, which follows the frame `load`, so that message gives no order. B, C, and D each change published files, so each still needs A for start pages that are already published.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/access-worker-keeps-latest-expiry-unverified.md`, same code: its option E and options B and C here change `start.ts`.
-- **Recommendation:** A. It changes only the host's adapter and covers every published start page. D, the wider fix, is blocked until the user decides on the relay rule.
+- **Related:** `plans/follow-ups/access-renewal-idle-after-failed-first-request.md`, same file `access_phase.ts`, different cause. Neither fix depends on the other. `plans/follow-ups/access-worker-takes-older-tab-token.md`, same file `access_phase.ts`: its wider fix B also adds an access message and probe bytes, so it competes with D here for the probe budget. The token order rule of `docs/protocol/mokly-frame-access.md`, section "Access Worker", resolved the earlier related item on the same `start.ts` code.
+- **Recommendation:** A. It changes only the host's adapter and covers every published start page. D, the wider fix, needs a user decision, because it adds an access message.
 - **Action:** fix after merge, apply A, because it is a rare product bug that a later adapter release fixes everywhere.

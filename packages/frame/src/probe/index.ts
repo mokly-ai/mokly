@@ -1,4 +1,4 @@
-import { decodeAccessMessage } from "../access/channel.js";
+import { decodeAccessMessage, encodeAccessMessage } from "../access/channel.js";
 import { isAccessWorker } from "../access/paths.js";
 
 import { inspectionError } from "./inspection.js";
@@ -14,6 +14,10 @@ const host = hostOrigin(win.location);
 let nonce: string | undefined;
 let runtime: ReturnType<typeof probeRuntime> | undefined;
 let lastRequest = 0;
+const accessWorker = () => {
+  const worker = win.navigator.serviceWorker?.controller;
+  return isAccessWorker(worker, win.location.origin) ? worker : undefined;
+};
 const send = (body: MessageBody): void => {
   const json = encodeMessage(nonce!, body);
   parent.postMessage(
@@ -37,9 +41,7 @@ const receive = (event: MessageEvent<unknown>): void => {
     return;
   if (runtime && decodeAccessMessage(event.data)?.type === "token") {
     try {
-      const worker = win.navigator.serviceWorker?.controller;
-      if (isAccessWorker(worker, win.location.origin))
-        worker.postMessage(event.data);
+      accessWorker()?.postMessage(event.data);
     } catch {
       // The controller may have stopped.
     }
@@ -49,7 +51,8 @@ const receive = (event: MessageEvent<unknown>): void => {
   if (!validHostMessage(message, nonce)) return;
   const { type } = message;
   if (type === "hello") {
-    if (!nonce) {
+    const firstHandshake = !nonce;
+    if (firstHandshake) {
       nonce = message.nonce;
       const maps = win.document.querySelectorAll<HTMLTemplateElement>(
         "template[data-mokly-frame-probe]",
@@ -70,6 +73,11 @@ const receive = (event: MessageEvent<unknown>): void => {
       );
     }
     send({ type: "ready" });
+    if (firstHandshake && accessWorker())
+      parent.postMessage(
+        encodeAccessMessage({ type: "request", controlled: true }),
+        host,
+      );
     return;
   }
   if (!runtime) return;

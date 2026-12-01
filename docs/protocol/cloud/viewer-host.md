@@ -83,7 +83,9 @@ The host keeps the token of the latest exchange in memory only, and its reads
 and its frames share that token. `access` answers with that token while it has
 more than two minutes left, and otherwise runs a new exchange first, so that
 each renewal of the adapter, which starts with one minute left, gets a new
-token. `onAccessFailure` sets the blocked stage of
+token. A call whose `workerFailed` is `true` always runs a new exchange first,
+or joins the one in flight, because the access worker's token failed and can
+be the shared token. `onAccessFailure` sets the blocked stage of
 [Catalogue isolation](./viewer.md#catalogue-isolation).
 
 Link the public `@mokly/viewer/styles.css` export once, and serve the font

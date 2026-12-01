@@ -50,10 +50,9 @@ adapter sends `hello` again for each ready mount with its original nonce. If
 without an error event. During this check, a request timeout fails the request
 without an error event and the `ready` check continues.
 
-A frame that asks for access first runs the access phase of the
-[frame access contract](./mokly-frame-access.md#access-phase). The adapter then
-sends `hello` to the document that loads after the start page, and these rules
-apply to that document.
+The [access phase](./mokly-frame-access.md#access-phase) of the start page and
+the [`request` after `ready`](./mokly-frame-access-renewal.md#renewal) use the
+separate access channel. Those pages say how they relate to this handshake.
 
 ## Wire Protocol v3
 
@@ -147,6 +146,12 @@ a page that an earlier Mokly built, so the reader knows to build it again.
 Support for the version 3 session was rejected, because the viewer would lose
 measurement and canvas input on those pages.
 
+A [restore check](#cross-origin-mount-and-handshake) also sends the version 3
+`hello` and `dispose`. A version 3 `ready` with the original nonce, from the
+exact frame and origin, during that check disposes the mount at once. The
+adapter sends the version 4 `dispose`, pending requests reject with `version`,
+later requests reject with `disposed`, and no error event is sent.
+
 | Type              | Direction | Additional fields                                                             |
 | ----------------- | --------- | ----------------------------------------------------------------------------- |
 | `measure`         | H → F     | `requestId`, `key`                                                            |
@@ -207,5 +212,6 @@ and its version stay unchanged.
 - [Viewer frame adapter](./mokly-frame-adapter.md)
 - [Frame probe](./mokly-frame-probe.md)
 - [Frame access](./mokly-frame-access.md)
+- [Frame access renewal](./mokly-frame-access-renewal.md)
 - [Frame package](./mokly-frame-package.md)
 - [Frame link navigation](./mokly-frame-link-navigation.md)

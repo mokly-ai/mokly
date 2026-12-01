@@ -238,7 +238,8 @@ them, with "go with your recommendations".
   unverified expiry. Not chosen: A, change nothing; B, a server check of the
   expiry; E, only start page hand-offs replace; F, a test request before a
   replacement. Reason: it removes trust in an expiry that nothing verifies.
-  The worker is a published file, so it lands with D9.
+  The worker is a published file, so it lands with D9. Milestone 9d applied
+  it and deleted that follow-up item.
 - **The image smoke: B** of `plans/follow-ups/image-smoke-runs-in-no-gate.md`.
   The smoke runs in the Deploy workflow's `build` job and stops a deploy that
   fails it. This is outside this plan: the nested workspace "Image smoke in
@@ -611,7 +612,7 @@ Depends on: the answers to D9 and D10
 Nothing of the access channel has been released yet, so its version 1 can
 change its message shapes.
 
-- [ ] Update `docs/protocol/mokly-frame-access.md` for these rules:
+- [x] Update `docs/protocol/mokly-frame-access.md` for these rules:
   - After its handshake, the relay sends the existing `request` once, only
     when the access worker controls its document (D9 D).
   - The adapter answers a `request` after `ready` with its token, and it
@@ -623,12 +624,13 @@ change its message shapes.
     controls the page, the start page unregisters that worker before it
     reloads (D9 G).
   - The access worker stores the newest delivered token (token order D).
-- [ ] Update `docs/protocol/mokly-frame-adapter.md` for the argument that the
+  - Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
+- [x] Update `docs/protocol/mokly-frame-adapter.md` for the argument that the
       `access` callback gets, and `docs/protocol/cloud/viewer-host.md`
       ("Sources"): when a call says that the access worker already controls
       the page, the host runs a new exchange; otherwise the two-minute reuse
-      stays.
-- [ ] Align the access pages with the merge of `main` #602, which rejects a
+      stays. Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
+- [x] Align the access pages with the merge of `main` #602, which rejects a
       page from an earlier Mokly with the error `version`: scope the
       sentence of `mokly-frame-access.md` that earlier releases keep
       inspection to pages whose probe speaks the current wire version, state
@@ -636,37 +638,46 @@ change its message shapes.
       failure path after a reload, and state in
       `docs/protocol/mokly-frame-probe-wire.md` what a version 3 reply during
       a back-forward cache restore does (the merged adapter disposes the
-      session and rejects pending requests with `version`).
-- [ ] Update the READMEs of `packages/frame` and `packages/app` where they
-      describe these rules.
+      session and rejects pending requests with `version`). Branch:
+      `calummoore/embedded-access-renewal-by-request-fvgi`.
+- [x] Update the READMEs of `packages/frame` and `packages/app` where they
+      describe these rules. Branch:
+      `calummoore/embedded-access-renewal-by-request-fvgi`.
 
 ## Milestone 9d: Mokly renewal by request
 
 Depends on: 9c
 
-- [ ] Probe relay: after the handshake, send `request` once when an access
+- [x] Probe relay: after the handshake, send `request` once when an access
       worker controls the document. Keep the probe within its 12,288-byte
       budget.
-- [ ] Adapter: answer a `request` after `ready`; add a frame to the renewal
+      Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
+- [x] Adapter: answer a `request` after `ready`; add a frame to the renewal
       clock only when it has asked and is ready; send renewals only to those
       frames; pass the start page's flag to the host's `access` callback.
-- [ ] Start page: send whether an access worker controls the page in its
+      Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
+- [x] Start page: send whether an access worker controls the page in its
       `request`; unregister a controlling access worker when the cookie check
       passes, before the reload.
-- [ ] Access worker: store the newest delivered token. Delete
+      Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
+- [x] Access worker: store the newest delivered token. Delete
       `plans/follow-ups/access-worker-keeps-latest-expiry-unverified.md`.
-- [ ] Package tests for each rule. Regenerate the contract fixtures with
+      Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
+- [x] Package tests for each rule. Regenerate the contract fixtures with
       `cargo xtask mokly-fixtures`.
+      Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
 
 ## Milestone 9e: App fresh token for a failed worker
 
 Depends on: 9c, 9d
 
-- [ ] In `packages/app/src/viewer/access-exchange.ts`, run a new exchange
+- [x] In `packages/app/src/viewer/access-exchange.ts`, run a new exchange
       when the adapter's `access` call says that the access worker already
       controls the page, and keep the two-minute reuse otherwise.
-- [ ] App tests for both cases, and remove the status lines that link this
+      Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
+- [x] App tests for both cases, and remove the status lines that link this
       milestone.
+      Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
 
 ## Milestone 10: End-to-end proof
 

@@ -79,7 +79,7 @@ test("concurrent bearer detail retries and frames share the renewed token", asyn
       return exchangeResponse(number);
     },
   );
-  assert.deepEqual(await publication.access(), {
+  assert.deepEqual(await publication.access({ workerFailed: false }), {
     token: "token-1",
     expiresAt: 310_000,
   });
@@ -94,13 +94,13 @@ test("concurrent bearer detail retries and frames share the renewed token", asyn
     ["guide", "guide"],
   );
   assert.equal(exchanges(), 2);
-  assert.deepEqual(await publication.access(), {
+  assert.deepEqual(await publication.access({ workerFailed: false }), {
     token: "token-2",
     expiresAt: 310_000,
   });
 
   clock.now = 190_000;
-  assert.deepEqual(await publication.access(), {
+  assert.deepEqual(await publication.access({ workerFailed: false }), {
     token: "token-3",
     expiresAt: 490_000,
   });
@@ -123,7 +123,9 @@ test("a bearer read renews after a successful exchange lost its token body", asy
         : exchangeResponse(number),
   );
   clock.now = 190_000;
-  await assert.rejects(publication.access(), { name: "ApiError" });
+  await assert.rejects(publication.access({ workerFailed: false }), {
+    name: "ApiError",
+  });
   assert.equal(exchanges(), 2);
 
   const { calls, transport } = host({ [indexPath]: indexFile });
@@ -226,7 +228,9 @@ test("a late bearer 401 renews once and retries after the token body was lost", 
   await arrived.promise;
   // Another caller renews while the read waits, and that body is lost.
   clock.now = 190_000;
-  await assert.rejects(publication.access(), { name: "ApiError" });
+  await assert.rejects(publication.access({ workerFailed: false }), {
+    name: "ApiError",
+  });
   assert.equal(exchanges(), 2);
   held.resolve();
 

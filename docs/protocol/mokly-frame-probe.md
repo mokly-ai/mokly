@@ -85,9 +85,10 @@ numeric geometry and input values, and focus visibility.
 ## Access Relay
 
 The frame probe also holds the access relay of the
-[frame access contract](./mokly-frame-access.md#access-relay). After the
-handshake, the relay forwards a valid access token from the host to the access
-worker that controls the document, and it sends nothing to the host. The relay
+[frame access renewal contract](./mokly-frame-access-renewal.md#access-relay).
+After the handshake, the relay asks the host once for an access token when the
+access worker controls the document, and it forwards a valid access token from
+the host to that worker. The relay
 uses the separate access channel, so it changes no message of the
 [wire protocol](./mokly-frame-probe-wire.md#wire-protocol-v4).
 

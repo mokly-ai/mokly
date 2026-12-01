@@ -56,6 +56,21 @@ async function hasCookie(): Promise<boolean> {
   }
 }
 
+async function unregisterAccessWorker(): Promise<void> {
+  try {
+    const container = window.navigator.serviceWorker;
+    const controller = container?.controller;
+    if (!isAccessWorker(controller, window.location.origin)) return;
+    const registrations = await container.getRegistrations();
+    const registration = registrations.find(
+      ({ active }) => active === controller,
+    );
+    await registration?.unregister();
+  } catch {
+    // The cookie already works, so reload can proceed.
+  }
+}
+
 async function giveTokenToWorker(message: string): Promise<boolean> {
   try {
     const container = window.navigator.serviceWorker;
@@ -72,10 +87,11 @@ async function giveTokenToWorker(message: string): Promise<boolean> {
 
 function start(host: string) {
   const parent = window.parent;
-  const send = (type: "request" | "reload" | "unavailable") =>
+  const send = (type: "reload" | "unavailable") =>
     parent.postMessage(encodeAccessMessage({ type }), host);
   async function reload(message: string) {
-    if (!(await hasCookie()) && !(await giveTokenToWorker(message))) {
+    if (await hasCookie()) await unregisterAccessWorker();
+    else if (!(await giveTokenToWorker(message))) {
       send("unavailable");
       return;
     }
@@ -99,7 +115,14 @@ function start(host: string) {
     void reload(event.data);
   }
   window.addEventListener("message", receive);
-  send("request");
+  const controlled = isAccessWorker(
+    window.navigator.serviceWorker?.controller,
+    window.location.origin,
+  );
+  parent.postMessage(
+    encodeAccessMessage({ type: "request", controlled }),
+    host,
+  );
 }
 
 const host = hostOrigin(window.location);

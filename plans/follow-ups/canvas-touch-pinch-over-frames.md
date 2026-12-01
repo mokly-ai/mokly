@@ -27,5 +27,6 @@
 - **Left out:** A transparent layer above the frames, because the first touch of a pinch already reaches the frame, and a layer that stays stops taps and scrolling in the frame.
 - **Wider fix:** None, because this is one missing input, not a class of defects.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/access-worker-takes-older-tab-token.md`: its wider fix B also needs probe bytes, so the two compete for the free bytes of the 12,288-byte probe budget.
 - **Recommendation:** A. The compact layout depends on the pinch, and the scroll delay touches only canvas frames on touch screens. Measure the scroll delay on an Android phone first.
 - **Action:** ask the user, because option A trades touch scrolling and probe bytes for the pinch, and no option is clearly best before a measurement.

@@ -12,7 +12,14 @@ const token = {
 };
 
 test("the access channel reads each message and accepts its byte and token limits", () => {
-  for (const type of ["request", "reload", "unavailable"])
+  for (const controlled of [false, true])
+    assert.deepEqual(
+      decodeAccessMessage(
+        JSON.stringify({ ...envelope, type: "request", controlled }),
+      ),
+      { type: "request", controlled },
+    );
+  for (const type of ["reload", "unavailable"])
     assert.deepEqual(
       decodeAccessMessage(JSON.stringify({ ...envelope, type })),
       {
@@ -54,6 +61,20 @@ test("the access channel ignores malformed strings and invalid envelopes", () =>
   for (const [label, data] of [
     ["bad JSON", "{"],
     ["unknown key", JSON.stringify({ ...token, extra: true })],
+    ["missing controlled", JSON.stringify({ ...envelope, type: "request" })],
+    [
+      "non-boolean controlled",
+      JSON.stringify({ ...envelope, type: "request", controlled: "true" }),
+    ],
+    [
+      "extra request key",
+      JSON.stringify({
+        ...envelope,
+        type: "request",
+        controlled: true,
+        extra: 1,
+      }),
+    ],
     [
       "field on a request",
       JSON.stringify({ ...envelope, type: "request", expiresAt: 1 }),

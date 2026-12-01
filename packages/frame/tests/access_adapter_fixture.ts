@@ -8,6 +8,8 @@ import type { FrameAdapter } from "../dist/frame_adapter.js";
 export const frameOrigin = "https://frames.test";
 export const now = 1_700_000_000_000;
 
+type AccessRequestType = "request" | "reload" | "unavailable";
+
 export function accessClock(context: TestContext) {
   context.mock.timers.enable({ apis: ["Date", "setTimeout"], now });
   return context.mock.timers;
@@ -42,8 +44,8 @@ export function accessFrame(adapter: FrameAdapter) {
     ...frameView,
     signal: abort.signal,
   });
-  function sendAccess(type: string) {
-    fake.raw(rawAccess(type));
+  function sendAccess(type: AccessRequestType, controlled = false) {
+    fake.raw(rawAccess(type, controlled));
   }
   return {
     ...fake,
@@ -57,10 +59,10 @@ export function accessFrame(adapter: FrameAdapter) {
       assertNoListeners(abort.signal, "abort", "view signal");
     },
     access: sendAccess,
-    async start() {
+    async start(controlled = false) {
       fake.load();
       const token = fake.nextPost();
-      sendAccess("request");
+      sendAccess("request", controlled);
       return token;
     },
     ready() {
@@ -73,8 +75,13 @@ export function accessFrame(adapter: FrameAdapter) {
   };
 }
 
-export function rawAccess(type: string) {
-  return JSON.stringify({ channel: "mokly-frame-access", version: 1, type });
+export function rawAccess(type: AccessRequestType, controlled = false) {
+  return JSON.stringify({
+    channel: "mokly-frame-access",
+    version: 1,
+    type,
+    ...(type === "request" ? { controlled } : {}),
+  });
 }
 
 export function tokenPacket(token: string, expiresAt: number) {
