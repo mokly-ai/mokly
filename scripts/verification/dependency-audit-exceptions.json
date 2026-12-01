@@ -29,6 +29,76 @@
   },
   {
     "kind": "private-app",
+    "advisory": "GHSA-qxr8-q827-836c",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/config-plugins",
+      "node_modules/@expo/config-plugins/node_modules/glob"
+    ],
+    "until": "2026-12-18",
+    "reason": "@expo/config-plugins in Expo 56 uses glob 13 with repository-authored ignore patterns. Cloud users cannot supply its patterns. Accept the brace-expansion denial-of-service risk in build tools until the other Expo 56 exceptions end, pending SDK 58. No fixed glob 13 release exists; the fix is glob 14.0.6.",
+    "tracking": "https://github.com/advisories/GHSA-qxr8-q827-836c"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-qxr8-q827-836c",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/config",
+      "node_modules/@expo/config/node_modules/glob"
+    ],
+    "until": "2026-12-18",
+    "reason": "@expo/config in Expo 56 uses glob 13 with repository-authored ignore patterns. Cloud users cannot supply its patterns. Accept the brace-expansion denial-of-service risk in build tools until the other Expo 56 exceptions end, pending SDK 58. No fixed glob 13 release exists; the fix is glob 14.0.6.",
+    "tracking": "https://github.com/advisories/GHSA-qxr8-q827-836c"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-qxr8-q827-836c",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/fingerprint",
+      "node_modules/@expo/fingerprint/node_modules/glob"
+    ],
+    "until": "2026-12-18",
+    "reason": "@expo/fingerprint in Expo 56 uses glob 13 with repository-authored ignore patterns. Cloud users cannot supply its patterns. Accept the brace-expansion denial-of-service risk in build tools until the other Expo 56 exceptions end, pending SDK 58. No fixed glob 13 release exists; the fix is glob 14.0.6.",
+    "tracking": "https://github.com/advisories/GHSA-qxr8-q827-836c"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-qxr8-q827-836c",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/@expo/metro-config",
+      "node_modules/@expo/metro-config/node_modules/glob"
+    ],
+    "until": "2026-12-18",
+    "reason": "@expo/metro-config in Expo 56 uses glob 13 with repository-authored ignore patterns. Cloud users cannot supply its patterns. Accept the brace-expansion denial-of-service risk in build tools until the other Expo 56 exceptions end, pending SDK 58. No fixed glob 13 release exists; the fix is glob 14.0.6.",
+    "tracking": "https://github.com/advisories/GHSA-qxr8-q827-836c"
+  },
+  {
+    "kind": "private-app",
+    "advisory": "GHSA-qxr8-q827-836c",
+    "package": "glob",
+    "path": [
+      "packages/app",
+      "node_modules/expo",
+      "node_modules/expo/node_modules/@expo/cli",
+      "node_modules/expo/node_modules/glob"
+    ],
+    "until": "2026-12-18",
+    "reason": "Expo CLI 56 uses glob 13 with repository-authored ignore patterns. Cloud users cannot supply its patterns. Accept the brace-expansion denial-of-service risk in build tools until the other Expo 56 exceptions end, pending SDK 58. No fixed glob 13 release exists; the fix is glob 14.0.6.",
+    "tracking": "https://github.com/advisories/GHSA-qxr8-q827-836c"
+  },
+  {
+    "kind": "private-app",
     "advisory": "GHSA-g3hv-75wg-m249",
     "package": "minimatch",
     "path": [
