@@ -1,0 +1,33 @@
+# Plan template lacks a status-line TODO
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-01, from the review of the branch `calummoore/smaller-json-milestone-6-usage-rows-ateo`: the wider fix D of finding 3, split off.
+- **Location:** `skills/plans/templates/plan.md:49-59` and `skills/plans/SKILL.md:123-127` in the shared skills repository `Firna-AI/skills`, checked at its commit `2538c5f` of 2026-11-28. None in this repository.
+- **Reason:** The fix changes the shared `plans` skill in another repository, with its own pull request and checks.
+
+- **Terms:**
+  - **Status line:** one line below the title of a protocol, architecture or README page that says which behaviour of the page is not built yet, and links the plan milestone or the follow-up item that builds it. The `documentation` skill defines it.
+  - **Plan template:** `skills/plans/templates/plan.md` of the shared skills, the layout of every new plan under `plans/`.
+- **Background:**
+  - The `plans` skill, `skills/plans/SKILL.md:123-127`, says that the commit that completes a milestone also removes or narrows each status line that links that milestone.
+  - The template gives an implementation milestone only `<TODO>` slots, at `skills/plans/templates/plan.md:49-59`. No slot names the status lines.
+  - In the plan `plans/smaller-catalogue-json.md` of this repository, three milestones in a row finished without that step on 2026-12-01. The delegated agents of Milestones 5 and 6 work through the TODO list of their milestone.
+    - Milestone 3 left 26 status lines, which commit `74c8c6bdb` narrowed later.
+    - Milestone 5 left one, in `docs/protocol/cloud/viewer-read-model.md`.
+    - Milestone 6 left two, in `docs/protocol/mokly-live-evidence.md` and `docs/protocol/mokly-entry-details.md`.
+  - That plan then added the TODO "Remove or narrow each status line that links this milestone, and correct each rule on another page that the new behaviour contradicts." to each open milestone that a status line links: Milestones 4, 6, 7, 8 and 9. No status line links Milestones 10 and 11, which are also open, so they have no such TODO. That copy covers only that plan.
+  - For the failure "an agent leaves out one element", the `writing-skills` skill prescribes a required slot in the template.
+- **Problem:** The rule lives only in the skill text, and agents that work through a milestone's TODO list skip it.
+- **Impact if no action:** Each new plan can leave status lines that say built behaviour still waits, and each one costs a review finding and a later fix.
+- **Root question:** How does the agent that completes a milestone meet the status-line step at the moment it ticks the milestone?
+- **Options:**
+  - **A.** Keep the rule in the skill text only. Effort: Small, but the three misses above show that it does not hold.
+  - **B.** Add the TODO by hand to each plan that has status lines, as `plans/smaller-catalogue-json.md` did. Effort: Small for each plan.
+  - **C.** Add a labelled slot to the implementation milestone of `skills/plans/templates/plan.md`: "Remove or narrow each status line that links this milestone, and correct each rule on another page that the new behaviour contradicts." Record the three misses as the case of the change, as the `writing-skills` skill asks. Effort: Medium.
+- **Left out:** A test or lint that fails a status line that links a completed milestone: the `testing` skill gives plans and protocol docs no test beyond the link check, and a new check needs the user's approval.
+- **Wider fix:** C. The template puts the step into every new plan.
+- **Previous examples:** The three misses of `plans/smaller-catalogue-json.md` above. Commit `89c12ef17` of 2026-10-27 removed the stale status line of another plan, the Rust rebuild plan, from about 150 pages. Its message says 151.
+- **Related:** `plans/follow-ups/follow-up-template-workspace-rule.md`, `plans/follow-ups/item-fields-after-added-facts.md`, `plans/follow-ups/follow-up-code-lists-go-stale.md`, `plans/follow-ups/follow-up-effort-grade-mismatch.md` and `plans/follow-ups/follow-up-list-approval-state.md`: the same shared `plans` skill in `Firna-AI/skills`. Each of them changes a template, a reference or the script of that skill, so one skills pull request can carry this item with them.
+- **Recommendation:** C. It reaches every new plan with one change to the shared template.
+- **Action:** fix after merge, apply C, because the change belongs to the shared skills repository, not to this branch.

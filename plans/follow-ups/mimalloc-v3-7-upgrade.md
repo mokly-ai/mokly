@@ -109,6 +109,10 @@
   - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md)
     measures the core RSS that freed pages keep. Lost purges can be part of
     that gap.
+  - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
+    a weak link, the allocator. Its recommended option I comes back only
+    after an allocator change removes the retained core RSS, and this
+    upgrade is one possible allocator change.
 - **Recommendation:** B. It removes both problems with upstream's own fixes and
   adds no source that Mokly must keep.
 - **Action:** fix after merge, apply B, because no crates.io release vendors

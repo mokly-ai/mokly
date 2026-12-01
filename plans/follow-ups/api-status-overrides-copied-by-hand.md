@@ -38,6 +38,8 @@
   - PR #34, commit `66d41826`, added 410 to `failure()` and `upload-expired` to the `Error` schema, but kept "426/408" in the description.
   - PR #49, commit `44f2a5f3`, then copied that text into Rust.
   - The `ErrorResponse` text at `crates/mkc-api/src/contract/responses.rs:10` said that "the standard code fixes the status". The cloud pull request #111 pointed it to the upload statuses that the `Error` schema names, so option B covers it too.
-- **Related:** None open. The cloud pull request #111 fixed and deleted `plans/follow-ups/openapi-error-description-omits-410.md`, whose option C was option B here.
+- **Related:**
+  - `plans/follow-ups/older-index-screen-list-logs-error.md`: the same code. Its option B gives `operation-unavailable` the log level warn in `severity_tests.rs`, a level that its status does not set. Option B here makes that test read one table of status overrides, so the branch that lands second keeps both rules in that test.
+  - The cloud pull request #111 fixed and deleted `plans/follow-ups/openapi-error-description-omits-410.md`, whose option C was option B here.
 - **Recommendation:** B. It prevents this drift inside this repository, and the `rest-api.md` table test then checks the table that `failure()` uses.
 - **Action:** ask the user, because condition 6 holds: the review-fix rule leaves every code-structure finding to the user.

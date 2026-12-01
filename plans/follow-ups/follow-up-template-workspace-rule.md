@@ -52,6 +52,9 @@
   - [follow-up-items-cite-conditions-by-number.md](./follow-up-items-cite-conditions-by-number.md):
     the same kind of fix, the reason of an item in plain words. That item
     needs no skill change, because the item layout already says it.
+  - [plan-template-lacks-status-line-slot.md](./plan-template-lacks-status-line-slot.md):
+    another change to the shared `plans` skill: a status-line slot in the
+    plan template. One skills pull request can carry both.
 - **Recommendation:** B. One phrase makes the template match the rule.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.

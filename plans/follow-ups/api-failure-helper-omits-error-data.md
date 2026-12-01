@@ -20,6 +20,10 @@
 - **Left out:** None. A and B are the two shapes of the helper.
 - **Wider fix:** A. The type then makes a wrong envelope fail to compile.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/operation-unavailable-test-errors-mislabelled.md`: the same file and the same argument. Its option B adds a helper beside `failureFor` that builds an `ApiError`, and that helper needs a `data` argument too. One typed `data` argument can serve both helpers.
+  - `plans/follow-ups/one-reason-branch-tests-lack-a-contrast.md`: the same file, `api-responses.ts:12-28`. Its option B adds a helper beside `apiFailure`, which option A here changes.
+  - `plans/follow-ups/app-tests-replace-the-request-hook.md`: a weaker link, the same helper. Its option C answers every failure of the moved tests with `apiFailure`, so a moved test whose failure carries data needs option A here.
 - **Recommendation:** A. It makes the compiler check every routed failure.
 - **Action:** ask the user, because condition 6 holds: the finding concerns a test helper, a category that the review-fix rule does not let an agent fix alone.
 

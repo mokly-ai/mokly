@@ -77,9 +77,13 @@
 - **Previous examples:** The 16 items above. The first round of the review of
   `calummoore/mokly-cheaper-sidecar-describe-dlz0` found the same mismatch in
   `plans/follow-ups/prepare-only-describe.md`, and that branch fixed it.
-- **Related:** `plans/follow-ups/follow-up-code-lists-go-stale.md`: another
-  rule for the shared `plans` skill from the same review. The two can change
-  the skill in one pull request.
+- **Related:**
+  - `plans/follow-ups/follow-up-code-lists-go-stale.md`: another rule for the
+    shared `plans` skill from the same review. The two can change the skill
+    in one pull request.
+  - [plan-template-lacks-status-line-slot.md](./plan-template-lacks-status-line-slot.md):
+    another change to the shared `plans` skill: a status-line slot in the
+    plan template. One skills pull request can carry both.
 - **Recommendation:** B. It fixes the 14 open items and prevents new cases
   with one sentence. C best protects the scores, but it changes a shared
   script.

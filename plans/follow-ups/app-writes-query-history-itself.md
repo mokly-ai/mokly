@@ -23,6 +23,6 @@
 - **Recommendation:** B, if the evaluation shows that the depth assertions pass unchanged. Otherwise A.
 - **Action:** ask the user, because condition 4 holds: the evaluation decides between two designs with real trade-offs.
 
-The same milestone asked to settle why `screen` is a key the app drops. `docs/protocol/cloud/viewer-address-state.md:116-118` now states it: React Navigation reserves `screen`. That part is done.
+The same milestone asked to settle why `screen` is a key the app drops. `docs/protocol/cloud/viewer-address-state.md:119-121` now states it: React Navigation reserves `screen`. That part is done.
 
 Source: [Milestone 13G](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/mokly-cloud-follow-ups.md?plain=1#L461-L496) of the deleted plan.

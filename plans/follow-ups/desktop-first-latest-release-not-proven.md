@@ -36,3 +36,4 @@
 - **Impact if no action:** A defect in the promotion can leave every release a draft, so the future download page links break. A defect in the updater path can strand installed `0.1.0` apps. A defect in the record download or in the digests makes each rerun after a complete upload fail, so that release needs a new version.
 - **Needs:** The first desktop release after the merge, the first rerun of a platform job in a release run, and a Mac with `0.1.0` installed.
 - **Done when:** Each check of the task has a dated result, and each failure has a fix pull request.
+- **Related:** `plans/follow-ups/desktop-update-path-not-proven.md`: the same proof on the same files. That item installs `0.4.0` on macOS and Linux, runs **Check for updates** and confirms the update to the first desktop release that reads catalogue index 10.

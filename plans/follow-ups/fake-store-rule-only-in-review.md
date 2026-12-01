@@ -137,9 +137,14 @@
     a Low finding under the review prompt rule. The same branch replaced the
     helper with the production `MemoryCache`.
   - These examples show the gap. This item does not change them.
-- **Related:** `plans/follow-ups/log-text-states-unsettled-outcome.md` also adds a rule to
-  `skills/rust/references/architecture.md` and `skills/rust/SKILL.md` in
-  `Firna-AI/skills`, so one skills branch can carry both rules.
+- **Related:**
+  - `plans/follow-ups/log-text-states-unsettled-outcome.md` also adds a rule
+    to `skills/rust/references/architecture.md` and `skills/rust/SKILL.md` in
+    `Firna-AI/skills`, so one skills branch can carry both rules.
+  - `plans/follow-ups/app-tests-replace-the-request-hook.md`: the same class
+    of test double, in the cloud app. That item removes the map-backed
+    stand-in for the resource hook of the app. This item adds the rule to
+    the shared skills.
 - **Recommendation:** C. As the structural wider fix, it gives authors and
   reviewers one text, so no current weak-test criterion can again exist only
   in review.

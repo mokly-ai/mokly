@@ -17,7 +17,7 @@
   (`encode_index`), `crates/mokly-server/src/changes_execution.rs:162`
   (`ChangesPass::publish`) and line 191 (`install_ready`),
   `crates/mokly-server/src/shared_publication.rs:77` (`SharedPublication::changes`),
-  `crates/mokly-model/src/projection.rs:76` (`index`), and
+  `crates/mokly-model/src/projection.rs:73` (`index`), and
   `crates/mokly-compare/src/projection_index.rs:23` (`apply`).
 - **Reason:** The code lies outside the diffs of both branches that found it,
   and on 2026-11-21 the user asked for a separate later task. On 2026-11-22
@@ -29,10 +29,8 @@
 - **Source:** Implementation.
 - **Category:** Performance.
 - **Terms:**
-  - **Detail:** one `EntryDetailV4` record of a catalogue entry, held behind
-    an `Arc` in `Snapshot::details`. With entry detail version 5, one family
-    file holds the details of a parent and its variants, so Serve builds,
-    encodes and reuses one family file, not one detail for each entry.
+  - **Detail:** one `EntryDetailV5` record of a catalogue entry, which Serve
+    holds behind an `Arc` in `Snapshot::details`.
   - **Classification:** one Changes pass of Serve after a source edit, which
     finds or prepares the base, compares every view, and publishes the result.
   - **Warm edit:** a source edit in a running Serve process after its first
@@ -83,12 +81,14 @@
   - `SharedPublication::changes` takes the build lock and calls
     `changes::project` with the current snapshot. This runs on each Changes
     publication, on the path to the Changes result.
-  - `changes::project` builds the next snapshot from a clone of the current
-    one. Then it runs these parts in this order:
+  - `changes::project`, at `crates/mokly-server/src/changes.rs:158-210`, runs
+    these parts in this order:
     - `projection::index` builds the whole index from the catalogue model and
       the view keys.
     - `projection_index::apply` adds the comparison result. The records and
       the detail ids of removed entries follow.
+    - Then `project` builds the next snapshot from clones of the parts of the
+      current one, at lines 193-203.
     - `changes_detail::apply` computes the inputs of each detail: the source
       detail, the workspace projection of the entry, and its Changes
       evidence. When they equal the inputs of the record of the previous
@@ -105,6 +105,29 @@
       value tree.
   - After `project`, the publication installs the comparison metadata files.
     Then it swaps the snapshot and sends one event.
+  - The unit of reuse at the head of 2026-12-01:
+    - Serve builds, encodes and reuses one detail for each entry. It keeps the
+      details by entry path in `Snapshot::details` at
+      `crates/mokly-server/src/snapshot.rs:40`, keeps four slots for each path
+      in `RecentDetails` at `crates/mokly-server/src/detail_publication.rs:16`,
+      and writes each detail as `entries/{path}.json` at
+      `crates/mokly-server/src/changes_detail.rs:45`.
+    - At that head, the change that raises the catalogue index to version 10
+      and the entry detail to version 5, on the branch
+      `calummoore/json-optimisation-plan-4bg8`, sets `ENTRY_DETAIL` to 5 in
+      `crates/mokly-model/src/versions.rs`, and no code builds a family file.
+    - `docs/protocol/mokly-shell-delivery.md` already requires one family
+      file for a parent and its variants, in its section Routes. Its section
+      Updates In Serve requires that a family whose content does not change
+      keeps its file. The status lines of that page and of
+      `docs/protocol/mokly-format-versions.md` say that the family files and
+      their reuse in Serve are not built yet.
+    - When the planned family files land, the unit of reuse becomes the
+      family: Serve then builds, encodes and reuses one family file, not one
+      detail for each entry.
+  - The `mokly-cloud` catalogue of the measurements below now lives in this
+    repository: the root `mokly.config.json`, with its entries under
+    `docs/mockups/src/entries`.
   - The copy question of 2026-11-19 and the current code:
     - On 2026-11-19 this item said that the clone shares each detail `Arc`
       with the current snapshot, so `make_mut` copies every detail.
@@ -137,6 +160,15 @@
     `changes.classify` per warm mokly-cloud edit at 181 ms on `main` and
     140 ms with the cuts of that date, which also include two cuts outside
     this phase.
+  - The problem over time:
+    - Later warm edits share their unchanged details since 2026-11-22.
+    - Until 2026-11-22 the problem was: each warm edit spends a mean of
+      55.6 ms in the ready publication, almost all of it in
+      `changes::project`, which built the whole index and every detail again.
+    - The figures of this item count one detail for each entry, which Serve
+      still builds at the head of 2026-12-01. When the planned family files
+      land, the same edit builds one family file for each family, so the
+      counts and the timings then need a new measurement.
   - Requirements that stay:
     - Each publication replaces the index and the details in one step and
       raises `revision` by one. Source:
@@ -144,9 +176,9 @@
     - The index lists the `detailId` of each detail file. A family whose
       content does not change keeps the `detailId` and the bytes of its file,
       apart from `revision`. Source: the same section. In release `v0.23.0`
-      the rule holds for the detail of each entry. With entry detail version 5, which
-      the change that raises the catalogue index to version 10 writes, it
-      holds for each family file.
+      and at the head of 2026-12-01, Serve applies the rule to the detail of
+      each entry. When the planned family files land, it holds for each
+      family file.
     - The event stream writes one message for each publication. A failed
       candidate leaves the last published state in place. Source: the same
       section.
@@ -223,15 +255,9 @@
       no saving was measured.
 - **Problem:** The first edit after a warm start builds all 366 entry details
   of mokly-cloud, with a mean of 125 ms, because Serve holds no encoded detail
-  of the startup generation to share. Later warm edits share their unchanged
-  details since 2026-11-22. The split of 2026-11-22 gives the encodes as 37 to
-  46 ms of that work, and option H, which removes them, costs memory near the
-  2% limit. Until 2026-11-22 the problem was: each warm edit spends a mean of
-  55.6 ms in the ready publication, almost all of it in `changes::project`,
-  which built the whole index and every detail again. These figures count
-  one detail for each entry. With entry detail version 5 the same edit
-  builds one family file for each family, so the counts and the timings of
-  this item need a new measurement.
+  of the startup generation to share. The split of 2026-11-22 gives the
+  encodes as 37 to 46 ms of that work. Option H, which removes them, costs
+  memory near the 2% limit.
 - **Impact if no action:** The first edit after each warm start keeps about
   125 ms more on the path to published Changes than the later edits.
 - **Root question:** How can Serve publish the ready Changes state sooner
@@ -243,8 +269,9 @@
     part of `changes::project`, the metadata installation, and the commit.
     Time the stamp alone, and check whether it copies a detail. Count the
     details that `RecentDetails::publish` reuses and encodes, and give the
-    size of the encoded index. Run the `mokly-cloud` catalogue,
-    `examples/basic`, and the default React variant of the
+    size of the encoded index. Run the `mokly-cloud` catalogue, now the root
+    `mokly.config.json` of this repository, `examples/basic`, and the default
+    React variant of the
     [large fixture](../../tests/fixtures/large/README.md). Keep the probe and
     its results out of the repository, and add no test. Then record the split
     here, and recommend the option for the largest part. On 2026-11-19, A
@@ -360,9 +387,9 @@
     and `keep`. I brings back the ready rebuild slot and the `find` and
     `holds` of H, which `11f8e4ac4` removed, with a new record form and its
     use in `publish`, and tests for a share, a failed check, and the id.
-    Effort: Medium. With entry detail version 5, H and I keep one slot and
-    one equality check for each family, not for each entry path, because the
-    reuse rule moves from the entry to the family.
+    Effort: Medium. When the planned family files land, H and I keep one
+    slot and one equality check for each family, not for each entry path,
+    because the unit of reuse then becomes the family.
 - **Left out:**
   - Change nothing. It fails the goal of a shorter warm edit.
   - Publish `ready` before the projection ends, or publish the index and the
@@ -398,19 +425,23 @@
     request ranks the fix of the first edit after a warm start with the safe
     CPU cuts of the pass.
   - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md): the
-    retained core RSS that decides whether H with I can come back.
+    retained core RSS that decides whether I can come back.
   - [follow-up-text-errors-2026-11-22.md](./follow-up-text-errors-2026-11-22.md):
     the same term. It corrects the definition of a warm edit in this item.
-- **Recommendation:** H with I, only if an allocator change removes the
-  retained core RSS that the item
+  - [mimalloc-v3-7-upgrade.md](./mimalloc-v3-7-upgrade.md): a weak link, the
+    allocator. Its upgrade is one possible allocator change for the condition
+    that the recommendation here waits for: the end of the retained core RSS.
+- **Recommendation:** I, only if an allocator change removes the retained
+  core RSS that the item
   [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md)
-  describes. H is the only measured cut of the first edit on the critical
-  path, and I removes its typed copies. Without the allocator change, the
-  memory of H stays near the 2% limit. Until 2026-11-22 the recommendation
-  was A, on the first edit after a warm start, and then H if the split shows
-  that the detail builds are its largest part; before that it was A on every
-  warm edit, and until 2026-11-21 it was A, then B if the measurement showed
-  a cost.
-- **Action:** fix after merge, apply H with I, because the performance
-  orchestrator chose on 2026-11-22 that H comes back as its own small pull
-  request only after an allocator change removes its retained RSS.
+  describes. I is H with no typed copy in a ready record. H is the only
+  measured cut of the first edit on the critical path, and I removes its
+  typed copies. Without the allocator change, the memory of H stays near the
+  2% limit. Until 2026-12-01 this line named "H with I" for the same choice.
+  Until 2026-11-22 the recommendation was A, on the first edit after a warm
+  start, and then H if the split shows that the detail builds are its largest
+  part. Before that it was A on every warm edit, and until 2026-11-21 it was
+  A, then B if the measurement showed a cost.
+- **Action:** fix after merge, apply I, because the performance orchestrator
+  chose on 2026-11-22 that H comes back as its own small pull request only
+  after an allocator change removes its retained RSS.

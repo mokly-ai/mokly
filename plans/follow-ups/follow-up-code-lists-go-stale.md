@@ -56,6 +56,9 @@
   - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
     another rule for "Keeping an item current", for the fields, causes, and
     links of an item when a change adds facts to it.
+  - [plan-template-lacks-status-line-slot.md](./plan-template-lacks-status-line-slot.md):
+    another change to the shared `plans` skill: a status-line slot in the
+    plan template. One skills pull request can carry both.
 - **Recommendation:** B. One sentence keeps such lists checkable.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.

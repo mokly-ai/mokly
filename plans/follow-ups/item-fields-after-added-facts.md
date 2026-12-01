@@ -86,6 +86,9 @@
     an earlier case of the missing **Related** lines.
   - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md):
     another rule for the shared `plans` skill from the same reviews.
+  - [plan-template-lacks-status-line-slot.md](./plan-template-lacks-status-line-slot.md):
+    another change to the shared `plans` skill: a status-line slot in the
+    plan template. One skills pull request can carry both.
 - **Recommendation:** B. One rule covers every case of the reviews of one
   change.
 - **Action:** ask the user, because B changes the shared skills of every

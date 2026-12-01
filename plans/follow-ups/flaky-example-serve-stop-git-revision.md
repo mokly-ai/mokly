@@ -1,10 +1,10 @@
 # Example Serve fails to stop after browser shards
 
-- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-18, from PR #341, branch `calummoore/mokly-stamp-early-exit`, at the request of the follow-up orchestrator, which owns the flaky-test items.
-- **Location:** `tests/browser/hosts.ts:45-50`, `tests/browser/setup.ts:63` and `:141`, `tests/browser/example_setup.ts:32`, `tests/helpers/example_base.ts:1-8`, and `scripts/verification/serve-process.mjs:137-159`.
-- **Reason:** On 2026-11-26 the user chose option B, and the branch `calummoore/ci-speed-flaky-decisions-a` applied it. The fix waits for the next CI failure, which now names the exit code and the signal.
+- **Location:** `tests/browser/hosts.ts:45-51`, `tests/browser/setup.ts:63` and `:149`, `tests/browser/example_setup.ts:32`, `tests/helpers/example_base.ts:1-8`, `scripts/verification/serve-process.mjs:137-159`, `scripts/verification/serve-process-worker.mjs:6-10` and `:16-18`, and `tests/browser_host_parent_death.test.ts:58`.
+- **Reason:** On 2026-11-26 the user chose option B, and the branch `calummoore/ci-speed-flaky-decisions-a` applied it. The fix waits for the next CI failure of the global teardown, which now names the exit code and the signal.
 
 - **Source:** Implementation.
 - **Category:** Test.
@@ -29,7 +29,7 @@
         [mokly/git-failed] Git exited with status 128: fatal: Needed a single revision
     ```
 
-  - The stack runs through `tests/browser/setup.ts:63` and `:141`, `tests/browser/hosts.ts:48`, and `tests/browser/example_setup.ts:32`.
+  - The stack of those failures ran through `tests/browser/setup.ts:63` and `:141`, `tests/browser/hosts.ts:48`, and `tests/browser/example_setup.ts:32`, at the commits of their runs. At the head of 2026-12-01 the teardown's `await close()` is at `tests/browser/setup.ts:149`, and the error is at `tests/browser/hosts.ts:48-50`.
   - These jobs failed this way. In each, every test of the shard passed, and only the global teardown failed:
     - PR #341, run 44408550558 attempt 1, job 135170626095, `Browser (Node 22.15.0, shard 3/4)`, commit `12c3f5734`. PR #341 changes only the input stamp check of `mokly-render`, so the failure lies outside it.
     - The rerun of the same job, attempt 2, job 135182862242. It failed in the same way.
@@ -72,7 +72,20 @@
   - The file watch failure was a separate machine prerequisite. The machine had 63,308 watches against a limit of 65,536. The Conductive runner owned 63,215 of those watches. Raising the machine limit to 1,048,576 changed no product, test, assertion, or workflow.
   - One narrow lifecycle check passed on `a177da3ca`, and one passed on the frozen main control `36cfd7cf7`. Both reached Browse readiness and Changes unavailable, kept exactly one expected Git diagnostic, and stopped with exit code 0 and no signal. These narrow checks did not reproduce the full Browser workload.
   - The unchanged full Browser rerun at `7f4220e7a` then passed all 2,305 cases, with zero failures, skips, or cancellations. Its strict reporter completed without errors. An ignored Node diagnostics-channel observer recorded the shared Example native binary, shim, and Node worker. All three exited with code 0 and no signal. The observer added no signal handler or stop policy. This pass identifies no cause for the earlier cleanup failure. No product, test, or workflow fix was made.
-- **Problem:** Global teardown sometimes fails after every test passed because the Example Serve worker does not exit with code 0. Its output contains the same `[mokly/git-failed]` text as the expected initial diagnostic. The error omits the exit code and signal, so it cannot identify a second Git failure or another stop cause.
+  - On 2026-12-01, a local `cargo xtask check --suite viewer` run on a computer with about 7 GB of memory, on the branch `calummoore/smaller-json-milestone-6-usage-rows-ateo` at `5753bf573`, failed one test of the same stop path: `killing the Serve binary leaves no sidecar of its browser host`, at `tests/browser_host_parent_death.test.ts:58`. The test kills the native binary and expects `exit code 1, signal null`. The failure text, with the port of the run:
+
+    ```text
+    Example Serve did not stop cleanly, exit code null, signal SIGINT:
+    Mokly listening at http://127.0.0.1:{port}
+    Mokly cache: {cache path}
+    [mokly/git-failed] Git exited with status 128: fatal: not a git repository (or any of the parent directories): .git
+    ```
+
+  - The test then passed 3 of 3 runs alone, with `node --import tsx --test tests/browser_host_parent_death.test.ts`, and the rerun of the suite passed 3,729 of 3,729 tests. This is the first failure that names a signal: the Node worker ended by SIGINT, with no exit code.
+  - A SIGINT does not end the worker by default. The worker catches SIGINT and SIGTERM and passes each to the shim while the shim runs, at `scripts/verification/serve-process-worker.mjs:6-10`. It takes its exit code from the shim, or 1 when the shim ended by a signal, at `:16-18`. So a SIGINT that the worker's listener handles cannot end the worker with `exit code null, signal SIGINT`.
+  - A guess, not a confirmed cause: the test does not wait for the shim to exit before `host.close()` sends SIGINT to the process group. After the kill of the binary, the shim exits, and the worker then sets its exit code and disconnects. A SIGINT that reaches the worker while it exits, when its listener may no longer handle the signal, can end it. Nobody checked this window. A worker that ends by SIGINT also has no exit code 0, so the same race can fail the global teardown.
+  - This local failure does not meet the condition that the **Action** waits for: a CI failure of the global teardown that names the exit code and the signal. It came from a local run and from another test, which kills the native binary on purpose and expects exit code 1. In the global teardown nothing kills the binary, so this failure gives no exit code or signal of a teardown failure. It gives A one lead to check first: a SIGINT that ends the worker.
+- **Problem:** Global teardown sometimes fails after every test passed because the Example Serve worker does not exit with code 0. Its output contains the same `[mokly/git-failed]` text as the expected initial diagnostic. Since 2026-11-26 the error names the exit code and the signal, at `tests/browser/hosts.ts:49`, but no recorded teardown failure has them yet, so the stop cause stays unknown.
 - **Impact if no action:** Required CI fails on healthy pull requests, and each author must rerun the job or ask why. One rerun of PR #341 failed again.
 - **Root question:** Why does the Example Serve worker sometimes end with an exit code other than 0 when the global teardown stops it?
 - **Options:**
@@ -85,7 +98,6 @@
   - Only two approaches are real, because before a source is named, work can only repeat the shard or add evidence to the next failure.
 - **Wider fix:** None. The cause is unknown, so no class of failure is known yet.
 - **Previous examples:** The deleted item `browser-host-cleanup-failure.md`, at the permalink above, recorded the same cleanup failure before PR #322 kept its inner errors.
-- **Related:** None.
-- **Recommendation:** B. The first recommendation was A, before the repetitions of 2026-11-19. All 21 clean runs gave no failure to study. B makes the next CI failure show the exit code and signal of `server.stop()`. A stays the only option that fixes the failure. It still needs a reproducible failure or a named source.
-- **Action:** fix after merge, apply A when a CI failure gives the exit code and the signal, because the user chose B on 2026-11-26 to get that evidence first.
+- **Recommendation:** A. B shipped on 2026-11-26, so A is the only option left that fixes the failure, and it starts when a teardown failure names its exit code and signal. It still needs a reproducible failure or a named source. Until 2026-11-26 the recommendation was B, because the 21 clean runs of 2026-11-19 gave no failure to study. Before those runs it was A.
+- **Action:** fix after merge, apply A when a CI failure of the global teardown gives the exit code and the signal, because the user chose B on 2026-11-26 to get that evidence first.
 - **Applied:** On 2026-11-26, `tests/browser/hosts.ts` started to name the exit code and the signal in the error, for example `Example Serve did not stop cleanly, exit code 1, signal null:`. `tests/browser_host_parent_death.test.ts` checks that text. A SIGKILL from the 10-second stop guard of `scripts/verification/serve-process.mjs` shows as `signal SIGKILL`.

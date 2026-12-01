@@ -25,5 +25,6 @@
 - **Left out:** One shared migrated schema with a rolled-back transaction for each test, because many tests check real concurrent transactions and need committed rows.
 - **Wider fix:** B.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`: the same likely cause and a shared fix. Each API smoke there starts a server process that runs `migrate` and waits for the lock `739217004` behind the migrations here, and its option B builds on option B here.
 - **Recommendation:** A, while the job stays off the critical path. Choose B when this job sets the CI wall time.
 - **Action:** ask the user, because the change is a speed-up of a shared test fixture with no effect on the CI wall time today. The user chose A on 2026-11-26.

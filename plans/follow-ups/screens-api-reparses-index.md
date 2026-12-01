@@ -8,7 +8,7 @@
   - The read slots: `crates/mkc-publications/src/stored_index.rs:54-69`.
   - The stored screen views: `crates/mkc-publications/src/screen_observation.rs:9-30`, `crates/mkc-publications/src/reservation/finish.rs:46` and `:140`, `crates/mkc-db/migrations/202609162000_publications/up.sql:63-70`, `crates/mkc-db/migrations/202610081500_screen_paths/up.sql:1` and `crates/mkc-db/migrations/202611021200_publication_base_comparison/up.sql:9-20`.
   - The app: `packages/app/src/data/publications.ts:41`, `:52` and `:177-189`.
-  - The protocol pages: `docs/protocol/cloud/viewer-read-model.md:208-213`, `:234-235` and `:246-250`, and `docs/protocol/cloud/publication-review.md:90-91`.
+  - The protocol pages: `docs/protocol/cloud/viewer-read-model.md:204-209`, `:230-231` and `:242-246`, and `docs/protocol/cloud/publication-review.md:90-91`.
 - **Reason:** Option C needs a migration and a new write in the ready transaction, and a single reader still gets the full list of a large catalogue: in an estimated 8 s with the index version 9 of 2026-11-28, and faster but unmeasured with index version 10.
 
 - **Source:** Implementation.
@@ -27,7 +27,7 @@
   - The ready transaction already stores the screen views of a publication with a comparison. `crates/mkc-publications/src/screen_observation.rs:9-30` builds them, and `crates/mkc-publications/src/reservation/finish.rs:46` and `:140` write them.
   - `crates/mkc-db/migrations/202609162000_publications/up.sql:63-70` creates the table, and `crates/mkc-db/migrations/202610081500_screen_paths/up.sql:1` renames its `screen_id` column to `screen_path`. The table has no title column, so the list cannot come from it today.
   - The trigger in `crates/mkc-db/migrations/202611021200_publication_base_comparison/up.sql:9-20` refuses screen views for a publication without a comparison.
-  - The protocol pages name the source of the list. `docs/protocol/cloud/viewer-read-model.md:208-213` says that the projection reads the stored catalogue index. Lines 234-235 and 246-247 say that only `listScreens` reads it, and lines 247-250 require a reauthorization after that read. `docs/protocol/cloud/publication-review.md:90-91` says that the list reads the stored index with the same projection and the same bounds as admission.
+  - The protocol pages name the source of the list. `docs/protocol/cloud/viewer-read-model.md:204-209` says that the projection reads the stored catalogue index. Lines 230-231 and 242-243 say that only `listScreens` reads it, and lines 243-246 require a reauthorization after that read. `docs/protocol/cloud/publication-review.md:90-91` says that the list reads the stored index with the same projection and the same bounds as admission.
   - The section "API Upload Memory Sizing" of `docs/ops/environment.md` gives a sizing estimate of about 1.4 GiB under the 1.5 GiB API limit, from measured workloads. It is not a bound: some accepted index shapes and screen replies pass it.
   - On 2026-11-30 the user chose one format change, with catalogue index version 10. With that change, the prop schemas, the props, the controls, the display text and the document keys leave the index. The compact index of `Firna-AI/conductive` then falls from 20.8 MB to about 1.4 MB, and the screens list parses about 94% fewer bytes. Each page still parses the whole stored index, and no reader time is measured for that index.
   - The same day the user chose that, with that change, the shared stored-index read keeps an older index version apart from invalid data. `listScreens` answers 503 `operation-unavailable` for a stored index of an older version, and `internal-error` for invalid data, under the section "Screens — `listScreens`" of `docs/protocol/cloud/viewer-read-model.md`.
@@ -58,5 +58,6 @@
   - `plans/follow-ups/stored-index-blocking-adapter.md`: the same code. Option C here removes the screens API as a caller of the stored-index `load` that that item changes.
   - `plans/follow-ups/app-list-reads-drop-later-pages.md`: the same code. Its option B changes the page walk of `followPages` in `packages/app/src/data/publications.ts`, which this item counts for `listScreens`.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same sizing. Each page here is one stored-index read of the parse shapes of that item, which option C here removes from the request path.
+  - `plans/follow-ups/older-index-screen-list-logs-error.md`: the same code and the same decision of 2026-11-30. That item decides how the API logs the `operation-unavailable` answer for an older stored index, at line 102 of the Screens arm. Its option D changes that answer to a 4xx reason, so option C here must keep the answer that holds then.
 - **Recommendation:** C. It removes the index read from the request path.
 - **Action:** fix after merge, apply C, because it needs a migration, and a single reader still gets the full list without a timeout, in an estimated 8 s at index version 9.

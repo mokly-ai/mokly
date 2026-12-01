@@ -108,6 +108,10 @@
     to match a dated user choice.
   - The shared template, `templates/follow-up.md:4` at commit `53aad7c`, sets
     the mixed field for every repository.
+- **Related:**
+  - [plan-template-lacks-status-line-slot.md](./plan-template-lacks-status-line-slot.md):
+    another change to the shared `plans` skill: a status-line slot in the
+    plan template. One skills pull request can carry both.
 - **Recommendation:** B. It shows every pending choice at once,
   reads the field that is already the authority, and needs no migration.
   D best separates origin and approval state as data, but it is Large, and

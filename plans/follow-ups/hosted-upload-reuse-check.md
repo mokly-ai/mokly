@@ -95,3 +95,7 @@
     same credentialed publication. Both run the publish proof of
     `docs/ops/deploy.md`, which also needs a release that writes catalogue
     index 10, so one pair of publications can serve all three.
+  - [viewer-frames-refuse-desktop-host.md](./viewer-frames-refuse-desktop-host.md):
+    a weaker link, the same wait. It also waits for the first Mokly release
+    that writes catalogue index 10, so its check of the desktop frames can
+    run in the same window as this check.

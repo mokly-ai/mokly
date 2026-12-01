@@ -25,5 +25,6 @@
 - **Left out:** Remove the sentence. Authors then lose the advice to pass shared values through props.
 - **Wider fix:** None. `docs/protocol/mokly-rendering.md:58-63` already names the renders that the renderer wraps.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/upgrade-guide-frame-wire-version-mismatch.md`: the same file and the same kind of fix, a sentence of `docs/guides/start/upgrade.md` that needs a correction. One guide change can carry both.
 - **Recommendation:** A. The guide then matches the code and the protocol, and it keeps the advice.
 - **Action:** fix after merge, apply A, because the guide contradicts the code and the fix is outside the scope of the change that found it.

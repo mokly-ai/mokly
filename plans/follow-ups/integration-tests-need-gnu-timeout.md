@@ -68,6 +68,7 @@
 - **Related:**
   - `plans/follow-ups/no-check-flags-breaking-migration-sql.md`, same code. Its CLI fixture runs through the runner of option B, so that work lands after this item or with it.
   - `plans/follow-ups/receiver-buffered-decode-lint.md`, same files. Its option C also adds a rule under `rules/rust` with its test under `rules/_tests_`.
+  - `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`, same test. Its options change the start wait of the publication smoke `published_package_and_fixture_reach_isolated_catalogue_hosts`, which `publish_tests.rs:119` wraps in GNU `timeout`. A new start bound there and the runner deadline here must keep that test under the 300-second limit of the Rust test runner.
 - **Recommendation:** B. It stops the whole process group and keeps the output, which the publication smoke needs. C can reuse tested process-tree code, but it needs a new design and a check of the macOS cases.
 - **Action:** fix after merge, apply B, because the user approved the helper on 2026-10-12. The two open choices inside B still wait for the user. Condition 3 holds for the runner test waits, because each option raises a test time limit. Condition 6 holds for the timeout guard, because the guard is a custom check that the removal rule of the `testing` skill does not cover.
 

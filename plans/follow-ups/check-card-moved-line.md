@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-23, from `calummoore/canvas-redesign-m13-cloud-viewer-chrome-4gms`. The primary orchestrator chose on 2026-11-23 that the card draws the totals line only for now.
-- **Location:** `packages/app/src/viewer/check-card.tsx`, `crates/mkc-publications/src/reservation/finish.rs:35-42`, `crates/mkc-store-interface/src/publication_changes.rs:5-12`, `crates/mkc-store-pg/src/publication_row.rs:34-37`, `crates/mkc-api/src/viewer/views.rs:105-114`, `docs/protocol/cloud/viewer-read-model.md:153-159`
+- **Location:** `packages/app/src/viewer/check-card.tsx`, `crates/mkc-publications/src/reservation/finish.rs:35-42`, `crates/mkc-store-interface/src/publication_changes.rs:5-12`, `crates/mkc-store-pg/src/publication_row.rs:34-37`, `crates/mkc-api/src/viewer/views.rs:105-114`, `docs/protocol/cloud/viewer-read-model.md:151-157`
 - **Reason:** The publication response carries no moved count, and adding one needs a migration, an API field and the OpenAPI document, which lie outside the viewer chrome branch.
 
 - **Terms:**

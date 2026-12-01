@@ -48,5 +48,6 @@
   - `plans/follow-ups/ui-design-package-import.md`: it shares the fix. B adds repository-path imports of `@mokly/ui`, and that item's option D changes how the design imports the package.
   - `plans/follow-ups/design-catalogue-package-palette.md`: the same cause. The design catalogue repeats package code.
   - `plans/follow-ups/design-library-variant-single-list.md`: it shares `tests/fixtures/design/expectations.json`, which B updates.
+  - `plans/follow-ups/usage-heading-count-rule-unspecified.md`: the same code. Two design mockups of that item draw the Usage count with the copied `InspectFold`. With option C of that item, B here gives the mockups the count of the package fold.
 - **Recommendation:** B. It applies the rule that the README already states, and each later state of a part then needs one change. C protects the codebase best, because it also stops a new copy.
 - **Action:** fix after merge, apply B, because the copies predate the branch that found them, and B changes many artboards, sheets and tests outside that branch's plan. C waits for the user's approval of a new check.

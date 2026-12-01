@@ -1,0 +1,38 @@
+# App logic tests leave their mirrored path
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from the review of the branch `calummoore/smaller-json-milestone-5-share-panel-bfnb`: the blocked wider fix of finding 3, raised as finding 4, with the problem that the check of finding 3 listed outside the scope.
+- **Location:** `packages/app/testing.md:5-6`, `packages/app/package.json:15` and `packages/app/src/_tests_/`.
+- **Reason:** The recommended option adds a new check, and a new check needs the user's approval.
+
+- **Terms:**
+  - **Logic suite:** the Node tests of the cloud app, every `*.test.ts` under `packages/app/src/_tests_`, at any depth, run by the `test:logic` script of `packages/app/package.json:15`.
+  - **Mirrored path:** the test path that `packages/app/testing.md:5-6` gives: "a test file mirrors the path of its subject". The test of `src/viewer/panels/share.tsx` is `src/_tests_/viewer/panels/share.test.ts`.
+  - **Subject file:** a source module under `packages/app/src` from which a test imports values, not counting type imports and the test helpers under `src/_tests_`.
+- **Background:**
+  - On 2026-12-01, at commit `e7092b789`, the logic suite has 100 test files. 54 sit at the mirrored path and name of a source file. 46 do not.
+  - 18 of the 46 have a source file of the same name in another folder, so they sit off the path of their subject: `billing.test.ts` (`src/data/billing.ts`), `error-data.test.ts`, `errors.test.ts` and `form-error.test.ts` (`src/api/`), `error-details.test.ts` (`src/components/`), `callback-input.test.ts`, `canonical.test.ts`, `desktop-shell.test.ts`, `follow.test.ts`, `github-flow.test.ts`, `paths.test.ts` and `return-to.test.ts` (`src/navigation/`), `settings/address.test.ts` (`src/navigation/address.ts`), `settings/billing-reconcile.test.ts`, `settings/billing-stripe.test.ts` and `settings/billing-watch.test.ts` (`src/settings/panes/`), and `viewer/body.test.ts` and `viewer/subject.test.ts` (`src/screens/viewer/`).
+  - The other 28 have no source file of the same name. They fall into four groups. All paths below are under `packages/app/src/`.
+    - One subject file under another name, 8 tests, which also break the rule: `_tests_/action-content.test.ts`, `_tests_/action-icon-only.test.ts` and `_tests_/action-lead.test.ts` (`components/action.tsx`), `_tests_/session.test.ts` (`api/client.ts`), `_tests_/settings/exit-guard.test.ts` (`settings/gestures.ts`), `_tests_/viewer/carried-query.test.ts` and `_tests_/viewer/selection-alias.test.ts` (`viewer/selection.ts`, whose mirrored test `_tests_/viewer/selection.test.ts` exists), and `_tests_/viewer/entry-resolution.test.ts` (`viewer/entry.ts`).
+    - Two or more subject files, 12 tests: `_tests_/domain-paths.test.ts` (`navigation/callback-input.ts` and `navigation/paths.ts`), `_tests_/settings-scope.test.ts` (`settings/scope.ts` and `data/resource-invalidation.ts`), `_tests_/settings.test.ts` (`settings/panes.ts` and `settings/routes.ts`), `_tests_/slug-suggestion.test.ts` (`data/use-slug-suggestion.ts` and `data/request-sequence.ts`), `_tests_/settings/write-labels.test.ts` (`api/form-error.ts`, `components/form-failure.tsx` and `settings/write.ts`), `_tests_/viewer/selection-snapshot.test.ts` and `_tests_/viewer/share-url.test.ts` (`viewer/selection.ts` and `navigation/query.ts`), `_tests_/viewer/stage-plan.test.ts` (`viewer/reference-stage.ts` and `viewer/stage-view-decision.ts`), `_tests_/viewer/stage-pull-requests.test.ts` (`viewer/resolution.ts` and `viewer/stage-view-decision.ts`), `_tests_/viewer/set-up-publishing.test.ts` (`viewer/panels/share.tsx`, `viewer/panels/switcher.tsx` and `viewer/stage.tsx`), `_tests_/viewer/stage-drawings.test.ts` (`viewer/request-controls.ts` and `settings/write.ts`, against the mockup inventory of `docs/mockups`), and `_tests_/write-failure-places.test.ts` (the six screens and cards of `_tests_/write-failure-places.ts`).
+    - No subject module under `src`, 6 tests, which check the repository, the contract or a file outside `src`: `_tests_/contract.test.ts`, `_tests_/imports.test.ts`, `_tests_/metro-resolver.test.ts` (it reads `packages/app/metro.config.js`), `_tests_/protocol-symbols.test.ts`, `_tests_/stylesheets.test.ts` and `_tests_/viewer-platform.test.ts`.
+    - A test helper beside it, 2 tests: `_tests_/browser-shards.test.ts` tests `_tests_/browser-shards.ts`, and `_tests_/publish.test.ts` tests `_tests_/publish.ts`.
+  - No check enforces the rule. On 2026-12-01 the review of the Milestone 5 branch found a new test of `src/viewer/panels/share.tsx` at `src/_tests_/viewer/share-panel.test.ts`, and its fix moved it to the mirrored path.
+- **Problem:** The rule of the testing guide does not hold for at least 26 tests: the 18 with a same-name source file and the 8 with one subject file under another name. Nothing stops a new test from breaking it.
+- **Impact if no action:** A developer who looks for the test of a source file at its mirrored path does not find it, and can add a second test of the same requirement.
+- **Root question:** How do developers find the test of an app source file from its path?
+- **Options:**
+  - **A.** Move the 18 tests to their mirrored paths. Move each of the 8 tests with one subject file to the mirrored path of that file, or merge it into the mirrored test where one exists, such as `viewer/selection.test.ts`. Update their imports. Effort: Small.
+  - **B.** Change the testing guide to match the practice: a logic test sits in the folder of its subject or a folder above it, and takes the name of its subject or of its behaviour. The guide then gives a folder to search, not one path. Three tests still break that rule and move: `settings/address.test.ts`, `viewer/body.test.ts` and `viewer/subject.test.ts`. Effort: Small.
+  - **C.** Do A, and add a layout check as an app logic test, like `imports.test.ts`, or as a lint, like the file-name lint of `packages/ui`. Effort: Medium.
+    - The check fails when a test file under `src/_tests_` has the name of a source file in another folder. A name check alone misses the 8 tests with one subject file under another name.
+    - So the check also fails when a test with exactly one subject file does not sit at the mirrored path of that file.
+    - It skips the 20 tests of the last three groups above, because they have no subject module under `src` or more than one. A test that imports a second source module counts as a test of two subjects, so the check skips it too.
+  - **D.** Put each logic test in a `_tests_` folder beside its subject, as the Rust crates do, and change the `test:logic` glob, the README and the testing guide. Up to 100 tests move with their imports of the shared test helpers, and a test can still sit beside the wrong module. Effort: Large.
+- **Left out:** Moving the source files to match the tests: it changes product imports to solve a test location problem.
+- **Wider fix:** C. Only a check keeps each new test on the path that the guide gives.
+- **Previous examples:** The 26 tests above, and the Share panel test of 2026-12-01.
+- **Related:** `plans/follow-ups/app-tests-replace-the-request-hook.md`: the same files. Its option C moves `settings/billing-stripe.test.ts` to a new setup, and the move can put it at its mirrored path at the same time.
+- **Recommendation:** C. A alone fixes today's 26 tests, and the check keeps the next ones on the path.
+- **Action:** ask the user, because C adds a new check, which the always-on rules reserve for the user.

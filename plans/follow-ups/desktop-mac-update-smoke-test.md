@@ -58,3 +58,8 @@
   version once through **Later** and once through **Restart now**, each
   manual check showed its dialog, and the DMG copy moved itself. Then delete
   this item.
+- **Related:** `plans/follow-ups/desktop-update-path-not-proven.md`: the
+  same task. That item also installs an earlier release from the `dmg`,
+  runs **Check for updates** and confirms the update, from `0.4.0` to the
+  first desktop release that reads catalogue index 10, and repeats it on
+  Linux. One installed walk can serve both items.

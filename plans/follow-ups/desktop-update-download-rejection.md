@@ -31,6 +31,9 @@
   other defects.
 - **Wider fix:** None.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/desktop-update-path-not-proven.md`: a
+  weaker link, the same file. Its installed walk runs **Check for updates**
+  through `query`, so a failed download in that walk can meet this defect.
 - **Recommendation:** A. The `error` event stays the one place that logs a
   failed download.
 - **Action:** fix after merge, apply A, because the problem predates the

@@ -334,6 +334,10 @@
     shows that Node's module cache already shares the run-time modules of
     the sidecar across generations. This item leaves out the reuse of
     evaluated modules across generations for that risk.
+  - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md)
+    holds the cost of the first edit after a warm start. It keeps H, which
+    this item measured with W1 and C1, as its option H, and its option I
+    cuts the memory of H.
 - **Decisions:**
   - 2026-11-22, the performance orchestrator chose B of the first decision of
     this item: split the serial work after the last view with the same probe,
