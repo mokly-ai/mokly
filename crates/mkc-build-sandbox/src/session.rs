@@ -12,8 +12,8 @@ use crate::checkout::Checkout;
 use crate::clock::BuildClock;
 use crate::failure::Failure;
 use crate::install::Install;
-use crate::output::ProcessResult;
 use crate::process::remaining;
+use crate::process_log::ProcessResult;
 use crate::publish::Publish;
 use crate::swap::Swap;
 

@@ -112,6 +112,7 @@ impl BuildRunner for RecordedRunner {
                 attempt_operation_id: request.attempt_operation_id,
                 step: BuildStep::Publish,
                 stream: BuildStream::Stdout,
+                file_offsets: Some(0..22),
                 bytes: b"Recorded build output\n".to_vec(),
             })
             .await

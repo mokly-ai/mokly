@@ -22,7 +22,7 @@ use crate::runner::SandboxBuildRunner;
 use super::fixtures::{INSTALLATION, UPLOAD, create, now, provider, request, sandbox};
 use super::logging::Warnings;
 use super::script::{Call, checkout, complete, locks, swap};
-use super::support::{Harness, capabilities};
+use super::support::{Harness, accept_sandbox, capabilities};
 
 fn clock() -> Arc<dyn BuildClock> {
     Arc::new(Unimock::new(
@@ -156,6 +156,7 @@ async fn an_already_expired_attempt_allocates_no_sandbox() {
 #[tokio::test]
 async fn sink_write_failure_destroys_the_sandbox_and_does_not_echo_its_error() {
     let sink: Arc<dyn BuildLogSink> = Arc::new(Unimock::new((
+        accept_sandbox(),
         BuildLogSinkMock::step_started
             .each_call(matching!(_, _))
             .answers_arc(Arc::new(|_, _, _| Ok(()))),
@@ -172,11 +173,12 @@ async fn sink_write_failure_destroys_the_sandbox_and_does_not_echo_its_error() {
 
 #[tokio::test]
 async fn sink_step_failure_destroys_the_sandbox_before_any_process() {
-    let sink: Arc<dyn BuildLogSink> = Arc::new(Unimock::new(
+    let sink: Arc<dyn BuildLogSink> = Arc::new(Unimock::new((
+        accept_sandbox(),
         BuildLogSinkMock::step_started
             .next_call(matching!(_, _))
             .returns(Err(Error::internal_message(INSTALLATION))),
-    ));
+    )));
     let harness = Harness::with_sink(request(), vec![], Some(sink));
     assert!(matches!(
         harness.run().await,
@@ -188,11 +190,12 @@ async fn sink_step_failure_destroys_the_sandbox_before_any_process() {
 async fn dropping_the_run_drops_the_stream_and_destroys_its_sandbox() {
     let mut call = checkout().remove(0);
     call.stream = Some(Box::pin(stream::pending()));
-    let sink: Arc<dyn BuildLogSink> = Arc::new(Unimock::new(
+    let sink: Arc<dyn BuildLogSink> = Arc::new(Unimock::new((
+        accept_sandbox(),
         BuildLogSinkMock::step_started
             .next_call(matching!(_, _))
             .returns(Ok(())),
-    ));
+    )));
     let harness = Harness::with_sink(request(), vec![call], Some(sink));
     let runner: &dyn BuildRunner = &SandboxBuildRunner::new(
         capabilities(harness.backend.clone()),

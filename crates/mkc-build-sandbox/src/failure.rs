@@ -19,6 +19,12 @@ pub(crate) enum Failure {
     Destroy,
     #[error("[mkc-build-sandbox/failure] credential file write failed")]
     Write,
+    #[error("[mkc-build-sandbox/failure] publish supervisor file write failed")]
+    SupervisorWrite,
+    #[error("[mkc-build-sandbox/failure] publish supervisor failed to launch")]
+    SupervisorLaunch,
+    #[error("[mkc-build-sandbox/failure] publish supervisor heartbeat stopped")]
+    SupervisorHeartbeat,
     #[error("[mkc-build-sandbox/failure] log sink failed")]
     Sink,
     #[error("[mkc-build-sandbox/failure] log sink exhausted its delivery budget")]

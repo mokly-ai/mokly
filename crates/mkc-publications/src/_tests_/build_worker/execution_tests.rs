@@ -79,6 +79,7 @@ async fn runner_receives_exact_grant_endpoint_and_repository_and_sink_persists_p
                     attempt_operation_id: LEASE,
                     step: BuildStep::Checkout,
                     stream: mkc_build_interface::log::BuildStream::Stdout,
+                    file_offsets: None,
                     bytes: b"safe\n".to_vec(),
                 })
                 .await

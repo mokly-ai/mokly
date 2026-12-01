@@ -13,9 +13,13 @@ a build or stores its redacted output. It owns no database or sandbox adapter.
 
 `BuildRunner::run` accepts one `BuildRequest` and an `Arc<dyn BuildLogSink>`.
 It returns a boxed future that callers await and can drop to stop execution.
-The sink receives each step start before its first process. Chunks carry the
-attempt operation ID, step, stream, and at most 64 KiB of redacted bytes.
-A failed sink ends the attempt as infrastructure failure.
+The sink receives the sandbox provider reference before checkout and each
+step start before its first process. Chunks carry the attempt operation ID,
+step, stream, and at most 64 KiB of redacted bytes. The sandbox runner redacts
+both credential values and matches upload and installation token formats.
+A chunk from a supervised publish output file also carries a half-open
+range of the original file bytes that it represents. A failed sink ends the
+attempt as infrastructure failure.
 
 `Repository`, `HeadSha`, `Branch`, `ConfigPath`, and `UploadEndpoint` validate
 arguments before use. `ConfigPath` requires a repository-relative path that
@@ -29,7 +33,8 @@ retry, persistence, and publication state policy. `Completed` means the
 processes succeeded; the caller must still confirm the upload committed.
 
 `BuildOutcome::StepFailed.cli_error` is an optional `cli_code::MoklyCliCode`.
-The sandbox parses the last plain publish error at its boundary. The typed
+The sandbox polls the publish supervisor files and parses the last plain
+error from the complete stderr. The typed
 codes are `UploadFailed`, `GitUncommitted` and `Unrecognized`.
 The publication worker owns their failure and retry policy.
 

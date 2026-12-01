@@ -73,6 +73,7 @@ async fn stale_operation_output_is_discarded_and_a_lost_step_fence_fails() {
                         attempt_operation_id: operation,
                         step: BuildStep::Publish,
                         stream: BuildStream::Stderr,
+                        file_offsets: Some(0..20),
                         bytes: b"late redacted output".to_vec(),
                     })
                     .await

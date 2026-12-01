@@ -43,6 +43,10 @@ pub(super) fn store_step(step: BuildStep) -> build_state::BuildStep {
 
 #[async_trait]
 impl BuildLogSink for AttemptSink {
+    async fn sandbox_acquired(&self, _operation: Uuid, _provider_ref: &str) -> error::Result<()> {
+        Ok(())
+    }
+
     async fn step_started(&self, operation: Uuid, step: BuildStep) -> error::Result<()> {
         if operation != self.operation {
             return Err(error::Error::internal(AttemptFailure::Lost));

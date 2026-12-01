@@ -95,11 +95,12 @@ async fn real_worker_publishes_only_after_its_grant_upload_and_delivers_its_chec
                         .await
                         .unwrap();
                 }
-                for _ in 0..20 {
+                for index in 0..20 {
                     sink.write(BuildLogChunk {
                         attempt_operation_id: request.attempt_operation_id,
                         step: BuildStep::Publish,
                         stream: BuildStream::Stdout,
+                        file_offsets: Some(index * 65_536..(index + 1) * 65_536),
                         bytes: vec![b'x'; 65_536],
                     })
                     .await

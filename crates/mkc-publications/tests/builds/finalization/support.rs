@@ -168,6 +168,7 @@ pub(super) fn runner(
                             attempt_operation_id: request.attempt_operation_id,
                             step,
                             stream: BuildStream::Stderr,
+                            file_offsets: (step == BuildStep::Publish).then_some(0..15),
                             bytes: b"command output\n".to_vec(),
                         })
                         .await

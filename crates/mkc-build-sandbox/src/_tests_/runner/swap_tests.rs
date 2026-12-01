@@ -13,7 +13,7 @@ use crate::command::REPO;
 use super::fixtures::request;
 use super::logging::Warnings;
 use super::script::{Call, checkout, events, fallback, local_test, locks, swap, swap_cleanup};
-use super::support::Harness;
+use super::support::{Harness, accept_sandbox};
 
 #[derive(Debug, PartialEq, Eq)]
 enum LogEntry {
@@ -40,6 +40,7 @@ async fn swap_turns_on_after_the_install_step_starts_and_before_the_lockfile_pro
     let steps = entries.clone();
     let commands = entries.clone();
     let sink: Arc<dyn BuildLogSink> = Arc::new(Unimock::new((
+        accept_sandbox(),
         BuildLogSinkMock::step_started
             .each_call(matching!(_, _))
             .answers_arc(Arc::new(move |_, _, step| {

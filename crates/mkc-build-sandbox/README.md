@@ -9,7 +9,7 @@ this crate at the composition root to construct a `dyn BuildRunner`.
 - Check out the exact head, install tracked dependencies, and run the public CLI.
 - Turn on a 4 GiB swap file at the start of install, and run the swap cleanup
   after a failed swap command.
-- Stream redacted output without waiting for the log sink on the reading task.
+- Deliver redacted output without waiting for the log sink on the reading task.
 
 ## What This Crate Does
 
@@ -25,8 +25,9 @@ multicast, and canonicalizes at most 32 extra IP or CIDR rules.
 Every process uses direct argv, a working directory, and an environment map.
 Command display quotes only empty values or values with characters outside
 `A-Za-z0-9@%+=:,./_-`, and escapes apostrophes inside single quotes.
-Git reads its installation token from a workload-owned 0600 file. Only
-publish receives the upload token. The runner follows the contract's fetch
+Git reads its installation token from a workload-owned 0600 file. The publish
+launcher, supervisor, and CLI receive the upload token in their environment.
+The runner follows the contract's fetch
 ladder and lockfile order. An installed CLI must report a SemVer at or above
 `MIN_MOKLY_VERSION` (0.18.0). Without a local CLI it runs the newest npm release,
 `@mokly/mokly@latest`, through `npm exec`. The receiver accepts upload envelope
@@ -44,21 +45,34 @@ cleanup `sudo -n rm -f /swapfile`. The
 [swap rule](../../docs/protocol/cloud/cloud-build-sandbox.md#swap) says when
 the build continues.
 
-Each stream has a 64 MiB cap. Redaction retains possible split-token prefixes.
+The runner reports the sandbox provider reference to the sink before checkout.
+A short Node launcher starts the publish supervisor in a new session. The
+supervisor runs the CLI with its original arguments, working directory, and
+environment. It writes two output files, a heartbeat, and an atomic exit
+record to an attempt-specific directory outside the worktree. The runner
+polls these files about once a second. It drains both output files after it
+sees the exit record. A heartbeat that fails to advance for 60 seconds with
+no exit record ends the attempt as infrastructure failure.
+
+Each stream has a 64 MiB cap. Redaction matches the two credential values,
+the `mkb_` upload token format, and the `ghs_` GitHub installation token
+format. It retains possible split-token prefixes.
 Chunks end at newlines or the 64 KiB limit. A limit cut moves back at most
 three bytes for a valid UTF-8 prefix that can be completed. Invalid bytes
 stay unchanged, each cut makes progress, and finished streams drain in full.
 The one-second timer also emits line-free output below the size limit. A
-timer cut keeps an incomplete UTF-8 prefix for the next event.
-The last plain stderr code becomes a typed `MoklyCliCode`; unknown codes
-become `Unrecognized`. A separate
+timer cut keeps an incomplete UTF-8 prefix for the next event. A publish
+chunk carries the range of original file bytes that it represents. Bytes
+still held by redaction or chunk cutting do not advance that range. The
+last plain code in the complete publish stderr becomes a typed `MoklyCliCode`.
+Unknown codes become `Unrecognized`. A separate
 task delivers chunks. Sink failure or stalled delivery ends the run as
 infrastructure failure. Provider and sink error text is excluded from the
 outcome's source chain, since it may contain credentials.
 
 The runner requires a Tokio runtime with time enabled. `BuildRunner::run` returns a boxed future; calling `.run(...).await` executes
-it. Dropping the run drops
-its stream and starts bounded cleanup on that runtime. A dropped create uses
+it. Dropping the run stops stream reads or publish polling and starts bounded
+cleanup on that runtime. A dropped create uses
 recovery only. Runtime shutdown can prevent cleanup; the provider lifetime is
 the final bound. The crate owns no database, HTTP handler, scheduler, or E2B client.
 Failed or timed-out destruction preserves the build outcome. The warning
@@ -123,7 +137,9 @@ its backend.
 - [Runner](./src/runner.rs) and [cleanup](./src/cleanup.rs).
 - [Checkout](./src/checkout.rs), [install](./src/install.rs), and [publish](./src/publish.rs).
 - [Swap](./src/swap.rs), the swap commands at the start of install, their warning, and the swap cleanup.
-- [Process driver](./src/process.rs), [stream reader](./src/output.rs), and [redaction](./src/redact.rs).
+- [Process driver](./src/process.rs), [stream reader](./src/output.rs), and [shared log staging](./src/process_log.rs).
+- [Supervisor asset](./src/publish_supervisor.mjs), [launcher](./src/supervisor.rs), and [poll loop](./src/publish_poll.rs).
+- [Redaction](./src/redact.rs).
 - [Chunk cutter and CLI parser](./src/buffer.rs).
 - [Build deny rules](./src/policy.rs) and [CLI versions](./src/versions.rs).
 - [Runner tests](./src/_tests_/runner/).
@@ -132,4 +148,5 @@ its backend.
 
 - [Cloud build runner](../../docs/protocol/cloud/cloud-build-runner.md).
 - [Cloud build sandbox](../../docs/protocol/cloud/cloud-build-sandbox.md), including its [swap](../../docs/protocol/cloud/cloud-build-sandbox.md#swap).
+- [Supervised publish](../../docs/protocol/cloud/cloud-build-takeover.md#supervisor).
 - [Upload exchange](../../docs/protocol/cloud/publication-upload-exchange.md).

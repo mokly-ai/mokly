@@ -5,10 +5,10 @@ use std::time::Duration;
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
-use mkc_build_interface::log::{BuildLogChunk, BuildLogSink, BuildStream};
+use mkc_build_interface::log::{BuildLogChunk, BuildLogSink};
 use mkc_build_interface::outcome::{BuildBudget, BuildOutcome, BuildStep};
 use mkc_build_interface::request::BuildRequest;
-use sandbox_interface::{BackendStreamProcessRequest, ProviderRef, SandboxProcesses};
+use sandbox_interface::{BackendStreamProcessRequest, ProviderRef, SandboxFiles, SandboxProcesses};
 use tokio::sync::mpsc::{UnboundedReceiver, unbounded_channel};
 use tokio::task::JoinHandle;
 use tokio::time::{Instant, timeout_at};
@@ -16,7 +16,10 @@ use tokio::time::{Instant, timeout_at};
 use crate::clock::BuildClock;
 use crate::command::Command;
 use crate::failure::Failure;
-use crate::output::{OutputReader, ProcessResult, StreamReader};
+use crate::output::{OutputReader, StreamReader};
+use crate::process_log::{ProcessLog, ProcessResult};
+use crate::publish_poll::PublishPoll;
+use crate::supervisor::Supervisor;
 
 #[async_trait]
 pub(crate) trait ProcessDriver: Send + Sync {
@@ -25,6 +28,7 @@ pub(crate) trait ProcessDriver: Send + Sync {
 
 pub(crate) struct ProcessExecutor<'a> {
     pub(crate) request: &'a BuildRequest,
+    pub(crate) files: Arc<dyn SandboxFiles>,
     pub(crate) processes: Arc<dyn SandboxProcesses>,
     pub(crate) clock: Arc<dyn BuildClock>,
     pub(crate) sink: Arc<dyn BuildLogSink>,
@@ -88,18 +92,21 @@ impl ProcessDriver for ProcessExecutor<'_> {
                 let writer: &dyn ChunkWriter = &SinkWriter(sink);
                 writer.write(receiver).await
             }));
-            if sender
-                .send(BuildLogChunk {
-                    attempt_operation_id: self.request.attempt_operation_id,
-                    step,
-                    stream: BuildStream::System,
-                    bytes: command.display().into_bytes(),
-                })
-                .is_err()
-            {
-                return Err(Failure::Sink.outcome());
-            }
+            let log = ProcessLog::new(self.request, &sender, step, &command);
+            log.system(&command.display())?;
             let dispatch = async {
+                if command.publish {
+                    return PublishPoll {
+                        supervisor: Supervisor {
+                            request: self.request,
+                            provider: &self.provider,
+                            files: self.files.as_ref(),
+                        },
+                        output_limit: self.output_limit,
+                    }
+                    .run(self.processes.as_ref(), &command, log, cutoff)
+                    .await;
+                }
                 let request = BackendStreamProcessRequest {
                     sandbox_provider_ref: self.provider.clone(),
                     command: command.program.clone(),
@@ -123,13 +130,10 @@ impl ProcessDriver for ProcessExecutor<'_> {
                     }
                 };
                 let reader: &dyn OutputReader = &StreamReader {
-                    request: self.request,
                     step,
                     output_limit: self.output_limit,
                 };
-                reader
-                    .read(stream, &sender, cutoff, command.capture_stdout, idle)
-                    .await
+                reader.read(stream, log, cutoff, idle).await
             };
             let result = tokio::select! {
                 result = dispatch => result,

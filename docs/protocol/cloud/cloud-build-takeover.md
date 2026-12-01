@@ -1,6 +1,6 @@
 # Cloud Build Takeover
 
-Status: The publish command still runs through `stream_process`, until [Milestone 3: Supervised publish](../../../plans/build-takeover-on-worker-stop.md#milestone-3-supervised-publish) adds the supervisor and the poll loop. No runner resumes or detaches a publish step until [Milestone 5: Runner resume](../../../plans/build-takeover-on-worker-stop.md#milestone-5-runner-resume).
+Status: No runner resumes or detaches a publish step until [Milestone 5: Runner resume](../../../plans/build-takeover-on-worker-stop.md#milestone-5-runner-resume).
 
 This sub-contract of [Cloud build runner](./cloud-build-runner.md) defines the
 publish supervisor and the poll loop that reads its files. It also defines the

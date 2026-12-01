@@ -16,7 +16,7 @@ use crate::runner::SandboxBuildRunner;
 
 use super::fixtures::{INSTALLATION, create, now, provider, request, sandbox};
 use super::script::events;
-use super::support::capabilities;
+use super::support::{accept_sandbox, capabilities};
 
 #[tokio::test]
 async fn creation_credentials_and_progress_share_the_attempt_deadline() {
@@ -71,6 +71,7 @@ async fn creation_credentials_and_progress_share_the_attempt_deadline() {
             .returns(now() + TimeDelta::seconds(500)),
     )));
     let sink: Arc<dyn BuildLogSink> = Arc::new(Unimock::new((
+        accept_sandbox(),
         BuildLogSinkMock::step_started
             .next_call(matching!(_, _))
             .answers_arc(Arc::new(move |_, actual, step| {

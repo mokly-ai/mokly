@@ -1,6 +1,6 @@
 # Cloud Build Sandbox
 
-Status: Redaction matches only the token values, and the publish output still comes from a stream, until [Milestone 3: Supervised publish](../../../plans/build-takeover-on-worker-stop.md#milestone-3-supervised-publish). The runner still destroys the sandbox after every outcome until [Milestone 5: Runner resume](../../../plans/build-takeover-on-worker-stop.md#milestone-5-runner-resume) adds the detach.
+Status: The runner still destroys the sandbox after every outcome until [Milestone 5: Runner resume](../../../plans/build-takeover-on-worker-stop.md#milestone-5-runner-resume) adds the detach.
 
 This sub-contract of [Cloud build runner](./cloud-build-runner.md) defines the
 one-shot sandbox of each attempt, its swap file, the output stream of its

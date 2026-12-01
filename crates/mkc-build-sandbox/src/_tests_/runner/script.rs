@@ -7,13 +7,14 @@ use crate::command::{REPO, args};
 use crate::publish::fallback_cli;
 
 use super::fixtures::SHA;
+use super::publish_script::PublishScript;
 
 pub(super) struct Call {
     pub(super) step: BuildStep,
     pub(super) program: String,
     pub(super) args: Vec<String>,
     pub(super) cwd: String,
-    pub(super) publish: bool,
+    pub(super) publish: Option<PublishScript>,
     pub(super) events: Vec<ProcessStreamEvent>,
     pub(super) budget: u64,
     pub(super) advance: i64,
@@ -28,7 +29,7 @@ impl Call {
             program: program.into(),
             args: args(argv),
             cwd: cwd.into(),
-            publish: false,
+            publish: None,
             events: events(0, "", ""),
             budget: 900,
             advance: 0,
@@ -41,11 +42,19 @@ impl Call {
         self
     }
     pub(super) fn exit(mut self, code: i32) -> Self {
-        self.events = events(code, "", "");
+        if self.publish.is_some() {
+            self.publish = Some(PublishScript::exited(Some(code), b"", b""));
+        } else {
+            self.events = events(code, "", "");
+        }
         self
     }
-    pub(super) fn publishing(mut self) -> Self {
-        self.publish = true;
+    pub(super) fn publishing(self) -> Self {
+        self.supervised_by(PublishScript::exited(Some(0), b"", b""))
+    }
+
+    pub(super) fn supervised_by(mut self, script: PublishScript) -> Self {
+        self.publish = Some(script);
         self
     }
 }

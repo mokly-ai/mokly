@@ -11,6 +11,8 @@ mod lifecycle_tests;
 mod logging;
 mod output_limits_tests;
 mod output_tests;
+mod publish_poll_tests;
+mod publish_script;
 mod publish_tests;
 mod script;
 mod security_tests;

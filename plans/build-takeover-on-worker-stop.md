@@ -231,15 +231,15 @@ Depends on: 2
 
 The first run uses the supervisor and the poll loop. No takeover yet.
 
-- [ ] Write the Node supervisor and its launcher in `mkc-build-sandbox`.
-- [ ] Start the publish step through the launcher, and poll the output, the
+- [x] Write the Node supervisor and its launcher in `mkc-build-sandbox`.
+- [x] Start the publish step through the launcher, and poll the output, the
       heartbeat and the exit files. Keep the publish outcomes, the CLI error
       mapping and the output limit.
-- [ ] Add the stream offset of each publish chunk to `BuildLogChunk`, and
+- [x] Add the stream offset of each publish chunk to `BuildLogChunk`, and
       report the sandbox provider reference through the sink.
-- [ ] Redact the upload token and the installation token by format too.
-- [ ] Add the runner tests through the capability mocks.
-- [ ] Update `crates/mkc-build-sandbox/README.md` and
+- [x] Redact the upload token and the installation token by format too.
+- [x] Add the runner tests through the capability mocks.
+- [x] Update `crates/mkc-build-sandbox/README.md` and
       `crates/mkc-build-interface/README.md` for the supervisor, the poll
       loop, the chunk offset and the redaction by format.
 

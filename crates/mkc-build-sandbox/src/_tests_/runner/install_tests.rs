@@ -67,7 +67,7 @@ async fn every_supported_lockfile_runs_the_exact_install() {
 #[tokio::test]
 async fn nearest_tracked_lockfile_wins_and_stops_cli_search_at_install_directory() {
     let mut request = request();
-    request.config_path = ConfigPath::new("docs/catalogue/mokly.config.json").unwrap();
+    request.config_path = ConfigPath::new("ghs_examples/catalogue/mokly.config.json").unwrap();
     let mut calls = checkout();
     calls.extend(swap());
     calls.push(
@@ -78,18 +78,18 @@ async fn nearest_tracked_lockfile_wins_and_stops_cli_search_at_install_directory
                 "ls-files",
                 "-z",
                 "--",
-                "docs/catalogue/pnpm-lock.yaml",
-                "docs/catalogue/yarn.lock",
-                "docs/catalogue/package-lock.json",
-                "docs/catalogue/npm-shrinkwrap.json",
-                "docs/catalogue/bun.lock",
-                "docs/catalogue/bun.lockb",
-                "docs/pnpm-lock.yaml",
-                "docs/yarn.lock",
-                "docs/package-lock.json",
-                "docs/npm-shrinkwrap.json",
-                "docs/bun.lock",
-                "docs/bun.lockb",
+                "ghs_examples/catalogue/pnpm-lock.yaml",
+                "ghs_examples/catalogue/yarn.lock",
+                "ghs_examples/catalogue/package-lock.json",
+                "ghs_examples/catalogue/npm-shrinkwrap.json",
+                "ghs_examples/catalogue/bun.lock",
+                "ghs_examples/catalogue/bun.lockb",
+                "ghs_examples/pnpm-lock.yaml",
+                "ghs_examples/yarn.lock",
+                "ghs_examples/package-lock.json",
+                "ghs_examples/npm-shrinkwrap.json",
+                "ghs_examples/bun.lock",
+                "ghs_examples/bun.lockb",
                 "pnpm-lock.yaml",
                 "yarn.lock",
                 "package-lock.json",
@@ -99,17 +99,17 @@ async fn nearest_tracked_lockfile_wins_and_stops_cli_search_at_install_directory
             ],
             REPO,
         )
-        .output("docs/package-lock.json\0pnpm-lock.yaml\0"),
+        .output("ghs_examples/package-lock.json\0pnpm-lock.yaml\0"),
     );
     calls.extend([
         Call::new(
             BuildStep::Install,
             "npm",
             &["ci", "--no-audit", "--no-fund"],
-            "/workspace/repo/docs",
+            "/workspace/repo/ghs_examples",
         ),
-        local_test("/workspace/repo/docs/catalogue"),
-        local_test("/workspace/repo/docs"),
+        local_test("/workspace/repo/ghs_examples/catalogue"),
+        local_test("/workspace/repo/ghs_examples"),
         fallback_for(request.config_path.as_str(), None),
     ]);
     assert!(matches!(

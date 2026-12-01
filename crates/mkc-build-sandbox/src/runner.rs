@@ -16,7 +16,7 @@ use sandbox_interface::{
     SandboxLifetime, SandboxNetworkPolicy, SandboxProcesses,
 };
 use tokio::runtime::Handle;
-use tokio::time::timeout;
+use tokio::time::{Instant, timeout, timeout_at};
 
 use crate::checkout::CheckoutRunner;
 use crate::cleanup::Cleanup;
@@ -34,9 +34,9 @@ use crate::swap::SwapFile;
 pub struct BuildSandboxCapabilities {
     /// Create, ambiguous-create recovery and destruction.
     pub lifecycle: Arc<dyn SandboxLifecycle>,
-    /// Delivery of the checkout credential file.
+    /// Credential and supervisor writes and publish output reads.
     pub files: Arc<dyn SandboxFiles>,
-    /// Streaming build commands.
+    /// Streaming build commands and the short publish launcher.
     pub processes: Arc<dyn SandboxProcesses>,
 }
 
@@ -132,58 +132,76 @@ impl BuildRunner for SandboxBuildRunner {
                 }
             };
             cleanup.acquired(sandbox.provider_ref.clone());
-            let outcome = match timeout(
-                remaining(request.deadline_at, self.clock.now()),
-                self.sandbox.files.write_file(BackendWriteFileRequest {
-                    sandbox_provider_ref: sandbox.provider_ref.clone(),
-                    root: "/home/user".into(),
-                    path: ".mokly-git-credentials".into(),
-                    bytes: format!(
-                        "https://x-access-token:{}@github.com\n",
-                        request.installation_token.expose()
+            let outcome = async {
+                let cutoff = Instant::now() + remaining(request.deadline_at, self.clock.now());
+                if !matches!(
+                    timeout_at(
+                        cutoff,
+                        self.sandbox.files.write_file(BackendWriteFileRequest {
+                            sandbox_provider_ref: sandbox.provider_ref.clone(),
+                            root: "/home/user".into(),
+                            path: ".mokly-git-credentials".into(),
+                            bytes: format!(
+                                "https://x-access-token:{}@github.com\n",
+                                request.installation_token.expose()
+                            )
+                            .into_bytes(),
+                        })
                     )
-                    .into_bytes(),
-                }),
-            )
-            .await
-            {
-                Ok(Ok(())) => {
-                    let process: &dyn ProcessDriver = &ProcessExecutor {
-                        request: &request,
-                        processes: self.sandbox.processes.clone(),
-                        clock: self.clock.clone(),
-                        sink: sink.clone(),
-                        provider: sandbox.provider_ref,
-                        output_limit: self.output_limit,
-                    };
-                    let session: &dyn BuildSession = &Session {
-                        request: &request,
-                        sink,
-                        clock: self.clock.clone(),
-                        checkout: &CheckoutRunner {
-                            request: &request,
-                            process,
-                        },
-                        swap: &SwapFile {
-                            request: &request,
-                            process,
-                        },
-                        install: &DependencyInstaller {
-                            request: &request,
-                            process,
-                        },
-                        publish: &Publisher {
-                            request: &request,
-                            process,
-                        },
-                    };
-                    match session.execute().await {
-                        Ok(()) => BuildOutcome::Completed,
-                        Err(outcome) => outcome,
-                    }
+                    .await,
+                    Ok(Ok(()))
+                ) {
+                    return Failure::Write.outcome();
                 }
-                _ => Failure::Write.outcome(),
-            };
+                if !matches!(
+                    timeout_at(
+                        cutoff,
+                        sink.sandbox_acquired(
+                            request.attempt_operation_id,
+                            sandbox.provider_ref.as_str()
+                        ),
+                    )
+                    .await,
+                    Ok(Ok(()))
+                ) {
+                    return Failure::Sink.outcome();
+                }
+                let process: &dyn ProcessDriver = &ProcessExecutor {
+                    request: &request,
+                    files: self.sandbox.files.clone(),
+                    processes: self.sandbox.processes.clone(),
+                    clock: self.clock.clone(),
+                    sink: sink.clone(),
+                    provider: sandbox.provider_ref,
+                    output_limit: self.output_limit,
+                };
+                let session: &dyn BuildSession = &Session {
+                    request: &request,
+                    sink,
+                    clock: self.clock.clone(),
+                    checkout: &CheckoutRunner {
+                        request: &request,
+                        process,
+                    },
+                    swap: &SwapFile {
+                        request: &request,
+                        process,
+                    },
+                    install: &DependencyInstaller {
+                        request: &request,
+                        process,
+                    },
+                    publish: &Publisher {
+                        request: &request,
+                        process,
+                    },
+                };
+                match session.execute().await {
+                    Ok(()) => BuildOutcome::Completed,
+                    Err(outcome) => outcome,
+                }
+            }
+            .await;
             if let Err(failure) = cleanup.finish().await {
                 tracing::warn!(
                     build_id = %request.build_id,
