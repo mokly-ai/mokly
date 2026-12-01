@@ -82,8 +82,8 @@ pub(crate) enum JsonBody {
 }
 
 impl JsonBody {
-    /// Negotiate a temporary bundle response without retaining another copy in its store.
-    pub(crate) async fn temporary_response(self, headers: &HeaderMap) -> Response {
+    /// Negotiate a JSON body without retaining its compressed representation.
+    pub(crate) async fn uncached_response(self, headers: &HeaderMap) -> Response {
         let compressed = if accepts_gzip(headers) {
             let input = self.clone();
             Gzip::default().get(move || input.compress()).await

@@ -124,7 +124,7 @@ actual-instance `implementation` reason does not alter own view states.
 
 `material` owns the catalogue, historical snapshot, props, instance, and slot digest preimages.
 `routes` owns Rust artifact routes and portable relative URL operations,
-including comparison generation, snapshot-side, and removed-preview paths.
+including element maps, comparison generations, snapshot sides, and removed previews.
 
 `inference::infer` builds closed schemas from own and merged variant props.
 `data::merge_props` replaces top-level keys only. `wire_props` and `wire_decode`
@@ -209,6 +209,8 @@ with the `test-support` feature in their dev-dependencies.
   static deployment identity file.
 - [`src/element_map.rs`](./src/element_map.rs) defines `ElementMapV1`,
   its tuple records, and the shared FNV-1a hash functions.
+- [`src/routes.rs`](./src/routes.rs) derives the element map path from a
+  document key and reads the key back from the path.
 - [`src/public_index.rs`](./src/public_index.rs) and
   [`src/public_detail.rs`](./src/public_detail.rs) define the public roots
   `CatalogueReadModel`, `EntryDetailV4`, and `LiveDescriptorV3`.

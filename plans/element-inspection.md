@@ -921,17 +921,25 @@ Depends on: 3
 
 Serve, `build`, and `publish` deliver the maps, and the cloud fixtures follow.
 
-- [ ] Add the map route helper to `crates/mokly-model/src/routes.rs`.
-- [ ] Answer `mokly-viewer/elements/<documentKey>.json` in Serve, beside the
+- [x] Add the map route helper to `crates/mokly-model/src/routes.rs`.
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Answer `mokly-viewer/elements/<documentKey>.json` in Serve, beside the
       route dispatch of `crates/mokly-server/src/application.rs`, with
       rendering on request and 404 for unknown keys.
-- [ ] Write the maps in the static build, beside the documents in
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Write the maps in the static build, beside the documents in
       `crates/mokly-static/src/assembly.rs`, with the ownership inventory
       and the deployment identity.
-- [ ] Carry the map of a control preview with its usage.
-- [ ] Regenerate the cloud contract fixtures with `cargo xtask mokly-fixtures`,
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Carry the map of a control preview with its usage.
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Regenerate the cloud contract fixtures with `cargo xtask mokly-fixtures`,
       and commit them.
-- [ ] Add tests for the routes and the static output.
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Add tests for the routes and the static output.
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+
+Evidence: `.context/element-inspection/milestone-4/`.
 
 ## Milestone 5: Same-origin element inspection
 

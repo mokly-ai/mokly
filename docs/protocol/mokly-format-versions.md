@@ -1,6 +1,6 @@
 # Combined Path And Output Format Versions
 
-Status: Serve and `build` deliver no element map, and both frame probe peers speak wire version 4, until [Milestone 4 of the element inspection plan](../../plans/element-inspection.md#milestone-4-map-delivery) delivers the maps and [Milestone 6](../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5) moves the wire to version 5.
+Status: The viewer reads no element map, and both frame probe peers speak wire version 4, until [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds the map reads and [Milestone 6](../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5) moves the wire to version 5.
 
 ## Version Inventory
 

@@ -86,10 +86,16 @@ impl GraphDocuments {
             .map_or(CatalogueUsage::Unavailable, |document| {
                 document.usage.clone()
             });
+        let elements = rendered
+            .artifact
+            .elements
+            .as_deref()
+            .and_then(|bytes| serde_json::from_slice(bytes).ok());
         Ok(PreviewDocument {
             files,
             document,
             usage,
+            elements,
         })
     }
 }

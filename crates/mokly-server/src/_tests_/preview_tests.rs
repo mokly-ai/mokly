@@ -15,6 +15,7 @@ use super::{Lookup, MemoryPreviews, PreviewStore};
 
 fn preview(bytes: usize) -> PreviewDocument {
     PreviewDocument {
+        elements: None,
         files: BTreeMap::from([(
             "index.html".into(),
             File {

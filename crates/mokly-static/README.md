@@ -8,7 +8,7 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 
 ## Responsibilities
 
-- Write every shell route, current detail, document, and reached resource.
+- Write every shell route, current detail, document, element map, and reached resource.
 - Capture comparison documents, resources, removed records, and preview metadata.
 - Insert bounded frame probe metadata into current document heads.
 - Validate package module requests against the exact browser inventory.
@@ -30,6 +30,9 @@ file after computing the deployment identity. The
 [format inventory](../../docs/protocol/mokly-format-versions.md) gives their
 versions. `StageWriter` checks and writes each file into the private stage as
 assembly produces it. It retains the file path, size, and SHA-256 digest.
+The [element maps](../../docs/protocol/mokly-element-map.md#routes) of current
+views pass through the same writer. Their recorded digests enter the deployment
+identity and ownership inventory that publish reads.
 Assembly verifies each public file against its first captured digest as it
 copies the file. An admission failure returns the typed `Error` that names
 the rejected path.
@@ -129,7 +132,8 @@ exercise retained recovery bytes through debug-only fault adapters.
   `CatalogueAssembler`, which assemble each document and reached resource
   into the private stage.
 - [`src/assembly_views.rs`](./src/assembly_views.rs) renders the planned
-  documents through the ordered stream and writes them in route order.
+  documents through the ordered stream and writes each with its element map
+  when available.
 - [`src/changes.rs`](./src/changes.rs) defines `ChangeState`, the retained
   comparison state that assembly reads.
 - [`src/transaction.rs`](./src/transaction.rs) defines `Transactions`,

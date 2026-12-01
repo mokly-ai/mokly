@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::sync::{Arc, Mutex};
 
 use hmac::{Hmac, KeyInit, Mac};
+use mokly_model::element_map::ElementMapV1;
 use mokly_model::namespace::VIEWER_DIRECTORY;
 use mokly_model::usage::CatalogueUsage;
 use mokly_model::wire_props::{self, ComponentWireProps};
@@ -29,6 +30,8 @@ pub struct RenderSuccess {
     pub props: ComponentWireProps,
     /// Usage of this temporary document.
     pub usage: CatalogueUsage,
+    /// Element map of this temporary document, or null when absent.
+    pub elements: Option<ElementMapV1>,
 }
 
 /// Preview lookup distinguishes authenticated expiry from foreign ids.
@@ -131,6 +134,7 @@ impl PreviewStore for MemoryPreviews {
             revision,
             props: wire_props::encode(props),
             usage: preview.usage,
+            elements: preview.elements,
         };
         let metadata = serde_json::to_vec(&response)
             .expect("RenderSuccess contains typed JSON fields and tagged props")

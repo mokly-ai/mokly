@@ -1,6 +1,6 @@
 # Static Delivery
 
-Status: The output holds no element maps, and the viewer takes no host transport yet, until [Milestone 4 of the element inspection plan](../../plans/element-inspection.md#milestone-4-map-delivery) writes the maps and [Milestone 10](../../plans/element-inspection.md#milestone-10-host-transport-for-the-viewers-own-reads) adds the transport.
+Status: The viewer takes no host transport yet. [Milestone 10 of the element inspection plan](../../plans/element-inspection.md#milestone-10-host-transport-for-the-viewers-own-reads) adds it.
 
 ## Hosting Contract
 

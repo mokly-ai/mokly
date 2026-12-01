@@ -19,9 +19,7 @@ pub(crate) async fn file(app: &Application, rest: &str, headers: &HeaderMap) -> 
     };
     match app.previews.get(id, path) {
         Lookup::File(file) if response::is_json(&file.content_type) => {
-            JsonBody::Whole(file.bytes)
-                .temporary_response(headers)
-                .await
+            JsonBody::Whole(file.bytes).uncached_response(headers).await
         }
         Lookup::File(file) => response::bytes(StatusCode::OK, &file.content_type, file.bytes),
         Lookup::Expired => response::error(
