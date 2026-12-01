@@ -1,9 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import type { ViewerTransport } from "../packages/viewer/dist/host/types.js";
 import {
   MAX_SNAPSHOT_DOCUMENT_BYTES,
   createSnapshotPresentationLoader,
+  type SnapshotPresentationEnvironment,
 } from "../packages/viewer/dist/previews/presentation.js";
 
 const GENERATION =
@@ -68,12 +70,13 @@ function response(
   return value;
 }
 
-function environment(value: () => Response) {
+function environment(value: () => Response, transport?: ViewerTransport) {
   const calls: FetchCall[] = [];
   return {
     calls,
     value: {
       baseUrl: GENERATION,
+      ...(transport ? { getTransport: () => transport } : {}),
       fetch: async (input: RequestInfo | URL, init?: RequestInit) => {
         const headers = new Headers(init?.headers);
         calls.push({
@@ -154,26 +157,46 @@ test("live presentations use same-origin credentials", async () => {
   assert.equal(fetch.calls[0]?.credentials, "same-origin");
 });
 
-test("historical fetches reject responses outside the acceptance contract", async () => {
-  const cases = [
-    response(SNAPSHOT.replace("removed.html", "other.html")),
-    response(SNAPSHOT.replace("catalogue.test", "other.test")),
-    response(`${SNAPSHOT}?changed=1`),
-    response(SNAPSHOT, { contentType: "application/octet-stream" }),
-    response(SNAPSHOT, { status: 404 }),
-  ];
-  for (const candidate of cases) {
-    const fetch = environment(() => candidate);
-    const loader = createSnapshotPresentationLoader(
-      GENERATION,
-      ["before"],
-      { kind: "live" },
-      fetch.value,
-    );
-    await assert.rejects(
-      loader.load(SNAPSHOT, AbortSignal.timeout(15_000)),
-      /previous version is unavailable/i,
-    );
+function rejectsPresentation(environment: SnapshotPresentationEnvironment) {
+  const loader = createSnapshotPresentationLoader(
+    GENERATION,
+    ["before"],
+    { kind: "pinned", comparisonUrl: GENERATION },
+    environment,
+  );
+  return assert.rejects(
+    loader.load(SNAPSHOT, new AbortController().signal),
+    /previous version is unavailable/i,
+  );
+}
+
+test("historical fetches reject responses outside the acceptance contract", async (t) => {
+  const cases = {
+    "another path, even if the transport edits its URL": response(
+      SNAPSHOT.replace("removed.html", "other.html"),
+    ),
+    "another origin": response(
+      SNAPSHOT.replace("catalogue.test", "other.test"),
+    ),
+    "a query": response(`${SNAPSHOT}?changed=1`),
+    "another content type": response(SNAPSHOT, {
+      contentType: "application/octet-stream",
+    }),
+    "an unsuccessful status": response(SNAPSHOT, { status: 404 }),
+  };
+  for (const [name, candidate] of Object.entries(cases)) {
+    await t.test(name, async () => {
+      const transport: ViewerTransport = async ({ url }) => {
+        url.href = candidate.url;
+        return candidate;
+      };
+      for (const { value } of [
+        environment(() => candidate),
+        environment(() => response(SNAPSHOT), transport),
+      ]) {
+        await rejectsPresentation(value);
+      }
+    });
   }
 });
 
@@ -194,23 +217,22 @@ test("removed-preview failures keep their unavailable copy", async () => {
 });
 
 test("historical fetches count the body instead of trusting its headers", async () => {
-  const fetch = environment(() => {
+  const oversized = () => {
     const value = response(SNAPSHOT, {
       body: byteBody(MAX_SNAPSHOT_DOCUMENT_BYTES + 1),
     });
     value.headers.set("content-length", "1");
     return value;
-  });
-  const loader = createSnapshotPresentationLoader(
-    GENERATION,
-    ["before"],
-    { kind: "live" },
-    fetch.value,
-  );
-  await assert.rejects(
-    loader.load(SNAPSHOT, AbortSignal.timeout(15_000)),
-    /previous version is unavailable/i,
-  );
+  };
+  for (const { value } of [
+    environment(oversized),
+    environment(
+      () => response(SNAPSHOT),
+      async () => oversized(),
+    ),
+  ]) {
+    await rejectsPresentation(value);
+  }
 });
 
 test("a loader never fetches outside its generation snapshot prefix", async () => {

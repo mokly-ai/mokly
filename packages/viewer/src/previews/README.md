@@ -12,7 +12,8 @@ comparison generation that the catalogue's `comparisonUrl` names: the removed
 entry's detail, `entries/{path}.json`, for a screen, and
 `previewMetadataPath(path)` for a page or document. The screen uses the
 route's held detail after the shell accepts its fence. It never fetches that
-detail again. Pages and documents fetch their metadata through `fetchJson`.
+detail again. Pages and documents use `readSnapshot` to fetch their metadata.
+`fetchJson` checks the response.
 Pages use the light
 `snapshotDocumentPath`, and Markdown documents use each historical scheme.
 Selection loads only the requested document scheme. A screen uses only the
@@ -25,7 +26,8 @@ identity from the metadata's baseline commit. This keeps a late response or
 Retry from replacing an open historical record after the baseline changes.
 `renewPreview` extends a live generation's retention with a non-cached HEAD at
 the removed detail's address for a screen, or the metadata address for a page
-or document. It omits credentials and rejects a different final address.
+or document. The standalone shell sends same-origin credentials for this
+request. The renewal rejects a different final address.
 A failed screen renewal asks the shell data layer to discard and reload that
 route detail under its fences. The preview waits for acceptance before it
 requests documents for the new viewport or scheme. A rejected reload shows the
@@ -37,9 +39,10 @@ renew.
 
 A loader takes one immutable generation URL and a typed, non-empty side set.
 Removed previews configure only `before`, and comparisons configure `before`
-and `after`. The side set also selects the stable unavailable copy, so callers
-do not classify errors by message. A loader caches each accepted address,
-shares in-flight work that was not aborted, and removes failures for Retry.
+and `after`. The side set selects the read kind and the unavailable copy.
+`readSnapshot` uses the current host transport if it is set. Otherwise it
+passes the request to the shell's Fetch function. A loader caches each
+accepted address, shares active reads, and removes failures for Retry.
 [`../shell/use_comparison_documents.ts`](../shell/use_comparison_documents.ts)
 creates the `before` and `after` loaders of a comparison's generation. The
 guard scrolls a same-document anchor into view by default. Comparison panes
@@ -66,8 +69,8 @@ cargo xtask check --suite viewer
 - [`content.ts`](./content.ts) holds `screenContent` and `pageContent`, which
   derive the historical document addresses inside the accepted generation.
 - [`presentation.ts`](./presentation.ts) holds
-  `createSnapshotPresentationLoader`, the shared loader that fetches and
-  prepares snapshot documents for previews and comparison panes.
+  `readSnapshot` and `createSnapshotPresentationLoader`. The shared loader
+  fetches and prepares documents for previews and comparison panes.
 - [`presentation_document.ts`](./presentation_document.ts) holds
   `presentSnapshotDocument`, which finds the effective base, removes the
   `base` and refresh elements, resolves the document's addresses, and

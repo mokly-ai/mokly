@@ -141,6 +141,7 @@ export function ViewerHost(props: ViewerHostProps) {
         index={catalogue.index}
         baseUrl={root}
         detail={catalogue.detail}
+        transport={catalogue.transport}
         frameAdapter={frameAdapter}
         theme={theme}
         selection={packaged}

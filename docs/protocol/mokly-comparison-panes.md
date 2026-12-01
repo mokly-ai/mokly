@@ -1,7 +1,5 @@
 # Comparison Pane Presentation
 
-Status: No viewer passes a pane document read to a host transport yet. [Milestone 10 of the element inspection plan](../../plans/element-inspection.md#milestone-10-host-transport-for-the-viewers-own-reads) adds it.
-
 ## Behavior
 
 Compare works on the frames of the

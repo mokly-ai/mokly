@@ -1,6 +1,6 @@
 # Catalogue Hosting
 
-Status: Publications hold no element maps, and the app's viewer reads private comparisons and previous versions without the cookie, until [Milestone 4 of the element inspection plan](../../../plans/element-inspection.md#milestone-4-map-delivery) writes the maps and [Milestone 10](../../../plans/element-inspection.md#milestone-10-host-transport-for-the-viewers-own-reads) adds the host transport.
+Status: Publications hold no element maps yet, until [Milestone 4 of the element inspection plan](../../../plans/element-inspection.md#milestone-4-map-delivery) writes them.
 
 The catalogue server serves user-authored catalogues from a wildcard
 catalogue domain, never from the API or app origin. It serves the exact

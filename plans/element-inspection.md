@@ -1047,17 +1047,17 @@ Depends on: 2
 Route the viewer's own reads through the host transport of decision 6, and
 let Mokly Cloud's app read private files through it.
 
-- [ ] Add the optional transport to `MoklyViewerProps` in
-      `packages/viewer/src/host/types.ts`.
-- [ ] Route the comparison documents and the previous versions through it,
+- [x] Add the optional transport to `MoklyViewerProps` in
+      `packages/viewer/src/host/types.ts`. Branch: `calummoore/element-inspection-host-transport-m10-cin5`.
+- [x] Route the comparison documents and the previous versions through it,
       in `packages/viewer/src/previews/presentation.ts` and the fetch of
       `packages/viewer/src/viewer/environment.ts`, and keep every response
-      check.
-- [ ] Implement the transport in Mokly Cloud's app for a private catalogue,
+      check. Branch: `calummoore/element-inspection-host-transport-m10-cin5`.
+- [x] Implement the transport in Mokly Cloud's app for a private catalogue,
       with the renewal after a 401 of
       `packages/app/src/viewer/catalogue-source.web.ts`, and pass it from
-      `packages/app/src/viewer/published.web.tsx`.
-- [ ] Add viewer tests for the transport and app tests for the renewal.
+      `packages/app/src/viewer/published.web.tsx`. Branch: `calummoore/element-inspection-host-transport-m10-cin5`.
+- [x] Add viewer tests for the transport and app tests for the renewal. Branch: `calummoore/element-inspection-host-transport-m10-cin5`.
 
 ## Milestone 11: Private comparisons in Mokly Cloud's app
 

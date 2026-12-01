@@ -1,6 +1,6 @@
 # Shell Fetch And Fences
 
-Status: No viewer takes a host transport yet. [Milestone 10 of the element inspection plan](../../plans/element-inspection.md#milestone-10-host-transport-for-the-viewers-own-reads) adds it.
+Status: The viewer reads no element maps yet, so it passes no `element-map` read to a host transport. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds the map reads.
 
 This page supplements the [shell delivery contract](./mokly-shell-delivery.md)
 with the rules that fetch the read model and fence each entry detail.

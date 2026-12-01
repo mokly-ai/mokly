@@ -170,6 +170,14 @@ catalogue.
 Read [Deployment and security](./docs/deployment/README.md) before you ship this
 configuration.
 
+### Authenticate viewer reads
+
+Embedded viewer reads omit credentials by default. Pass `transport` to choose
+the credentials for comparison documents and previous-version metadata and
+documents. If the index or a detail needs credentials, read it in your app and
+pass the object through `index` or `detail`. See the
+[transport API](./docs/api/README.md#viewertransport).
+
 ## Guides
 
 - [Core concepts](./docs/concepts/README.md): catalogue sources, selection,

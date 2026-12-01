@@ -1,6 +1,6 @@
 # Publication Viewer
 
-Status: The app reads private comparisons and previous versions without the cookie, and covers a failed private comparison with an overlay, until [Milestone 10 of the element inspection plan](../../../plans/element-inspection.md#milestone-10-host-transport-for-the-viewers-own-reads) adds the host transport and [Milestone 11](../../../plans/element-inspection.md#milestone-11-private-comparisons-in-mokly-clouds-app) removes the overlay.
+Status: The app covers a failed private comparison with an overlay, until [Milestone 11 of the element inspection plan](../../../plans/element-inspection.md#milestone-11-private-comparisons-in-mokly-clouds-app) removes it. The package reads no element maps and offers no element inspection yet, until [Milestone 7](../../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) and [Milestone 8](../../../plans/element-inspection.md#milestone-8-element-selection-ui) add them.
 
 The viewer is the application: once signed in with a project, the user is
 always inside it, and one viewer serves standalone browsing and pull request
