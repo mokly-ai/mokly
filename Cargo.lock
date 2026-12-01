@@ -3203,6 +3203,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "mokly-element-match"
+version = "0.14.0"
+dependencies = [
+ "mokly-model",
+]
+
+[[package]]
 name = "mokly-git"
 version = "0.14.0"
 dependencies = [

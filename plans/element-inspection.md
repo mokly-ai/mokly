@@ -1042,20 +1042,27 @@ Depends on: 3
 Add the one implementation of the map alignment of decision 3, for hosts
 such as Mokly Cloud's server. No Mokly path runs it.
 
-- [ ] Add the crate `crates/mokly-element-match`, which depends only on
+- [x] Add the crate `crates/mokly-element-match`, which depends only on
       `mokly-model`, with its README in the order of the `documentation`
       skill. Build it.
-- [ ] Pair regions by key and placement.
-- [ ] Inside each pair, anchor unchanged runs of rows, accept one changed row
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Pair regions by key and placement.
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Inside each pair, anchor unchanged runs of rows, accept one changed row
       between two anchors, then pair unique `id`s, then unique tag and text
       digests, then accept a scored guess above the minimum and with the
       lead.
-- [ ] Give each earlier element one result: present, present with a changed
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Give each earlier element one result: present, present with a changed
       row, moved, matched with its score, changed, or missing. Serve each
       later element at most once.
-- [ ] Add a test corpus of map pairs with their expected results: an
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+- [x] Add a test corpus of map pairs with their expected results: an
       inserted row, swapped sibling text, a class change, a moved element, a
       removed owner, and repeated slot placements.
+      Branch: `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`.
+
+Evidence: `.context/element-inspection/milestone-9/`.
 
 ## Milestone 10: Host transport for the viewer's own reads
 

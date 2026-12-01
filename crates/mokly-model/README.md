@@ -80,6 +80,10 @@ Ready included entries carry it even when their usage workspace is unavailable.
 `ReadError::Contract` carries a typed `ContractViolation`. Version failures
 print the supplied integer or explain its absence.
 
+`element_map::read` reads map bytes. It checks the format number before it
+decodes the records. It returns `ReadError::Version` for another version.
+It decodes version 1 records as supplied.
+
 Receivers use `readers::index_lenient` and `readers::detail_lenient` before
 accepting an upload. These readers check versions, known field types,
 relationships, and union field placement. They ignore additive unknown
@@ -208,7 +212,7 @@ with the `test-support` feature in their dev-dependencies.
 - [`src/deployment.rs`](./src/deployment.rs) defines `DeploymentFileV1`, the
   static deployment identity file.
 - [`src/element_map.rs`](./src/element_map.rs) defines `ElementMapV1`,
-  its tuple records, and the shared FNV-1a hash functions.
+  its tuple records, the `read` version gate, and the shared FNV-1a hash functions.
 - [`src/routes.rs`](./src/routes.rs) derives the element map path from a
   document key and reads the key back from the path.
 - [`src/public_index.rs`](./src/public_index.rs) and

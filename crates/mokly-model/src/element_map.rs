@@ -1,7 +1,11 @@
 //! Element map records and the hashes shared by map producers and readers.
 
 use serde::{Deserialize, Serialize};
+use serde_json::value::RawValue;
 use ts_rs::TS;
+
+use crate::readers::ReadError;
+use crate::versions::ELEMENT_MAP;
 
 /// A numbered view of the elements under one document's body.
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize, TS)]
@@ -78,6 +82,39 @@ pub enum ElementRegionKind {
     Slot,
 }
 
+/// Read the map version before decoding the element map records.
+pub fn read(bytes: &[u8]) -> Result<ElementMapV1, ReadError> {
+    let version: Version<'_> = decode(bytes)?;
+    let received = version
+        .schema_version
+        .and_then(|raw| serde_json::from_str(raw.get()).ok());
+    if received != Some(u64::from(ELEMENT_MAP)) {
+        return Err(ReadError::Version {
+            boundary: "element map",
+            expected: ELEMENT_MAP,
+            received,
+        });
+    }
+    decode(bytes)
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Version<'a> {
+    #[serde(borrow)]
+    schema_version: Option<&'a RawValue>,
+}
+
+fn decode<'a, T: Deserialize<'a>>(bytes: &'a [u8]) -> Result<T, ReadError> {
+    match serde_json::from_slice(bytes) {
+        Ok(decoded) => Ok(decoded),
+        Err(source) => Err(ReadError::Invalid {
+            boundary: "element map",
+            source,
+        }),
+    }
+}
+
 /// Initial value for a tag checksum or text digest.
 pub const FNV1A_OFFSET_BASIS: u32 = 2_166_136_261;
 
@@ -93,3 +130,7 @@ pub fn fnv1a(hash: u32, bytes: &[u8]) -> u32 {
 pub fn checksum_tag(hash: u32, tag: &str) -> u32 {
     fnv1a(fnv1a(hash, tag.as_bytes()), b"\0")
 }
+
+#[cfg(test)]
+#[path = "_tests_/element_map_reader_tests.rs"]
+mod element_map_reader_tests;

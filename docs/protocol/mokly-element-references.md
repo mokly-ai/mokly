@@ -1,6 +1,6 @@
 # Element References
 
-Status: Not built yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds `ElementRef` to the viewer, and [Milestone 9](../../plans/element-inspection.md#milestone-9-element-reference-alignment) adds the alignment crate.
+Status: The viewer takes no `ElementRef` yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds it.
 
 An element reference is what a host keeps of a chosen element, such as the
 element of a comment. This page defines the reference, the alignment that
