@@ -1,7 +1,6 @@
-//! Assemble a complete static catalogue from the render graph's immutable bytes.
+//! Assemble a static catalogue directly into its private stage.
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
 use std::sync::Arc;
 
 use mokly_catalogue::config_types::ResolvedConfig;
@@ -11,18 +10,16 @@ use mokly_graph::types::RenderGeneration;
 use mokly_model::deployment::DeploymentFileV1;
 use mokly_model::namespace;
 use mokly_model::output::artifact::{Artifact, File};
-use mokly_model::output::inventory::Inventory;
 use mokly_model::projection::{self, Publication, ViewKey};
 use mokly_model::{projection_usage, shell, versions};
-use mokly_source_interface::tree::SourceTree;
+use mokly_source_interface::error::SourceError;
 
-use crate::admission::AdmissionResult;
 use crate::changes::{ChangeState, PublicationInput};
-use crate::error::{Error, InternalError, Result};
-use crate::frame_probe;
+use crate::error::{Error, Result};
+use crate::fingerprint::{InputTree, source};
 use crate::identity;
-use crate::transaction::Cancellation;
-use crate::{comparison_details, comparison_output, resource_bytes};
+use crate::stage_writer::StageWriter;
+use crate::{assembly_views, comparison_details, comparison_output, resource_bytes};
 
 /// Inputs pinned by the command; the comparison adapter supplies its complete generation.
 pub struct Assembly<'a> {
@@ -32,8 +29,6 @@ pub struct Assembly<'a> {
     pub generation: &'a dyn RenderGeneration,
     /// Repository-relative configuration identity.
     pub config_path: String,
-    /// Physical destination pinned by the transaction.
-    pub directory: PathBuf,
     /// Exact built package inventory.
     pub viewer: Vec<File>,
     /// The exact comparison state retained by the command.
@@ -45,18 +40,19 @@ pub struct Assembly<'a> {
 /// Non-pure output assembly boundary, consumed through dyn at the command root.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = AssemblerMock))]
 pub trait Assembler: Send + Sync {
-    /// Capture documents and closure without reading prior output.
-    fn assemble(&self, input: Assembly<'_>, cancellation: &dyn Cancellation) -> Result<Artifact>;
+    /// Write documents and closure to the stage without reading prior output.
+    fn assemble(&self, input: Assembly<'_>, writer: StageWriter) -> Result<Artifact>;
 }
 
 /// Graph-driven writer. Source reads use the generation's captured source boundary.
 pub struct CatalogueAssembler {
-    /// Read-only confined source bytes, shared with preparation and rendering.
-    pub tree: Arc<dyn SourceTree>,
+    /// Captured source digests and confined reads shared with preparation and rendering.
+    pub tree: Arc<dyn InputTree>,
 }
 
 impl Assembler for CatalogueAssembler {
-    fn assemble(&self, input: Assembly<'_>, cancellation: &dyn Cancellation) -> Result<Artifact> {
+    #[tracing::instrument(name = "output.stage", skip_all, err)]
+    fn assemble(&self, input: Assembly<'_>, mut writer: StageWriter) -> Result<Artifact> {
         let model = &input.generation.catalogue().model;
         if model.entries.is_empty() {
             return Err(Error::Empty);
@@ -82,53 +78,19 @@ impl Assembler for CatalogueAssembler {
         let mut index =
             tracing::info_span!("index.build").in_scope(|| projection::index(model, &keys, &state));
         let mut details = projection::pending_details(model, &index, &keys);
-        let mut inventory = Inventory::default();
         let stub = shell::html(&index.identity.title);
         for path in ["index.html", "404.html"] {
-            inventory.insert(path.into(), stub.clone().into()).admit()?;
+            writer.write(path, &stub)?;
         }
         for entry in &model.entries {
-            inventory
-                .insert(
-                    format!("view/{}/index.html", entry.metadata.path),
-                    stub.clone().into(),
-                )
-                .admit()?;
+            writer.write(&format!("view/{}/index.html", entry.metadata.path), &stub)?;
         }
-        for file in input.viewer {
-            inventory.insert(file.path, file.bytes).admit()?;
+        for file in &input.viewer {
+            writer.write(&file.path, &file.bytes)?;
         }
-        for plan in input.generation.plans().values() {
-            checkpoint(cancellation)?;
-            let rendered = match input.generation.render(&plan.route) {
-                Ok(rendered) => rendered,
-                Err(source) => {
-                    return Err(Error::Render {
-                        source: Box::new(source),
-                    });
-                }
-            };
-            let document = rendered
-                .document
-                .as_ref()
-                .expect("A rendered document plan retains its composed document");
-            let entry = &model.entries[plan.entry];
-            if let Some(detail) = details.get_mut(&entry.metadata.path)
-                && let Some(view) = detail.views.iter_mut().find(|view| {
-                    Some(view.viewport) == plan.viewport && view.color_scheme == plan.color_scheme
-                })
-            {
-                view.usage = document.usage.clone();
-            }
-            inventory
-                .insert(
-                    namespace::generated(&plan.route),
-                    frame_probe::inject(document, &plan.route)?.into(),
-                )
-                .admit()?;
-        }
+        assembly_views::write(input.generation, &mut details, &mut writer)?;
         for route in input.generation.resource_routes() {
-            checkpoint(cancellation)?;
+            writer.checkpoint()?;
             let path = namespace::generated(&route);
             let bytes =
                 resource_bytes::generated(input.generation, &route, &path)?.ok_or_else(|| {
@@ -136,14 +98,14 @@ impl Assembler for CatalogueAssembler {
                         path: route.clone(),
                     }
                 })?;
-            inventory.insert(path, bytes.into()).admit()?;
+            writer.write(&path, &bytes)?;
         }
         let policy: &dyn PublicPolicy = &match FilePolicy::new(
             self.tree.clone(),
             input.config,
             &model.sources,
             BTreeMap::new(),
-            Some(&input.directory),
+            Some(writer.directory()),
         ) {
             Ok(policy) => policy,
             Err(source) => {
@@ -153,18 +115,27 @@ impl Assembler for CatalogueAssembler {
             }
         };
         for path in input.generation.public_files() {
-            checkpoint(cancellation)?;
+            writer.checkpoint()?;
             let file = match policy.recheck(&path) {
                 Ok(file) => file,
                 Err(_) => return Err(Error::Invalid { path }),
             };
-            let bytes = match self.tree.read(&file.absolute) {
-                Ok(bytes) => bytes,
-                Err(source) => return Err(InternalError::Source { source }.into()),
+            let expected = self.tree.captured_digest(&file.absolute)?;
+            let mut stream = match self.tree.open_stream(&file.absolute) {
+                Err(SourceError::Changed { path }) => return Err(Error::InputsChanged { path }),
+                Err(error) if error.is_vanished() || error.is_symlink_error() => {
+                    return Err(Error::InputsChanged {
+                        path: file.absolute,
+                    });
+                }
+                result => source(result)?,
             };
-            inventory
-                .insert(format!("static/{path}"), bytes.into())
-                .admit()?;
+            writer.write_stream(
+                &format!("static/{path}"),
+                &file.absolute,
+                &expected,
+                stream.as_mut(),
+            )?;
         }
         let references = details
             .iter()
@@ -181,10 +152,10 @@ impl Assembler for CatalogueAssembler {
             comparison_output::append(
                 changes,
                 &mut index,
-                &mut inventory,
+                &mut writer,
                 &stub,
                 &input.config_path,
-                cancellation,
+                &input.viewer,
             )?;
         }
         let metadata = input
@@ -192,28 +163,14 @@ impl Assembler for CatalogueAssembler {
             .as_ref()
             .map(|publication| publication.metadata(input.changes))
             .transpose()?;
-        identity::finalize(&mut index, &mut details, &mut inventory)?;
-        inventory
-            .insert(
-                namespace::viewer("deployment.json"),
-                identity::json(&DeploymentFileV1 {
-                    schema_version: versions::DEPLOYMENT_FILE,
-                    deployment_id: index.deployment_id.clone(),
-                })
-                .into(),
-            )
-            .admit()?;
-        match Artifact::finalize(input.directory, inventory, metadata) {
-            Ok(artifact) => Ok(artifact),
-            Err(source) => Err(InternalError::Format { source }.into()),
-        }
-    }
-}
-
-fn checkpoint(cancellation: &dyn Cancellation) -> Result<()> {
-    if cancellation.requested() {
-        Err(Error::Cancelled)
-    } else {
-        Ok(())
+        identity::finalize(&mut index, &mut details, &mut writer)?;
+        writer.write(
+            &namespace::viewer("deployment.json"),
+            &identity::json(&DeploymentFileV1 {
+                schema_version: versions::DEPLOYMENT_FILE,
+                deployment_id: index.deployment_id.clone(),
+            }),
+        )?;
+        writer.finish(metadata)
     }
 }

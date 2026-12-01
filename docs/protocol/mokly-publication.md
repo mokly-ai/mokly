@@ -87,8 +87,19 @@ A build captures one validated immutable render: every view, page, and
 document, the bundled CSS, the opaque assets, the catalogue model, and the
 authored closure. Generated resources follow the shared
 [delivery contract](./mokly-imported-styles-assets.md#validation-and-the-render-cache).
-Installed output is never read back. The stylesheet freshness pass and the
-scoped npm URL checks apply.
+The stylesheet freshness pass and the scoped npm URL checks apply.
+
+`publish` reads each uploaded file back from the installed output when its
+upload starts. It never follows a link. It checks the size and the SHA-256
+digest of the file against the ownership entries that the build finalized,
+not against the marker on disk. A missing file, a link, a file that is not a
+regular file, or a size or digest that differs fails the publication with
+`upload-invalid-bundle`, and the detail names the file. The ownership marker
+and the upload manifest are never read back: their upload bytes come from
+the finalized data. Decision: `publish` reads files back and checks them.
+Keeping every file in memory until the upload ends was rejected, because
+that memory grows with the catalogue. Reading back without a local check was
+rejected, because the receiver's rejection does not name the changed file.
 
 The fingerprint boundary, source capture, and final live recheck follow the
 [input fingerprint rules](./mokly-export.md#input-fingerprint).

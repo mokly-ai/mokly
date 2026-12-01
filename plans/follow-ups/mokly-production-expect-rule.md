@@ -82,6 +82,9 @@
 - **Related:** [record-release-expect.md](./record-release-expect.md), the
   same rule and the same commit. Its release work waits for the answer of
   this item.
+  [log-text-states-unsettled-outcome.md](./log-text-states-unsettled-outcome.md)
+  also changes `skills/rust/SKILL.md` with its option B, so one skills branch
+  can carry both rules.
 - **Recommendation:** A. It follows the decision of 2026-11-03 and needs no
   code change. B best protects the codebase.
 - **Action:** ask the user, because the user said on 2026-11-03 that the user

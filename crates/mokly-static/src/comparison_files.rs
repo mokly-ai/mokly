@@ -2,22 +2,12 @@
 
 use mokly_graph::error::GraphError;
 use mokly_graph::types::RenderGeneration;
-use mokly_model::output::inventory::Inventory;
 use mokly_model::review_affected::ReviewSide;
 use mokly_model::routes;
 
-use crate::admission::AdmissionResult;
 use crate::error::{Error, InternalError, Result};
 use crate::resource_bytes;
-use crate::transaction::Cancellation;
-
-pub(crate) fn checkpoint(cancellation: &dyn Cancellation) -> Result<()> {
-    if cancellation.requested() {
-        Err(Error::Cancelled)
-    } else {
-        Ok(())
-    }
-}
+use crate::stage_writer::PendingComparison;
 
 pub(crate) fn graph<T>(result: std::result::Result<T, GraphError>) -> Result<T> {
     match result {
@@ -32,37 +22,32 @@ pub(crate) fn graph<T>(result: std::result::Result<T, GraphError>) -> Result<T> 
 pub(crate) fn side(
     generation: &dyn RenderGeneration,
     side: ReviewSide,
-    inventory: &mut Inventory,
-    cancellation: &dyn Cancellation,
+    writer: &mut PendingComparison<'_>,
 ) -> Result<()> {
     for plan in generation.plans().values() {
-        checkpoint(cancellation)?;
+        writer.checkpoint()?;
         let artifact = graph(generation.render(&plan.route))?;
-        inventory
-            .insert(
-                routes::comparison_snapshot(side, &format!("mokly-generated/{}", plan.route)),
-                artifact.bytes.clone().into(),
-            )
-            .admit()?;
+        writer.write(
+            &routes::comparison_snapshot(side, &format!("mokly-generated/{}", plan.route)),
+            &artifact.bytes,
+        )?;
     }
     for route in generation.resource_routes() {
-        checkpoint(cancellation)?;
+        writer.checkpoint()?;
         let path = routes::comparison_snapshot(side, &format!("mokly-generated/{route}"));
         let bytes = resource_bytes::generated(generation, &route, &path)?.ok_or_else(|| {
             Error::Invalid {
                 path: route.clone(),
             }
         })?;
-        inventory.insert(path, bytes.into()).admit()?;
+        writer.write(&path, &bytes)?;
     }
     for path in generation.public_files() {
-        checkpoint(cancellation)?;
+        writer.checkpoint()?;
         let route = format!("static/{path}");
         let bytes = graph(generation.resource_bytes(&route))?
             .ok_or_else(|| Error::Invalid { path: route })?;
-        inventory
-            .insert(routes::comparison_snapshot(side, &path), bytes.into())
-            .admit()?;
+        writer.write(&routes::comparison_snapshot(side, &path), &bytes)?;
     }
     Ok(())
 }

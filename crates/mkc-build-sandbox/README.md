@@ -7,8 +7,6 @@ this crate at the composition root to construct a `dyn BuildRunner`.
 
 - Create or recover one bounded sandbox and destroy it after the attempt.
 - Check out the exact head, install tracked dependencies, and run the public CLI.
-- Turn on a 4 GiB swap file at the start of install, and run the swap cleanup
-  after a failed swap command.
 - Stream redacted output without waiting for the log sink on the reading task.
 
 ## What This Crate Does
@@ -36,13 +34,6 @@ under `/home/user`. The configuration path ends in `.json`, such as
 `mokly.config.json`. The CLI builds in a private directory outside the
 worktree. The consumer must ignore install and build output.
 Dirty files fail publish with `git-uncommitted`.
-
-Install starts with four `sudo -n` commands that turn on a 4 GiB swap file,
-before the lockfile probe. A swap command that exits nonzero or reports no exit
-status ends the swap setup with one warning. The runner then runs the swap
-cleanup `sudo -n rm -f /swapfile`. The
-[swap rule](../../docs/protocol/cloud/cloud-build-sandbox.md#swap) says when
-the build continues.
 
 Each stream has a 64 MiB cap. Redaction retains possible split-token prefixes.
 Chunks end at newlines or the 64 KiB limit. A limit cut moves back at most
@@ -122,7 +113,6 @@ its backend.
 
 - [Runner](./src/runner.rs) and [cleanup](./src/cleanup.rs).
 - [Checkout](./src/checkout.rs), [install](./src/install.rs), and [publish](./src/publish.rs).
-- [Swap](./src/swap.rs), the swap commands at the start of install, their warning, and the swap cleanup.
 - [Process driver](./src/process.rs), [stream reader](./src/output.rs), and [redaction](./src/redact.rs).
 - [Chunk cutter and CLI parser](./src/buffer.rs).
 - [Build deny rules](./src/policy.rs) and [CLI versions](./src/versions.rs).
@@ -131,5 +121,5 @@ its backend.
 ### Related Docs
 
 - [Cloud build runner](../../docs/protocol/cloud/cloud-build-runner.md).
-- [Cloud build sandbox](../../docs/protocol/cloud/cloud-build-sandbox.md), including its [swap](../../docs/protocol/cloud/cloud-build-sandbox.md#swap).
+- [Cloud build sandbox](../../docs/protocol/cloud/cloud-build-sandbox.md).
 - [Upload exchange](../../docs/protocol/cloud/publication-upload-exchange.md).

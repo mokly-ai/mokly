@@ -1,0 +1,62 @@
+# The interrupt rule does not name queued restores
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from branch `calummoore/cpu-performance-issue-59gf`,
+  outside the scope of its review, from the check of finding 1.
+- **Location:** `docs/protocol/mokly-terminal-errors.md:64`.
+- **Reason:** The wording changes a requirement of a protocol doc, which needs
+  the user's decision.
+
+- **Terms:**
+  - First interrupt: the first SIGINT, SIGTERM, or SIGHUP that `mokly build`
+    or `mokly publish` receives (`crates/mokly-cli/src/interrupts.rs:121`).
+  - Capture restore: a read of a view that the head or base capture kept. It
+    decodes the stored view and does not render it. The capture is in
+    `crates/mokly-compare/src/capture_generation.rs`.
+  - Render-key job: `ExporterKeys::run` in
+    `crates/mokly-graph/src/render_exporters.rs`, which computes the key of a
+    module's inputs during graph preparation.
+- **Background:** `docs/protocol/mokly-terminal-errors.md:64` says: "The first
+  interrupt cancels source reads, graph preparation, and queued renders, then
+  drains the sidecar pool." The queued jobs of a build and their checks today:
+  `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs`) checks
+  background, closure, document, stylesheet, and validation jobs. Queued
+  restores check in their task: the comparison at
+  `crates/mokly-compare/src/comparison_slots.rs:98-99`, and static assembly in
+  `crates/mokly-static/src/assembly_views.rs` since commit `c742f15ea`.
+  Collection jobs check through `Session::input`
+  (`crates/mokly-graph/src/collection_jobs.rs:35`), and prefetch jobs at
+  `crates/mokly-graph/src/session_prefetch.rs:26-29`. Render-key jobs have no
+  check (`render_exporters.rs:49-63`). Graph preparation stops at its next
+  checkpoint, such as `crates/mokly-graph/src/planning.rs:37`, so render-key
+  jobs already in a batch still run.
+- **Problem:** The rule names queued renders only. A queued restore is not a
+  render, so the rule does not say whether it stops.
+- **Impact if no action:** A later change can let queued restores run after
+  the first interrupt and still meet the words of the rule.
+- **Root question:** Which queued work must the first interrupt stop?
+- **Options:**
+  - **A.** Change "queued renders" to "queued renders and capture restores".
+    The code meets it today. Effort: Small.
+  - **B.** Change it to "every queued job that has not started". Cost: the code
+    does not meet it today, because render-key jobs run without a check. It
+    needs option C of `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`
+    first. Effort: Small for the words, Medium with the code.
+  - **C.** Keep the words. Effort: Small.
+- **Left out:** A list of every job kind, because it goes stale with each new
+  job kind and repeats the code.
+- **Wider fix:** B, because it covers each new job kind without a doc change,
+  once the schedulers check every job.
+- **Previous examples:** Before commit `c742f15ea`, static assembly could start
+  queued capture restores after the first interrupt, and the words of the rule
+  allowed it.
+- **Related:**
+  - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: B waits for
+    its option C.
+  - `plans/follow-ups/build-sigterm-exit-delay.md`: the same interrupt rule and
+    the same cause, build work that continues after a stop signal.
+- **Recommendation:** A. It names the restores that the code already stops,
+  and B can follow when the schedulers check every job.
+- **Action:** ask the user, because the change rewords a requirement in a
+  protocol doc.
