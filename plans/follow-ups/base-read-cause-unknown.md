@@ -116,10 +116,10 @@
     - `docs/protocol/mokly-root-discovery.md:26` to line 28: other read or
       projection errors of a walk fail with `config-invalid`. The text names
       the path and the error code, "`unknown` if absent".
-    - `docs/protocol/mokly-terminal-errors.md:104` to line 109: a rich error
+    - `docs/protocol/mokly-terminal-errors.md:104` to line 111: a rich error
       shows the original safe detail. `MOKLY_DIAGNOSTIC=1` appends the core
       cause chain, which an issue built from text does not have.
-    - `docs/protocol/mokly-terminal-errors.md:124`: the hint of
+    - `docs/protocol/mokly-terminal-errors.md:126`: the hint of
       `config-invalid` is "Fix the reported configuration value and retry."
 - **Problem:** A catalogue caller reduces a failed base read to "unknown".
   For a conversion failure, `build`, `publish`, and Serve then show no cause.

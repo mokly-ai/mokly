@@ -72,6 +72,53 @@ fn other_stream_closes_the_pending_redraw_before_its_own_line() {
 }
 
 #[test]
+fn trailing_carriage_returns_redraw_counts_without_erasing_a_warning() {
+    assert_eq!(
+        output_tail(&[
+            (BuildStream::Stderr, b"warning: slow screen"),
+            (BuildStream::Stdout, b"first count\r"),
+            (BuildStream::Stdout, b"last count\r"),
+        ]),
+        "warning: slow screen\nlast count"
+    );
+}
+
+#[test]
+fn leading_carriage_returns_redraw_counts_without_erasing_a_warning() {
+    assert_eq!(
+        output_tail(&[
+            (BuildStream::Stderr, b"warning: slow screen"),
+            (BuildStream::Stdout, b"\rcount 1"),
+            (BuildStream::Stdout, b"\rcount 2"),
+        ]),
+        "warning: slow screen\ncount 2"
+    );
+}
+
+#[test]
+fn system_output_ends_unfinished_stdout() {
+    assert_eq!(
+        output_tail(&[
+            (BuildStream::Stdout, b"bun.lock"),
+            (BuildStream::System, b"exit 0\n"),
+        ]),
+        "bun.lock\nexit 0"
+    );
+}
+
+#[test]
+fn escape_only_chunk_of_another_stream_keeps_a_redraw_open() {
+    assert_eq!(
+        output_tail(&[
+            (BuildStream::Stdout, b"first count\r"),
+            (BuildStream::Stderr, b"\x1b[31m\x1b[0m"),
+            (BuildStream::Stdout, b"last count\r"),
+        ]),
+        "last count"
+    );
+}
+
+#[test]
 fn stopped_redraw_keeps_its_last_text() {
     assert_eq!(
         output_tail(&[(BuildStream::Stderr, b"first count\rlast count\r")]),

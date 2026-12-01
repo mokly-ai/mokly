@@ -128,6 +128,48 @@ A terminal gets rich output, whose one spinner line the CLI redraws every 80
 milliseconds. The render count goes on that line, as the upload count does.
 Decision 3 gives the cloud build output the same redraw.
 
+Cal answered three items of review round 1 on 2026-12-01. The findings file
+`.context/reviews/calummoore/build-logs-progress-m2em/findings.md` holds their
+full options and checks.
+
+5. **Which earlier output a progress update may replace (finding 51).**
+   Chosen: **C**. Each line of the build card and of the check tail holds the
+   text of one stream: text of another stream, `system` included, ends the
+   open line.
+   - Reason: a redraw can then never reach the text of the other stream, and
+     each reader changes by a few lines.
+   - Rejected: **A**, end the open line at a carriage return only when it
+     holds the other stream's text, because a count that shares the line with
+     a warning then stays as a stale count. **B**, track which stream wrote
+     each part of the open line, at a higher cost. **D**, end the other
+     stream's text at a carriage return, which keeps `main`'s join for lines
+     without redraws, at a higher cost.
+   - Changed behaviour of `main`: a partial line of one stream no longer joins
+     the next text of the other, so `added 1 pack` and then `age` show as two
+     lines. The test "output reads alike across streams and Mokly's lines stand
+     alone" of `packages/app/src/_tests_/viewer/build-log.test.ts` changes with
+     it.
+6. **Where a character or an escape that a chunk cut splits becomes whole
+   (finding 53).** Chosen: **D**. The store keeps each runner chunk whole. The
+   chunk that would cross the head's 256 KiB goes whole after the head.
+   - Reason: both readers then decode whole characters again, and the change
+     removes the store's split instead of adding code.
+   - Rejected: **A** and **B**, join one stream's chunks in the check, because
+     the check then disagrees with the build card. **C**, a store that cuts only
+     at character and escape boundaries, Large. **E**, D and a runner cutter
+     that never cuts inside an escape, Medium. **F**, a carry in the check's
+     decoder, because the build card keeps `��`.
+   - Changed behaviour of `main`: the head ends at the last whole chunk within
+     256 KiB. The store test of the split changes with it. Logs stored before
+     the change keep their cuts until the prune deletes them.
+7. **How the build card and the check tail stay alike (item 55).** Chosen:
+   **E**, in a branch after this merge: one table of reader cases that the
+   Rust and the TypeScript tests both read. Follow-up item
+   `plans/follow-ups/log-readers-fold-separately.md`.
+   - Rejected: **A**, no change, because the readers differed twice. **F**,
+     one fold in Rust that the API serves, Large, because it partly reverses
+     decision 3. Take F if the readers differ again.
+
 ## Design
 
 Design calls, mine, 2026-11-30:
@@ -194,6 +236,8 @@ Design calls, mine, 2026-11-30:
   that text ends the waiting line and starts a line of its own. The viewer
   builds page already requires the output in the order of the log, and a
   line for each stream would show a later line above an earlier one.
+  Decision 5 of 2026-12-01 widens this call: text of another stream ends
+  every open line, also one that does not wait for a redraw.
 - The infra recording check of the plain `publish` output skips the progress
   lines and keeps comparing the exact strings, because their durations and
   counts change from run to run.

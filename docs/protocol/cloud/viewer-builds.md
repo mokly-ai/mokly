@@ -143,17 +143,20 @@ The output, under its Output label, renders the log window's text in order:
 `system` lines as quiet command and result lines, each starting a line of its
 own; `stdout` and `stderr` alike, in ink; and an elision line,
 `<size> of output not kept`, where retained output was dropped, the size in KB
-or MB to one decimal place at 1,000 bytes to the KB. A lone carriage return
-makes the next text of the same stream, also in a later chunk, replace the open
-line of that stream. Until that text comes, the line keeps its text, so a
-stopped build still shows its last count. Text of the other stream ends a line
-that waits for its redraw and starts a line of its own, so the output keeps the
-order of the log. A carriage return before a newline is a line end. Long lines
-wrap. A build with no output yet draws no output. The
-output holds about twenty lines and opens on its newest line; it follows the
-newest line while the reader is at the end and stops following when they scroll
-up. The output box is a labelled region a keyboard reader can focus and scroll.
-Its keyboard outline follows the
+or MB to one decimal place at 1,000 bytes to the KB. Each line holds the text
+of one stream, so text of another stream ends the open line. A lone carriage
+return makes the next text of the same stream, also in a later chunk, replace
+the open line. Until that text comes, the line keeps its text, so a stopped
+build shows its last count. A carriage return before a newline ends a line.
+
+Decision: a change of stream ends the open line. Rejected: one open line that
+both streams share, because a redraw then erases the other stream's text.
+
+Long lines wrap. A build with no output yet draws no output. The output holds
+about twenty lines and opens on its newest line; it follows the newest line
+while the reader is at the end and stops following when they scroll up. The
+output box is a labelled region a keyboard reader can focus and scroll. Its
+keyboard outline follows the
 [shared focus rule](./design-tokens.md#radius-elevation-and-focus). While the
 build is `queued` or `running`, or the log is not yet `complete`, and the tab is
 visible, the card reads the build and the log after its last sequence every

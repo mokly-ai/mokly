@@ -53,7 +53,7 @@ test("a newer attempt replaces the output of the older one", () => {
   assert.deepEqual(outputLines(late), [{ kind: "ink", text: "second try" }]);
 });
 
-test("output reads alike across streams and Mokly's lines stand alone", () => {
+test("each output line belongs to one stream", () => {
   const view = receiveWindow(
     emptyLog,
     logWindow([
@@ -67,7 +67,8 @@ test("output reads alike across streams and Mokly's lines stand alone", () => {
   );
   assert.deepEqual(outputLines(view), [
     { kind: "system", text: "$ npm ci" },
-    { kind: "ink", text: "added 1 package" },
+    { kind: "ink", text: "added 1 pack" },
+    { kind: "ink", text: "age" },
     { kind: "ink", text: "warn: old" },
     { kind: "ink", text: "partial" },
     { kind: "system", text: "exit 0" },
@@ -184,6 +185,26 @@ test("a stopped redraw keeps its last text", () => {
     { kind: "ink", text: "Receiving objects:  73% (1569/2148)" },
   ]);
 });
+
+for (const [name, first, last, latest] of [
+  ["trailing", "first count\r", "last count\r", "last count"],
+  ["leading", "\rcount 1", "\rcount 2", "count 2"],
+]) {
+  test(`${name} carriage returns redraw counts without erasing a warning`, () => {
+    const view = receiveWindow(
+      emptyLog,
+      logWindow([
+        chunk(1, "warning: slow screen", { stream: "stderr" }),
+        chunk(2, first),
+        chunk(3, last),
+      ]),
+    );
+    assert.deepEqual(outputLines(view), [
+      { kind: "ink", text: "warning: slow screen" },
+      { kind: "ink", text: latest },
+    ]);
+  });
+}
 
 test("a system line after a waiting redraw starts a line of its own", () => {
   const view = receiveWindow(

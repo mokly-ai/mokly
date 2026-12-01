@@ -33,53 +33,67 @@ pub fn normalize(bytes: &[u8]) -> String {
 }
 
 /// The newest visible lines of the GitHub check output in sequence order.
+/// Each line belongs to one stream.
 #[derive(Default)]
 pub(crate) struct BuildLogTail {
     lines: VecDeque<String>,
-    open: String,
-    redraw_stream: Option<BuildStream>,
+    open: Option<OpenLine>,
+}
+
+struct OpenLine {
+    stream: BuildStream,
+    text: String,
+    /// The next text from this stream replaces the line after a carriage return.
+    redraw: bool,
 }
 
 impl BuildLogTail {
-    /// Apply redraws to the normalized chunk before keeping its finished lines.
+    /// End the open line when a different stream has text, then apply redraws.
     pub(crate) fn push(&mut self, stream: BuildStream, bytes: &[u8]) {
         let text = normalize(bytes);
         if text.is_empty() {
             return;
         }
-        if self.redraw_stream.is_some_and(|pending| pending != stream) {
+        if self.open.as_ref().is_some_and(|open| open.stream != stream) {
             self.finish_line();
         }
         for part in text.split_inclusive(['\r', '\n']) {
             let content = part.trim_end_matches(['\r', '\n']);
             if !content.is_empty() {
-                if self.redraw_stream.take().is_some() {
-                    self.open.clear();
+                let open = self.open.get_or_insert_with(|| OpenLine {
+                    stream,
+                    text: String::new(),
+                    redraw: false,
+                });
+                if mem::take(&mut open.redraw) {
+                    open.text.clear();
                 }
-                self.open.push_str(content);
+                open.text.push_str(content);
             }
             if part.ends_with('\n') {
                 self.finish_line();
-            } else if part.ends_with('\r') && !self.open.is_empty() {
-                self.redraw_stream = Some(stream);
+            } else if part.ends_with('\r')
+                && let Some(open) = &mut self.open
+            {
+                open.redraw = true;
             }
         }
     }
 
-    /// Keep any visible open line when the log ends during a redraw.
+    /// Keep the open line's visible text, including when it waits for a redraw.
     pub(crate) fn into_text(mut self) -> String {
-        if !self.open.is_empty() {
+        if self.open.is_some() {
             self.finish_line();
         }
         self.lines.make_contiguous().join("\n")
     }
 
     fn finish_line(&mut self) {
-        self.redraw_stream = None;
         if self.lines.len() == TAIL_LINES {
             self.lines.pop_front();
         }
-        self.lines.push_back(mem::take(&mut self.open));
+        self.lines
+            .push_back(self.open.take().map(|open| open.text).unwrap_or_default());
     }
 }
 

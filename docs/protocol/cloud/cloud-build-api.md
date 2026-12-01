@@ -118,11 +118,16 @@ the attempt's `attempt_operation_id`.
 `step`, `stream`, 1–65,536 `bytes` and `created_at`. Sequences rise
 across attempts from an atomic `builds.log_sequence` counter, which never
 resets and is advanced while the build row is locked; starting an attempt deletes earlier
-attempts' chunks. Retention per build is one MiB: the first 256 KiB of the
-attempt stay (an append crossing that boundary splits into two chunks),
-`log_head_sequence` marks their last chunk, and beyond it the
-oldest later chunks are deleted as new ones arrive, adding their bytes to
+attempts' chunks. Retention per build is at most one MiB of whole chunks: the
+head, which is the longest run of the attempt's first chunks that holds at most
+256 KiB, and at most 768 KiB of the newest chunks after it.
+`log_head_sequence` marks the last chunk of the head. As chunks arrive, the
+oldest chunks after the head are deleted, adding their bytes to
 `log_elided_bytes`, so the retained tail always ends with the newest output.
+
+Decision: the store keeps each chunk whole. Rejected: a head of exactly 256 KiB
+that splits the chunk crossing it, because the split can cut a character or a
+terminal escape, and a reader decodes each chunk on its own.
 
 `after` (a sequence, default 0) returns chunks with larger sequences in
 order, up to `limit` chunks (1–100, default 100) or 256 KiB of text, and
