@@ -1,5 +1,7 @@
 # Preview Script Interfaces
 
+Status: The release scripts still build and push an app image, deploy still requires `MKC_APP_IMAGE`, and PR previews do not deploy, restore or delete an app build on `mokly-app` yet. [Milestone 4](../../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) adds the app builds, [Milestone 6](../../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploys, restores and deletes them, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) removes the app image.
+
 These scripts implement [PR previews](./pr-preview-environments.md).
 `capture-catalogue.py` runs from the PR checkout in the unprivileged capture
 job. All other scripts run from trusted `main`.
@@ -48,19 +50,19 @@ Common deployment inputs are `MKC_REGION`, `MKC_DOMAIN`,
 `MKC_CATALOGUE_BASE_DOMAIN`, `MKC_CATALOGUE_CLOUDFLARE_ZONE_ID`,
 `MKC_PREVIEW_INGRESS_IP` and `MKC_PREVIEW_BLOBS_BUCKET`. See
 [platform inputs](./preview-platform.md) for exact validation and fixed project.
-Deploy additionally requires `MKC_REVISION`, `MKC_API_IMAGE`,
-`MKC_CATALOGUE_IMAGE`, `MKC_APP_IMAGE`. Destruction needs no image/revision,
+Deploy additionally requires `MKC_REVISION`, `MKC_API_IMAGE` and
+`MKC_CATALOGUE_IMAGE`. Destruction needs no image/revision,
 Postmark, GitHub App, stable ingress map, notification-channel or Terraform
 state input. `preview-seed-job.py` requires the common inputs and
 `MKC_REVISION`. Its `--validate-evidence` mode requires only `MKC_REVISION`
 and `MKC_DOMAIN`.
 `MKC_INGRESS_IPS` / `MKC_INGRESS_IP` are stable-environment inputs only.
 
-`build-release.sh ENVIRONMENT...` builds the API, catalogue and per-environment
-app archives. `push-images.sh ENVIRONMENT...` pushes those three workload
-images and writes `.context/api-image-ref.txt`,
-`.context/catalogue-image-ref.txt` and `.context/app-ENVIRONMENT-image-ref.txt`.
-PR and stable releases use the same three images.
+`build-release.sh ENVIRONMENT...` builds the API and catalogue image archives
+and writes one app build for each environment to `.context/app/ENVIRONMENT/`.
+`push-images.sh` pushes the two workload images and writes
+`.context/api-image-ref.txt` and `.context/catalogue-image-ref.txt`. PR and
+stable releases use the same two images.
 
 `python3 infra/scripts/render-values.py preview-pr-N` writes nonsecret JSON
 to stdout; deploy saves it at `.context/release-values.json`. Its
@@ -101,10 +103,13 @@ assertions fail instead of copying secrets or silently choosing another origin.
 
 Save the prior deployed Helm revision before changing it. On Helm, certificate
 or smoke failure, restore that revision with `helm rollback --wait --timeout
-15m` when one exists; report rollback failure separately and keep the original
-failure status. Do not roll back the database or rotate Secrets. First-install
-failures leave resources for diagnosis and later cleanup. No partial result
-counts as deployment success. Normal upgrades preserve PVC, credentials, signing key and certificate.
+15m` when one exists. A `cloudflare-pages` job that runs only trusted-main code
+then restores the previous deployment of branch `pr-N`, as stable rollouts do,
+so the app and the API roll back together. Report a failed rollback or restore
+separately and keep the original failure status. Do not roll back the database
+or rotate Secrets. First-install failures leave resources for diagnosis and
+later cleanup. No partial result counts as deployment success. Normal upgrades
+preserve PVC, credentials, signing key and certificate.
 
 ## Destroy And Retry
 
@@ -121,17 +126,19 @@ and delete only the marked exact catalogue A record. Paginate object listings
 and DNS queries, preserve IAM etags and unrelated policy members, and use the
 provider's canonical DNS record ID. Verify the final prefix listing is empty.
 Cloudflare challenges belong to cert-manager, not this A-record cleanup.
+Destroy also deletes every deployment of branch `pr-N` of `mokly-app`.
 
-Missing Helm release, namespace, binding, prefix objects or marked DNS record
-is success for that step. Authentication/authorization, transport, malformed
-response, provider API error or timeout is a failure, not evidence of absence.
-If uninstall fails, still attempt normal namespace deletion. If namespace
-deletion fails, stop before external cleanup to avoid leaving live workloads
-without their data. Once the namespace is gone, attempt all external cleanup
-steps, accumulate errors and return nonzero if any failed. Retry runs the same
-command; partial progress is safe. Cleanup never removes shared infrastructure,
-other PR prefixes or stable resources. Soft-deleted bytes expire after seven
-days; no per-PR cloud reconciliation follows successful cleanup.
+Missing Helm release, namespace, binding, prefix objects, marked DNS record or
+branch deployments is success for that step. Authentication/authorization,
+transport, malformed response, provider API error or timeout is a failure, not
+evidence of absence. If uninstall fails, still attempt normal namespace
+deletion. If namespace deletion fails, stop before external cleanup to avoid
+leaving live workloads without their data. Once the namespace is gone, attempt
+all external cleanup steps, accumulate errors and return nonzero if any
+failed. Retry runs the same command; partial progress is safe. Cleanup never
+removes shared infrastructure, other PR prefixes or branches, or stable
+resources. Soft-deleted bytes expire after seven days; no per-PR cloud
+reconciliation follows successful cleanup.
 
 Object cleanup lists every live object under `pr-N/` through the pinned CLI,
 validates every entry's bucket, name and URL against that prefix, removes the
@@ -191,7 +198,10 @@ credentials and never restore or save an Actions cache. Privileged release runs
 trusted-main scripts and handles only image archives and the captured catalogue
 plan archive and blobs, which it copies unopened to the PR's bucket prefix. PR
 code runs in the unprivileged build and capture jobs and as the PR namespace's
-workloads, including the seed Job.
+workloads, including the seed Job. The build job also builds the PR's app
+build. Before release, a deploy job that runs only trusted-main code deploys
+that build unopened to branch `pr-N` of `mokly-app`. No job that runs PR code
+holds the Pages token.
 
 Grant `pull-requests: write` only to the trusted comment step's job alongside
 its existing scoped permissions. Upsert a bot-authored comment with marker

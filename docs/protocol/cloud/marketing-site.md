@@ -1,5 +1,7 @@
 # Marketing Site
 
+Status: The router still sends app paths to the GKE `app` workload through its internal `app-origin` host. The [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) serves them from the app's Pages branches.
+
 The public website and documentation live in this repository as the static
 Astro npm workspace `apps/site`. Marketing lives here, not in `packages/app`,
 because the site documents the cloud from the cloud protocol docs and consumes
@@ -19,15 +21,16 @@ implementation contract.
 | Shared app/site origin        | `packages/app` | `/dashboard`, `/sign-in`, `/sign-up`, `/auth/…`, `/:workspace/:project`                    |
 | Catalogue publication origins | Rust workload  | per-publication sandbox subdomains, see [Viewer](./viewer.md)                              |
 
-The internal app-origin hostname is an app-workload endpoint used only by the
-Worker. It is not a public surface and is never linked or navigated directly.
+The Pages addresses of the app's builds are not a public surface. Only the
+Worker serves them, and nothing links or navigates to them directly.
 
 The site is static, makes no API calls and sets no cookies. The app serves no
 marketing content and no documentation; `packages/app` has no static marketing
 export. The [origin router](./origin-router.md) handles the whole origin,
-passes `/` and the site's declared first segments through to Pages and sends
-all other paths to the app workload. Every path on a preview host belongs to
-the app; site previews keep their Pages aliases.
+passes `/` and the site's declared first segments through to the site's Pages
+project and serves all other paths from the environment's branch of the app's
+Pages project. Every path on a preview host belongs to the app; site previews
+keep their Pages aliases.
 
 The site declares its routes and top-level asset outputs once. The Worker's
 committed site-segment inventory is generated from that declaration, and the

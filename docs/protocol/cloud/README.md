@@ -52,7 +52,8 @@ Change a doc only when a requirement or a decision changes.
   [local seed](./preview-seed-local.md) owns the local seed command, and
   [catalogue capture](./preview-capture.md) owns the producer command and failures.
 - [Origin router](./origin-router.md) — shared app/site origin, preview label
-  grammar, internal-host mapping and Worker response behavior.
+  grammar, the mapping of each host to its `mokly-app` Pages branch and Worker
+  response behavior.
 - Operations: [environments](../../ops/environment.md), [deploy](../../ops/deploy.md),
   [foundation](../../ops/foundation.md),
   [previews](../../ops/preview.md), [secrets](../../ops/secrets.md) and
@@ -154,7 +155,7 @@ Change a doc only when a requirement or a decision changes.
   [accounts and roles](./product-accounts-and-roles.md) owns account entry,
   onboarding, roles, slugs and screen states.
 - [Web application](./web-app.md) — the Expo app: pins, document and
-  styling, routes and accessibility; the [API client](./web-api-client.md)
+  styling, hosting, routes and accessibility; the [API client](./web-api-client.md)
   owns the session, requests and the generated client.
 - [Web product shell](./web-product-shell.md) — settings history, viewer host
   composition and outbound links.

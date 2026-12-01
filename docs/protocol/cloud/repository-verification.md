@@ -1,5 +1,7 @@
 # Repository Verification
 
+Status: The `cloud-infrastructure` suite still builds the app image and no app Pages build. [Milestone 4](../../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) replaces the image with the Pages build.
+
 This is the verification sub-contract of
 [Repository layout](./repository-layout.md).
 [CI verification](../ci-verification.md#cloud-suites) defines the cloud suites
@@ -22,10 +24,10 @@ The cloud suites need no cloud credential.
   settings.
 - `cloud-infrastructure` runs the HTTP smoke, input, and cleanup tests, the
   Dockerfile contracts, and the bounded BuildKit storage comparison. Then it
-  builds the API, catalogue, and app images with the pinned standalone
-  BuildKit, under [Image Build Runtime](#image-build-runtime). A missing
-  BuildKit or crane fails the suite, and the message names the commands that
-  install and start them.
+  builds the API and catalogue images with the pinned standalone BuildKit,
+  under [Image Build Runtime](#image-build-runtime), and an app Pages build. A
+  missing BuildKit or crane fails the suite, and the message names the
+  commands that install and start them.
 - `cloud-desktop` runs the logic tests of `@mokly-cloud/desktop` and builds
   the web export that the shell bundles. Then it runs the Electron smoke test
   against that export and the real API. Linux runs the smoke test under
@@ -124,7 +126,7 @@ sticky-directory ownership protections enabled.
 The OCI worker uses the `auto` snapshotter selection of BuildKit and reports
 the selected worker label. By default, startup requires overlayfs or
 fuse-overlayfs. It rejects the full-parent-copy fallback of the native
-snapshotter before the required API, catalogue, and app builds. A machine with
+snapshotter before the required API and catalogue builds. A machine with
 reviewed capacity can set `MKC_BUILDKIT_REQUIRE_LAYERED=false`.
 
 The image checks report the filesystem blocks, the inodes, and a time-bounded

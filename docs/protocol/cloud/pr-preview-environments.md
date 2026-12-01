@@ -1,5 +1,7 @@
 # PR Preview Environments
 
+Status: PR previews do not deploy their app build to `mokly-app` yet, and the router still serves the app from the namespace's `app` workload through `app-origin-pr-N.preview.D`. [Milestone 6](../../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) adds the deploy, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) serves the branch and deletes the workload.
+
 This contract defines the environment that every labelled pull request gets:
 its namespace, data, hosts, TLS, identity and network boundaries. The
 [reviewer runbook](../../ops/preview.md) describes its operation. Stable
@@ -28,6 +30,7 @@ environments keep Cloud SQL, GCE ingress, Origin CA and their Terraform states.
 | Seed Jobs                  | `Job/preview-seed-<run>`, one for each workflow run attempt                | Preview workflow creates and deletes each       |
 | Generated secrets          | `postgres-credentials`, `catalogue-signing-key`, `preview-sign-in`         | Preview deploy script; namespace lifetime       |
 | Bucket access and objects  | Two conditional IAM members, prefix `pr-N/`                                | Preview deploy/destroy scripts                  |
+| App build                  | Branch `pr-N` of Pages project `mokly-app`                                 | Preview workflow                                |
 
 Terraform accepts only `production` and `main-preview` environments. No PR
 state, Cloud SQL instance, Google service account, bucket, Secret Manager ID,
@@ -37,20 +40,17 @@ The [platform contract](./preview-platform.md) owns shared Kubernetes details;
 
 ## Hosts And TLS
 
-| Purpose        | Host / origin                     | Path and transport                                     |
-| -------------- | --------------------------------- | ------------------------------------------------------ |
-| Public app     | `https://pr-N.preview.D`          | Worker proxies every path to the preview app           |
-| Internal app   | `app-origin-pr-N.preview.D`       | Worker same-zone HTTPS fetch → ingress-nginx → app     |
-| Public API     | `https://pr-N.preview.api.D`      | Cloudflare HTTPS → ingress-nginx → API                 |
-| Catalogue base | `https://pr-N.preview.C`          | Configuration suffix only; not a browsable publication |
-| Publication    | `https://p-<uuid>.pr-N.preview.C` | DNS-only, browser HTTPS → ingress-nginx → catalogue    |
+| Purpose        | Host / origin                     | Path and transport                                         |
+| -------------- | --------------------------------- | ---------------------------------------------------------- |
+| Public app     | `https://pr-N.preview.D`          | Worker serves every path from branch `pr-N` of `mokly-app` |
+| Public API     | `https://pr-N.preview.api.D`      | Cloudflare HTTPS → ingress-nginx → API                     |
+| Catalogue base | `https://pr-N.preview.C`          | Configuration suffix only; not a browsable publication     |
+| Publication    | `https://p-<uuid>.pr-N.preview.C` | DNS-only, browser HTTPS → ingress-nginx → catalogue        |
 
 The first two A wildcards and the existing shared edge pack cover the app/API
 hosts. The controller's default Origin CA certificate covers exactly
-`*.preview.D` and `*.preview.api.D`. A direct request to the internal app host
-matches the Worker's unsupported-label rule and gets a router 404 without a
-fetch. An absent PR's valid public URL resolves but gets the ingress default
-backend's 404; the Worker preserves that response and adds `noindex`.
+`*.preview.D` and `*.preview.api.D`. An absent PR's valid public app URL
+resolves and gets the router's no-store 404 with `noindex`.
 
 Each catalogue certificate has exactly one SAN, `*.pr-N.preview.C`, and uses
 `issuerRef: {name: mkc-preview-letsencrypt, kind: ClusterIssuer, group: cert-manager.io}`.
@@ -82,7 +82,7 @@ The PR renderer must emit these values, rejecting inconsistent assertions:
 | `api.trustedProxyCidrs`                             | `10.24.0.0/14` pod range plus Cloudflare's published CIDRs       |
 | `scaling.minReplicas`, `scaling.maxReplicas`        | Both `1`; no PR HPA                                              |
 | `pdb.enabled`, `github.enabled`                     | Both `false`                                                     |
-| `api.image`, `catalogue.image`, `app.image`         | Validated immutable Artifact Registry digests                    |
+| `api.image`, `catalogue.image`                      | Validated immutable Artifact Registry digests                    |
 | `revision`                                          | PR head's 40-character lowercase Git SHA                         |
 
 Stable values default to `database.mode: cloudsql`; the PR overlay selects
@@ -179,7 +179,7 @@ digest also has a preview tag.
 
 ## Network Boundaries
 
-Default-deny PR NetworkPolicies admit app/API/catalogue ports only from
+Default-deny PR NetworkPolicies admit API and catalogue ports only from
 `mkc-preview-system` controller pods, plus catalogue's `wait-for-api` to the
 API service. Postgres port 5432 admits only this namespace's API, catalogue,
 migration init and maintenance pods. DNS goes to kube-dns / NodeLocal DNS;

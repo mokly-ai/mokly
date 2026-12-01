@@ -102,11 +102,12 @@ and `/sign-in` and `/sign-up` for account entry. Workspace actions use
 current address and keep the viewer selection.
 
 The origin router, a Cloudflare Worker, handles the whole public origin: it
-passes site paths through to Pages and proxies product paths to the private
-app workload. Preview hosts `https://<label>.preview.<domain>` serve the app
-at every path. The API origin is `api.<domain>` in production and
-`<label>.preview.api.<domain>` in previews. Published catalogues are served
-only from their own sandbox origin, one host per publication. See the
+passes site paths through to the site's Pages project and sends product paths
+to the app of the host's environment. Preview hosts
+`https://<label>.preview.<domain>` serve the app at every path. The API origin
+is `api.<domain>` in production and `<label>.preview.api.<domain>` in
+previews. Published catalogues are served only from their own sandbox origin,
+one host per publication. See the
 [origin router](../protocol/cloud/origin-router.md),
 [product navigation](../protocol/cloud/product-navigation.md) and the
 [environment inventory](../ops/environment.md).

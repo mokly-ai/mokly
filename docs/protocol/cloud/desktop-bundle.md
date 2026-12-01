@@ -16,13 +16,13 @@ through a shared fixture. The shell owns one main window and loads
 project or to account entry exactly as [Navigation](./product-navigation.md)
 describes.
 
-The scheme handler serves the export with the app server's rules: an existing
-file resolves from the export root, an extensionless path falls back to
-`index.html`, a missing asset is 404, a path that escapes the root or follows a symlink outside it is 404,
-malformed percent escapes return 400, and only GET and HEAD are answered.
-The app server returns 400 for an escaping path; the shell uses 404 so its
-response does not disclose whether an outside file exists. Every response carries
-`X-Content-Type-Options: nosniff` and the app server's
+The scheme handler serves the export with the rules of the
+[hosted app](./web-app.md#hosting): an existing file resolves from the export
+root, an extensionless path falls back to `index.html`, and a missing asset
+is 404. A path that escapes the root or follows a symlink outside it is also
+404, so the response does not disclose whether an outside file exists.
+Malformed percent escapes return 400, and only GET and HEAD are answered.
+Every response carries `X-Content-Type-Options: nosniff` and the hosted app's
 `Content-Security-Policy`, with `'self'` now the desktop origin;
 nothing is served over a network, so there are no cache headers, and the
 `/_health` and `/_config` routes do not exist.

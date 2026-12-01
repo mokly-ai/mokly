@@ -1,5 +1,7 @@
 # Infrastructure Promotion
 
+Status: The Deploy run still builds and publishes an app image and deploys no app build to Pages. [Milestone 4](../../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) adds the app builds, [Milestone 5](../../../plans/app-on-cloudflare.md#milestone-5-stable-releases-deploy-to-pages) deploys them before each rollout, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) removes the app image.
+
 This contract defines how a protected `main` push or a manual Deploy dispatch
 at `refs/heads/main` authorizes stable Terraform changes without a second
 environment approval. It applies to the
@@ -26,11 +28,13 @@ environment.
 The deploy workflow uses separate plan, apply and workload-deploy identities.
 The sequence below has no automatic Stripe archive stage.
 
-1. Build the immutable workload images. In parallel, wait for the Foundation
-   run of the same commit, as the
+1. Build the immutable API and catalogue images and the app build of each
+   stable environment. In parallel, wait for the Foundation run of the same
+   commit, as the
    [foundation promotion contract](./foundation-promotion.md#deploy-waits-for-foundation)
    defines. No credentialed job starts before that wait passes.
-2. Publish the immutable workload images.
+2. Publish the immutable API and catalogue images. No app build reaches Pages
+   before the release of its environment.
 3. Deploy the shared origin Worker. When cloud deployment is configured, all
    Worker credentials and settings are mandatory; a missing input stops before
    the main-preview plan. A complete cloud deployment cannot treat the Worker
@@ -46,9 +50,11 @@ The sequence below has no automatic Stripe archive stage.
    a replacement plan.
 7. Reconcile the main-preview Stripe catalogue from the reviewed artifact when
    `billing.enabled` is true; a missing catalogue-key version fails closed.
-8. Roll out and smoke main-preview.
+8. Deploy the main-preview app build to branch `main-preview` of the
+   `mokly-app` Pages project, then roll out and smoke main-preview.
 9. When production promotion is enabled, repeat plan and apply, reconcile its
-   catalogue, then roll out and smoke production.
+   catalogue, deploy the production app build to branch `production`, then
+   roll out and smoke production.
 
 Manual dispatch exposes one boolean `reset` input, defaulting to `false`. When
 it is `true`, each enabled stable release stops its serving and maintenance

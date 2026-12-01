@@ -93,8 +93,8 @@ script calls `infra/scripts/render-values.py`'s domain helpers for production
 or main-preview, including the environment's catalogue base domain.
 Fork pull requests do not receive repository variables. For those builds the
 script derives the app domain from the existing package homepage and reads
-the catalogue base domain from the public main-preview `/_config`. It then
-applies the same domain helpers. This reuses deployed build metadata and adds
+the catalogue base domain from the public main-preview
+[`/_config`](./web-app.md#hosting). It then applies the same domain helpers. This reuses deployed build metadata and adds
 no second domain setting. Production releases require repository variables.
 
 Preview macOS builds set `CSC_IDENTITY_AUTO_DISCOVERY=false`, use an ad-hoc
@@ -203,7 +203,7 @@ and formats it.
 
 - Logic tests (`src/_tests_/*.test.ts`, `node:test` through `tsx`) cover the
   scheme-address validator, the navigation policy with its rewrite and site
-  segments, the export resolver against a table of the app server's rules,
+  segments, the export resolver against a table of the hosted app's rules,
   the build configuration reader, the update flag, the update dialogs and
   manual check answers and the read-only install check, with the
   Electron APIs injected as doubles. Permission cases cover the main-frame

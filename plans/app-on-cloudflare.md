@@ -286,23 +286,23 @@ a later milestone builds gets a status line that links that milestone. The
 router switch and the GKE deletion are built by `plans/follow-ups/app-router-switch-to-pages.md`,
 so the pages that describe them link that item.
 
-- [ ] `docs/protocol/cloud/web-app.md`: a Pages project serves the export at
+- [x] `docs/protocol/cloud/web-app.md`: a Pages project serves the export at
       `/` with the same fallback, 404, health, config and cache rules; the
       revision check moves to the release.
-- [ ] `docs/protocol/cloud/origin-router.md`: the router serves app paths from
+- [x] `docs/protocol/cloud/origin-router.md`: the router serves app paths from
       the environment's `mokly-app` branch in place of the app-origin proxy,
       and an unprovisioned PR gets the router's no-store 404.
-- [ ] `docs/protocol/cloud/viewer.md`: the CSP header comes from the build's
+- [x] `docs/protocol/cloud/viewer.md`: the CSP header comes from the build's
       `_headers` file, not the static server.
-- [ ] `docs/protocol/cloud/marketing-site.md`, `pr-preview-environments.md`,
+- [x] `docs/protocol/cloud/marketing-site.md`, `pr-preview-environments.md`,
       `preview-scripts.md`, `deployment-smoke-checks.md`,
       `repository-verification.md`: drop the app workload, the internal app
       host and the app image.
-- [ ] `docs/protocol/cloud/desktop-app.md`, `desktop-bundle.md`,
+- [x] `docs/protocol/cloud/desktop-app.md`, `desktop-bundle.md`,
       `desktop-distribution.md`: name the build configuration writer and the
       Pages-served `/_config` in place of the app image.
-- [ ] `docs/architecture/cloud.md`: the app row.
-- [ ] Run `npm run format:check` and `npm test -- tests/markdown_links.test.ts`.
+- [x] `docs/architecture/cloud.md`: the app row.
+- [x] Run `npm run format:check` and `npm test -- tests/markdown_links.test.ts`.
 
 ## Milestone 2: Verify Pages behaviour
 
@@ -416,6 +416,13 @@ Depends on: 3 and 4
 - [ ] `preview.yml`: the token-free build job builds the `pr-N` app build,
       and the deploy job of Milestone 3 deploys it to branch `pr-N` of
       `mokly-app` before the Helm release.
+- [ ] When a PR rollout fails and Helm rolls back, restore the previous
+      `pr-N` Pages deployment in a `cloudflare-pages` job, as stable releases
+      do. Design call (agent, 2026-12-01): today the app and the API roll back
+      together inside one Helm release, and this plan keeps browser behaviour
+      unchanged, so the restore keeps that pairing. The other choices were to
+      keep the new build (a version mismatch until the next push) or to deploy
+      only after the smoke check (the smoke check could not read `pr-N`).
 - [ ] Preview destroy deletes the branch's deployments, as
       `scripts/cloud/site/cleanup.sh` does for the site.
 - [ ] Update `test_lifecycle.py` and the preview workflow `xtask` tests.

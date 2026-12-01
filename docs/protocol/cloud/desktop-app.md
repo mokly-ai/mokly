@@ -8,7 +8,7 @@ cannot give. It is the desktop half of the native phase in
 first; Windows is a later change.
 
 The shell contains no product screens, no React Native and no second viewer.
-Every page is the same export of [`packages/app`](./web-app.md) that the app image
+Every page is the same export of [`packages/app`](./web-app.md) that the hosted app
 serves, built with the same two baked origins; the shell adds the window, the
 page's origin, the navigation policy, the scheme handoff and the updater, and
 never reads the session cookie or the CSRF token. The product therefore opens
@@ -39,13 +39,14 @@ runs the application's `build:web` and `verify:web` with
 environment's API origin and public app origin, takes
 `MKC_CATALOGUE_BASE_DOMAIN` for the
 [page policy](./desktop-bundle.md#origin-and-export), and records the three values
-and the revision in a `build-config.json` inside the package with the shape
-of the app image's build configuration. A packaged build reads no
+and the revision in a `build-config.json` inside the package. The
+[hosted builds](./web-app.md#hosting) use the same build configuration writer,
+so both configurations have one shape and one validation. A packaged build reads no
 environment override; an unpackaged development run takes
 `MKC_DESKTOP_DIST` and `MKC_DESKTOP_BUILD_CONFIG` to point at a local export
 and its configuration. Its optional `MKC_DESKTOP_CATALOGUE_SOURCE` accepts only
 `http://*.localhost:<port>` for the local catalogue server. Packaged builds
-ignore these three variables and use the app server's production CSP unchanged.
+ignore these three variables and use the hosted app's production CSP unchanged.
 
 ## Bundle And Origin
 

@@ -1,5 +1,7 @@
 # Architecture: Data Flows
 
+Status: Releases still build an app image and deploy no app build to Pages. [Milestone 4](../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) adds the app builds, [Milestone 5](../../plans/app-on-cloudflare.md#milestone-5-stable-releases-deploy-to-pages) and [Milestone 6](../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploy them for the stable environments and the PR previews, and the [router switch item](../../plans/follow-ups/app-router-switch-to-pages.md) removes the app image.
+
 This page is part of the [architecture doc](./cloud.md). It
 describes the flow of data across the boundaries between the components
 that the architecture doc names.
@@ -71,11 +73,14 @@ transaction.
 
 The repository gate builds and verifies every push. A merge to `main` first
 applies the saved foundation Terraform plan: the shared platform, its IAM and
-the CI identities. The Deploy run of the same commit builds the three workload
-images while it waits for that apply. It then deploys the Worker, applies the
-saved Terraform plans for the stable environments, syncs the email templates to
-Postmark, releases the Helm charts and runs the smoke checks against each
-rollout. The site workflow deploys the site from the same merge without that
+the CI identities. The Deploy run of the same commit builds the API and
+catalogue images and one app build for each stable environment while it waits
+for that apply. It then deploys the Worker, applies the saved Terraform plans
+for the stable environments and syncs the email templates to Postmark. For
+each stable environment, it deploys the app build to the environment's branch
+of the `mokly-app` Pages project, releases the Helm chart and runs the smoke
+checks. The site workflow deploys the site from the same merge without that
 wait. A labelled pull request gets its own preview namespace with its own
-Postgres and blob prefix on the shared preview platform, seeded with a sample
-project, and cleaned up when the label or the pull request goes away.
+Postgres and blob prefix on the shared preview platform, and its app build on
+its own `mokly-app` branch. The preview is seeded with a sample project, and
+cleaned up when the label or the pull request goes away.

@@ -1,5 +1,7 @@
 # Architecture
 
+Status: The app still runs on its own GKE workload behind the router. [Milestone 4](../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) adds its Pages builds, [Milestone 5](../../plans/app-on-cloudflare.md#milestone-5-stable-releases-deploy-to-pages) and [Milestone 6](../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploy them, and the [router switch item](../../plans/follow-ups/app-router-switch-to-pages.md) serves them and deletes the workload.
+
 Mokly Cloud is the hosted companion to the open-source `@mokly/mokly` mockup
 catalogue CLI. Teams author React mockups in their own repository; the cloud
 publishes each branch's exported catalogue, hosts the viewer, posts a GitHub
@@ -16,8 +18,8 @@ every boundary live in the [protocol docs](../protocol/cloud/README.md).
 | ---------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
 | Producer         | The `@mokly/mokly` CLI in the customer's CI or in a build sandbox                                               | Builds the catalogue, compares it with its base, and publishes the export through the upload exchange                       |
 | Public site      | A static Astro build on Cloudflare Pages                                                                        | Marketing, documentation rendered from the installed Mokly package, changelog, and legal pages                              |
-| Origin router    | A Cloudflare Worker on the public apex and preview hosts                                                        | Gives the site and the product one public origin and selects Pages or the app by path                                       |
-| App              | The Expo web build, served by its own workload                                                                  | Account entry, onboarding, settings, and the viewer: the workspace `@mokly/viewer` with the cloud chrome in its slots       |
+| Origin router    | A Cloudflare Worker on the public apex and preview hosts                                                        | Gives the site and the product one public origin and selects the site or the app by path                                    |
+| App              | The Expo web build, one per environment on its own branch of the Cloudflare Pages project `mokly-app`           | Account entry, onboarding, settings, and the viewer: the workspace `@mokly/viewer` with the cloud chrome in its slots       |
 | Desktop app      | An Electron shell for macOS and Linux, released from a public releases repository                               | Ships the app's web export, serves it from its own origin, and adds the window, browser sign-in, and the updater            |
 | API              | The `mkc-api` Rust binary                                                                                       | Accounts, sessions, workspaces, projects, GitHub integration, publication ingest, viewer reads, billing, and the workers    |
 | Catalogue server | The `mkc-catalogue-server` Rust binary                                                                          | Serves the exact bytes of a ready publication on that publication's own host                                                |
@@ -102,8 +104,8 @@ Published catalogues are user-authored HTML, so they are served only from
 the catalogue origin. The app and the API never serve publication files, and
 the viewer loads screen frames and catalogue data from the catalogue origin.
 The router sits in front of the public origin only: it passes the site's
-declared paths to Pages and proxies every other path to the app workload,
-and it holds no state. The API and the catalogue origins are reached
+declared paths to the site's Pages project and serves every other path from
+the environment's branch of the app's Pages project, and it holds no state. The API and the catalogue origins are reached
 directly. The desktop app's page is cross-site to both, so they admit the
 desktop origin beside the app origin only where the deployment enables the
 desktop client.

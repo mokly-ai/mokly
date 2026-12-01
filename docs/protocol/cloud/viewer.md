@@ -1,5 +1,7 @@
 # Publication Viewer
 
+Status: The app's Content Security Policy still comes from its GKE static server. [Milestone 4](../../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) writes it into each build's `_headers` file, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) serves it from there.
+
 The viewer is the application: once signed in with a project, the user is
 always inside it, and one viewer serves standalone browsing and pull request
 links. The app hosts the workspace `@mokly/viewer` and fills its slots with
@@ -130,10 +132,11 @@ their generated inline styles need. The policy adds no script source and no
 other host; a resource either kind of document loads from anywhere else stays
 blocked, as it is in the catalogue's own frames. The catalogue domain is the
 `MKC_CATALOGUE_BASE_DOMAIN` release input, recorded at build time beside the
-origins baked into the bundle; the static server accepts no second runtime
-setting for it. The final app header, including `frame-ancestors 'none'`, is
-the one below; the desktop shell sets the same policy for its pages, with
-`'self'` as the desktop origin:
+origins baked into the bundle. Each build writes the final app header into its
+`_headers` file from those recorded values, so no runtime setting can change
+it. The final app header, including `frame-ancestors 'none'`, is the one
+below; the desktop shell sets the same policy for its pages, with `'self'` as
+the desktop origin:
 
 ```text
 default-src 'self'; frame-src 'self' <app origin> <API origin> https://*.<catalogue domain>; connect-src 'self' <app origin> <API origin> https://*.<catalogue domain>; img-src 'self' data: https://*.<catalogue domain>; font-src 'self' https://*.<catalogue domain>; style-src 'self' 'unsafe-inline' https://*.<catalogue domain>; frame-ancestors 'none'
