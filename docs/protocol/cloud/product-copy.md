@@ -81,6 +81,19 @@ above. Keep `ViewerError.details` in a closed secondary **Details**
 disclosure, as [Viewer host](./viewer-host.md#version-failure) specifies.
 No other error inherits this exception.
 
+## Private Comparison Card
+
+This named exception applies only to the card that covers the stage when a
+comparison of a private publication cannot open, as
+[Viewer](./viewer.md#private-artifact-limit) defines. Its headline states a
+limit: the card uses the exact title **Comparisons aren’t available for
+private publications** and the line "Choose another screen to keep browsing.",
+and it offers no action. Do not reword them to suit the positive frame above.
+Decision: the user chose these words on 2026-12-01, as D8 B of the private
+catalogue embedded access plan, because the reader must learn why the
+comparison does not show and how to go on. No other card inherits this
+exception.
+
 ## Examples
 
 For a publication that could not be processed where retrying is appropriate:

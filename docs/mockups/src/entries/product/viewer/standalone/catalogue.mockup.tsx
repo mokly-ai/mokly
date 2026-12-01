@@ -59,7 +59,7 @@ export default defineScreen({
       slug: "comparison",
       title: "Standalone · Catalogue · Comparison",
       description:
-        "Standalone — a private comparison the published viewer cannot authenticate in-page covers the shown preview with the stage\u2019s blocked-access card, which offers no action.",
+        "Standalone — a private comparison the published viewer cannot authenticate in-page covers the shown preview with a card of its own, which says that comparisons of private publications are unavailable and offers no action.",
       tags: ["product", "canvas", "viewer", "error"],
       props: { state: "comparison" },
     },
