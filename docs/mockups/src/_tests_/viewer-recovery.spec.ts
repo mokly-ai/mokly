@@ -48,8 +48,8 @@ for (const viewport of ["desktop", "mobile"] as const)
       );
     });
 
-    // The overlay's own words wait for a user decision, so this checks only
-    // where the drawing shows it: over the whole shown preview.
+    // The package slot is hidden in the static document. Check the words in
+    // the alert that covers the preview.
     test(
       "private comparison recovery covers the preview: " + label,
       async ({ page }) => {
@@ -57,6 +57,19 @@ for (const viewport of ["desktop", "mobile"] as const)
         await page.goto(url("standalone/catalogue", "comparison"));
         const overlay = page.locator("[data-mkc-stage-overlay]");
         await expect(overlay).toBeVisible();
+        const alert = overlay.getByRole("alert");
+        await expect(alert).toBeVisible();
+        await expect(
+          alert.getByRole("heading", {
+            name: "Comparisons aren’t available for private publications",
+            exact: true,
+          }),
+        ).toBeVisible();
+        await expect(
+          alert.getByText("Choose another screen to keep browsing.", {
+            exact: true,
+          }),
+        ).toBeVisible();
         const bounds = await page
           .locator("[data-workspace-preview]")
           .evaluate((preview) => {

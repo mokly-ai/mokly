@@ -8,7 +8,7 @@ import {
   routeUnavailableFrame,
 } from "./access-browser-fixture";
 import { catalogueCookie, checkCookieAccess } from "./access-cookie";
-import { publishedProject } from "./support";
+import { canvasFrame, publishedProject } from "./support";
 
 const shell = "[data-mokly-shell]";
 const startPage = `/${accessStartPath}`;
@@ -68,10 +68,7 @@ test("a refused private catalogue leaves a retry or a covered comparison", async
       );
     });
 
-    await open(
-      page,
-      made.publicationPath + "?view=changes&catalogueScreen=start",
-    );
+    await open(page, made.publicationPath + "?catalogueScreen=start");
     await expect(
       page.getByRole("heading", { level: 2, name: "Start" }),
     ).toBeVisible();
@@ -90,15 +87,41 @@ test("a refused private catalogue leaves a retry or a covered comparison", async
     expect(embedded.status()).toBe(401);
     expect(embeddedCookieNames).not.toContain(catalogueCookie);
     expect(embeddedCookieNames).not.toContain("mkc_session");
-    // The overlay draws the blocked stage card.
-    await expect(
-      page.getByRole("heading", { name: blockedTitle, exact: true }),
-    ).toBeVisible();
-    // The overlay offers no action, also beside its card.
+    // The overlay draws its own card, announced as an alert: the limit and the
+    // reader's way back.
     const overlay = page.locator('[data-mokly-slot="stageOverlay"]');
     await expect(overlay).toBeVisible();
+    const card = overlay.getByRole("alert").filter({
+      has: page.getByRole("heading", {
+        name: "Comparisons aren’t available for private publications",
+        exact: true,
+      }),
+    });
+    await expect(card).toBeVisible();
+    await expect(
+      card.getByText("Choose another screen to keep browsing.", {
+        exact: true,
+      }),
+    ).toBeVisible();
+    // The overlay offers no action, also beside its card.
     await expect(overlay.getByRole("button")).toHaveCount(0);
     await expect(overlay.getByRole("link")).toHaveCount(0);
+
+    await page
+      .getByRole("navigation", { name: "Catalogue" })
+      .getByRole("link", { name: "Finish", exact: true })
+      .click();
+    await expect(card).toBeHidden();
+    await expect(overlay).toBeHidden();
+    await expect(
+      canvasFrame(page, "Finish — desktop")
+        .contentFrame()
+        .getByRole("heading", {
+          level: 1,
+          name: "Publication details",
+          exact: true,
+        }),
+    ).toBeVisible();
   });
 });
 

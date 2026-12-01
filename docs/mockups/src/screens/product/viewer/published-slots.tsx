@@ -1,6 +1,6 @@
 import { Badge } from "@firna/ui/badge";
 
-import { Action } from "../page-parts";
+import { Action, StateMessage } from "../page-parts";
 
 import { AccountTrigger } from "./account-trigger";
 import type { AccountLabel } from "./account-trigger";
@@ -11,7 +11,7 @@ import { ProjectTrigger } from "./project-trigger";
 import { slotBars, slotClass } from "./published-bar";
 import type { SlotBar } from "./published-bar";
 import { ReferenceTrigger } from "./reference-trigger";
-import { StageAccessBlocked } from "./stage-access";
+import { StageCard } from "./stage-card";
 
 /** The publication facts the cloud-owned package slots render. */
 export interface PublishedSubject {
@@ -200,13 +200,21 @@ export function PublishedSlotEnd({
 
 /**
  * The `stageOverlay` content of a private comparison the published viewer
- * cannot authenticate in-page: the stage's blocked-access card, which offers
- * no action.
+ * cannot authenticate in-page: a card of its own, which says that comparisons
+ * of private publications are unavailable and sends the reader to another
+ * screen. It offers no action.
  */
 export function ComparisonOverlay() {
   return (
     <div className="fo-viewer-overlay fo-stage-canvas">
-      <StageAccessBlocked />
+      <StageCard>
+        <StateMessage
+          title="Comparisons aren’t available for private publications"
+          error
+        >
+          Choose another screen to keep browsing.
+        </StateMessage>
+      </StageCard>
     </div>
   );
 }
