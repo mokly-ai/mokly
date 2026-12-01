@@ -1,7 +1,5 @@
 # Cloud Build Runner
 
-Status: The publish step does not set `MOKLY_PROGRESS=redraw` yet. The [backend redraws milestone](../../../plans/build-log-progress.md#milestone-7-cloud-output-redraws-backend) sets it.
-
 The runner executes one [cloud build](./cloud-builds.md) attempt in a one-shot
 E2B sandbox. `mkc-build-interface` owns the `BuildRunner` trait (one `run`
 operation returning a boxed, cancellable future), `BuildRequest`, `BuildLogSink`, `BuildStep` and `BuildOutcome`.

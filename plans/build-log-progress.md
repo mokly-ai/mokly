@@ -308,35 +308,43 @@ Evidence: `.context/build-log-progress/m4-report.md`, the smoke outputs in
 
 Depends on: 4
 
-- [ ] Say in `docs/guides/cli/build.md` and `docs/guides/cli/publish.md`
+- [x] Say in `docs/guides/cli/build.md` and `docs/guides/cli/publish.md`
       what the command prints while it runs, in a terminal and in CI.
+
+Evidence: `.context/build-log-progress/m5-m7-report.md`.
 
 ## Milestone 6: Runner shows the newest output
 
 Depends on: 2
 
-- [ ] Read the `rust` skill. In `crates/mkc-build-sandbox/src/redact.rs`,
+- [x] Read the `rust` skill. In `crates/mkc-build-sandbox/src/redact.rs`,
       hold only the longest end of the pending bytes that is the start of a
       token.
-- [ ] Keep every split-token test. Change the test that pins the hold, and
+- [x] Keep every split-token test. Change the test that pins the hold, and
       test that a complete line and a line that ends with a carriage return
       show at once.
-- [ ] Remove or narrow each status line that links this milestone.
+- [x] Remove or narrow each status line that links this milestone.
+
+Evidence: `.context/build-log-progress/m5-m7-report.md` and the logs in
+`.context/build-log-progress/verification-m5-m7/`.
 
 ## Milestone 7: Cloud output redraws, backend
 
 Depends on: 4
 
-- [ ] Keep lone carriage returns in `normalize` of
+- [x] Keep lone carriage returns in `normalize` of
       `crates/mkc-publications/src/build_log_text.rs`. Apply them in the
       output tail of the GitHub check.
-- [ ] Set `MOKLY_PROGRESS=redraw` in the environment of the publish step in
+- [x] Set `MOKLY_PROGRESS=redraw` in the environment of the publish step in
       `crates/mkc-build-sandbox`.
-- [ ] Change the log text description in `crates/mkc-api/src/builds/views.rs`
+- [x] Change the log text description in `crates/mkc-api/src/builds/views.rs`
       and run `cargo xtask openapi`, which regenerates the OpenAPI document
       and the TypeScript client.
-- [ ] Test the normalizer, the tail, and the step environment.
-- [ ] Remove or narrow each status line that links this milestone.
+- [x] Test the normalizer, the tail, and the step environment.
+- [x] Remove or narrow each status line that links this milestone.
+
+Evidence: `.context/build-log-progress/m5-m7-report.md` and the logs in
+`.context/build-log-progress/verification-m5-m7/`.
 
 ## Milestone 8: Cloud output redraws, viewer
 
@@ -348,6 +356,9 @@ Depends on: 7
       `packages/app/src/viewer/build-log.ts`, also across chunks. Test a
       redraw split over two chunks, a carriage return before a newline, and
       a redraw after a line of the other stream.
+- [ ] Add a browser spec in which a redrawn progress line updates in place on
+      the build card, and save a screenshot of it under
+      `.context/build-log-progress/`.
 - [ ] Remove or narrow each status line that links this milestone.
 
 ## Milestone 9: Verification, commit, review, and pull request

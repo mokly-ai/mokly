@@ -1,7 +1,5 @@
 # Changes Check: Build Checks
 
-Status: The output tail does not apply carriage returns yet. The [backend redraws milestone](../../../plans/build-log-progress.md#milestone-7-cloud-output-redraws-backend) applies them.
-
 This continues [Changes check](./changes-check.md) for the check of each
 [cloud build](./cloud-builds.md).
 

@@ -1,7 +1,5 @@
 # Cloud Build API
 
-Status: The log `text` does not keep a lone carriage return yet. The [backend redraws milestone](../../../plans/build-log-progress.md#milestone-7-cloud-output-redraws-backend) keeps it.
-
 The REST surface of [cloud builds](./cloud-builds.md). It follows
 [REST transport](./rest-transport.md) for bodies, cursors, CSRF, cache headers
 and error envelopes, and [Viewer read model](./viewer-read-model.md) for

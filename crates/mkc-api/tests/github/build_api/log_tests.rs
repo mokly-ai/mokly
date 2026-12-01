@@ -41,7 +41,7 @@ fn log_windows_normalize_text_complete_only_at_the_end_and_keep_attempt_sequence
     });
     finish(&app, project.id, id, BuildState::Failed);
     let first = read(&app, project.id, &format!("builds/{id}/log?limit=1"));
-    assert_eq!(first["chunks"][0]["text"], "hello\nworld\n\t�");
+    assert_eq!(first["chunks"][0]["text"], "hello\nworld\r\t�");
     assert_eq!(first["chunks"][0]["attempt"], 1);
     assert_eq!(first["nextAfter"], 1);
     assert_eq!(first["complete"], false);
