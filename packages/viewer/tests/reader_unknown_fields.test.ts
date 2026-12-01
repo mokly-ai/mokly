@@ -37,7 +37,8 @@ test("the index reader copies additive fields and trusts same-version content", 
 });
 
 test("the detail reader copies additive fields and trusts same-version content", () => {
-  const detail = richDetails().find(
+  const details = richDetails();
+  const detail = details.find(
     (candidate) => candidate.entry.path === "product/browse/home",
   )!;
   extendEverywhere(detail);
@@ -45,6 +46,12 @@ test("the detail reader copies additive fields and trusts same-version content",
     usage: { status: "pending", ranges: [] },
   });
   copies(readEntryDetail, detail);
+
+  const component = details.find(
+    (candidate) => candidate.entry.path === "components/action",
+  )!;
+  extendEverywhere(component);
+  copies(readEntryDetail, component);
 });
 
 test("the live descriptor copies additive fields and trusts same-version content", () => {
