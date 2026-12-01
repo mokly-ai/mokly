@@ -15,7 +15,7 @@
   - Publications that the cloud accepted before that change hold index 9. The decision in `docs/protocol/cloud/mokly-artifact-compatibility.md` (the cloud converts no stored publication to a new format) keeps them as they are, and `docs/ops/deploy.md` gives the reset that removes old publications.
   - `docs/protocol/cloud/viewer-read-model.md` says "Store and file-store failures return `internal-error`".
 - **Problem:** When a stored index fails to parse, as an index 9 publication now does, the `.context(...)?` turns the reader error into an internal error, so the Screens read answers 500 and not a typed state that the app can show.
-- **Impact if no action:** In an environment that has not reset its stored publications, every older publication's screen list fails with a generic server error until the catalogue is published again with a CLI that writes index 10, such as Mokly 0.24.0 or a workspace build of this repository.
+- **Impact if no action:** In an environment that has not reset its stored publications, every older publication's screen list fails with a generic server error until the catalogue is published again with a CLI that writes index 10, such as Mokly 0.25.0 or a workspace build of this repository.
 - **Root question:** How does a read of a publication whose stored index this API can no longer read tell the reader what to do?
 - **Options:**
   - **A.** Map an `IndexReadError::Invalid` from the stored index to a typed API failure, as `crates/mkc-publications/src/check_delivery.rs:107-111` already maps it to `Error::Validation` for the Changes check. Choose the reason, update the reason catalogue in `docs/protocol/cloud/rest-api.md`, the OpenAPI document, the `internal-error` rule of `viewer-read-model.md`, and the app's handling, and test it with a stored index 9. Effort: Medium.
@@ -26,6 +26,6 @@
 - **Related:**
   - `plans/follow-ups/stored-index-blocking-adapter.md`: it names the same `service.rs` call and `stored_index.rs`.
   - `plans/follow-ups/screen-page-memory-bound.md`: it names the same `listScreens` code.
-  - `plans/follow-ups/cli-floor-above-workspace-version.md`: the remedy of publishing again with 0.24.0 depends on that release.
+  - `plans/follow-ups/cli-floor-above-workspace-version.md`: the remedy of publishing again with 0.25.0 depends on that release.
 - **Recommendation:** A. A typed failure lets the app tell the reader to publish again, as the Changes check already does for the same error.
 - **Action:** ask the user, because A changes the `internal-error` rule of `viewer-read-model.md`, which is a requirement.

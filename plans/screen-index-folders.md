@@ -77,7 +77,8 @@ Design calls:
 
 User decision, 2026-12-01, decision 3: the cloud moves to catalogue index 10
 (option A). The receiver accepts only index 10, and `MIN_MOKLY_VERSION`
-becomes 0.24.0, the next release. Cloud builds with a released CLI fail until
+becomes the next release. That was 0.24.0 when the user chose; release 0.24.0
+then shipped from `main` with index 9 on 2026-12-01, so the floor is 0.25.0. Cloud builds with a released CLI fail until
 that release ships, and earlier publications stop opening until they are
 rebuilt. The alternatives were to keep version 9 and reject only the old shape
 (option B), and to convert the old shape (option C), which the format rule
@@ -206,7 +207,7 @@ Depends on: 2
 - [x] Update the Rust tests and snapshots.
 - [x] Raise the index version gate of the cloud receiver in
       `crates/mkc-mokly-contract/src/index.rs` to 10 and `MIN_MOKLY_VERSION` in
-      `crates/mkc-build-sandbox/src/versions.rs` to 0.24.0, with the update
+      `crates/mkc-build-sandbox/src/versions.rs` to 0.25.0, with the update
       messages and the cloud docs.
 - [x] Let a lone screen or component index without a folder record stand in
       its folder's place, under decision 4.

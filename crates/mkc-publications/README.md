@@ -158,7 +158,7 @@ including the Mokly 0.18.0 failure codes.
 The worker matches typed `MoklyCliCode` values from `mkc-build-interface`.
 `git-uncommitted` fails with `uncommitted-changes`. `upload-failed` retries as
 an infrastructure failure. Unknown codes fail with `exit`.
-The unsupported-version check names the 0.24.0 minimum.
+The unsupported-version check names the 0.25.0 minimum.
 A test binds every mapped code and result to
 the public CLI's `cli-errors.json` fixture. The scheduler and REST request
 path use the domain fork rule that reference reads also use. The output-limit
