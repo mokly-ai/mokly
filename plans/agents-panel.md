@@ -12,17 +12,24 @@ edits the mockup source in a session sandbox, the member sees the screens of
 the session, and Publish sends the change to the branch.
 
 One runner runs the agent in every place: a Mokly sandbox, a team's own
-server, and the member's computer through desktop local mode. It lives in a
-new public repository, so that Conductive can move to it later. This plan
-builds the runner and the cloud sessions in Mokly sandboxes. Desktop agent
-sessions and own servers are later plans, listed under "Later work". The
-runner keeps both in its design from the start.
+server, and the member's computer through desktop local mode. It is the
+`agent-runner` of the public repository
+[`Firna-AI/agent-runner`](https://github.com/Firna-AI/agent-runner). This plan
+uses its runner, its backend library `runner-receiver`, and its gateway
+library `runner-sidecar` for the cloud sessions in Mokly sandboxes. It adds
+the few changes that Mokly needs to that repository. Desktop agent sessions
+and own servers are later plans, listed under "Later work". The runner
+already supports both: a stdio transport, macOS, and the credentials of the
+machine.
 
 This change does not cover comments, approvals, presence, or desktop local
 mode itself. The brainstorm notes are in `.context/agents-panel/`.
 
 Contract owners:
 
+- The docs of `Firna-AI/agent-runner` own the runner protocol, the turn
+  token, the gateway routes, and the output filter. Mokly docs link them and
+  do not repeat them.
 - New: `docs/protocol/cloud/agent-sessions.md`,
   `docs/protocol/cloud/agent-logins.md` and
   `docs/protocol/cloud/model-gateway.md`.
@@ -70,6 +77,12 @@ Alternatives:
   place. Not chosen: the turn rules would exist twice.
 - **H.** Extract Conductive's runner first. Not chosen: Conductive pays
   first and takes the risk, and each later change needs two pull requests.
+
+Update of 2026-12-01: the runner exists. Cal asked on 2026-12-01 to use
+`Firna-AI/agent-runner`. That repository was extracted from Conductive's
+runner at commit `e3a55a956` and merged on 2026-12-01. Its drivers start
+`claude` and `codex` directly, with no Node helper. Conductive adopts it in
+a separate change. So this plan builds no runner of its own.
 
 ### 2. How the member first sees the change as screens
 
@@ -278,18 +291,54 @@ Each item is my call of 2026-11-26 unless it names a decision.
 
 **The shared runner**
 
-- The repository has the working name `futex-ai/agent-runner`. It follows
-  `futex-ai/sandbox`.
-- The interface is the runner wire protocol. It starts at its own version 1,
-  with no fields that only Conductive uses.
-- The runner has two links with the same messages: an outbound WebSocket to a
-  control plane, and stdio to a parent process (decision 7).
-- The runner has two credential modes: a turn token for a gateway
-  (decision 6), and the credentials of the machine (decision 4).
+The facts below come from the docs of `Firna-AI/agent-runner` at commit
+`3f59cd0`. The calls are mine, of 2026-12-01.
+
+- Mokly pins `runner-receiver` and `runner-sidecar` as Git dependencies at
+  one commit, as it pins `futex-ai/sandbox`. Mokly's CI fetches only public
+  dependencies, and the repository is public.
+- The interface is the runner protocol, version 1. A backend uses
+  `runner-receiver`, which needs only the protocol and the transport.
+  `mkc-api` implements its `Acceptance` policy and its `RunnerStore` trait
+  over Postgres, with one transaction for each receipt.
+- The runner dials out over WebSocket with a runner token (decision 1). The
+  desktop uses the stdio transport of the same protocol (decision 7).
 - The runner saves each event before it sends it, and sends it again until
-  the control plane confirms it. So a deploy of `mkc-api` loses no event.
-- The wire keeps room for a permission request. Only a computer needs one.
-- The runner exports TypeScript types for its wire messages.
+  the receiver confirms it. So a deploy of `mkc-api` loses no event, and
+  each turn gets exactly one end.
+- The stock `runner_transport::websocket::accept` reads the HTTP upgrade
+  from a raw byte stream itself. So `mkc-api` serves runners on a separate
+  listener with its own Kubernetes Service and a long timeout, like the
+  live channel. Reason: it needs no change to the transport, and the axum
+  router keeps its own upgrade.
+- Each turn command carries a turn credential: the gateway URL and a turn
+  token that `mkc-api` signs with an Ed25519 key through
+  `runner_sidecar::token::sign`. The runner revokes the token at turn end
+  (decision 6).
+- `mkc-api` serves the gateway by embedding the `runner-sidecar` router,
+  on its own Kubernetes Service with a long timeout. Reason: decision 6
+  puts the gateway in `mkc-api`, and the sidecar docs allow a backend to
+  serve the same gateway and also check that the turn still runs.
+- The sidecar library loads its logins and its revocation list from files.
+  Mokly keeps many logins in Postgres and runs several replicas. So
+  `runner-sidecar` gains a login store trait and a revocation store trait,
+  and `mkc-api` implements both over Postgres. The stock file stores stay
+  the default. Reason: one gateway implementation serves every place.
+- The cloud turn credential sets no `gitCredentialUrl`, so no GitHub token
+  reaches the sandbox (decision 3). `mkc-api` clones the branch with a
+  Contents-read token before the runner starts, as builds do.
+- The session template pins the `agent-runner`, `claude` and `codex`
+  versions and sets `update.enabled = false`. Reason: a template rebuild
+  then changes every version at once, as the build template does, and
+  Mokly hosts no release feed.
+- Secret runs, backend tools, org skills and `skills.enabled` stay off in
+  the first plan. Reason: a source edit needs none of them.
+- `ports.enabled` is on, so that `mkc-api` learns the port of
+  `mokly serve` from the runner's port report.
+- The panel shows the runner's file reports: the Git changes and a diff for
+  each changed file. Mokly stores no diff of its own.
+- A subagent shows as a read-only child thread under its session, as the
+  runner reports it.
 
 **Cloud sessions**
 
@@ -300,8 +349,10 @@ Each item is my call of 2026-11-26 unless it names a decision.
   can read the session.
 - Owners, admins and members start sessions. Reviewers cannot, because they
   are read-only.
-- A session runs one turn at a time. A workspace runs at most two active
-  sessions, so sandbox cost stays bounded.
+- A session is one runner thread in one sandbox. A message during a turn
+  steers the running turn, and Stop interrupts it, as the runner supports.
+  A workspace runs at most two active sessions, so sandbox cost stays
+  bounded.
 - Each session has one E2B sandbox with an interactive lifetime, because E2B
   caps a running sandbox at 3,600 seconds. It stays running while a turn
   runs or a member has the session open, because the session screens need
@@ -311,19 +362,20 @@ Each item is my call of 2026-11-26 unless it names a decision.
   process, as `MKC_BUILDS_PER_PROCESS` does for builds.
 - A session cannot start on the branch of a fork pull request, because the
   App cannot write there. The panel says why.
-- The runner holds a session runner token for its link, which is not a model
-  credential. Each turn brings its own turn token (decision 6).
-- `mkc-api` stores sessions, messages, commands and events in Postgres. A
-  trigger sends `agent-session` and `agent-event` notices through
+- The runner holds a runner token for its link, which is not a model
+  credential. `mkc-api` checks it in its `Acceptance` policy. Each turn
+  brings its own turn token (decision 6).
+- `mkc-api` stores sessions and messages in Postgres, and the receiver's
+  receipts, cursor and state through its `RunnerStore`. A trigger sends
+  `agent-session` and `agent-event` notices through
   `mkc_live_notice`, and the panel reads the rows through REST. This follows
   Cal's decision of 2026-11-24.
 - The runner owns the running turn. Any `mkc-api` replica can take its link,
   so no replica holds a lease on a turn.
-- The runner route lives under `/v1/live/`, because that path has the long
-  socket timeout.
 - A reconciler in `mkc-api` destroys each session sandbox that has no live
   session, like the build sandbox reconciliation.
-- Claude comes first. Codex follows on the same gateway in this plan.
+- Claude comes first. Codex follows in this plan. The runner and the
+  gateway already support both.
 - The agent's web tools stay off, because the task is a source edit.
 
 **Logins (decision 4)**
@@ -392,7 +444,10 @@ Depends on: 1
       sessions, turns, roles, limits, the runner link, the notices, and
       Publish.
 - [ ] Write `docs/protocol/cloud/agent-logins.md` and
-      `docs/protocol/cloud/model-gateway.md` with status lines.
+      `docs/protocol/cloud/model-gateway.md` with status lines. They state
+      only Mokly's rules: where logins live, the turn token expiry, and the
+      Services. They link the agent-runner docs for the protocol, the token
+      format and the routes.
 - [ ] Add Contents write and the commit rules to `github-app.md`.
 - [ ] Add the agent control and the `sidePanel` use to `viewer-chrome.md`,
       and the login panes to `settings-dialog.md`.
@@ -400,32 +455,35 @@ Depends on: 1
       `docs/architecture/cloud.md`.
 - [ ] Add the rule of decision 4 to `billing-plan-gates.md`, the copy table
       of `billing.md`, and `site-pricing.md`.
-- [ ] Update `docs/product-direction.md` phase 3 to name the shared runner.
+- [ ] Update `docs/product-direction.md` phase 3 to name
+      `Firna-AI/agent-runner`.
 
-## Milestone 3: Shared runner repository
+## Milestone 3: Changes to the agent-runner repository
 
 Depends on: 2
 
-A delegated workspace builds the runner in the new repository, with its own
-plan there. This plan tracks its releases.
+A delegated workspace on `Firna-AI/agent-runner` makes these changes, each
+in its own pull request there. This plan then pins the merged commit.
 
-- [ ] Create `futex-ai/agent-runner` with an MIT license (decision 8).
-- [ ] The wire types, version 1, with exported TypeScript types.
-- [ ] The SDK helper and the Claude adapter, from copies of Conductive's
-      generic parts.
-- [ ] The turn engine, the output filter, the saved outbox, and both links.
-- [ ] A test kit with a fake control plane.
-- [ ] A Linux x64 release that a sandbox template can install.
-- [ ] The Codex adapter.
-- [ ] Record the Conductive move as a follow-up item in the Conductive
-      repository.
+- [ ] Add the MIT `LICENSE` file. `Cargo.toml` says MIT (decision 8), but
+      the repository has no license file.
+- [ ] Add a login store trait to `runner-sidecar`, so that a backend can
+      read logins from its own store and save each rotated OAuth token
+      there. Keep the file store as the default.
+- [ ] Add a revocation store trait to `runner-sidecar`, so that several
+      gateway replicas share one deny list. Keep the file store as the
+      default.
+- [ ] Publish a Linux x64 build of `agent-runner` that the session template
+      can install at a pinned version.
 
-## Milestone 4: Session records and REST API
+## Milestone 4:## Milestone 4: Session records and REST API
 
 Depends on: 2, decision 4
 
-- [ ] Add the session, message, command and event tables in `mkc-db`, with
-      their store in `mkc-store-pg`.
+- [ ] Add the session and message tables, and the tables of the receiver's
+      receipts, cursor and state, in `mkc-db`.
+- [ ] Implement `runner-receiver`'s `RunnerStore` in `mkc-store-pg`, with
+      one transaction for each receipt.
 - [ ] Add the REST routes to start, list and read a session, read its events
       by sequence, send a message, and stop a turn.
 - [ ] Check the roles, the limits, and the plan rule of decision 4 on start.
@@ -453,20 +511,27 @@ Depends on: 1, 6
 - [ ] Add the personal login pane and the workspace login pane in
       `packages/app`, from `@mokly/ui` parts.
 
-## Milestone 8: Model gateway for Claude
+## Milestone 8: Model gateway
 
-Depends on: 4, 6
+Depends on: 3, 4, 6
 
-- [ ] Mint one turn token for each turn, and end it with the turn.
-- [ ] Forward Claude requests with the session's login, streaming included,
-      with the header allow list and the turn checks of Conductive's gateway.
+- [ ] Sign one turn token for each turn with `runner_sidecar::token::sign`,
+      with an expiry that covers the longest turn, and rotate the signing
+      key with two `kid` values.
+- [ ] Serve the `runner-sidecar` router from `mkc-api` on its own Kubernetes
+      Service with a long timeout, with the Postgres login store and
+      revocation store of Milestone 3.
+- [ ] Refuse a request whose turn no longer runs in Postgres.
 
-## Milestone 9: Session sandbox
+## Milestone 9:## Milestone 9: Session sandbox
 
 Depends on: 2, 3
 
-- [ ] Add a session template with the runner release and the sandbox's
+- [ ] Add a session template with pinned `agent-runner`, `claude`, `codex`
+      and Node versions, `update.enabled = false`, and the sandbox's
       interactive lifetime, pause and resume.
+- [ ] Clone the branch with a Contents-read token, write the runner settings
+      and the runner token file, and start `agent-runner run`.
 - [ ] Prove on E2B that the runner dials `mkc-api` and survives a pause.
 - [ ] Add the reconciler that destroys orphaned session sandboxes.
 
@@ -474,16 +539,23 @@ Depends on: 2, 3
 
 Depends on: 4, 9
 
-- [ ] Add the runner route under `/v1/live/` with the session runner token.
-- [ ] Store commands in Postgres, store events with confirm and resend, and
-      test a replica restart during a turn.
+- [ ] Serve runners on a separate `mkc-api` listener with its own Kubernetes
+      Service, through `runner_transport::websocket::accept` and
+      `runner-receiver`, with an `Acceptance` policy that checks the runner
+      token.
+- [ ] Route each session's commands to the replica that holds its runner
+      connection.
+- [ ] Test a replica restart during a turn: no event is lost, and the turn
+      ends once.
 
-## Milestone 11: Turns
+## Milestone 11:## Milestone 11: Turns
 
 Depends on: 8, 10
 
-- [ ] Send a message with its picked element, run the turn, and stop it.
-- [ ] Store the diff of each turn.
+- [ ] Send a turn with its picked element, steer it with a later message,
+      and stop it.
+- [ ] Store the runner's file reports, so that the panel shows the changed
+      files and their diffs.
 
 ## Milestone 12: Session screens
 
@@ -533,16 +605,19 @@ Depends on: 13, 14
 
 ## Milestone 16: Codex
 
-Depends on: 3, 8, 11
+Depends on: 8, 11
 
-- [ ] Add the OpenAI routes to the gateway and the Codex choice to sessions.
+- [ ] Add the Codex choice to sessions, with API key and ChatGPT sign-in
+      logins. The runner and the gateway already serve both.
 
 ## Milestone 17: Live proof
 
 Depends on: 13, 15, 16
 
 The live proof also needs the first live cloud build of
-`plans/follow-ups/cloud-builds-never-ran-live.md`.
+`plans/follow-ups/cloud-builds-never-ran-live.md`. It also closes the
+agent-runner follow-up `live-sidecar-turns-unverified`, because no turn has
+gone through the gateway with a real login yet.
 
 - [ ] Run a session on a preview with E2B: pick, ask, see the screens, and
       publish to a test branch, with Claude and with Codex.
@@ -569,13 +644,19 @@ Depends on: every other milestone
 
 ## Later work
 
-- **Desktop agent sessions.** The desktop shell runs the runner over stdio
-  (decision 7) with the computer's credentials (decision 4). It reuses the
-  panel and waits for desktop local mode.
-- **Own servers.** The runner on a team's server dials `mkc-api` and uses
-  that server's credentials (decision 4).
+- **Desktop agent sessions.** The desktop shell starts `agent-runner` over
+  the stdio transport (decision 7), on macOS or Linux. A local sidecar holds
+  the logins of the computer (decision 4), and the shell signs the turn
+  tokens. The shell needs a receiver: `runner-receiver` is Rust, and the
+  desktop shell is Electron, so that plan chooses a small Rust helper or a
+  TypeScript receiver. It reuses the panel and waits for desktop local mode.
+- **Own servers.** The runner on a team's server dials `mkc-api` with a
+  runner token. A sidecar on that server holds its logins (decision 4), as
+  the agent-runner deployment doc shows.
 - **Presence.** A running agent joins presence with the `agent` participant
   kind of `plans/live-presence-cursors.md`.
+- **Conductive.** Conductive adopts `Firna-AI/agent-runner` in its own
+  change. It is not work of this plan.
 
 ## Post-merge follow-up (non-blocking)
 
