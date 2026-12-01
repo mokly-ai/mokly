@@ -13,6 +13,7 @@ use crate::error::{AssetFailure, CssError};
 use crate::resolver::{ImportResolverMock, SourceResolver};
 use crate::types::{
     CssProcessorMock, IdentityProcessor, ProcessedCss, StylesheetBundler, StylesheetRoot,
+    ViteStylesheetFolder,
 };
 
 fn root() -> StylesheetRoot {
@@ -73,6 +74,78 @@ fn compiler(files: &[(&str, &str)], assets: bool) -> Compiler {
         }),
         processor: Arc::new(IdentityProcessor),
     }
+}
+
+#[test]
+fn later_renderer_folder_routes_escape_only_rejected_segments() {
+    let compiler = compiler(&[("css/base.css", ".frame { color: red }")], false);
+    let mut root = StylesheetRoot {
+        path: "src/renderer.tsx".into(),
+        local_css: false,
+        ..root()
+    };
+    for (folder, prefix) in [
+        ("packages/ui/.storybook", "packages/ui/dot-storybook"),
+        (
+            "packages/@acme/ui/.storybook",
+            "packages/x~4061636d65/ui/dot-storybook",
+        ),
+        (
+            "packages/my ui/.storybook",
+            "packages/x~6d79207569/dot-storybook",
+        ),
+        ("café/.storybook", "x~636166c3a9/dot-storybook"),
+        ("ui./.storybook", "x~75692e/dot-storybook"),
+        ("con/.storybook", "x~636f6e/dot-storybook"),
+        (".café/.storybook", "x~2e636166c3a9/dot-storybook"),
+        ("_ui/-web/.storybook", "_ui/-web/dot-storybook"),
+        (
+            "node_modules/@acme/.storybook",
+            "node_modules/@acme/dot-storybook",
+        ),
+        (
+            "node_modules/.mokly-roots/1/@acme/.storybook",
+            "node_modules/dot-mokly-roots/1/@acme/dot-storybook",
+        ),
+        (
+            "node_modules/.mokly-roots/0/@acme/.storybook",
+            "node_modules/dot-mokly-roots/0/x~4061636d65/dot-storybook",
+        ),
+    ] {
+        root.vite_folder = Some(ViteStylesheetFolder::PrefixedRenderer(folder.into()));
+        let expected = format!("styles/{prefix}/src/renderer.tsx.css");
+        let bundle = compiler.bundle(&root);
+        assert_eq!(
+            bundle.as_ref().ok().map(|bundle| bundle.route.as_str()),
+            Some(expected.as_str()),
+            "{folder}: {bundle:?}"
+        );
+    }
+}
+
+#[test]
+fn later_renderer_folder_routes_reject_nonportable_module_paths() {
+    let mock = Arc::new(Unimock::new(()));
+    let compiler = Compiler {
+        tree: mock.clone(),
+        repo_root: "/repo".into(),
+        resolver: mock,
+        resolution: Default::default(),
+        processor: Arc::new(IdentityProcessor),
+    };
+    let root = StylesheetRoot {
+        path: "src/my ui/renderer.tsx".into(),
+        vite_folder: Some(ViteStylesheetFolder::PrefixedRenderer(
+            "packages/ui/.storybook".into(),
+        )),
+        local_css: false,
+        ..root()
+    };
+    let error = compiler.bundle(&root).unwrap_err();
+    assert!(
+        matches!(&error, CssError::RootRoute { path } if path == &root.path),
+        "{error:?}"
+    );
 }
 
 #[test]

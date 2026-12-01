@@ -2,11 +2,6 @@ import assert from "node:assert/strict";
 import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
-import type { TestContext } from "node:test";
-
-import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
-import type { RenderResult } from "../packages/mokly/src/generated/sidecar/RenderResult.js";
-import type { ViteCssResult } from "../packages/mokly/src/generated/sidecar/ViteCssResult.js";
 
 import {
   assetRoute,
@@ -15,8 +10,9 @@ import {
   previewRoute,
   renderer,
   rendererClass,
-  rendererModule,
+  rendererRouteFiles,
   rendererStyleFiles,
+  replayRendererClasses,
   stylesheetAsset,
   stylesheetLinks,
   ui,
@@ -26,83 +22,16 @@ import {
   uiStory,
   web,
   webScreen,
-  webStory,
 } from "./fixtures/storybook_renderer_styles.js";
-import { viteFixtureWorker } from "./fixtures/vite/support.js";
 import { generated } from "./fixtures/vite_stylesheets.js";
 import { consumer } from "./helpers/mokly_serve.js";
-import { bundleParams, installBindings } from "./helpers/sidecar.js";
 import { build, git, write } from "./helpers/static_changes.js";
 import { command } from "./helpers/static_publication.js";
 
 const noChanges = ["--no-changes", "--strict", "--sidecars=1"];
 const view = (entry: string) => `${entry}/index.mobile.html`;
-
-async function replayRendererClasses(context: TestContext, root: string) {
-  const folders = [`${web}/.storybook`, `${ui}/.storybook`];
-  const params = bundleParams({
-    vite: true,
-    sourceRoot: root,
-    renderer,
-    entryFiles: [webScreen, uiScreen],
-    storiesFiles: [webStory, uiStory],
-    storybookFolders: { [webStory]: folders[0]!, [uiStory]: folders[1]! },
-    viteInputs: {
-      storybookFolders: folders,
-      entryFolders: { [webScreen]: folders[0]!, [uiScreen]: folders[1]! },
-      rebuildFiles: [],
-    },
-  });
-  const worker = await viteFixtureWorker(context, root);
-  const { generation, compiled, modules } =
-    await worker.sidecar.call<BundleResult>("bundle", params);
-  const folderGraphs = {};
-  for (const folder of folders) {
-    const { classMap, namedExports } = await worker.sidecar.call<ViteCssResult>(
-      "transformViteCss",
-      {
-        setup: { ...params, entryFiles: [], storiesFiles: [] },
-        storybookFolder: folder,
-        stylesheet: rendererModule,
-        file: path.join(root, rendererModule),
-      },
-    );
-    Object.assign(folderGraphs, {
-      [folder]: {
-        classMaps: { [rendererModule]: classMap },
-        namedExports: { [rendererModule]: namedExports },
-      },
-    });
-  }
-  await worker.replaceWorker();
-  await fs.rm(path.join(root, "src"), { recursive: true });
-  const { sidecar } = worker;
-  await sidecar.call("restoreGeneration", {
-    generation,
-    compiled,
-    modules,
-    params,
-  });
-  await sidecar.call("cssModules", { generation, classMaps: {}, folderGraphs });
-  await installBindings(sidecar, generation);
-  const classes = [];
-  for (const [file, entry, title] of [
-    [webScreen, "web", "Web"],
-    [uiScreen, "ui", "UI"],
-  ] as const) {
-    const { html } = await sidecar.call<RenderResult>("renderScreen", {
-      generation,
-      handle: `${file}#default`,
-      props: {},
-      viewport: "mobile",
-      colorScheme: "light",
-      entry: { path: entry, title },
-    });
-    classes.push(rendererClass(html));
-  }
-  assert.deepEqual(sidecar.operations, []);
-  return classes;
-}
+const scopedFolder = "packages/@acme/ui/.storybook";
+const scopedPrefix = "packages/x~4061636d65/ui/dot-storybook";
 
 test("each screen links its folder renderer CSS and replay uses the same class maps", async (context) => {
   const root = await consumer(context, rendererStyleFiles());
@@ -178,6 +107,56 @@ test("one Storybook folder keeps the renderer link in screens and stories", asyn
   ]);
   assert.equal(await generated(root, previewRoute), "\n");
   await assert.rejects(generated(root, uiRoute), { code: "ENOENT" });
+});
+
+for (const [description, folder, prefix] of [
+  ["a scope directory", scopedFolder, scopedPrefix],
+  [
+    "a space",
+    "packages/my ui/.storybook",
+    "packages/x~6d79207569/dot-storybook",
+  ],
+] as const) {
+  test(`a later renderer stylesheet and its links escape ${description}`, async (context) => {
+    const root = await consumer(
+      context,
+      rendererRouteFiles({ web: `${web}/.storybook`, ui: folder }),
+    );
+    await build(root, noChanges, "plain", context.signal);
+
+    const route = moduleRoute(`${prefix}/${renderer}`);
+    assert.match(await generated(root, route), /color: maroon/u);
+    assert.deepEqual(stylesheetLinks(await generated(root, view("ui"))), [
+      route,
+    ]);
+  });
+}
+
+test("two renderer folders whose escaped routes match fail with the stylesheet collision diagnostic", async (context) => {
+  const root = await consumer(
+    context,
+    rendererRouteFiles({
+      web: `${web}/.storybook`,
+      scoped: scopedFolder,
+      literal: "packages/x~4061636d65/ui/.storybook",
+    }),
+  );
+  const result = await command(
+    root,
+    "build",
+    noChanges,
+    "plain",
+    {},
+    context.signal,
+  ).result;
+  assert.equal(result.code, 1, result.stderr);
+  const route = moduleRoute(`${scopedPrefix}/${renderer}`);
+  assert.ok(
+    result.stderr.includes(
+      `stylesheet route collision: ${route}; rename one of the files whose stylesheets share this route`,
+    ),
+    result.stderr,
+  );
 });
 
 test("a later renderer stylesheet collides with an entry whose route has the same path", async (context) => {
