@@ -175,6 +175,7 @@ export async function expectViewportToggles(
  * list of Inspect, by its title. The row is a link to the variant's own page,
  * which selects its frame, and the row of the shown variant is the current
  * page. An address that names a saved variant opens with its frame selected.
+ * The title is a plain word, which the pattern takes as it is.
  * A dialog makes the page beneath it inert and hides it from assistive
  * technology, so a read beneath one sets `includeHidden`.
  */
@@ -183,9 +184,11 @@ export function savedVariant(
   title: string,
   { includeHidden = false }: { includeHidden?: boolean } = {},
 ): Locator {
+  // A changed row's name ends in the word of its changed mark.
+  const name = new RegExp(`^${title}( Changed)?$`, "u");
   return page
     .getByRole("region", { name: "Variants", exact: true, includeHidden })
-    .getByRole("link", { name: title, exact: true, includeHidden });
+    .getByRole("link", { name, includeHidden });
 }
 
 /**
