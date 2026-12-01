@@ -8,7 +8,7 @@
   `crates/mokly-compare/src/comparison_capture.rs:44`,
   `crates/mokly-compare/src/capture_collection.rs:68`,
   `crates/mokly-static/src/assembly_views.rs:87`, and
-  `docs/protocol/mokly-comparison-serving.md:105`.
+  `docs/protocol/mokly-comparison-serving.md:102`.
 - **Reason:** Each fix changes requirements of a protocol doc, and on
   2026-11-30 the user chose a parallel second render first and left this fix
   for later.
@@ -72,8 +72,8 @@
     only the stage recursively. This store differs from the render store: it
     holds only the views of one build check and dies with the build, so it
     keeps no result across builds. In
-    `docs/protocol/mokly-comparison-serving.md`, the rules at lines 107,
-    112-113, 129-130, and 149-154 change: a capture keeps every view, in
+    `docs/protocol/mokly-comparison-serving.md`, the rules at lines 104,
+    109-110, 126-127, and 146-151 change: a capture keeps every view, in
     memory or on disk. That page has 249 lines and a cap of 250
     (`scripts/verification/ratchets/length-policy.mjs:8`), and no page cap
     can be added, so the change must split the page or stay within one added
@@ -81,10 +81,10 @@
   - **C.** Let assembly write each head view to the private stage during the
     capture, at its turn in route order, so that assembly does not read the
     views again. The stage writer and its checkpoints then run during the
-    build check. This breaks `docs/protocol/mokly-export.md:125-126`, where
+    build check. This breaks `docs/protocol/mokly-export.md:127-128`, where
     `--strict` fails the build on a warning before any write. It is the
     reordered build that the decision at
-    `docs/protocol/mokly-comparison-serving.md:114-118` rejected. Effort:
+    `docs/protocol/mokly-comparison-serving.md:111-115` rejected. Effort:
     Large.
 - **Left out:** A larger in-memory capture bound, because memory then grows
   with the catalogue, and the bound that fits conductive does not fit a larger

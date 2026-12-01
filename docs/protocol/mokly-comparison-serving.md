@@ -40,12 +40,8 @@ capture. A missing snapshot can be restored only while the current index's
 publication, an in-flight request, or a capture owns the classification.
 Otherwise the snapshot route returns 404 and starts no work, even while the
 generation's cached JSON remains available.
-Delivery files count against the 128 MiB comparison store. Each classification
-can also retain a separate base capture of up to 256 MiB, beside the 256 MiB
-render cache. Serve keeps at most one base capture between classifications,
-under the [base lifetime rule](./mokly-base-preparation.md#serve-base-lifetime).
-An old capture held by in-flight work can overlap a new
-classification's capture. These bounds are separate, not a process memory limit.
+Delivery files count against the 128 MiB comparison store. The base captures
+have separate bounds under the [capture and lifetime rule](./mokly-selected-comparisons.md#capture-and-lifetime).
 A route whose generation is gone returns 404
 and never redirects or starts work. The shell derives every snapshot and
 preview URL from the generation root and the entry's path; no descriptor and
@@ -55,9 +51,7 @@ no second pointer exists.
 
 Serve classifies Changes in the background after HTTP is ready and publishes
 each status move as one state under
-[updates in Serve](./mokly-shell-delivery.md#updates-in-serve): the index and
-the details are replaced in one step, `revision` rises by one, and the event
-stream carries the new revision as its message id. The classification's
+[updates in Serve](./mokly-shell-delivery.md#updates-in-serve). The classification's
 generation holds the removed entries' historical files and previews and no
 snapshot.
 No shell request waits for a comparison, and no comparison data or snapshot

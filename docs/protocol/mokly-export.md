@@ -247,5 +247,4 @@ cleanup follow the [upload cleanup rule](./mokly-upload.md#cli).
 Output confinement and ownership reservations follow the separate
 [safety contract](./mokly-export-safety.md). The output inventory and the
 imported CSS capture continue in
-[Static Build Public Files And Package Boundary](./mokly-export-public-files.md);
-the [ownership marker](./mokly-export-ownership.md) records exact file bytes.
+[Static Build Public Files And Package Boundary](./mokly-export-public-files.md).
