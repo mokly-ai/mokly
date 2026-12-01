@@ -1,6 +1,6 @@
 # Static Delivery
 
-Status: The after side does not read the current documents yet. [Milestone 2](../../plans/comparison-copies-by-reference.md#milestone-2-pinned-after-panes-read-the-current-page) builds that read. The generation still holds every after document until [Milestone 3](../../plans/comparison-copies-by-reference.md#milestone-3-the-build-writes-no-after-copy).
+Status: The generation still holds every after document until [Milestone 3](../../plans/comparison-copies-by-reference.md#milestone-3-the-build-writes-no-after-copy).
 
 ## Hosting Contract
 

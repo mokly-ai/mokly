@@ -59,7 +59,7 @@ for (const scheme of ["light", "dark"] as const) {
         await expect(frame).toHaveAttribute(
           "data-mokly-preview-source",
           new RegExp(
-            `/snapshots/${side}/mokly-generated/components/card/index\\.desktop${scheme === "dark" ? "\\.dark" : ""}\\.html$`,
+            `/${side === "before" ? "snapshots/before" : "static"}/mokly-generated/components/card/index\\.desktop${scheme === "dark" ? "\\.dark" : ""}\\.html$`,
           ),
         );
         await expect(

@@ -1,7 +1,5 @@
 # Selected live comparisons
 
-Status: A static build does not read its after documents from the current documents yet. [Milestone 2](../../plans/comparison-copies-by-reference.md#milestone-2-pinned-after-panes-read-the-current-page) builds that read.
-
 A selected comparison compares, in Serve on demand, each compared row that the
 canvas shows, head against base, in the row's shown views. It reads only those
 rows' views and their resources. It never renders the whole catalogue,

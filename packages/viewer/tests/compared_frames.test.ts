@@ -109,8 +109,9 @@ test("each frame of a variant set reads its own row's documents from that row's 
   ]);
 });
 
-test("a frame compares its own viewport and scheme, a missing side, and a moved base path", () => {
-  const home = row("home", [
+test("a pinned frame compares its current and moved base paths at its own axes", () => {
+  const path = "Later/Home";
+  const home = row(path, [
     view("mobile", "light"),
     view("desktop", "light", "added"),
     view("desktop", "dark", "removed"),
@@ -121,13 +122,14 @@ test("a frame compares its own viewport and scheme, a missing side, and a moved 
   };
   const frames = comparedFrames(
     [
-      frame("home", "light", "mobile"),
-      frame("home", "dark", "mobile"),
-      frame("home", "light"),
-      frame("home", "dark"),
+      frame(path, "light", "mobile"),
+      frame(path, "dark", "mobile"),
+      frame(path, "light"),
+      frame(path, "dark"),
     ],
-    new Map([["home", { url: ONE }]]),
+    new Map([[path, { url: ONE }]]),
     () => moved,
+    "https://catalogue.test/data/index.json",
   );
   assert.deepEqual(
     frames.map(({ documents, lightOnly, view }) => ({
@@ -138,7 +140,8 @@ test("a frame compares its own viewport and scheme, a missing side, and a moved 
     [
       {
         documents: {
-          after: `${ONE}snapshots/after/mokly-generated/home/index.mobile.html`,
+          after:
+            "https://catalogue.test/static/mokly-generated/Later/Home/index.mobile.html",
           before: `${ONE}snapshots/before/mokly-generated/Earlier/Home/index.mobile.html`,
         },
         lightOnly: false,
@@ -146,7 +149,8 @@ test("a frame compares its own viewport and scheme, a missing side, and a moved 
       },
       {
         documents: {
-          after: `${ONE}snapshots/after/mokly-generated/home/index.mobile.html`,
+          after:
+            "https://catalogue.test/static/mokly-generated/Later/Home/index.mobile.html",
           before: `${ONE}snapshots/before/mokly-generated/Earlier/Home/index.mobile.html`,
         },
         lightOnly: true,
@@ -154,7 +158,8 @@ test("a frame compares its own viewport and scheme, a missing side, and a moved 
       },
       {
         documents: {
-          after: `${ONE}snapshots/after/mokly-generated/home/index.desktop.html`,
+          after:
+            "https://catalogue.test/static/mokly-generated/Later/Home/index.desktop.html",
         },
         lightOnly: false,
         scheme: "light",

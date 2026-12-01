@@ -1,7 +1,5 @@
 # Removed Content Previews
 
-Status: A pinned comparison loader does not accept the current documents yet. [Milestone 2](../../plans/comparison-copies-by-reference.md#milestone-2-pinned-after-panes-read-the-current-page) builds that loader.
-
 ## Behavior
 
 Opening a removed screen, page, or document shows its previous version: the

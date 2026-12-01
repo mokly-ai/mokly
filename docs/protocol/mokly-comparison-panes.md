@@ -1,7 +1,5 @@
 # Comparison Pane Presentation
 
-Status: A pinned after pane does not read the current document yet. [Milestone 2](../../plans/comparison-copies-by-reference.md#milestone-2-pinned-after-panes-read-the-current-page) builds that pane.
-
 ## Behavior
 
 Compare works on the frames of the

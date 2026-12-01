@@ -9,6 +9,8 @@ import { createComparisonDocuments } from "../src/shell/comparison_documents.js"
 import type { LoadedComparison } from "../src/shell/comparison_request.js";
 
 const GENERATION = "https://catalogue.test/mokly-viewer/diffs/generations/one/";
+const CURRENT =
+  "https://catalogue.test/static/mokly-generated/home/index.desktop.html";
 
 function comparison(generation = GENERATION): LoadedComparison {
   return { url: generation };
@@ -31,10 +33,7 @@ test("ready waits for every selected document and reuses accepted ones", async (
   const { loader, loads } = fakeLoader();
   const documents = createComparisonDocuments(() => loader);
   const loaded = comparison();
-  const desktop = [
-    `${GENERATION}snapshots/before/d`,
-    `${GENERATION}snapshots/after/d`,
-  ];
+  const desktop = [`${GENERATION}snapshots/before/d`, CURRENT];
   const both = [...desktop, `${GENERATION}snapshots/before/m`];
   assert.deepEqual(documents.state(loaded, desktop), { status: "loading" });
   await documents.present(loaded, desktop, new AbortController().signal);
@@ -57,7 +56,7 @@ test("another loaded comparison discards the accepted presentations", async () =
     created.push(loaded);
     return loader;
   });
-  const addresses = [`${GENERATION}snapshots/after/d`];
+  const addresses = [CURRENT];
   const first = comparison();
   const refreshed = comparison();
   await documents.present(first, addresses, new AbortController().signal);
@@ -72,16 +71,13 @@ test("another loaded comparison discards the accepted presentations", async () =
 
 test("a failed document shows the comparison failure and is reported", async () => {
   const reported: unknown[] = [];
-  const { loader } = fakeLoader((address) => address.endsWith("/after/d"));
+  const { loader } = fakeLoader((address) => address === CURRENT);
   const documents = createComparisonDocuments(
     () => loader,
     (error) => reported.push(error),
   );
   const loaded = comparison();
-  const addresses = [
-    `${GENERATION}snapshots/before/d`,
-    `${GENERATION}snapshots/after/d`,
-  ];
+  const addresses = [`${GENERATION}snapshots/before/d`, CURRENT];
   await documents.present(loaded, addresses, new AbortController().signal);
   assert.deepEqual(documents.state(loaded, addresses), {
     status: "failed",
@@ -103,7 +99,7 @@ test("cancelled work records neither presentations nor failures", async () => {
     (error) => reported.push(error),
   );
   const loaded = comparison();
-  const addresses = [`${GENERATION}snapshots/after/d`];
+  const addresses = [CURRENT];
   const controller = new AbortController();
   const work = documents.present(loaded, addresses, controller.signal);
   controller.abort();

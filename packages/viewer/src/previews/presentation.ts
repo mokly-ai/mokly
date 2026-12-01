@@ -1,24 +1,19 @@
-/** Fetch and prepare viewer-owned snapshot presentations. */
+/** Fetch and prepare viewer-owned document presentations. */
+
+import { currentDocumentPath } from "@mokly/model";
 
 import { snapshotSidePath } from "../navigation/routes.js";
 import type { ComparisonDelivery } from "../shell/comparison_context.js";
 
 import { presentSnapshotDocument } from "./presentation_document.js";
-import {
-  confinedSnapshot,
-  snapshotGeneration,
-  type SnapshotSide,
-  type SnapshotSides,
-} from "./snapshot_address.js";
-
-export type { SnapshotSides } from "./snapshot_address.js";
+import { confinedDocument, snapshotGeneration } from "./snapshot_address.js";
 
 /** Maximum snapshot HTML body accepted by the viewer. */
 export const MAX_SNAPSHOT_DOCUMENT_BYTES = 67_108_864;
 
 /** The immutable source identity and transformed `srcdoc` for one document. */
 export interface SnapshotPresentation {
-  /** The requested snapshot address, before provider URL normalization. */
+  /** The requested document address, before provider URL normalization. */
   snapshotAddress: string;
   /** Inert HTML serialization presented by the viewer-owned frame. */
   srcdoc: string;
@@ -28,15 +23,15 @@ export interface SnapshotPresentation {
 export interface SnapshotPresentationEnvironment {
   /** Configured catalogue source whose origin owns the generation. */
   baseUrl: string | URL;
-  /** Fetch one confined snapshot document. */
+  /** Fetch one confined document. */
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
   /** Parse HTML into an inert document. */
   parse(source: string): Document;
 }
 
-/** A per-generation cache of accepted snapshot presentations. */
+/** A per-generation cache of accepted presentations. */
 export interface SnapshotPresentationLoader {
-  /** Load one metadata-named snapshot beneath the configured generation. */
+  /** Load one document from an allowed subtree. */
   load(
     snapshotAddress: string,
     signal: AbortSignal,
@@ -51,30 +46,34 @@ interface PendingPresentation {
 const COMPARISON_UNAVAILABLE = "The comparison is unavailable.";
 const PREVIOUS_VERSION_UNAVAILABLE = "The previous version is unavailable.";
 
-/** Create one generation-confined cache for the selected snapshot sides. */
+/** Create one cache for a removed preview or comparison. */
 export function createSnapshotPresentationLoader(
   generationAddress: string | URL,
-  sides: SnapshotSides,
+  purpose: "comparison" | "removed-preview",
   delivery: ComparisonDelivery,
   environment: SnapshotPresentationEnvironment,
 ): SnapshotPresentationLoader {
-  const allowedSides = new Set<SnapshotSide>(sides);
-  const failureCopy = allowedSides.has("after")
-    ? COMPARISON_UNAVAILABLE
-    : PREVIOUS_VERSION_UNAVAILABLE;
+  const failureCopy =
+    purpose === "comparison"
+      ? COMPARISON_UNAVAILABLE
+      : PREVIOUS_VERSION_UNAVAILABLE;
   const generation = snapshotGeneration(
     generationAddress,
     environment.baseUrl,
     failureCopy,
   );
-  const prefixes = Array.from(
-    allowedSides,
-    (side) => new URL(snapshotSidePath(side), generation),
-  );
+  const prefixes = [new URL(snapshotSidePath("before"), generation)];
+  if (purpose === "comparison") {
+    const afterPrefix =
+      delivery.kind === "pinned"
+        ? `/${currentDocumentPath("")}`
+        : snapshotSidePath("after");
+    prefixes.push(new URL(afterPrefix, generation));
+  }
   const cache = new Map<string, PendingPresentation | SnapshotPresentation>();
   return {
     async load(snapshotAddress, signal) {
-      const requested = confinedSnapshot(
+      const requested = confinedDocument(
         snapshotAddress,
         generation,
         prefixes,

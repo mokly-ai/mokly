@@ -1,11 +1,14 @@
 /** Pure selection of the frames and pane documents that one comparison shows. */
 
-import { snapshotViewPath } from "../navigation/routes.js";
+import { currentDocumentPath } from "@mokly/model";
+
+import { snapshotViewPath, viewRoute } from "../navigation/routes.js";
 import { keepsComponentRecord, viewAxesKey } from "../review/shared_impact.js";
 import type { ComparedEntry, ReviewView } from "../review/types.js";
 
 import type { LoadedComparison } from "./comparison_request.js";
 import type { ComparisonGenerations } from "./comparison_row_snapshot.js";
+import { framePath } from "./stage_sources.js";
 import { isStyleOnlyView } from "./workspace_style_evidence.js";
 
 /** Resolve a derived snapshot path beneath its comparison's generation. */
@@ -44,7 +47,7 @@ export interface ComparedFrame {
    * entry detail names.
    */
   componentsOnly: boolean;
-  /** The absolute snapshot address of each side that the view has. */
+  /** The absolute document address of each side that the view has. */
   documents: { after?: string; before?: string };
   /** The row's entry id, which names the generation of its documents. */
   entry: string;
@@ -72,36 +75,47 @@ function frameView(
   return light ? { lightOnly: true, view: light } : undefined;
 }
 
-/** The snapshot address of each side that a view has, beneath its row's generation. */
+/** The document address of each side that a view has. */
 function viewDocuments(
   loaded: LoadedComparison,
   compared: ComparedEntry,
   view: ReviewView,
+  pinnedBaseUrl: string | URL | undefined,
 ): ComparedFrame["documents"] {
-  const before = view.state !== "added";
-  const after = view.state !== "removed";
-  return {
-    ...(before
-      ? { before: snapshotUrl(loaded.url, "before", compared.basePath, view) }
-      : {}),
-    ...(after
-      ? { after: snapshotUrl(loaded.url, "after", compared.path, view) }
-      : {}),
-  };
+  const documents: ComparedFrame["documents"] = {};
+  if (view.state !== "added")
+    documents.before = snapshotUrl(
+      loaded.url,
+      "before",
+      compared.basePath,
+      view,
+    );
+  if (view.state === "removed") return documents;
+  if (pinnedBaseUrl === undefined) {
+    documents.after = snapshotUrl(loaded.url, "after", compared.path, view);
+  } else {
+    const route = viewRoute(compared.path, view.viewport, view.colorScheme);
+    documents.after = new URL(
+      framePath(currentDocumentPath(route)),
+      pinnedBaseUrl,
+    ).href;
+  }
+  return documents;
 }
 
 /**
  * The frames that compare, in the frames' order: each frame whose row has a
  * generation and a ready view of the frame's viewport and scheme compares
- * that view, with the documents of the row's generation. Each row finds its
- * generation by its entry id, so a variant set compares every row whose
- * generation the comparison holds. A row whose request failed compares with
- * no documents, so the canvas draws the row's failure on its frames.
+ * that view. Each row finds its generation by its entry id. In pinned
+ * delivery the after document comes from the source origin of `pinnedBaseUrl`.
+ * A row whose request failed compares with no documents, so the canvas draws
+ * the row's failure on its frames.
  */
 export function comparedFrames(
   frames: readonly ComparedFramePlan[],
   generations: ComparisonGenerations,
   rows: (entry: string) => ComparedRow | undefined,
+  pinnedBaseUrl?: string | URL,
 ): ComparedFrame[] {
   return frames.flatMap((frame): ComparedFrame[] => {
     const id = frame.entry.path;
@@ -118,7 +132,9 @@ export function comparedFrames(
           view.state === "unchanged" &&
           (keepsComponentRecord(view) ||
             row.usingChanged.has(viewAxesKey(view))),
-        documents: loaded ? viewDocuments(loaded, compared, view) : {},
+        documents: loaded
+          ? viewDocuments(loaded, compared, view, pinnedBaseUrl)
+          : {},
         entry: id,
         key: frame.key,
         lightOnly: shown.lightOnly,

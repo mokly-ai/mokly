@@ -1,7 +1,5 @@
 # Catalogue Hosting
 
-Status: After panes do not read the current document yet. [Milestone 2](../../../plans/comparison-copies-by-reference.md#milestone-2-pinned-after-panes-read-the-current-page) builds that read.
-
 The catalogue server serves user-authored catalogues from a wildcard
 catalogue domain, never from the API or app origin. It serves the exact
 indexed bytes of an authorized ready publication and neither evaluates nor

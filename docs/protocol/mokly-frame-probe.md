@@ -1,7 +1,5 @@
 # Frame Probe
 
-Status: No comparison pane presents a current document yet. [Milestone 2](../../plans/comparison-copies-by-reference.md#milestone-2-pinned-after-panes-read-the-current-page) builds the pinned after pane that presents one.
-
 The frame probe is the in-frame script of the cross-origin
 [frame adapter](./mokly-frame-adapter.md). The
 [frame package](./mokly-frame-package.md) builds it. Decision: the script and

@@ -1,7 +1,7 @@
 /**
  * Comparison panes of the JavaScript screen whose CSS Module changes between
  * the two commits, as `addImportedCssSources` writes it. Any host that serves
- * its comparison snapshots can check them.
+ * its comparison documents can check them.
  */
 
 import fs from "node:fs/promises";
@@ -35,6 +35,7 @@ export async function expectStyledPanes(
   page: Page,
   imageSize: number,
   mode: keyof typeof comparisonModes,
+  delivery: "live" | "pinned",
 ): Promise<void> {
   const section = comparisonSection(page, "desktop");
   // A stack names its mode once; Side by side names it on each version.
@@ -46,9 +47,13 @@ export async function expectStyledPanes(
     ["after", importedCssColors.After],
   ] as const) {
     const frame = paneFrame(section, side);
+    const prefix =
+      delivery === "pinned" && side === "after"
+        ? "/static/mokly-generated/"
+        : `/snapshots/${side}/`;
     await expect(frame).toHaveAttribute(
       "data-mokly-preview-source",
-      new RegExp(`/snapshots/${side}/`, "u"),
+      new RegExp(prefix, "u"),
     );
     await expect(frame).toHaveAttribute("srcdoc", /\S/u);
     const button = frame

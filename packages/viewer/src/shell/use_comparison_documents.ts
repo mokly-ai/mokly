@@ -21,7 +21,7 @@ import type { ComparisonGenerations } from "./comparison_row_snapshot.js";
 export interface ComparisonRowDocuments {
   /** The row's entry id, which names its generation. */
   entry: string;
-  /** The absolute snapshot addresses of the row's documents, in display order. */
+  /** The absolute addresses of the row's documents, in display order. */
   addresses: readonly string[];
 }
 
@@ -34,7 +34,7 @@ function rowDocuments(environment: ComparisonEnvironment): ComparisonDocuments {
     (comparison) =>
       createSnapshotPresentationLoader(
         new URL(".", comparison.url),
-        ["before", "after"],
+        "comparison",
         environment.delivery(),
         snapshotPresentationEnvironment(environment),
       ),

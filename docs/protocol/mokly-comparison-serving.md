@@ -1,6 +1,6 @@
 # Comparison Generation And Serving
 
-Status: A pinned after pane does not read the current document yet. [Milestone 2](../../plans/comparison-copies-by-reference.md#milestone-2-pinned-after-panes-read-the-current-page) builds that pane. A generation of `build` still holds after snapshots until [Milestone 3](../../plans/comparison-copies-by-reference.md#milestone-3-the-build-writes-no-after-copy).
+Status: A generation of `build` still holds after snapshots until [Milestone 3](../../plans/comparison-copies-by-reference.md#milestone-3-the-build-writes-no-after-copy).
 
 ## Generation And Serving
 

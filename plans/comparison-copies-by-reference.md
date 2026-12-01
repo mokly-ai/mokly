@@ -402,21 +402,22 @@ Depends on: 1
 The viewer's pinned after pane reads the current document. The build still
 writes after copies, so the product works at the end of the milestone.
 
-- [ ] In pinned delivery, derive the after address from the current document
+- [x] In pinned delivery, derive the after address from the current document
       path at the source origin root, and present it against its own address.
       Let the pinned loader accept `static/mokly-generated/` addresses and no
       `snapshots/after/` address. Keep live delivery unchanged.
-- [ ] Keep the comparison failure copy apart from the loader's snapshot
+- [x] Keep the comparison failure copy apart from the loader's snapshot
       sides, so that a pinned comparison without an after side still reads
       "The comparison is unavailable."
-- [ ] Test the addresses of each delivery, the loader's confinement, and the
+- [x] Test the addresses of each delivery, the loader's confinement, and the
       base of each pane. Move the tests and browser specs that expect a pinned
       after snapshot, with every assertion.
-- [ ] Update the READMEs of `packages/viewer/src/previews` and
+- [x] Update the READMEs of `packages/viewer/src/previews` and
       `packages/viewer/src/shell`.
-- [ ] Remove each status line that links only Milestone 2, and narrow each
+- [x] Remove each status line that links only Milestone 2, and narrow each
       line that also links Milestone 3 to its Milestone 3 part.
-- [ ] Run the targeted viewer, Node, and browser tests.
+- [x] Run the targeted viewer, Node, and browser tests. Evidence:
+      `.context/comparison-copies-by-reference/m2-checks.md`.
 
 ## Milestone 3: The build writes no after copy
 
