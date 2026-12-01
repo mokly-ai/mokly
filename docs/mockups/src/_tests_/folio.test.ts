@@ -205,15 +205,45 @@ test("private comparison recovery is drawn in the package stage overlay", () => 
       );
       const label = viewport + " " + scheme;
       assert.ok(drawsViewerShell(html), label);
+      const document = parse(html);
       const [slot, ...others] = elements(
-        parse(html),
+        document,
         (element) => attribute(element, "data-mokly-slot") === "stageOverlay",
       );
       assert.ok(slot, label);
       assert.equal(others.length, 0, label);
-      // The slot holds the message alone: its title, and no action.
+      const [previewCover, ...otherCovers] = elements(
+        document,
+        (element) => attribute(element, "data-mkc-stage-overlay") !== undefined,
+      );
+      assert.ok(previewCover, label + " preview cover");
+      assert.equal(otherCovers.length, 0, label + " preview cover");
       assert.equal(byClass(slot, "fo-state-title").length, 1, label);
-      assert.equal(byClass(slot, "fo-state-action").length, 0, label);
+      assert.equal(
+        byClass(previewCover, "fo-state-title").length,
+        1,
+        label + " preview cover",
+      );
+      const controlCounts = [slot, previewCover].map(
+        (copy) =>
+          elements(copy, (element) => {
+            const role = attribute(element, "role");
+            return (
+              element.tagName === "a" ||
+              element.tagName === "button" ||
+              role === "link" ||
+              role === "button" ||
+              (attribute(element, "data-testid") ?? "").startsWith(
+                "firna-button-",
+              )
+            );
+          }).length,
+      );
+      assert.deepEqual(
+        controlCounts,
+        [0, 0],
+        label + " controls in the package slot and preview cover",
+      );
       assert.ok(
         html.includes(
           'data-mkc-screen="product/viewer/standalone/catalogue/comparison"',

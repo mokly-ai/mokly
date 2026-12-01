@@ -26,6 +26,6 @@
 - **Left out:** A title with no way forward, because `docs/protocol/cloud/product-copy.md` asks an error for a recovery when one exists.
 - **Wider fix:** None. The restore is in `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/private-comparison-overlay-blocks-current.md`, same code. Both answers change one card in `stage.tsx`.
+- **Related:** `plans/follow-ups/private-comparison-overlay-blocks-current.md`, same decision. The rule at `docs/protocol/cloud/viewer.md:58-61` keeps a new-tab action off both cards. The user answered this item on 2026-11-27, and the words of the comparison overlay on 2026-12-01. The overlay has its own card, `ComparisonUnavailable` in `packages/app/src/viewer/comparison-unavailable.tsx`, so the two cards share no code.
 - **Recommendation:** C. It keeps the card's title form, and it gives one recovery that works on every platform.
 - **Action:** ask the user, because this is new user-facing text that no requirement states.

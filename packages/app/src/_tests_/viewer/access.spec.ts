@@ -112,6 +112,7 @@ test("a refused private catalogue leaves a retry or a covered comparison", async
       .getByRole("link", { name: "Finish", exact: true })
       .click();
     await expect(card).toBeHidden();
+    await expect(overlay).toBeHidden();
     await expect(
       canvasFrame(page, "Finish — desktop")
         .contentFrame()
