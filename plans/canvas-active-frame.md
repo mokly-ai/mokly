@@ -2,7 +2,7 @@
 
 Status: Active. On branch `calummoore/zoom-issue-mockup-interaction-uuoa`, no
 pull request yet. The pull request that completes the work deletes this plan,
-as the `plans` skill says. Decision 4 waits for the user.
+as the `plans` skill says.
 
 The canvas of the Browse shell shows each view in a canvas frame, an iframe.
 Today the wheel over a frame scrolls that frame's document and never pans the
@@ -36,7 +36,9 @@ Replaced ways:
 - Frame probe wire version 4 → version 5. Consumers: the probe schema, the
   post-message adapter, the earlier-probe handshake, the frame package tests,
   the browser frame adapter fixtures, the upgrade guide, the format versions
-  table, and the cloud contract fixtures. Moved and deleted in Milestone 2.
+  table, and the cloud contract fixtures. Moved in Milestone 2. The adapter
+  keeps a version 4 session for pages that the released Mokly built, by
+  decision 4.
 
 ## Decisions
 
@@ -72,23 +74,18 @@ frame fills the screen there.
 
 ### 4. Pages built with wire version 4
 
-Open. The options check of 2026-12-01 found option D. The user has not
-answered it yet.
+Decision (2026-12-01, user, option D): a version 5 adapter also runs a
+version 4 session, without `canvas-scroll` and `canvas-press`. A page that
+Mokly 0.22.0 or 0.23.0 built works as today: its frames always scroll. The
+viewer still rejects a version 3 page with `version`. The decision of
+2026-11-27 rejected version 3 sessions because they lose measurement and
+canvas input. A version 4 session loses only the plain-wheel pan.
 
-- **Root question:** What does the viewer show for a page that Mokly 0.22.0
-  or 0.23.0 built, which speaks wire version 4?
-- **B.** Reject the version 4 session, under the decision of 2026-11-27. The
-  page shows "This preview was built with an older version of Mokly" until it
-  is built again. Effort: Small.
-- **D.** A version 5 adapter also runs a version 4 session, without
-  `canvas-scroll`. Such a page works as today: its frames always scroll. The
-  adapter then holds both envelope versions. Effort: Medium.
-- **Recommendation:** D. The decision of 2026-11-27 rejected version 3
-  sessions because they lose measurement and canvas input. A version 4
-  session loses only the plain-wheel pan.
-- **Left out:** E, a `subscribe` reply that lists the names the probe
-  accepts, so that a later event needs no bump. It is the wider fix, but no
-  later event is planned, so it costs a protocol change for no current use.
+Rejected: option B, reject version 4 pages as version 3 pages are rejected,
+because every page that the released Mokly built would then show the
+outdated note. Left out: option E, a `subscribe` reply that lists the names
+that the probe accepts, so that a later event needs no bump. It is the wider
+fix, but no later event is planned.
 
 ## Design
 
