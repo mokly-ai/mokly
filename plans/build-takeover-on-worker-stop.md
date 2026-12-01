@@ -13,7 +13,7 @@ but it cannot continue the old attempt. The runner destroys the sandbox, and
 the E2B adapter kills the build process when its stream closes.
 
 This change lets another pod take over a running attempt. The attempt keeps
-its sandbox and its running publish process. The new pod reconnects to the
+its sandbox and its running publish process. The new pod resumes reading the
 process and finishes the attempt. A stopping pod hands off its attempts at
 once, so a deploy stays fast. The same path covers crashes, out-of-memory
 kills, autoscaler scale-down and node upgrades, while the sandbox lives.
@@ -32,7 +32,6 @@ Contract owners:
   restart notes.
 - The [store README](../crates/mkc-store-pg/README.md) and the
   [publications README](../crates/mkc-publications/README.md).
-- `futex-ai/sandbox`: its `docs/e2b-adapter.md` and its process capability.
 
 ## Decisions
 
@@ -126,17 +125,27 @@ same day found the gaps that the items marked "check" close.
   holds that reference, because a new pod cannot find the one-shot sandbox
   by its create request (check).
 - **Publish runs under a supervisor.** The runner writes a small Node
-  supervisor into the sandbox and starts it as a persistent E2B process,
-  tagged with the attempt operation ID. A tag is known before the start and
-  is never reused, unlike a process ID (check). The supervisor runs the
-  publish command with its exact argv, so no step uses a shell. It writes
-  stdout, stderr and the exit status to files. A pod that reconnects reads
-  the output that it missed and the exit status from those files (check).
-- **Log offsets.** Each log chunk carries the byte offset of its stream in
-  the supervisor files. The store ignores a chunk whose range it already
-  holds, so a takeover neither repeats nor drops lines (check). The log
-  keeps its operation ID fence and gets no lease fence, so the last lines
-  of an attempt that another pod ended still land (check).
+  supervisor into the sandbox. A short `run_process` call starts it as a
+  launcher, which starts the supervisor with `detached: true` and its stdio
+  on `/dev/null`, then exits. The supervisor runs the publish command with
+  its exact argv, so no step uses a shell. It writes stdout, stderr, a
+  heartbeat and the exit status to files in a directory named for the
+  attempt operation ID. A live check on 2026-12-01 showed that such a
+  process outlives its starting command and a crash of the client.
+- **The runner polls the files.** The runner reads new bytes of each output
+  file with `read_file` at the last offset, about once a second, and reads
+  the exit file. The first pod and a pod that takes over use the same loop.
+  A heartbeat that stops for 60 seconds without an exit file is an
+  infrastructure outcome. The output limit is checked against the file
+  offsets. This replaces the streaming publish process, so no sandbox
+  library change is needed (my call, 2026-12-01, after the live check).
+- **Log offsets.** The build row records, for each publish stream, the file
+  offset up to which the log holds its output. Each chunk append updates it
+  under the operation ID fence. A pod that takes over reads on from that
+  offset, so a takeover neither repeats nor drops lines (check). The offset
+  counts only bytes that left the redaction buffer. The log keeps its
+  operation ID fence and gets no lease fence, so the last lines of an
+  attempt that another pod ended still land (check).
 - **Redaction without the raw tokens.** A pod that takes over has neither
   token value. The runner also redacts by token format: the `mkb_` upload
   token and the GitHub installation token (check).
@@ -145,18 +154,18 @@ same day found the gaps that the items marked "check" close.
   needs a live lease. Without this, the publish process gets a 401 between
   the hand-off and the takeover (check).
 - **A stopping pod hands off.** On `SIGINT` or `SIGTERM`, the API stops
-  claiming builds. For each attempt in `publish`, it closes the stream
-  without a kill and sets the lease expiry to the current time. For each
+  claiming builds. For each attempt in `publish`, it stops polling, keeps
+  the sandbox, and sets the lease expiry to the current time. For each
   other attempt, it ends the stream with the usual kill (check). Then it
   exits. HTTP stops as it does today.
 - **A lost lease detaches only for a takeover.** When renewal fails, the
-  worker reads the row. When the row still runs the same attempt, it closes
-  the stream without a kill and keeps the sandbox. After a cancel, a
+  worker reads the row. When the row still runs the same attempt, it stops
+  polling and keeps the sandbox. After a cancel, a
   supersession or a finish, it kills and destroys as today (check).
 - **Claim takes over.** An expired running row at its takeover point gets a
   new lease token on the same attempt. The attempt, its operation ID, its
-  deadline and its upload grant stay. The pod reconnects outside the
-  transaction. When the sandbox or the supervisor is gone, the pod
+  deadline and its upload grant stay. The pod resumes the poll loop outside
+  the transaction. When the sandbox or the supervisor is gone, the pod
   finalizes the attempt as an infrastructure failure, as recovery does
   today. A row before its takeover point is recovered as today.
 - **Capacity counts every running row.** The workspace limit of two counts
@@ -164,9 +173,6 @@ same day found the gaps that the items marked "check" close.
   the limit. The options check found this sound.
 - **Budgets.** The deadline stays absolute across a takeover. Publish has no
   idle budget. A takeover after the deadline ends the attempt `timed-out`.
-- **Sandbox library.** `futex-ai/sandbox` gets a tagged persistent stream
-  start, a reconnect by tag with output streaming, and a close without a
-  kill. That change has its own workspace and pull request.
 
 ## Milestone 1: Check the E2B behaviour
 
@@ -187,6 +193,9 @@ fails, stop and ask Cal, because Decision 1 then falls back to A.
 - [x] Check the guess of Decision 2. The Conductive check run 141952245802
       ended at the time limit in `publish`. Step times from the build log
       need production database access, which this milestone did not use.
+- [x] Check that a process started with `setsid` from a short command
+      outlives that command and a client crash. It does, so the runner can
+      start the supervisor with the existing `run_process`.
 - [x] Save the evidence under `.context/build-takeover-on-worker-stop/`.
 
 ## Milestone 2: Documentation and protocol
@@ -200,49 +209,48 @@ Depends on: 1
       `docs/protocol/cloud/publication-ingest-lifecycle.md` where they state
       that an upload needs a live lease.
 - [ ] Update `docs/protocol/cloud/cloud-build-runner.md` and
-      `docs/protocol/cloud/cloud-build-sandbox.md`: the detached publish
-      process, its output files and the reconnect.
+      `docs/protocol/cloud/cloud-build-sandbox.md`: the supervised publish
+      process, its files, the poll loop and the resume.
 - [ ] Update `docs/ops/deploy.md` and `docs/ops/build-template.md` where they
       say that an API restart or a disable loses running builds.
 
-## Milestone 3: Sandbox library
-
-Depends on: 1
-
-- [ ] Add the tagged persistent stream start, the reconnect by tag and the
-      close without a kill to `sandbox-interface` and `sandbox-e2b`, with
-      tests and `docs/e2b-adapter.md`. Branch: to be created in a nested
-      workspace for `futex-ai/sandbox`.
-- [ ] Merge that pull request and record its commit.
-
-## Milestone 4: Store
+## Milestone 3: Supervised publish
 
 Depends on: 2
 
+The first run uses the supervisor and the poll loop. No takeover yet.
+
+- [ ] Write the Node supervisor and its launcher in `mkc-build-sandbox`.
+- [ ] Start the publish step through the launcher, and poll the output, the
+      heartbeat and the exit files. Keep the publish outcomes, the CLI error
+      mapping and the output limit.
+- [ ] Add the stream offset of each publish chunk to `BuildLogChunk`, and
+      report the sandbox provider reference through the sink.
+- [ ] Redact the upload token and the installation token by format too.
+- [ ] Add the runner tests through the capability mocks.
+
+## Milestone 4: Store
+
+Depends on: 3
+
 - [ ] Add a migration under `crates/mkc-db/migrations` for the sandbox
-      provider column and the log chunk stream offsets. Its `down.sql`
+      provider column and the two publish stream offsets. Its `down.sql`
       reverses its `up.sql`.
 - [ ] Add the queries: record the sandbox, release a lease, and take over
       an expired attempt. Change the capacity count to every `running` row.
 - [ ] Remove the live-lease condition from upload authorization and grant
       consumption.
-- [ ] Make log chunk appends skip a stream range that the store holds.
+- [ ] Record the stream offset with each publish chunk append.
 - [ ] Add the database tests for each query and each fence.
 
-## Milestone 5: Runner
+## Milestone 5: Runner resume
 
 Depends on: 3
 
-- [ ] Update the `sandbox-interface` and `sandbox-e2b` pins in `Cargo.toml`.
-- [ ] Write the Node supervisor and start the publish process under it,
-      tagged with the attempt operation ID. Report the sandbox to the sink.
-- [ ] Send the stream offset with each log chunk.
-- [ ] Redact the upload token and the installation token by format too.
-- [ ] Add a runner entry that reconnects to the supervisor of an existing
-      sandbox, reads the missed output and the exit status, and returns the
-      same outcomes.
-- [ ] Close the stream without a kill on a hand-off or a takeover loss. Kill
-      as today in every other case.
+- [ ] Add a runner entry that resumes the poll loop in an existing sandbox
+      from given stream offsets, and returns the same outcomes.
+- [ ] Stop polling without a kill or a destroy on a hand-off or a takeover
+      loss. Kill and destroy as today in every other case.
 - [ ] Add the runner tests through the capability mocks.
 
 ## Milestone 6: Worker and shutdown
@@ -250,7 +258,7 @@ Depends on: 3
 Depends on: 4, 5
 
 - [ ] Record the sandbox from the worker sink.
-- [ ] Take over in the claim path, and reconnect in the execution path.
+- [ ] Take over in the claim path, and resume in the execution path.
 - [ ] On lease loss, read the row. Detach only when it still runs the same
       attempt. Otherwise kill and destroy as today.
 - [ ] Listen for `SIGINT` and `SIGTERM`. On a signal, stop claims, hand off
