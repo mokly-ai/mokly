@@ -71,9 +71,9 @@ Design calls:
   Inspect is now the only way to open a variant, and without the landing a
   dark-only change opens on its unchanged view.
 - My call, 2026-12-01: the disclosure storage key stays
-  `mokly:nav-disclosure:v4`. Reason: the key format and the value shape do
-  not change. A saved `variants:{path}` value of an index screen now opens
-  only its variants, and the folder uses its own `folder:` key.
+  `mokly:nav-disclosure:v4`. Reason: the key format does not change. The
+  reader ignores a saved `variants:{path}` value, because an entry row has no
+  disclosure.
 
 User decision, 2026-12-01, decision 3: the cloud moves to catalogue index 10
 (option A). The receiver accepts only index 10, and `MIN_MOKLY_VERSION`
@@ -103,6 +103,18 @@ each changed variant. A removed variant whose parent is gone keeps its flat
 row. The alternatives were variant rows in Changes only (option A), and a
 parent row that opens its first changed variant (option B). Reason, from the
 user: "it should just show the primary one if there is a change".
+
+Open decision, 2026-12-01:
+
+- Decision 6: how a reader opens a component variant's own page, now that
+  the tree lists no variants. Inspect's row of a component variant selects
+  its frame on the set's page, so the variant's own page, with its Side by
+  side view and its own comparison details, opens only by its address.
+  Options: A, keep that. B, make the row open the variant's own page, which
+  also selects its frame, as a screen variant's row does. C, keep the choice
+  in place, and make the set's page follow the chosen row. Recommendation: B.
+  Two browser specs in `tests/browser/comparison_sibling_variants.spec.ts`
+  fail until it is answered.
 
 Contract owners:
 
