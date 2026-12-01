@@ -1,6 +1,6 @@
 # Publication Upload Exchange
 
-Status: Completion does not run the content check yet. The receiver checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check. The 426 answer of Completion to an older index version waits for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10).
+Status: Completion does not run the content check yet. The receiver checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check.
 
 This is the plan, blob and completion exchange of
 [Publication upload](./publication-upload.md). Mokly's

@@ -1,6 +1,6 @@
 # Publication Index And Changes
 
-Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check. The gate of index version 10 waits for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10).
+Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check.
 
 This is the catalogue index sub-contract of
 [upload validation](./publication-upload-validation.md). Mokly's

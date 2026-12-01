@@ -1,7 +1,5 @@
 # Publication Upload
 
-Status: The receiver gate of catalogue index 10 waits for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10).
-
 Mokly Cloud adopts the public [upload v3 contract](../mokly-upload.md)
 from the published `@mokly/mokly` package. The open repository
 owns the wire format; this document defines the cloud receiver's choices where

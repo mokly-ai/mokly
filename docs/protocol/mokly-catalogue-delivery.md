@@ -1,6 +1,6 @@
 # Catalogue Projection And Delivery
 
-Status: The fields that leave the index wait for [Milestone 3](../../plans/smaller-catalogue-json.md#milestone-3-index-version-10), and the family files and the historical files for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
+Status: The family files and the historical files wait for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
 
 Continuation of the [public catalogue contract](./mokly-catalogue.md).
 

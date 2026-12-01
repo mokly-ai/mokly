@@ -1,7 +1,5 @@
 # Preview Catalogue Capture
 
-Status: The capture receiver's gate of index 10 waits for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10).
-
 This is the capture sub-contract of [Preview seed](./preview-seed.md).
 
 ## Catalogue Capture

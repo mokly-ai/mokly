@@ -1,6 +1,6 @@
 # Viewer Host
 
-Status: The reader gates of index version 10 and entry detail version 5 wait for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10), and the `detail` source that answers a family file for [Milestone 7](../../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
+Status: The `detail` source that answers a family file waits for [Milestone 7](../../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
 
 This is the package-host sub-contract of [Viewer](./viewer.md). It defines
 what the cloud guarantees to the workspace `@mokly/viewer`

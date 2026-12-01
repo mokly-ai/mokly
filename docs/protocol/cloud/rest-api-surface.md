@@ -1,7 +1,5 @@
 # REST API Surface
 
-Status: The 426 text that names release 0.23.0 waits for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10).
-
 This is the operation and response sub-contract of [REST API](./rest-api.md).
 
 ## Implemented Surface

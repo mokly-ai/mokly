@@ -1,6 +1,6 @@
 # Viewer Read Model
 
-Status: The `operation-unavailable` answer for an older index version waits for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10), and the Share panel that hides its Screen group for it waits for [Milestone 5](../../../plans/smaller-catalogue-json.md#milestone-5-share-panel-without-a-screens-list).
+Status: The Share panel that hides its Screen group for an older index version waits for [Milestone 5](../../../plans/smaller-catalogue-json.md#milestone-5-share-panel-without-a-screens-list).
 
 The six GET operations in [OpenAPI](../../api/openapi.json) supply the
 cloud chrome in [Viewer](./viewer.md). They read retained database observations

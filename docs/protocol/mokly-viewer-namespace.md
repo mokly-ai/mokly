@@ -1,6 +1,6 @@
 # Portable Viewer Namespace And Version Gates
 
-Status: No receiver rejects `usage` or `resourceEvidence` in an index yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. Index version 10 and entry detail version 5 wait for [Milestone 3](../../plans/smaller-catalogue-json.md#milestone-3-index-version-10), and the family files for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
+Status: No receiver rejects `usage` or `resourceEvidence` in an index yet. The [receiver read-model validation item](../../plans/follow-ups/receiver-read-model-validation.md) adds that check to Mokly Cloud. The family files wait for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
 
 ## Paths And Single Ownership
 

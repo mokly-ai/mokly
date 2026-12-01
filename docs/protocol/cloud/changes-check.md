@@ -1,7 +1,5 @@
 # Changes Check
 
-Status: The neutral result for a stored index of an older index version waits for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10).
-
 The Changes check is the GitHub check run posted for each ready publication
 from its durable publication event. An installation-authorized adapter over
 the GitHub App's check client delivers it, and the API schedules delivery when

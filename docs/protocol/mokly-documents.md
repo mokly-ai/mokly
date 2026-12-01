@@ -1,6 +1,6 @@
 # Markdown Documents
 
-Status: Follow-up work remains in the [related documents viewer item](../../plans/follow-ups/related-docs-viewer-compatibility.md). The related docs move from the index to the entry's detail in [Milestone 3](../../plans/smaller-catalogue-json.md#milestone-3-index-version-10).
+Status: Follow-up work remains in the [related documents viewer item](../../plans/follow-ups/related-docs-viewer-compatibility.md).
 
 ## Discovery
 

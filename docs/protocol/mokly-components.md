@@ -1,6 +1,6 @@
 # Registered Components
 
-Status: A component's prop schema, controls and props move from the index to its detail in [Milestone 3](../../plans/smaller-catalogue-json.md#milestone-3-index-version-10), and into one family file in [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
+Status: A component's prop schema, controls and props move into one family file in [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
 
 ## Product Contract
 

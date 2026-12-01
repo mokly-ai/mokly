@@ -1,6 +1,6 @@
 # Mokly Fixture Regeneration
 
-Status: The live smoke with the workspace CLI waits for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10), and the checks of the real `mokly publish` output for [Milestone 9](../../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+Status: The checks of the real `mokly publish` output wait for [Milestone 9](../../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
 
 This is the fixture sub-contract of [Artifact compatibility](./mokly-artifact-compatibility.md).
 The procedure uses the workspace CLI and viewer that `npm run build` builds.

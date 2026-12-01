@@ -1,6 +1,6 @@
 # Catalogue Hosting
 
-Status: Index version 10 waits for [Milestone 3](../../../plans/smaller-catalogue-json.md#milestone-3-index-version-10), the family files for [Milestone 7](../../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family), and the after side read from the current documents for [Milestone 9](../../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+Status: The family files wait for [Milestone 7](../../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family), and the after side read from the current documents for [Milestone 9](../../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
 
 The catalogue server serves user-authored catalogues from a wildcard
 catalogue domain, never from the API or app origin. It serves the exact

@@ -1,6 +1,6 @@
 # Shell Delivery And Read Model Routes
 
-Status: Follow-up work remains in the [fallback keys item](../../plans/follow-ups/fallback-keys-checkout-folder.md). Index version 10, its smaller records and the reload from the document keys of the details wait for [Milestone 3](../../plans/smaller-catalogue-json.md#milestone-3-index-version-10), and the family files with their fetch, their reuse in Serve and the family `detail` source wait for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
+Status: Follow-up work remains in the [fallback keys item](../../plans/follow-ups/fallback-keys-checkout-folder.md). The family files with their fetch, their reuse in Serve and the family `detail` source wait for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
 
 ## Purpose And Boundary
 
