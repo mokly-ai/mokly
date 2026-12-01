@@ -83,7 +83,8 @@ test("same-origin opens a row of the workspace as its variant's route, and the p
     name: "selection",
     value: expect.objectContaining({ screenPath: "pane/second" }),
   });
-  // The public handle commits a variant's route, whose frame it selects.
+  // The public handle commits a variant's route, whose frame it selects. The
+  // route already shows Second, so selecting it again commits nothing.
   await page.evaluate(() =>
     window.viewerHarness
       .get("one")
@@ -100,11 +101,6 @@ test("same-origin opens a row of the workspace as its variant's route, and the p
     page.frameLocator(SELECTED).getByText("First content"),
   ).toBeVisible();
   expect((await routeEvents(page)).slice(opened.length)).toEqual([
-    { name: "navigate", value: { screenPath: "pane/second" } },
-    {
-      name: "selection",
-      value: expect.objectContaining({ screenPath: "pane/second" }),
-    },
     { name: "navigate", value: { screenPath: "pane/default" } },
     {
       name: "selection",

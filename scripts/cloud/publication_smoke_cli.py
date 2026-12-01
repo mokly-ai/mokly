@@ -73,7 +73,7 @@ def _checkout_refusals(api, project, checkout, command, env, root):
 
 def _require_changed_index(index):
     """Count the changed screen using the published index's Changes membership."""
-    assert index["schemaVersion"] == 9
+    assert index["schemaVersion"] == 10
     assert index["changesStatus"] == "ready"
     screens = [row for row in index["screens"] if row.get("changes", {}).get("included")]
     assert [(row["path"], row["changes"]["kind"]) for row in screens] == [("publication-smoke", "changed")], "Published index must count the changed screen"

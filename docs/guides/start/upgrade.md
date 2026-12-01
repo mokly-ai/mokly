@@ -297,10 +297,9 @@ list.
 - `readCatalogueIndex` reads index version 10 only. In the index tree, an
   entry node holds only its variants. It never holds a folder member, `hidden`,
   or `order`. A folder's own page is that folder node's first child.
-- `NavigationList` of `@mokly/ui/catalogue-tree` is removed, as
-  [Update @mokly/ui imports](#update-moklyui-imports) says.
+- `NavigationList` of `@mokly/ui/catalogue-tree` is removed, as the section
+  on `@mokly/ui` imports above says.
 - Update each receiver that validates catalogue versions before you deploy a
-  catalogue of this release. Mokly Cloud accepts index version 10 only, from
-  Mokly 0.24.0.
+  catalogue of this release. Mokly Cloud accepts index version 10 only.
 - Rebuild and republish every hosted catalogue, because a published index 9
   catalogue no longer opens in this viewer.
