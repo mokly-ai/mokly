@@ -17,10 +17,9 @@ use mokly_source_interface::error::SourceError;
 use crate::changes::{ChangeState, PublicationInput};
 use crate::error::{Error, Result};
 use crate::fingerprint::{InputTree, source};
-use crate::frame_probe;
 use crate::identity;
 use crate::stage_writer::StageWriter;
-use crate::{comparison_details, comparison_output, resource_bytes};
+use crate::{assembly_views, comparison_details, comparison_output, resource_bytes};
 
 /// Inputs pinned by the command; the comparison adapter supplies its complete generation.
 pub struct Assembly<'a> {
@@ -89,33 +88,7 @@ impl Assembler for CatalogueAssembler {
         for file in &input.viewer {
             writer.write(&file.path, &file.bytes)?;
         }
-        for plan in input.generation.plans().values() {
-            writer.checkpoint()?;
-            let rendered = match input.generation.render(&plan.route) {
-                Ok(rendered) => rendered,
-                Err(source) => {
-                    return Err(Error::Render {
-                        source: Box::new(source),
-                    });
-                }
-            };
-            let document = rendered
-                .document
-                .as_ref()
-                .expect("A rendered document plan retains its composed document");
-            let entry = &model.entries[plan.entry];
-            if let Some(detail) = details.get_mut(&entry.metadata.path)
-                && let Some(view) = detail.views.iter_mut().find(|view| {
-                    Some(view.viewport) == plan.viewport && view.color_scheme == plan.color_scheme
-                })
-            {
-                view.usage = document.usage.clone();
-            }
-            writer.write(
-                &namespace::generated(&plan.route),
-                &frame_probe::inject(document, &plan.route)?,
-            )?;
-        }
+        assembly_views::write(input.generation, &mut details, &mut writer)?;
         for route in input.generation.resource_routes() {
             writer.checkpoint()?;
             let path = namespace::generated(&route);

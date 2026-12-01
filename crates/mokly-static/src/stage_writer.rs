@@ -134,6 +134,11 @@ impl StageWriter {
         checkpoint(self.cancellation.as_ref())
     }
 
+    /// The command signal that this writer checks, for work that feeds it.
+    pub(crate) fn cancellation(&self) -> Arc<dyn Cancellation> {
+        Arc::clone(&self.cancellation)
+    }
+
     pub(crate) fn comparison(&mut self) -> Result<PendingComparison<'_>> {
         let root = self.output.root.join(pending_path());
         if self.pending {
