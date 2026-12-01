@@ -36,7 +36,6 @@
 - **Previous examples:** The v2 probe accepted a broken npm through `npm --version`. The v3 fix added a real `npm ci` to the probe.
 - **Related:** "Live Evidence" of `docs/ops/build-template.md` holds the live build proofs, which C makes stricter.
   - `plans/follow-ups/template-probe-pass-not-tied-to-assertion.md` covers the record of which probe revision passed.
-  - `plans/follow-ups/template-releases-v9-v10-unrecorded.md` adds the missing `mokly-build-v10` record to the same section. No pull request build with a comparison is recorded for that release.
   - `plans/follow-ups/follow-up-text-errors-2026-11-26.md` records two errors of this item. `docs/ops/deploy.md` also requires a real build through publication on each rotation, which the rotation line of **Background** leaves out. The **Wider fix** credits option D with a check of the build's own publication, which a sandbox does not have. Its option A corrects both texts.
   - `plans/follow-ups/template-probe-proves-no-template-env.md`: the same script and runbook section. Its option F needs a new probe run against the same kind of release as B here.
   - `plans/follow-ups/template-probe-hides-failure-reason.md`: the same script. Its probe driver hides the message of the check of B here until its option D lands.

@@ -15,7 +15,7 @@ use crate::build::{BuildChanges, BuildError, BuildServiceMock, BuildSummary, Pre
 use crate::cancellation::{Cancellation, CancellationMock};
 use crate::static_build::{Builder, DrainMock, PhasesMock, TimestampMock};
 
-use super::support::{Case, artifact, catalogue, config, record, step, warning};
+use super::support::{Case, artifact, catalogue, config, open_stage, record, step, warning};
 
 pub(super) fn mocks(case: Case, events: Arc<Mutex<Vec<&'static str>>>) -> (Builder, Unimock) {
     mocks_with_cancellation(case, events, None)
@@ -29,9 +29,9 @@ pub(super) fn mocks_with_cancellation(
     let renders = case.fail != "fingerprint";
     let protects = !matches!(case.fail, "fingerprint" | "render");
     let warned = protects && case.fail != "protect";
-    let assembles = warned;
-    let stages = assembles && case.fail != "assemble";
-    let verifies = stages && case.fail != "stage";
+    let stages = warned;
+    let assembles = stages && case.fail != "stage";
+    let verifies = assembles && case.fail != "assemble";
     let finished = verifies && case.fail != "verify";
     let installs = finished
         && !case.cancelled
@@ -184,7 +184,7 @@ pub(super) fn mocks_with_cancellation(
                 })),
         )))
     });
-    let timestamp = if !case.publication || !assembles {
+    let timestamp = if !case.publication || !stages {
         Unimock::new(())
     } else {
         let events = events.clone();
@@ -228,11 +228,12 @@ pub(super) fn mocks_with_cancellation(
             );
             step(case, "protect")
         }));
-    let stage = TransactionMock::stage
-        .some_call(matching!(_, _))
-        .answers_arc(Arc::new(move |_, _, _| {
+    let stage = TransactionMock::open_stage
+        .some_call(matching!(_))
+        .answers_arc(Arc::new(move |_, cancellation| {
             record(&staged, "stage");
-            step(case, "stage")
+            step(case, "stage")?;
+            open_stage(cancellation)
         }));
     let install = TransactionMock::install
         .some_call(matching!(_))

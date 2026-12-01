@@ -39,7 +39,6 @@
 - **Related:**
   - `plans/follow-ups/screen-page-memory-bound.md`: the same code. Option D here and its option B both wait before the blocking work, so one change can build both waits.
   - `plans/follow-ups/screens-api-reparses-index.md`: the same code. Its option C serves the screens list from the database, which removes the screens API as a caller of `load`.
-  - `plans/follow-ups/rust-tests-have-no-hang-guard.md`: the same kind of wait. Its option C forbids `tokio::runtime::Handle::block_on`, which this item leaves out for the same reason.
   - `plans/follow-ups/api-operations-share-one-blocking-pool.md`: the same pool. A caller that waits for a read slot holds a blocking worker, and option D here waits without one.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same code. Its option E charges the parse that `load_when_ready` runs, where option D here moves the slot wait.
 - **Recommendation:** B. It deletes the hand-written waker and loop at the smallest cost, and the test of the public `load` call stays as it is.

@@ -35,7 +35,6 @@
   - `plans/follow-ups/template-probe-hides-failure-reason.md`: the same script. Its probe driver hides the message of each new check here until its option D lands.
   - `plans/follow-ups/template-release-proves-no-comparison.md`: the same script and runbook section. Its option B needs a new probe run against the same kind of release as F here.
   - `plans/follow-ups/build-template-pin-rule-has-two-copies.md`: the same test file, `infra/tests/test_build_template.py`. The edits do not overlap.
-  - `plans/follow-ups/template-releases-v9-v10-unrecorded.md`: F here picks a release from the records that item completes.
   - `plans/follow-ups/template-image-change-keeps-release-name.md`: B here changes `infra/e2b/build/e2b.Dockerfile` and publishes a release, so it must change `template_name`, which that item checks.
 - **Recommendation:** F, then B only if F cannot run. F proves that a template-only value survives, on a release that passes the current probe, with no new release. If its `NODE_VERSION` check fails after a passing control run, choose between E and A, and do not weaken the probe.
 - **Action:** ask the user, because F and B need a credentialed E2B run, and their result can force a protocol change.

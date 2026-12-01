@@ -170,7 +170,7 @@ spec:
             - name: MKC_UPLOAD_MEMORY_BYTES
               value: "536870912"
             - name: MKC_UPLOAD_BLOB_GZIP
-              value: "false"
+              value: "true"
             - name: MKC_GITHUB_APP_ID
               value: "123"
             - name: MKC_GITHUB_CLIENT_ID

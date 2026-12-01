@@ -40,7 +40,6 @@
 - **Related:**
   - `plans/follow-ups/template-release-proves-no-comparison.md` adds a release step of the same kind.
   - `plans/follow-ups/template-probe-proves-no-template-env.md`: the same cause. Its new check would also leave each enabled release without a current pass. Its option F records the assertion commit, as A here asks.
-  - `plans/follow-ups/template-releases-v9-v10-unrecorded.md` adds the missing `mokly-build-v10` record, and no record names the assertion commit of its probe pass.
   - `plans/follow-ups/build-template-config-accepts-bare-id.md`: the same cause. A bare template ID names no single build. Its option B checks `builds.template` at deploy, where B here also checks.
   - `plans/follow-ups/template-image-change-keeps-release-name.md`: a shared fix. Its option D is a deploy-time receipt of the Dockerfile, like the receipt of B here, so one receipt can carry both.
 - **Recommendation:** B. It is the only option that does not depend on each operator following a rule. A is the cheap rule if the user declines a new check.

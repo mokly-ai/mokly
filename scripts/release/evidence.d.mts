@@ -33,6 +33,10 @@ export interface ReleaseEvidenceOptions {
   readReports?: (root: string) => Promise<VerificationReport[]>;
   discoverNodeFiles?: (root: string) => Promise<string[]>;
   discoverBrowserFiles?: (root: string) => Promise<string[]>;
+  /** The clock of the wait for the CI run of the release commit. */
+  now?: () => number;
+  sleep?: (milliseconds: number) => Promise<unknown>;
+  log?: (line: string) => void;
 }
 
 export function runReleaseEvidence(
