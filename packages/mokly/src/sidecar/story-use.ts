@@ -11,6 +11,7 @@ import {
   BodyBindings,
   mirrorStatics,
   reactClass,
+  readBindingStatic,
   refComponentKind,
 } from "./story-use-bindings.js";
 import {
@@ -136,6 +137,10 @@ export class StoryUses {
         const proxy: Body = new Proxy(original as Body, {
           apply: (target, receiver: unknown, args: unknown[]) =>
             this.body(proxy, receiver, args, target),
+          get: (target, key, receiver: unknown): unknown =>
+            receiver === proxy
+              ? readBindingStatic(target, key)
+              : Reflect.get(target, key, receiver),
           construct: (target, args: unknown[], constructor) =>
             Reflect.construct(
               target,

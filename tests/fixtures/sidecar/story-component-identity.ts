@@ -34,7 +34,6 @@ export default <React.FC>(() => React.createElement("b", null, "asserted default
 `;
 
 export const identityComponents = `
-import hoistStatics from "hoist-non-react-statics";
 import React, { forwardRef, memo } from "react";
 const captured = Declared;
 export function Declared() { return <b>declaration</b>; }
@@ -103,20 +102,15 @@ export function localChecks() {
   ];
 }
 
-const staticKey = Symbol("factory static");
 function makeConstructor() {
   function Original(value) {
     this.value = value;
-    this.target = new.target;
     this.direct = new.target === Original;
   }
   Original.prototype.read = function () { return this.value; };
-  Object.defineProperty(Original, "Item", { value: "item" });
-  Original[staticKey] = "symbol";
   return Original;
 }
 const Constructed = makeConstructor();
-class Derived extends Constructed {}
 
 function boundClass() {
   class Original {
@@ -126,16 +120,27 @@ function boundClass() {
 }
 const Bound = boundClass();
 
+const staticKey = Symbol("factory static");
+const receivers = new WeakMap();
 const LegacyClass = (function () {
-  function Legacy() {
+  function Legacy(value = "legacy") {
     if (!(this instanceof Legacy)) throw new TypeError("invalid receiver");
-    this.value = "legacy";
+    this.value = value;
+    this.target = new.target;
+    this.direct = new.target === Legacy;
   }
+  Object.defineProperty(Legacy, "Item", { value: "item" });
+  Legacy[staticKey] = "symbol";
+  receivers.set(Legacy, "original receiver");
+  Object.defineProperty(Legacy, "Receiver", { get() { return receivers.get(this); } });
   return Legacy;
 })();
+class Derived extends LegacyClass {
+  read() { return this.value; }
+}
+receivers.set(Derived, "derived receiver");
 
 const CountArgs = (() => function () { return arguments.length; })();
-const hoisted = hoistStatics(function () {}, Constructed);
 
 function constructValue(construct) {
   try { return construct(); } catch (error) { return error.message; }
@@ -143,16 +148,25 @@ function constructValue(construct) {
 export function factoryChecks() {
   const direct = new Constructed("method");
   const derived = new Derived("derived");
-  return [
-    direct.direct,
-    direct.read?.() ?? "missing method",
-    derived.target === Derived && derived instanceof Constructed && derived.read?.(),
-    constructValue(() => { const value = new Bound(); return value.direct && value.value; }),
-    constructValue(() => new LegacyClass().value),
-    CountArgs(),
-    Object.getOwnPropertyDescriptor(hoisted, "Item")?.value ?? "missing static",
-    hoisted[staticKey] ?? "missing symbol",
-  ].join(",");
+  const statics = Object.getOwnPropertyDescriptors(LegacyClass);
+  return {
+    "data-factory": [
+      direct.direct,
+      direct.read?.() ?? "missing method",
+      derived.target === Derived && derived instanceof LegacyClass && derived.read?.(),
+      constructValue(() => { const value = new Bound(); return value.direct && value.value; }),
+      constructValue(() => { const value = new LegacyClass(); return value.direct && value.value; }),
+      CountArgs(),
+      statics.Item?.value ?? "missing static",
+      statics[staticKey]?.value ?? "missing symbol",
+    ].join(","),
+    "data-factory-identity": [
+      constructValue(() => new Bound() instanceof Bound),
+      LegacyClass.Receiver ?? "missing receiver",
+      Derived.Receiver ?? "missing derived receiver",
+      direct.constructor === Constructed,
+    ].join(","),
+  };
 }
 `;
 
@@ -182,7 +196,7 @@ export default defineScreen({
     const ordinary = new Utility(8);
     return <main data-identity={String([...localChecks(), ...shared, seesSame()].every(Boolean))}
       data-statics={[secondImport.Declared.displayName, Declared.late, secondImport.ClassView.count].join(",")}
-      data-factory={factoryChecks()}
+      {...factoryChecks()}
       data-utility={[Constant, Record.number, ordinary instanceof Utility, ordinary.render(), Helper.length, Helper.call({ tag: "tag" }, 3).join(":")].join(",")}>
       ${identityNames.map((name) => `<${name} />`).join("\n")}
       <KeepFactories>${factoryNames.map((name) => `<${name} />`).join("\n")}</KeepFactories>

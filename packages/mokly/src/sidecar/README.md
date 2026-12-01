@@ -1360,8 +1360,11 @@ the catalogue has stories files.
   regions. `mark` keeps each component that the transform marks. `mark` and
   `binding` give the defining module, the binding name, and the position of a
   `let` or `var` value of a component to `StoryComponents`. `binding` gives a
-  marked wrapper to a component that Mokly does not compile. `sites` and
-  `source` give an invocation source its authored column.
+  marked wrapper to a component that Mokly does not compile. It keeps
+  non-React classes and non-React functions with prototype members unchanged.
+  A function proxy uses the original function for direct static accessor reads
+  and `instanceof` checks. Inherited accessor reads keep the subclass as the
+  receiver. `sites` and `source` give an invocation source its authored column.
 - [`src/sidecar/story-class-renders.ts`](./story-class-renders.ts) holds
   `StoryClassRenders`, which wraps the render function that a React class
   instance exposes: a method, a field, or a `render` of a base class. It reads

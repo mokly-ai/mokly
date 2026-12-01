@@ -62,8 +62,13 @@ export class BodyBindings {
   binding(value: unknown, make: (original: object) => object): unknown {
     if (!storyComponentType(value) || this.instrumented(value)) return value;
     if (typeof value === "function") {
+      const prototype: unknown = value.prototype;
+      const hasPrototypeMembers =
+        object(prototype) &&
+        Reflect.ownKeys(prototype).some((key) => key !== "constructor");
       if (
-        /^class\s/u.test(Function.prototype.toString.call(value)) &&
+        (hasPrototypeMembers ||
+          /^class\s/u.test(Function.prototype.toString.call(value))) &&
         !reactClass(value)
       )
         return value;
@@ -76,6 +81,16 @@ export class BodyBindings {
     this.mark(wrapper);
     return wrapper;
   }
+}
+
+export function readBindingStatic(original: object, key: PropertyKey): unknown {
+  const value: unknown = Reflect.get(original, key);
+  if (key !== Symbol.hasInstance || typeof value !== "function") return value;
+  const descriptor = Reflect.getOwnPropertyDescriptor(original, key);
+  // A proxy must return the exact value of a frozen data property.
+  if (descriptor?.configurable === false && descriptor.writable === false)
+    return value;
+  return (...args: unknown[]): unknown => Reflect.apply(value, original, args);
 }
 
 /** Binding results and slot mirrors forward reads of component statics. */

@@ -39,11 +39,16 @@ for (const vite of [false, true]) {
     assert.match(plain.html, /data-identity="true"/u);
     assert.match(plain.html, /data-statics="Changed,5,2"/u);
     assert.match(plain.html, /data-utility="19,2,true,8,1,tag:6:1"/u);
-    for (const { html } of [plain, result])
+    for (const { html } of [plain, result]) {
       assert.equal(
         /data-factory="([^"]*)"/u.exec(html)?.[1],
         "true,method,derived,bound,legacy,0,item,symbol",
       );
+      assert.equal(
+        /data-factory-identity="([^"]*)"/u.exec(html)?.[1],
+        "true,original receiver,derived receiver,true",
+      );
+    }
     await context.test(
       "factory and asserted bindings survive a parent's type filter",
       () => {
