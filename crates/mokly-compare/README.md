@@ -418,8 +418,8 @@ visual details after the caller proves base usage. The static caller owns file
 inventory and identity. The engine owns classification, removal selection, and
 historical snapshot IDs.
 
-The affected projection resolves each use from its evidence side and groups
-the uses in evidence order. It keeps current variants through accepted moves
+The affected projection resolves uses by side and accumulates the retained
+uses in evidence order. It keeps current variants through accepted moves
 and retains selected historical variants. A variant groups under its own
 resolved destination when its original parent has none. A replacement of a
 different kind at the parent's path cannot receive the row. Each row opens

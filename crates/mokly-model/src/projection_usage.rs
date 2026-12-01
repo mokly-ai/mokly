@@ -1,4 +1,4 @@
-//! Complete workspace lists derived only from settled current usage.
+//! Usage rows from settled current usage and comparison evidence.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -23,7 +23,7 @@ pub struct UsageConsumer<'a> {
 }
 
 /// One use of a component before projection to the public usage lists.
-#[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
+#[derive(Clone, Copy)]
 pub struct UsageOccurrence<'a> {
     /// Consumer fields used for grouping.
     pub consumer: UsageConsumer<'a>,
@@ -39,27 +39,48 @@ pub struct UsageOccurrence<'a> {
 
 /// Group ordered uses by consumer and retain each group's first destination.
 pub fn group(uses: Vec<UsageOccurrence<'_>>) -> Vec<UsageRow> {
-    let mut positions = BTreeMap::new();
-    let mut groups = Vec::new();
+    let mut rows = UsageAccumulator::default();
     for occurrence in uses {
-        let position = positions.entry(occurrence.consumer).or_insert_with(|| {
-            let position = groups.len();
-            groups.push(Group {
-                first: occurrence,
-                instances: BTreeSet::new(),
-                views: BTreeSet::new(),
-                direct: false,
+        rows.add(occurrence);
+    }
+    rows.into_rows()
+}
+
+/// Accumulates uses by consumer in the order of each group's first use.
+#[derive(Default)]
+pub struct UsageAccumulator<'a> {
+    positions: BTreeMap<UsageConsumer<'a>, usize>,
+    groups: Vec<Group<'a>>,
+}
+
+impl<'a> UsageAccumulator<'a> {
+    /// Record this use's instance, view, and direct-use status for its group.
+    pub fn add(&mut self, occurrence: UsageOccurrence<'a>) {
+        let position = self
+            .positions
+            .entry(occurrence.consumer)
+            .or_insert_with(|| {
+                let position = self.groups.len();
+                self.groups.push(Group {
+                    first: occurrence,
+                    instances: BTreeSet::new(),
+                    views: BTreeSet::new(),
+                    direct: false,
+                });
+                position
             });
-            position
-        });
-        let group = &mut groups[*position];
+        let group = &mut self.groups[*position];
         group.instances.insert(occurrence.instance_key);
         group
             .views
             .insert((occurrence.viewport, occurrence.color_scheme));
         group.direct |= occurrence.direct;
     }
-    groups.into_iter().map(Group::row).collect()
+
+    /// Finish the rows with their counts and first destinations.
+    pub fn into_rows(self) -> Vec<UsageRow> {
+        self.groups.into_iter().map(Group::row).collect()
+    }
 }
 
 struct Group<'a> {
@@ -121,7 +142,7 @@ pub fn workspaces(
                 .map(|entry| (&entry.entry.path, &entry.entry.title)),
         )
         .collect();
-    let mut consumers: BTreeMap<&str, Vec<UsageOccurrence<'_>>> = BTreeMap::new();
+    let mut rows_by_component = BTreeMap::<&str, UsageAccumulator<'_>>::new();
     for (path, detail) in details.iter() {
         let Some(title) = titles.get(path) else {
             continue;
@@ -142,10 +163,10 @@ pub fn workspaces(
                 continue;
             };
             for instance in instances {
-                consumers
+                rows_by_component
                     .entry(&instance.component_id)
                     .or_default()
-                    .push(UsageOccurrence {
+                    .add(UsageOccurrence {
                         consumer,
                         viewport: view.viewport,
                         color_scheme: view.color_scheme,
@@ -161,7 +182,13 @@ pub fn workspaces(
         .filter(|component| component.variant_of.is_none())
         .map(|component| {
             let path = component.entry.path.as_str();
-            (path, group(consumers.remove(path).unwrap_or_default()))
+            (
+                path,
+                rows_by_component
+                    .remove(path)
+                    .unwrap_or_default()
+                    .into_rows(),
+            )
         })
         .collect();
     let mut workspaces = BTreeMap::new();
