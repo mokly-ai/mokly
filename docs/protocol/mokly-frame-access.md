@@ -163,9 +163,9 @@ runs before a session exists.
 Decision: a channel of its own, not new types of the probe wire, because the
 probe wire rejects unknown types and versions. So a page of an earlier
 release keeps its inspection with a newer adapter when its frame probe speaks
-the current wire version. A page whose frame probe speaks an earlier wire version
-gets the `version` rejection of the
-[probe wire](./mokly-frame-probe-wire.md#wire-protocol-v4).
+the current wire version. The
+[version rules of the probe wire](./mokly-frame-probe-wire.md#wire-protocol-v4)
+say what happens to a page whose frame probe speaks an earlier wire version.
 
 ## Adapter Options
 

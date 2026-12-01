@@ -1,0 +1,41 @@
+# Access renewal stays idle after a failed first request
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from review round 1 of pull request #636, branch `calummoore/embedded-access-renewal-by-request-fvgi`, finding 2.
+- **Location:** `packages/frame/src/adapters/access_renewal.ts:31-40` (`dueAt` and `schedule`), `packages/frame/src/adapters/access_phase.ts:78-88` (`acceptReadyRequest`), and `docs/protocol/mokly-frame-access-renewal.md`, section "Renewal".
+- **Reason:** Options A, B and C each change a rule of a Mokly protocol page, and no user decision covers that rule.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Start page:** the public Mokly page `mokly-viewer/client/access-start.html` that a frame without a valid credential loads. It asks the host for a token, hands it to the access worker, and reloads.
+  - **Access worker:** the Mokly service worker `mokly-viewer/client/access-worker.js` on a frame origin. It stores an access token in IndexedDB and adds it as `Authorization: Bearer` to the requests of its documents.
+  - **Relay:** the code in the frame probe that, after the first handshake of a document that the access worker controls, sends one `request` on the `mokly-frame-access` channel to the host, and forwards each `token` answer to the access worker.
+  - **Renewal clock:** the one timer of each `postMessageAdapter` that calls the host's `access` callback 60 seconds before the held token expires, and sends the answer to each mount that asked for a token.
+  - **`access` callback:** the host option of `postMessageAdapter` that answers `{ token, expiresAt }`. The cloud app runs a grant exchange at the publication host in it.
+- **Background:**
+  - A screen frame can load directly through an access worker that an earlier page registered, without the start page. Its relay then sends one `request` after `ready`. The adapter answers the first such `request` in each mount: it adds the mount to the renewal clock, calls `access` with `workerFailed: false`, and sends the answer as a `token` message.
+  - The renewal clock schedules only from a token that it holds. `dueAt()` returns `undefined` while no token is held, so `schedule()` sets no timer.
+  - When the answer to that `request` fails (the `access` call rejects, or answers an invalid or expired token), `acceptReadyRequest` catches the error and sends nothing. The comment says "Leave renewal to the clock".
+  - `docs/protocol/mokly-frame-access-renewal.md`, section "Renewal", says: "While the adapter holds a token and the clock has a mount, it renews the token." and "A failed renewal sends nothing and runs again at the next renewal time." It says nothing about a failed first answer.
+  - A failed renewal already retries: `request` sets the last call time, and the next renewal comes no sooner than 10 seconds after it.
+  - The clock starts again when any mount of the adapter gets a token, because the `send` of each access answer in `packages/frame/src/adapters/post_message_adapter.ts:116-119` calls `renewal.remember`.
+  - One access worker with the scope `/` serves every frame of its origin, and it reads the stored token for each request (`packages/frame/src/access/worker.ts:12-16`). So when the relay of another frame forwards a token, the failed frame's requests work again at once. The `token` message itself reaches the failed frame only at the next renewal.
+  - The cloud `access` callback (`packages/app/src/viewer/access-exchange.ts:171`) answers its cached token while more than 120 seconds remain (`:58`, `:120-131`), and runs an exchange only when less time remains or when `workerFailed` is true. `packages/app/src/viewer/published.web.tsx:101-104` forwards the adapter's call, and rejects while no access binding is set.
+  - Likelihood is Rare, because the first answer fails only when the host's `access` call fails at that moment, and the cloud callback usually answers from its cache. Confidence is Medium, because this comes from a read of the code. No test covers a failed first answer while the adapter holds no token: `packages/frame/tests/post_message_access.test.ts` and `post_message_renewal.test.ts` do not.
+- **Problem:** When the first `request` after `ready` fails while the adapter holds no token, for example in the first frame of a viewer page, the clock never schedules a call. That frame gets no token until another mount of the adapter gets one. Evidence: `access_renewal.ts:31-37`, where `dueAt` returns `undefined` without a token and `schedule` returns before it sets a timer, and `access_phase.ts:85-87`, where the error is caught with no retry.
+- **Screenshot:** Mark the screen frame whose later images fail after the access worker's stored token expires.
+- **Impact if no action:** The access worker keeps its stored token until it expires, at most 300 seconds for the cloud catalogue. Later requests of that screen, such as lazy images or `fetch` calls, then get 401. A navigation gets the start page and a new token, so opening another screen is the workaround.
+- **Root question:** How does a frame that asked for a token still get one after the first answer fails?
+- **Options:**
+  - **A.** Change nothing in the code. Document in "Renewal" that the adapter answers a `request` after `ready` once, and that a failed answer is not repeated until the clock holds a token. The 401 gap stays open. Effort: Small.
+  - **B.** When the first answer fails and the clock holds no token, the clock retries at the 10-second minimum call interval until the first token arrives, as it already does after a failed renewal. It cancels the retry when the last mount on the clock closes. Guard against a ready-time `request` that is still in flight, so that two calls do not run together. Add the doc paragraph to "Renewal" and a fake-clock test in the same change. While the host keeps failing, the adapter calls `access` every 10 seconds. Effort: Small.
+  - **C.** Report the failed answer to the host, through `onAccessFailure` or a new callback, so the host decides. This reverses the rule "A rejected call sends no report, because the host knows its own failure" of `docs/protocol/mokly-frame-access.md`, section "Access Phase". It also changes the `onAccessFailure` rule of section "Adapter Options" of that page, or adds a public option. Effort: Medium.
+  - **D.** The cloud `access` callback in `packages/app/src/viewer/access-exchange.ts` retries a failed exchange with backoff before it rejects. Only the cloud host gets the fix, and other hosts of `postMessageAdapter` keep the gap. Effort: Small.
+- **Left out:** A second `request` from the relay, because it changes the published probe, whose budget has 173 of 12,288 bytes free, and the adapter ignores a second `request` after `ready` by rule. A token at each `ready`, because the user chose renewals only for frames that asked on 2026-12-01. `docs/protocol/mokly-frame-access-renewal.md`, section "Renewal", keeps that decision: renewals go only to frames that asked, not with each `ready`, because a frame that opens with the cookie needs no token.
+- **Wider fix:** B, because it puts the retry in the adapter for every host, with the same interval rule as a failed renewal.
+- **Previous examples:** None found.
+- **Related:** `plans/follow-ups/access-reload-order-cancels-mount.md`, same file `access_phase.ts`, different cause. Neither fix depends on the other.
+- **Recommendation:** B. It closes the gap for every host with the retry rule that renewal already uses.
+- **Action:** ask the user, because A and B change the Renewal rule of `docs/protocol/mokly-frame-access-renewal.md`, C changes the failure rules of `docs/protocol/mokly-frame-access.md`, and no user decision covers these rules.

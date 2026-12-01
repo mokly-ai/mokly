@@ -30,7 +30,7 @@ export async function routeAccessStatus(
   );
 }
 
-const unavailableFrame = `<!doctype html>
+const unavailableFrame = (controlled: boolean) => `<!doctype html>
 <script>
   const host = new URL(location.href).searchParams.get("mokly-host");
   const channel = "mokly-frame-access";
@@ -45,11 +45,15 @@ const unavailableFrame = `<!doctype html>
       send({ type: "unavailable" });
     }
   });
-  send({ type: "request", controlled: false });
+  send({ type: "request", controlled: ${controlled} });
 </script>`;
 
 /** A catalogue-origin document that can get a token but cannot use it to open. */
-export async function routeUnavailableFrame(page: Page, origin: string) {
+export async function routeUnavailableFrame(
+  page: Page,
+  origin: string,
+  controlled: boolean,
+) {
   const received: string[] = [];
   await page.exposeFunction("recordFrameAccessToken", (token: string) => {
     received.push(token);
@@ -60,7 +64,10 @@ export async function routeUnavailableFrame(page: Page, origin: string) {
       url.pathname.startsWith("/static/mokly-generated/") &&
       url.searchParams.get("mokly-host") === appOrigin,
     (route) =>
-      route.fulfill({ contentType: "text/html", body: unavailableFrame }),
+      route.fulfill({
+        contentType: "text/html",
+        body: unavailableFrame(controlled),
+      }),
   );
   return received;
 }
