@@ -802,8 +802,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   `MoklyViteLoaders` object.
   [`vite-config-bundle.ts`](./vite-config-bundle.ts) uses
   esbuild for the config and local imports without writing a file. It runs the
-  result as ESM or CommonJS by config type. Installed packages stay external and
-  resolve through `ViteLookup`. For the optional file, `@mokly/mokly/vite`
+  result as ESM or CommonJS by config type. Installed JavaScript stays external
+  and resolves through `ViteLookup`. The bundle includes resolved JSON files and
+  records their bytes as setup inputs. For the optional file, `@mokly/mokly/vite`
   resolves to this package's own `vite.js`.
   [`vite-config-resolution.ts`](./vite-config-resolution.ts)
   routes native config imports through that lookup. Its resolve hook records

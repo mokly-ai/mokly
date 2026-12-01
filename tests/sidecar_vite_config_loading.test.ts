@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
@@ -118,6 +119,51 @@ for (const side of ["head", "base"] as const) {
       await fixture.sidecar.call("shutdown");
     });
   }
+
+  test(`Vite ${side} bundles installed JSON imports for Changes`, async (context) => {
+    const fixture = await reviewFixture(context, side);
+    const packages = path.join(fixture.parent, "config-packages");
+    const installed = path.join(packages, "node_modules/fixture-config-json");
+    const inputs = {
+      "package.json": JSON.stringify({
+        name: "fixture-config-json",
+        version: "1.2.3",
+        exports: {
+          "./package.json": "./package.json",
+          "./setup.json": "./setup.json",
+        },
+      }),
+      "setup.json": '{"label":"installed data"}',
+    };
+    await fs.mkdir(installed, { recursive: true });
+    for (const [file, source] of Object.entries(inputs))
+      await fs.writeFile(path.join(installed, file), source);
+    fixture.params.moduleResolution.packageRoots.push(packages);
+    await fixture.write(
+      "vite.config.mjs",
+      `import pkg, { version } from "fixture-config-json/package.json";
+       import { label } from "fixture-config-json/setup.json";
+       export default { define: { __CONFIG__: JSON.stringify([pkg.name, version, label].join('|')) } };`,
+    );
+    await fixture.write("src/review.mockup.ts", reviewPage("__CONFIG__"));
+
+    const result = await fixture.compile();
+    assert.equal(
+      (await fixture.render(result)).html,
+      "<html><head></head><body>fixture-config-json|1.2.3|installed data</body></html>",
+    );
+    for (const [file, source] of Object.entries(inputs)) {
+      const observed = Object.entries(result.compiled.metadataInputs).filter(
+        ([name, digest]) =>
+          digest !== null && name.endsWith(`/fixture-config-json/${file}`),
+      );
+      assert.deepEqual(
+        observed.map(([, digest]) => digest),
+        [createHash("sha256").update(source).digest("hex")],
+      );
+    }
+    await fixture.sidecar.call("shutdown");
+  });
 }
 
 for (const location of ["vite.config.ts", "config/failing.ts"]) {

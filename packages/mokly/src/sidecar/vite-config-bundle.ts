@@ -129,7 +129,8 @@ export async function bundleViteConfig(
                 ).path;
               if (!resolved) return;
               const target = await lookup.resolveFile(resolved, args.path);
-              return lookup.paths.repositoryOwned(target)
+              return target.endsWith(".json") ||
+                lookup.paths.repositoryOwned(target)
                 ? { path: target }
                 : { path: pathToFileURL(target).href, external: true };
             };
