@@ -30,7 +30,11 @@ import type {
   FramesSectionModel,
 } from "./inspect_frames.js";
 import { EntryInspectHead } from "./inspect_head.js";
-import { screenVariants, setVariants } from "./inspect_variants.js";
+import {
+  screenVariants,
+  setVariants,
+  type VariantMarks,
+} from "./inspect_variants.js";
 import type { RetryFocus } from "./retry_focus.js";
 import { EntryRightPanel, shownPanelTab } from "./right_panel.js";
 import { useShellStore } from "./store_context.js";
@@ -47,8 +51,8 @@ import { WorkspaceUsage, usageRows } from "./workspace_usage.js";
 /** What the workspace gives its right panel. */
 export interface WorkspacePanelInput {
   catalogue: Catalogue;
-  /** The entries that changed beyond a move, which Variants marks. */
-  changedEntries: readonly string[] | undefined;
+  /** What Variants marks its rows by: the change context and the filter. */
+  marks: VariantMarks;
   changedViews: readonly ChangedView[];
   /** Whether the Changes tab offers the entry's comparison. */
   changes: boolean;
@@ -85,8 +89,8 @@ export interface WorkspacePanelInput {
   routed: WorkspaceData["entry"];
   reveal: number;
   selection: InspectSelectionState;
-  /** A variant set's row that Props edits, which Variants checks. */
-  set: { chosen: string | undefined } | undefined;
+  /** A variant set's row that Props edits, and how a reader chooses one. */
+  set: { chosen: string | undefined; choose(path: string): void } | undefined;
   settled: boolean;
   status: EntryStatus | undefined;
   target: ControlTarget | undefined;
@@ -224,13 +228,10 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
                   input.catalogue,
                   data.variants,
                   input.set.chosen,
-                  input.changedEntries,
+                  input.set.choose,
+                  input.marks,
                 )
-              : screenVariants(
-                  input.catalogue,
-                  input.routed,
-                  input.changedEntries,
-                ),
+              : screenVariants(input.catalogue, input.routed, input.marks),
           }}
         />
       }

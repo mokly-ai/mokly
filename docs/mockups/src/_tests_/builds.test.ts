@@ -30,7 +30,7 @@ test("each build failure selects its recovery sentence", () => {
     [
       "unsupported-mokly-version",
       "publish",
-      "Update `@mokly/mokly` to 0.18.0 or later to publish.",
+      "Update `@mokly/mokly` to 0.24.0 or later to publish.",
     ],
     [
       "uncommitted-changes",

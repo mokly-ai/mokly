@@ -71,9 +71,9 @@ entry module named `index.mockup.tsx`, or an entry that declares
 `slug: "index"`. That entry takes the folder's path. The folder stays a
 folder row, and its own page appears as its first child row. A page, document
 or flow is labelled Overview when its title is also the folder's title. A
-screen or component keeps its own title, and its row lists only its variants.
-A screen or component that is alone in its folder shows as one row in the
-folder's place, unless a folder record names the folder.
+screen or component keeps its own title. When a screen or component is its
+folder's own page and the folder's only member, its row takes the folder's
+place, unless a folder record names the folder.
 For example, `specs/account/index.mockup.tsx` opens at `/view/account/`.
 The own page supplies the folder's title when the folder record omits one.
 

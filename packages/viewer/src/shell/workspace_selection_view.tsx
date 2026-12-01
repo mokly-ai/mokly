@@ -2,7 +2,7 @@
  * What a workspace shows of its canvas selection: the selection over its
  * frame, a variant set's selectable frame names, the empty canvas that
  * clears it, Inspect's Selection section and Components section, the
- * Frames filter's changes, and the pill above
+ * variant set's chosen row, the Frames filter's changes, and the pill above
  * the compact layout's dock. A selection from the component tree also
  * scrolls the frame's document to the instance.
  */
@@ -172,6 +172,19 @@ export function useWorkspaceSelection({
     selectLabel: (labelled: ShellFrameSession, key: string) => {
       const frame = sessionFrame(picks.sessions, labelled);
       if (frame) picks.selectInstance(frame, key, true);
+    },
+    set: {
+      chosen: plan?.variantPath,
+      // A row's Light frame on the wide canvas; in the compact layout, the
+      // frame of the selection's scheme, which names the picked frame.
+      choose: (path: string) => {
+        const scheme = wide ? "light" : store.state.selection.colorScheme;
+        const row = frames.filter((frame) => frame.variantPath === path);
+        const frame =
+          row.find((candidate) => candidate.scheme === scheme) ??
+          row.find((candidate) => candidate.scheme === "light");
+        if (frame) chooseFrame(frame);
+      },
     },
     shown: useMemo(
       () => framesViews(previewViews, frames),

@@ -1,13 +1,15 @@
 /**
  * The rows of Inspect's Variants list: the entry itself first, then its
  * saved variants. A screen's variant is a link that opens it, and the shown
- * one is checked. A variant set's row is a link too: a saved variant's own
- * page opens the set with that variant's frame selected, and the row of the
- * frame that holds the selection is checked. A removed row links to its
- * previous version.
- * The catalogue tree lists no variants, so this list marks each changed row
- * and names each removed row `{title} · Removed`, as the tree names its
- * removed rows.
+ * one is checked. In a variant set, a saved variant's row is a link too: its
+ * own page opens the set with that variant's frame selected. The set's own
+ * example shares the set's page, so its row is a choice that selects its
+ * Light frame. The row of the frame that holds the selection is checked. A
+ * removed row links to its previous version.
+ * The catalogue tree lists no variants, so this list marks and labels each
+ * row under the tree's own rule: a changed row carries the change mark, a
+ * removed row reads `{title} · Removed`, and under Changes a moved row reads
+ * `{title} · Moved`.
  */
 
 import type { InspectVariant } from "@mokly/ui/inspect-panel";
@@ -17,21 +19,37 @@ import { viewHref } from "../navigation/routes.js";
 
 import type { Catalogue } from "./catalogue.js";
 import { branchPoints } from "./catalogue_branch_point.js";
+import type { NavigationContext } from "./context.js";
+import { entryPresentation } from "./nav_moves.js";
 import type { WorkspaceVariant } from "./workspace_data.js";
 
-/** The entries that changed beyond a move, which the list marks. */
-type ChangedPaths = readonly string[] | undefined;
+/** What the list's marks read: the change context and the selected filter. */
+export interface VariantMarks {
+  context: NavigationContext;
+  /** Whether the Changes filter is selected. */
+  changes: boolean;
+}
 
-/** A row's label and changed mark: a removed row names its state instead. */
+/**
+ * A row's label and changed mark, under the catalogue rows' rule: a removed
+ * row names its state, and under Changes a moved row reads `· Moved`.
+ */
 function rowState(
-  path: string,
-  title: string,
+  catalogue: Catalogue,
+  entry: ShellCatalogueRoutedEntry,
   removed: boolean,
-  changed: ChangedPaths,
+  marks: VariantMarks,
 ): { changed: boolean; label: string } {
-  return removed
-    ? { changed: false, label: `${title} · Removed` }
-    : { changed: changed?.includes(path) === true, label: title };
+  if (removed) return { changed: false, label: `${entry.title} · Removed` };
+  const movedFrom = branchPoints(catalogue).previousPath({
+    kind: entry.kind,
+    path: entry.path,
+  });
+  return entryPresentation(
+    { entryId: entry.path, label: entry.title, movedFrom },
+    marks.changes,
+    marks.context,
+  );
 }
 
 /** The address of an entry, with the snapshot of a removed one. */
@@ -53,7 +71,7 @@ function entryHref(
 export function screenVariants(
   catalogue: Catalogue,
   entry: ShellCatalogueRoutedEntry,
-  changed: ChangedPaths,
+  marks: VariantMarks,
 ): InspectVariant[] {
   const lookup = branchPoints(catalogue);
   const parent = lookup.parentOf(entry);
@@ -73,7 +91,7 @@ export function screenVariants(
     ...gone.map((row) => ({ row, removed: true })),
   ];
   return rows.map(({ row, removed: rowRemoved }) => ({
-    ...rowState(row.path, row.title, rowRemoved, changed),
+    ...rowState(catalogue, row, rowRemoved, marks),
     current: row.path === entry.path,
     href: entryHref(catalogue, row),
     key: row.path,
@@ -81,17 +99,24 @@ export function screenVariants(
   }));
 }
 
-/** A variant set's rows: the component's own example, then each variant. */
+/**
+ * A variant set's rows: the component's own example, then each variant. The
+ * own example's row chooses its frame, on every page of the set; each other
+ * row links its variant's own page.
+ */
 export function setVariants(
   catalogue: Catalogue,
   rows: readonly WorkspaceVariant[],
   chosen: string | undefined,
-  changed: ChangedPaths,
+  choose: (path: string) => void,
+  marks: VariantMarks,
 ): InspectVariant[] {
   return rows.map(({ removed, value }) => ({
-    ...rowState(value.path, value.title, removed === true, changed),
+    ...rowState(catalogue, value, removed === true, marks),
     current: value.path === chosen,
-    href: entryHref(catalogue, value),
+    ...(value.variantOf === undefined && removed !== true
+      ? { onChoose: () => choose(value.path) }
+      : { href: entryHref(catalogue, value) }),
     key: value.path,
     path: value.path,
   }));

@@ -16,7 +16,7 @@ test("a failure says its cause in one sentence, with Try again", async ({
   const scenario = await buildScenario(page, "build-causes");
   const { double, projectId } = scenario;
   const id = buildId(10);
-  const line = "Update @mokly/mokly to 0.18.0 or later to publish.";
+  const line = "Update @mokly/mokly to 0.24.0 or later to publish.";
   double.builds.set(
     id,
     build({

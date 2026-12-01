@@ -11,8 +11,8 @@ Inspect's Variants list is where a reader finds and opens them:
   parent's ancestor folders and section.
 - The parent's row carries the shared changed mark when one of its variants
   changed, as [Changes Rows](#changes-rows) defines.
-- A screen or component that is its folder's own page renders as the folder's
-  first child under the [folder row rules](./mokly-folders.md#rows-and-clicks).
+- A screen or component that is its folder's own page follows the
+  [folder row rules](./mokly-folders.md#rows-and-clicks).
 
 Variants follow the shared [search rule](./mokly-folders.md#titles). A parent
 stays visible while one of its variants matches. Hiding a parent hides its
@@ -20,9 +20,15 @@ row. Tag terms, Changes, and free text compose as for every other entry.
 
 Inspect's Variants list names the entry, then its current variants in
 authored order, then its removed variants. Each row opens or chooses that
-variant. A row whose entry changed beyond a move carries the shared changed
-mark: a trailing accent dot, and the word `Changed` for a screen reader. A
-removed row is labelled `{title} · Removed` and carries no mark.
+variant. Its rows take the label and the mark of a catalogue row under the
+selected filter, because the tree lists no variants:
+
+- A changed row carries the shared changed mark: a trailing accent dot, and
+  the word `Changed` for a screen reader. Under All, only a change beyond a
+  move counts.
+- Under Changes, a row whose entry the [move contract](./mokly-moves.md)
+  pairs reads `{title} · Moved` and carries no mark.
+- A removed row is labelled `{title} · Removed` and carries no mark.
 
 On the component page, Inspect's
 [Variants list](./mokly-component-inspector-design.md#inspect) links each

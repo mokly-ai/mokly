@@ -23,7 +23,7 @@ import {
 } from "./comparison_eligible_frames.js";
 import { comparisonEligibilityKnown } from "./comparison_intent.js";
 import { useComponentControls } from "./component_controls.js";
-import { materialChangedEntries, type ShellContext } from "./context.js";
+import type { ShellContext } from "./context.js";
 import { controlTarget } from "./control_values.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import { targetHead } from "./head.js";
@@ -224,7 +224,10 @@ export function ComponentWorkspace({
         <WorkspacePanel
           input={{
             catalogue,
-            changedEntries: materialChangedEntries(store.context),
+            marks: {
+              changes: store.state.selection.view === "changes",
+              context: store.context,
+            },
             changedViews,
             changes,
             compare,
@@ -257,7 +260,9 @@ export function ComponentWorkspace({
             reveal: picked.reveal,
             routed: entry,
             selection: views.details,
-            set: set ? { chosen: chosenRow?.value.path } : undefined,
+            set: set
+              ? { ...views.set, chosen: chosenRow?.value.path }
+              : undefined,
             settled: comparisonEligibilityKnown(
               catalogue.publicModel.changesStatus,
               workspace.detailDelivery,

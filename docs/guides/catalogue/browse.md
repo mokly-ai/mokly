@@ -29,8 +29,10 @@ what you are looking at. An entry row opens the entry. When a folder has a
 page of its own, from a Markdown `README.md` or `index.md` or a module's index
 entry, that page is the folder's first row, and the folder's address
 `/view/<folder>/` opens it. A page, document or flow is labelled Overview when
-its title is the folder's title. A screen or component keeps its own title. A
-screen or component that is alone in its folder takes the folder's place.
+its title is the folder's title. A screen or component keeps its own title.
+When a screen or component is its folder's own page and the folder's only
+member, its row takes the folder's place, unless a folder record names the
+folder.
 
 The head of the entry's section names it and carries its path as a chip you
 can copy, so the name to use in a link is always in front of you. In Inspect,

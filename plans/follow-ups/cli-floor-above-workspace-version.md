@@ -1,0 +1,34 @@
+# The CLI floor is above the workspace CLI version
+
+- **Severity:** High. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from finding 16 of the review of the branch `calummoore/disallow-screen-children-sdkp`, which the check of finding 8 found.
+- **Location:** `crates/mkc-build-sandbox/src/versions.rs:1-6`, `xtask/src/policy/build_pins.rs:32-68`, `xtask/src/policy/toolchain.rs:52-61`, and `packages/mokly/package.json`.
+- **Reason:** The user decides, because every option either moves the date of the user's floor choice of 2026-12-01, takes package versions from Release Please, or changes a gate rule. Until then the gate fails, so the decision is needed before the merge.
+
+- **Terms:**
+  - **CLI floor:** `MIN_MOKLY_VERSION` in `crates/mkc-build-sandbox/src/versions.rs`. A cloud build ends as `UnsupportedMoklyVersion` when the repository's installed `mokly` reports a lower version. The Changes check then says "Update Mokly to version {floor} or later."
+  - **Pin check:** `build_pins::mokly` and `build_pins::failure_sentence` in `xtask/src/policy`, which `cargo xtask toolchain-pins`, the `cloud-toolchain-pins` suite of the gate, runs. The failure-sentence part ties `docs/protocol/cloud/viewer-builds.md`, `packages/app/src/viewer/build-copy.ts`, and `docs/mockups/src/fixtures/build-copy.ts` to the floor.
+  - **Release Please:** the release tool that sets `packages/mokly/package.json`, `.release-please-manifest.json`, and the `extra-files` of `release-please-config.json` in its release pull request. `scripts/release/versions.mjs` asserts that the manifest's `"."` equals the CLI version.
+- **Background:**
+  - The catalogue index format went from 9 to 10. On 2026-12-01 the user chose to move the cloud receiver to index 10 only and to raise the CLI floor to the next release, 0.24.0, the first release that writes index 10. Released CLIs 0.18 to 0.23 write index 9.
+  - The pin check reports a violation when the workspace CLI version in `packages/mokly/package.json`, 0.23.0, is below the floor, 0.24.0. The floor of 0.18.0 that `main` held arrived in commit `5cba4dc4b` while the workspace version was 0.19.0, so the check never met an unreleased floor before.
+  - An old CLI that passes the floor check publishes index 9, and the receiver answers HTTP 426. The CLI reads no rejection body and prints "The catalogue service does not support this Mokly version. Update the service and try again." (`crates/mokly-cli/src/publish_errors.rs:38-40`). In a cloud build, the failed publish step becomes the cause `upload-rejected` or `exit` (`crates/mkc-publications/src/build_worker/outcome.rs:99-117`), so the check says "Check the output and publish again." or names no version.
+  - A build without a local CLI runs `@mokly/mokly@latest`, which is 0.23.0 until 0.24.0 ships, so it fails under every option.
+- **Problem:** The gate cannot pass while the floor names a version that the workspace has not reached, and a lower floor gives old CLIs a message that blames the service.
+- **Impact if no action:** The `cloud-toolchain-pins` suite fails on every run, and the local gate stops at it, so the branch cannot merge.
+- **Root question:** How does the CLI floor reach the first release that writes index 10 without failing the gate before that release exists?
+- **Options:**
+  - **A.** Keep the floor at 0.18.0 in this change, and raise it to 0.24.0 in a later change right after 0.24.0 ships. A must set back to 0.18.0: the three failure-sentence files, `crates/mkc-publications/src/build_check_summary.rs:170` and its test, `crates/mkc-build-sandbox/src/_tests_/runner/publish_tests.rs`, the doc comments at `versions.rs:1` and `:5`, `crates/mkc-build-sandbox/README.md`, `crates/mkc-publications/README.md`, `docs/protocol/cloud/cloud-build-runner.md` (Steps), `docs/protocol/cloud/changes-check-builds.md`, and `apps/site/src/content/docs/cloud/builds.md`. Until the later change, a 0.18 to 0.23 CLI passes the floor and fails on the 426 with the message that blames the service. Effort: Small.
+  - **B.** Set `packages/mokly/package.json`, `.release-please-manifest.json`, and the `extra-files` versions of `release-please-config.json` to 0.24.0 by hand. Release Please would then treat 0.24.0 as already released and compute the next release from it. Effort: Small.
+  - **C.** Change the pin check to compare the floor with the next version that Release Please will release, not the current workspace version. Old CLIs keep the message "Update Mokly to version 0.24.0 or later." This changes a gate rule. Effort: Medium.
+- **Left out:** A floor of 0.23.0, because 0.23.0 writes index 9, so the floor would accept a CLI that the receiver always refuses, and its message would name a version that cannot publish.
+- **Wider fix:** C. It lets any floor name the next release, so a format change can raise the floor in the same change.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/unsupported-version-message-blames-service.md`: the same 426 message, which makes option A's interim state misleading.
+  - `plans/follow-ups/runner-reports-missing-native-package-as-old-mokly.md`: the same `versions.rs` and the same `UnsupportedMoklyVersion` cause and text.
+  - `plans/follow-ups/own-mokly-check-runs-unbuilt-workspace-cli.md`: it quotes the floor sentence that this item changes.
+  - `plans/follow-ups/screens-read-fails-on-old-index.md`: its remedy, publishing again with 0.24.0 or later, depends on that release.
+- **Recommendation:** C. It keeps the user's floor and the right message for old CLIs, and only the pin check changes. A is the smallest change if the gate rule must stay.
+- **Action:** ask the user, because C changes a gate rule, A moves the date of the user's floor choice, and B takes versions from Release Please.

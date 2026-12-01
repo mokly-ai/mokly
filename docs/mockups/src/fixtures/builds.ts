@@ -61,7 +61,7 @@ export const builds = {
     output: [
       ...checkoutOutput(heads.published),
       ...elidedInstallOutput(1_412_866),
-      ...cliOutput("0.18.0"),
+      ...cliOutput("0.24.0"),
       ...publishedOutput(),
     ],
   },
@@ -89,7 +89,7 @@ export const builds = {
     output: [
       ...checkoutOutput(heads.timedOut),
       ...installOutput(true),
-      ...cliOutput("0.18.0"),
+      ...cliOutput("0.24.0"),
       ...publishStoppedOutput(),
     ],
   },
@@ -189,7 +189,7 @@ export const builds = {
     output: [
       ...checkoutOutput(heads.pullRequest),
       ...installOutput(true),
-      ...cliOutput("0.18.0"),
+      ...cliOutput("0.24.0"),
       ...publishingOutput(),
     ],
   },

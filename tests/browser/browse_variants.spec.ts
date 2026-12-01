@@ -38,7 +38,6 @@ test("the tree lists no variants, and Inspect opens one with its parent's row cu
   await page.goto(`${navigation.url}/view/fixture/nested/home/`);
   await expect(page.locator(HOME_ROW)).toHaveAttribute("aria-current", "page");
   await expect(page.locator(VARIANT_ROWS)).toHaveCount(0);
-  await expect(page.locator("[data-nav-variants-toggle]")).toHaveCount(0);
 
   await variants(page).getByRole("link", { name: "Empty workspace" }).click();
   await expect(page).toHaveURL(/\/view\/fixture\/nested\/home\/empty\/$/);

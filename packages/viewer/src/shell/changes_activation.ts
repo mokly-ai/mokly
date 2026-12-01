@@ -70,10 +70,10 @@ function selectionHasChangedRoute(
  */
 export function changesRow(
   anchor: HTMLAnchorElement,
-  elements: Pick<ShellElements, "navigation"> | undefined,
+  elements: Pick<ShellElements, "navigation" | "variants"> | undefined,
 ): boolean {
   return (
     elements?.navigation.current?.contains(anchor) === true ||
-    anchor.hasAttribute("data-inspect-variant")
+    elements?.variants.current?.contains(anchor) === true
   );
 }

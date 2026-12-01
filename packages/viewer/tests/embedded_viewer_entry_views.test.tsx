@@ -71,12 +71,15 @@ test("the embedded viewer selects a component variant entry in navigation, chrom
     html,
     /Variant of<\/span>[^]*?href="\/view\/components\/action\/"[^]*?Action<\/a>/u,
   );
+  // A saved variant's row links its own page, which is the current page.
   assert.match(
     html,
-    /<button aria-pressed="true" class="mbk-inspect-variant mbk-reset" data-checked="" data-inspect-variant="components\/action\/second" type="button">[^]*?Second<\/button>/u,
+    /<a aria-current="page" class="mbk-inspect-variant mbk-reset" data-checked="" data-inspect-variant="components\/action\/second" href="\/view\/components\/action\/second\/">[^]*?Second<\/a>/u,
   );
+  // One row is checked, whatever its element kind.
   assert.equal(
-    html.match(/aria-pressed="true" class="mbk-inspect-variant/gu)?.length,
+    html.match(/class="mbk-inspect-variant mbk-reset" data-checked=""/gu)
+      ?.length,
     1,
   );
   // The tree lists no variants, so the parent's row is the current row.
