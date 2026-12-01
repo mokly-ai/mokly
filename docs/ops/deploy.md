@@ -377,12 +377,13 @@ npm exec --workspace @mokly-cloud/site -- \
 ```
 
 Run that command authenticated to the existing Cloudflare account with Pages
-edit access. Configure the repository variables `MKC_DOMAIN`,
-`CLOUDFLARE_ACCOUNT_ID`, plus the GitHub Actions secret
-`CLOUDFLARE_PAGES_API_TOKEN` (or the existing
-`CLOUDFLARE_API_TOKEN`). The derived origins must have no path, query,
-fragment or credentials; a trailing site-origin slash is allowed. In the Pages
-dashboard, attach the apex from `MKC_DOMAIN` under `mokly-site` → Custom
+edit access. Configure the repository variables `MKC_DOMAIN` and
+`CLOUDFLARE_ACCOUNT_ID`. Set `CLOUDFLARE_PAGES_API_TOKEN` as an environment
+secret in `cloudflare-pages`, with deployment restricted to `main`. Follow
+the [Pages token setup](./secrets.md#cloudflare-pages-token). The derived
+origins must have no path, query, fragment or credentials. The site origin
+may end with a slash. In the Pages dashboard, attach the apex from `MKC_DOMAIN`
+under `mokly-site` → Custom
 domains and complete the prompted DNS setup after the go-live content
 alignment pass. Keep `Required CI` as the required branch status; the
 Lighthouse job is not part of it. Cloudflare's

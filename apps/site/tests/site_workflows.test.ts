@@ -12,14 +12,16 @@ const site = await readWorkflow("site.yml");
 const ci = await readWorkflow("ci.yml");
 const desktop = await readWorkflow("desktop-release.yml");
 
-test("close cleanup checks out the default ref after the PR head is deleted", () => {
-  const checkout = workflowStep(site.jobs["close-pr"]!, "Check out repository");
-  assert.equal(checkout.with?.ref, undefined);
-  assert.equal(checkout.with?.["persist-credentials"], false);
-  assert.equal(
-    workflowStep(site.jobs["deploy-pr"]!, "Check out repository").with?.ref,
-    "${{ github.event.pull_request.head.sha }}",
-  );
+test("the PR build checks out its head and deployment and cleanup check out main", () => {
+  for (const [name, ref] of [
+    ["build-pr", "${{ github.event.pull_request.head.sha }}"],
+    ["deploy-pr", "main"],
+    ["close-pr", "main"],
+  ] as const) {
+    const checkout = workflowStep(site.jobs[name]!, "Check out repository");
+    assert.equal(checkout.with?.ref, ref, name);
+    assert.equal(checkout.with?.["persist-credentials"], false, name);
+  }
 });
 
 test("site and CI actions use immutable reviewed pins and isolate secrets", () => {
@@ -27,6 +29,7 @@ test("site and CI actions use immutable reviewed pins and isolate secrets", () =
     "actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10",
     "actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38",
     "actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093",
+    "actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c",
     "actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02",
     "Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0",
     "oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6",
@@ -50,18 +53,25 @@ test("site and CI actions use immutable reviewed pins and isolate secrets", () =
   }
   assertSecretsOnlyInEnv(site);
   assertSecretsOnlyInEnv(desktop);
+  const build = site.jobs["build-pr"]!;
+  assert.equal("environment" in build, false);
+  assert.doesNotMatch(JSON.stringify(build), /\bsecrets\./);
   const credentialSteps = Object.values(site.jobs).flatMap((job) =>
-    job.steps.filter((step) => step.env?.CLOUDFLARE_API_TOKEN),
+    job.steps
+      .filter((step) => step.env?.CLOUDFLARE_API_TOKEN)
+      .map((step) => ({ job, step })),
   );
   assert.equal(credentialSteps.length, 5);
-  for (const step of credentialSteps) {
+  for (const { job, step } of credentialSteps) {
+    assert.ok("environment" in job);
+    assert.equal(job.environment, "cloudflare-pages");
     assert.equal(
       step.env?.CLOUDFLARE_ACCOUNT_ID,
       "${{ vars.CLOUDFLARE_ACCOUNT_ID }}",
     );
     assert.equal(
       step.env?.CLOUDFLARE_API_TOKEN,
-      "${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}",
+      "${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}",
     );
   }
 });
@@ -69,7 +79,10 @@ test("site and CI actions use immutable reviewed pins and isolate secrets", () =
 test("site events and guards exclude forks and release pull requests", () => {
   assert.deepEqual(site.on, {
     push: { branches: ["main"] },
-    pull_request: { types: ["opened", "synchronize", "reopened", "closed"] },
+    pull_request_target: {
+      types: ["opened", "synchronize", "reopened", "closed"],
+      branches: ["main"],
+    },
   });
   assert.deepEqual(site.permissions, {
     contents: "read",
@@ -82,77 +95,118 @@ test("site events and guards exclude forks and release pull requests", () => {
     site.jobs["deploy-main"]?.if,
     "github.ref == 'refs/heads/main' && vars.MKC_CLOUD_CUTOVER_ENABLED == 'true' && (github.event_name == 'push')",
   );
-  for (const name of ["deploy-pr", "close-pr"]) {
+  for (const name of ["build-pr", "close-pr"]) {
     const job = site.jobs[name]!;
     const action = name === "close-pr" ? "closed" : "opened";
-    assert.equal(allowsPullRequest(job, { action }), true);
-    assert.equal(allowsPullRequest(job, { action, fork: true }), false);
+    const condition = job.if;
+    assert.ok(condition);
+    assert.match(condition, /github\.event_name == 'pull_request_target'/);
+    assert.equal(allowsPullRequest(job, { action }), false);
+    // The shared evaluator supplies pull_request. Check the guards with that event stub.
+    const guarded = {
+      ...job,
+      if: condition.replace("'pull_request_target'", "'pull_request'"),
+    };
+    assert.equal(allowsPullRequest(guarded, { action }), true);
+    assert.equal(allowsPullRequest(guarded, { action, fork: true }), false);
     assert.equal(
-      allowsPullRequest(job, {
+      allowsPullRequest(guarded, {
         action,
         branch: "release-please--branches--main",
       }),
       false,
     );
     assert.equal(
-      allowsPullRequest(job, { action, labels: ["autorelease: pending"] }),
+      allowsPullRequest(guarded, { action, labels: ["autorelease: pending"] }),
+      false,
+    );
+    assert.equal(
+      allowsPullRequest(guarded, {
+        action: name === "close-pr" ? "opened" : "closed",
+      }),
       false,
     );
   }
+  assert.deepEqual(site.jobs["deploy-pr"]!.needs, ["build-pr"]);
   assert.equal(
-    allowsPullRequest(site.jobs["deploy-pr"]!, { action: "closed" }),
-    false,
+    site.jobs["deploy-pr"]!.if,
+    "github.event_name == 'pull_request_target' && !cancelled() && needs.build-pr.result != 'skipped'",
   );
-  assert.equal(allowsPullRequest(site.jobs["close-pr"]!), false);
 });
 
-test("deployments derive origins and build the site without mockups", () => {
+test("site jobs derive origins, build without mockups, and deploy the PR artifact", () => {
   assert.equal(site.env?.CLOUDFLARE_PROJECT_NAME, "mokly-site");
   assert.equal(site.env?.MOKLY_COMMENT_MARKER, "<!-- mokly-site -->");
-  assert.equal(
-    site.jobs["deploy-main"]?.env?.SITE_ORIGIN,
-    "https://${{ vars.MKC_DOMAIN }}",
-  );
-  assert.equal(
-    site.jobs["deploy-pr"]?.env?.SITE_ORIGIN,
-    "https://pr-${{ github.event.pull_request.number }}.mokly-site.pages.dev",
-  );
-  for (const name of ["deploy-main", "deploy-pr"]) {
-    const job = site.jobs[name]!;
+  const main = site.jobs["deploy-main"]!;
+  const build = site.jobs["build-pr"]!;
+  const deploy = site.jobs["deploy-pr"]!;
+  assert.equal(main.env?.SITE_ORIGIN, "https://${{ vars.MKC_DOMAIN }}");
+  const previewOrigin =
+    "https://pr-${{ github.event.pull_request.number }}.mokly-site.pages.dev";
+  assert.equal(build.env?.SITE_ORIGIN, previewOrigin);
+  assert.equal(deploy.env?.SITE_ORIGIN, previewOrigin);
+  for (const job of [main, build, deploy]) {
     assert.equal(job["runs-on"], "ubuntu-24.04");
-    assert.equal(
-      workflowStep(job, "Set up Node.js").with?.["node-version-file"],
-      ".nvmrc",
-    );
-    assert.equal(
-      workflowStep(job, "Set up Node.js").with?.["cache-dependency-path"],
-      "package-lock.json",
-    );
+    const node = workflowStep(job, "Set up Node.js");
+    assert.equal(node.with?.["node-version-file"], ".nvmrc");
+    assert.equal(node.with?.["package-manager-cache"], false);
+    assert.equal(node.with?.cache, undefined);
     assert.equal(
       workflowStep(job, "Set up npm").run,
       "npm install --global npm@11.21.0",
     );
-    const install = workflowStep(job, "Install dependencies");
-    assert.equal(install.run, "npm ci");
-    const build = workflowStep(job, "Build site");
-    assert.equal(build.run, "npm run site:build");
-    const deploy = job.steps.find((step) =>
-      step.run?.includes("wrangler pages deploy"),
+    assert.equal(workflowStep(job, "Install dependencies").run, "npm ci");
+  }
+  for (const [job, next] of [
+    [main, "Deploy main site"],
+    [build, "Upload site preview files"],
+  ] as const) {
+    const buildSite = workflowStep(job, "Build site");
+    assert.equal(buildSite.run, "npm run site:build");
+    assert.ok(
+      job.steps.indexOf(workflowStep(job, "Install dependencies")) <
+        job.steps.indexOf(buildSite),
     );
-    assert.ok(deploy);
-    assert.equal(deploy["working-directory"], "apps/site");
-    assert.ok(job.steps.indexOf(install) < job.steps.indexOf(build));
-    assert.ok(job.steps.indexOf(build) < job.steps.indexOf(deploy));
-    assert.match(deploy.run!, /npx --no-install wrangler pages deploy dist/);
-    assert.match(deploy.run!, /--project-name "\$\{CLOUDFLARE_PROJECT_NAME\}"/);
-    assert.match(
-      deploy.run!,
-      name === "deploy-main" ? /--branch main/ : /branch="\$PREVIEW_BRANCH"/,
+    assert.ok(
+      job.steps.indexOf(buildSite) < job.steps.indexOf(workflowStep(job, next)),
     );
   }
+
+  const production = workflowStep(main, "Deploy main site");
+  const upload = workflowStep(build, "Upload site preview files");
+  const download = workflowStep(deploy, "Download site preview files");
+  const preview = workflowStep(deploy, "Deploy site preview");
+  assert.equal(upload.with?.path, "apps/site/dist");
+  assert.equal(upload.with?.name, "site-pages-preview");
+  assert.equal(download.with?.name, upload.with?.name);
+  assert.equal(download.with?.path, "${{ runner.temp }}/site-pages-preview");
+  assert.ok(
+    deploy.steps.indexOf(workflowStep(deploy, "Install dependencies")) <
+      deploy.steps.indexOf(download),
+  );
+  assert.ok(deploy.steps.indexOf(download) < deploy.steps.indexOf(preview));
+  assert.equal(preview.if, "needs.build-pr.result == 'success'");
+  assert.doesNotMatch(JSON.stringify(deploy.steps), /npm run site:build/);
+  for (const step of [production, preview]) {
+    assert.equal(step["working-directory"], "apps/site");
+    assert.match(step.run!, /--project-name "\$\{CLOUDFLARE_PROJECT_NAME\}"/);
+  }
+  assert.match(production.run!, /npx --no-install wrangler pages deploy dist/);
+  assert.match(production.run!, /--branch main/);
+  assert.match(
+    preview.run!,
+    /npx --no-install wrangler pages deploy "\$preview_dir"/,
+  );
+  assert.match(preview.run!, /preview_dir="\$RUNNER_TEMP\/site-pages-preview"/);
+  assert.match(preview.run!, /branch="\$PREVIEW_BRANCH"/);
+  assert.match(preview.run!, /--branch "\$\{branch\}"/);
+  assert.equal(
+    preview.env?.PREVIEW_BRANCH,
+    "pr-${{ github.event.pull_request.number }}",
+  );
 });
 
-test("missing deployment settings fail before build with an annotation", async (t) => {
+test("missing deployment settings fail with an annotation before deployment", async (t) => {
   const configured = {
     CLOUDFLARE_ACCOUNT_ID: "test-account",
     CLOUDFLARE_API_TOKEN: "test-token",

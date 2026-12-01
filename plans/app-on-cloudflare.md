@@ -343,7 +343,7 @@ meets it. The app preview of `preview.yml` already uses this model:
 `pull_request_target` with a `prepare` job that checks out `main` and a
 `release` job in the `preview` environment.
 
-- [ ] Move the PR deploys of `site.yml` and of the Mokly preview in
+- [x] Move the PR deploys of `site.yml` and of the Mokly preview in
       `preview.yml` to `pull_request_target` jobs. A build job checks out
       the PR head, builds without any secret and without a dependency cache,
       and uploads the build as an artifact. A deploy job in a GitHub
@@ -351,16 +351,16 @@ meets it. The app preview of `preview.yml` already uses this model:
       artifact, and runs `main`'s pinned
       `wrangler pages deploy --branch pr-N`. Keep the fork and release-please
       guards, the PR comments and the close cleanup.
-- [ ] Every job that reads the Pages token runs in the `cloudflare-pages`
+- [x] Every job that reads the Pages token runs in the `cloudflare-pages`
       environment and reads the token as an environment secret. No workflow
       reads `CLOUDFLARE_PAGES_API_TOKEN` or `CLOUDFLARE_API_TOKEN` as a
       repository secret.
-- [ ] Keep production branch deploys in `main` push jobs only.
-- [ ] Document the operator steps in `docs/ops/secrets.md`: create the
+- [x] Keep production branch deploys in `main` push jobs only.
+- [x] Document the operator steps in `docs/ops/secrets.md`: create the
       `cloudflare-pages` environment with a deployment branch rule for `main`
       only, move the token into it, and delete the repository secrets.
       Update the site README and the `xtask` workflow tests.
-- [ ] Delete `plans/follow-ups/pr-jobs-hold-account-pages-token.md`, whose
+- [x] Delete `plans/follow-ups/pr-jobs-hold-account-pages-token.md`, whose
       wider fix this milestone applies, and drop its link from
       `plans/follow-ups/origin-router-token-ref-wording.md` if any.
 

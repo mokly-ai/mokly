@@ -58,7 +58,7 @@ test("cleanup deletes only the PR branch across every response page", async (t) 
   const requests = await result.rootFiles("requests");
   assert.match(
     requests,
-    /projects\/mokly-site\/deployments\?per_page=100&page=2/,
+    /projects\/mokly-site\/deployments\?per_page=25&page=2/,
   );
   assert.match(requests, /\/deployments\/first\?force=true/);
   assert.match(requests, /\/deployments\/second\?force=true/);
@@ -116,7 +116,7 @@ test("missing page counts paginate according to response length", async (t) => {
     const result = await cleanup(t, [
       {
         body: {
-          result: Array.from({ length: 100 }, (_, index) =>
+          result: Array.from({ length: 25 }, (_, index) =>
             deployment(`main-${index}`, "main"),
           ),
           success: true,

@@ -21,9 +21,10 @@ Publishing requires this configuration, and maintainers verify it:
   has only the permissions declared in each workflow;
 - the branch rule requires the exact `Required CI` status;
 - the direct-upload Cloudflare Pages project `mokabook` exists with production
-  branch `main`, repository variable `CLOUDFLARE_ACCOUNT_ID` is set, and
-  repository secret `CLOUDFLARE_PAGES_API_TOKEN` or `CLOUDFLARE_API_TOKEN` holds
-  a least-privilege token with Pages write access;
+  branch `main`. The repository sets `CLOUDFLARE_ACCOUNT_ID`. The GitHub
+  Actions environment `cloudflare-pages` allows deployments from `main` only.
+  It stores `CLOUDFLARE_PAGES_API_TOKEN` as an environment secret with
+  Cloudflare Pages Edit access on the account.
 - the protected `npm` environment allows only the workflow's `main` branch, has
   no required reviewer or wait timer, and disables administrator bypass, without
   storing an npm token. Checking out a release tag does not change the workflow

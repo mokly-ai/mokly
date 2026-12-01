@@ -7,42 +7,49 @@ domain and verify the legacy redirects are in the
 
 ## Deployment
 
-The site workflow:
+Site jobs run only when `MKC_CLOUD_CUTOVER_ENABLED` is `true`.
 
 - Pushes to `main` deploy the built site to the production branch `main` of
   the direct-upload Cloudflare Pages project `mokly-site`. `SITE_ORIGIN` is
   `https://<MKC_DOMAIN>`. Missing inputs fail before build.
-- Opened, synchronized and reopened same-repository pull requests build the
-  PR head commit and deploy to `pr-<number>`. `SITE_ORIGIN` becomes
-  `https://pr-<number>.mokly-site.pages.dev`. Forks and Release Please PRs
-  (head branches starting
-  `release-please--` or labels containing `autorelease:`) skip deploy and close.
-- Both deploy jobs install the pinned Node, npm and `package-lock.json`, then
-  build the site. Deployment uses the npm workspace's installed Wrangler with
-  no registry fallback. The deployed `_headers` file emits the wildcard CORS
-  response and the other headers that
+- Site preview jobs use `pull_request_target` for pull requests into `main`.
+  The event uses the workflow definition from `main`.
+  Fork PRs and Release Please PRs skip preview build, deploy, and cleanup.
+  Release Please PRs have a head branch starting with `release-please--` or
+  a label containing `autorelease:`.
+- Open, synchronize, and reopen events build the PR head commit with
+  `SITE_ORIGIN` set to `https://pr-<number>.mokly-site.pages.dev`. The build
+  job has read-only repository access. It passes no secrets to its steps
+  and uses no dependency cache. It publishes the built files as an artifact.
+- The PR deploy job uses the `main` checkout. It accepts only static files
+  from the build artifact and deploys them to `pr-<number>`. A failed build
+  skips the deploy and reports its failure in the PR comment.
+- Build and deploy jobs use pinned Node and npm versions and install
+  dependencies from the lockfile of their checkout. Deploy jobs use the npm
+  workspace's installed Wrangler with no registry fallback. The deployed
+  `_headers` file emits the wildcard CORS response and the other headers that
   [Site delivery](./site-delivery.md#output) defines. Actions use the same
   immutable pins as CI and the catalogue preview workflow.
-- Credentials mirror the preview workflow: repository variable
-  `CLOUDFLARE_ACCOUNT_ID` and secret `CLOUDFLARE_PAGES_API_TOKEN`, falling
-  back to `CLOUDFLARE_API_TOKEN`, enter only the validation, deploy and
-  cleanup steps through `env`. Missing credentials fail deployment with an
-  error annotation. Forks receive none.
+- The production deploy, PR deploy, and cleanup jobs use the GitHub Actions
+  environment `cloudflare-pages`, which allows deployments from `main` only.
+  The Pages token is stored only as the environment secret
+  `CLOUDFLARE_PAGES_API_TOKEN`. The validation, deploy, and cleanup steps
+  receive the token and the repository variable `CLOUDFLARE_ACCOUNT_ID`.
+  Missing credentials fail deployment with an error annotation.
 - One bot-authored sticky comment marked `<!-- mokly-site -->` reports the
   latest run status, target alias URL, PR head commit and workflow run, including
   failures. Its only app outcome line has the exact form
   `Open the app for this pull request: https://pr-<number>.preview.<MKC_DOMAIN>/sign-in`.
   The catalogue comment is separate. Closing an eligible PR marks this
-  comment inactive even if cleanup fails; no comment is created by the close
-  job when none exists.
-- Closing an eligible PR deletes only the Pages deployments whose branch is
-  that PR's `pr-<number>`, after listing every page of deployments. Missing
+  comment inactive even if cleanup fails. The close job updates an existing
+  comment only.
+- The close job checks out `main` and lists every page of deployments. It
+  deletes only deployments on that PR's `pr-<number>` branch. Missing
   credentials, a transport, HTTP, API or parse failure while listing, and a
   malformed page count all report the deployments as retained and delete
-  nothing; a page that does not parse completely contributes no deletions. A
+  nothing. A page that does not parse completely contributes no deletions. A
   failed delete is reported as a warning and as retained and does not stop the
-  other deletions. The close job runs on the event's default ref, not on a PR
-  head that may already be deleted.
+  other deletions.
 - Concurrency group `site-<PR number or ref>` cancels superseded runs, including
   an open-PR deploy when the close event arrives, independently of the catalogue.
 

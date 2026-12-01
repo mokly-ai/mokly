@@ -296,17 +296,24 @@ heading.
 ### Deployment
 
 `.github/workflows/site.yml` deploys `dist` to the direct-upload Cloudflare
-Pages project `mokly-site`. Main derives `SITE_ORIGIN` as
-`https://<MKC_DOMAIN>`. Same-repository PRs deploy branch `pr-<number>` at
-`https://pr-<number>.mokly-site.pages.dev`. App links are inert on that alias;
-the sticky comment names `https://pr-<number>.preview.<MKC_DOMAIN>/sign-in` for
-review. Fork and Release Please PRs skip deployment and cleanup.
+Pages project `mokly-site`. A push to `main` sets `SITE_ORIGIN` to
+`https://<MKC_DOMAIN>`. Same-repository PRs into `main` deploy branch
+`pr-<number>` at `https://pr-<number>.mokly-site.pages.dev`. App links are inert
+on that alias. The sticky comment links to the app at
+`https://pr-<number>.preview.<MKC_DOMAIN>/sign-in`. Fork and Release Please PRs
+skip deployment and cleanup.
+
+The `pull_request_target` workflow builds the PR head without secrets or a
+dependency cache and uploads `dist` as an artifact. A separate job checks out
+`main`, installs its locked Wrangler, and deploys the artifact. That job uses
+the `cloudflare-pages` environment, as do the production deploy and PR cleanup.
 
 The workflow requires repository variables `MKC_DOMAIN` and
-`CLOUDFLARE_ACCOUNT_ID`, plus secret `CLOUDFLARE_PAGES_API_TOKEN` or its
-`CLOUDFLARE_API_TOKEN` fallback. Closing a
-PR runs `scripts/cloud/site/cleanup.sh` at the repository root, which removes every
-matching Pages deployment, and marks the sticky site comment inactive.
+`CLOUDFLARE_ACCOUNT_ID`. The
+[Pages token setup](../../docs/ops/secrets.md#cloudflare-pages-token) gives the
+environment and secret settings. Closing a PR runs
+`scripts/cloud/site/cleanup.sh` from `main` to remove every matching Pages
+deployment and marks the sticky site comment inactive.
 Provider failures retain the preview and report the reason. Pages applies the
 checked-in `_headers` file to the static responses, matching local preview
 behavior. The maintainer steps that create the

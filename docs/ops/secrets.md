@@ -98,17 +98,33 @@ must reject. Retire it in two reviewed foundation applies: first change
 disabled protection, remove the resource block and apply the intentional
 destroy. Keep the test assertion until that staged cleanup is complete.
 
-The public-site workflow uses GitHub Actions secret
-`CLOUDFLARE_PAGES_API_TOKEN`, falling back to the existing
-`CLOUDFLARE_API_TOKEN`, together with nonsecret repository variable
-`CLOUDFLARE_ACCOUNT_ID`. The token needs Cloudflare Pages edit access for the
-`mokly-site` project. It enters only the workflow's validation, deploy and
-cleanup step environments; fork builds receive neither credential. Prefer the
-narrow Pages token when both secrets are available, rotate it in GitHub, run a
-same-repository preview smoke, then revoke the old value. The Pages project and
-token are intentionally outside Terraform; manually created Terraform-owned
-Cloudflare or GCP resources still require import before their first apply, as
-the [import rule](./foundation.md#imports) times it.
+### Cloudflare Pages token
+
+The Site and Preview workflows deploy `mokly-site` and `mokabook`. They use a
+token with Cloudflare Pages Edit on the account that owns both projects. Keep
+`CLOUDFLARE_ACCOUNT_ID` as a repository variable.
+
+Before merging the updated workflows, configure GitHub Actions in the
+repository settings.
+
+1. Open **Environments** and create `cloudflare-pages`.
+2. Under **Deployment branches and tags**, select **Selected branches and
+   tags**. Add one branch rule for `main`.
+3. Add the token as the `CLOUDFLARE_PAGES_API_TOKEN` environment secret.
+4. Under **Secrets and variables** → **Actions**, delete the repository
+   secrets `CLOUDFLARE_PAGES_API_TOKEN` and `CLOUDFLARE_API_TOKEN`. If an
+   organization secret supplies the same token, remove access for this repository.
+
+GitHub checks the base branch against the environment rule on
+`pull_request_target`. Only deploy and cleanup jobs enter the environment.
+They pass the token to their validation, deploy and cleanup steps. PR builds
+run without the token.
+
+To rotate the token, update the environment secret and verify a
+same-repository preview deploy and cleanup. Then revoke the old value. The
+Pages projects and token are managed outside Terraform.
+
+### Worker token cutover
 
 The deploy workflow reads `mkc-cloudflare-worker-token` only after its GCP OIDC
 exchange. An operator creates the token with Account → Workers Scripts → Edit
@@ -118,8 +134,6 @@ Terraform plan/apply jobs or passed to site/PR-preview steps. Wrangler receives
 it through one process environment backed by a mode-0600 temporary file. Rotate
 the Secret Manager version, verify an idempotent Worker deploy, then revoke the
 old Cloudflare token. It is the only token with Workers permissions.
-
-### Worker token cutover
 
 Record: on 2026-09-28, PR #29 added the manual Deploy dispatch, and Deploy
 stopped reading repository secret `CLOUDFLARE_WORKER_API_TOKEN`. This runbook

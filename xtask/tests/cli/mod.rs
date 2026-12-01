@@ -26,6 +26,7 @@ mod openapi_generation_tests;
 mod openapi_schema_tests;
 mod openapi_tests;
 mod origin_router_workflow_tests;
+mod pages_workflow_tests;
 mod preview_capture_workflow_tests;
 mod preview_workflow;
 mod repository_tests;

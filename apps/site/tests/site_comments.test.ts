@@ -20,7 +20,13 @@ interface Comment {
 
 test("site creates one bot comment then updates its deployment status", async () => {
   assert.equal(deploy.if, "always()");
-  assert.equal(deploy.env?.DEPLOY_STATUS, "${{ job.status }}");
+  const expression = deploy.env?.DEPLOY_STATUS;
+  assert.ok(expression, "Missing deployment status expression");
+  assert.match(expression, /^\$\{\{.*\}\}$/s);
+  const statusExpression = expression
+    .slice(3, -2)
+    .trim()
+    .replaceAll("needs.build-pr", "needs['build-pr']");
   assert.equal(deploy.env?.PREVIEW_URL, "${{ env.SITE_ORIGIN }}");
   assert.equal(
     deploy.env?.APP_URL,
@@ -32,7 +38,17 @@ test("site creates one bot comment then updates its deployment status", async ()
   ];
   let created = 0;
   let updated = 0;
-  for (const status of ["success", "failure", "cancelled"]) {
+  for (const [build, deployStatus, expected] of [
+    ["success", "success", "success"],
+    ["success", "failure", "failure"],
+    ["success", "cancelled", "cancelled"],
+    ["failure", "success", "failure"],
+  ] as const) {
+    const status: unknown = runInNewContext(statusExpression, {
+      needs: { "build-pr": { result: build } },
+      job: { status: deployStatus },
+    });
+    assert.equal(status, expected);
     const calls = await runComment(String(deploy.with?.script), comments, {
       DEPLOY_STATUS: status,
     });
@@ -53,7 +69,7 @@ test("site creates one bot comment then updates its deployment status", async ()
     );
   }
   assert.equal(created, 1);
-  assert.equal(updated, 2);
+  assert.equal(updated, 3);
   assert.equal(comments[0]!.body, marker);
   assert.equal(comments[1]!.body, "<!-- mokly-preview -->");
 });

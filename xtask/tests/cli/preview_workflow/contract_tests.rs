@@ -12,7 +12,14 @@ fn preview_separates_build_identity_from_trusted_release_and_comment() {
     );
     assert_eq!(
         source["on"]["pull_request_target"]["types"],
-        serde_json::json!(["labeled", "unlabeled", "synchronize", "reopened", "closed"])
+        serde_json::json!([
+            "opened",
+            "labeled",
+            "unlabeled",
+            "synchronize",
+            "reopened",
+            "closed"
+        ])
     );
     assert_eq!(source["concurrency"]["cancel-in-progress"], false);
     assert_eq!(jobs["build"]["needs"], serde_json::json!(["prepare"]));

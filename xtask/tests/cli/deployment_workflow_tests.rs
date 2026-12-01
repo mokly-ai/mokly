@@ -72,9 +72,7 @@ pub(super) fn validate(text: &str, name: &str) -> Vec<&'static str> {
             .split_once(':')
             .map(|(_, value)| value.trim())
             .unwrap_or_default();
-        if !secret_name(value)
-            && value != "${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}"
-        {
+        if !secret_name(value) {
             errors.push("secret-name");
         }
     }
@@ -128,7 +126,14 @@ pub(super) fn validate(text: &str, name: &str) -> Vec<&'static str> {
     if name == "preview" {
         let events = &workflow["on"]["pull_request_target"]["types"];
         if events
-            != &serde_json::json!(["labeled", "unlabeled", "synchronize", "reopened", "closed"])
+            != &serde_json::json!([
+                "opened",
+                "labeled",
+                "unlabeled",
+                "synchronize",
+                "reopened",
+                "closed"
+            ])
             || workflow["concurrency"]["cancel-in-progress"] != false
             || jobs["release"]["if"].as_str().is_none_or(|condition| {
                 !condition.contains("always()") || !condition.contains("action != 'skip'")

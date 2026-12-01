@@ -3,8 +3,9 @@ name: Site
 on:
   push:
     branches: [main]
-  pull_request:
+  pull_request_target:
     types: [opened, synchronize, reopened, closed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -23,6 +24,7 @@ jobs:
     name: Deploy Main Site
     if: github.ref == 'refs/heads/main' && vars.MKC_CLOUD_CUTOVER_ENABLED == 'true' && (github.event_name == 'push')
     runs-on: ubuntu-24.04
+    environment: cloudflare-pages
     env:
       MKC_DOMAIN: ${{ vars.MKC_DOMAIN }}
       SITE_ORIGIN: https://${{ vars.MKC_DOMAIN }}
@@ -36,7 +38,7 @@ jobs:
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
-          cache-dependency-path: package-lock.json
+          package-manager-cache: false
       - name: Set up npm
         run: npm install --global npm@11.21.0
       - name: Validate deployment configuration
@@ -49,13 +51,13 @@ jobs:
             fi
           done
           if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
-            echo "::error title=Missing Cloudflare API token::Set repository secret CLOUDFLARE_PAGES_API_TOKEN or CLOUDFLARE_API_TOKEN."
+            echo "::error title=Missing CLOUDFLARE_API_TOKEN::Set CLOUDFLARE_PAGES_API_TOKEN in the cloudflare-pages environment."
             missing=1
           fi
           exit "${missing}"
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
       - name: Install dependencies
         run: npm ci
       - name: Set up Rust
@@ -69,16 +71,15 @@ jobs:
         run: npx --no-install wrangler pages deploy dist --project-name "${CLOUDFLARE_PROJECT_NAME}" --branch main
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
 
-  deploy-pr:
+  build-pr:
     permissions:
       contents: read
-      pull-requests: write
-    name: Deploy PR Site
+    name: Build PR Site
     if: >-
       vars.MKC_CLOUD_CUTOVER_ENABLED == 'true' &&
-      github.event_name == 'pull_request' &&
+      github.event_name == 'pull_request_target' &&
       github.event.action != 'closed' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       !(
@@ -100,10 +101,64 @@ jobs:
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
-          cache-dependency-path: package-lock.json
+          package-manager-cache: false
       - name: Set up npm
         run: npm install --global npm@11.21.0
+      - name: Validate site build configuration
+        run: |
+          if [ -z "$MKC_DOMAIN" ]; then
+            echo "::error title=Missing MKC_DOMAIN::Configure MKC_DOMAIN for the site workflow."
+            exit 1
+          fi
+      - name: Install dependencies
+        run: npm ci
+      - name: Set up Rust
+        run: rustup toolchain install
+      - name: Build workspace packages
+        run: npm run build
+      - name: Build site
+        run: npm run site:build
+      - name: Upload site preview files
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: site-pages-preview
+          path: apps/site/dist
+          if-no-files-found: error
+          include-hidden-files: true
+          overwrite: true
+          retention-days: 1
+
+  deploy-pr:
+    permissions:
+      contents: read
+      pull-requests: write
+    name: Deploy PR Site
+    needs: [build-pr]
+    if: github.event_name == 'pull_request_target' && !cancelled() && needs.build-pr.result != 'skipped'
+    runs-on: ubuntu-24.04
+    environment: cloudflare-pages
+    env:
+      MKC_DOMAIN: ${{ vars.MKC_DOMAIN }}
+      SITE_ORIGIN: https://pr-${{ github.event.pull_request.number }}.mokly-site.pages.dev
+    steps:
+      - name: Check out repository
+        if: needs.build-pr.result == 'success'
+        uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Set up Node.js
+        if: needs.build-pr.result == 'success'
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - name: Set up npm
+        if: needs.build-pr.result == 'success'
+        run: npm install --global npm@11.21.0
       - name: Validate deployment configuration
+        if: needs.build-pr.result == 'success'
         run: |
           missing=0
           for setting in MKC_DOMAIN SITE_ORIGIN CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_PROJECT_NAME; do
@@ -113,38 +168,48 @@ jobs:
             fi
           done
           if [ -z "${CLOUDFLARE_API_TOKEN}" ]; then
-            echo "::error title=Missing Cloudflare API token::Set repository secret CLOUDFLARE_PAGES_API_TOKEN or CLOUDFLARE_API_TOKEN."
+            echo "::error title=Missing CLOUDFLARE_API_TOKEN::Set CLOUDFLARE_PAGES_API_TOKEN in the cloudflare-pages environment."
             missing=1
           fi
           exit "${missing}"
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
       - name: Install dependencies
+        if: needs.build-pr.result == 'success'
         run: npm ci
-      - name: Set up Rust
-        run: rustup toolchain install
-      - name: Build workspace packages
-        run: npm run build
-      - name: Build site
-        run: npm run site:build
+      - name: Download site preview files
+        if: needs.build-pr.result == 'success'
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: site-pages-preview
+          path: ${{ runner.temp }}/site-pages-preview
       - name: Deploy site preview
+        if: needs.build-pr.result == 'success'
         working-directory: apps/site
         run: |
+          preview_dir="$RUNNER_TEMP/site-pages-preview"
+          nonstatic="$(find "$preview_dir" ! -type d ! -type f -print -quit)"
+          if [[ -n "$nonstatic" || -e "$preview_dir/_worker.js" ]]; then
+            echo "::error::The Pages preview artifact must contain only static files."
+            exit 1
+          fi
           branch="$PREVIEW_BRANCH"
-          npx --no-install wrangler pages deploy dist \
+          npx --no-install wrangler pages deploy "$preview_dir" \
             --project-name "${CLOUDFLARE_PROJECT_NAME}" \
-            --branch "${branch}"
+            --branch "${branch}" \
+            --commit-hash "$PREVIEW_SHA"
         env:
           PREVIEW_BRANCH: pr-${{ github.event.pull_request.number }}
+          PREVIEW_SHA: ${{ github.event.pull_request.head.sha }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
       - name: Comment on pull request
         if: always()
         uses: actions/github-script@ed597411d8f924073f98dfc5c65a23a2325f34cd # v8.0.0
         env:
           APP_URL: https://pr-${{ github.event.pull_request.number }}.preview.${{ vars.MKC_DOMAIN }}/sign-in
-          DEPLOY_STATUS: ${{ job.status }}
+          DEPLOY_STATUS: ${{ needs.build-pr.result == 'success' && job.status || needs.build-pr.result }}
           PREVIEW_BRANCH: pr-${{ github.event.pull_request.number }}
           PREVIEW_URL: ${{ env.SITE_ORIGIN }}
         with:
@@ -192,7 +257,7 @@ jobs:
     name: Close PR Site
     if: >-
       vars.MKC_CLOUD_CUTOVER_ENABLED == 'true' &&
-      github.event_name == 'pull_request' &&
+      github.event_name == 'pull_request_target' &&
       github.event.action == 'closed' &&
       github.event.pull_request.head.repo.full_name == github.repository &&
       !(
@@ -200,16 +265,18 @@ jobs:
         contains(join(github.event.pull_request.labels.*.name, ','), 'autorelease:')
       )
     runs-on: ubuntu-24.04
+    environment: cloudflare-pages
     steps:
       - name: Check out repository
         uses: actions/checkout@df4cb1c069e1874edd31b4311f1884172cec0e10 # v6.0.3
         with:
+          ref: main
           persist-credentials: false
       - name: Delete Cloudflare Pages PR deployments
         id: cleanup
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
           PREVIEW_BRANCH: pr-${{ github.event.pull_request.number }}
         run: bash scripts/cloud/site/cleanup.sh
       - name: Mark preview inactive

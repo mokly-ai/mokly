@@ -39,18 +39,21 @@ paths of the old repository first, shortly before the trust step:
    links. A site rerun fails again when the line names HTTP 400 and
    `per_page`, because the old cleanup asks Cloudflare for 100 deployments a
    page. A pull request with a merge conflict, such as #88 on 2026-11-19, gets
-   no site run and no **Cleanup** line. In these two cases, set
-   `CLOUDFLARE_API_TOKEN` to a Cloudflare API token with Pages Edit on the
-   account. Then run this until it prints nothing:
+   no site run and no **Cleanup** line. In these two cases, enter an account
+   token with Pages Edit from the operator's secure copy at the shell prompt.
+   Run the commands for the exact PR number. Repeat until there are no
+   matching deployments.
 
    ```sh
+   read -r -s -p 'Cloudflare Pages token: ' pages_token
    api="https://api.cloudflare.com/client/v4/accounts/$(gh variable get CLOUDFLARE_ACCOUNT_ID -R mokly-ai/mokly-cloud)/pages/projects/mokly-site/deployments"
    ids=$(for page in $(seq 500); do
-     body=$(curl -fsS -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api?page=$page") || break
+     body=$(curl -fsS -H "Authorization: Bearer $pages_token" "$api?page=$page") || break
      jq -r '.result[] | select(.deployment_trigger.metadata.branch == "pr-NUMBER") | .id' <<<"$body"
      jq -e '(.result | length > 0) and .result_info.page < (.result_info.total_pages // infinite)' <<<"$body" >/dev/null || break
    done)
-   for id in $ids; do curl -fsS -X DELETE -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$api/$id?force=true"; done
+   for id in $ids; do curl -fsS -X DELETE -H "Authorization: Bearer $pages_token" "$api/$id?force=true"; done
+   unset pages_token
    ```
 
 2. Run `for name in deploy desktop-release preview site; do gh workflow disable "$name.yml" -R mokly-ai/mokly-cloud; done`.
@@ -97,11 +100,13 @@ gcloud iam workload-identity-pools providers describe github --location=global \
 ### Copy The Secrets
 
 `grep -h -o -E "secrets\.[A-Z0-9_]+" .github/workflows/*.yml | sort -u` lists
-the 16 secrets that the workflows read. Compare `gh secret list` for both
-repositories, and set each missing one here from its source. The six desktop
-secrets go into the `desktop-release` environment, which
+the secret names that the workflows read. Compare `gh secret list` for both
+repositories. Set each missing secret at the scope the table requires. The
+six desktop secrets go into the `desktop-release` environment, which
 [Desktop release secrets](./secrets.md#desktop-release-secrets) creates, and
-`gh secret list --env desktop-release` lists them:
+`gh secret list --env desktop-release` lists them. Follow the
+[Pages token setup](./secrets.md#cloudflare-pages-token). Verify the Pages
+secret with `gh secret list --env cloudflare-pages`.
 
 | Secret                                                                | Source                                                                                                                                  |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
@@ -109,7 +114,7 @@ secrets go into the `desktop-release` environment, which
 | `CSC_LINK`, `CSC_KEY_PASSWORD`, `APPLE_API_KEY`                       | The restore command of [Desktop release secrets](./secrets.md#desktop-release-secrets), into the `desktop-release` environment          |
 | `APPLE_API_KEY_ID`, `APPLE_API_ISSUER`                                | App Store Connect, into the `desktop-release` environment                                                                               |
 | `DESKTOP_RELEASES_TOKEN`                                              | The secure copy, or a new fine-grained token with contents write on `mokly-ai/mokly-desktop` only, in the `desktop-release` environment |
-| `CLOUDFLARE_PAGES_API_TOKEN`, `CLOUDFLARE_API_TOKEN`                  | Keep the value here, or create a token. It needs Cloudflare Pages Edit on the account of `mokabook` and `mokly-site`                    |
+| `CLOUDFLARE_PAGES_API_TOKEN`                                          | Account token with Pages Edit. Store it only in the `cloudflare-pages` environment.                                                     |
 | `RELEASE_PLEASE_TOKEN`, `DEPENDENCY_AUDIT_TOKEN`                      | Keep the value here. Only Mokly workflows read them                                                                                     |
 
 The trust step initialized the foundation root. Set the GCP secrets from it:

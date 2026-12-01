@@ -21,12 +21,13 @@ deployments_file="$(mktemp)"
 matches_file="$(mktemp)"
 delete_file="$(mktemp)"
 trap 'rm -f "${deployments_file}" "${matches_file}" "${delete_file}"' EXIT
+page_size=25
 page=1
 while :; do
   if ! deployments_status="$(
     curl --silent --show-error --write-out "%{http_code}" --output "${deployments_file}" \
       --header "Authorization: Bearer ${CLOUDFLARE_API_TOKEN}" \
-      "${api_root}/deployments?per_page=100&page=${page}"
+      "${api_root}/deployments?per_page=${page_size}&page=${page}"
   )"; then
     echo "status=retained: failed to list Cloudflare deployments" >> "${GITHUB_OUTPUT}"
     exit 0
@@ -59,7 +60,7 @@ while :; do
   fi
   page_count="$(jq '.result | length' "${deployments_file}")"
   if { [ "${total_pages}" -gt 0 ] && [ "${page}" -ge "${total_pages}" ]; } ||
-    { [ "${total_pages}" -eq 0 ] && [ "${page_count}" -lt 100 ]; }; then
+    { [ "${total_pages}" -eq 0 ] && [ "${page_count}" -lt "${page_size}" ]; }; then
     break
   fi
   page=$((page + 1))
