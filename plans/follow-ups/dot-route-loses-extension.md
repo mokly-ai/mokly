@@ -4,7 +4,8 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-28, from review round 1 of the branch
   `calummoore/storybook-track-e-storybook-folders-87sk`, finding 203.
-- **Location:** `crates/mokly-css/src/paths.rs:7`, the route mapper.
+- **Location:** `crates/mokly-css/src/paths.rs:10`, the route mapper, and
+  `:44-52`, `route_segment`, which writes the `dot-` form of one segment.
   `crates/mokly-css/src/compiler_assets.rs:109`, where Mokly accepts a CSS
   asset by the extension of its source path.
   `crates/mokly-server/src/backend_assets.rs:85` and
@@ -95,7 +96,13 @@
       of each name shape. Add cases for `url(.svg)` and for a configured
       `.css`.
     - Cost: it changes the `dot-` spelling in the protocol, the styles guide,
-      and the tests, and the example of the user's answer. The test "a mapped
+      and the tests, and the example of the user's answer. The table test
+      `later_renderer_folder_routes_escape_only_rejected_segments` in
+      `crates/mokly-css/src/_tests_/compiler_tests.rs` expects
+      `dot-storybook` and `dot-mokly-roots`, and the routes at
+      `tests/storybook_renderer_styles.test.ts:34` and `:117` and
+      `tests/fixtures/storybook_renderer_styles.ts:23-24` hold
+      `dot-storybook`, so they change too. The test "a mapped
       preview stylesheet collides with a real dot-storybook route" in
       `tests/storybook_preview_styles.test.ts` must then name a real
       `dot.storybook` folder.
@@ -136,12 +143,14 @@
     B here is the broad renaming of that item, so one answer settles both. A
     or C here changes only the spelling of the current route form.
   - `plans/follow-ups/renderer-route-folder-path.md`: the same code, `route`
-    at `crates/mokly-css/src/paths.rs:7` and the route of
+    and `route_segment` in `crates/mokly-css/src/paths.rs` and the route of
     `Compiler::prepare` at `crates/mokly-css/src/compiler.rs:56`. The
     renderer route of a later folder graph copies the Storybook folder path,
-    such as `dot-storybook`, so C here also changes that route. Option D
-    there escapes only the segments that the portable segment rule still
-    rejects, so the two fixes compose.
+    such as `dot-storybook`, so C here also changes that route. The user
+    chose option D there on 2026-12-01: the folder part writes a segment as
+    `x~` and the hexadecimal of its source bytes only when its route form
+    fails the portable segment rule. Under C, `.storybook` gives
+    `dot.storybook`, which passes the rule, so the two fixes compose.
 - **Recommendation:** C. It keeps every extension without a special case,
   costs the same as A, and changes only routes that the `dot-` form added.
   The rule to prefer graceful handling puts C and A above D and E, because

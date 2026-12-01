@@ -162,9 +162,9 @@ Mokly writes. It adds no validation rule for authored closure names, entry
 paths, or the repository paths in routes below `styles/` and `assets/`; those
 user-chosen names keep their path validation and diagnostics, and this policy
 rejects or renames no accepted authored path. Authored closure names keep
-their hidden-segment rejection. A route below `styles/` or `assets/` writes
-each segment that starts with a dot in the `dot-` form of the
-[route rule](./mokly-imported-styles.md#routes-and-ownership).
+their hidden-segment rejection. A route below `styles/` or `assets/` follows
+the [route rules](./mokly-imported-styles.md#routes-and-ownership) of the
+imported stylesheet contract, so no segment of it starts with a dot.
 
 Plain Mokly directory names do not make every consumer path portable to every
 host. GitHub Pages with Jekyll, for example, omits a user-chosen name that

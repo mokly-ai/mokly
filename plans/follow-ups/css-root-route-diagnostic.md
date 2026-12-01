@@ -51,7 +51,7 @@
   - `docs/protocol/mokly-imported-styles-errors.md:82`, the catalogued row
     "Root stylesheet route not portable", and `:107-108`, the rows of a
     missing CSS `@import`.
-  - `docs/protocol/mokly-imported-styles.md:102-108`, the portable segment
+  - `docs/protocol/mokly-imported-styles.md:120-126`, the portable segment
     rule, and `docs/protocol/mokly-base-preparation.md:92-106`, the Changes
     outcome of a base failure.
   - Test homes: `tests/static_imported_assets.test.ts:210-221` checks the
@@ -79,7 +79,7 @@
   - **Changes:** the comparison of the head catalogue with the catalogue of a
     base commit, which a build and Serve show.
 - **Background:**
-  - `docs/protocol/mokly-imported-styles.md:102-108` says that each route
+  - `docs/protocol/mokly-imported-styles.md:120-126` says that each route
     segment starts with a letter, a digit, `_`, or `-`. Later characters can
     also be `.` or `~`. A Windows device name and a trailing dot are invalid.
     The code also accepts an `@` scope segment after `node_modules`.
@@ -178,7 +178,7 @@
       `tests/static_imported_assets.test.ts:210-221` does.
     - Effort: Small.
 - **Left out:**
-  - Change nothing: `docs/protocol/mokly-imported-styles.md:102-108` requires
+  - Change nothing: `docs/protocol/mokly-imported-styles.md:120-126` requires
     the catalogued message, so this fails the goal.
   - A new `CatalogueError` variant that carries the `CssError`:
     `mokly-catalogue` would then depend on `mokly-css`, the graph step still

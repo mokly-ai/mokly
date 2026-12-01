@@ -43,7 +43,9 @@ For CSS shared by a Storybook folder's stories, see
 In generated stylesheet and asset routes, Mokly replaces a leading `.` in
 each path segment with `dot-`. For example, the stylesheet bundle for
 `.storybook/preview.tsx` uses `styles/dot-storybook/preview.tsx.css` under
-`static/mokly-generated/`.
+`static/mokly-generated/`. When the route of a renderer stylesheet names a
+Storybook folder, a folder name that cannot form a route, such as `@acme`,
+becomes `x~` and the hexadecimal bytes of the name, such as `x~4061636d65`.
 
 ## CSS Modules
 

@@ -512,7 +512,8 @@ view after the edit and counts real process starts and hello calls.
   roots from the module graph of their own graph and gives each root its
   folder. Only a graph that has the renderer and a screen or component entry
   gets a renderer root. Each such root after the first gets
-  `ViteStylesheetFolder::PrefixedRenderer`, so its route names its folder.
+  `ViteStylesheetFolder::PrefixedRenderer` with the source path of its
+  Storybook folder, and `mokly-css` writes the route that names that folder.
   Only the roots of screen and component entries leave out the files of the
   renderer closure of their own graph. Preview and stories file roots keep
   them.

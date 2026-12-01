@@ -106,19 +106,19 @@ requests #617 and #618 finished tracks G and H. On 2026-11-30 pull request
 2026-11-30 for track H. This section tells the next agent what is done, what
 waits for the user, and how to continue.
 
-| Track                    | Pull request                 | Done                                      | Open                                                                                               |
-| ------------------------ | ---------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| A. Mockups               | #339 and #506, merged        | Milestones 1 and 1a                       | None                                                                                               |
-| B. Story reading         | #492 and #508, merged        | Milestones 2 to 8                         | None                                                                                               |
-| C. Imported assets       | #453, merged                 | Milestones 9 to 12                        | None                                                                                               |
-| D. Vite adapter          | #493, #511, and #597, merged | Milestones 13 to 17                       | Two follow-up items of #597 that wait for the user                                                 |
-| J. Spike for decision 18 | #349, merged                 | Milestone 37                              | None                                                                                               |
-| E. Storybook folders     | #613, merged                 | Milestones 18 to 22                       | Three follow-up items of #613 that wait for the user                                               |
-| F. Failed stories        | #524, merged                 | Milestones 23 to 25                       | Two follow-up items that wait for the user                                                         |
-| G. Storybook links       | #617 and #625, merged        | Milestones 26 to 29                       | Six follow-up items of #617 and #625 that wait for the user                                        |
-| H. Setup on Vite         | #618 and #626, merged        | Milestones 30, 31, and 33, and most of 32 | The parts of Milestone 32 that wait for track H decisions 2 and 3, and the newest end of the range |
-| I. Story component usage | #628, merged                 | Milestones 34 to 36                       | 15 follow-up items of #628 that wait for the user, and 8 to fix after the merge                    |
-| All                      | None                         | Nothing                                   | Milestone 38, which ends with the pull request into `main`                                         |
+| Track                    | Pull request                 | Done                                      | Open                                                                            |
+| ------------------------ | ---------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------- |
+| A. Mockups               | #339 and #506, merged        | Milestones 1 and 1a                       | None                                                                            |
+| B. Story reading         | #492 and #508, merged        | Milestones 2 to 8                         | None                                                                            |
+| C. Imported assets       | #453, merged                 | Milestones 9 to 12                        | None                                                                            |
+| D. Vite adapter          | #493, #511, and #597, merged | Milestones 13 to 17                       | Two follow-up items of #597 that wait for the user                              |
+| J. Spike for decision 18 | #349, merged                 | Milestone 37                              | None                                                                            |
+| E. Storybook folders     | #613, merged                 | Milestones 18 to 22                       | Three follow-up items of #613 that wait for the user                            |
+| F. Failed stories        | #524, merged                 | Milestones 23 to 25                       | Two follow-up items that wait for the user                                      |
+| G. Storybook links       | #617 and #625, merged        | Milestones 26 to 29                       | Six follow-up items of #617 and #625 that wait for the user                     |
+| H. Setup on Vite         | #618 and #626, merged        | Milestones 30, 31, and 33, and most of 32 | The newest end of the range in Milestone 32                                     |
+| I. Story component usage | #628, merged                 | Milestones 34 to 36                       | 15 follow-up items of #628 that wait for the user, and 8 to fix after the merge |
+| All                      | None                         | Nothing                                   | Milestone 38, which ends with the pull request into `main`                      |
 
 ### Answers of 2026-11-25
 
@@ -4773,7 +4773,11 @@ changes only its own lines of this plan.
   `styles/packages/ui/dot-storybook/src/renderer.tsx.css`. The existing route
   collision check catches a clash with a real module root. Reason: the
   answer requires a route that names the graph, and the folder path names it
-  with the route rules in force and no new kind of segment.
+  with the route rules in force and no new kind of segment. Changed on
+  2026-12-01 by answer D of
+  [renderer-route-folder-path.md](follow-ups/renderer-route-folder-path.md):
+  each folder segment that the portable segment rule rejects takes the
+  escaped form of design call H24, and each other segment stays as it was.
 - H20. Made on 2026-11-30 for answer F of decision 18e-6. When two Storybook
   folders share the deepest parent of a workspace package, the package has
   no owner, so no owner aliases apply. Reason: the rule names "the deepest"
@@ -4790,6 +4794,29 @@ changes only its own lines of this plan.
   is not an input, as design call 26 says, settle the names, and answer E
   does not cover them. Storybook's own development names hash the absolute
   path of each font file, so they change with the checkout folder.
+- H23. Made on 2026-12-01 for answer D of track H decision 3. A screen or
+  component document with no React content links the standard renderer
+  route, the route of the first graph that renders a screen or a component.
+  When that graph's renderer imports no CSS, the route does not exist, and
+  the document links no renderer stylesheet, also when a later graph has
+  one. Reason: the answer keeps the renderer link of such a document "as
+  before", and the single renderer stylesheet of that time came from the
+  first folder's setup, so it gave no link either.
+- H24. Made on 2026-12-01 for answer D of
+  [renderer-route-folder-path.md](follow-ups/renderer-route-folder-path.md).
+  In the folder part of the renderer route of a later graph, a segment whose
+  route form fails the portable segment rule is written as `x~` and the
+  lowercase hexadecimal of the UTF-8 bytes of the source segment, such as
+  `x~4061636d65` for `@acme`. Each other segment keeps its route form, such as
+  `dot-storybook` for `.storybook`. A real directory whose name equals an
+  escaped form keeps its name, and the route collision check fails a build
+  where two folders then give one route. Reason: the form starts with a
+  letter and holds only letters, digits, and `~`, so it passes the segment
+  rule of a stylesheet route and of an asset route, never ends with a dot,
+  and is never a Windows device name. Removing `x~` and decoding the
+  hexadecimal gives the source segment back, so the form can serve option D
+  of `route-naming-strategy-review.md` for every route later. `~` is rare in
+  directory names, so a collision is rare.
 
 #### Track H decision 1: `next/font` in Next.js code under Vite
 
@@ -4944,8 +4971,8 @@ Depends on: 30
       decision 18e-7: the renderer stylesheet, each configured and declared
       stylesheet, and the renderer files that the preview and entry
       stylesheets of each graph drop. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [ ] Build the renderer links of HTML documents under folder graphs under
-      the answer to track H decision 3.
+- [x] Build the renderer links of HTML documents under folder graphs under
+      the answer to track H decision 3. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Give the font modules of `next/font` their server form under
       `@storybook/nextjs-vite`, as answer E of track H decision 1 says: the
       same font object, the font CSS through style collection with each
@@ -4993,7 +5020,7 @@ Depends on: 30
       end of each range in
       [vite-version-range-ci.md](follow-ups/vite-version-range-ci.md): a
       release smoke or a scheduled job.
-- [ ] Test the floor of the Vite peer range and of the Storybook range, as
+- [x] Test the floor of the Vite peer range and of the Storybook range, as
       answer D of 2026-11-30 in
       [vite-version-range-ci.md](follow-ups/vite-version-range-ci.md) and
       answer B of track H decision 2 say: raise the published `vite` peer
@@ -5002,13 +5029,14 @@ Depends on: 30
       workspace lockfile, check their output, and tie the alias version to the
       floor of the declared peer range and the floor of `testedStorybookRange`
       to the installed Storybook version. Update the package page, the release
-      manifest check, and the security page with the range.
-- [ ] Under answer D of track H decision 3, link from each screen and
-      component document the renderer stylesheet of each folder graph of the
-      components that planning passes to the link step, in the configuration
-      order of the graphs. A document with no React content keeps a renderer
-      link as before. Keys and links use one selection. Test an HTML screen
-      that embeds a component of another folder, of two folders, and of none.
+      manifest check, and the security page with the range. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
+- [x] Under answer D of
+      [renderer-route-folder-path.md](follow-ups/renderer-route-folder-path.md),
+      escape each folder segment of a later graph's renderer route that the
+      portable segment rule rejects, in the form of design call H24. Test the
+      folders `packages/@acme/ui/.storybook` and one with a space, an
+      unchanged existing route, and an escaped form that equals a real
+      directory name. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Test that `__mocks__` redirects, automocks, and spies of `sb.mock()`
       render, also for a package whose Node entry differs from its browser
       entry, that a `viteFinal` plugin applies to stories and mockups, that

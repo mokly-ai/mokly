@@ -64,7 +64,8 @@ comparison bundles the base commit's sources the same way under the
 [dependency tiers](./mokly-comparison.md#sides).
 
 In the route form, each path segment that starts with a dot is written as
-`dot-` and the rest of the segment. Every other segment stays the same. So
+`dot-` and the rest of the segment. In this base form, every other segment
+stays the same; a later renderer route, below, also escapes its folder. So
 `.storybook/preview.tsx` delivers `styles/dot-storybook/preview.tsx.css`, and
 the file with Mokly's logical name `node_modules/.mokly-roots/1/pkg/icon.svg`
 delivers `assets/node_modules/dot-mokly-roots/1/pkg/icon.svg`. A source path, a
@@ -88,16 +89,28 @@ each graph that renders a screen or a component has its own
 The first such graph delivers it at the route of the renderer module. Each
 later one delivers it at `styles/<folder path>/<renderer module path>.css`.
 `<folder path>` is the repository-relative path of the Storybook folder of the
-graph, and both paths are in the route form. So with the folder
-`packages/ui/.storybook` and the renderer `src/renderer.tsx`, a later graph
-delivers `styles/packages/ui/dot-storybook/src/renderer.tsx.css`. Such a route
-can equal the route of another bundle, and such a pair fails with the
+graph. The renderer module path takes the base form. Each folder segment
+takes the base form when that form satisfies the segment rule below, with the
+[npm scope segment rule](./mokly-imported-styles-assets.md#assets-links-and-delivery),
+at its position. Otherwise it is written as `x~` and the lowercase hexadecimal
+of the UTF-8 bytes of the source segment, which decodes back to that segment.
+So with the renderer `src/renderer.tsx`, the folders `packages/ui/.storybook`
+and `packages/@acme/ui/.storybook` deliver
+`styles/packages/ui/dot-storybook/src/renderer.tsx.css` and
+`styles/packages/x~4061636d65/ui/dot-storybook/src/renderer.tsx.css`. A real
+directory whose name equals an escaped form keeps its name. A route of a later
+graph can thus equal another route, and such a pair fails with the
 [route collision diagnostic](./mokly-imported-styles-errors.md#build-build-invalid).
-Decision: the route of a later graph names its Storybook folder, so it uses
-the route rules in force with no new kind of segment, and a route that names a
-folder appears only when two graphs render screens or components. Rejected: a
-new kind of route segment, and one route for all graphs whose bundles are
-equal, which makes a route depend on the CSS.
+Decision: the route of a later graph names its Storybook folder, and such a
+route appears only when two graphs render screens or components. Decision: a
+folder segment that cannot form a route takes the escape, so every folder path
+satisfies the segment rule and no route that formed without it changes. The
+escape starts with a letter and holds only letters, digits, and `~`, so it
+also satisfies the asset segment rule. Rejected: a build failure, because a
+valid folder path then stops the build. Rejected: a route that numbers the
+later graphs, because a new or removed Storybook root then moves routes.
+Rejected: one route for all graphs whose bundles are equal, which makes a
+route depend on the CSS.
 
 Each route segment in the route form starts with a letter, digit, underscore,
 or hyphen; later characters may also be a dot or a tilde. Windows device-name

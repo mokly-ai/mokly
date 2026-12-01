@@ -19,26 +19,28 @@
     which has no arm for `RootRoute`, and
     `crates/mokly-render/src/runtime_factories.rs:31-35`, which then reports
     the error as an internal catalogue error.
-  - `crates/mokly-css/src/paths.rs:7-23`, `route`, which writes a segment
-    that starts with a dot as `dot-` and the rest, and `:26-55`, `portable`,
-    the segment check.
+  - `crates/mokly-css/src/paths.rs:9-18`, `route`, which writes a segment
+    that starts with a dot as `dot-` and the rest, `:20-36`,
+    `prefixed_renderer_route`, which escapes the folder part, and `:54-89`,
+    `portable` and `portable_segment`, the segment check.
   - `crates/mokly-css/src/types.rs:26-50`, `ViteStylesheetFolder` and its
     `route_prefix`.
   - `crates/mokly-render/src/bundle_style_roots.rs:141-145`, which gives the
     renderer root of each later graph the folder prefix.
   - `crates/mokly-graph/src/route_inventory.rs:42-48`, the route collision
     check.
-  - `docs/protocol/mokly-imported-styles.md:85-100`, the route of a later
-    graph and its decision, and `:102-108`, the segment rule.
-  - `docs/protocol/mokly-artifact-paths.md:26-28`, which also states the
+  - `docs/protocol/mokly-imported-styles.md:87-118`, the route of a later
+    graph and its decision, and `:120-126`, the segment rule.
+  - `docs/protocol/mokly-artifact-paths.md:26-36`, which also states the
     route of a later graph.
   - `docs/protocol/mokly-imported-styles-errors.md:82`, the catalogued row
     "Root stylesheet route not portable", and `:83`, the row of the route
     collision.
   - `tests/storybook_renderer_styles.test.ts` and
     `tests/fixtures/storybook_renderer_styles.ts`, the tests of the route of a
-    later graph. Their folders are `packages/web/.storybook` and
-    `packages/ui/.storybook`, which form routes.
+    later graph. Their folders `packages/web/.storybook` and
+    `packages/ui/.storybook` form routes, and their scoped folder and their
+    folder with a space take the escape.
   - Design call H19 in `plans/storybook-support.md`, under Milestone 30.
 - **Reason:** Each option either keeps a new build error, changes a
   catalogued message, or changes the route form, which
@@ -74,17 +76,17 @@
     `styles/packages/ui/dot-storybook/src/renderer.tsx.css`. Its reason:
     answer F requires a route that names the graph, and the folder path names
     it with the route rules in force and no new kind of segment.
-  - `docs/protocol/mokly-imported-styles.md:96-100` keeps that choice as a
-    decision. It rejects "a new kind of route segment, and one route for all
-    graphs whose bundles are equal, which makes a route depend on the CSS."
+  - Before track H applied the answer, `docs/protocol/mokly-imported-styles.md`
+    kept that choice as a decision. It rejected "a new kind of route segment,
+    and one route for all graphs whose bundles are equal, which makes a route
+    depend on the CSS."
   - The portable segment rule lets a segment start with an ASCII letter, a
     digit, `_`, or `-`. A segment that starts with `@` passes only below
     `node_modules`. A trailing dot, a Windows device name such as `con`, a
     space, and a non-ASCII letter fail.
-  - `docs/protocol/mokly-imported-styles.md:102-108` says that a root module
+  - `docs/protocol/mokly-imported-styles.md:120-126` says that a root module
     whose file or directory name cannot form a route fails with the
-    catalogued message. No sentence covers a Storybook folder path that
-    cannot form a route.
+    catalogued message.
   - Before commit `e90215448` of 2026-11-30, every graph used the route of
     the renderer module, so no folder path entered a route.
 - **Problem:**
@@ -187,7 +189,7 @@
     starts with a dot became `dot-` and the rest, because Mokly Cloud and
     some static hosts refuse dot segments.
     `plans/follow-ups/route-naming-strategy-review.md` records it.
-  - The rule in force at `docs/protocol/mokly-imported-styles.md:102-108`,
+  - The rule in force at `docs/protocol/mokly-imported-styles.md:120-126`,
     which fails a root module whose own file or directory name cannot form a
     route.
 - **Related:**
@@ -199,11 +201,11 @@
     would replace the route of this item. Its answer settles the form of
     option D here.
   - `plans/follow-ups/dot-route-loses-extension.md`: the same code, `route`
-    at `crates/mokly-css/src/paths.rs:7` and the route of `Compiler::prepare`
+    at `crates/mokly-css/src/paths.rs:10` and the route of `Compiler::prepare`
     at `crates/mokly-css/src/compiler.rs:56`. Its recommended option C writes
     `dot.` in place of a leading dot, so `.storybook` gives `dot.storybook`.
     That also changes the example route of this item and the routes at
-    `tests/fixtures/storybook_renderer_styles.ts:14-15`. The escape of option
+    `tests/fixtures/storybook_renderer_styles.ts:23-24`. The escape of option
     D here applies only to the segments that the portable segment rule still
     rejects after that spelling, so the two fixes compose.
   - `plans/follow-ups/vite-css-url-resolution.md`: a weak link, the same
