@@ -94,8 +94,10 @@ function ScreenChoice({
 
 /**
  * Whether the API answered that it cannot list this publication's screens, as
- * it does for a catalogue that an earlier Mokly release wrote. That answer is
- * no list rather than a failed one, because Try again would get it again.
+ * it does for a catalogue that an earlier Mokly release wrote. That answer says
+ * that this publication has no screen list to offer, as a publication without
+ * a comparison has none. Every other failure stays visible with Try again, even
+ * one that each retry repeats.
  */
 function screensUnavailable(screens: Resource<PagedItems<Screen>>): boolean {
   return (
