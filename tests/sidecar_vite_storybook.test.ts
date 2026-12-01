@@ -43,6 +43,22 @@ test("the default .storybook folder selects its Vite setup", async (context) => 
   );
 });
 
+test("React renderer setup runs before a plain preview's beforeAll", async (context) => {
+  const fixture = await storySidecar(context, {
+    [`${folder}/preview.ts`]: `import { getConfig } from "storybook/test";
+      const initialEventWrapper = getConfig().eventWrapper;
+      export default { beforeAll() {
+        globalThis.fixtureRendererReady = getConfig().eventWrapper !== initialEventWrapper;
+      } };`,
+    [story]: storySource("String(globalThis.fixtureRendererReady)"),
+  });
+  const result = await fixture.compile();
+  assert.equal(
+    await renderStory(fixture.worker.sidecar, result),
+    "<output>true</output>",
+  );
+});
+
 test("Vite reports its bundle error for the first preview even when a later preview compiles", async (context) => {
   const fixture = await storySidecar(
     context,

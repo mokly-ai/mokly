@@ -9,12 +9,13 @@ interface SetupAnnotations {
 
 export function previewSetupHooks(
   csf: typeof Csf,
+  rendererDefaults: SetupAnnotations,
   preview: unknown,
   annotations: unknown,
 ): Csf.BeforeAll[] {
   const configured = csf.isPreview(preview)
     ? [...(preview.input.addons ?? []), preview.input]
-    : [annotations];
+    : [rendererDefaults, annotations];
   const sources: unknown[] = [...csf.getCoreAnnotations(), ...configured];
   return sources.flatMap((source) => {
     const config = source as SetupAnnotations | undefined;

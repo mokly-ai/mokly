@@ -166,7 +166,12 @@ export function readStories(
     folder,
     title,
     description: typeof description === "string" ? description : "",
-    beforeAll: previewSetupHooks(csf, previewConfig, annotations),
+    beforeAll: previewSetupHooks(
+      csf,
+      storybook.INTERNAL_DEFAULT_PROJECT_ANNOTATIONS,
+      previewConfig,
+      annotations,
+    ),
     stories,
   };
 }

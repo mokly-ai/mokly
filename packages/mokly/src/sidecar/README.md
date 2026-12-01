@@ -108,9 +108,10 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   globals of each viewport and colour scheme, and into the ignored values with
   their paths and reasons.
 - [`src/sidecar/story-setup.ts`](./story-setup.ts) holds
-  `previewSetupHooks`, which reads the `beforeAll` hooks in Storybook's order:
-  the core annotations first, then the addons and the settings of a
-  `definePreview` preview, or the preview module. It also holds
+  `previewSetupHooks`, which reads `beforeAll` hooks from the core annotations
+  first. For a `definePreview` preview, it then reads the addons and the
+  preview settings. For a plain preview, it reads the default React renderer
+  annotations and then the preview module. It also holds
   `setupStories`, which keeps one active `beforeAll` setup for the process,
   keyed by its generation and its Storybook folder. It runs the hooks in order
   and keeps each cleanup that a hook returns. When a hook throws, it runs the
@@ -146,8 +147,9 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   story's `mokly` parameter and the view. It awaits `load()`, and renders the
   story's `unboundStoryFn` on the context that `load()` prepared, so that the
   loaders, the hooks, the decorators, and the markup share one context. A
-  Storybook without that function keeps the portable story call. Then it runs
-  the render's `beforeEach` cleanups in reverse order in a `finally` block.
+  Storybook without that function keeps the portable story call. It runs the
+  render's `beforeEach` cleanups in reverse order after markup or when story
+  preparation or rendering fails.
   A story error result carries the export ID, display name, and reason in
   logical source space. Mokly's authoring errors, coded errors, and errors
   from its output checks fail the request.
