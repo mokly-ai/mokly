@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { Window } from "happy-dom";
+
 import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
 import type { DetailRequest } from "../src/catalogue/detail_fences.js";
@@ -132,6 +134,7 @@ test("the embedded viewer requests a variant parent and shows its usage", async 
   assert.ok(parentDetail?.workspace);
   parentDetail.workspace = {
     ...parentDetail.workspace,
+    affected: [],
     usedBy: [
       {
         entryPath: "product/browse/home",
@@ -143,7 +146,20 @@ test("the embedded viewer requests a variant parent and shows its usage", async 
         direct: true,
         removed: false,
         comparisonEligible: false,
-        instances: 1,
+        instances: 3,
+        views: 4,
+      },
+      {
+        entryPath: "product/browse/details",
+        entryKind: "screen",
+        title: "Details",
+        viewport: "desktop",
+        colorScheme: "light",
+        instanceKey: "b".repeat(64),
+        direct: false,
+        removed: false,
+        comparisonEligible: false,
+        instances: 2,
         views: 2,
       },
     ],
@@ -155,6 +171,12 @@ test("the embedded viewer requests a variant parent and shows its usage", async 
   });
   assert.match(html, /<h3 class="mbk-reset" tabindex="-1">Used by<\/h3>/);
   assert.match(html, /data-usage-section="used-by"[\s\S]*>Welcome<\/a>/);
+  const { document } = new Window();
+  document.body.innerHTML = html;
+  const heading = document.querySelector(
+    '[data-inspect-section="usage"] > summary',
+  );
+  assert.equal(heading?.textContent, "Usage 2");
 });
 
 test("the embedded viewer resolves light fallback evidence across status, marks and comparison", () => {

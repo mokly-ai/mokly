@@ -1,11 +1,11 @@
-//! Index affected consumers and group their uses in evidence order.
+//! Index affected consumers and accumulate their rows in evidence order.
 //! Each consumer is the entry whose views its evidence names, so a component
 //! variant's own detail names the changed component and can compare.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_model::axes::EntryKind;
-use mokly_model::projection_usage::{self, UsageConsumer, UsageOccurrence};
+use mokly_model::projection_usage::{UsageAccumulator, UsageConsumer, UsageOccurrence};
 use mokly_model::public_detail::{RelatedComponent, UsageRow, VisualKind};
 use mokly_model::review_affected::{ConsumerKind, ReviewSide};
 
@@ -24,8 +24,7 @@ pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affecte
     let mut output = Affected::default();
     let references = References::new(result);
     let mut related_seen = BTreeSet::new();
-    let mut uses_seen = BTreeSet::new();
-    let mut uses: BTreeMap<&str, Vec<UsageOccurrence<'_>>> = BTreeMap::new();
+    let mut rows_by_component = BTreeMap::<&str, UsageAccumulator<'_>>::new();
     for effect in &result.review.affected {
         let mut projected = Vec::new();
         for evidence in &effect.evidence {
@@ -107,15 +106,15 @@ pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affecte
                 instance_key: &instance.instance_key,
                 direct: evidence.via.len() == 1,
             };
-            let component = effect.changed_component_id.as_str();
-            if uses_seen.insert((component, occurrence)) {
-                uses.entry(component).or_default().push(occurrence);
-            }
+            rows_by_component
+                .entry(effect.changed_component_id.as_str())
+                .or_default()
+                .add(occurrence);
         }
     }
-    output.rows = uses
+    output.rows = rows_by_component
         .into_iter()
-        .map(|(path, occurrences)| (path.to_owned(), projection_usage::group(occurrences)))
+        .map(|(path, rows)| (path.to_owned(), rows.into_rows()))
         .collect();
     output
 }

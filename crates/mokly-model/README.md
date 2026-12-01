@@ -105,9 +105,10 @@ cannot validate relationships that need this context.
 
 `projection` selects current public fields explicitly. It builds the tree,
 index, and pending details from a validated model and the graph's input keys.
-`projection_usage` derives one Used by row per consumer group from ready
-usage. Its grouping function also projects affected uses into rows. It omits
-workspace lists while their inputs are pending or unavailable. See the
+`projection_usage::workspaces` derives Used by rows from ready usage. It
+omits workspace lists while their inputs are pending or unavailable. The
+`UsageAccumulator` groups current uses and affected evidence as the producers
+visit them. See the
 [usage row contract](../../docs/protocol/mokly-live-evidence.md#usage-rows).
 `namespace` owns the fixed deployed directory names and their generated
 TypeScript constants, and `FONT_FACES`, the paths of the viewer's two faces,
