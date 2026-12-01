@@ -22,7 +22,9 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 `CatalogueAssembler` implements `dyn Assembler`. It consumes a render generation
 and the matching viewer package bytes, plus the command's retained `dyn ChangeState`. It omits only logical links that cannot cross the frame probe wire boundary.
 Other ranges and links stay inspectable. Frame probe failures carry a typed reason
-and the document route. It builds the canonical index and entry detail files
+and the document route. Assembly reads its documents through the generation's
+ordered comparison stream, so workers render a window of documents ahead of
+it while it writes each one in route order. It builds the canonical index and entry detail files
 with revision zero and no live capability, then writes the static deployment
 file after computing the deployment identity. The
 [format inventory](../../docs/protocol/mokly-format-versions.md) gives their
@@ -133,6 +135,8 @@ exercise retained recovery bytes through debug-only fault adapters.
 - [`src/assembly.rs`](./src/assembly.rs) defines `Assembler` and
   `CatalogueAssembler`, which assemble each document and reached resource
   into the private stage.
+- [`src/assembly_views.rs`](./src/assembly_views.rs) renders the planned
+  documents through the ordered stream and writes them in route order.
 - [`src/changes.rs`](./src/changes.rs) defines `ChangeState`, the retained
   comparison state that assembly reads.
 - [`src/transaction.rs`](./src/transaction.rs) defines `Transactions`,

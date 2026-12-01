@@ -63,8 +63,10 @@ export function mountLocalDocument(
     // brings no accepted document gives the mount five seconds to see one.
     let timer: number | undefined;
     let accepted = false;
+    // The runtime keeps its measurement for later picks and shares objects
+    // with this realm, so the host gets copies of every event and result.
     const emit = (event: FrameEvent) =>
-      notifyFrameListeners(win, listeners, event);
+      notifyFrameListeners(win, listeners, structuredClone(event));
     const disposeActivation = () => {
       activationController?.abort();
       activationController = undefined;
@@ -143,7 +145,7 @@ export function mountLocalDocument(
         const result = operation();
         await Promise.resolve();
         if (disposed) throw new FrameError("disposed");
-        return result;
+        return structuredClone(result);
       } catch (error) {
         throw error instanceof FrameError
           ? error

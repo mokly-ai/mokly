@@ -1,6 +1,8 @@
 import vm from "node:vm";
 
 export function probeHarness(bundle: string, query: string, hasMap = true) {
+  const declaredHost =
+    new URLSearchParams(query).get("mokly-host") ?? "https://app.test";
   const messages: { data: string; origin: string }[] = [];
   const listeners = new Map<string, EventListener>();
   const documentListeners = new Map<string, EventListener>();
@@ -158,7 +160,8 @@ export function probeHarness(bundle: string, query: string, hasMap = true) {
       frames.clear();
       for (const callback of callbacks) callback(time);
     },
-    send(data: unknown, origin = "https://app.test", source: unknown = parent) {
+    // An inert case then stays inert only because the probe refused its host.
+    send(data: unknown, origin = declaredHost, source: unknown = parent) {
       listeners.get("message")?.({
         data,
         origin,
