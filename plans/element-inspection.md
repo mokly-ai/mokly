@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 2, 4, and 5 on 2026-12-01. Decisions 3 and 6 wait for Cal.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered every decision by 2026-12-01.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -26,7 +26,12 @@ The change does not cover these:
   chat;
 - the CSS rules of an element;
 - element maps for pages, Markdown documents, comparison panes, and removed
-  previews.
+  previews;
+- the server step of Mokly Cloud's comments that carries a reference to a
+  later publication with the alignment crate, which W-297 builds;
+- a JavaScript build of the alignment for hosts without a Rust server;
+- the web fonts of a private comparison document, which load without the
+  catalogue cookie.
 
 Contract owners:
 
@@ -37,6 +42,11 @@ Contract owners:
 - A new page, `docs/protocol/mokly-viewer-element-selection.md`: element
   selection on the canvas, the element events, the element pick, element
   markers, element highlight, and scroll to an element.
+- A new page, `docs/protocol/mokly-element-references.md`: the element
+  reference, the alignment of two maps, and its results.
+- The [viewer API](../docs/protocol/mokly-viewer-api.md) and the
+  [shell fences](../docs/protocol/mokly-shell-fences.md): the host
+  transport and its credential rule.
 - [Frame probe wire](../docs/protocol/mokly-frame-probe-wire.md) and
   [frame probe](../docs/protocol/mokly-frame-probe.md).
 - [Canvas selection](../docs/protocol/mokly-viewer-selection-canvas.md) and
@@ -45,11 +55,15 @@ Contract owners:
   [shell delivery](../docs/protocol/mokly-shell-delivery.md),
   [static build](../docs/protocol/mokly-export.md), and
   [format versions](../docs/protocol/mokly-format-versions.md).
-- The cloud's [artifact compatibility](../docs/protocol/cloud/mokly-artifact-compatibility.md)
-  and [catalogue hosting](../docs/protocol/cloud/catalogue-hosting.md).
+- The cloud's [artifact compatibility](../docs/protocol/cloud/mokly-artifact-compatibility.md),
+  [catalogue hosting](../docs/protocol/cloud/catalogue-hosting.md),
+  [viewer](../docs/protocol/cloud/viewer.md), and
+  [viewer host](../docs/protocol/cloud/viewer-host.md).
 - The READMEs of `packages/frame`, `packages/viewer/src/shell`,
-  `packages/ui`, `crates/mokly-html`, `crates/mokly-server`, and
-  `crates/mokly-static`, and the [Rust core architecture](../docs/architecture/rust-core.md).
+  `packages/viewer/src/previews`, `packages/ui`, `packages/app`,
+  `crates/mokly-html`, `crates/mokly-server`, `crates/mokly-static`, and
+  the new `crates/mokly-element-match`, and the
+  [Rust core architecture](../docs/architecture/rust-core.md).
 
 Replaced ways:
 
@@ -60,6 +74,19 @@ Replaced ways:
   - the frame tests in `packages/frame/tests` and `tests/`;
   - the wire and format docs and the cloud compatibility doc;
   - the cloud runbook `docs/ops/mokly-release-cutover.md`.
+- Mokly Cloud's private comparison overlay → the comparison itself, through
+  the host transport of decision 6. The mockups move in Milestone 1. The app
+  moves, and the overlay is deleted, in Milestone 11. Consumers:
+  - the `comparison` error handler and the stage overlay in
+    `packages/app/src/viewer/published.web.tsx:99-108`;
+  - the step at `packages/app/src/_tests_/viewer/access.spec.ts:198-233`;
+  - the cloud mockups that draw `comparisonBlocked` and
+    `ComparisonOverlay` under `docs/mockups/src/screens/product/viewer/`,
+    the `comparison` state of
+    `docs/mockups/src/entries/product/viewer/standalone/catalogue.mockup.tsx`,
+    and their tests `docs/mockups/src/_tests_/folio.test.ts` and
+    `docs/mockups/src/_tests_/viewer-recovery.spec.ts`;
+  - the overlay rule of `docs/protocol/cloud/viewer.md:49-55`.
 
 ## Decisions
 
@@ -117,43 +144,49 @@ step, and hover outlines what the next click selects.
 
 ### 3. How an element reference finds its element in a later build
 
-Changed on 2026-12-01. Cal asked: "could we do some kind of best matching?"
-Options G and H add best matching. A third options check added I and J, and it
-moved the recommendation from G to I. Decision 5 chose element markers in this
-change, so this answer is part of this change.
+Chosen: **I**, on 2026-12-01, by Cal, after he asked for best matching. A host
+aligns the map of the reference's build with the later map, region by region.
+Unchanged runs of rows anchor first and give certain answers. A unique `id`,
+then a unique tag and text digest, give certain moves. Only then does a scored
+guess run, and the result marks it as a guess. Each later element serves at
+most one earlier element. One implementation lives in a `mokly-*` crate, and a
+host runs it where it can read both maps, such as Mokly Cloud's server.
 
-- **Severity:** Medium. **Effort:** Large.
-- **Source:** Design.
-- **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-instances.md:53-112`, `docs/protocol/mokly-comparison-region-pairing.md:28-40`, `docs/protocol/cloud/screen-comments.md:12-44`.
-- **Background:**
-  - An instance key survives prop, style, order, and layout edits (`docs/protocol/mokly-instances.md:53-87`). A comment on an instance can follow later builds.
-  - An element number changes when an element is added or removed earlier in the page.
-  - Mokly Cloud shows each publication from a separate origin, so it cannot read the page. It learns about elements only from the maps and the frame probe.
-  - Mokly Cloud keeps the files of every ready publication until its project is deleted (`docs/protocol/cloud/retention.md:11-19`), so the map of a comment's build stays readable.
-  - Item 2 of workspace W-297 asks what a comment attaches to. Cal asked there for comments on any element, with a point as the fallback.
-  - Instance resolution allows no guess (`docs/protocol/mokly-instances.md:108-112`). Region pairing pairs by a unique identity first, such as a unique `id`. It then accepts a scored guess only at 0.45 or more with a lead of 0.15 (`docs/protocol/mokly-comparison-region-pairing.md:28-40`).
-  - In the example catalogue, 70% of the elements have no text of their own, and 28% have a unique `id` or a unique tag and text inside their owner.
-- **Problem:** No rule says how a host finds the same element in a later build, how sure the match is, or when the element is gone.
-- **Impact if no action:** Element markers cannot keep a reference across builds, and Milestone 3 cannot fix the map fields.
-- **Root question:** How does a host find the same element in a later build, say how sure the match is, or learn that the element is gone, without reading the page?
-- **Options:**
-  - **A.** A reference holds the view, its document key, and the element number. It resolves only on the same document. A host that needs a lasting anchor uses the owning instance. A style or text edit changes the document key, so it detaches every reference of the view. Effort: Small.
-  - **B.** The core gives each element a key. The key is a digest of the element's owner scope and its tag path inside that scope. The owner scope is the owning instance or the entry, with the receiving slot. The tag path counts only the scope's own elements, by tag name and position among siblings with the same tag. The viewer exports `resolveElement`, which returns present, changed, or missing. It compares the key and a fingerprint of the tag, the `id`, and the `class`. An insert before the element among siblings with the same tag and class, such as list rows, moves the reference to a neighbour, and it still resolves present. Effort: Medium.
-  - **C.** The map gives each element its parent, tag, `id`, and `class`, but no key. The viewer exports a pure `resolveElement` that matches a stored element description against a new map with the same rules as B. A server cannot compare references without the viewer. Effort: Medium.
-  - **D.** Only an element that the author names gets a lasting key, through its `id` or a reserved `mokly-element` attribute. Every other element gets A. Authors must name each element that reviewers may comment on. Effort: Medium.
-  - **E.** The core writes one structure digest into each map, over the rows without their source locations. A reference holds the element number and this digest. It resolves present only in a later map of the same view with the same digest, and missing otherwise. It survives style, text, and source-line edits, and it never names a different element. An element added or removed anywhere in the view detaches every element reference of the view. Effort: Small.
-  - **F.** The core writes a structure digest for each owner region of a view: the tag, `id`, `class`, and parent of the region's own elements, with each nested region as one placeholder. A reference holds the region's owner, the element's position in the region, and the digest. The owner is the entry, an instance key, or a slot key. The reference resolves present when a later view has the same owner with the same digest. It resolves changed when the owner exists with another digest, so the host can fall back to the owning instance. Otherwise it resolves missing. It survives every edit outside the element's own region and never names a different element. An element added or removed in the same region, such as a new list row, detaches every reference of that region. Effort: Medium.
-  - **G.** Best matching from a stored description. The map also gives each element a short fingerprint of its text and the region digests of F. A reference holds the owner, the tag, the `id`, the classes, the tag path, the position, the text fingerprint, and the region digest. `resolveElement` returns present on F's exact match. Otherwise it scores each element of the same owner and tag, and it returns matched for the best one above a threshold with a lead, or changed, or missing. F's digest holds no text, so two siblings with the same markup that swap their text resolve present on the wrong sibling. One insert or class change in the region turns each reference of the region into a guess, also a unique `id` match. The reference holds raw classes and a tag path, so it can pass the 1,024-character limit of the comments draft. Effort: Large.
-  - **H.** G without the text fingerprint. The maps stay smaller, but siblings that share a tag and classes tie more often and resolve changed. If position breaks the tie, H names the neighbour after an insert, which is B's failure shown as a guess. Effort: Large.
-  - **I.** Align the map of the reference's build with the later map. The reference keeps A's small fields. Regions pair by owner key and placement. Unchanged runs of rows anchor first and resolve present. A single changed row between two anchors resolves present and says that it changed. A unique `id`, then a unique tag and text digest, resolve moved. Then a score with a minimum and a lead resolves matched, which the host shows as a guess. Each later element serves at most one earlier element. Otherwise the result is changed, or missing when the owner is gone. One implementation lives in a `mokly-*` crate, and a host runs it where it can read both maps, such as Mokly Cloud's server. The viewer draws markers on the element numbers that the host passes. A host without the earlier map cannot carry a reference forward. W-297 adds the server step. Each map gains a 32-bit digest of each element's own text: the example's maps grow from 1.23 MB to 1.50 MB with gzip. Effort: Large.
-  - **J.** Unique identity only, with no score. The reference holds F's fields, the digests of the element's `id` and own text, and whether each was unique in its owner. It resolves present on F's exact match. Otherwise an element of the same owner with the same unique `id`, or the same unique tag and text digest, resolves moved. Otherwise it resolves changed or missing, as F does. It never chooses among similar elements, and a server compares digests, so a Rust check cannot disagree with the viewer. A text edit detaches the reference, and any change in the region detaches each element without a unique identity, which is 72% of the example's elements. Effort: Large.
-- **Left out:** Anchoring by the element's text alone, because 70% of the elements have no text of their own. Anchoring by source location, carried across commits through the Git diff, because React renders have no element location. Matching inside the frame against the live page, because it needs a mounted frame for each view, and a server cannot check what an untrusted frame reports. The owning instance with a point inside its box, because it finds what now sits at the point, not the same element. W-297 keeps it as its point fallback. A match in the core at build time, because the core compares a build only with its merge base and never sees the build of a comment.
-- **Wider fix:** None. This is a design question, not a class of defect.
-- **Previous examples:** `resolveInstance` allows no guess (`docs/protocol/mokly-instances.md:108-112`). Region pairing uses unique identities and then a scored guess with a minimum and a lead (`docs/protocol/mokly-comparison-region-pairing.md:28-40`). Option I applies that pattern to map rows.
-- **Related:** Decision 5 chose element markers, which keep references, so this answer is needed in this change. Decision 6 sets how the viewer loads a private catalogue's map. W-297 item 2: options B, F, G, H, I, and J make its exact-element option possible. The comments draft marks each thread of a materially changed view outdated (`docs/protocol/cloud/screen-comments.md:37-41`), so under that draft, matching decides only for views that a component edit affects without a material change. F to J pair regions by owner key and placement, because slot content that renders more than once has several regions with one key.
-- **Recommendation:** I, after the third options check. The earlier recommendations were B, F, and G. I gives a certain answer for common edits, such as an inserted row or a class change elsewhere in the region, where G guesses or detaches. It follows the region pairing pattern, keeps a small reference, and has one implementation, so the viewer and the server cannot disagree. G stays the choice when a reference must resolve without its earlier build. J is the safer choice when a wrong guess is worse than a detached comment.
-- **Action:** ask the user, because I adds guesses and a server step for the comments work, J refuses every guess, and G works without the earlier build. The options trade certainty against reach.
+- Reason: it is best matching with certain answers for common edits, such as
+  an inserted row or a class change elsewhere in the region. It guesses only
+  when it must, and it marks each guess, as region pairing does. One
+  implementation keeps the viewer and the server in agreement.
+- Rejected:
+  - **A**, the same document only, because any style or text edit detaches
+    the reference.
+  - **B**, a key from the owner and the tag path, because an insert among
+    identical rows moves the reference to a neighbour with no sign.
+  - **C**, B's matching in the viewer only, because a server cannot check it.
+  - **D**, keys only for elements that the author names, because authors must
+    name each element that reviewers may comment on.
+  - **E**, one digest for each map, because one added element detaches every
+    reference of the view.
+  - **F**, one digest for each region, because one added row detaches every
+    reference of its region.
+  - **G**, best matching from a stored description, because two siblings that
+    swap their text resolve on the wrong sibling, and one insert turns every
+    reference of the region into a guess.
+  - **H**, G without text, because more elements tie, and a position
+    tie-break repeats B's failure as a guess.
+  - **J**, unique identity only, because the options check measured that 72%
+    of the example's elements have no unique identity in their owner.
+- Left out: text alone, because 70% of the example's elements have no text of
+  their own. Source lines followed through Git, because React screens have no
+  element lines. Matching in the live frame, because a server cannot check an
+  untrusted frame. A point inside the component, because it finds whatever
+  sits there now; W-297 keeps it as its point fallback. A match in the core at
+  build time, because the core never sees the build of a comment.
+- Cost: a host without the earlier map cannot follow a reference. Mokly
+  Cloud's comments work in W-297 adds the server step. Each map gains a
+  32-bit digest of each element's own text. The options check measured that
+  the example's maps then grow from 1.23 MB to 1.50 MB with gzip.
+- The options checks of 2026-11-30 and 2026-12-01 added options E to J. The
+  recommendation moved from B to F, then to G, then to I.
 
 ### 4. How much the frame probe script may grow
 
@@ -206,35 +239,36 @@ features. Effort: Large.
 
 ### 6. How a private catalogue's element maps reach the viewer
 
-- **Severity:** Medium. **Effort:** Large.
-- **Source:** Design. The third options check found it, and a fourth options check widened it on 2026-12-01.
-- **Category:** Docs or spec.
-- **Location:** `docs/protocol/cloud/viewer.md:29-50`, `docs/protocol/mokly-shell-fences.md:52-57`, `packages/viewer/src/catalogue/sources.ts:71-88`, `packages/app/src/viewer/catalogue-source.web.ts:146-167`.
-- **Background:**
-  - Mokly Cloud's app reads the index and each entry detail itself, with the catalogue cookie of a private catalogue, and passes them to the viewer as objects.
-  - The catalogue cookie lives 300 seconds (`docs/protocol/cloud/catalogue-hosting.md:150-155`). The app renews it only when one of its own detail reads gets 401, and then it repeats the read once.
-  - The viewer's own reads omit credentials, as the shell fences require for an embedded viewer, and its API has no transport for them. Today these reads are comparison documents and removed previews. For a private catalogue they answer 401.
-  - The cloud docs say that private comparisons and previous versions wait for a viewer that documents a transport for every read that the package makes.
-  - The plan loads element maps as such a read. Free projects are public. On the team plan, new projects are private by default (`docs/protocol/cloud/billing-plan-gates.md:18`).
-- **Problem:** No rule says how the viewer loads the element map of a private catalogue.
-- **Impact if no action:** Element selection, element details, and element markers fail on every private publication in Mokly Cloud, which includes most team-plan projects.
-- **Root question:** How does the embedded viewer read the files that it needs from a private catalogue, when only the host holds the access and only the host can renew it?
-- **Options:**
-  - **A.** Change nothing. Element inspection works in Serve, in static builds, and for public catalogues in Mokly Cloud. Private catalogues show the unavailable state, as their comparisons do now. The comments work then gets no element pins on private projects, against the reason of decision 5. Effort: Small.
-  - **B.** The viewer takes an optional host source for element maps, beside `detail`. Mokly Cloud's app loads each map with its catalogue cookie and passes it as an object. Its read renews after a 401 and repeats once, as its detail reads do. Private comparisons and previous versions stay unavailable. Effort: Medium.
-  - **C.** The viewer takes one optional credentials choice for every file that it reads itself, and Mokly Cloud's app sets it to send the catalogue cookie. The viewer cannot ask the host to renew the cookie, so its reads fail 300 seconds after each renewal, until a detail read renews it. It changes the rule that an embedded viewer omits credentials, and it conflicts with the recommended option of `plans/follow-ups/viewer-credential-rule.md`. Effort: Large.
-  - **D.** The viewer takes one optional host transport for every file that it reads itself: element maps, comparison documents, and previous versions. Mokly Cloud's app implements it with its catalogue cookie, and it renews after a 401 and repeats once. It works for any access, such as a token, and the package holds no credential itself. The web fonts of a private comparison still fail, because a document at the app origin loads its fonts without the cookie. Effort: Large.
-  - **E.** Each view's map moves into the entry detail, which the host already loads. The detail needs version 5 and grows on every navigation. Released CLIs write detail version 4, so their publications stop loading in Mokly Cloud until they are built again. Effort: Large.
-- **Left out:**
-  - A Mokly Cloud patch of the package's fetch, or a service worker that adds the cookie: it changes every request of the app document, and no export promises that the package calls the global `fetch` when it reads.
-  - Element maps inside the frame probe's messages: the map would cross the frame boundary from an untrusted page, against the reason of decision 1.
-  - C with a host renewal callback, and a typed host source for each kind of read: D is better on every point, with one prop for every read and no credential in the package.
-  - Not real choices: maps in the index, which loads before the first screen and would hold every map; an open address for the maps, which exposes private files; the frame adapter as the carrier, which is B behind the frame interface; a map route on the API origin, which is one way for a host to build B or D; and cookie-free access, which `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md` owns.
-- **Wider fix:** D. It removes the class of reads that fail for private catalogues, which comparisons and previous versions already show, and it keeps working when the access is not a cookie. C is a direct fix, because it must know that the access is a valid cookie.
-- **Previous examples:** Private comparisons and previous versions fail for the same reason (`docs/protocol/cloud/viewer.md:29-45`). The index and the details already go through the host for the same reason.
-- **Related:** Decision 5 chose element markers, which load maps too. Under decision 3's option I, Mokly Cloud's server reads maps with its own access, but the viewer still needs them for selection and details. C and D apply option B of `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, which Cal deferred on 2026-11-01. They make the overlay message of `plans/follow-ups/private-comparison-overlay-blocks-current.md` untrue. `plans/follow-ups/private-frames-break-after-cookie-expiry.md` has the same 300-second cause.
-- **Recommendation:** D, after the fourth options check. The first recommendation was C. D keeps private maps, comparisons, and previous versions readable for the whole session, because the host renews its access, and the package holds no credential. Choose B when private comparisons should stay with their deferred follow-up.
-- **Action:** ask the user, because B, C, and D add public viewer API that no requirement covers, and D also takes up a choice that Cal deferred on 2026-11-01.
+Chosen: **D**, on 2026-12-01, by Cal. The viewer takes one optional host
+transport for every file that it reads itself: element maps, comparison
+documents, and previous versions. Mokly Cloud's app implements it with its
+catalogue cookie. A read that answers 401 runs the access exchange once more
+and repeats once, as the app's detail reads do. Without a transport, the
+viewer's own reads keep omitting credentials.
+
+- Reason: private maps, comparisons, and previous versions stay readable for
+  the whole session, the host renews its own access, and the package holds no
+  credential. It also works for an access that is not a cookie, such as a
+  token.
+- Rejected: **A**, change nothing, because most team-plan projects are
+  private and would get no element inspection. **B**, a source for maps
+  only, because private comparisons would stay broken. **C**, a credentials
+  setting, because the viewer cannot renew the catalogue cookie, which lives
+  300 seconds. **E**, maps in the entry details, because publications of
+  released CLIs would stop loading until they are built again.
+- Left out: a Mokly Cloud patch of the package's fetch, because it changes
+  every request of the app. Maps inside the probe's messages, because they
+  would come from an untrusted page.
+- This applies option B of
+  `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`,
+  which Cal deferred on 2026-11-01. Its blocked-cookie question stays open.
+- Private comparisons then work in the embedded viewer. So Mokly Cloud's
+  overlay that says comparisons of private publications are unavailable goes,
+  with its mockups and its test. The option text named that result. The web
+  fonts of a private comparison still load without the cookie, because a
+  document at the app origin loads its fonts in CORS mode.
+- The options checks of 2026-12-01 raised this decision and moved the
+  recommendation from C to D.
 
 ## Design
 
@@ -247,8 +281,8 @@ features. Effort: Large.
   an element, as the
   [comparison contract](../docs/protocol/mokly-comparison.md#tree-model)
   defines ownership. Content outside every region belongs to the screen.
-- **Element reference:** what a host keeps of a chosen element. Decision 3
-  sets its fields.
+- **Element reference:** what a host keeps of a chosen element: the view, its
+  document key, and the element number.
 
 ### The element map
 
@@ -273,9 +307,8 @@ features. Effort: Large.
   positions, as decision 1 already said.
 - The map gives no CSS rules, no text, and no attribute other than `id` and
   `class`. Design call (2026-11-30): the details panel needs only these, and
-  each extra attribute grows every map. Decision 3 adds the fields that its
-  chosen option needs, such as region digests or a text fingerprint, which
-  does not hold the text.
+  each extra attribute grows every map. Decision 3 adds a digest of each
+  element's own text, which holds no text, and a region table.
 
 ### Element numbers
 
@@ -330,9 +363,9 @@ features. Effort: Large.
 - The viewer loads a map only on the first element interaction of a frame:
   the hover or the click inside a selected component of decision 2, an
   element pick, an element marker, an element highlight, or a scroll to an
-  element. It keeps the map per document key. It uses the fetch rules of
-  comparison documents, and decision 6 sets how a private catalogue's map
-  loads.
+  element. It keeps the map per document key. It reads the map through the
+  host transport of decision 6 when the host gives one, and otherwise under
+  the fetch rules of comparison documents.
 - Design call (2026-11-30): one file per document key, not a field of the
   entry detail. A detail loads on each navigation, and the maps are needed
   only for element work. The detail format and the cloud readers then stay as
@@ -407,18 +440,89 @@ features. Effort: Large.
 ### Public API
 
 - Under decision 5, `@mokly/viewer` exports an `ElementRef` with the scope
-  fields of `InstanceRef`, the element number, and the fields that
-  decision 3 adds.
+  fields of `InstanceRef`, the document key of its view, and the element
+  number.
 - Hover and click events report the element under the pointer beside the
   instance. `startPick` takes an element target, and `onPickEnd` reports the
   picked element.
 - A `ViewerMarker` can name an element. Hosts can highlight elements and
   scroll to an element, as they do for instances. The marker states and the
   refresh rules follow the marker contract.
+- `MoklyViewerProps` gains the optional host transport of decision 6.
 - The docs milestone sets the exact types.
 - Mokly Cloud's app passes no inspection feature to the viewer today
-  (`packages/app/src/viewer/published.web.tsx:140-150`). Decision 6 sets
-  what the app passes so that private catalogues load their maps.
+  (`packages/app/src/viewer/published.web.tsx:140-150`). It passes the
+  transport for a private catalogue in Milestone 10.
+
+### Element references
+
+- An `ElementRef` names an element of one document. The viewer accepts it
+  only on a mounted frame of that document key. Otherwise a marker reports
+  unavailable, and a highlight or a scroll rejects with `missing-instance`,
+  as for an absent instance key. Design call (2026-12-01): the document
+  key belongs to the reference. A host then cannot name an element of
+  another build by mistake, and the key names the map of the build.
+- A host that keeps a reference across builds aligns the two maps with the
+  alignment crate of decision 3. It passes the later element number to the
+  viewer. The viewer runs no alignment.
+- Each map row gains a 32-bit digest of the element's own text: its child
+  text nodes, with whitespace collapsed. The digest holds no text. The docs
+  milestone names the hash.
+- Each map holds a region table. For each region index it gives three
+  values:
+  - the kind: the entry root, an instance, or a slot;
+  - the instance key or the slot key;
+  - the placement among the regions with the same key.
+- Design call (2026-12-01): the region table goes in the map, so that the
+  alignment needs only two maps and no entry details.
+- The alignment pairs regions by key and placement. Inside a pair it
+  anchors unchanged runs of rows first. It accepts one changed row between
+  two anchors as present and changed. Then it pairs unique `id`s, then
+  unique tag and text digests, and last it accepts a scored guess above a
+  minimum and with a lead.
+- Each earlier element gets one result:
+  - present, or present with a changed row;
+  - moved;
+  - matched, which is a guess with its score;
+  - changed, when the owner exists;
+  - missing, when the owner is gone.
+- Each later element serves at most one earlier element.
+- Design call (2026-12-01): integer weights and thresholds, so that every
+  platform gives the same answer. The docs milestone sets them from a test
+  corpus, and starts from the thresholds of region pairing.
+- Design call (2026-12-01): a new crate, `mokly-element-match`, holds the
+  alignment and depends only on `mokly-model`. A host then links the
+  matcher without the render core, and the core holds no code that no core
+  path runs.
+- No `mkc-` crate depends on a `mokly-*` crate today. The repository rules
+  allow it, and the cloud's artifact compatibility page names the crate as
+  a documented export.
+- Serve and the static shell render no host markers, so they need no
+  alignment.
+
+### Host transport
+
+- When the host gives a transport, the viewer passes each of its own reads
+  to it: element maps, comparison documents, and previous versions. It
+  passes the URL, the abort signal, and the kind of read.
+- The viewer keeps every check that it makes on a response today: the final
+  origin, the status, the content type, and the size limit. Design call
+  (2026-12-01): the checks stay in the viewer, so that a host transport
+  cannot weaken them.
+- Without a transport, an embedded viewer's reads keep
+  `credentials: "omit"`, and the standalone shell keeps
+  `credentials: "same-origin"`.
+- Mokly Cloud's app passes a transport for a private catalogue only. It
+  sends the catalogue cookie. A 401 runs the access exchange once more and
+  repeats the read once. Reads at the same time share one exchange. Its
+  detail reads already work this way.
+- The app's private comparison overlay goes. A read that still fails shows
+  the package's own failure state with Try again. Design call
+  (2026-12-01): no app overlay for a failed private read, because the
+  package's failure state already names the failure and offers Try again.
+- The web fonts of a private comparison document still load without the
+  cookie. The cloud viewer doc states that limit, and a follow-up item
+  records it.
 
 ### Cloud
 
@@ -434,6 +538,21 @@ features. Effort: Large.
   under 640 KiB, and it is about 513 KiB now.
 - The runbook `docs/ops/mokly-release-cutover.md` covers the frame upgrade
   from version 4 to 5.
+- Private catalogues read their maps, comparisons, and previous versions
+  through the host transport, so the private artifact limit of
+  `docs/protocol/cloud/viewer.md:29-55` narrows to the web fonts of
+  comparison documents.
+- Four follow-up items name that limit or its cause. The milestone that
+  edits their protocol section updates each one, as the `plans` skill
+  says:
+  - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`
+    narrows to its blocked-cookie question;
+  - `plans/follow-ups/private-comparison-overlay-blocks-current.md` goes
+    with the overlay;
+  - `plans/follow-ups/private-frames-break-after-cookie-expiry.md` keeps
+    its frames question and links the transport;
+  - `plans/follow-ups/viewer-credential-rule.md` keeps its rule for a
+    viewer without a transport.
 
 ### Size and cost
 
@@ -453,7 +572,9 @@ Depends on: none
 
 Draw element selection in the design catalogue, in both viewports, with the
 second click that decision 2 chose. The page `design/canvas/inspect` already
-renders five screens, so the element states go to a new child page.
+renders five screens, so the element states go to a new child page. Then
+update the cloud mockups that draw the private comparison overlay, which
+decision 6 removes.
 
 - [ ] Add the child page `design/canvas/inspect/elements` with its
       `_folder.json` and entry module, linked from `design/canvas/inspect`.
@@ -478,6 +599,21 @@ renders five screens, so the element states go to a new child page.
       with their styles under `examples/basic/design-library`.
 - [ ] Run the mockup check named in `AGENTS.md`. Smoke-test the changed pages
       through `npm run dev`.
+- [ ] Update the cloud mockups that draw a private comparison as blocked, so
+      that a private comparison draws as a public one does:
+  - [ ] `ComparisonOverlay` in
+        `docs/mockups/src/screens/product/viewer/published-slots.tsx`, and
+        `comparisonBlocked` in
+        `docs/mockups/src/screens/product/viewer/screen.tsx` and
+        `docs/mockups/src/screens/product/viewer/published-viewer.tsx`;
+  - [ ] `ViewerStandaloneComparisonScreen` in
+        `docs/mockups/src/screens/product/viewer/standalone-screen.tsx`, and
+        the `comparison` state of
+        `docs/mockups/src/entries/product/viewer/standalone/catalogue.mockup.tsx`;
+  - [ ] their tests in `docs/mockups/src/_tests_/folio.test.ts` and
+        `docs/mockups/src/_tests_/viewer-recovery.spec.ts`, under the removal
+        rule of the `testing` skill.
+- [ ] Run the cloud mockup check that `docs/mockups/README.md` gives.
 - [ ] Update the design and the TODOs of this plan for each problem that the
       mockups show.
 
@@ -503,25 +639,48 @@ that links the milestone that builds it.
       rounded up to the next 256 bytes.
 - [ ] Add `docs/protocol/mokly-viewer-element-selection.md`: the clicks of
       decision 2 with the keyboard path, the element events, the element
-      pick, element markers, element highlight, scroll to an element, and
-      the element reference under decision 3. Link it from
+      pick, element markers, element highlight, and scroll to an element.
+      Link it from
       `docs/protocol/mokly-viewer-selection.md`, which is near the cap, from
       `docs/protocol/mokly-viewer-selection-canvas.md`, and from
       `docs/protocol/mokly-viewer-markers.md`.
 - [ ] Update `docs/protocol/mokly-component-inspector-design.md` with the
       element Selection section and the new artboards.
-- [ ] Update `docs/protocol/mokly-viewer-api.md` with the element types.
+- [ ] Add `docs/protocol/mokly-element-references.md`: the element
+      reference, the region table, the text digest, the alignment of two
+      maps with its results, its integer weights and thresholds, and the
+      alignment crate as its one implementation.
+- [ ] Update `docs/protocol/mokly-viewer-api.md` with the element types and
+      the host transport.
+- [ ] Update the credential rules of `docs/protocol/mokly-shell-fences.md`
+      and `docs/protocol/mokly-export-delivery.md` for the host transport.
 - [ ] Update `docs/protocol/mokly-artifact-paths.md`,
       `docs/protocol/mokly-shell-delivery.md`, `docs/protocol/mokly-export.md`,
       and `docs/protocol/mokly-component-controls.md` with the map route.
 - [ ] Update `docs/protocol/mokly-format-versions.md` with element map 1 and
       wire 5.
-- [ ] Update `docs/protocol/cloud/mokly-artifact-compatibility.md`,
-      `docs/protocol/cloud/catalogue-hosting.md`, and
-      `docs/ops/mokly-release-cutover.md`. Update the private artifact
-      limit of `docs/protocol/cloud/viewer.md` under decision 6.
-- [ ] Update the data flow of `docs/architecture/rust-core.md`, and split it
-      if it passes 250 lines.
+- [ ] Update `docs/protocol/cloud/mokly-artifact-compatibility.md` with the
+      map paths, the host transport, and the alignment crate as a
+      documented export. Update `docs/protocol/cloud/catalogue-hosting.md`
+      and `docs/ops/mokly-release-cutover.md`.
+- [ ] Narrow the private artifact limit of `docs/protocol/cloud/viewer.md`
+      to the web fonts of comparison documents, and remove its overlay rule.
+      Update the sources of `docs/protocol/cloud/viewer-host.md` with the
+      transport.
+- [ ] Update the follow-up items that name the private artifact limit or its
+      cause, in the same commit as the cloud doc edits:
+  - [ ] narrow
+        `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`
+        to its blocked-cookie question, with decision 6 and its date;
+  - [ ] link the transport from
+        `plans/follow-ups/private-frames-break-after-cookie-expiry.md` and
+        `plans/follow-ups/viewer-credential-rule.md`;
+  - [ ] note decision 6 in
+        `plans/follow-ups/private-comparison-overlay-blocks-current.md`,
+        which Milestone 11 deletes.
+- [ ] Update the data flow and the crate table of
+      `docs/architecture/rust-core.md` with the maps and the
+      `mokly-element-match` crate, and split it if it passes 250 lines.
 - [ ] Add the new pages to `docs/protocol/README.md`.
 
 ## Milestone 3: Element maps in the core
@@ -541,9 +700,8 @@ tree, and keep it with its document. Nothing delivers it yet.
   - [ ] Skip `template` content and `noscript` content.
   - [ ] Leave out the map of a view with more than 1,000,000 elements.
 - [ ] Compute the element count and the tag checksum.
-- [ ] Add the reference data that decision 3 chooses: element keys for B, one
-      structure digest for E, the region digests for F, the region digests
-      and text fingerprints for G, or the text digests for I and J.
+- [ ] Add the 32-bit digest of each element's own text to its row, and the
+      region table to the map, as decision 3 needs.
 - [ ] Keep the map in the document's `Artifact`
       (`crates/mokly-graph/src/cache.rs:20`) and in the render store entry,
       and raise the render store entry version.
@@ -616,14 +774,13 @@ Carry the element messages across origins.
 
 ## Milestone 7: Element selection in the viewer
 
-Depends on: 4, 6
+Depends on: 4, 6, 10
 
 Load the maps, hold an element selection, and add the host features. This
 milestone has no visible UI.
 
-- [ ] Load a frame's map on its first element interaction, under the fetch
-      and credential rules of comparison documents, and keep it per
-      document key.
+- [ ] Load a frame's map on its first element interaction through the host
+      transport when the host gives one, and keep it per document key.
 - [ ] Send the map's count and checksum to the adapter, and handle a failed
       runtime check.
 - [ ] Add the element selection to the reducer in
@@ -634,11 +791,8 @@ milestone has no visible UI.
 - [ ] Add element markers, element highlight, and scroll to an element,
       beside their instance forms in `packages/viewer/src/shell/frame_markers.ts`
       and `packages/viewer/src/shell/frame_inspection_controller.ts`.
-- [ ] Add the resolver that decision 3 chooses: `resolveElement` in the
-      viewer for B, C, E, F, G, H, or J, or the map alignment in a
-      `mokly-*` crate for I.
-- [ ] Add the private catalogue access that decision 6 chooses, and pass it
-      from Mokly Cloud's app in `packages/app/src/viewer/published.web.tsx`.
+- [ ] Accept an `ElementRef` only on a mounted frame of its document key, for
+      markers, highlights, and scrolls.
 - [ ] Add viewer tests for the loader, the reducer, and the host features.
 
 ## Milestone 8: Element selection UI
@@ -660,7 +814,65 @@ Show element selection on the canvas and in Inspect, as the mockups draw it.
 - [ ] Add browser specs for element selection in Serve, in a static build,
       and with `postMessageAdapter`.
 
-## Milestone 9: Verification, commit, review, and pull request
+## Milestone 9: Element reference alignment
+
+Depends on: 3
+
+Add the one implementation of the map alignment of decision 3, for hosts
+such as Mokly Cloud's server. No Mokly path runs it.
+
+- [ ] Add the crate `crates/mokly-element-match`, which depends only on
+      `mokly-model`, with its README in the order of the `documentation`
+      skill. Build it.
+- [ ] Pair regions by key and placement.
+- [ ] Inside each pair, anchor unchanged runs of rows, accept one changed row
+      between two anchors, then pair unique `id`s, then unique tag and text
+      digests, then accept a scored guess above the minimum and with the
+      lead.
+- [ ] Give each earlier element one result: present, present with a changed
+      row, moved, matched with its score, changed, or missing. Serve each
+      later element at most once.
+- [ ] Add a test corpus of map pairs with their expected results: an
+      inserted row, swapped sibling text, a class change, a moved element, a
+      removed owner, and repeated slot placements.
+
+## Milestone 10: Host transport for the viewer's own reads
+
+Depends on: 2
+
+Route the viewer's own reads through the host transport of decision 6, and
+let Mokly Cloud's app read private files through it.
+
+- [ ] Add the optional transport to `MoklyViewerProps` in
+      `packages/viewer/src/host/types.ts`.
+- [ ] Route the comparison documents and the previous versions through it,
+      in `packages/viewer/src/previews/presentation.ts` and the fetch of
+      `packages/viewer/src/viewer/environment.ts`, and keep every response
+      check.
+- [ ] Implement the transport in Mokly Cloud's app for a private catalogue,
+      with the renewal after a 401 of
+      `packages/app/src/viewer/catalogue-source.web.ts`, and pass it from
+      `packages/app/src/viewer/published.web.tsx`.
+- [ ] Add viewer tests for the transport and app tests for the renewal.
+
+## Milestone 11: Private comparisons in Mokly Cloud's app
+
+Tags: ui
+
+Depends on: 1, 10
+
+Show private comparisons and previous versions as the mockups draw them.
+
+- [ ] Remove the private comparison overlay and its `comparison` error
+      handler from `packages/app/src/viewer/published.web.tsx`.
+- [ ] Move the step at `packages/app/src/_tests_/viewer/access.spec.ts:198-233`
+      to a private comparison that loads through the transport.
+- [ ] Delete `plans/follow-ups/private-comparison-overlay-blocks-current.md`,
+      and name it in the commit message.
+- [ ] Smoke-test a private comparison and a private previous version in the
+      local cloud stack of `npm run dev:cloud`.
+
+## Milestone 12: Verification, commit, review, and pull request
 
 Depends on: every other milestone
 
@@ -682,3 +894,5 @@ Depends on: every other milestone
 - [ ] After the next release, publish a catalogue to a preview environment
       with the released CLI, and smoke-test element selection in the Mokly
       Cloud viewer.
+- [ ] Record the web fonts of private comparison documents, which load
+      without the catalogue cookie, as a follow-up item.
