@@ -5,7 +5,9 @@ import test, { type TestContext } from "node:test";
 import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
 import type { Definitions } from "../packages/mokly/src/generated/sidecar/Definitions.js";
 import type { RenderResult } from "../packages/mokly/src/generated/sidecar/RenderResult.js";
+import type { RenderStoryResult } from "../packages/mokly/src/generated/sidecar/RenderStoryResult.js";
 
+import { consumer } from "./helpers/mokly_serve.js";
 import {
   bundleParams,
   installBindings,
@@ -23,7 +25,7 @@ async function describeStoryFile(
   const { generation } = await sidecar.call<BundleResult>(
     "bundle",
     bundleParams({
-      sourceRoot: path.join(sidecarFixture, directory),
+      sourceRoot: path.resolve(sidecarFixture, directory),
       entryFiles: [],
       renderer: null,
       storiesFiles: [file],
@@ -133,4 +135,49 @@ test("non-factory stories without a default export compose with empty meta", asy
     definitions.stories.map(({ id }) => id),
     [`${file}#Primary`],
   );
+});
+
+test("describe skips composition of an export tagged !mokly", async (context) => {
+  const file = "entry.stories.tsx";
+  const root = await consumer(context, {
+    [file]: `export default { render: () => <output>Healthy</output> };
+      export const Excluded = { tags: ["!mokly"], get args() { throw new Error("excluded args read"); } };
+      export const Healthy = {};`,
+  });
+  const { definitions } = await describeStoryFile(context, file, root);
+  assert.deepEqual(
+    definitions.stories.map(({ id }) => id),
+    [`${file}#Healthy`],
+  );
+});
+
+test("a healthy story renders when a sibling fails composition during render", async (context) => {
+  const file = "entry.stories.tsx";
+  const root = await consumer(context, {
+    ".storybook/preview.ts": `export function beforeAll() { globalThis.fixtureSetupActive = true; }`,
+    [file]: `export default { render: () => <output>Healthy</output> };
+      export const Broken = { get args() {
+        if (globalThis.fixtureSetupActive) throw new Error("sibling args read");
+        return {};
+      } };
+      export const Healthy = {};`,
+  });
+  const { sidecar, generation } = await describeStoryFile(context, file, root);
+  await installBindings(sidecar, generation);
+  const render = (name: string) =>
+    sidecar.call<RenderStoryResult>("renderStory", {
+      generation,
+      storyId: `${file}#${name}`,
+      props: {},
+      viewport: "mobile",
+      colorScheme: "light",
+    });
+  const healthy = await render("Healthy");
+  assert.ok("html" in healthy, JSON.stringify(healthy));
+  assert.equal(healthy.html, "<output>Healthy</output>");
+  assert.deepEqual(await render("Broken"), {
+    storyId: `${file}#Broken`,
+    name: "Broken",
+    reason: "sibling args read",
+  });
 });

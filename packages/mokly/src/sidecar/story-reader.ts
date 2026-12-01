@@ -14,6 +14,8 @@ import { withStorybookIo } from "./storybook-load.js";
 export type PortableStory = ReturnType<typeof Storybook.composeStory>;
 
 type ProjectAnnotations = ReturnType<typeof Storybook.setProjectAnnotations>;
+type StoryInput = Parameters<typeof Storybook.composeStory>[0];
+type StoryMeta = Parameters<typeof Storybook.composeStory>[1];
 type BeforeEach = NonNullable<ProjectAnnotations["beforeEach"]>;
 type CaptureContext = (
   context: Csf.StoryContext<Storybook.ReactRenderer>,
@@ -33,7 +35,6 @@ export interface StoredStory {
 }
 
 interface RenderComposition {
-  exportName: string;
   cleanups: Csf.CleanupCallback[];
   captureContext: CaptureContext;
 }
@@ -70,7 +71,8 @@ export function readStories(
     csf: require("storybook/internal/csf") as typeof Csf,
   }));
   const factory = Object.values(module).find(csf.isStory);
-  const meta = record(module.default ?? factory?.meta.input);
+  const meta = record(module.default ?? factory?.meta.input) as StoryMeta &
+    Record<string, unknown>;
   const factoryPreview = factory?.meta.preview;
   const previewModule = record(
     previews && Object.hasOwn(previews, folder) ? previews[folder] : undefined,
@@ -80,18 +82,43 @@ export function readStories(
     ? previewConfig.composed
     : record(factoryPreview ?? previewModule);
   const title = entryTitle(meta, file, factory !== undefined);
-  // Storybook's runtime also accepts factory modules without a default export.
-  const composeStories = storybook.composeStories as (
-    module: Record<string, unknown>,
-  ) => Record<string, PortableStory>;
-  const compose = (render?: RenderComposition) => {
-    // Project annotations are global. Reset them for every composition, also
-    // when renders from different generations are interleaved.
-    const project = storybook.setProjectAnnotations([
-      { tags: ["mokly"] },
-      annotations,
-    ]);
-    const { beforeAll, beforeEach, loaders } = project;
+  const setProject = () =>
+    storybook.setProjectAnnotations([{ tags: ["mokly"] }, annotations]);
+  const project = setProject();
+  const selected: [string, unknown][] = [];
+  for (const [name, value] of orderedExports(
+    generation.sources.get(file) ?? "",
+    module,
+    file,
+    cache,
+  )) {
+    if (
+      name === "default" ||
+      name === "__namedExportsOrder" ||
+      !csf.isExportStory(name, meta)
+    )
+      continue;
+    const factoryStory = csf.isStory(value);
+    if (factory && !factoryStory) continue;
+    const authored = factoryStory ? value.input : value;
+    const tags = csf.combineTags(
+      "dev",
+      "test",
+      ...(project.tags ?? []),
+      ...(meta.tags ?? []),
+      ...((authored as StoryInput | undefined)?.tags ?? []),
+    );
+    if (tags.includes("dev") && tags.includes("mokly"))
+      selected.push([name, authored]);
+  }
+
+  const compose = (
+    exportName: string,
+    authored: unknown,
+    project: ProjectAnnotations,
+    render?: RenderComposition,
+  ) => {
+    const { beforeEach, loaders } = project;
     const wrap = (value: unknown) =>
       render ? wrapStoryHooks(value, render.cleanups) : value;
     try {
@@ -101,70 +128,36 @@ export function readStories(
           project.beforeEach = wrapBeforeEach(beforeEach, render.cleanups);
         project.loaders = [render.captureContext, ...(loaders ?? [])];
       }
-      const copied = Object.fromEntries(
-        Object.entries(module)
-          .filter(
-            ([name, value]) =>
-              !factory || name === "default" || csf.isStory(value),
-          )
-          .map(([name, value]) => [
-            name,
-            name === "default"
-              ? wrap({ ...meta })
-              : csf.isStory(value)
-                ? {
-                    _tag: value._tag,
-                    input: wrap({ ...value.input }),
-                    meta: {
-                      ...value.meta,
-                      input: wrap({ ...value.meta.input }),
-                    },
-                  }
-                : name === render?.exportName
-                  ? wrap(value)
-                  : value,
-          ]),
+      return storybook.composeStory(
+        wrap(authored) as StoryInput,
+        wrap({ ...meta }) as StoryMeta,
+        undefined,
+        exportName,
       );
-      if (!factory && !Object.hasOwn(copied, "default")) copied.default = {};
-      return { stories: composeStories(copied), beforeAll };
     } finally {
       if (render) Object.assign(project, { beforeEach, loaders });
     }
   };
-  const { stories: composed, beforeAll } = compose();
-  const stories = orderedExports(
-    generation.sources.get(file) ?? "",
-    composed,
-    file,
-    cache,
-  )
-    .filter(([exportName]) => {
-      const tags = composed[exportName]!.tags;
-      return tags.includes("dev") && tags.includes("mokly");
-    })
-    .map(([exportName]) => {
-      const value = module[exportName];
-      const authored = csf.isStory(value) ? value.input : value;
-      const input = record(authored);
-      return {
-        exportName,
-        title:
-          (typeof authored !== "function" && typeof input.name === "string"
-            ? input.name
-            : undefined) ??
-          (typeof input.storyName === "string" ? input.storyName : undefined) ??
-          csf.storyNameFromExport(exportName),
-        tags: customTags(composed[exportName]!.tags),
-        story: composed[exportName]!,
-        compose: (
-          cleanups: Csf.CleanupCallback[],
-          captureContext: CaptureContext,
-        ) =>
-          compose({ exportName, cleanups, captureContext }).stories[
-            exportName
-          ]!,
-      };
-    });
+  const stories = selected.map(([exportName, authored]): ReadStory => {
+    const input = record(authored);
+    const story = compose(exportName, authored, project);
+    return {
+      exportName,
+      title:
+        (typeof authored !== "function" && typeof input.name === "string"
+          ? input.name
+          : undefined) ??
+        (typeof input.storyName === "string" ? input.storyName : undefined) ??
+        csf.storyNameFromExport(exportName),
+      tags: customTags(story.tags),
+      story,
+      compose: (cleanups, captureContext) =>
+        compose(exportName, authored, setProject(), {
+          cleanups,
+          captureContext,
+        }),
+    };
+  });
   const docs = record(stories[0]?.story.parameters.docs);
   const description = record(docs.description).component;
   return {
@@ -172,7 +165,7 @@ export function readStories(
     folder,
     title,
     description: typeof description === "string" ? description : "",
-    beforeAll,
+    beforeAll: project.beforeAll,
     stories,
   };
 }

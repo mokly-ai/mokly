@@ -95,14 +95,11 @@ for (const adapter of ["esbuild", "Vite"]) {
         const original = require(${JSON.stringify(fallback)});
         module.exports = {
           ...original,
-          composeStories(stories) {
-            return original.composeStories({
-              ...stories,
-              default: {
-                ...stories.default,
+          composeStory(story, meta, project, name) {
+            return original.composeStory(story, {
+                ...meta,
                 render: () => createElement("output", null, "direct renderer"),
-              },
-            });
+            }, project, name);
           },
         };`,
       "index.cjs",
