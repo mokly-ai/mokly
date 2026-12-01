@@ -692,5 +692,8 @@ and released production at 15:55:00Z. The test repository's pull request
 15:56:48Z to 15:57:01Z, and production build
 `01a23252-a5c7-752e-8272-d15d5ba75e4a`, whose check `142777186303` ran from
 15:56:52Z to 15:57:02Z. Both checks said "Catalogue ready to review."
-(2 changed). The build logs of both builds were not read, because they need a
-signed-in session.
+(2 changed). On 2026-12-01, an operator read both build logs in the viewer. In
+each, the `install` step started with
+`$ git ls-files -z -- pnpm-lock.yaml yarn.lock package-lock.json npm-shrinkwrap.json bun.lock bun.lockb`,
+then ran `npm ci --no-audit --no-fund` and the repository's `mokly` 0.22.0, and
+every process ended with `exit 0`. Neither log had a `sudo` line.
