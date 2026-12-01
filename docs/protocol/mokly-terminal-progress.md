@@ -23,7 +23,8 @@ round of the upload.
 
 A render count counts each rendered document of its side once, out of the
 total documents of that side. It updates as documents finish, and it never
-goes back within a pass. Bundling and graph preparation show no count, because
+goes back within a pass. A document that fails to render or that an interrupt
+cancels does not count. Bundling and graph preparation show no count, because
 the total is not known yet. A render count says `document` when its total is
 one and `documents` otherwise, such as `3120 of 11030 documents`.
 
@@ -97,6 +98,8 @@ logs would then get no progress.
 `MOKLY_PROGRESS=redraw` turns on the redraw mode. It acts only in plain output,
 and other values have no effect, as for `MOKLY_OUTPUT`. Plain output redraws
 only with it, also on a terminal.
+`--debug-timings` turns redraw and rich output off so that in-place frames
+cannot interleave with timing records.
 
 In redraw mode the CLI ends each start, step, and count line with a carriage
 return instead of a newline. It ends each end line, the Changes line, and every

@@ -48,7 +48,7 @@ fn lines(mode: Mode) -> (Lines, Arc<Mutex<Vec<String>>>) {
             state,
             stop,
             timer: Mutex::new(None),
-            mode: ProgressMode::select(mode, true, None),
+            mode: ProgressMode::select(mode, true, None, false),
         },
         written,
     )

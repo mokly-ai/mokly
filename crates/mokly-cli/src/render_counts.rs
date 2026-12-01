@@ -1,10 +1,10 @@
-//! One-shot captures report completed document jobs against their own render plans.
+//! One-shot captures report successful document renders against their own plans.
 
 use std::sync::{Arc, Mutex};
 
 use mokly_compare::comparison_types::{Comparison, ComparisonRequest, ComparisonResult};
 use mokly_compare::error::Result;
-use mokly_graph::capture_window::CaptureConsumer;
+use mokly_graph::collection::CaptureObserver;
 use mokly_graph::types::RenderGeneration;
 
 use crate::static_build::{Phases, RenderCount};
@@ -33,31 +33,26 @@ impl CaptureCounts {
         Pass(self)
     }
 
-    /// The capture call admits one window over all of the side's plans.
-    pub(crate) fn take_total(&self) -> Option<usize> {
+    fn take_total(&self) -> Option<usize> {
         self.pending
             .lock()
             .unwrap_or_else(|error| error.into_inner())
             .take()
     }
 
-    /// Publish the starting count and observe completions within this window.
-    pub(crate) fn consumer<'a>(
-        &'a self,
-        total: usize,
-        inner: &'a mut dyn CaptureConsumer,
-    ) -> impl CaptureConsumer + 'a {
+    /// Give the capture jobs their own counter and publish its starting count.
+    pub(crate) fn observer(&self) -> Option<Arc<dyn CaptureObserver>> {
+        let total = self.take_total()?;
         self.phases.render_count(RenderCount { done: 0, total });
-        CountedConsumer {
-            inner,
-            phases: self.phases.as_ref(),
-            completed: vec![false; total],
-            done: 0,
-        }
+        Some(Arc::new(RenderedDocuments {
+            phases: self.phases.clone(),
+            total,
+            done: Mutex::new(0),
+        }))
     }
 }
 
-/// Clear a total if capture exits before the window starts.
+/// Clear a total if capture exits before the jobs acquire an observer.
 struct Pass<'a>(&'a CaptureCounts);
 
 impl Drop for Pass<'_> {
@@ -66,31 +61,20 @@ impl Drop for Pass<'_> {
     }
 }
 
-struct CountedConsumer<'a> {
-    inner: &'a mut dyn CaptureConsumer,
-    phases: &'a dyn Phases,
-    completed: Vec<bool>,
-    done: usize,
+struct RenderedDocuments {
+    phases: Arc<dyn Phases>,
+    total: usize,
+    done: Mutex<usize>,
 }
 
-impl CaptureConsumer for CountedConsumer<'_> {
-    fn admit(&mut self, index: usize) -> bool {
-        self.inner.admit(index)
-    }
-
-    /// A held slot can report completion again when the window retries its release.
-    fn complete(&mut self, index: usize) -> bool {
-        if let Some(completed) = self.completed.get_mut(index)
-            && !*completed
-        {
-            *completed = true;
-            self.done += 1;
-            self.phases.render_count(RenderCount {
-                done: self.done,
-                total: self.completed.len(),
-            });
-        }
-        self.inner.complete(index)
+impl CaptureObserver for RenderedDocuments {
+    fn rendered(&self) {
+        let mut done = self.done.lock().unwrap_or_else(|error| error.into_inner());
+        *done += 1;
+        self.phases.render_count(RenderCount {
+            done: *done,
+            total: self.total,
+        });
     }
 }
 

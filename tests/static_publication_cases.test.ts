@@ -161,7 +161,7 @@ test(
         "build",
         ["--no-changes", "--debug-timings"],
         "rich",
-        {},
+        { MOKLY_PROGRESS: "redraw" },
         context.signal,
       ).result;
       assert.equal(built.code, 0, built.stderr);

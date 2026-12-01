@@ -7,6 +7,7 @@ use mokly_graph::background::{BackgroundRead, BackgroundWorker};
 use mokly_graph::cache::Artifact;
 use mokly_graph::capture_window::CaptureConsumer;
 use mokly_graph::closure::Closure;
+use mokly_graph::collection::CaptureObserver;
 use mokly_graph::comparison_stream::ComparisonConsumer;
 use mokly_graph::error::Result;
 use mokly_graph::workers::{
@@ -94,7 +95,7 @@ impl RenderWorkers for CaptureWorkers {
     }
 }
 
-/// One-shot worker decorator that observes completion in a single capture window.
+/// One-shot worker decorator that supplies an observer for a capture pass.
 pub struct CountedWorkers {
     /// Existing command workers, including their original capture capacity.
     pub inner: Arc<dyn RenderWorkers>,
@@ -103,18 +104,16 @@ pub struct CountedWorkers {
 }
 
 impl RenderWorkers for CountedWorkers {
+    fn capture_observer(&self) -> Option<Arc<dyn CaptureObserver>> {
+        self.counts.observer()
+    }
     fn capture_window(
         &self,
         limit: usize,
         task: &dyn ComparisonTask,
         consumer: &mut dyn CaptureConsumer,
     ) {
-        if let Some(total) = self.counts.take_total() {
-            self.inner
-                .capture_window(limit, task, &mut self.counts.consumer(total, consumer));
-        } else {
-            self.inner.capture_window(limit, task, consumer);
-        }
+        self.inner.capture_window(limit, task, consumer);
     }
     fn prefetch_tasks(&self, count: usize, task: &dyn ComparisonTask) {
         self.inner.prefetch_tasks(count, task);

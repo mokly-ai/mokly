@@ -104,6 +104,14 @@ fn redraw_selection_requires_the_exact_value_in_plain_mode() {
         (Mode::Rich, true, Some("redraw"), ProgressMode::Spinner),
         (Mode::Rich, false, Some("redraw"), ProgressMode::RichPipe),
     ] {
-        assert_eq!(ProgressMode::select(mode, tty, setting), expected);
+        assert_eq!(ProgressMode::select(mode, tty, setting, false), expected);
     }
+}
+
+#[test]
+fn debug_timings_select_plain_progress_when_redraw_is_requested() {
+    assert_eq!(
+        ProgressMode::select(Mode::Plain, false, Some("redraw"), true),
+        ProgressMode::Plain
+    );
 }

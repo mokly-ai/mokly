@@ -20,7 +20,15 @@ pub(crate) enum ProgressMode {
 }
 
 impl ProgressMode {
-    pub(super) fn select(mode: Mode, tty: bool, setting: Option<&str>) -> Self {
+    pub(super) fn select(
+        mode: Mode,
+        tty: bool,
+        setting: Option<&str>,
+        debug_timings: bool,
+    ) -> Self {
+        if debug_timings {
+            return Self::Plain;
+        }
         match mode {
             Mode::Plain if setting == Some("redraw") => Self::Redraw,
             Mode::Plain => Self::Plain,
@@ -55,15 +63,17 @@ impl ProgressMode {
     }
 }
 
-/// Share the redraw line state with command errors and the timing layer.
+/// Share the redraw line state with command errors.
 pub(crate) fn command_output(
     style: &Style,
+    debug_timings: bool,
     terminal: Arc<dyn Terminal>,
 ) -> (ProgressMode, Arc<dyn Terminal>) {
     let mode = ProgressMode::select(
         style.mode,
         io::stdout().is_terminal(),
         env::var("MOKLY_PROGRESS").ok().as_deref(),
+        debug_timings,
     );
     (mode, mode.terminal(terminal))
 }

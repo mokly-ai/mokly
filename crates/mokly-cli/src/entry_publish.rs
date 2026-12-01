@@ -45,7 +45,7 @@ pub(super) fn run(
     terminal: Arc<dyn Terminal>,
 ) -> ExitCode {
     configure_temporary_files();
-    let (progress, terminal) = command_output(style, terminal);
+    let (progress, terminal) = command_output(style, publish.common.debug_timings, terminal);
     let cache = render_runtime::cache();
     if publish.common.debug_timings {
         serve_trace::install(

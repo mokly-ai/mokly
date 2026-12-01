@@ -23,7 +23,7 @@ pub(super) fn run(
     redactor: Arc<Redactor>,
     terminal: Arc<dyn Terminal>,
 ) -> ExitCode {
-    let (progress, terminal) = command_output(style, terminal);
+    let (progress, terminal) = command_output(style, options.common.debug_timings, terminal);
     let cache = render_runtime::cache();
     if options.common.debug_timings {
         serve_trace::install(

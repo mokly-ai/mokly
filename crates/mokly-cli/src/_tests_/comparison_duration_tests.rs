@@ -105,7 +105,7 @@ fn ready_and_unavailable_comparisons_settle_once_with_their_measured_duration() 
                 state: Arc::new(Mutex::new(super::State::default())),
                 stop,
                 timer: Mutex::new(None),
-                mode: super::ProgressMode::select(mode, false, None),
+                mode: super::ProgressMode::select(mode, false, None, false),
             };
             output.start(Phase::Comparing("base".into()));
             output.step(Step::Installing);

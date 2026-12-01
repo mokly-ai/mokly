@@ -131,7 +131,12 @@ fn rich_base_count_fits_eighty_columns_and_stays_off_the_completion_line() {
 
 #[test]
 fn forced_rich_pipe_keeps_start_and_end_lines_without_counts() {
-    let report = Report::new(ProgressMode::select(Mode::Rich, false, Some("redraw")));
+    let report = Report::new(ProgressMode::select(
+        Mode::Rich,
+        false,
+        Some("redraw"),
+        false,
+    ));
     report.lines.start(Phase::Rendering);
     report.lines.render_count(RenderCount { done: 9, total: 9 });
     report.tick(20_000);
