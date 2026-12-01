@@ -106,6 +106,11 @@
     the portable segment rule rejects fails the build. Its option D escapes
     such a segment, as option D here does for every route. Option B here
     would replace that route.
+  - `plans/follow-ups/css-root-route-diagnostic.md`: the same cause. A root
+    module whose path fails the portable segment rule fails the build, and
+    the terminal shows that failure inside an internal error wrapper. Options
+    B and D here would give every path a route and remove that failure. That
+    item still fixes the wrapper for a missing CSS `@import`.
 - **Recommendation:** A, until a user reports a file name that the portable
   rule rejects, or until Mokly Cloud needs immutable asset caching. B is then
   the next step, and C is not worth its new mechanisms while revalidation

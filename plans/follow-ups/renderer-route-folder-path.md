@@ -211,6 +211,11 @@
     portable", and its fix text asks the author to rename path segments,
     while the cause lies elsewhere. Its cause is an unresolved alias, so the
     fixes share no code.
+  - `plans/follow-ups/css-root-route-diagnostic.md`: the same code. That
+    item adds the missing arm of `RenderError::diagnostic` for
+    `CssError::RootRoute`, so that a root module path that cannot form a
+    route reports the catalogued row and not the internal wrapper. Answer D
+    here removes only the Storybook folder case, so that item stays.
 - **Recommendation:** D. The always-on rules forbid a new build error without
   the user, and D removes it with every working route kept.
 - **Action:** ask the user, because each option either keeps a new build
