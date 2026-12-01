@@ -48,7 +48,8 @@ relative to the embedding application.
 The viewer checks the version of every index, detail, and live descriptor
 under the [version gates](./mokly-viewer-namespace.md#version-gates), and it
 fences every detail under the rules below. It does not check the other
-content of a document of a supported version. It reads that content as the
+content of a document of a supported version, except that a detail file whose
+view names a record position outside its table fails as a fetch fails. It reads that content as the
 [read model](./mokly-catalogue.md) and the [entry details](./mokly-entry-details.md). Decision: a
 receiver checks the read model once, when it accepts an upload under the
 [upload check](./mokly-upload-validation.md#catalogue-content), and no viewer

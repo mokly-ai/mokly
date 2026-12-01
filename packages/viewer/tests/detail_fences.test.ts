@@ -155,6 +155,13 @@ test("a removed detail needs the index identity, detail id and snapshot", () => 
     fenceDetail(index, { path, snapshotId: RETIRED }, current("guide")).kind,
     "rejected",
   );
+  const revised = removed(RETIRED, (detail) => {
+    Object.assign(detail, { revision: index.revision });
+  });
+  assert.equal(
+    fenceDetail(index, { path, snapshotId: RETIRED }, revised).kind,
+    "rejected",
+  );
   for (const entry of [{ path: "guide" }, { kind: "component" }]) {
     const mismatched = removed(RETIRED, (detail) => {
       Object.assign(detail, entry);
