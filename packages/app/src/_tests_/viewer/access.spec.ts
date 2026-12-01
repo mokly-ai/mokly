@@ -201,7 +201,10 @@ async function openUnavailableFrame(page: Page, controlled: boolean) {
     );
   });
 
-  await open(page, made.publicationPath);
+  const path = controlled
+    ? `${made.publicationPath}?viewport=desktop`
+    : made.publicationPath;
+  await open(page, path);
   await expect(page.locator(shell)).toBeVisible();
   const authorization = await (await indexRead).headerValue("authorization");
   expect(authorization).toMatch(/^Bearer /);
@@ -231,7 +234,13 @@ async function openUnavailableFrame(page: Page, controlled: boolean) {
   await expectBlockedStage(page);
   await expect(page.locator(shell)).toHaveCount(0);
   expect(frameTokens.length).toBeGreaterThan(0);
-  return { authorization, exchanges, frameTokens };
+  return {
+    authorization,
+    frameTokens,
+    get exchanges() {
+      return exchanges;
+    },
+  };
 }
 
 test("a private frame that cannot open with its token replaces the viewer with the blocked stage", async ({

@@ -34,8 +34,10 @@
   - **C.** Report the failed answer to the host, through `onAccessFailure` or a new callback, so the host decides. This reverses the rule "A rejected call sends no report, because the host knows its own failure" of `docs/protocol/mokly-frame-access.md`, section "Access Phase". It also changes the `onAccessFailure` rule of section "Adapter Options" of that page, or adds a public option. Effort: Medium.
   - **D.** The cloud `access` callback in `packages/app/src/viewer/access-exchange.ts` retries a failed exchange with backoff before it rejects. Only the cloud host gets the fix, and other hosts of `postMessageAdapter` keep the gap. Effort: Small.
 - **Left out:** A second `request` from the relay, because it changes the published probe, whose budget has 173 of 12,288 bytes free, and the adapter ignores a second `request` after `ready` by rule. A token at each `ready`, because the user chose renewals only for frames that asked on 2026-12-01. `docs/protocol/mokly-frame-access-renewal.md`, section "Renewal", keeps that decision: renewals go only to frames that asked, not with each `ready`, because a frame that opens with the cookie needs no token.
-- **Wider fix:** B, because it puts the retry in the adapter for every host, with the same interval rule as a failed renewal.
+- **Wider fix:** B, because it puts the retry in the adapter for every host, with the same interval rule as a failed renewal. Option B of `plans/follow-ups/access-worker-takes-older-tab-token.md`, the worker's stored expiry, would also close this gap.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/access-reload-order-cancels-mount.md`, same file `access_phase.ts`, different cause. Neither fix depends on the other.
+- **Related:**
+  - `plans/follow-ups/access-reload-order-cancels-mount.md`, same file `access_phase.ts`, different cause. Neither fix depends on the other.
+  - `plans/follow-ups/access-worker-takes-older-tab-token.md`, same code and same cause: the renewal clock schedules only from tokens that its own adapter delivered. Its option B, the worker's stored expiry, would also give this clock an expiry. Decide the two items together.
 - **Recommendation:** B. It closes the gap for every host with the retry rule that renewal already uses.
 - **Action:** ask the user, because A and B change the Renewal rule of `docs/protocol/mokly-frame-access-renewal.md`, C changes the failure rules of `docs/protocol/mokly-frame-access.md`, and no user decision covers these rules.
