@@ -102,22 +102,23 @@ again. Pull request #597 applied answer B of track D decision 6. On
 2026-11-28 pull request #613 finished track E, and on 2026-11-29 pull
 requests #617 and #618 finished tracks G and H. On 2026-11-30 pull request
 #625 applied the user's answer on the reads of `main.*`, and pull request
-#628 finished track I. Track H runs on its own branch. This section tells the
-next agent what is done, what waits for the user, and how to continue.
+#628 finished track I. On 2026-12-01 pull request #626 applied the answers of
+2026-11-30 for track H. This section tells the next agent what is done, what
+waits for the user, and how to continue.
 
-| Track                    | Pull request                 | Done                                      | Open                                                                                                    |
-| ------------------------ | ---------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| A. Mockups               | #339 and #506, merged        | Milestones 1 and 1a                       | None                                                                                                    |
-| B. Story reading         | #492 and #508, merged        | Milestones 2 to 8                         | None                                                                                                    |
-| C. Imported assets       | #453, merged                 | Milestones 9 to 12                        | None                                                                                                    |
-| D. Vite adapter          | #493, #511, and #597, merged | Milestones 13 to 17                       | Two follow-up items of #597 that wait for the user                                                      |
-| J. Spike for decision 18 | #349, merged                 | Milestone 37                              | None                                                                                                    |
-| E. Storybook folders     | #613, merged                 | Milestones 18 to 22                       | Three follow-up items of #613 that wait for the user                                                    |
-| F. Failed stories        | #524, merged                 | Milestones 23 to 25                       | Two follow-up items that wait for the user                                                              |
-| G. Storybook links       | #617 and #625, merged        | Milestones 26 to 29                       | Six follow-up items of #617 and #625 that wait for the user                                             |
-| H. Setup on Vite         | #618, merged                 | Milestones 30, 31, and 33, and most of 32 | The rest of Milestone 32, on the track H branch, and track H decisions 2 and 3, which wait for the user |
-| I. Story component usage | #628, merged                 | Milestones 34 to 36                       | 15 follow-up items of #628 that wait for the user, and 8 to fix after the merge                         |
-| All                      | None                         | Nothing                                   | Milestone 38, which ends with the pull request into `main`                                              |
+| Track                    | Pull request                 | Done                                      | Open                                                                                                                               |
+| ------------------------ | ---------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| A. Mockups               | #339 and #506, merged        | Milestones 1 and 1a                       | None                                                                                                                               |
+| B. Story reading         | #492 and #508, merged        | Milestones 2 to 8                         | None                                                                                                                               |
+| C. Imported assets       | #453, merged                 | Milestones 9 to 12                        | None                                                                                                                               |
+| D. Vite adapter          | #493, #511, and #597, merged | Milestones 13 to 17                       | Two follow-up items of #597 that wait for the user                                                                                 |
+| J. Spike for decision 18 | #349, merged                 | Milestone 37                              | None                                                                                                                               |
+| E. Storybook folders     | #613, merged                 | Milestones 18 to 22                       | Three follow-up items of #613 that wait for the user                                                                               |
+| F. Failed stories        | #524, merged                 | Milestones 23 to 25                       | Two follow-up items that wait for the user                                                                                         |
+| G. Storybook links       | #617 and #625, merged        | Milestones 26 to 29                       | Six follow-up items of #617 and #625 that wait for the user                                                                        |
+| H. Setup on Vite         | #618 and #626, merged        | Milestones 30, 31, and 33, and most of 32 | The parts of Milestone 32 that wait for track H decisions 2 and 3, the newest end of the range, and a check of the two-folder test |
+| I. Story component usage | #628, merged                 | Milestones 34 to 36                       | 15 follow-up items of #628 that wait for the user, and 8 to fix after the merge                                                    |
+| All                      | None                         | Nothing                                   | Milestone 38, which ends with the pull request into `main`                                                                         |
 
 ### Answers of 2026-11-25
 
@@ -168,8 +169,11 @@ F, and
 is E. The follow-up item `optional-main-read-contradicts-protocol.md` is B,
 and `vite-version-range-ci.md` is D for the floor of each range. Pull request
 #625 applied the answer B, and pull request #628 applied track I decisions 10
-and 11. Track H applies the other answers. Track H decisions 2 and 3,
-recorded on the track H branch, wait for the user. The
+and 11. Pull request #626 applied the other answers.
+[Track H decision 2](#track-h-decision-2-the-vite-floor-fails-the-dependency-audit)
+and
+[track H decision 3](#track-h-decision-3-renderer-css-of-html-documents-under-folder-graphs)
+wait for the user. The
 user chose to decide the other follow-up items after this branch merges into
 `main`. On 2026-11-28 the user answered track E decision 1 with F, and track
 I decision 3 with a spike of its option J, with option I as the fallback. The
@@ -233,6 +237,19 @@ milestone.
 - [vite-storybook-setup-file-reads.md](follow-ups/vite-storybook-setup-file-reads.md):
   the Vite input rules do not name the files that a Storybook setup load
   reads.
+
+The work of pull request #626, track H, found these problems. Each file holds
+the full item and its recommended option. They block no milestone.
+
+- [renderer-route-folder-path.md](follow-ups/renderer-route-folder-path.md):
+  a Storybook folder path that the route form rejects, such as
+  `packages/@acme/ui/.storybook`, fails the build.
+- [vite-output-two-checkouts.md](follow-ups/vite-output-two-checkouts.md):
+  no check catches output that depends on the checkout folder.
+- [flaky-serve-binary-kill-sigint.md](follow-ups/flaky-serve-binary-kill-sigint.md)
+  and
+  [flaky-mkc-api-build-request-refusals.md](follow-ups/flaky-mkc-api-build-request-refusals.md):
+  two flaky tests outside its scope.
 
 The review of pull request #628, track I, found these problems. Each file
 holds the full item and its recommended option. They block no milestone, and
