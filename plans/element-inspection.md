@@ -300,28 +300,34 @@ viewer's own reads keep omitting credentials.
 
 ### 8. What a click on a link does when it could select an element
 
-- **Severity:** Medium. **Effort:** Small.
-- **Source:** Implementation. The options check of decision 7 found it on 2026-12-01.
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Implementation. The options check of decision 7 found it on 2026-12-01, and a second options check of the same day widened it.
 - **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-viewer-selection-canvas.md:17-21`, `packages/viewer/src/shell/use_canvas_selection.ts:152-181`, `examples/basic/src/components/action/action.mokly.tsx:63-81`.
+- **Location:** `docs/protocol/mokly-viewer-selection-canvas.md:17-21`, `packages/viewer/src/shell/use_canvas_selection.ts:152-181`, `packages/frame/src/probe/runtime.ts:165-186`, `examples/basic/src/components/action/action.mokly.tsx:63-81`.
 - **Background:**
   - In Inspect, a click that follows a link in a frame opens the link's destination and selects nothing. The viewer puts the earlier selection back.
-  - A host pick intercepts clicks before product links, so a pick can select a link (`docs/protocol/mokly-frame-adapter.md:195`).
-  - Many elements that a reader inspects are links, or sit inside links. The example's Action buttons wrap a link to Details, and the mockups draw that link as the selected element.
-- **Problem:** No rule says whether a click on a link selects the element or follows the link, when decision 2 says that the click selects the element under the pointer.
-- **Impact if no action:** A reader cannot select a link, or an element inside a link, by a click, and the mockups' main state cannot be reached by clicks.
-- **Root question:** How does a reader select a link, or an element inside a link, and still follow links in Inspect?
+  - A host pick intercepts clicks before product links (`docs/protocol/mokly-frame-adapter.md:195`).
+  - Many components and elements are links or sit inside links. Each Action of the example's Toolbar is a link to Details, and the mockups draw that link as the selected element.
+  - Under decision 2, a click outside every component selects its element at once, so a link outside every component, such as "Read about roles" on the invite screen, would stop following.
+  - One frame handler takes pointer clicks, Enter, Space, and modified and middle clicks. Enter fires its click at the frame's top-left corner. Tests require Enter and modified clicks on frame links to keep working.
+  - On a touch screen, only a tap on the empty canvas clears a selection.
+- **Problem:** No rule says whether a click on a link selects or follows the link, when decision 2 says that the click selects.
+- **Impact if no action:** A reader cannot select a component or an element that a link covers, and the mockups' main state cannot be reached by clicks.
+- **Root question:** In Inspect, how does a reader select a component or an element that a link covers, and still follow links by mouse, touch, or keyboard?
 - **Options:**
-  - **A.** Links keep navigating everywhere. A reader selects a link only through the Selection section: the path, the children, and the Elements row. Effort: Small.
-  - **B.** Where a click would select an element under decision 2, it selects the element and does not follow a link. Everywhere else, a click on a link follows it, as today. To follow a link inside the selection, the reader clears the selection first. Effort: Small.
-  - **C.** While anything is selected on the canvas, a click on a link selects and does not follow the link. With nothing selected, links navigate as today. Effort: Small.
-  - **D.** B, and a click on the selected link follows it. A reader follows a link with a second click on it. Effort: Medium.
-  - **E.** In Inspect, a click on a link never follows it. The Selection section of a link names its destination and opens it. This changes frame navigation in Inspect for every reader, and the map must carry each link's destination. Effort: Medium.
-- **Left out:** A modifier key to follow or to select a link, because decision 2 rejected hidden gestures, and a touch screen has no modifier.
-- **Wider fix:** None. This is one rule.
-- **Previous examples:** A host pick already intercepts product links before navigation.
-- **Related:** Decision 7 sets where "a click would select an element". Decision 2 holds the click rule.
-- **Recommendation:** B. A reader who entered a component can select any element in it, as a pick already can, and links work as today everywhere else.
+  - **A.** Links keep following everywhere. A reader selects a link only through the Selection section: the path, the children, and the Elements row. Effort: Small.
+  - **B.** Where a click would select an element under decision 2, it selects and does not follow a link. Elsewhere, links follow. Links outside every component then stop following, and under decision 7's D or F no click selects a component that a link covers. Effort: Medium.
+  - **C.** While anything is selected, a click on a link selects and does not follow it. With nothing selected, links follow. This is a mode, which decision 2 rejected for its own option C. Effort: Medium.
+  - **D.** B, and a click on the selected link follows it. It keeps B's problems. Effort: Medium.
+  - **E.** In Inspect, a click on a link never follows it. The Selection section names the destination and opens it. Every reader's first click on a link changes, against the reason of decision 2. Effort: Medium.
+  - **F.** One component scopes the rule: the selected component, or the component that holds the selected element, or the whole frame for an element outside every component. Inside that scope, no click follows a link, and a click selects under decisions 2 and 7. Elsewhere, and while nothing is selected, a click on a link follows it, as today. With the Toolbar selected, a click on an Action selects the Action, and the next click selects its link. The scope has no outline; only the pill and the Selection section name it. A component that a link covers, which no other component holds, needs a first click on a plain element. Effort: Medium.
+  - **G.** F, and a follow button for a selected link, or for anything selected inside a link. The button names the destination and follows the link, in the Selection section and on the compact pill. A phone reader then follows such a link with two taps. It adds controls, copy, and mockup states. Effort: Medium.
+  - **H.** The wider fix, with any option from B to G. The frame reports each activation once: its input kind, its instance and element, and its link. One viewer function turns it into one outcome: select, follow, open a new tab, or answer a pick. Enter, Space, and modified and middle clicks keep following. Effort: Medium.
+- **Left out:** A modifier key, because modified and middle clicks keep opening a new tab under every option. Highlight components as the link mode, a long press, and a reader setting, because decision 2 rejected modes and hidden gestures.
+- **Wider fix:** H. Every option except A needs the input kind on the wire, and H puts one outcome for each activation in one place, in place of a click and a navigation event that two viewer hooks pair today.
+- **Previous examples:** A host pick and Highlight components already cancel links before navigation. The pick test runs both in the frame and in the viewer.
+- **Related:** Decision 7 sets which component counts. Decision 2 holds the click rule.
+- **Recommendation:** F, built with H, after the options check. The first recommendation was B. F lets a click select a component that a link covers, keeps links outside every component following, and needs no mode. H keeps keyboard and modified clicks on links working.
 - **Action:** ask the user, because each option except A changes the link rule of the canvas selection contract, and A leaves links unselectable by a click.
 
 ## Design
@@ -444,6 +450,11 @@ viewer's own reads keep omitting credentials.
   (2026-12-01): the element under the pointer comes from the browser's own
   hit test, and the runtime measures an element only on request, so element
   hover keeps that rule.
+- A click without a pointer position, such as Enter or Space on a focused
+  control, takes its target, not the point at the frame's top-left corner.
+  A right-button `auxclick` is not a click. Design call (2026-12-01): both
+  fix defects that the instance hit test has today, and the element hit
+  test would inherit them.
 - The runtime also measures a list of elements, for element markers and
   highlights, and picks an element in a host pick. A pick blocks a click's
   default action on the picked element, as it does for an instance.
@@ -479,6 +490,10 @@ viewer's own reads keep omitting credentials.
   step, and hover outlines what the next click selects. Decision 7 sets which
   component decides when components nest or hold slot content, and
   decision 8 sets what a click on a link does.
+- While Highlight components is on, a click selects components only, as
+  today, and element clicks resume when it is off. Design call (2026-12-01):
+  the switch is a component view, and its frame reports only the outlined
+  components.
 - Escape goes from an element to its parent element. From the top element
   of the owner it goes to the owner, and from a component it clears the
   selection, as today. Design call (2026-12-01): Escape follows the path
@@ -849,6 +864,8 @@ Serve and the static build use this adapter.
 - [ ] Measure an element's boxes and box model, and scroll it into view, with
       the clipping rules of `packages/frame/src/probe/clipping.ts`.
 - [ ] Add the runtime check: the element count and the tag checksum.
+- [ ] Take the target of a click without a pointer position, and ignore a
+      right-button `auxclick`, for instances and elements alike.
 - [ ] Add frame tests and a browser spec with the same-origin adapter.
 
 ## Milestone 6: Frame probe wire version 5
