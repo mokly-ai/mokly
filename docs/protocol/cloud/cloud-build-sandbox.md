@@ -1,7 +1,5 @@
 # Cloud Build Sandbox
 
-Status: The runner still holds back the last (longest value − 1) bytes of each stream. The [newest output milestone](../../../plans/build-log-progress.md#milestone-6-runner-shows-the-newest-output) holds back only a possible token start.
-
 This sub-contract of [Cloud build runner](./cloud-build-runner.md) defines the
 one-shot sandbox of each attempt, the output stream of its processes and the
 reconciliation of sandboxes that outlive their attempt. The runner defines the
