@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.24.0](https://github.com/mokly-ai/mokly/compare/v0.23.0...v0.24.0) (2026-12-01)
+
+
+### Features
+
+* **cloud-builds:** turn on build swap in the template start command ([#631](https://github.com/mokly-ai/mokly/issues/631)) ([8aab29a](https://github.com/mokly-ai/mokly/commit/8aab29acb1ddc757ee9dc4baf842486d675516d2))
+* **cloud:** add npm run dev:cloud to start the local stack ([#530](https://github.com/mokly-ai/mokly/issues/530)) ([1e63e25](https://github.com/mokly-ai/mokly/commit/1e63e25a8eec93280a09a5800dd0edf8823627a2))
+* **infra:** list gzip Blob bodies in every Mokly Cloud environment ([#622](https://github.com/mokly-ai/mokly/issues/622)) ([022d2d4](https://github.com/mokly-ai/mokly/commit/022d2d4bfddf569a80da876f2452623b36d5072c))
+* **infra:** list gzip Blob bodies in PR previews ([#620](https://github.com/mokly-ai/mokly/issues/620)) ([656e4b0](https://github.com/mokly-ai/mokly/commit/656e4b08e9586b54adc1acb23a943748dd98b479))
+* **static:** stream build output to disk and read it back on publish ([#629](https://github.com/mokly-ai/mokly/issues/629)) ([bfb41cf](https://github.com/mokly-ai/mokly/commit/bfb41cfe875d487b6b68212a499ecf81a0d940bf))
+
+
+### Bug Fixes
+
+* **deps:** update cross-spawn and resolve the audit findings ([#641](https://github.com/mokly-ai/mokly/issues/641)) ([d6598ff](https://github.com/mokly-ai/mokly/commit/d6598ffd51557ad9c5086512e72a8e08a81659b3))
+* **frame:** mount screen frames in hosts on their own scheme ([#633](https://github.com/mokly-ai/mokly/issues/633)) ([b267fde](https://github.com/mokly-ai/mokly/commit/b267fde0e90c0e567d184667d1ae65ca1b4f2b01))
+* **release:** prove the release commit when main moves before merge ([#621](https://github.com/mokly-ai/mokly/issues/621)) ([7360855](https://github.com/mokly-ai/mokly/commit/7360855461af6850f7d833a60046fdd2f4fa6b7b))
+* **viewer:** keep the page in place when Inspect reveals Selection ([#627](https://github.com/mokly-ai/mokly/issues/627)) ([2b77e61](https://github.com/mokly-ai/mokly/commit/2b77e612cb08a033c2620f711f2f7b37b767f01b))
+
+
+### Performance Improvements
+
+* **frame:** stop large published pages from hanging the frame probe ([#634](https://github.com/mokly-ai/mokly/issues/634)) ([ab5d858](https://github.com/mokly-ai/mokly/commit/ab5d858c42825f266af44301bc8296aba6228038))
+* **static:** render assembly views in parallel, write them in order ([#639](https://github.com/mokly-ai/mokly/issues/639)) ([d215565](https://github.com/mokly-ai/mokly/commit/d2155653abb85b8434478b4ade71a70f60d72cda))
+
 ## [0.23.0](https://github.com/mokly-ai/mokly/compare/v0.22.0...v0.23.0) (2026-11-29)
 
 
