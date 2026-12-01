@@ -11,6 +11,7 @@ import sys
 import tarfile
 
 from support import ROOT
+from catalogue_capture_plan import ENVELOPE_VERSION, INDEX_VERSION, MARKER_VERSION
 
 
 FIXTURES = ROOT / "infra/tests/fixtures/catalogue-capture"
@@ -31,7 +32,7 @@ def marker_bytes(files, declared=()):
         {"path": path, "sha256": digest, "size": size} for path, digest, size in declared
     )
     entries.sort(key=lambda entry: entry["path"])
-    marker = {"schemaVersion": 3, "files": entries}
+    marker = {"schemaVersion": MARKER_VERSION, "files": entries}
     return (json.dumps(marker, indent=2) + "\n").encode()
 
 
@@ -124,7 +125,7 @@ class CaptureHarness:
 
     def envelope(self, **changes):
         value = {
-            "schemaVersion": 3,
+            "schemaVersion": ENVELOPE_VERSION,
             "moklyVersion": "0.18.0",
             "repository": {
                 "host": "github.com",
@@ -153,7 +154,7 @@ class CaptureHarness:
             "static/copy.html": page,
         }
         files[INDEX] = index if index is not None else json.dumps({
-            "schemaVersion": 9, "base": envelope["baseRef"],
+            "schemaVersion": INDEX_VERSION, "base": envelope["baseRef"],
             "baseCommit": envelope["baseSha"], "changesStatus": "ready",
             "comparisonUrl": "mokly-viewer/diffs/generations/" + "c" * 64 + "/",
             "screens": [], "components": [], "documents": [], "pages": [],

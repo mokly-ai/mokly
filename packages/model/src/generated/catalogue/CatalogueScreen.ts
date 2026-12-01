@@ -5,9 +5,6 @@ import type { CatalogueDetails } from "./CatalogueDetails.js";
 import type { CatalogueScreenKind } from "./CatalogueScreenKind.js";
 import type { CatalogueView } from "./CatalogueView.js";
 import type { ColorScheme } from "./ColorScheme.js";
-import type { ComponentControl } from "./ComponentControl.js";
-import type { ComponentWireValue } from "./ComponentWireValue.js";
-import type { PropSchema } from "./PropSchema.js";
 
 // prettier-ignore
 export type CatalogueScreen = {
@@ -48,7 +45,7 @@ title: string,
  */
 tags: Array<string>,
 /**
- * Authored display details.
+ * Repository metadata.
  */
 details: CatalogueDetails,
 /**
@@ -59,18 +56,6 @@ changes: CatalogueChanges,
  * Effective schemes, light first.
  */
 colorSchemes: Array<ColorScheme>,
-/**
- * Validated prop schema.
- */
-propSchema: PropSchema,
-/**
- * Complete tagged props, including negative zero.
- */
-props: { [key in string]: ComponentWireValue },
-/**
- * Editable controls.
- */
-controls: { [key in string]: ComponentControl },
 /**
  * Views in viewport and scheme order.
  */

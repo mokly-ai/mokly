@@ -6,7 +6,7 @@
 
 import { renderToStaticMarkup, renderToString } from "react-dom/server";
 
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
 import type { DetailRequest } from "../src/catalogue/detail_fences.js";
 import { readCatalogueIndex } from "../src/catalogue/index_reader.js";
@@ -31,7 +31,7 @@ import {
   detailPairs,
   rawIndexFixture,
   shellModelFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_reader_fixture.js";
 
 /** The artifact origin an embedded render resolves its frame URLs against. */
 const EMBEDDED_ORIGIN = "https://catalogue.example";
@@ -80,7 +80,7 @@ export interface HeldEmbeddedMarkupOptions {
   /** The raw index object a host passes; the protocol fixture by default. */
   index?: CatalogueReadModel;
   /** The held details; every fixture detail by default. */
-  details?: readonly (readonly [DetailRequest, EntryDetailV4])[];
+  details?: readonly (readonly [DetailRequest, EntryDetailV5])[];
   selection?: Partial<ViewerSelection>;
 }
 

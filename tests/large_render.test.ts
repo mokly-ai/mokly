@@ -6,7 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
+import type { EntryDetailV5 } from "../packages/model/dist/index.js";
 import { platformPackage } from "../packages/mokly/src/platform.mjs";
 import { systemRuntime } from "../packages/mokly/src/runtime.mjs";
 import { prepareFixture } from "../scripts/large/setup.js";
@@ -102,7 +102,18 @@ test(
       assert.equal(index.components.length, 8);
       assert.equal(index.documents.length, 1);
       assert.equal(index.documents[0].path, "area-1/handbook");
-      assert.equal(index.documents[0].documentKeys.length, 2);
+      const handbook = JSON.parse(
+        await fs.readFile(
+          path.join(output, "mokly-viewer/entries/area-1/handbook.json"),
+          "utf8",
+        ),
+      );
+      assert.deepEqual(
+        handbook.documentKeys.map(
+          (item: { colorScheme: string }) => item.colorScheme,
+        ),
+        ["light", "dark"],
+      );
       for (const suffix of ["", ".dark"]) {
         const html = await fs.readFile(
           path.join(
@@ -120,7 +131,7 @@ test(
           path.join(output, `mokly-viewer/entries/${prefix}/screen-1.json`),
           "utf8",
         ),
-      ) as EntryDetailV4;
+      ) as EntryDetailV5;
       assert.equal(detail.views.length, 4);
       for (const view of detail.views) {
         assert.equal(view.usage.status, "ready");

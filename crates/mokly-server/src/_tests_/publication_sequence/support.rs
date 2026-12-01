@@ -16,7 +16,14 @@ use crate::comparison_support;
 use crate::snapshot::{Projector, SnapshotInput};
 
 pub(super) fn generation(count: usize, edit: usize) -> Arc<dyn RenderGeneration> {
-    graph(count, edit, None, ColorScheme::Light)
+    generation_in_scheme(count, edit, ColorScheme::Light)
+}
+
+pub(super) fn generation_with_changed_documents(
+    count: usize,
+    edit: usize,
+) -> Arc<dyn RenderGeneration> {
+    graph(count, edit, edit, None, ColorScheme::Light)
 }
 
 pub(super) fn generation_in_scheme(
@@ -24,12 +31,13 @@ pub(super) fn generation_in_scheme(
     edit: usize,
     scheme: ColorScheme,
 ) -> Arc<dyn RenderGeneration> {
-    graph(count, edit, None, scheme)
+    graph(count, edit, 0, None, scheme)
 }
 
 fn graph(
     count: usize,
     edit: usize,
+    document_edit: usize,
     comparison: Option<bool>,
     scheme: ColorScheme,
 ) -> Arc<dyn RenderGeneration> {
@@ -71,7 +79,7 @@ fn graph(
                     route.clone(),
                     DocumentPlan {
                         route,
-                        key: NodeKey(format!("{edit:064x}")),
+                        key: NodeKey(format!("{:064x}", document_edit * count + entry)),
                         resource_key: "resources".into(),
                         entry,
                         viewport: Some(viewport),
@@ -128,7 +136,7 @@ pub(super) fn input(revision: u64) -> SnapshotInput {
 }
 
 pub(super) fn accepted(count: usize, edit: usize, settled: bool) -> Arc<Accepted> {
-    let graph = graph(count, edit, Some(settled), ColorScheme::Light);
+    let graph = graph(count, edit, edit, Some(settled), ColorScheme::Light);
     let mut accepted = comparison_support::accepted(graph.clone(), graph);
     let result = &mut Arc::get_mut(&mut accepted).unwrap().result;
     let classification = result.entries[0].clone();

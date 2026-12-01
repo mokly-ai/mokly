@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-import type { EntryDetailV4 } from "../../packages/model/dist/index.js";
+import type { EntryDetailV5 } from "../../packages/model/dist/index.js";
 import type { ReviewView } from "../../packages/viewer/dist/review/types.js";
 import type { RemovedPreviewData } from "../../packages/viewer/dist/shell/previews.js";
 
@@ -26,10 +26,10 @@ export const pagePath = `mokly-viewer/diffs/generations/${GENERATION}/previews/r
 /** The removed detail address of screen `removed-screen` inside the generation. */
 export const screenPath = `mokly-viewer/diffs/generations/${GENERATION}/entries/removed-screen.json`;
 
-/** The entry detail v4 of the removed screen `removed-screen` with these captured views. */
-export function removedDetail(views: ReviewView[]): EntryDetailV4 {
+/** The entry detail v5 of the removed screen `removed-screen` with these captured views. */
+export function removedDetail(views: ReviewView[]): EntryDetailV5 {
   return {
-    schemaVersion: 4,
+    schemaVersion: 5,
     identity: { id: "c".repeat(64), title: "Mokly" },
     detailId: "d".repeat(64),
     entry: {
@@ -37,9 +37,14 @@ export function removedDetail(views: ReviewView[]): EntryDetailV4 {
       path: "removed-screen",
       snapshotId: "e".repeat(64),
     },
+    details: { description: "", relatedDocs: [] },
+    props: {},
+    propSchema: { type: "object", additionalProperties: false },
+    controls: {},
     reasons: [{ kind: "removed" }],
     views: views.map((view) => ({
       ...view,
+      documentKey: "a".repeat(64),
       ignoredIds: [...view.ignoredIds],
       usage: { status: "ready", instances: [], slots: [], ranges: [] },
       resourceEvidence: { rules: [], resources: [] },

@@ -680,23 +680,23 @@ Depends on: 2
 
 Rows 1, 2 and 6 of the table: the index of conductive falls from 20.8 MB to about 1.4 MB. Until Milestone 4, the inspector head shows the moved text when the detail arrives, without the drawn waiting state.
 
-- [ ] Read the `rust`, `shared-types`, `typescript` and `testing` skills.
-- [ ] Raise the numbers in `crates/mokly-model/src/versions.rs`, the `ts` attributes of `public_index.rs` and `public_detail.rs`, and the gates of `packages/viewer/src/catalogue/index_reader.ts` and `detail_reader.ts`.
-- [ ] Move `propSchema`, `props`, `controls`, the display text and the document keys from the index records of `crates/mokly-model/src/projection_records.rs` into the detail projection. Each screen detail, a variant's included, carries the prop schema, the controls and the control order, until Milestone 7 writes them once in the family head. A removed entry's detail carries its own.
-- [ ] Read the component schemas from the component details in `usage_schemas.rs` and `detail_context.rs`, in the strict and the lenient readers. Update the base projections of `mokly-compare`.
-- [ ] Run `cargo xtask generate-types`. Move each viewer reader of the moved fields to the detail. Join the moved fields onto every routed kind, current and removed, in `packages/viewer/src/catalogue/shell_model.ts`, including documents and use cases, as required typed fields with an `omitted` state. Let the stage frames read their document keys from the details.
-- [ ] Read the prop schema, the controls and the control order of a screen from its detail. Add a test that a screen page makes one detail request and shows the complete Props when that detail arrives.
-- [ ] Accept index version 10 in `crates/mkc-mokly-contract/src/index.rs`.
-- [ ] Give the capture and smoke tools one generated version record, and the fixtures names without a number. Apply item 6 A of W-404 to `scripts/cloud/publication_smoke_cli.py`, and item 8 A to the HTTP 426 text in `crates/mkc-api/src/upload_error.rs`, as `docs/protocol/cloud/rest-api-surface.md` states it.
-- [ ] Rename `EntryDetailV4` to `EntryDetailV5` in `crates/mokly-model/src/public_detail.rs`, the generated types, the viewer API and every reader, as #224 did for version 4.
-- [ ] Update each README that names index version 9 or entry detail version 4.
-- [ ] Correct `FRAME_PROBE_WIRE` in `crates/mokly-model/src/versions.rs`, which says 3 where the frame wire is version 4, or delete it if nothing reads it.
-- [ ] Keep an older index version apart from invalid data in the shared stored-index read, `crates/mkc-publications/src/stored_index.rs`. Let the screens list answer 503 `operation-unavailable` for an older version in `crates/mkc-api/src/viewer/service.rs`, and keep the internal error for invalid data, which the test at `crates/mkc-api/src/viewer/_tests_/service_tests.rs:182-186` checks. Let Complete, `crates/mkc-publications/src/completion.rs`, answer an older version with HTTP 426 `upload-unsupported-version` and close the attempt with the failure `unsupported-version`. Add the reason to the Complete reasons in `crates/mkc-api/src/contract/uploads.rs:115-127`, and run `cargo xtask openapi`. Keep the test `an_invalid_stored_index_fails_before_the_ready_transaction`, and add a test of a stored version 9 attempt at Complete.
-- [ ] Let the check render give an older version the neutral current-only result in `crates/mkc-publications/src/check_delivery.rs`, at a rerequest, at a Ready event after the deploy and at a build check. Keep the permanent failure for invalid data, and split the test at `crates/mkc-publications/src/_tests_/check_index_tests.rs:26`, which groups the two cases today.
-- [ ] Run `cargo xtask mokly-fixtures`, and rewrite the reader fixtures under `docs/protocol/fixtures/`.
-- [ ] Delete `plans/follow-ups/variant-prop-schema-copies.md` and `index-room-under-file-ceiling.md`.
-- [ ] Measure the index of conductive: its bytes, its nodes and its parse time.
-- [ ] End with the checks of the rule in Implementation Order.
+- [x] Read the `rust`, `shared-types`, `typescript` and `testing` skills.
+- [x] Raise the numbers in `crates/mokly-model/src/versions.rs`, the `ts` attributes of `public_index.rs` and `public_detail.rs`, and the gates of `packages/viewer/src/catalogue/index_reader.ts` and `detail_reader.ts`.
+- [x] Move `propSchema`, `props`, `controls`, the display text and the document keys from the index records of `crates/mokly-model/src/projection_records.rs` into the detail projection. Each screen detail, a variant's included, carries the prop schema, the controls and the control order, until Milestone 7 writes them once in the family head. A removed entry's detail carries its own.
+- [x] Read the component schemas from the component details in `usage_schemas.rs` and `detail_context.rs`, in the strict and the lenient readers. Update the base projections of `mokly-compare`.
+- [x] Run `cargo xtask generate-types`. Move each viewer reader of the moved fields to the detail. Join the moved fields onto every routed kind, current and removed, in `packages/viewer/src/catalogue/shell_model.ts`, including documents and use cases, as required typed fields with an `omitted` state. Let the stage frames read their document keys from the details.
+- [x] Read the prop schema, the controls and the control order of a screen from its detail. Add a test that a screen page makes one detail request and shows the complete Props when that detail arrives.
+- [x] Accept index version 10 in `crates/mkc-mokly-contract/src/index.rs`.
+- [x] Give the capture and smoke tools one generated version record, and the fixtures names without a number. Apply item 6 A of W-404 to `scripts/cloud/publication_smoke_cli.py`, and item 8 A to the HTTP 426 text in `crates/mkc-api/src/upload_error.rs`, as `docs/protocol/cloud/rest-api-surface.md` states it.
+- [x] Rename `EntryDetailV4` to `EntryDetailV5` in `crates/mokly-model/src/public_detail.rs`, the generated types, the viewer API and every reader, as #224 did for version 4.
+- [x] Update each README that names index version 9 or entry detail version 4.
+- [x] Correct `FRAME_PROBE_WIRE` in `crates/mokly-model/src/versions.rs`, which says 3 where the frame wire is version 4, or delete it if nothing reads it.
+- [x] Keep an older index version apart from invalid data in the shared stored-index read, `crates/mkc-publications/src/stored_index.rs`. Let the screens list answer 503 `operation-unavailable` for an older version in `crates/mkc-api/src/viewer/service.rs`, and keep the internal error for invalid data, which the test at `crates/mkc-api/src/viewer/_tests_/service_tests.rs:182-186` checks. Let Complete, `crates/mkc-publications/src/completion.rs`, answer an older version with HTTP 426 `upload-unsupported-version` and close the attempt with the failure `unsupported-version`. Add the reason to the Complete reasons in `crates/mkc-api/src/contract/uploads.rs:115-127`, and run `cargo xtask openapi`. Keep the test `an_invalid_stored_index_fails_before_the_ready_transaction`, and add a test of a stored version 9 attempt at Complete.
+- [x] Let the check render give an older version the neutral current-only result in `crates/mkc-publications/src/check_delivery.rs`, at a rerequest, at a Ready event after the deploy and at a build check. Keep the permanent failure for invalid data, and split the test at `crates/mkc-publications/src/_tests_/check_index_tests.rs:26`, which groups the two cases today.
+- [x] Run `cargo xtask mokly-fixtures`, and rewrite the reader fixtures under `docs/protocol/fixtures/`.
+- [x] Delete `plans/follow-ups/variant-prop-schema-copies.md` and `index-room-under-file-ceiling.md`.
+- [x] Measure the index of conductive: its bytes, its nodes and its parse time.
+- [x] End with the checks of the rule in Implementation Order.
 
 ## Milestone 4: Inspector head waits for its detail
 

@@ -11,7 +11,6 @@ use crate::readers::{ReadError, detail, index};
 fn page(path: &str) -> Value {
     let mut value = metadata(path);
     value["kind"] = json!("page");
-    value["documentKey"] = json!("a".repeat(64));
     value
 }
 
@@ -47,7 +46,6 @@ fn every_entry_kind_and_a_removed_record_round_trip() {
     let mut document = metadata("guide");
     document["kind"] = json!("document");
     document["colorSchemes"] = json!(["light"]);
-    document["documentKeys"] = json!([{"colorScheme":"light","documentKey":"e".repeat(64)}]);
     let mut flow = metadata("tour");
     flow["kind"] = json!("use-case");
     flow["steps"] = json!([{"screenPath":"home"}]);
@@ -200,9 +198,9 @@ fn historical_variants_require_a_nonempty_parent_title() {
 }
 
 fn screen_detail() -> Value {
-    json!({"schemaVersion":4,"controlOrder":[],"identity":{"id":"a".repeat(64),"title":"Mokly"},
+    json!({"schemaVersion":5,"details":{"description":"","relatedDocs":[]},"props":{},"propSchema":{"type":"object","additionalProperties":false},"controls":{},"controlOrder":[],"identity":{"id":"a".repeat(64),"title":"Mokly"},
         "detailId":"c".repeat(64),"revision":0,"entry":{"path":"home","kind":"screen"},
-        "views":[{"viewport":"mobile","colorScheme":"light","usage":{"status":"ready","instances":[],"slots":[],"ranges":[]},
+        "views":[{"viewport":"mobile","colorScheme":"light","documentKey":"c".repeat(64),"usage":{"status":"ready","instances":[],"slots":[],"ranges":[]},
             "state":"unchanged","ignoredIds":[],"resourceEvidence":{"rules":[],"resources":[]}}],
         "workspace":{"comparisonEligible":false,"usedBy":[],"affected":[],"relatedComponents":[],"inputChanges":[]}})
 }
@@ -218,7 +216,10 @@ fn detail_views_usage_evidence_and_workspace_round_trip() {
     page["entry"]["kind"] = json!("page");
     page["views"] = json!([]);
     page.as_object_mut().unwrap().remove("workspace");
-    page.as_object_mut().unwrap().remove("controlOrder");
+    for field in ["controlOrder", "propSchema", "props", "controls"] {
+        page.as_object_mut().unwrap().remove(field);
+    }
+    page["documentKey"] = json!("a".repeat(64));
     page["resourceEvidence"] = json!({"rules":[],"resources":[]});
     assert!(detail(&page.to_string()).is_ok());
     for kind in ["page", "document", "use-case"] {

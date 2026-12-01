@@ -20,6 +20,7 @@ import support
 import catalogue_capture_state
 from catalogue_capture_endpoint import CaptureEndpoint, EndpointError
 from catalogue_capture_support import ENVELOPE, INDEX, MARKER, marker_bytes
+from catalogue_capture_plan import ENVELOPE_VERSION, INDEX_VERSION
 
 
 TOKEN = "a" * 64
@@ -28,8 +29,8 @@ EXPIRES_AT = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[.]\d{3}Z")
 
 def export_files(pages=2):
     """A finalized export whose page hashes are all distinct."""
-    envelope = {"schemaVersion": 3}
-    files = {ENVELOPE: json.dumps(envelope).encode(), INDEX: json.dumps({"schemaVersion": 9}).encode()}
+    envelope = {"schemaVersion": ENVELOPE_VERSION}
+    files = {ENVELOPE: json.dumps(envelope).encode(), INDEX: json.dumps({"schemaVersion": INDEX_VERSION}).encode()}
     for index in range(pages):
         files[f"view/page-{index}/index.html"] = f"<main>{index}</main>".encode()
     return files

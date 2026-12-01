@@ -27,7 +27,7 @@ use crate::tests::build_fixtures::{
 };
 
 const INDEX_BYTES: &[u8] =
-    include_bytes!("../../../../mkc-mokly-contract/fixtures/moves-index-v9.json");
+    include_bytes!("../../../../mkc-mokly-contract/fixtures/moves-index.json");
 
 #[test]
 fn published_build_renders_shared_moves_fixture_without_losing_its_identity() {

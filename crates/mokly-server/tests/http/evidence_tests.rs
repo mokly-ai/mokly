@@ -60,8 +60,8 @@ async fn on_demand_usage_and_the_background_pass_publish_complete_consumers_once
     ));
     assert!(current.details["components/button"].workspace.is_none());
     assert_eq!(
-        current.index.screens[0].visual.views[0].document_key,
-        harness.snapshot.index.screens[0].visual.views[0].document_key
+        current.details["home"].views[0].document_key,
+        harness.snapshot.details["home"].views[0].document_key
     );
     let (stop, receiver) = watch::channel(false);
     let pass = UsagePass {
@@ -87,8 +87,9 @@ async fn on_demand_usage_and_the_background_pass_publish_complete_consumers_once
     .await
     .unwrap();
     assert_eq!(completed.index.revision, 3);
-    for path in completed.details.keys() {
-        detail_context::validate(&completed.detail(path).unwrap(), &completed.index).unwrap();
+    let details = support::published_details(&completed);
+    for detail in details.values() {
+        detail_context::validate(detail, &completed.index, &details).unwrap();
     }
     let variant = completed.details["components/button/disabled"]
         .workspace

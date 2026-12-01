@@ -41,13 +41,15 @@ test("the published navigation and stage match a fresh render", async (t) => {
     const entry = homeScreen(index);
     entry.title = "Updated home";
     entry.detailId = USAGE_DETAIL_ID;
-    entry.views[0]!.documentKey = DOCUMENT_KEY;
     entry.changes = { status: "ready", included: false, kind: "unmodified" };
     index.removedEntries = index.removedEntries.filter(
       ({ snapshotId }) => snapshotId !== RETIRED.snapshotId,
     );
   });
-  const finalDetail = homeDetail(2, changeHomeUsage);
+  const finalDetail = homeDetail(2, (detail) => {
+    changeHomeUsage(detail);
+    detail.views[0]!.documentKey = DOCUMENT_KEY;
+  });
   await shell.publish(final, finalDetail);
   const rebuilt = await renderPublicationShell(structuredClone(final), [
     structuredClone(finalDetail),

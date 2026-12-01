@@ -75,7 +75,7 @@ It sets `origin/main` to the first revision. Every publish uses `--strict`,
 The temporary root owns CLI build and cache directories. It removes kept failed
 builds with the rest of the isolated checkout.
 
-The real receiver accepts envelope 3, marker 3 and index 9. Success completes
+The real receiver accepts envelope 3, marker 3 and index 10. Success completes
 Plan, Blob and Complete and reports 18 uploaded files. The `invalid-bundle`
 and `too-large` cases send one authenticated Plan to receivers that return
 400 and 413. `--unknown-option` produces `failure`. An untracked `untracked.txt`
@@ -94,7 +94,7 @@ always compare byte for byte.
 recorded outcomes exactly. Success sends the synthetic export through the real
 capture receiver. Explicit adversarial modes corrupt, repeat or omit requests.
 Those modes test receiver refusals and do not model a normal publish.
-`catalogue_capture_support.py` builds envelope-3/index-9 Plans for those tests.
+`catalogue_capture_support.py` builds Plans with the current receiver versions.
 The publication smoke also compares its real dirty-checkout refusal with the
 recording. Exit and stdout must match. Stderr can add only leading npm notices
 or warnings.

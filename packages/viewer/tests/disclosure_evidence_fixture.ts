@@ -18,7 +18,7 @@ import { defaultSelection } from "../src/shell/selection.js";
 import { createInitialShellState } from "../src/shell/store_initial.js";
 import type { ShellState } from "../src/shell/store_state.js";
 
-import { indexFixture, rawIndexFixture } from "./catalogue_v9_fixture.js";
+import { indexFixture, rawIndexFixture } from "./catalogue_reader_fixture.js";
 
 /** Disclosure identity introduced only by the retained Removed variant. */
 export const variantKey = "variants:product/browse/home";

@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
+import type { EntryDetailV5 } from "../packages/model/dist/index.js";
 
 import { build, git, json, write } from "./helpers/static_changes.js";
 import { publicationFixture } from "./helpers/static_publication.js";
@@ -48,7 +48,7 @@ test(
             kind: "removed",
             eligible: true,
           });
-        const detail = await json<EntryDetailV4>(
+        const detail = await json<EntryDetailV5>(
           built.output,
           `${built.index.comparisonUrl!}entries/${entry.path}.json`,
         );

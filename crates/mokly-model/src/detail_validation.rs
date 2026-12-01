@@ -2,18 +2,23 @@
 
 use std::collections::BTreeSet;
 
-use crate::axes::EntryKind;
+use crate::axes::{ColorScheme, EntryKind};
 use crate::canonical::compare_utf16;
+use crate::data::Props;
+use crate::diagnostic::{AuthoringKind, Context};
 use crate::paths::is_entry_path;
-use crate::public_detail::EntryDetailV4;
+use crate::prop_schema::PropSchema;
+use crate::public_detail::EntryDetailV5;
 use crate::public_validation::hash;
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
 use crate::review_order::reason_key;
 use crate::usage::CatalogueUsage;
+use crate::validation::PropValidator;
 use crate::wire_decode;
+use crate::wire_props::ComponentWireProps;
 
-pub(crate) fn validate(detail: &EntryDetailV4) -> Result<(), ReadError> {
+pub(crate) fn validate(detail: &EntryDetailV5) -> Result<(), ReadError> {
     let current = detail.revision.is_some() && detail.entry.snapshot_id.is_none();
     let removed = detail.revision.is_none() && detail.entry.snapshot_id.is_some();
     if !current && !removed {
@@ -59,14 +64,8 @@ pub(crate) fn validate(detail: &EntryDetailV4) -> Result<(), ReadError> {
     {
         return Err(invalid(ContractViolation::Workspace));
     }
-    if visual != detail.control_order.is_some()
-        || detail
-            .control_order
-            .as_ref()
-            .is_some_and(|order| order.iter().collect::<BTreeSet<_>>().len() != order.len())
-    {
-        return Err(invalid(ContractViolation::ControlOrder));
-    }
+    props(detail, visual, removed)?;
+    document_keys(detail)?;
     if detail.entry.kind != EntryKind::Page && detail.resource_evidence.is_some() {
         return Err(invalid(ContractViolation::DetailEvidence));
     }
@@ -94,8 +93,96 @@ pub(crate) fn validate(detail: &EntryDetailV4) -> Result<(), ReadError> {
     Ok(())
 }
 
+fn props(detail: &EntryDetailV5, visual: bool, removed: bool) -> Result<(), ReadError> {
+    let has_schema = detail.prop_schema.is_some();
+    let needs_schema = detail.entry.kind == EntryKind::Screen || (visual && removed);
+    if (needs_schema && !has_schema)
+        || (!visual && has_schema)
+        || has_schema != detail.control_order.is_some()
+        || has_schema != detail.controls.is_some()
+    {
+        return Err(invalid(ContractViolation::ControlOrder));
+    }
+    if let (Some(controls), Some(order)) = (&detail.controls, &detail.control_order)
+        && (order.len() != controls.len()
+            || order.iter().collect::<BTreeSet<_>>().len() != order.len()
+            || order.iter().any(|key| !controls.contains_key(key)))
+    {
+        return Err(invalid(ContractViolation::ControlOrder));
+    }
+    if visual != detail.props.is_some() {
+        return Err(invalid(ContractViolation::WireProps));
+    }
+    if let Some(props) = &detail.props {
+        let props = decode_props(props)?;
+        if let Some(schema) = &detail.prop_schema {
+            let context = validation_context(&detail.entry.path);
+            let validator = compile_schema(schema, &context)?;
+            if !accepts(&validator, &props, &context) {
+                return Err(invalid(ContractViolation::PropsSchema));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn document_keys(detail: &EntryDetailV5) -> Result<(), ReadError> {
+    if detail.views.iter().any(|view| !hash(&view.document_key)) {
+        return Err(invalid(ContractViolation::Views));
+    }
+    if (detail.entry.kind == EntryKind::Page) != detail.document_key.is_some()
+        || detail.document_key.as_deref().is_some_and(|key| !hash(key))
+    {
+        return Err(invalid(ContractViolation::PageDocumentKey));
+    }
+    if (detail.entry.kind == EntryKind::Document) != detail.document_keys.is_some() {
+        return Err(invalid(ContractViolation::DocumentKeys));
+    }
+    if let Some(keys) = &detail.document_keys {
+        let schemes: Vec<_> = keys.iter().map(|key| key.color_scheme).collect();
+        if (schemes != [ColorScheme::Light] && schemes != [ColorScheme::Light, ColorScheme::Dark])
+            || keys.iter().any(|key| !hash(&key.document_key))
+        {
+            return Err(invalid(ContractViolation::DocumentKeys));
+        }
+    }
+    Ok(())
+}
+
+pub(crate) fn decode_props(props: &ComponentWireProps) -> Result<Props, ReadError> {
+    match wire_decode::decode(props) {
+        Ok(props) => Ok(props),
+        Err(_) => Err(invalid(ContractViolation::WireProps)),
+    }
+}
+
+pub(crate) fn validation_context(path: &str) -> Context {
+    Context {
+        entry: path.into(),
+        variant: None,
+        kind: AuthoringKind::JavaScript,
+    }
+}
+
+pub(crate) fn compile_schema(
+    schema: &PropSchema,
+    context: &Context,
+) -> Result<PropValidator, ReadError> {
+    let Ok(schema) = serde_json::to_value(schema) else {
+        return Err(invalid(ContractViolation::Schema));
+    };
+    match PropValidator::compile(&schema, context) {
+        Ok(validator) => Ok(validator),
+        Err(_) => Err(invalid(ContractViolation::Schema)),
+    }
+}
+
+pub(crate) fn accepts(validator: &PropValidator, props: &Props, context: &Context) -> bool {
+    serde_json::to_value(props).is_ok_and(|value| validator.validate(&value, context).is_ok())
+}
+
 /// View states and ignore ids travel with view evidence; `before` names a current visual entry's base side.
-fn comparison(detail: &EntryDetailV4, current_visual: bool) -> Result<(), ReadError> {
+fn comparison(detail: &EntryDetailV5, current_visual: bool) -> Result<(), ReadError> {
     let views = detail.views.iter().all(|view| {
         let ready = view.resource_evidence.is_some();
         view.state.is_some() == ready

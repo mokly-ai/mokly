@@ -48,6 +48,15 @@ variants: [{slug: other, title: Other, props: {alpha: 2}}]
     const index = readCatalogueIndex(
       JSON.parse(await fs.readFile(path.join(output, "index.json"), "utf8")),
     );
+    const readDetail = async (entry: string) =>
+      readEntryDetail(
+        JSON.parse(
+          await fs.readFile(
+            path.join(output, "entries", `${entry}.json`),
+            "utf8",
+          ),
+        ),
+      );
     for (const [name, expected] of [
       ["html", ["zulu", "alpha"]],
       ["html/other", ["zulu", "alpha"]],
@@ -58,22 +67,36 @@ variants: [{slug: other, title: Other, props: {alpha: 2}}]
       ["story", ["zulu", "alpha", "middle"]],
       ["story/Other", ["zulu", "alpha", "middle"]],
     ] as const) {
-      const detail = readEntryDetail(
-        JSON.parse(
-          await fs.readFile(
-            path.join(output, "entries", `${name}.json`),
-            "utf8",
-          ),
-        ),
-      );
-      assert.deepEqual(detail.controlOrder, expected, name);
       const entry = [...index.screens, ...index.components].find(
         (entry) => entry.path === name,
-      )!;
+      );
+      assert.ok(entry, name);
+      assert.equal(Object.hasOwn(entry, "controls"), false, name);
+      const detail = await readDetail(name);
+      assert.ok(detail.props, name);
+      const parent = entry.kind === "component" ? entry.variantOf : undefined;
+      const owner = parent ? await readDetail(parent) : detail;
+      assert.equal(
+        Object.hasOwn(detail, "controls"),
+        parent === undefined,
+        name,
+      );
+      assert.equal(
+        Object.hasOwn(detail, "propSchema"),
+        parent === undefined,
+        name,
+      );
+      assert.equal(
+        Object.hasOwn(detail, "controlOrder"),
+        parent === undefined,
+        name,
+      );
+      assert.ok(owner.controls, name);
+      assert.deepEqual(owner.controlOrder, expected, name);
       assert.deepEqual(
         controlEntries({
-          controls: entry.controls,
-          controlOrder: detail.controlOrder,
+          controls: owner.controls,
+          controlOrder: owner.controlOrder,
         }).map(([key]) => key),
         expected,
         name,

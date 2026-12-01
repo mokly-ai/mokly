@@ -11,14 +11,14 @@ import test, { type TestContext } from "node:test";
 
 import type {
   CatalogueReadModel,
-  EntryDetailV4,
+  EntryDetailV5,
 } from "../packages/model/dist/index.js";
 
 import { completed, serve } from "./helpers/mokly_serve.js";
 import { build, fixture } from "./helpers/static_changes.js";
 
 /** The comparison facts of one current detail, without its deployment fences. */
-function facts(detail: EntryDetailV4) {
+function facts(detail: EntryDetailV5) {
   return {
     before: detail.before,
     reasons: detail.reasons,
@@ -41,7 +41,7 @@ async function served(context: TestContext, root: string) {
       url,
       context.signal,
       "home",
-    )) as { index: CatalogueReadModel; detail: EntryDetailV4 };
+    )) as { index: CatalogueReadModel; detail: EntryDetailV5 };
     assert.equal(index.changesStatus, "ready");
     const removed: Record<string, string> = {};
     for (const { entry } of index.removedEntries) {
@@ -75,7 +75,7 @@ test(
           path.join(built.output, "mokly-viewer/entries/home.json"),
           "utf8",
         ),
-      ) as EntryDetailV4;
+      ) as EntryDetailV5;
       assert.equal(home.before?.path, "home");
       assert.ok(home.views.every((view) => view.state === "changed"));
       assert.ok(

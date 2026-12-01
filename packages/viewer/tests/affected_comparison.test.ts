@@ -12,7 +12,7 @@ import { test } from "node:test";
 
 import type {
   CatalogueReadModel,
-  EntryDetailV4,
+  EntryDetailV5,
   UsageLink,
   Viewport,
 } from "@mokly/model";
@@ -29,7 +29,7 @@ import {
   rawDetailFixtures,
   rawIndexFixture,
   shellModelFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_reader_fixture.js";
 
 /** A screen variant, a component, and its variant that Changes does not list. */
 const SCREEN = "product/browse/home/empty";
@@ -54,7 +54,7 @@ const CARD = {
 /** The routed entry's workspace and shown decision, after optional edits. */
 function shown(
   path: string,
-  edit?: (detail: EntryDetailV4) => void,
+  edit?: (detail: EntryDetailV5) => void,
   {
     index,
     viewport = "both",
@@ -91,7 +91,7 @@ function shown(
  * detail names Card, and the usage of the views in `viewports` holds it.
  */
 function affected(viewports: readonly Viewport[] = ["mobile", "desktop"]) {
-  return (detail: EntryDetailV4) => {
+  return (detail: EntryDetailV5) => {
     detail.workspace!.comparisonEligible = true;
     detail.workspace!.relatedComponents = [
       { path: "components/card", title: "Card" },

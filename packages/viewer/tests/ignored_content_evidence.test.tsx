@@ -23,7 +23,7 @@ import {
   detailPairs,
   rawDetailFixtures,
   shellModelFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_reader_fixture.js";
 
 /** A screen that Changes does not list, with no other evidence. */
 const QUIET = "product/browse/home/empty";

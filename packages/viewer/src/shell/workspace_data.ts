@@ -1,11 +1,6 @@
 /** Serializable, source-derived state shared by every delivery's inspector. */
 
-import type {
-  EntryChangeReason,
-  EntryDetailV4,
-  InputChange,
-  UsageLink,
-} from "@mokly/model";
+import type { EntryChangeReason, InputChange, UsageLink } from "@mokly/model";
 
 import type { ShellCatalogueComponent } from "../catalogue/scoped_types.js";
 import type { GeneratedComponentView } from "../components/views.js";
@@ -23,7 +18,6 @@ export type { EntryStatus } from "./view_status.js";
 export type { WorkspaceVariant } from "./workspace_variants.js";
 export type { UsageLink } from "@mokly/model";
 export interface WorkspaceData {
-  controlOrder?: EntryDetailV4["controlOrder"];
   /** False when the detail that carries this entry's Usage lists is absent. */
   usageComplete?: boolean;
   /** Selected views are waiting for the routed entry's detail. */

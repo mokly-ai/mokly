@@ -14,10 +14,6 @@ fn index_modes_reject_fields_from_other_record_variants() {
         ("/screens/0/changes", "kind"),
         ("/screens/0/views/0/comparison", "eligible"),
         ("/screens/0/views/0/comparison", "kind"),
-        ("/components/0/controls/label", "minimum"),
-        ("/components/0/controls/disabled", "maxLength"),
-        ("/components/0/controls/count", "options"),
-        ("/components/0/controls/tone", "step"),
         ("/screens/0", "slots"),
         ("/components/0", "address"),
         ("/pages/0", "views"),
@@ -53,6 +49,10 @@ fn index_modes_reject_fields_from_other_record_variants() {
 #[test]
 fn detail_modes_reject_fields_from_other_record_variants() {
     for (pointer, field) in [
+        ("/controls/label", "minimum"),
+        ("/controls/disabled", "maxLength"),
+        ("/controls/count", "options"),
+        ("/controls/tone", "step"),
         ("/views/0/usage", "ranges"),
         ("/views/0/usage/instances/0/owner", "instanceKey"),
         ("/views/0/usage/ranges/0/target", "slotKey"),
@@ -62,7 +62,11 @@ fn detail_modes_reject_fields_from_other_record_variants() {
         ("/reasons/1", "path"),
     ] {
         for supplied in [Value::Null, json!([])] {
-            let mut value = reader_fixtures::detail("product/browse/home");
+            let mut value = reader_fixtures::detail(if pointer.starts_with("/controls/") {
+                "components/action"
+            } else {
+                "product/browse/home"
+            });
             if pointer == "/views/0/usage" {
                 *value.pointer_mut(pointer).unwrap() = json!({"status":"pending"});
             }
@@ -100,7 +104,6 @@ fn lenient_readers_reject_unknown_record_discriminants() {
         "/screens/0/kind",
         "/screens/0/changes/status",
         "/screens/0/views/0/comparison/status",
-        "/components/0/controls/label/kind",
     ] {
         let mut value = reader_fixtures::index();
         *value.pointer_mut(pointer).unwrap() = json!("later");
@@ -113,13 +116,18 @@ fn lenient_readers_reject_unknown_record_discriminants() {
         );
     }
     for pointer in [
+        "/controls/label/kind",
         "/views/0/usage/status",
         "/views/0/usage/instances/0/owner/kind",
         "/views/0/usage/ranges/0/target/kind",
         "/views/0/resourceEvidence/rules/0/owner/kind",
         "/reasons/0/kind",
     ] {
-        let mut value = reader_fixtures::detail("product/browse/home");
+        let mut value = reader_fixtures::detail(if pointer.starts_with("/controls/") {
+            "components/action"
+        } else {
+            "product/browse/home"
+        });
         *value.pointer_mut(pointer).unwrap() = json!("later");
         assert!(
             matches!(

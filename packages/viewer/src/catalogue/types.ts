@@ -1,4 +1,4 @@
-/** Public read model v9, entry detail v4, deployment file v1 and live descriptor v3 shapes. */
+/** Public index, entry detail, deployment file, and live descriptor shapes. */
 
 import type {
   CatalogueComponent,
@@ -24,10 +24,11 @@ export type {
   ChangesStatus,
   ComparisonSelection,
   DetailEntry,
+  DetailMetadata,
   DetailView,
   DeploymentFileV1,
   DocumentKey,
-  EntryDetailV4,
+  EntryDetailV5,
   EntryKind,
   EvidenceOwner,
   InputChange,

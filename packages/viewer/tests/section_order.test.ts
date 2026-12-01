@@ -6,7 +6,7 @@ import type { ShellCatalogueRoutedEntry } from "../src/catalogue/scoped_types.js
 import type { HierarchyNode } from "../src/registry/hierarchy.js";
 import { buildNavSections } from "../src/shell/nav_tree.js";
 
-import { rawIndexFixture } from "./catalogue_v9_fixture.js";
+import { rawIndexFixture } from "./catalogue_reader_fixture.js";
 import {
   treeRecord as entry,
   treeHierarchy,

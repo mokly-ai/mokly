@@ -1,23 +1,35 @@
 //! Owned index and detail examples with every public nested record kind.
 
+use std::collections::BTreeMap;
+
 use serde_json::{Value, json};
+
+use crate::public_detail::EntryDetailV5;
+use crate::readers;
 
 pub(super) fn index() -> Value {
     let mut value: Value = serde_json::from_str(include_str!(
-        "../../../../docs/protocol/fixtures/catalogue-v9.json"
+        "../../../../docs/protocol/fixtures/catalogue.json"
     ))
     .unwrap();
     value["live"] = json!({"generation":"f6".repeat(32)});
-    let action = &mut value["components"][0];
-    action["propSchema"] = json!({"type":"object","additionalProperties":false,
-        "required":["label"],"properties":{"label":{"type":"string","title":"Label"},
-        "disabled":{"type":"boolean"},"count":{"type":"integer","minimum":0,"maximum":10,"multipleOf":2},
-        "tone":{"oneOf":[{"const":"calm","title":"Calm"},{"const":"loud"}]}}});
-    action["controls"] = json!({"label":{"kind":"text","label":"Label","maxLength":20},
-        "disabled":{"kind":"boolean","description":"Turn the action off"},
-        "count":{"kind":"number","minimum":0,"maximum":10,"step":2},
-        "tone":{"kind":"select","options":[{"label":"Calm","value":"calm"},{"label":"loud","value":"loud"}]}});
     value
+}
+
+fn published_details() -> Value {
+    serde_json::from_str(include_str!(
+        "../../../../docs/protocol/fixtures/entry-details.json"
+    ))
+    .unwrap()
+}
+
+pub(crate) fn current_details() -> BTreeMap<String, EntryDetailV5> {
+    published_details()["current"]
+        .as_object()
+        .unwrap()
+        .iter()
+        .map(|(path, value)| (path.clone(), readers::detail(&value.to_string()).unwrap()))
+        .collect()
 }
 
 pub(super) fn usage() -> Value {
@@ -33,10 +45,7 @@ pub(super) fn usage() -> Value {
 }
 
 pub(super) fn details() -> Vec<Value> {
-    let mut value: Value = serde_json::from_str(include_str!(
-        "../../../../docs/protocol/fixtures/entry-details-v4.json"
-    ))
-    .unwrap();
+    let mut value = published_details();
     let home = &mut value["current"]["product/browse/home"];
     for view in home["views"].as_array_mut().unwrap() {
         view["usage"] = usage();
@@ -50,6 +59,15 @@ pub(super) fn details() -> Vec<Value> {
         "viewport":"mobile","colorScheme":"light","variantPath":"components/action/default",
         "before":{"label":["string","Go"]},"after":{"label":["string","Continue"]}}]);
     let action = &mut value["current"]["components/action"];
+    action["propSchema"] = json!({"type":"object","additionalProperties":false,
+        "required":["label"],"properties":{"label":{"type":"string","title":"Label"},
+        "disabled":{"type":"boolean"},"count":{"type":"integer","minimum":0,"maximum":10,"multipleOf":2},
+        "tone":{"oneOf":[{"const":"calm","title":"Calm"},{"const":"loud"}]}}});
+    action["controls"] = json!({"label":{"kind":"text","label":"Label","maxLength":20},
+        "disabled":{"kind":"boolean","description":"Turn the action off"},
+        "count":{"kind":"number","minimum":0,"maximum":10,"step":2},
+        "tone":{"kind":"select","options":[{"label":"Calm","value":"calm"},{"label":"loud","value":"loud"}]}});
+    action["controlOrder"] = json!(["label", "disabled", "count", "tone"]);
     let link = json!({"entryPath":"product/browse/home","entryKind":"screen","title":"Home",
         "viewport":"mobile","colorScheme":"light","instanceKey":"a1".repeat(32),
         "direct":true,"removed":false,"comparisonEligible":true});

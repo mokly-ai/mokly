@@ -11,7 +11,7 @@ import { routeFromUrl } from "../src/shell/routes.js";
 import { ShellStoreProvider } from "../src/shell/store.js";
 import { useRemovedPreview } from "../src/shell/use_removed_preview.js";
 
-import { detailFixture, indexFixture } from "./catalogue_v9_fixture.js";
+import { detailFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
 import { unregisterDom } from "./dom_teardown.js";
 

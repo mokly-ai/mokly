@@ -5,7 +5,7 @@ use serde_json::{Value, json};
 use crate::readers;
 
 fn detail() -> Value {
-    json!({"schemaVersion":4,"controlOrder":[],"identity":{"id":"a".repeat(64),"title":"Mokly"},
+    json!({"schemaVersion":5,"details":{"description":"","relatedDocs":[]},"props":{},"propSchema":{"type":"object","additionalProperties":false},"controls":{},"controlOrder":[],"identity":{"id":"a".repeat(64),"title":"Mokly"},
         "detailId":"c".repeat(64),"revision":0,
         "entry":{"path":"sample","kind":"component"},"views":[]})
 }
@@ -28,7 +28,9 @@ fn strict_reader_preserves_absent_empty_and_review_reason_records() {
     ] {
         value["entry"]["kind"] = json!(kind);
         if kind == "use-case" {
-            value.as_object_mut().unwrap().remove("controlOrder");
+            for field in ["controlOrder", "propSchema", "props", "controls"] {
+                value.as_object_mut().unwrap().remove(field);
+            }
         }
         value["reasons"] = reasons;
         let read = readers::detail(&value.to_string()).unwrap();
@@ -37,7 +39,9 @@ fn strict_reader_preserves_absent_empty_and_review_reason_records() {
     value.as_object_mut().unwrap().remove("revision");
     value["entry"]["snapshotId"] = json!("d".repeat(64));
     value["entry"]["kind"] = json!("component");
-    value["controlOrder"] = json!([]);
+    for field in ["controlOrder", "propSchema", "props", "controls"] {
+        value[field] = detail()[field].clone();
+    }
     value["workspace"] = json!({"comparisonEligible":false,"usedBy":[],"affected":[],"relatedComponents":[],"inputChanges":[]});
     value["reasons"] = json!([{ "kind": "removed" }]);
     let read = readers::detail(&value.to_string()).unwrap();

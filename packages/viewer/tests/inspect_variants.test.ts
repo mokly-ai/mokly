@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { screenVariants } from "../src/shell/inspect_variants.js";
 
-import { catalogueFixture, indexFixture } from "./catalogue_v9_fixture.js";
+import { catalogueFixture, indexFixture } from "./catalogue_reader_fixture.js";
 
 test("a screen lists its removed variants after its current ones, and a removed variant's own page checks it", () => {
   const catalogue = catalogueFixture(indexFixture());

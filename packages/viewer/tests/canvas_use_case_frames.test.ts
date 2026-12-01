@@ -9,7 +9,7 @@ import {
   type UseCaseFramePlan,
 } from "../src/shell/canvas_use_case_frames.js";
 
-import { indexFixture, shellModelFixture } from "./catalogue_v9_fixture.js";
+import { indexFixture, shellModelFixture } from "./catalogue_reader_fixture.js";
 
 /** Give the Details screen of the fixture a dark render of each view. */
 function withDarkDetails(index: CatalogueReadModel): void {

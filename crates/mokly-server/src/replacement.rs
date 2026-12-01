@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use mokly_model::namespace::viewer;
 use mokly_model::projection_usage;
-use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::public_detail::EntryDetailV5;
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::routes;
 use mokly_model::usage::CatalogueUsage;
@@ -18,7 +18,7 @@ use crate::revision_file::RevisionFile;
 use crate::snapshot::Snapshot;
 
 pub(crate) fn reuse_usage(
-    details: &mut BTreeMap<String, EntryDetailV4>,
+    details: &mut BTreeMap<String, EntryDetailV5>,
     index: &CatalogueReadModel,
     keys: &BTreeMap<String, String>,
     previous: Option<&Snapshot>,
@@ -68,13 +68,13 @@ pub(crate) fn reuse_usage(
 }
 
 pub(crate) fn encode_details(
-    details: BTreeMap<String, EntryDetailV4>,
+    details: BTreeMap<String, EntryDetailV5>,
     index: &mut CatalogueReadModel,
     previous: Option<&Snapshot>,
     recent: &mut RecentDetails,
     files: &mut BTreeMap<String, RevisionFile>,
     encoder: &dyn DetailEncoder,
-) -> Result<BTreeMap<String, Arc<EntryDetailV4>>> {
+) -> Result<BTreeMap<String, Arc<EntryDetailV5>>> {
     let mut result = BTreeMap::new();
     recent.retain_paths(&details);
     for (path, mut detail) in details {

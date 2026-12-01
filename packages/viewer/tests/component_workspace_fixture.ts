@@ -1,7 +1,7 @@
 import { isComponentVariant } from "../src/catalogue/variants.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 
-import { shellModelFixture } from "./catalogue_v9_fixture.js";
+import { shellModelFixture } from "./catalogue_reader_fixture.js";
 
 export function componentWorkspaceFixture() {
   const model = shellModelFixture();

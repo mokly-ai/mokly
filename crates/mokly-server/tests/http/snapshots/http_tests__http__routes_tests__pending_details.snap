@@ -9,7 +9,23 @@ expression: "canonical_view::pretty(&details).unwrap()"
       "count",
       "disabled"
     ],
-    "detailId": "2ecef1a056da3610e1267541d802f3cdf542abfc46a373005b18e3c7c62ecf7b",
+    "controls": {
+      "count": {
+        "kind": "number",
+        "step": 1
+      },
+      "disabled": {
+        "kind": "boolean"
+      },
+      "label": {
+        "kind": "text"
+      }
+    },
+    "detailId": "31ffb1172be27da90a09101fd97fb0ed66eb2e86d4f09b3f6341d9c960393b1a",
+    "details": {
+      "description": "",
+      "relatedDocs": []
+    },
     "entry": {
       "kind": "component",
       "path": "components/button"
@@ -18,11 +34,68 @@ expression: "canonical_view::pretty(&details).unwrap()"
       "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
       "title": "Mokly"
     },
+    "propSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "badge": {
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "type": "object"
+        },
+        "count": {
+          "type": "integer"
+        },
+        "disabled": {
+          "type": "boolean"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "label"
+      ],
+      "type": "object"
+    },
+    "props": {
+      "badge": [
+        "object",
+        [
+          [
+            "text",
+            [
+              "string",
+              "New"
+            ]
+          ]
+        ]
+      ],
+      "count": [
+        "number",
+        "2"
+      ],
+      "disabled": [
+        "boolean",
+        false
+      ],
+      "label": [
+        "string",
+        "Save"
+      ]
+    },
     "revision": 1,
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "views": [
       {
         "colorScheme": "light",
+        "documentKey": "826923078c2226259f986dbe18bc1f4f4d39f5799c02422b9f34553b212f42c7",
         "usage": {
           "status": "pending"
         },
@@ -30,6 +103,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
       },
       {
         "colorScheme": "dark",
+        "documentKey": "1fd744d01447cc62ef161128fab73bc26a1077a60cdc9cdb3d3db6811ec908a2",
         "usage": {
           "status": "pending"
         },
@@ -37,6 +111,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
       },
       {
         "colorScheme": "light",
+        "documentKey": "f8bb2e355e4a0dfa50160772d03b1750942063dc87097b0935e4274e3a8f0cb9",
         "usage": {
           "status": "pending"
         },
@@ -44,6 +119,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
       },
       {
         "colorScheme": "dark",
+        "documentKey": "38c3033c60a2c437f5098fbc8e932e80d774adad282732e70cd2aeaa473b408c",
         "usage": {
           "status": "pending"
         },
@@ -52,12 +128,11 @@ expression: "canonical_view::pretty(&details).unwrap()"
     ]
   },
   "components/button/disabled": {
-    "controlOrder": [
-      "label",
-      "count",
-      "disabled"
-    ],
-    "detailId": "c2e38d90556ae91bbb2bcc46f30692e133ac1202ec1f326d0f2df0541d55265e",
+    "detailId": "e689f057741bd202eae6b3947280eed6db6d6a54f8947904c06f8e9d4429264e",
+    "details": {
+      "description": "",
+      "relatedDocs": []
+    },
     "entry": {
       "kind": "component",
       "path": "components/button/disabled"
@@ -66,11 +141,38 @@ expression: "canonical_view::pretty(&details).unwrap()"
       "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
       "title": "Mokly"
     },
+    "props": {
+      "badge": [
+        "object",
+        [
+          [
+            "text",
+            [
+              "string",
+              "New"
+            ]
+          ]
+        ]
+      ],
+      "count": [
+        "number",
+        "2"
+      ],
+      "disabled": [
+        "boolean",
+        true
+      ],
+      "label": [
+        "string",
+        "Save"
+      ]
+    },
     "revision": 1,
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "views": [
       {
         "colorScheme": "light",
+        "documentKey": "86ada231a0d5b2dd18b3e25d09f96efb0f19a15bdfadc5dceb779b7707d89c82",
         "usage": {
           "status": "pending"
         },
@@ -78,6 +180,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
       },
       {
         "colorScheme": "dark",
+        "documentKey": "dee6e88df2b63d075102fac39b002fea2333f3280f4a9a11055447ca8a8d7b96",
         "usage": {
           "status": "pending"
         },
@@ -85,6 +188,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
       },
       {
         "colorScheme": "light",
+        "documentKey": "ada7a30eecc82e7d2e63d54b1abf33a63813764b77c003d13ad2cd27883109fe",
         "usage": {
           "status": "pending"
         },
@@ -92,6 +196,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
       },
       {
         "colorScheme": "dark",
+        "documentKey": "6e9d173ff50cfa173cba6771e718c9de1ebd44fbc3ae12d7d889a1f66a0669e7",
         "usage": {
           "status": "pending"
         },
@@ -104,7 +209,19 @@ expression: "canonical_view::pretty(&details).unwrap()"
       "title",
       "ignored"
     ],
-    "detailId": "ed16b5be9a5b8698a482486d2095f7a6697b2e0658e5f6b84ef914ee7b77c6e7",
+    "controls": {
+      "ignored": {
+        "kind": "boolean"
+      },
+      "title": {
+        "kind": "text"
+      }
+    },
+    "detailId": "3973a723090de928447d24a5d634933f085333a7137e97e97c1f41655f74bfb6",
+    "details": {
+      "description": "",
+      "relatedDocs": []
+    },
     "entry": {
       "kind": "component",
       "path": "components/card"
@@ -113,11 +230,37 @@ expression: "canonical_view::pretty(&details).unwrap()"
       "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
       "title": "Mokly"
     },
+    "propSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "ignored": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title"
+      ],
+      "type": "object"
+    },
+    "props": {
+      "ignored": [
+        "boolean",
+        false
+      ],
+      "title": [
+        "string",
+        "Card"
+      ]
+    },
     "revision": 1,
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "views": [
       {
         "colorScheme": "light",
+        "documentKey": "66711836c60847071f74aa9460349eedff68fc4bbf1b14c5c9c1b8a4ead20748",
         "usage": {
           "status": "pending"
         },
@@ -125,6 +268,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
       },
       {
         "colorScheme": "dark",
+        "documentKey": "b22e6b6b69e628f8ed1fec06f7df1ad3d25c4e3c68380e8e6510593a5714ae5b",
         "usage": {
           "status": "pending"
         },
@@ -132,6 +276,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
       },
       {
         "colorScheme": "light",
+        "documentKey": "ae9ecb65808e71f4453567074a0eef9314b885050034b6fe9664ae18af49a7dd",
         "usage": {
           "status": "pending"
         },
@@ -139,6 +284,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
       },
       {
         "colorScheme": "dark",
+        "documentKey": "9948981a052134ea10a03e6d820b83756be67a81cc3496967d2cb5d1b25e6dfe",
         "usage": {
           "status": "pending"
         },
@@ -147,7 +293,21 @@ expression: "canonical_view::pretty(&details).unwrap()"
     ]
   },
   "guide": {
-    "detailId": "77df9bcb299ce496812b6e4eedd2d680cc1b07f0233e9139caa5e4b032e71a26",
+    "detailId": "39d3f5a63ea40c497b945d41da9a74900b7845f8dfc62067934ef15ff334225e",
+    "details": {
+      "description": "",
+      "relatedDocs": []
+    },
+    "documentKeys": [
+      {
+        "colorScheme": "light",
+        "documentKey": "573a65209f832b3333aff7c4669abd046b36ec102678ef6d953cf8f43b615590"
+      },
+      {
+        "colorScheme": "dark",
+        "documentKey": "c3b0f904b50ea887509a73c64d2e4b1d88c52821da64fc6cd0737ef3d7aae72f"
+      }
+    ],
     "entry": {
       "kind": "document",
       "path": "guide"
@@ -157,7 +317,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
       "title": "Mokly"
     },
     "revision": 1,
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "views": []
   },
   "home": {
@@ -166,7 +326,22 @@ expression: "canonical_view::pretty(&details).unwrap()"
       "visible",
       "resource"
     ],
-    "detailId": "afd56fdaeea5ac8b9442be59c2057914ea982705acbb39763132ed66fe154310",
+    "controls": {
+      "label": {
+        "kind": "text"
+      },
+      "resource": {
+        "kind": "text"
+      },
+      "visible": {
+        "kind": "boolean"
+      }
+    },
+    "detailId": "e95179680dcb7fca9fac55cd7c1b17dec5f78b9b6d0b4e178ebd305e72ac1f8e",
+    "details": {
+      "description": "",
+      "relatedDocs": []
+    },
     "entry": {
       "kind": "screen",
       "path": "home"
@@ -175,11 +350,71 @@ expression: "canonical_view::pretty(&details).unwrap()"
       "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
       "title": "Mokly"
     },
+    "propSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "badge": {
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "type": "object"
+        },
+        "label": {
+          "type": "string"
+        },
+        "resource": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "badge",
+        "label",
+        "resource",
+        "visible"
+      ],
+      "type": "object"
+    },
+    "props": {
+      "badge": [
+        "object",
+        [
+          [
+            "text",
+            [
+              "string",
+              "Ready"
+            ]
+          ]
+        ]
+      ],
+      "label": [
+        "string",
+        "<Save & \"go\">"
+      ],
+      "resource": [
+        "string",
+        "../../specs/assets/public.svg"
+      ],
+      "visible": [
+        "boolean",
+        true
+      ]
+    },
     "revision": 1,
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "views": [
       {
         "colorScheme": "light",
+        "documentKey": "dfc017772d304c7e6b1765067c5dde436b6c6baed6b2c1947618bd540a559822",
         "usage": {
           "status": "pending"
         },
@@ -187,6 +422,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
       },
       {
         "colorScheme": "dark",
+        "documentKey": "b026f9e263dca7a8f70e557937a187c9a93ca6b17c79081a2f81fecb8d163824",
         "usage": {
           "status": "pending"
         },
@@ -194,6 +430,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
       },
       {
         "colorScheme": "light",
+        "documentKey": "2079e008a9cf2a57c2195a7fedd7d99f366d7eb9df067f40fc2dd429280a7e57",
         "usage": {
           "status": "pending"
         },
@@ -201,6 +438,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
       },
       {
         "colorScheme": "dark",
+        "documentKey": "2167df3d343f6796af000b55770e821c2167a2d096e4c71a8e7f6d2e712e713b",
         "usage": {
           "status": "pending"
         },
@@ -214,7 +452,22 @@ expression: "canonical_view::pretty(&details).unwrap()"
       "visible",
       "resource"
     ],
-    "detailId": "d68cd09fd83dd629c9f6b7fb370f58d9b1cab2eb15a14eb602fd4152822b6b01",
+    "controls": {
+      "label": {
+        "kind": "text"
+      },
+      "resource": {
+        "kind": "text"
+      },
+      "visible": {
+        "kind": "boolean"
+      }
+    },
+    "detailId": "41e95ced4a6e75815b7486346e42df3f665139722bef79a238d34d6f4959d434",
+    "details": {
+      "description": "",
+      "relatedDocs": []
+    },
     "entry": {
       "kind": "screen",
       "path": "home/hidden"
@@ -223,11 +476,71 @@ expression: "canonical_view::pretty(&details).unwrap()"
       "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
       "title": "Mokly"
     },
+    "propSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "badge": {
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "type": "object"
+        },
+        "label": {
+          "type": "string"
+        },
+        "resource": {
+          "type": "string"
+        },
+        "visible": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "badge",
+        "label",
+        "resource",
+        "visible"
+      ],
+      "type": "object"
+    },
+    "props": {
+      "badge": [
+        "object",
+        [
+          [
+            "text",
+            [
+              "string",
+              "Ready"
+            ]
+          ]
+        ]
+      ],
+      "label": [
+        "string",
+        "<Save & \"go\">"
+      ],
+      "resource": [
+        "string",
+        "../../../specs/assets/public.svg"
+      ],
+      "visible": [
+        "boolean",
+        false
+      ]
+    },
     "revision": 1,
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "views": [
       {
         "colorScheme": "light",
+        "documentKey": "a5e4ef91df75b77a05d75174ca4ef721c76f83fc3170533bb41aca3dfe46c36c",
         "usage": {
           "status": "pending"
         },
@@ -235,6 +548,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
       },
       {
         "colorScheme": "dark",
+        "documentKey": "d8fbbf1197c7dd1d531e6a7364d5b822966dc9e1aee10c3d0ba2c88b2bad4b57",
         "usage": {
           "status": "pending"
         },
@@ -242,6 +556,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
       },
       {
         "colorScheme": "light",
+        "documentKey": "fefef2ef13a887ecd520cbdb7a18650182ab7de4ecb47328aeeaaab5a78fe249",
         "usage": {
           "status": "pending"
         },
@@ -249,6 +564,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
       },
       {
         "colorScheme": "dark",
+        "documentKey": "b94fb7446509d64bb50396c6f3fe2bf6251d8471c5a256caa12ba53d0f85f97b",
         "usage": {
           "status": "pending"
         },
@@ -257,7 +573,12 @@ expression: "canonical_view::pretty(&details).unwrap()"
     ]
   },
   "page": {
-    "detailId": "4acdf907cc3ef1a7ea019e95b53e7f753803a8dfed901e5ce20a5ba2f174a967",
+    "detailId": "125aa41e5d4786e7d492c572e00ce369268343e0ec74fb398ff1d0b370172f44",
+    "details": {
+      "description": "",
+      "relatedDocs": []
+    },
+    "documentKey": "ad2a077f77d0a23a76b0928a26233d8a962ff92b80afeeb3c72ed23d97976966",
     "entry": {
       "kind": "page",
       "path": "page"
@@ -267,7 +588,7 @@ expression: "canonical_view::pretty(&details).unwrap()"
       "title": "Mokly"
     },
     "revision": 1,
-    "schemaVersion": 4,
+    "schemaVersion": 5,
     "views": []
   }
 }

@@ -10,7 +10,7 @@ import { test } from "node:test";
 import { fenceDetail } from "../src/catalogue/detail_fences.js";
 import { readEntryDetail } from "../src/catalogue/detail_reader.js";
 
-import { indexFixture, rawDetailFixtures } from "./catalogue_v9_fixture.js";
+import { indexFixture, rawDetailFixtures } from "./catalogue_reader_fixture.js";
 
 type Raw = Record<string, unknown>;
 

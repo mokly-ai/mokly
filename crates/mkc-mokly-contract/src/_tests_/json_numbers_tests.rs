@@ -13,8 +13,8 @@ fn integral_json_numbers_accept_decimal_and_exponent_spellings() {
     let manifest = edit(manifest, "\"schemaVersion\":3,", "\"schemaVersion\":3e0,");
     let manifest = edit(&manifest, "\"pullRequest\":null", "\"pullRequest\":2.0");
     assert!(UploadManifest::parse(manifest.as_bytes(), Limits::default()).is_ok());
-    let index = include_str!("../../fixtures/index-v9.json");
-    let index = edit(index, "\"schemaVersion\":9,", "\"schemaVersion\":9.0,");
+    let index = include_str!("../../fixtures/index.json");
+    let index = edit(index, "\"schemaVersion\":10,", "\"schemaVersion\":10.0,");
     assert!(CatalogueIndex::parse(index.as_bytes(), Limits::default()).is_ok());
 }
 
@@ -34,7 +34,7 @@ fn fractional_and_negative_integer_fields_are_rejected() {
 
 #[test]
 fn every_artifact_reports_unsupported_versions_as_426() {
-    let bytes = br#"{"schemaVersion":99,"futureBody":[]}"#;
+    let bytes = br#"{"schemaVersion":109,"futureBody":[]}"#;
     let limits = Limits::default();
     for error in [
         UploadManifest::parse(bytes, limits).unwrap_err(),

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
 import {
   workspaceDetailRequest,
@@ -18,7 +18,7 @@ import {
   catalogueFixture,
   detailFixture,
   indexFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_reader_fixture.js";
 
 const OTHER = "e".repeat(64);
 const signal = new AbortController().signal;
@@ -44,13 +44,13 @@ function route(path: string) {
   );
 }
 
-function revised(path: string, revision: number): EntryDetailV4 {
+function revised(path: string, revision: number): EntryDetailV5 {
   return { ...detailFixture({ path }), revision };
 }
 
 function scripted(
   indexes: readonly CatalogueReadModel[],
-  detail: (request: DetailRequest) => EntryDetailV4,
+  detail: (request: DetailRequest) => EntryDetailV5,
 ) {
   const calls: DetailRequest[] = [];
   const source: ShellDataSource = {

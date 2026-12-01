@@ -3,7 +3,6 @@
 use std::collections::BTreeSet;
 
 use crate::axes::{ColorScheme, Viewport};
-use crate::diagnostic::{AuthoringKind, Context};
 use crate::paths::is_entry_path;
 use crate::public_comparison;
 use crate::public_index::CatalogueReadModel;
@@ -14,8 +13,6 @@ use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
 use crate::removed_validation;
 use crate::tree_validation;
-use crate::validation::PropValidator;
-use crate::wire_decode;
 
 pub(crate) fn invalid(message: ContractViolation) -> ReadError {
     ReadError::Contract {
@@ -116,26 +113,8 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
             return Err(invalid(ContractViolation::FlowStep));
         }
     }
-    for page in &index.pages {
-        if !hash(&page.document_key) {
-            return Err(invalid(ContractViolation::PageDocumentKey));
-        }
-    }
     for document in &index.documents {
         schemes(&document.color_schemes)?;
-        if document
-            .document_keys
-            .iter()
-            .map(|key| key.color_scheme)
-            .collect::<Vec<_>>()
-            != document.color_schemes
-            || document
-                .document_keys
-                .iter()
-                .any(|key| !hash(&key.document_key))
-        {
-            return Err(invalid(ContractViolation::DocumentKeys));
-        }
     }
     public_comparison::validate(index)?;
     removed_validation::validate(index)?;
@@ -210,29 +189,8 @@ pub(crate) fn visual(visual: &CatalogueVisual) -> Result<(), ReadError> {
         .map(|view| (view.viewport, view.color_scheme))
         .collect::<Vec<_>>()
         != expected
-        || visual.views.iter().any(|view| !hash(&view.document_key))
     {
         return Err(invalid(ContractViolation::Views));
-    }
-    let context = Context {
-        entry: "public entry".into(),
-        variant: None,
-        kind: AuthoringKind::JavaScript,
-    };
-    let schema = serde_json::to_value(&visual.prop_schema)
-        .expect("PropSchema contains only JSON data and string property keys");
-    let validator = match PropValidator::compile(&schema, &context) {
-        Ok(validator) => validator,
-        Err(_) => return Err(invalid(ContractViolation::Schema)),
-    };
-    let props = match wire_decode::decode(&visual.props) {
-        Ok(props) => props,
-        Err(_) => return Err(invalid(ContractViolation::WireProps)),
-    };
-    let props =
-        serde_json::to_value(props).expect("Props contains only JSON data and string object keys");
-    if validator.validate(&props, &context).is_err() {
-        return Err(invalid(ContractViolation::PropsSchema));
     }
     Ok(())
 }

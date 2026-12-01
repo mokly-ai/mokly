@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { readEntryDetail } from "../src/catalogue/detail_reader.js";
 import { MoklyVersionError } from "../src/catalogue/version_error.js";
 
-import { rawDetailFixtures } from "./catalogue_v9_fixture.js";
+import { rawDetailFixtures } from "./catalogue_reader_fixture.js";
 
 const HASH = "b".repeat(64);
 const RETIRED =
@@ -46,7 +46,8 @@ test("the detail version gate runs before any other field is read", () => {
     { schemaVersion: 1 },
     { schemaVersion: 2 },
     { schemaVersion: 3 },
-    { schemaVersion: 5 },
+    { schemaVersion: 4 },
+    { schemaVersion: 6 },
     { schemaVersion: 0, entry: "not an entry" },
     { ...current("guide"), schemaVersion: "1" },
     { ...current("guide"), schemaVersion: 3 },
@@ -57,11 +58,11 @@ test("the detail version gate runs before any other field is read", () => {
       (error) =>
         error instanceof MoklyVersionError &&
         error.boundary === "detail" &&
-        error.supported === 4,
+        error.supported === 5,
     );
 });
 
-test("version 4 permits a current variant without workspace lists", () => {
+test("version 5 permits a current variant without workspace lists", () => {
   const variant = current("components/action/default");
   assert.equal((variant.workspace as Raw).usedBy, undefined);
   assert.equal((variant.workspace as Raw).affected, undefined);

@@ -7,7 +7,7 @@
  * its compare while one of its shown rows compares.
  */
 
-import type { EntryDetailV4 } from "@mokly/model";
+import type { EntryDetailV5 } from "@mokly/model";
 
 import { detailKey } from "../catalogue/detail_fences.js";
 import type { GeneratedComponentView } from "../components/views.js";
@@ -39,7 +39,7 @@ interface RowFacts {
  */
 function rowFacts(
   data: WorkspaceData,
-  details: ReadonlyMap<string, EntryDetailV4>,
+  details: ReadonlyMap<string, EntryDetailV5>,
   path: string,
 ): RowFacts | undefined {
   if (data.entry.kind === "screen")
@@ -110,7 +110,7 @@ function affectedViewShown(
 /** Whether a row's shown frames compare, and whether the row is a removed record. */
 function rowDecision(
   data: WorkspaceData,
-  details: ReadonlyMap<string, EntryDetailV4>,
+  details: ReadonlyMap<string, EntryDetailV5>,
   path: string,
   frames: readonly CanvasFramePlan[],
 ): { compares: boolean; historical: boolean } {
@@ -143,7 +143,7 @@ function rowDecision(
  */
 export function comparisonFrames(
   data: WorkspaceData,
-  details: ReadonlyMap<string, EntryDetailV4>,
+  details: ReadonlyMap<string, EntryDetailV5>,
   frames: readonly CanvasFramePlan[],
 ): ComparisonFrameDemand[] {
   const shown = frames.filter((frame) => !frame.hidden);

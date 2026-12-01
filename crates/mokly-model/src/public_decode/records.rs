@@ -26,9 +26,6 @@ fn entry<E: Error>(raw: &mut Record) -> Result<CatalogueEntry, E> {
 fn visual<E: Error>(raw: &mut Record) -> Result<CatalogueVisual, E> {
     Ok(CatalogueVisual {
         color_schemes: raw.required("colorSchemes")?,
-        prop_schema: raw.required("propSchema")?,
-        props: raw.required("props")?,
-        controls: raw.required("controls")?,
         views: raw.required("views")?,
     })
 }
@@ -98,7 +95,6 @@ impl<'de> Deserialize<'de> for CataloguePage {
         Ok(Self {
             kind: raw.required("kind")?,
             entry: entry(&mut raw)?,
-            document_key: raw.required("documentKey")?,
         })
     }
 }
@@ -124,7 +120,6 @@ impl<'de> Deserialize<'de> for CatalogueDocument {
             kind: raw.required("kind")?,
             entry: entry(&mut raw)?,
             color_schemes: raw.required("colorSchemes")?,
-            document_keys: raw.required("documentKeys")?,
         })
     }
 }

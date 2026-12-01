@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 
-import type { EntryDetailV4 } from "@mokly/model";
+import type { EntryDetailV5 } from "@mokly/model";
 
 import { detailKey } from "../catalogue/detail_fences.js";
 import { DeploymentChangedError } from "../catalogue/sources.js";
@@ -49,7 +49,7 @@ interface OwnedState {
 }
 
 interface LoadedOwner {
-  detail: EntryDetailV4 | undefined;
+  detail: EntryDetailV5 | undefined;
   environment: NonNullable<ReturnType<typeof useComparisonEnvironment>>;
   key: string;
   loader: SnapshotPresentationLoader;

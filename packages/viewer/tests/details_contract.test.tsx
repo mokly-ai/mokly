@@ -21,11 +21,10 @@ const records = {
   useCases: [publishedUseCase("flow", "Example", ["screen"])],
   components: [publishedComponent("component", "Example")],
 };
-for (const record of Object.values(records).flat())
-  record.details.relatedDocs = ["notes.md"];
 const PATHS = ["page", "screen", "flow", "component"] as const;
 const catalogue = publishedCatalogue({
   ...records,
+  relatedDocs: Object.fromEntries(PATHS.map((path) => [path, ["notes.md"]])),
   tree: PATHS.map((path) => ({ kind: "entry", path })),
 });
 

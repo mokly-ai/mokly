@@ -7,7 +7,7 @@ use mokly_model::canonical;
 use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry};
 use mokly_model::output::validation::{MARKER, digest};
 use mokly_model::projection::{self, Publication};
-use mokly_model::public_detail::{DetailEntry, EntryDetailV4};
+use mokly_model::public_detail::{DetailEntry, EntryDetailV5};
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::readers;
@@ -73,9 +73,9 @@ fn page_index(paths: &[&str]) -> CatalogueReadModel {
     )
 }
 
-fn page_detail(index: &CatalogueReadModel, path: &str) -> EntryDetailV4 {
-    EntryDetailV4 {
-        schema_version: 4,
+fn page_detail(index: &CatalogueReadModel, path: &str) -> EntryDetailV5 {
+    EntryDetailV5 {
+        schema_version: 5,
         identity: index.identity.clone(),
         detail_id: String::new(),
         revision: Some(0),
@@ -85,6 +85,12 @@ fn page_detail(index: &CatalogueReadModel, path: &str) -> EntryDetailV4 {
             snapshot_id: None,
         },
         views: vec![],
+        details: Default::default(),
+        props: None,
+        prop_schema: None,
+        controls: None,
+        document_key: Some("d".repeat(64)),
+        document_keys: None,
         reasons: None,
         before: None,
         resource_evidence: None,

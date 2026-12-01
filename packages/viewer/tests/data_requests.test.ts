@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { EntryDetailV4 } from "@mokly/model";
+import type { EntryDetailV5 } from "@mokly/model";
 
 import { MoklyVersionError } from "../src/catalogue/version_error.js";
 import {
@@ -16,7 +16,7 @@ import {
   catalogueFixture,
   detailFixture,
   indexFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_reader_fixture.js";
 import { scripted } from "./scripted_data_source.js";
 
 const OTHER = "e".repeat(64);
@@ -30,7 +30,7 @@ function route(path: string): ShellRoute {
   );
 }
 
-function revised(path: string, revision: number): EntryDetailV4 {
+function revised(path: string, revision: number): EntryDetailV5 {
   return { ...detailFixture({ path }), revision };
 }
 

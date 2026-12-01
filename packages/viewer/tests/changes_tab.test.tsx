@@ -19,7 +19,7 @@ import {
   registerDom,
   renderInShell,
 } from "./canvas_frame_fixture.js";
-import { rawIndexFixture } from "./catalogue_v9_fixture.js";
+import { rawIndexFixture } from "./catalogue_reader_fixture.js";
 
 /** A variant set whose own example's row is unmodified. */
 const SET = "components/action";

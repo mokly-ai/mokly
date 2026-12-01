@@ -3,14 +3,15 @@ import { test } from "node:test";
 
 import { act, fireEvent, within } from "@testing-library/react";
 
-import type { EntryDetailV4 } from "@mokly/model";
+import type { EntryDetailV5 } from "@mokly/model";
 
-import { detailFixture } from "./catalogue_v9_fixture.js";
+import { detailFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
 import { richDetails } from "./reader_unknown_fixtures.js";
 import {
   changeHomeUsage,
   DOCUMENT_KEY,
+  DOCUMENT_DETAIL_ID,
   HOME,
   homeDetail,
   homeScreen,
@@ -108,10 +109,13 @@ test("a publication updates only changed usage and remounts only a changed docum
   await shell.publish(
     publication(4, (index) => {
       const screen = homeScreen(index);
-      screen.detailId = USAGE_DETAIL_ID;
-      screen.views[1]!.documentKey = DOCUMENT_KEY;
+      screen.detailId = DOCUMENT_DETAIL_ID;
     }),
-    homeDetail(4, changeHomeUsage),
+    homeDetail(4, (detail) => {
+      changeHomeUsage(detail);
+      detail.detailId = DOCUMENT_DETAIL_ID;
+      detail.views[1]!.documentKey = DOCUMENT_KEY;
+    }),
   );
   observed.push(effects());
 
@@ -197,7 +201,7 @@ const PARENT = "components/action";
 function componentPair(
   path: string,
   revision: number,
-  edit?: (detail: EntryDetailV4) => void,
+  edit?: (detail: EntryDetailV5) => void,
 ): DetailPair {
   const request = { path };
   const detail = detailFixture(request);

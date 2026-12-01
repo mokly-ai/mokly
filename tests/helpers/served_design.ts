@@ -6,7 +6,7 @@ import { parse, type DefaultTreeAdapterMap } from "parse5";
 import type {
   CatalogueReadModel,
   ColorScheme,
-  EntryDetailV4,
+  EntryDetailV5,
   Viewport,
 } from "../../packages/model/dist/index.js";
 import { readEntryDetail } from "../../packages/viewer/src/catalogue/detail_reader.js";
@@ -30,7 +30,7 @@ export interface ServedView {
 
 export interface ServedCatalogue {
   index: CatalogueReadModel;
-  details: ReadonlyMap<string, EntryDetailV4>;
+  details: ReadonlyMap<string, EntryDetailV5>;
   views: readonly ServedView[];
 }
 
@@ -145,7 +145,7 @@ async function loadCatalogue(
       await events.read();
     }
     assert.equal(index.changesStatus, "unavailable");
-    const details = new Map<string, EntryDetailV4>();
+    const details = new Map<string, EntryDetailV5>();
     let unsettled = visual.map(({ entry }) => entry.path);
     // Each publication can settle more usage, so recheck after every event.
     while (unsettled.length > 0) {

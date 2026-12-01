@@ -30,22 +30,35 @@ fn raw_optional_fields_reject_present_null() {
 
 #[test]
 fn derived_optional_fields_reject_present_null() {
-    for pointer in [
-        "/live",
-        "/components/0/propSchema/properties/label/title",
-        "/components/0/controls/label/label",
+    let mut index = reader_fixtures::index();
+    index["live"] = Value::Null;
+    for result in [
+        readers::index_lenient(&index.to_string()),
+        readers::index(&index.to_string()),
     ] {
-        let mut value = reader_fixtures::index();
+        assert!(matches!(
+            result,
+            Err(ReadError::Invalid {
+                boundary: "catalogue index",
+                ..
+            })
+        ));
+    }
+    for pointer in [
+        "/propSchema/properties/label/title",
+        "/controls/label/label",
+    ] {
+        let mut value = reader_fixtures::detail("components/action");
         *value.pointer_mut(pointer).unwrap() = Value::Null;
         for result in [
-            readers::index_lenient(&value.to_string()),
-            readers::index(&value.to_string()),
+            readers::detail_lenient(&value.to_string()),
+            readers::detail(&value.to_string()),
         ] {
             assert!(
                 matches!(
                     result,
                     Err(ReadError::Invalid {
-                        boundary: "catalogue index",
+                        boundary: "entry detail",
                         ..
                     })
                 ),
@@ -105,14 +118,15 @@ fn nullable_comparison_constants_and_tagged_props_keep_their_values() {
         assert!(result.is_ok(), "a null comparisonUrl must remain accepted");
         assert_eq!(serde_json::to_value(result.unwrap()).unwrap(), expected);
     }
-    let mut value = reader_fixtures::index();
-    value["components"][0]["propSchema"] = json!({"type":"object","additionalProperties":false,
+    let mut value = reader_fixtures::detail("components/action");
+    value["propSchema"] = json!({"type":"object","additionalProperties":false,
         "properties":{"label":{"const":null}},"required":["label"]});
-    value["components"][0]["props"] = json!({"label":["null"]});
-    value["components"][0]["controls"] = json!({});
+    value["props"] = json!({"label":["null"]});
+    value["controls"] = json!({});
+    value["controlOrder"] = json!([]);
     for result in [
-        readers::index_lenient(&value.to_string()),
-        readers::index(&value.to_string()),
+        readers::detail_lenient(&value.to_string()),
+        readers::detail(&value.to_string()),
     ] {
         assert!(
             result.is_ok(),
@@ -127,7 +141,6 @@ fn unknown_null_extensions_remain_additive() {
     let expected = reader_fixtures::index();
     let mut value = expected.clone();
     value["identity"]["later"] = Value::Null;
-    value["components"][0]["controls"]["label"]["later"] = Value::Null;
     let result = readers::index_lenient(&value.to_string());
     assert!(
         result.is_ok(),
@@ -136,6 +149,20 @@ fn unknown_null_extensions_remain_additive() {
     assert_eq!(serde_json::to_value(result.unwrap()).unwrap(), expected);
     assert!(matches!(
         readers::index(&value.to_string()),
+        Err(ReadError::Contract {
+            message: ContractViolation::UnknownField,
+            ..
+        })
+    ));
+    let expected_control = reader_fixtures::detail("components/action");
+    let mut control = expected_control.clone();
+    control["controls"]["label"]["later"] = Value::Null;
+    assert_eq!(
+        serde_json::to_value(readers::detail_lenient(&control.to_string()).unwrap()).unwrap(),
+        expected_control
+    );
+    assert!(matches!(
+        readers::detail(&control.to_string()),
         Err(ReadError::Contract {
             message: ContractViolation::UnknownField,
             ..

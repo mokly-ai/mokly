@@ -22,7 +22,7 @@ import {
   registerDom,
   renderInShell,
 } from "./canvas_frame_fixture.js";
-import { shellModelFixture } from "./catalogue_v9_fixture.js";
+import { shellModelFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
 
 /**

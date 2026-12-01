@@ -87,21 +87,21 @@ fn type_generation_and_versions_are_stable() {
             versions::CHANGE_SNAPSHOT,
             versions::LIVE_DESCRIPTOR
         ],
-        [9, 1, 4, 8, 4, 3]
+        [10, 1, 5, 8, 4, 3]
     );
 }
 
 #[test]
 fn detail_id_ignores_its_own_id_and_current_revision() {
     let base = serde_json::json!({
-        "schemaVersion": 4,
+        "schemaVersion": versions::ENTRY_DETAIL,
         "detailId": "0".repeat(64),
         "revision": 0,
         "entry": {"path": "home"},
     });
     let first = super::detail_id(&base).unwrap();
     let mut old_version = base.clone();
-    old_version["schemaVersion"] = serde_json::json!(3);
+    old_version["schemaVersion"] = serde_json::json!(4);
     assert_ne!(first, super::detail_id(&old_version).unwrap());
     let mut changed_id = base.clone();
     changed_id["detailId"] = serde_json::json!("f".repeat(64));

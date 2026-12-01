@@ -3,10 +3,10 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import { readCatalogueIndex } from "../packages/viewer/src/catalogue/index_reader.js";
 import { decodeProps } from "../packages/viewer/src/components/codec.js";
 
 import { consumer } from "./helpers/mokly_serve.js";
+import { builtDetail } from "./helpers/static_changes.js";
 import { command } from "./helpers/static_publication.js";
 
 test(
@@ -124,17 +124,15 @@ variants:
       3,
       built.stderr,
     );
-    const index = readCatalogueIndex(
-      JSON.parse(
-        await fs.readFile(
-          path.join(root, "mokly-static/mokly-viewer/index.json"),
-          "utf8",
-        ),
-      ),
-    );
-    assert.equal(decodeProps(index.screens[0]!.props).count, 9007199254740992);
-    assert.equal(decodeProps(index.screens[1]!.props).count, -9007199254740992);
-    assert.equal(decodeProps(index.screens[2]!.props).count, 9007199254740991);
+    for (const [entry, count] of [
+      ["number", 9007199254740992],
+      ["number/negative", -9007199254740992],
+      ["number/safe", 9007199254740991],
+    ] as const) {
+      const detail = await builtDetail(root, entry);
+      assert.ok(detail.props, entry);
+      assert.equal(decodeProps(detail.props).count, count, entry);
+    }
     const document = await fs.readFile(
       path.join(
         root,

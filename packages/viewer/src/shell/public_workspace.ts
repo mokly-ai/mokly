@@ -159,7 +159,6 @@ export function publicWorkspace(
       rowSources,
     ),
     variants,
-    ...(held?.controlOrder ? { controlOrder: held.controlOrder } : {}),
     usedBy: workspace?.usedBy ?? [],
     affected: workspace?.affected ?? [],
     base,

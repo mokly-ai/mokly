@@ -8,7 +8,7 @@ use thiserror::Error;
 use crate::deployment::DeploymentFileV1;
 use crate::detail_validation;
 use crate::namespace;
-use crate::public_detail::{EntryDetailV4, LiveDescriptorV3};
+use crate::public_detail::{EntryDetailV5, LiveDescriptorV3};
 use crate::public_index::CatalogueReadModel;
 use crate::public_privacy;
 use crate::read_contract::ContractViolation;
@@ -81,15 +81,15 @@ pub fn deployment(text: &str) -> Result<DeploymentFileV1, ReadError> {
 }
 
 /// Decode an entry detail after its version gate.
-pub fn detail(text: &str) -> Result<EntryDetailV4, ReadError> {
-    let detail: EntryDetailV4 = decode(text, "entry detail", versions::ENTRY_DETAIL)?;
+pub fn detail(text: &str) -> Result<EntryDetailV5, ReadError> {
+    let detail: EntryDetailV5 = decode(text, "entry detail", versions::ENTRY_DETAIL)?;
     detail_validation::validate(&detail)?;
     Ok(detail)
 }
 
 /// Decode a receiver's detail, checking its version, content, and public-data privacy.
-/// Unknown record fields are ignored. Contextual usage checks still need an index.
-pub fn detail_lenient(text: &str) -> Result<EntryDetailV4, ReadError> {
+/// Unknown record fields are ignored. Contextual usage checks need the index and component details.
+pub fn detail_lenient(text: &str) -> Result<EntryDetailV5, ReadError> {
     let detail = decode_with_mode(text, "entry detail", versions::ENTRY_DETAIL, Mode::Lenient)?;
     detail_validation::validate(&detail)?;
     Ok(detail)
@@ -209,7 +209,7 @@ mod comparison_eligibility_tests;
 
 #[cfg(test)]
 #[path = "_tests_/reader_fixtures.rs"]
-mod reader_fixtures;
+pub(crate) mod reader_fixtures;
 
 #[cfg(test)]
 #[path = "_tests_/reader_lenient_tests.rs"]

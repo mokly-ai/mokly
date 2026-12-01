@@ -3,7 +3,7 @@
 import type {
   CatalogueReadModel,
   DeploymentFileV1,
-  EntryDetailV4,
+  EntryDetailV5,
 } from "@mokly/model";
 
 import {
@@ -90,7 +90,7 @@ function indexCatalogue(index: CatalogueReadModel): Catalogue {
 
 /** The outcome of loading one detail against the installed index. */
 export type DetailOutcome =
-  | { kind: "accepted"; detail: EntryDetailV4; index: CatalogueReadModel }
+  | { kind: "accepted"; detail: EntryDetailV5; index: CatalogueReadModel }
   | { kind: "deployment" }
   | { kind: "version"; error: MoklyVersionError }
   | { kind: "failed" };
@@ -169,7 +169,7 @@ export type RefreshOutcome =
   | {
       kind: "accepted";
       index: CatalogueReadModel;
-      details: readonly (readonly [DetailRequest, EntryDetailV4])[];
+      details: readonly (readonly [DetailRequest, EntryDetailV5])[];
     }
   | { kind: "deployment" }
   | { kind: "version"; error: MoklyVersionError }
@@ -251,7 +251,7 @@ export function routeKey(route: ShellRoute): string {
 
 /** Whether every request of a route has an accepted detail. */
 function routeReady(
-  held: ReadonlyMap<string, EntryDetailV4>,
+  held: ReadonlyMap<string, EntryDetailV5>,
   requests: readonly DetailRequest[],
 ): boolean {
   return requests.every((request) => held.has(detailKey(request)));
@@ -260,7 +260,7 @@ function routeReady(
 /** What the delivery of one route's details is decided from. */
 export interface RouteDeliveryInput {
   /** The details that the installed snapshot holds. */
-  details: ReadonlyMap<string, EntryDetailV4>;
+  details: ReadonlyMap<string, EntryDetailV5>;
   /** The keys of the requested details whose last load failed. */
   failed: ReadonlySet<string>;
   /** Whether the route's last publication refresh failed. */

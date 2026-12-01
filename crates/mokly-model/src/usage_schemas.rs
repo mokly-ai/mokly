@@ -4,7 +4,8 @@ use std::collections::BTreeMap;
 
 use crate::data::Props;
 use crate::detail_context::invalid;
-use crate::diagnostic::{AuthoringKind, Context};
+use crate::detail_validation::{accepts, compile_schema, validation_context};
+use crate::public_detail::EntryDetailV5;
 use crate::public_records::CatalogueComponent;
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
@@ -14,6 +15,7 @@ use crate::validation::PropValidator;
 pub struct UsageSchemas<'a> {
     pub(crate) components: &'a [CatalogueComponent],
     by_path: BTreeMap<&'a str, &'a CatalogueComponent>,
+    details: &'a BTreeMap<String, EntryDetailV5>,
     validators: BTreeMap<String, PropValidator>,
     #[cfg(test)]
     compilations: usize,
@@ -21,7 +23,10 @@ pub struct UsageSchemas<'a> {
 
 impl<'a> UsageSchemas<'a> {
     /// Start a validation pass without compiling unused schemas.
-    pub fn new(components: &'a [CatalogueComponent]) -> Self {
+    pub fn new(
+        components: &'a [CatalogueComponent],
+        details: &'a BTreeMap<String, EntryDetailV5>,
+    ) -> Self {
         Self {
             components,
             by_path: components
@@ -30,6 +35,7 @@ impl<'a> UsageSchemas<'a> {
                 .map(|component| (component.entry.path.as_str(), component))
                 .collect(),
             validators: BTreeMap::new(),
+            details,
             #[cfg(test)]
             compilations: 0,
         }
@@ -40,18 +46,15 @@ impl<'a> UsageSchemas<'a> {
     }
 
     pub(crate) fn validate(&mut self, path: &str, props: &Props) -> Result<(), ReadError> {
-        let context = Context {
-            entry: path.into(),
-            variant: None,
-            kind: AuthoringKind::Html,
-        };
+        let context = validation_context(path);
         if !self.validators.contains_key(path) {
-            let component = self
-                .component(path)
+            let schema = self
+                .details
+                .get(path)
+                .filter(|detail| detail.entry.path == path)
+                .and_then(|detail| detail.prop_schema.as_ref())
                 .ok_or_else(|| invalid(ContractViolation::UsageReference))?;
-            let schema = serde_json::to_value(&component.visual.prop_schema)
-                .expect("PropSchema contains only JSON data and string property keys");
-            let validator = match PropValidator::compile(&schema, &context) {
+            let validator = match compile_schema(schema, &context) {
                 Ok(validator) => validator,
                 Err(_) => return Err(invalid(ContractViolation::UsageProps)),
             };
@@ -61,9 +64,7 @@ impl<'a> UsageSchemas<'a> {
                 self.compilations += 1;
             }
         }
-        let props = serde_json::to_value(props)
-            .expect("Props contains only JSON data and string object keys");
-        if self.validators[path].validate(&props, &context).is_err() {
+        if !accepts(&self.validators[path], props, &context) {
             return Err(invalid(ContractViolation::UsageProps));
         }
         Ok(())

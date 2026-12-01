@@ -22,6 +22,7 @@ defined by the read-model contract.
 
 ```sh
 npm ci
+npm run build
 RUSTC_WRAPPER= \
 MKC_TEST_DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
   cargo test -p mkc-catalogue-server --test publish_tests -- --nocapture

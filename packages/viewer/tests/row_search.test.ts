@@ -20,7 +20,7 @@ import { shellContext } from "../src/shell/projection.js";
 import type { ShellRoute } from "../src/shell/routes.js";
 import { defaultSelection, revealSelection } from "../src/shell/selection.js";
 
-import { shellModelFixture } from "./catalogue_v9_fixture.js";
+import { shellModelFixture } from "./catalogue_reader_fixture.js";
 import {
   publishedScreen,
   publishedModel,

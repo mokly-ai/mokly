@@ -7,25 +7,22 @@ use crate::readers::{ReadError, detail, index};
 use crate::{canonical, canonical_view};
 
 pub(super) fn empty_index() -> Value {
-    json!({"schemaVersion":9,"identity":{"id":"a".repeat(64),"title":"Mokly"},"deploymentId":"b".repeat(64),"revision":0,
+    json!({"schemaVersion":10,"identity":{"id":"a".repeat(64),"title":"Mokly"},"deploymentId":"b".repeat(64),"revision":0,
         "changesStatus":"disabled","comparisonUrl":null,"tree":[],"screens":[],"pages":[],"documents":[],"useCases":[],"components":[],"removedEntries":[]})
 }
 
 pub(super) fn metadata(path: &str) -> Value {
-    json!({"path":path,"detailId":"c".repeat(64),"title":"Home","tags":[],"details":{"description":"","relatedDocs":[],"sourcePath":"specs/home.screen.html"},"changes":{"status":"disabled"}})
+    json!({"path":path,"detailId":"c".repeat(64),"title":"Home","tags":[],"details":{"sourcePath":"specs/home.screen.html"},"changes":{"status":"disabled"}})
 }
 
 pub(super) fn screen(path: &str, parent: Option<&str>) -> Value {
     let mut value = metadata(path);
     value["kind"] = json!("screen");
     value["colorSchemes"] = json!(["light"]);
-    value["propSchema"] = json!({"type":"object","additionalProperties":false,"properties":{"value":{"type":"number"}},"required":["value"]});
-    value["props"] = json!({"value":["number","-0"]});
-    value["controls"] = json!({"value":{"kind":"number"}});
     value["useCasePaths"] = json!([]);
     value["views"] = json!([
-        {"viewport":"mobile","colorScheme":"light","comparison":{"status":"disabled"},"documentKey":"c".repeat(64)},
-        {"viewport":"desktop","colorScheme":"light","comparison":{"status":"disabled"},"documentKey":"d".repeat(64)}]);
+        {"viewport":"mobile","colorScheme":"light","comparison":{"status":"disabled"}},
+        {"viewport":"desktop","colorScheme":"light","comparison":{"status":"disabled"}}]);
     if let Some(parent) = parent {
         value["variantOf"] = json!(parent);
     }
@@ -50,7 +47,7 @@ fn index_round_trips_empty_arrays_null_comparison_and_variant_tree() {
 }
 
 #[test]
-fn index_rejects_private_fields_bad_props_and_invalid_tree_relationships() {
+fn readers_reject_private_fields_bad_props_and_invalid_tree_relationships() {
     let mut good = empty_index();
     good["screens"] = json!([screen("home", None)]);
     good["tree"] = json!([{"kind":"entry","path":"home"}]);
@@ -58,12 +55,6 @@ fn index_rejects_private_fields_bad_props_and_invalid_tree_relationships() {
     let mut cases = Vec::new();
     let mut value = good.clone();
     value["screens"][0]["usage"] = json!({"status":"pending"});
-    cases.push(value);
-    let mut value = good.clone();
-    value["screens"][0]["props"]["value"] = json!(["number", "1.0"]);
-    cases.push(value);
-    let mut value = good.clone();
-    value["screens"][0]["propSchema"]["additionalProperties"] = json!(true);
     cases.push(value);
     let mut value = good.clone();
     value["tree"] = json!([]);
@@ -83,10 +74,32 @@ fn index_rejects_private_fields_bad_props_and_invalid_tree_relationships() {
     for value in cases {
         assert!(index(&value.to_string()).is_err(), "accepted {value}");
     }
+    for (mutation, violation) in [
+        (
+            ("props", "value", json!(["number", "1.0"])),
+            ContractViolation::WireProps,
+        ),
+        (
+            ("propSchema", "additionalProperties", json!(true)),
+            ContractViolation::Schema,
+        ),
+    ] {
+        let mut value = current_detail();
+        let (field, key, replacement) = mutation;
+        value[field][key] = replacement;
+        for result in [
+            detail(&value.to_string()),
+            crate::readers::detail_lenient(&value.to_string()),
+        ] {
+            assert!(
+                matches!(result, Err(ReadError::Contract { message, .. }) if message == violation)
+            );
+        }
+    }
 }
 
 fn current_detail() -> Value {
-    json!({"schemaVersion":4,"controlOrder":[],"identity":{"id":"a".repeat(64),"title":"Mokly"},"detailId":"c".repeat(64),"revision":0,"entry":{"path":"home","kind":"screen"},"views":[]})
+    json!({"schemaVersion":5,"details":{"description":"","relatedDocs":[]},"props":{},"controls":{},"controlOrder":[],"propSchema":{"type":"object","additionalProperties":false},"identity":{"id":"a".repeat(64),"title":"Mokly"},"detailId":"c".repeat(64),"revision":0,"entry":{"path":"home","kind":"screen"},"views":[]})
 }
 
 /// The revision that the reader decodes, or the contract rule that it reports.

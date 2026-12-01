@@ -194,6 +194,6 @@ export async function captureArtifacts(
     ],
     [envelopePath, plan.get(envelopePath)],
     ["inventory.json", plan.get(markerPath)],
-    ["index-v9.json", plan.get(indexPath)],
+    ["index.json", plan.get(indexPath)],
   ]);
 }

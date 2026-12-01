@@ -4,7 +4,7 @@ import type { TestContext } from "node:test";
 import type {
   CatalogueReadModel,
   CatalogueUsage,
-  EntryDetailV4,
+  EntryDetailV5,
 } from "@mokly/model";
 
 import type { DetailRequest } from "../src/catalogue/detail_fences.js";
@@ -20,7 +20,7 @@ import { defaultSelection } from "../src/shell/selection.js";
 import { createInitialShellState } from "../src/shell/store_initial.js";
 import type { ShellState } from "../src/shell/store_state.js";
 
-import { detailFixture, indexFixture } from "./catalogue_v9_fixture.js";
+import { detailFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
 
 export const ORIGIN = "https://catalogue.test";
@@ -32,10 +32,11 @@ export const RETIRED = {
     "9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e",
 };
 export const DOCUMENT_KEY = "c".repeat(64);
+export const DOCUMENT_DETAIL_ID = "f".repeat(64);
 export const USAGE_DETAIL_ID = "d".repeat(64);
 export const LIVE_GENERATION = "a".repeat(64);
 
-export type DetailPair = readonly [DetailRequest, EntryDetailV4];
+export type DetailPair = readonly [DetailRequest, EntryDetailV5];
 
 export function publication(
   revision: number,
@@ -54,7 +55,7 @@ export function homeScreen(index: CatalogueReadModel) {
 
 export function homeDetail(
   revision: number,
-  edit?: (detail: EntryDetailV4) => void,
+  edit?: (detail: EntryDetailV5) => void,
 ): DetailPair {
   const request = { path: HOME };
   const detail = detailFixture(request);
@@ -63,7 +64,7 @@ export function homeDetail(
   return [request, detail];
 }
 
-export function changeHomeUsage(detail: EntryDetailV4): void {
+export function changeHomeUsage(detail: EntryDetailV5): void {
   const usage: CatalogueUsage = { status: "pending" };
   detail.detailId = USAGE_DETAIL_ID;
   detail.views[0]!.usage = usage;

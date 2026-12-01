@@ -11,7 +11,7 @@ import {
   catalogueFixture,
   detailFixture,
   indexFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_reader_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
 
 test("an unreadable loaded detail rejects instead of becoming an entry failure", async () => {

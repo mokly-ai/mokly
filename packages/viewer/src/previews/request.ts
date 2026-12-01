@@ -1,7 +1,7 @@
 /** Resolve and fetch one removed entry's previous version. */
 
 import { encodeUrlPath } from "@mokly/model";
-import type { ColorScheme, EntryDetailV4, Viewport } from "@mokly/model";
+import type { ColorScheme, EntryDetailV5, Viewport } from "@mokly/model";
 
 import { removedEntryDetailPath } from "../catalogue/delivery_paths.js";
 import { historicalSnapshotId } from "../catalogue/snapshot_identity.js";
@@ -116,7 +116,7 @@ export async function requestPreview(
   request: PreviewRequest,
   environment: PreviewRequestEnvironment,
   signal: AbortSignal,
-  detail?: EntryDetailV4,
+  detail?: EntryDetailV5,
 ): Promise<LoadedPreview> {
   if (
     environment.deploymentCheck &&

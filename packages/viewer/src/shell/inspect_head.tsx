@@ -83,6 +83,8 @@ function DetailRows({
   const movedFrom = removed
     ? undefined
     : branchPoints(catalogue).previousPath(entry);
+  const relatedDocs =
+    entry.details.status === "ready" ? entry.details.value.relatedDocs : [];
   return (
     <>
       <MetadataRow label="Source">
@@ -111,12 +113,12 @@ function DetailRows({
       ) : null}
       <VariantOfChip catalogue={catalogue} entry={entry} />
       <TagChips values={entry.tags} />
-      {entry.details.relatedDocs.length > 0 ? (
+      {relatedDocs.length > 0 ? (
         <MetadataRow label="Related docs">
           <RelatedDocChips
             catalogue={catalogue}
             removed={removed !== undefined}
-            values={entry.details.relatedDocs}
+            values={relatedDocs}
           />
         </MetadataRow>
       ) : null}
@@ -148,12 +150,13 @@ export function EntryInspectHead({
 }) {
   const store = useShellStore();
   const head = targetHead(catalogue, { kind: "entry", entry });
-  const rationale = entry.details.rationale;
+  const text =
+    entry.details.status === "ready" ? entry.details.value : undefined;
   return (
     <>
       <InspectHead
         component={entry.kind === "component"}
-        description={entry.details.description}
+        description={text?.description}
         status={status}
         title={head.title}
       >
@@ -169,10 +172,10 @@ export function EntryInspectHead({
         />
         {aside}
       </InspectHead>
-      {rationale ? (
+      {text?.rationale ? (
         <InspectRationale
           noun={entry.kind === "use-case" ? "flow" : entry.kind}
-          text={rationale}
+          text={text.rationale}
         />
       ) : null}
     </>

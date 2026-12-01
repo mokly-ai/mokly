@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
 import type { DetailRequest } from "../src/catalogue/detail_fences.js";
 import { readCatalogueIndex } from "../src/catalogue/index_reader.js";
@@ -16,7 +16,7 @@ import {
   detailFixture,
   rawDetailFixtures,
   rawIndexFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_reader_fixture.js";
 import {
   embeddedMarkup,
   heldEmbeddedMarkup,
@@ -119,7 +119,7 @@ test("the embedded viewer requests a variant parent and shows its usage", async 
     new URL("/view/components/action/default/", "https://catalogue.example"),
   );
   const requests = routeDetailRequests(index, route);
-  const details: (readonly [DetailRequest, EntryDetailV4])[] = [];
+  const details: (readonly [DetailRequest, EntryDetailV5])[] = [];
   for (const request of requests)
     details.push([
       request,

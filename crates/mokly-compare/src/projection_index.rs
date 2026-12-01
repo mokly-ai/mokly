@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use mokly_graph::types::RenderGeneration;
+use mokly_graph::types::{DocumentPlan, RenderGeneration};
 use mokly_model::axes::EntryKind;
 use mokly_model::projection::{self, Publication, ViewKey};
 use mokly_model::public_index::CatalogueReadModel;
@@ -112,19 +112,21 @@ pub fn base_index(result: &ComparisonResult, state: &Publication) -> CatalogueRe
 
 /// Read document keys without rendering or retaining any document bytes.
 pub fn keys(generation: &dyn RenderGeneration) -> Vec<ViewKey> {
+    let entries = &generation.catalogue().model.entries;
     generation
         .plans()
         .values()
-        .map(|plan| ViewKey {
-            path: generation.catalogue().model.entries[plan.entry]
-                .metadata
-                .path
-                .clone(),
-            viewport: plan.viewport,
-            color_scheme: plan.color_scheme,
-            key: plan.key.0.clone(),
-        })
+        .map(|plan| view_key(&entries[plan.entry].metadata.path, plan))
         .collect()
+}
+
+pub(crate) fn view_key(path: &str, plan: &DocumentPlan) -> ViewKey {
+    ViewKey {
+        path: path.to_owned(),
+        viewport: plan.viewport,
+        color_scheme: plan.color_scheme,
+        key: plan.key.0.clone(),
+    }
 }
 
 /// Index previewable public records by their unique catalogue path.

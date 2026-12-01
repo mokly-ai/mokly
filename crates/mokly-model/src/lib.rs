@@ -25,6 +25,7 @@ pub mod output;
 pub mod paths;
 mod profile;
 pub mod projection;
+mod projection_details;
 mod projection_records;
 mod projection_tree;
 pub mod projection_usage;

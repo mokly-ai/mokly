@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import type {
-  EntryDetailV4,
+  EntryDetailV5,
   FrameErrorCode,
   FrameEvent,
   MoklyViewerHandle,
@@ -14,7 +14,7 @@ import type {
 export interface ViewerHost {
   ref: { current: MoklyViewerHandle };
   props: MoklyViewerProps;
-  details: Record<string, EntryDetailV4>;
+  details: Record<string, EntryDetailV5>;
   events: { name: string; value: unknown }[];
   render(): void;
   setMarkers(markers: readonly Omit<ViewerMarker, "content">[]): void;

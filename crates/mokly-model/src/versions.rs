@@ -1,19 +1,17 @@
 //! Independent protocol version numbers; package versions are separate.
 
 /// Public catalogue index version.
-pub const CATALOGUE_INDEX: u32 = 9;
+pub const CATALOGUE_INDEX: u32 = 10;
 /// Static deployment file version.
 pub const DEPLOYMENT_FILE: u32 = 1;
 /// Per-entry detail version.
-pub const ENTRY_DETAIL: u32 = 4;
+pub const ENTRY_DETAIL: u32 = 5;
 /// In-memory material and resource review version; never written.
 pub const REVIEW_RESULT: u32 = 8;
 /// Catalogue change snapshot version.
 pub const CHANGE_SNAPSHOT: u32 = 4;
 /// Live render capability descriptor version.
 pub const LIVE_DESCRIPTOR: u32 = 3;
-/// Frame probe message envelope version.
-pub const FRAME_PROBE_WIRE: u32 = 3;
 /// Removed page and document metadata version.
 pub const REMOVED_PREVIEW: u32 = 3;
 /// Static output ownership version.

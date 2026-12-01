@@ -3,9 +3,12 @@
  * field a newer writer might add to each of them.
  */
 
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
-import { rawDetailFixtures, rawIndexFixture } from "./catalogue_v9_fixture.js";
+import {
+  rawDetailFixtures,
+  rawIndexFixture,
+} from "./catalogue_reader_fixture.js";
 
 type Raw = Record<string, unknown>;
 
@@ -33,36 +36,10 @@ export function extendEverywhere(value: unknown): void {
   record.later = 1;
 }
 
-/** The index fixture, live, with every control kind on the action parent. */
+/** The index fixture with a live generation. */
 export function richIndex(): CatalogueReadModel {
   const index = rawIndexFixture();
   index.live = { generation: "f6".repeat(32) };
-  const action = index.components.find(
-    (entry) => entry.path === "components/action",
-  )!;
-  action.propSchema = {
-    type: "object",
-    additionalProperties: false,
-    required: ["label"],
-    properties: {
-      label: { type: "string", title: "Label" },
-      disabled: { type: "boolean" },
-      count: { type: "integer", minimum: 0, maximum: 10, multipleOf: 2 },
-      tone: { oneOf: [{ const: "calm", title: "Calm" }, { const: "loud" }] },
-    },
-  } as CatalogueReadModel["components"][number]["propSchema"];
-  action.controls = {
-    label: { kind: "text", label: "Label", maxLength: 20 },
-    disabled: { kind: "boolean", description: "Turn the action off" },
-    count: { kind: "number", minimum: 0, maximum: 10, step: 2 },
-    tone: {
-      kind: "select",
-      options: [
-        { label: "Calm", value: "calm" },
-        { label: "loud", value: "loud" },
-      ],
-    },
-  };
   return index;
 }
 
@@ -108,7 +85,7 @@ export function richUsage() {
 }
 
 /** Every fixture detail, with records in home's usage and its workspace. */
-export function richDetails(): EntryDetailV4[] {
+export function richDetails(): EntryDetailV5[] {
   const fixtures = rawDetailFixtures();
   const home = fixtures.current["product/browse/home"]!;
   for (const view of home.views) {
@@ -144,6 +121,30 @@ export function richDetails(): EntryDetailV4[] {
     },
   ];
   const action = fixtures.current["components/action"]!;
+  action.propSchema = {
+    type: "object",
+    additionalProperties: false,
+    required: ["label"],
+    properties: {
+      label: { type: "string", title: "Label" },
+      disabled: { type: "boolean" },
+      count: { type: "integer", minimum: 0, maximum: 10, multipleOf: 2 },
+      tone: { oneOf: [{ const: "calm", title: "Calm" }, { const: "loud" }] },
+    },
+  } as NonNullable<EntryDetailV5["propSchema"]>;
+  action.controls = {
+    label: { kind: "text", label: "Label", maxLength: 20 },
+    disabled: { kind: "boolean", description: "Turn the action off" },
+    count: { kind: "number", minimum: 0, maximum: 10, step: 2 },
+    tone: {
+      kind: "select",
+      options: [
+        { label: "Calm", value: "calm" },
+        { label: "loud", value: "loud" },
+      ],
+    },
+  };
+  action.controlOrder = ["label", "disabled", "count", "tone"];
   action.workspace!.usedBy = [
     {
       entryPath: "product/browse/home",

@@ -2,7 +2,7 @@
 
 import fs from "node:fs";
 
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
 import {
   detailKey,
@@ -17,8 +17,8 @@ import { createCatalogue } from "../src/shell/catalogue.js";
 
 /** The detail fixtures: current entries by path, removed ones by snapshot id. */
 export interface DetailFixtures {
-  current: Record<string, EntryDetailV4>;
-  removed: Record<string, EntryDetailV4>;
+  current: Record<string, EntryDetailV5>;
+  removed: Record<string, EntryDetailV5>;
 }
 
 function fixtureJson(name: string): unknown {
@@ -32,9 +32,7 @@ function fixtureJson(name: string): unknown {
 
 /** A fresh, mutable copy of the index fixture before validation. */
 export function rawIndexFixture(): CatalogueReadModel {
-  return structuredClone(
-    fixtureJson("catalogue-v9.json"),
-  ) as CatalogueReadModel;
+  return structuredClone(fixtureJson("catalogue.json")) as CatalogueReadModel;
 }
 
 /** The validated index fixture, after an optional edit of the raw copy. */
@@ -48,13 +46,11 @@ export function indexFixture(
 
 /** A fresh, mutable copy of every detail fixture. */
 export function rawDetailFixtures(): DetailFixtures {
-  return structuredClone(
-    fixtureJson("entry-details-v4.json"),
-  ) as DetailFixtures;
+  return structuredClone(fixtureJson("entry-details.json")) as DetailFixtures;
 }
 
 /** One validated detail fixture: a current path, or a removed snapshot id. */
-export function detailFixture(request: DetailRequest): EntryDetailV4 {
+export function detailFixture(request: DetailRequest): EntryDetailV5 {
   const fixtures = rawDetailFixtures();
   const detail =
     request.snapshotId === undefined
@@ -72,8 +68,8 @@ export function detailFixture(request: DetailRequest): EntryDetailV4 {
 export function detailPairs(
   paths?: readonly string[],
   fixtures: DetailFixtures = rawDetailFixtures(),
-): (readonly [DetailRequest, EntryDetailV4])[] {
-  const pairs: (readonly [DetailRequest, EntryDetailV4])[] = [];
+): (readonly [DetailRequest, EntryDetailV5])[] {
+  const pairs: (readonly [DetailRequest, EntryDetailV5])[] = [];
   for (const [path, detail] of Object.entries(fixtures.current))
     if (!paths || paths.includes(path))
       pairs.push([{ path }, readEntryDetail(detail)]);
@@ -89,7 +85,7 @@ export function detailPairs(
 /** Validated detail fixtures keyed as the shell holds them. */
 export function heldDetails(
   paths?: readonly string[],
-): ReadonlyMap<string, EntryDetailV4> {
+): ReadonlyMap<string, EntryDetailV5> {
   return new Map(
     detailPairs(paths).map(([request, detail]) => [detailKey(request), detail]),
   );
@@ -98,7 +94,7 @@ export function heldDetails(
 /** The working shell model of an index and its held details. */
 export function shellModelFixture(
   index: CatalogueReadModel = indexFixture(),
-  details: ReadonlyMap<string, EntryDetailV4> = heldDetails(),
+  details: ReadonlyMap<string, EntryDetailV5> = heldDetails(),
 ): ShellCatalogueReadModel {
   return shellCatalogueModel(index, details);
 }
@@ -106,7 +102,7 @@ export function shellModelFixture(
 /** The shell's display catalogue of an index and its held details. */
 export function catalogueFixture(
   index: CatalogueReadModel = indexFixture(),
-  details: ReadonlyMap<string, EntryDetailV4> = heldDetails(),
+  details: ReadonlyMap<string, EntryDetailV5> = heldDetails(),
 ): Catalogue {
   return createCatalogue(shellModelFixture(index, details));
 }

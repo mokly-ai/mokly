@@ -10,6 +10,7 @@ import unittest
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from publication_artifact_versions import INDEX_VERSION
 import publication_smoke_fixture as fixture
 from publication_smoke_consumer import PublishedCli
 
@@ -34,7 +35,7 @@ class SmokeFixtureTests(unittest.TestCase):
                 self.assertIn("mokly.config.json", paths)
             built = checkout / ".context/validation"
             self.assertIn(b"Ready to publish", (built / "static/mokly-generated/publication-smoke/index.desktop.html").read_bytes())
-            self.assertEqual(json.loads((built / "mokly-viewer/index.json").read_bytes())["schemaVersion"], 9)
+            self.assertEqual(json.loads((built / "mokly-viewer/index.json").read_bytes())["schemaVersion"], INDEX_VERSION)
             self.assertEqual(fixture._git(checkout, "status", "--porcelain", "--untracked-files=all"), b"")
 
     def test_first_build_failure_stops_before_commit_or_source_change(self):

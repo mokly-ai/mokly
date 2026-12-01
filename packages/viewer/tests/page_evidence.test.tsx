@@ -9,7 +9,7 @@ import {
   detailFixture,
   indexFixture,
   shellModelFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_reader_fixture.js";
 import { componentWorkspaceFixture } from "./component_workspace_fixture.js";
 import {
   BASE,

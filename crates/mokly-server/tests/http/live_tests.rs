@@ -17,6 +17,7 @@ async fn html_screen_component_and_variant_edits_are_isolated() {
         .bytes()
         .await
         .unwrap();
+    let details = support::published_details(&harness.snapshot);
     for path in ["home", "home/hidden", "components/button"] {
         let response = harness.client.post(format!("{}/mokly-viewer/components/render", harness.url))
             .header("origin", &harness.url).header("x-mokly-render-token", &harness.snapshot.render_token)
@@ -40,6 +41,7 @@ async fn html_screen_component_and_variant_edits_are_isolated() {
                 mokly_model::axes::EntryKind::Screen
             },
             &harness.snapshot.index.components,
+            &details,
         )
         .unwrap();
         let preview = harness

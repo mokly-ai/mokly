@@ -1,4 +1,4 @@
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/viewer";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/viewer";
 
 import { renewCatalogueAccess } from "./access";
 import type { SourceReads } from "./source-store";
@@ -112,7 +112,7 @@ async function readJson(
   return value;
 }
 
-/** Read one publication's catalogue index v9 through the public reader. */
+/** Read one publication's catalogue index v10 through the public reader. */
 export async function readIndex(
   root: URL,
   credentialed: boolean,
@@ -141,7 +141,7 @@ function unauthorized(error: unknown): boolean {
 export type DetailRead = (
   path: string,
   snapshotId?: string,
-) => Promise<EntryDetailV4>;
+) => Promise<EntryDetailV5>;
 
 /**
  * The package's `detail` source. A private read that answers 401 runs the

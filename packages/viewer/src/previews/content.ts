@@ -1,7 +1,7 @@
 /** Resolve historical documents only inside the accepted preview generation. */
 
 import { encodeUrlPath } from "@mokly/model";
-import type { EntryDetailV4 } from "@mokly/model";
+import type { EntryDetailV5 } from "@mokly/model";
 
 import {
   snapshotDocumentPath,
@@ -28,7 +28,7 @@ export interface ParsedPagePreview {
  */
 export function screenContent(
   data: RemovedPreviewData,
-  detail: EntryDetailV4 | undefined,
+  detail: EntryDetailV5 | undefined,
   base: string,
 ): PreviewContent {
   if (!detail) unavailable();

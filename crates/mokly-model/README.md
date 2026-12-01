@@ -60,7 +60,7 @@ per file. The [`@mokly/model`](../../packages/model/README.md) package ships
 them. `catalogue::CatalogueModel` is private in-memory state. `SourceLocation`
 coordinates are one-based; a zero line or column means the coordinate is
 unavailable. JavaScript diagnostics can use the module and export instead. The public
-roots are `CatalogueReadModel`, `DeploymentFileV1`, `EntryDetailV4`, and
+roots are `CatalogueReadModel`, `DeploymentFileV1`, `EntryDetailV5`, and
 `LiveDescriptorV3`.
 Their readers gate the version before decoding payload fields.
 Entry detail carries `controlOrder` for screens and components. It lists every
@@ -209,7 +209,7 @@ with the `test-support` feature in their dev-dependencies.
   static deployment identity file.
 - [`src/public_index.rs`](./src/public_index.rs) and
   [`src/public_detail.rs`](./src/public_detail.rs) define the public roots
-  `CatalogueReadModel`, `EntryDetailV4`, and `LiveDescriptorV3`.
+  `CatalogueReadModel`, `EntryDetailV5`, and `LiveDescriptorV3`.
 - [`src/projection.rs`](./src/projection.rs) provides `index` and
   `pending_details`, which project a validated model into public records.
 - [`src/readers.rs`](./src/readers.rs) provides the strict readers `index`,

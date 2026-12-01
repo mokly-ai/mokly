@@ -76,3 +76,13 @@ def install_published_cli(workspace, now=None):
         raise AssertionError("Published CLI executable is missing from its isolated installation")
     print("Published CLI installed: @mokly/mokly@" + metadata["version"])
     return PublishedCli(installation, executable, metadata["version"])
+
+
+def workspace_cli(root):
+    """Use the built workspace executable until a release supports this receiver."""
+    package = root / "packages/mokly"
+    metadata = json.loads((package / "package.json").read_bytes())
+    executable = package / metadata["bin"]["mokly"]
+    if not executable.is_file() or not (package / "dist/shim.mjs").is_file():
+        raise AssertionError("Missing workspace Mokly CLI; run npm run build")
+    return PublishedCli(root, executable, metadata["version"])

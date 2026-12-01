@@ -1,9 +1,10 @@
 //! Context-aware current detail fences, exact view membership, and usage checks.
 
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 
 use crate::axes::EntryKind;
-use crate::public_detail::EntryDetailV4;
+use crate::detail_validation;
+use crate::public_detail::EntryDetailV5;
 use crate::public_index::CatalogueReadModel;
 use crate::public_metadata::{CatalogueChanges, ChangeKind, ComparisonSelection};
 use crate::read_contract::ContractViolation;
@@ -13,20 +14,37 @@ use crate::usage_schemas::UsageSchemas;
 
 /// Decode and validate a current entry detail against the installed index.
 /// Historical callers supply their base-side component schemas to `usage_context`.
-pub fn read(text: &str, index: &CatalogueReadModel) -> Result<EntryDetailV4, ReadError> {
+pub fn read(
+    text: &str,
+    index: &CatalogueReadModel,
+    details: &BTreeMap<String, EntryDetailV5>,
+) -> Result<EntryDetailV5, ReadError> {
     let detail = readers::detail(text)?;
-    validate(&detail, index)?;
+    validate_with(
+        &detail,
+        index,
+        &mut UsageSchemas::new(&index.components, details),
+    )?;
     Ok(detail)
 }
 
 /// Validate the current fence, kind, view order, evidence readiness, and usage.
-pub fn validate(detail: &EntryDetailV4, index: &CatalogueReadModel) -> Result<(), ReadError> {
-    validate_with(detail, index, &mut UsageSchemas::new(&index.components))
+pub fn validate(
+    detail: &EntryDetailV5,
+    index: &CatalogueReadModel,
+    details: &BTreeMap<String, EntryDetailV5>,
+) -> Result<(), ReadError> {
+    detail_validation::validate(detail)?;
+    validate_with(
+        detail,
+        index,
+        &mut UsageSchemas::new(&index.components, details),
+    )
 }
 
-/// Validate all usage against publication-local compiled schemas.
+/// Validate a decoded detail against its index and publication-local schemas.
 pub fn validate_with(
-    detail: &EntryDetailV4,
+    detail: &EntryDetailV5,
     index: &CatalogueReadModel,
     schemas: &mut UsageSchemas<'_>,
 ) -> Result<(), ReadError> {
@@ -43,42 +61,42 @@ pub fn validate_with(
             .screens
             .iter()
             .find(|entry| &entry.entry.path == path)
-            .map(|entry| (&entry.entry, Some(&entry.visual))),
+            .map(|entry| (&entry.entry, Some(&entry.visual), None)),
         EntryKind::Component => index
             .components
             .iter()
             .find(|entry| &entry.entry.path == path)
-            .map(|entry| (&entry.entry, Some(&entry.visual))),
+            .map(|entry| {
+                (
+                    &entry.entry,
+                    Some(&entry.visual),
+                    entry.variant_of.as_deref(),
+                )
+            }),
         EntryKind::Page => index
             .pages
             .iter()
             .find(|entry| &entry.entry.path == path)
-            .map(|entry| (&entry.entry, None)),
+            .map(|entry| (&entry.entry, None, None)),
         EntryKind::Document => index
             .documents
             .iter()
             .find(|entry| &entry.entry.path == path)
-            .map(|entry| (&entry.entry, None)),
+            .map(|entry| (&entry.entry, None, None)),
         EntryKind::UseCase => index
             .use_cases
             .iter()
             .find(|entry| &entry.entry.path == path)
-            .map(|entry| (&entry.entry, None)),
+            .map(|entry| (&entry.entry, None, None)),
     };
-    let Some((entry, visual)) = entry else {
+    let Some((entry, visual, component_parent)) = entry else {
         return Err(invalid(ContractViolation::DetailKind));
     };
     if detail.detail_id != entry.detail_id {
         return Err(invalid(ContractViolation::DetailFence));
     }
     if let Some(workspace) = detail.workspace.as_ref() {
-        let current_variant = detail.entry.kind == EntryKind::Component
-            && index
-                .components
-                .iter()
-                .find(|component| component.entry.path == *path)
-                .is_some_and(|component| component.variant_of.is_some());
-        if current_variant {
+        if component_parent.is_some() {
             if workspace.used_by.is_some() || workspace.affected.is_some() {
                 return Err(invalid(ContractViolation::Workspace));
             }
@@ -101,14 +119,15 @@ pub fn validate_with(
         return Err(invalid(ContractViolation::DetailComparison));
     }
     if let Some(visual) = visual {
-        let Some(order) = &detail.control_order else {
+        if detail.prop_schema.is_some() == component_parent.is_some() {
             return Err(invalid(ContractViolation::ControlOrder));
-        };
-        if order.len() != visual.controls.len()
-            || order.iter().collect::<BTreeSet<_>>().len() != order.len()
-            || order.iter().any(|key| !visual.controls.contains_key(key))
-        {
-            return Err(invalid(ContractViolation::ControlOrder));
+        }
+        if let Some(parent) = component_parent {
+            let props = detail
+                .props
+                .as_ref()
+                .ok_or_else(|| invalid(ContractViolation::WireProps))?;
+            schemas.validate(parent, &detail_validation::decode_props(props)?)?;
         }
         if visual.views.len() != detail.views.len() {
             return Err(invalid(ContractViolation::Views));
@@ -124,6 +143,18 @@ pub fn validate_with(
             }
             usage_context::validate_with(&view.usage, detail.entry.kind, schemas)?;
         }
+    }
+    if let Some(keys) = &detail.document_keys
+        && let Some(document) = index
+            .documents
+            .iter()
+            .find(|record| &record.entry.path == path)
+        && keys
+            .iter()
+            .map(|key| key.color_scheme)
+            .ne(document.color_schemes.iter().copied())
+    {
+        return Err(invalid(ContractViolation::DocumentKeys));
     }
     Ok(())
 }

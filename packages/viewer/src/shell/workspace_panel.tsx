@@ -197,7 +197,9 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
             props: {
               body: (
                 <WorkspacePropsSection
-                  choose={input.set !== undefined && input.target === undefined}
+                  choose={
+                    input.set !== undefined && input.set.chosen === undefined
+                  }
                   controls={input.controls}
                   data={data}
                   delivery={input.delivery}

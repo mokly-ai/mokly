@@ -14,7 +14,7 @@ import { createCatalogue } from "../src/shell/catalogue.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 import { WorkspaceEvidence } from "../src/shell/workspace_evidence.js";
 
-import { shellModelFixture } from "./catalogue_v9_fixture.js";
+import { shellModelFixture } from "./catalogue_reader_fixture.js";
 
 /** The moved fixture screen, whose detail examined and excluded a stylesheet. */
 const MOVED = "product/browse/details";

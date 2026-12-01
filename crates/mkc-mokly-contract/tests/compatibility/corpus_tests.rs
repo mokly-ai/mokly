@@ -20,7 +20,7 @@ struct Checksums {
 #[test]
 fn every_shared_index_case_has_the_documented_counts_or_rejection() {
     let corpus: Corpus =
-        serde_json::from_slice(include_bytes!("../../fixtures/index-v9-cases.json")).unwrap();
+        serde_json::from_slice(include_bytes!("../../fixtures/index-cases.json")).unwrap();
     assert_eq!(corpus.schema_version, 1);
     let mut names = BTreeSet::new();
     let mut accepted = 0;
@@ -90,8 +90,8 @@ fn real_producer_indexes_and_the_published_catalogue_have_the_documented_counts(
     let hashes: BTreeMap<_, _> = original.files.into_iter().chain(moves.files).collect();
     for (name, bytes, expected) in [
         (
-            "index-v9.json",
-            include_bytes!("../../fixtures/index-v9.json").as_slice(),
+            "index.json",
+            include_bytes!("../../fixtures/index.json").as_slice(),
             ChangesCount {
                 changed: 7,
                 added: 0,
@@ -100,8 +100,8 @@ fn real_producer_indexes_and_the_published_catalogue_have_the_documented_counts(
             },
         ),
         (
-            "moves-index-v9.json",
-            include_bytes!("../../fixtures/moves-index-v9.json").as_slice(),
+            "moves-index.json",
+            include_bytes!("../../fixtures/moves-index.json").as_slice(),
             ChangesCount {
                 changed: 9,
                 added: 5,
@@ -110,8 +110,8 @@ fn real_producer_indexes_and_the_published_catalogue_have_the_documented_counts(
             },
         ),
         (
-            "catalogue-v9.json",
-            include_bytes!("../../fixtures/catalogue-v9.json").as_slice(),
+            "catalogue.json",
+            include_bytes!("../../fixtures/catalogue.json").as_slice(),
             ChangesCount {
                 changed: 2,
                 added: 1,

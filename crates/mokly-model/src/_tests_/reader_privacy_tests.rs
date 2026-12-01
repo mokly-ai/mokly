@@ -145,7 +145,7 @@ fn privacy_rejects_unsafe_unknown_paths_and_preserves_other_extension_values() {
         readers::index_lenient(&value.to_string())
             .unwrap()
             .schema_version,
-        9
+        10
     );
     let mut value = reader_fixtures::detail("guide");
     value["later"] = json!({"sourcePath":"../escape"});
@@ -161,6 +161,6 @@ fn privacy_rejects_unsafe_unknown_paths_and_preserves_other_extension_values() {
         readers::detail_lenient(&value.to_string())
             .unwrap()
             .schema_version,
-        4
+        5
     );
 }

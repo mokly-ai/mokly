@@ -6,7 +6,7 @@ use mokly_model::canonical;
 use mokly_model::namespace::viewer;
 use mokly_model::output::validation::{INDEX, digest};
 use mokly_model::projection;
-use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::public_detail::EntryDetailV5;
 use mokly_model::public_index::CatalogueReadModel;
 use serde::Serialize;
 
@@ -19,15 +19,15 @@ pub(crate) fn json(value: &impl Serialize) -> Vec<u8> {
         .into_bytes()
 }
 
-pub(crate) fn detail_id(detail: &EntryDetailV4) -> String {
+pub(crate) fn detail_id(detail: &EntryDetailV5) -> String {
     canonical::detail_id(detail)
-        .expect("EntryDetailV4 has only typed JSON fields and string map keys")
+        .expect("EntryDetailV5 has only typed JSON fields and string map keys")
 }
 
 /// Stamp one deterministic identity before ownership or publication metadata is added.
 pub(crate) fn finalize(
     index: &mut CatalogueReadModel,
-    details: &mut BTreeMap<String, EntryDetailV4>,
+    details: &mut BTreeMap<String, EntryDetailV5>,
     writer: &mut StageWriter,
 ) -> Result<()> {
     for detail in details.values_mut() {

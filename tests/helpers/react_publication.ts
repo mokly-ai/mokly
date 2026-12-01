@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 
 import {
   currentDocumentPath,
-  type EntryDetailV4,
+  type EntryDetailV5,
 } from "../../packages/model/dist/index.js";
 import { readEntryDetail } from "../../packages/viewer/src/catalogue/detail_reader.js";
 import { readCatalogueIndex } from "../../packages/viewer/src/catalogue/index_reader.js";
@@ -48,7 +48,7 @@ export async function publication(url: string, signal: AbortSignal) {
   );
   assert.equal(index.changesStatus, "ready");
   assert.ok(index.comparisonUrl);
-  const details: Record<string, EntryDetailV4> = {};
+  const details: Record<string, EntryDetailV5> = {};
   const bodies: Record<string, [string, string]> = {};
   const selectedRoots: Record<string, string> = {};
   const readDetail = async (route: string) => {

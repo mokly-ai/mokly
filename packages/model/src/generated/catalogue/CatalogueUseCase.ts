@@ -36,7 +36,7 @@ title: string,
  */
 tags: Array<string>,
 /**
- * Authored display details.
+ * Repository metadata.
  */
 details: CatalogueDetails,
 /**

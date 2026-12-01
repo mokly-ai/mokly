@@ -24,6 +24,7 @@ use mokly_graph::types::{RenderGeneration, RenderGraph};
 use mokly_graph::workers::ThreadWorkers;
 use mokly_html::composition::HtmlComposer;
 use mokly_html::fragment::DeferredFragments;
+use mokly_model::public_detail::EntryDetailV5;
 use mokly_server::application::Application;
 use mokly_server::asset_streams::TemporaryAssets;
 use mokly_server::assets::File;
@@ -268,6 +269,15 @@ impl Harness {
         self.stop.send_replace(true);
         self.handle.await.unwrap()
     }
+}
+
+/// Read each detail with the publication revision.
+pub(super) fn published_details(snapshot: &Snapshot) -> BTreeMap<String, EntryDetailV5> {
+    snapshot
+        .details
+        .keys()
+        .map(|path| (path.clone(), snapshot.detail(path).unwrap()))
+        .collect()
 }
 
 pub fn headers(response: &reqwest::Response) {

@@ -10,7 +10,7 @@ use mokly_model::axes::EntryKind;
 use mokly_model::namespace::viewer;
 use mokly_model::nullable::Nullable;
 use mokly_model::projection::{self, Publication};
-use mokly_model::public_detail::EntryDetailV4;
+use mokly_model::public_detail::EntryDetailV5;
 use mokly_model::public_metadata::ChangesStatus;
 use mokly_model::review::{ReviewEntry, ReviewEntryAddress, ReviewKind};
 use mokly_model::usage::CatalogueUsage;
@@ -220,7 +220,7 @@ fn compose(next: &mut Snapshot) -> Result<()> {
     Ok(())
 }
 
-fn apply_evidence(details: &mut BTreeMap<String, EntryDetailV4>, result: &ComparisonResult) {
+fn apply_evidence(details: &mut BTreeMap<String, EntryDetailV5>, result: &ComparisonResult) {
     let bases = base_addresses(&result.review.entries);
     for entry in &result.entries {
         let Some(detail) = details

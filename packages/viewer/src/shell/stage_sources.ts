@@ -103,10 +103,13 @@ export function temporaryView(
   );
 }
 
-/** Saved workspace views retain their index key; temporary documents own their URL. */
+/** Saved workspace views get their key from the detail. Temporary documents have their own URL. */
 export function stageDocumentKey(
   view: ShellCatalogueView | undefined,
   preview: GeneratedComponentView | undefined,
 ): string | undefined {
-  return temporaryView(preview) ? undefined : view?.documentKey;
+  const key = view?.documentKey;
+  return temporaryView(preview) || key?.status !== "ready"
+    ? undefined
+    : key.value;
 }

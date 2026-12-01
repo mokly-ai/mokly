@@ -4,7 +4,7 @@ import { createElement, type ReactElement, type ReactNode } from "react";
 
 import type {
   CatalogueReadModel,
-  EntryDetailV4,
+  EntryDetailV5,
 } from "../../packages/model/dist/index.js";
 import { detailKey } from "../../packages/viewer/dist/catalogue/detail_fences.js";
 import { readEntryDetail } from "../../packages/viewer/dist/catalogue/detail_reader.js";
@@ -31,12 +31,12 @@ function fixtureJson(name: string): unknown {
   );
 }
 
-const index = readCatalogueIndex(fixtureJson("catalogue-v9.json"));
-const detailFixtures = fixtureJson("entry-details-v4.json") as {
+const index = readCatalogueIndex(fixtureJson("catalogue.json"));
+const detailFixtures = fixtureJson("entry-details.json") as {
   current: Record<string, unknown>;
   removed: Record<string, unknown>;
 };
-const details: ReadonlyMap<string, EntryDetailV4> = new Map([
+const details: ReadonlyMap<string, EntryDetailV5> = new Map([
   ...Object.entries(detailFixtures.current).map(
     ([path, raw]) => [detailKey({ path }), readEntryDetail(raw)] as const,
   ),

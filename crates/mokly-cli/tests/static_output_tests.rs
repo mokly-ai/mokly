@@ -10,6 +10,7 @@ use mokly_model::output::ownership::Ownership;
 use mokly_model::output::validation::digest;
 use mokly_model::readers;
 use mokly_model::usage::CatalogueUsage;
+use mokly_model::usage_schemas::UsageSchemas;
 use tempfile::TempDir;
 
 fn copy(source: &Path, destination: &Path) {
@@ -100,15 +101,24 @@ fn builds_twice_with_identical_bytes_and_complete_public_fences() {
             .keys()
             .any(|path| path.ends_with("live.json") || path.ends_with("events"))
     );
+    let details: BTreeMap<_, _> = files
+        .iter()
+        .filter(|(path, _)| path.starts_with("mokly-viewer/entries"))
+        .map(|(_, bytes)| {
+            let detail = readers::detail(std::str::from_utf8(bytes).unwrap()).unwrap();
+            (detail.entry.path.clone(), detail)
+        })
+        .collect();
+    let mut schemas = UsageSchemas::new(&index.components, &details);
     let mut views = 0;
-    for (path, bytes) in &files {
-        if path.starts_with("mokly-viewer/entries") {
-            let detail = detail_context::read(std::str::from_utf8(bytes).unwrap(), &index).unwrap();
-            for view in detail.views {
-                assert!(matches!(view.usage, CatalogueUsage::Ready { .. }));
-                views += 1;
-            }
+    for detail in details.values() {
+        detail_context::validate_with(detail, &index, &mut schemas).unwrap();
+        for view in &detail.views {
+            assert!(matches!(view.usage, CatalogueUsage::Ready { .. }));
+            views += 1;
         }
+    }
+    for (path, bytes) in &files {
         if path.starts_with("static/mokly-generated")
             && path
                 .extension()

@@ -1,15 +1,20 @@
 ---
 source: crates/mokly-server/src/_tests_/publication_sequence/oracle_tests.rs
-description: "The served bytes and the detail ids equal those of the publication algorithm at main 794b30a91, encoded as compact JSON. Each typed revision follows the sharing rule of the mokly-server README: a shared detail keeps the typed revision of the publication that built it."
+description: The snapshot records the canonical index and detail bytes and the detail IDs of each publication. A shared typed detail keeps the revision of the publication that built it.
 expression: output
 ---
 === edit 0: rebuild, revision 1 ===
-screen-0: b9051a641dc4fb77739dd87d4dfca1347c4f7486ce8f0fafcbe3d9b7404bce0d, typed revision Some(1)
-screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, typed revision Some(1)
+screen-0: 8512ff9a3546ff6d6b1e3febd903be9c8a37150de7e7e3bdb36727d16e1841c1, typed revision Some(1)
+screen-1: 48b60905db7c1afb2dfc47454c64dae657032d9e66d9a02011d91acc04434c44, typed revision Some(1)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "b9051a641dc4fb77739dd87d4dfca1347c4f7486ce8f0fafcbe3d9b7404bce0d",
+  "controls": {},
+  "detailId": "8512ff9a3546ff6d6b1e3febd903be9c8a37150de7e7e3bdb36727d16e1841c1",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -18,11 +23,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 1,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
       "usage": {
         "status": "pending"
       },
@@ -30,6 +43,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
       "usage": {
         "status": "pending"
       },
@@ -41,7 +55,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+  "controls": {},
+  "detailId": "48b60905db7c1afb2dfc47454c64dae657032d9e66d9a02011d91acc04434c44",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -50,11 +69,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 1,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
       "usage": {
         "status": "pending"
       },
@@ -62,6 +89,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
       "usage": {
         "status": "pending"
       },
@@ -88,7 +116,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
   "pages": [],
   "removedEntries": [],
   "revision": 1,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -97,22 +125,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "b9051a641dc4fb77739dd87d4dfca1347c4f7486ce8f0fafcbe3d9b7404bce0d",
+      "detailId": "8512ff9a3546ff6d6b1e3febd903be9c8a37150de7e7e3bdb36727d16e1841c1",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -122,7 +140,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "mobile"
         },
         {
@@ -130,7 +147,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "desktop"
         }
       ]
@@ -142,22 +158,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+      "detailId": "48b60905db7c1afb2dfc47454c64dae657032d9e66d9a02011d91acc04434c44",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -167,7 +173,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "mobile"
         },
         {
@@ -175,7 +180,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "desktop"
         }
       ]
@@ -195,12 +199,17 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 }
 
 === edit 0: foreground usage, revision 2 ===
-screen-0: 4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30, typed revision Some(2)
-screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, typed revision Some(1)
+screen-0: 9560d1518dc059741e7dffa3dfd3021148fd749bd2f45d631de663a480252b05, typed revision Some(2)
+screen-1: 48b60905db7c1afb2dfc47454c64dae657032d9e66d9a02011d91acc04434c44, typed revision Some(1)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30",
+  "controls": {},
+  "detailId": "9560d1518dc059741e7dffa3dfd3021148fd749bd2f45d631de663a480252b05",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -209,11 +218,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 2,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -224,6 +241,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
       "usage": {
         "status": "pending"
       },
@@ -235,7 +253,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+  "controls": {},
+  "detailId": "48b60905db7c1afb2dfc47454c64dae657032d9e66d9a02011d91acc04434c44",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -244,11 +267,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 2,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
       "usage": {
         "status": "pending"
       },
@@ -256,6 +287,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
       "usage": {
         "status": "pending"
       },
@@ -282,7 +314,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
   "pages": [],
   "removedEntries": [],
   "revision": 2,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -291,22 +323,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30",
+      "detailId": "9560d1518dc059741e7dffa3dfd3021148fd749bd2f45d631de663a480252b05",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -316,7 +338,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "mobile"
         },
         {
@@ -324,7 +345,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "desktop"
         }
       ]
@@ -336,22 +356,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+      "detailId": "48b60905db7c1afb2dfc47454c64dae657032d9e66d9a02011d91acc04434c44",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -361,7 +371,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "mobile"
         },
         {
@@ -369,7 +378,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "desktop"
         }
       ]
@@ -389,12 +397,17 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 }
 
 === edit 0: preparing, revision 3 ===
-screen-0: 4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30, typed revision Some(3)
-screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, typed revision Some(3)
+screen-0: 9560d1518dc059741e7dffa3dfd3021148fd749bd2f45d631de663a480252b05, typed revision Some(3)
+screen-1: 48b60905db7c1afb2dfc47454c64dae657032d9e66d9a02011d91acc04434c44, typed revision Some(3)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30",
+  "controls": {},
+  "detailId": "9560d1518dc059741e7dffa3dfd3021148fd749bd2f45d631de663a480252b05",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -403,11 +416,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 3,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -418,6 +439,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
       "usage": {
         "status": "pending"
       },
@@ -429,7 +451,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+  "controls": {},
+  "detailId": "48b60905db7c1afb2dfc47454c64dae657032d9e66d9a02011d91acc04434c44",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -438,11 +465,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 3,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
       "usage": {
         "status": "pending"
       },
@@ -450,6 +485,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
       "usage": {
         "status": "pending"
       },
@@ -476,7 +512,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
   "pages": [],
   "removedEntries": [],
   "revision": 3,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -485,22 +521,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30",
+      "detailId": "9560d1518dc059741e7dffa3dfd3021148fd749bd2f45d631de663a480252b05",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -510,7 +536,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "mobile"
         },
         {
@@ -518,7 +543,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "desktop"
         }
       ]
@@ -530,22 +554,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+      "detailId": "48b60905db7c1afb2dfc47454c64dae657032d9e66d9a02011d91acc04434c44",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -555,7 +569,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "mobile"
         },
         {
@@ -563,7 +576,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "desktop"
         }
       ]
@@ -583,12 +595,17 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 }
 
 === edit 0: complete usage, revision 4 ===
-screen-0: 896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a, typed revision Some(4)
-screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, typed revision Some(4)
+screen-0: b6be7daa131da714d782a986115624d6377e46c6d6f40b3900ddd7fef324359d, typed revision Some(4)
+screen-1: e58dc9009d4fbce92ffb0412fbb2a6d9e04e2b4d2cbc842d15c498e19bca051f, typed revision Some(4)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a",
+  "controls": {},
+  "detailId": "b6be7daa131da714d782a986115624d6377e46c6d6f40b3900ddd7fef324359d",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -597,11 +614,19 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 4,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -612,6 +637,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -633,7 +659,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30",
+  "controls": {},
+  "detailId": "e58dc9009d4fbce92ffb0412fbb2a6d9e04e2b4d2cbc842d15c498e19bca051f",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -642,11 +673,19 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 4,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -657,6 +696,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -693,7 +733,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
   "pages": [],
   "removedEntries": [],
   "revision": 4,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -702,22 +742,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a",
+      "detailId": "b6be7daa131da714d782a986115624d6377e46c6d6f40b3900ddd7fef324359d",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -727,7 +757,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "mobile"
         },
         {
@@ -735,7 +764,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "desktop"
         }
       ]
@@ -747,22 +775,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30",
+      "detailId": "e58dc9009d4fbce92ffb0412fbb2a6d9e04e2b4d2cbc842d15c498e19bca051f",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -772,7 +790,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "mobile"
         },
         {
@@ -780,7 +797,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "desktop"
         }
       ]
@@ -800,8 +816,8 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
 }
 
 === edit 0: ready Changes, revision 5 ===
-screen-0: 09b191319e8f5c3b1e5e37ca6208e8c16a925df64f727be5ac15d9e2c1b9b7f5, typed revision Some(5)
-screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, typed revision Some(5)
+screen-0: be2b46ef752f01c10cf4ebc279f8b5414b252b40eca1eab2ef323f01909107f5, typed revision Some(5)
+screen-1: cda870734431502cc80c6156234a441439ddeb7da266077b5e7a3f4b4941c6ed, typed revision Some(5)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "before": {
@@ -810,7 +826,12 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
     "title": "Sample"
   },
   "controlOrder": [],
-  "detailId": "09b191319e8f5c3b1e5e37ca6208e8c16a925df64f727be5ac15d9e2c1b9b7f5",
+  "controls": {},
+  "detailId": "be2b46ef752f01c10cf4ebc279f8b5414b252b40eca1eab2ef323f01909107f5",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -819,16 +840,24 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "reasons": [
     {
       "kind": "material"
     }
   ],
   "revision": 5,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
       "ignoredIds": [],
       "resourceEvidence": {
         "resources": [],
@@ -845,6 +874,7 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -871,7 +901,12 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
     "title": "Sample"
   },
   "controlOrder": [],
-  "detailId": "149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016",
+  "controls": {},
+  "detailId": "cda870734431502cc80c6156234a441439ddeb7da266077b5e7a3f4b4941c6ed",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -880,16 +915,24 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "reasons": [
     {
       "kind": "material"
     }
   ],
   "revision": 5,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
       "ignoredIds": [],
       "resourceEvidence": {
         "resources": [],
@@ -906,6 +949,7 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -943,7 +987,7 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
   "pages": [],
   "removedEntries": [],
   "revision": 5,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -954,22 +998,12 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "09b191319e8f5c3b1e5e37ca6208e8c16a925df64f727be5ac15d9e2c1b9b7f5",
+      "detailId": "be2b46ef752f01c10cf4ebc279f8b5414b252b40eca1eab2ef323f01909107f5",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -981,7 +1015,6 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
             "kind": "changed",
             "status": "ready"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "mobile"
         },
         {
@@ -989,7 +1022,6 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
           "comparison": {
             "status": "unavailable"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "desktop"
         }
       ]
@@ -1003,22 +1035,12 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016",
+      "detailId": "cda870734431502cc80c6156234a441439ddeb7da266077b5e7a3f4b4941c6ed",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -1030,7 +1052,6 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
             "kind": "changed",
             "status": "ready"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "mobile"
         },
         {
@@ -1038,7 +1059,6 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
           "comparison": {
             "status": "unavailable"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "desktop"
         }
       ]
@@ -1058,12 +1078,17 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
 }
 
 === edit 0: Pending, revision 6 ===
-screen-0: 896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a, typed revision Some(6)
-screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, typed revision Some(6)
+screen-0: b6be7daa131da714d782a986115624d6377e46c6d6f40b3900ddd7fef324359d, typed revision Some(6)
+screen-1: e58dc9009d4fbce92ffb0412fbb2a6d9e04e2b4d2cbc842d15c498e19bca051f, typed revision Some(6)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a",
+  "controls": {},
+  "detailId": "b6be7daa131da714d782a986115624d6377e46c6d6f40b3900ddd7fef324359d",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -1072,11 +1097,19 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 6,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -1087,6 +1120,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -1108,7 +1142,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30",
+  "controls": {},
+  "detailId": "e58dc9009d4fbce92ffb0412fbb2a6d9e04e2b4d2cbc842d15c498e19bca051f",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -1117,11 +1156,19 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 6,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -1132,6 +1179,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -1168,7 +1216,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
   "pages": [],
   "removedEntries": [],
   "revision": 6,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -1177,22 +1225,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a",
+      "detailId": "b6be7daa131da714d782a986115624d6377e46c6d6f40b3900ddd7fef324359d",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -1202,7 +1240,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "mobile"
         },
         {
@@ -1210,7 +1247,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "desktop"
         }
       ]
@@ -1222,22 +1258,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30",
+      "detailId": "e58dc9009d4fbce92ffb0412fbb2a6d9e04e2b4d2cbc842d15c498e19bca051f",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -1247,7 +1273,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "mobile"
         },
         {
@@ -1255,7 +1280,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "desktop"
         }
       ]
@@ -1275,12 +1299,17 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
 }
 
 === edit 0: Disabled, revision 7 ===
-screen-0: 896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a, typed revision Some(6)
-screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, typed revision Some(6)
+screen-0: b6be7daa131da714d782a986115624d6377e46c6d6f40b3900ddd7fef324359d, typed revision Some(6)
+screen-1: e58dc9009d4fbce92ffb0412fbb2a6d9e04e2b4d2cbc842d15c498e19bca051f, typed revision Some(6)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a",
+  "controls": {},
+  "detailId": "b6be7daa131da714d782a986115624d6377e46c6d6f40b3900ddd7fef324359d",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -1289,11 +1318,19 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 7,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -1304,6 +1341,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -1325,7 +1363,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30",
+  "controls": {},
+  "detailId": "e58dc9009d4fbce92ffb0412fbb2a6d9e04e2b4d2cbc842d15c498e19bca051f",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -1334,11 +1377,19 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 7,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -1349,6 +1400,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -1385,7 +1437,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
   "pages": [],
   "removedEntries": [],
   "revision": 7,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -1394,22 +1446,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a",
+      "detailId": "b6be7daa131da714d782a986115624d6377e46c6d6f40b3900ddd7fef324359d",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -1419,7 +1461,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "disabled"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "mobile"
         },
         {
@@ -1427,7 +1468,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "disabled"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "desktop"
         }
       ]
@@ -1439,22 +1479,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30",
+      "detailId": "e58dc9009d4fbce92ffb0412fbb2a6d9e04e2b4d2cbc842d15c498e19bca051f",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -1464,7 +1494,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "disabled"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "mobile"
         },
         {
@@ -1472,7 +1501,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "disabled"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "desktop"
         }
       ]
@@ -1492,12 +1520,17 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
 }
 
 === edit 0: Preparing, revision 8 ===
-screen-0: 896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a, typed revision Some(6)
-screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, typed revision Some(6)
+screen-0: b6be7daa131da714d782a986115624d6377e46c6d6f40b3900ddd7fef324359d, typed revision Some(6)
+screen-1: e58dc9009d4fbce92ffb0412fbb2a6d9e04e2b4d2cbc842d15c498e19bca051f, typed revision Some(6)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a",
+  "controls": {},
+  "detailId": "b6be7daa131da714d782a986115624d6377e46c6d6f40b3900ddd7fef324359d",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -1506,11 +1539,19 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 8,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -1521,6 +1562,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -1542,7 +1584,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30",
+  "controls": {},
+  "detailId": "e58dc9009d4fbce92ffb0412fbb2a6d9e04e2b4d2cbc842d15c498e19bca051f",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -1551,11 +1598,19 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 8,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -1566,6 +1621,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -1602,7 +1658,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
   "pages": [],
   "removedEntries": [],
   "revision": 8,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -1611,22 +1667,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a",
+      "detailId": "b6be7daa131da714d782a986115624d6377e46c6d6f40b3900ddd7fef324359d",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -1636,7 +1682,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "mobile"
         },
         {
@@ -1644,7 +1689,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "desktop"
         }
       ]
@@ -1656,22 +1700,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30",
+      "detailId": "e58dc9009d4fbce92ffb0412fbb2a6d9e04e2b4d2cbc842d15c498e19bca051f",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -1681,7 +1715,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "mobile"
         },
         {
@@ -1689,7 +1722,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000000",
           "viewport": "desktop"
         }
       ]
@@ -1709,12 +1741,17 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
 }
 
 === edit 1: rebuild, revision 9 ===
-screen-0: b9051a641dc4fb77739dd87d4dfca1347c4f7486ce8f0fafcbe3d9b7404bce0d, typed revision Some(9)
-screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, typed revision Some(9)
+screen-0: a51eadc5b6d6ab90e951a89113d7f2088a08349fe63a4e9cce49e117d086275d, typed revision Some(9)
+screen-1: 0e30a5d76c9db703e5270a43aa9c5dc30d83f9fba26cfc07b434e0382ccdeb1e, typed revision Some(9)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "b9051a641dc4fb77739dd87d4dfca1347c4f7486ce8f0fafcbe3d9b7404bce0d",
+  "controls": {},
+  "detailId": "a51eadc5b6d6ab90e951a89113d7f2088a08349fe63a4e9cce49e117d086275d",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -1723,11 +1760,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 9,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
       "usage": {
         "status": "pending"
       },
@@ -1735,6 +1780,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
       "usage": {
         "status": "pending"
       },
@@ -1746,7 +1792,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+  "controls": {},
+  "detailId": "0e30a5d76c9db703e5270a43aa9c5dc30d83f9fba26cfc07b434e0382ccdeb1e",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -1755,11 +1806,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 9,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000003",
       "usage": {
         "status": "pending"
       },
@@ -1767,6 +1826,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000003",
       "usage": {
         "status": "pending"
       },
@@ -1793,7 +1853,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
   "pages": [],
   "removedEntries": [],
   "revision": 9,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -1802,22 +1862,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "b9051a641dc4fb77739dd87d4dfca1347c4f7486ce8f0fafcbe3d9b7404bce0d",
+      "detailId": "a51eadc5b6d6ab90e951a89113d7f2088a08349fe63a4e9cce49e117d086275d",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -1827,7 +1877,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "mobile"
         },
         {
@@ -1835,7 +1884,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "desktop"
         }
       ]
@@ -1847,22 +1895,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+      "detailId": "0e30a5d76c9db703e5270a43aa9c5dc30d83f9fba26cfc07b434e0382ccdeb1e",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -1872,7 +1910,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "mobile"
         },
         {
@@ -1880,7 +1917,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "desktop"
         }
       ]
@@ -1900,12 +1936,17 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 }
 
 === edit 1: foreground usage, revision 10 ===
-screen-0: 4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30, typed revision Some(10)
-screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, typed revision Some(9)
+screen-0: 0890c7c59026d8b6adddc06632e62fbcc0b33a108de5e7b334293299cca7224a, typed revision Some(10)
+screen-1: 0e30a5d76c9db703e5270a43aa9c5dc30d83f9fba26cfc07b434e0382ccdeb1e, typed revision Some(9)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30",
+  "controls": {},
+  "detailId": "0890c7c59026d8b6adddc06632e62fbcc0b33a108de5e7b334293299cca7224a",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -1914,11 +1955,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 10,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -1929,6 +1978,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
       "usage": {
         "status": "pending"
       },
@@ -1940,7 +1990,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+  "controls": {},
+  "detailId": "0e30a5d76c9db703e5270a43aa9c5dc30d83f9fba26cfc07b434e0382ccdeb1e",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -1949,11 +2004,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 10,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000003",
       "usage": {
         "status": "pending"
       },
@@ -1961,6 +2024,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000003",
       "usage": {
         "status": "pending"
       },
@@ -1987,7 +2051,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
   "pages": [],
   "removedEntries": [],
   "revision": 10,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -1996,22 +2060,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30",
+      "detailId": "0890c7c59026d8b6adddc06632e62fbcc0b33a108de5e7b334293299cca7224a",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -2021,7 +2075,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "mobile"
         },
         {
@@ -2029,7 +2082,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "desktop"
         }
       ]
@@ -2041,22 +2093,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+      "detailId": "0e30a5d76c9db703e5270a43aa9c5dc30d83f9fba26cfc07b434e0382ccdeb1e",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -2066,7 +2108,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "mobile"
         },
         {
@@ -2074,7 +2115,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "desktop"
         }
       ]
@@ -2094,12 +2134,17 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 }
 
 === edit 1: preparing, revision 11 ===
-screen-0: 4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30, typed revision Some(11)
-screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, typed revision Some(11)
+screen-0: 0890c7c59026d8b6adddc06632e62fbcc0b33a108de5e7b334293299cca7224a, typed revision Some(11)
+screen-1: 0e30a5d76c9db703e5270a43aa9c5dc30d83f9fba26cfc07b434e0382ccdeb1e, typed revision Some(11)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30",
+  "controls": {},
+  "detailId": "0890c7c59026d8b6adddc06632e62fbcc0b33a108de5e7b334293299cca7224a",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -2108,11 +2153,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 11,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -2123,6 +2176,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
       "usage": {
         "status": "pending"
       },
@@ -2134,7 +2188,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+  "controls": {},
+  "detailId": "0e30a5d76c9db703e5270a43aa9c5dc30d83f9fba26cfc07b434e0382ccdeb1e",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -2143,11 +2202,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 11,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000003",
       "usage": {
         "status": "pending"
       },
@@ -2155,6 +2222,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000003",
       "usage": {
         "status": "pending"
       },
@@ -2181,7 +2249,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
   "pages": [],
   "removedEntries": [],
   "revision": 11,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -2190,22 +2258,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30",
+      "detailId": "0890c7c59026d8b6adddc06632e62fbcc0b33a108de5e7b334293299cca7224a",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -2215,7 +2273,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "mobile"
         },
         {
@@ -2223,7 +2280,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "desktop"
         }
       ]
@@ -2235,22 +2291,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+      "detailId": "0e30a5d76c9db703e5270a43aa9c5dc30d83f9fba26cfc07b434e0382ccdeb1e",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -2260,7 +2306,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "mobile"
         },
         {
@@ -2268,7 +2313,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "desktop"
         }
       ]
@@ -2288,12 +2332,17 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 }
 
 === edit 1: complete usage, revision 12 ===
-screen-0: 896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a, typed revision Some(12)
-screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, typed revision Some(12)
+screen-0: 1c665368a38637a4edb26a7c06416ee2f80d8b2563c45b2a1de717b81047dfbe, typed revision Some(12)
+screen-1: ecbaa8eb0a83e8c3968480dd3051640ab66bfcc7da6c7d38debbaa3c509c5da1, typed revision Some(12)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a",
+  "controls": {},
+  "detailId": "1c665368a38637a4edb26a7c06416ee2f80d8b2563c45b2a1de717b81047dfbe",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -2302,11 +2351,19 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 12,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -2317,6 +2374,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -2338,7 +2396,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30",
+  "controls": {},
+  "detailId": "ecbaa8eb0a83e8c3968480dd3051640ab66bfcc7da6c7d38debbaa3c509c5da1",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -2347,11 +2410,19 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 12,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000003",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -2362,6 +2433,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000003",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -2398,7 +2470,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
   "pages": [],
   "removedEntries": [],
   "revision": 12,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -2407,22 +2479,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a",
+      "detailId": "1c665368a38637a4edb26a7c06416ee2f80d8b2563c45b2a1de717b81047dfbe",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -2432,7 +2494,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "mobile"
         },
         {
@@ -2440,7 +2501,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "desktop"
         }
       ]
@@ -2452,22 +2512,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30",
+      "detailId": "ecbaa8eb0a83e8c3968480dd3051640ab66bfcc7da6c7d38debbaa3c509c5da1",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -2477,7 +2527,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "mobile"
         },
         {
@@ -2485,7 +2534,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "desktop"
         }
       ]
@@ -2505,8 +2553,8 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
 }
 
 === edit 1: ready Changes, revision 13 ===
-screen-0: 09b191319e8f5c3b1e5e37ca6208e8c16a925df64f727be5ac15d9e2c1b9b7f5, typed revision Some(5)
-screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, typed revision Some(5)
+screen-0: 7a73c725ac6753ad707be06febe9debb89f75c35b315d0c8123555ed7f7146d3, typed revision Some(13)
+screen-1: 764f3c582195601600d16ae30aa974aae9b660c71083872ad3112721d639dfc2, typed revision Some(13)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "before": {
@@ -2515,7 +2563,12 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
     "title": "Sample"
   },
   "controlOrder": [],
-  "detailId": "09b191319e8f5c3b1e5e37ca6208e8c16a925df64f727be5ac15d9e2c1b9b7f5",
+  "controls": {},
+  "detailId": "7a73c725ac6753ad707be06febe9debb89f75c35b315d0c8123555ed7f7146d3",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -2524,16 +2577,24 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "reasons": [
     {
       "kind": "material"
     }
   ],
   "revision": 13,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
       "ignoredIds": [],
       "resourceEvidence": {
         "resources": [],
@@ -2550,6 +2611,7 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -2576,7 +2638,12 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
     "title": "Sample"
   },
   "controlOrder": [],
-  "detailId": "149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016",
+  "controls": {},
+  "detailId": "764f3c582195601600d16ae30aa974aae9b660c71083872ad3112721d639dfc2",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -2585,16 +2652,24 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "reasons": [
     {
       "kind": "material"
     }
   ],
   "revision": 13,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000003",
       "ignoredIds": [],
       "resourceEvidence": {
         "resources": [],
@@ -2611,6 +2686,7 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000003",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -2648,7 +2724,7 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
   "pages": [],
   "removedEntries": [],
   "revision": 13,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -2659,22 +2735,12 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "09b191319e8f5c3b1e5e37ca6208e8c16a925df64f727be5ac15d9e2c1b9b7f5",
+      "detailId": "7a73c725ac6753ad707be06febe9debb89f75c35b315d0c8123555ed7f7146d3",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -2686,7 +2752,6 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
             "kind": "changed",
             "status": "ready"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "mobile"
         },
         {
@@ -2694,7 +2759,6 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
           "comparison": {
             "status": "unavailable"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "desktop"
         }
       ]
@@ -2708,22 +2772,12 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016",
+      "detailId": "764f3c582195601600d16ae30aa974aae9b660c71083872ad3112721d639dfc2",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -2735,7 +2789,6 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
             "kind": "changed",
             "status": "ready"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "mobile"
         },
         {
@@ -2743,7 +2796,6 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
           "comparison": {
             "status": "unavailable"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "desktop"
         }
       ]
@@ -2763,12 +2815,17 @@ screen-1: 149dff6fc5adcf9644437c2517a2f617e1031d55b8e921c9b41430a38bdfe016, type
 }
 
 === edit 1: Pending, revision 14 ===
-screen-0: 896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a, typed revision Some(14)
-screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, typed revision Some(14)
+screen-0: 1c665368a38637a4edb26a7c06416ee2f80d8b2563c45b2a1de717b81047dfbe, typed revision Some(14)
+screen-1: ecbaa8eb0a83e8c3968480dd3051640ab66bfcc7da6c7d38debbaa3c509c5da1, typed revision Some(14)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a",
+  "controls": {},
+  "detailId": "1c665368a38637a4edb26a7c06416ee2f80d8b2563c45b2a1de717b81047dfbe",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -2777,11 +2834,19 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 14,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -2792,6 +2857,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -2813,7 +2879,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30",
+  "controls": {},
+  "detailId": "ecbaa8eb0a83e8c3968480dd3051640ab66bfcc7da6c7d38debbaa3c509c5da1",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -2822,11 +2893,19 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 14,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000003",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -2837,6 +2916,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000003",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -2873,7 +2953,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
   "pages": [],
   "removedEntries": [],
   "revision": 14,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -2882,22 +2962,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a",
+      "detailId": "1c665368a38637a4edb26a7c06416ee2f80d8b2563c45b2a1de717b81047dfbe",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -2907,7 +2977,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "mobile"
         },
         {
@@ -2915,7 +2984,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "desktop"
         }
       ]
@@ -2927,22 +2995,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30",
+      "detailId": "ecbaa8eb0a83e8c3968480dd3051640ab66bfcc7da6c7d38debbaa3c509c5da1",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -2952,7 +3010,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "mobile"
         },
         {
@@ -2960,7 +3017,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "desktop"
         }
       ]
@@ -2980,12 +3036,17 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
 }
 
 === edit 1: Disabled, revision 15 ===
-screen-0: 896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a, typed revision Some(14)
-screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, typed revision Some(14)
+screen-0: 1c665368a38637a4edb26a7c06416ee2f80d8b2563c45b2a1de717b81047dfbe, typed revision Some(14)
+screen-1: ecbaa8eb0a83e8c3968480dd3051640ab66bfcc7da6c7d38debbaa3c509c5da1, typed revision Some(14)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a",
+  "controls": {},
+  "detailId": "1c665368a38637a4edb26a7c06416ee2f80d8b2563c45b2a1de717b81047dfbe",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -2994,11 +3055,19 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 15,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -3009,6 +3078,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -3030,7 +3100,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30",
+  "controls": {},
+  "detailId": "ecbaa8eb0a83e8c3968480dd3051640ab66bfcc7da6c7d38debbaa3c509c5da1",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -3039,11 +3114,19 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 15,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000003",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -3054,6 +3137,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000003",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -3090,7 +3174,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
   "pages": [],
   "removedEntries": [],
   "revision": 15,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -3099,22 +3183,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a",
+      "detailId": "1c665368a38637a4edb26a7c06416ee2f80d8b2563c45b2a1de717b81047dfbe",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -3124,7 +3198,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "disabled"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "mobile"
         },
         {
@@ -3132,7 +3205,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "disabled"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "desktop"
         }
       ]
@@ -3144,22 +3216,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30",
+      "detailId": "ecbaa8eb0a83e8c3968480dd3051640ab66bfcc7da6c7d38debbaa3c509c5da1",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -3169,7 +3231,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "disabled"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "mobile"
         },
         {
@@ -3177,7 +3238,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "disabled"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "desktop"
         }
       ]
@@ -3197,12 +3257,17 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
 }
 
 === edit 1: Preparing, revision 16 ===
-screen-0: 896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a, typed revision Some(14)
-screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, typed revision Some(14)
+screen-0: 1c665368a38637a4edb26a7c06416ee2f80d8b2563c45b2a1de717b81047dfbe, typed revision Some(14)
+screen-1: ecbaa8eb0a83e8c3968480dd3051640ab66bfcc7da6c7d38debbaa3c509c5da1, typed revision Some(14)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a",
+  "controls": {},
+  "detailId": "1c665368a38637a4edb26a7c06416ee2f80d8b2563c45b2a1de717b81047dfbe",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -3211,11 +3276,19 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 16,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -3226,6 +3299,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -3247,7 +3321,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30",
+  "controls": {},
+  "detailId": "ecbaa8eb0a83e8c3968480dd3051640ab66bfcc7da6c7d38debbaa3c509c5da1",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -3256,11 +3335,19 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 16,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000003",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -3271,6 +3358,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000003",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -3307,7 +3395,7 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
   "pages": [],
   "removedEntries": [],
   "revision": 16,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -3316,22 +3404,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "896b1604e1fe1eb795eecedf8700f291df9b5b3e0a4f6629c4273eb1d5222c4a",
+      "detailId": "1c665368a38637a4edb26a7c06416ee2f80d8b2563c45b2a1de717b81047dfbe",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -3341,7 +3419,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "mobile"
         },
         {
@@ -3349,7 +3426,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "desktop"
         }
       ]
@@ -3361,22 +3437,12 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30",
+      "detailId": "ecbaa8eb0a83e8c3968480dd3051640ab66bfcc7da6c7d38debbaa3c509c5da1",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -3386,7 +3452,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "mobile"
         },
         {
@@ -3394,7 +3459,6 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000001",
           "viewport": "desktop"
         }
       ]
@@ -3414,12 +3478,17 @@ screen-1: 3a91cf8605a960e42556863cfeea6f4afcfcb56bd53eb7347b6e0b449f41ce30, type
 }
 
 === edit 2: rebuild, revision 17 ===
-screen-0: b9051a641dc4fb77739dd87d4dfca1347c4f7486ce8f0fafcbe3d9b7404bce0d, typed revision Some(17)
-screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, typed revision Some(17)
+screen-0: 04164e4fefdb4acf2ce70e2d1c8e94e4376d8ec23bf57a020fe234776c604265, typed revision Some(17)
+screen-1: e121f6e9af9eb6d8f2c52e9e79c36b1ab689e9d5211370d91ba321e5ac1b99fc, typed revision Some(17)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "b9051a641dc4fb77739dd87d4dfca1347c4f7486ce8f0fafcbe3d9b7404bce0d",
+  "controls": {},
+  "detailId": "04164e4fefdb4acf2ce70e2d1c8e94e4376d8ec23bf57a020fe234776c604265",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -3428,11 +3497,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 17,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000004",
       "usage": {
         "status": "pending"
       },
@@ -3440,6 +3517,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000004",
       "usage": {
         "status": "pending"
       },
@@ -3451,7 +3529,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+  "controls": {},
+  "detailId": "e121f6e9af9eb6d8f2c52e9e79c36b1ab689e9d5211370d91ba321e5ac1b99fc",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -3460,11 +3543,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 17,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000005",
       "usage": {
         "status": "pending"
       },
@@ -3472,6 +3563,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000005",
       "usage": {
         "status": "pending"
       },
@@ -3498,7 +3590,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
   "pages": [],
   "removedEntries": [],
   "revision": 17,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -3507,22 +3599,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "b9051a641dc4fb77739dd87d4dfca1347c4f7486ce8f0fafcbe3d9b7404bce0d",
+      "detailId": "04164e4fefdb4acf2ce70e2d1c8e94e4376d8ec23bf57a020fe234776c604265",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -3532,7 +3614,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "mobile"
         },
         {
@@ -3540,7 +3621,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "desktop"
         }
       ]
@@ -3552,22 +3632,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+      "detailId": "e121f6e9af9eb6d8f2c52e9e79c36b1ab689e9d5211370d91ba321e5ac1b99fc",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -3577,7 +3647,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "mobile"
         },
         {
@@ -3585,7 +3654,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "desktop"
         }
       ]
@@ -3605,12 +3673,17 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 }
 
 === edit 2: foreground usage, revision 18 ===
-screen-0: 4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30, typed revision Some(18)
-screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, typed revision Some(17)
+screen-0: 4becc5b7d093acad5e2c208637eaac14307bc57ba17a15de1c262e3b7cebf6fc, typed revision Some(18)
+screen-1: e121f6e9af9eb6d8f2c52e9e79c36b1ab689e9d5211370d91ba321e5ac1b99fc, typed revision Some(17)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30",
+  "controls": {},
+  "detailId": "4becc5b7d093acad5e2c208637eaac14307bc57ba17a15de1c262e3b7cebf6fc",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -3619,11 +3692,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 18,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000004",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -3634,6 +3715,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000004",
       "usage": {
         "status": "pending"
       },
@@ -3645,7 +3727,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+  "controls": {},
+  "detailId": "e121f6e9af9eb6d8f2c52e9e79c36b1ab689e9d5211370d91ba321e5ac1b99fc",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -3654,11 +3741,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 18,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000005",
       "usage": {
         "status": "pending"
       },
@@ -3666,6 +3761,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000005",
       "usage": {
         "status": "pending"
       },
@@ -3692,7 +3788,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
   "pages": [],
   "removedEntries": [],
   "revision": 18,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -3701,22 +3797,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30",
+      "detailId": "4becc5b7d093acad5e2c208637eaac14307bc57ba17a15de1c262e3b7cebf6fc",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -3726,7 +3812,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "mobile"
         },
         {
@@ -3734,7 +3819,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "desktop"
         }
       ]
@@ -3746,22 +3830,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+      "detailId": "e121f6e9af9eb6d8f2c52e9e79c36b1ab689e9d5211370d91ba321e5ac1b99fc",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -3771,7 +3845,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "mobile"
         },
         {
@@ -3779,7 +3852,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "desktop"
         }
       ]
@@ -3799,12 +3871,17 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 }
 
 === edit 2: preparing, revision 19 ===
-screen-0: 4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30, typed revision Some(19)
-screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, typed revision Some(19)
+screen-0: 4becc5b7d093acad5e2c208637eaac14307bc57ba17a15de1c262e3b7cebf6fc, typed revision Some(19)
+screen-1: e121f6e9af9eb6d8f2c52e9e79c36b1ab689e9d5211370d91ba321e5ac1b99fc, typed revision Some(19)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30",
+  "controls": {},
+  "detailId": "4becc5b7d093acad5e2c208637eaac14307bc57ba17a15de1c262e3b7cebf6fc",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -3813,11 +3890,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 19,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000004",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -3828,6 +3913,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000004",
       "usage": {
         "status": "pending"
       },
@@ -3839,7 +3925,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+  "controls": {},
+  "detailId": "e121f6e9af9eb6d8f2c52e9e79c36b1ab689e9d5211370d91ba321e5ac1b99fc",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -3848,11 +3939,19 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 19,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000005",
       "usage": {
         "status": "pending"
       },
@@ -3860,6 +3959,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000005",
       "usage": {
         "status": "pending"
       },
@@ -3886,7 +3986,7 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
   "pages": [],
   "removedEntries": [],
   "revision": 19,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -3895,22 +3995,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "4c5093a7c5d12f40d1c9ef8f14afaab169b160ab191a45ee5e001dc13d51ec30",
+      "detailId": "4becc5b7d093acad5e2c208637eaac14307bc57ba17a15de1c262e3b7cebf6fc",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -3920,7 +4010,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "mobile"
         },
         {
@@ -3928,7 +4017,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "desktop"
         }
       ]
@@ -3940,22 +4028,12 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc",
+      "detailId": "e121f6e9af9eb6d8f2c52e9e79c36b1ab689e9d5211370d91ba321e5ac1b99fc",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -3965,7 +4043,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "mobile"
         },
         {
@@ -3973,7 +4050,6 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "desktop"
         }
       ]
@@ -3993,12 +4069,17 @@ screen-1: 98565e2fed7336b18282a622d7788a8f454dede037fdd10cdfc1498673d2aebc, type
 }
 
 === edit 2: complete usage, revision 20 ===
-screen-0: eaa21c2bd5b4d60c8d9e4ab6af376f7e006e14c37c92dcc3935921ac1cd50a1a, typed revision Some(20)
-screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, typed revision Some(20)
+screen-0: 2386a3bc9356e7880f5c48d361f29100eedb6cfac4379a37d9252152bae4ab03, typed revision Some(20)
+screen-1: ff187b0d8f9c3a1abdfd21af6f78f4f0f847f27e78010df9cf49ac767e49ab80, typed revision Some(20)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "eaa21c2bd5b4d60c8d9e4ab6af376f7e006e14c37c92dcc3935921ac1cd50a1a",
+  "controls": {},
+  "detailId": "2386a3bc9356e7880f5c48d361f29100eedb6cfac4379a37d9252152bae4ab03",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -4007,11 +4088,19 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 20,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000004",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -4022,6 +4111,7 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000004",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -4036,7 +4126,12 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474",
+  "controls": {},
+  "detailId": "ff187b0d8f9c3a1abdfd21af6f78f4f0f847f27e78010df9cf49ac767e49ab80",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -4045,11 +4140,19 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 20,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000005",
       "usage": {
         "status": "unavailable"
       },
@@ -4057,6 +4160,7 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000005",
       "usage": {
         "status": "unavailable"
       },
@@ -4083,7 +4187,7 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
   "pages": [],
   "removedEntries": [],
   "revision": 20,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -4092,22 +4196,12 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "eaa21c2bd5b4d60c8d9e4ab6af376f7e006e14c37c92dcc3935921ac1cd50a1a",
+      "detailId": "2386a3bc9356e7880f5c48d361f29100eedb6cfac4379a37d9252152bae4ab03",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -4117,7 +4211,6 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "mobile"
         },
         {
@@ -4125,7 +4218,6 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "desktop"
         }
       ]
@@ -4137,22 +4229,12 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474",
+      "detailId": "ff187b0d8f9c3a1abdfd21af6f78f4f0f847f27e78010df9cf49ac767e49ab80",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -4162,7 +4244,6 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "mobile"
         },
         {
@@ -4170,7 +4251,6 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "desktop"
         }
       ]
@@ -4190,8 +4270,8 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
 }
 
 === edit 2: ready Changes, revision 21 ===
-screen-0: 27172299aba62a4e61d9ffbe6e4f69b84042698227f5f0f6608fedc216ba3b3c, typed revision Some(21)
-screen-1: d453b3cfdc84ab172f42352056e7148007046eade5fc1de4c946fc178c36ec64, typed revision Some(21)
+screen-0: 7a8b9477bd66182465d4432e77ceaf8184cbdf972545aad84b3d6685749bd577, typed revision Some(21)
+screen-1: 2f51eb736466174c90193d232710f14f586c8f533dafc1400db68efe5dc91d41, typed revision Some(21)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "before": {
@@ -4200,7 +4280,12 @@ screen-1: d453b3cfdc84ab172f42352056e7148007046eade5fc1de4c946fc178c36ec64, type
     "title": "Sample"
   },
   "controlOrder": [],
-  "detailId": "27172299aba62a4e61d9ffbe6e4f69b84042698227f5f0f6608fedc216ba3b3c",
+  "controls": {},
+  "detailId": "7a8b9477bd66182465d4432e77ceaf8184cbdf972545aad84b3d6685749bd577",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -4209,16 +4294,24 @@ screen-1: d453b3cfdc84ab172f42352056e7148007046eade5fc1de4c946fc178c36ec64, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "reasons": [
     {
       "kind": "material"
     }
   ],
   "revision": 21,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000004",
       "ignoredIds": [],
       "resourceEvidence": {
         "resources": [],
@@ -4235,6 +4328,7 @@ screen-1: d453b3cfdc84ab172f42352056e7148007046eade5fc1de4c946fc178c36ec64, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000004",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -4254,7 +4348,12 @@ screen-1: d453b3cfdc84ab172f42352056e7148007046eade5fc1de4c946fc178c36ec64, type
     "title": "Sample"
   },
   "controlOrder": [],
-  "detailId": "d453b3cfdc84ab172f42352056e7148007046eade5fc1de4c946fc178c36ec64",
+  "controls": {},
+  "detailId": "2f51eb736466174c90193d232710f14f586c8f533dafc1400db68efe5dc91d41",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -4263,16 +4362,24 @@ screen-1: d453b3cfdc84ab172f42352056e7148007046eade5fc1de4c946fc178c36ec64, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "reasons": [
     {
       "kind": "material"
     }
   ],
   "revision": 21,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000005",
       "ignoredIds": [],
       "resourceEvidence": {
         "resources": [],
@@ -4286,6 +4393,7 @@ screen-1: d453b3cfdc84ab172f42352056e7148007046eade5fc1de4c946fc178c36ec64, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000005",
       "usage": {
         "status": "unavailable"
       },
@@ -4313,7 +4421,7 @@ screen-1: d453b3cfdc84ab172f42352056e7148007046eade5fc1de4c946fc178c36ec64, type
   "pages": [],
   "removedEntries": [],
   "revision": 21,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -4324,22 +4432,12 @@ screen-1: d453b3cfdc84ab172f42352056e7148007046eade5fc1de4c946fc178c36ec64, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "27172299aba62a4e61d9ffbe6e4f69b84042698227f5f0f6608fedc216ba3b3c",
+      "detailId": "7a8b9477bd66182465d4432e77ceaf8184cbdf972545aad84b3d6685749bd577",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -4351,7 +4449,6 @@ screen-1: d453b3cfdc84ab172f42352056e7148007046eade5fc1de4c946fc178c36ec64, type
             "kind": "changed",
             "status": "ready"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "mobile"
         },
         {
@@ -4359,7 +4456,6 @@ screen-1: d453b3cfdc84ab172f42352056e7148007046eade5fc1de4c946fc178c36ec64, type
           "comparison": {
             "status": "unavailable"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "desktop"
         }
       ]
@@ -4373,22 +4469,12 @@ screen-1: d453b3cfdc84ab172f42352056e7148007046eade5fc1de4c946fc178c36ec64, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "d453b3cfdc84ab172f42352056e7148007046eade5fc1de4c946fc178c36ec64",
+      "detailId": "2f51eb736466174c90193d232710f14f586c8f533dafc1400db68efe5dc91d41",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -4400,7 +4486,6 @@ screen-1: d453b3cfdc84ab172f42352056e7148007046eade5fc1de4c946fc178c36ec64, type
             "kind": "changed",
             "status": "ready"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "mobile"
         },
         {
@@ -4408,7 +4493,6 @@ screen-1: d453b3cfdc84ab172f42352056e7148007046eade5fc1de4c946fc178c36ec64, type
           "comparison": {
             "status": "unavailable"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "desktop"
         }
       ]
@@ -4428,12 +4512,17 @@ screen-1: d453b3cfdc84ab172f42352056e7148007046eade5fc1de4c946fc178c36ec64, type
 }
 
 === edit 2: Pending, revision 22 ===
-screen-0: eaa21c2bd5b4d60c8d9e4ab6af376f7e006e14c37c92dcc3935921ac1cd50a1a, typed revision Some(22)
-screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, typed revision Some(22)
+screen-0: 2386a3bc9356e7880f5c48d361f29100eedb6cfac4379a37d9252152bae4ab03, typed revision Some(22)
+screen-1: ff187b0d8f9c3a1abdfd21af6f78f4f0f847f27e78010df9cf49ac767e49ab80, typed revision Some(22)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "eaa21c2bd5b4d60c8d9e4ab6af376f7e006e14c37c92dcc3935921ac1cd50a1a",
+  "controls": {},
+  "detailId": "2386a3bc9356e7880f5c48d361f29100eedb6cfac4379a37d9252152bae4ab03",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -4442,11 +4531,19 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 22,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000004",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -4457,6 +4554,7 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000004",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -4471,7 +4569,12 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474",
+  "controls": {},
+  "detailId": "ff187b0d8f9c3a1abdfd21af6f78f4f0f847f27e78010df9cf49ac767e49ab80",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -4480,11 +4583,19 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 22,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000005",
       "usage": {
         "status": "unavailable"
       },
@@ -4492,6 +4603,7 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000005",
       "usage": {
         "status": "unavailable"
       },
@@ -4518,7 +4630,7 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
   "pages": [],
   "removedEntries": [],
   "revision": 22,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -4527,22 +4639,12 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "eaa21c2bd5b4d60c8d9e4ab6af376f7e006e14c37c92dcc3935921ac1cd50a1a",
+      "detailId": "2386a3bc9356e7880f5c48d361f29100eedb6cfac4379a37d9252152bae4ab03",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -4552,7 +4654,6 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "mobile"
         },
         {
@@ -4560,7 +4661,6 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "desktop"
         }
       ]
@@ -4572,22 +4672,12 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474",
+      "detailId": "ff187b0d8f9c3a1abdfd21af6f78f4f0f847f27e78010df9cf49ac767e49ab80",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -4597,7 +4687,6 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "mobile"
         },
         {
@@ -4605,7 +4694,6 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
           "comparison": {
             "status": "pending"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "desktop"
         }
       ]
@@ -4625,12 +4713,17 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
 }
 
 === edit 2: Disabled, revision 23 ===
-screen-0: eaa21c2bd5b4d60c8d9e4ab6af376f7e006e14c37c92dcc3935921ac1cd50a1a, typed revision Some(22)
-screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, typed revision Some(22)
+screen-0: 2386a3bc9356e7880f5c48d361f29100eedb6cfac4379a37d9252152bae4ab03, typed revision Some(22)
+screen-1: ff187b0d8f9c3a1abdfd21af6f78f4f0f847f27e78010df9cf49ac767e49ab80, typed revision Some(22)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "eaa21c2bd5b4d60c8d9e4ab6af376f7e006e14c37c92dcc3935921ac1cd50a1a",
+  "controls": {},
+  "detailId": "2386a3bc9356e7880f5c48d361f29100eedb6cfac4379a37d9252152bae4ab03",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -4639,11 +4732,19 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 23,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000004",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -4654,6 +4755,7 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000004",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -4668,7 +4770,12 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474",
+  "controls": {},
+  "detailId": "ff187b0d8f9c3a1abdfd21af6f78f4f0f847f27e78010df9cf49ac767e49ab80",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -4677,11 +4784,19 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 23,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000005",
       "usage": {
         "status": "unavailable"
       },
@@ -4689,6 +4804,7 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000005",
       "usage": {
         "status": "unavailable"
       },
@@ -4715,7 +4831,7 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
   "pages": [],
   "removedEntries": [],
   "revision": 23,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -4724,22 +4840,12 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "eaa21c2bd5b4d60c8d9e4ab6af376f7e006e14c37c92dcc3935921ac1cd50a1a",
+      "detailId": "2386a3bc9356e7880f5c48d361f29100eedb6cfac4379a37d9252152bae4ab03",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -4749,7 +4855,6 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
           "comparison": {
             "status": "disabled"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "mobile"
         },
         {
@@ -4757,7 +4862,6 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
           "comparison": {
             "status": "disabled"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "desktop"
         }
       ]
@@ -4769,22 +4873,12 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474",
+      "detailId": "ff187b0d8f9c3a1abdfd21af6f78f4f0f847f27e78010df9cf49ac767e49ab80",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -4794,7 +4888,6 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
           "comparison": {
             "status": "disabled"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "mobile"
         },
         {
@@ -4802,7 +4895,6 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
           "comparison": {
             "status": "disabled"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "desktop"
         }
       ]
@@ -4822,12 +4914,17 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
 }
 
 === edit 2: Preparing, revision 24 ===
-screen-0: eaa21c2bd5b4d60c8d9e4ab6af376f7e006e14c37c92dcc3935921ac1cd50a1a, typed revision Some(22)
-screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, typed revision Some(22)
+screen-0: 2386a3bc9356e7880f5c48d361f29100eedb6cfac4379a37d9252152bae4ab03, typed revision Some(22)
+screen-1: ff187b0d8f9c3a1abdfd21af6f78f4f0f847f27e78010df9cf49ac767e49ab80, typed revision Some(22)
 --- mokly-viewer/entries/screen-0.json ---
 {
   "controlOrder": [],
-  "detailId": "eaa21c2bd5b4d60c8d9e4ab6af376f7e006e14c37c92dcc3935921ac1cd50a1a",
+  "controls": {},
+  "detailId": "2386a3bc9356e7880f5c48d361f29100eedb6cfac4379a37d9252152bae4ab03",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-0"
@@ -4836,11 +4933,19 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 24,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000004",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -4851,6 +4956,7 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000004",
       "usage": {
         "instances": [],
         "ranges": [],
@@ -4865,7 +4971,12 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
 --- mokly-viewer/entries/screen-1.json ---
 {
   "controlOrder": [],
-  "detailId": "143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474",
+  "controls": {},
+  "detailId": "ff187b0d8f9c3a1abdfd21af6f78f4f0f847f27e78010df9cf49ac767e49ab80",
+  "details": {
+    "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
+    "relatedDocs": []
+  },
   "entry": {
     "kind": "screen",
     "path": "screen-1"
@@ -4874,11 +4985,19 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
     "id": "ff97b72b2e48d5b9be97091f2e742747fe24f12a5db0a43fa3a36817b1916fc2",
     "title": "Mokly"
   },
+  "propSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+  },
+  "props": {},
   "revision": 24,
-  "schemaVersion": 4,
+  "schemaVersion": 5,
   "views": [
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000005",
       "usage": {
         "status": "unavailable"
       },
@@ -4886,6 +5005,7 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
     },
     {
       "colorScheme": "light",
+      "documentKey": "0000000000000000000000000000000000000000000000000000000000000005",
       "usage": {
         "status": "unavailable"
       },
@@ -4912,7 +5032,7 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
   "pages": [],
   "removedEntries": [],
   "revision": 24,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {
@@ -4921,22 +5041,12 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "eaa21c2bd5b4d60c8d9e4ab6af376f7e006e14c37c92dcc3935921ac1cd50a1a",
+      "detailId": "2386a3bc9356e7880f5c48d361f29100eedb6cfac4379a37d9252152bae4ab03",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-0.html"
       },
       "kind": "screen",
       "path": "screen-0",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 0: café 😀",
       "useCasePaths": [],
@@ -4946,7 +5056,6 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "mobile"
         },
         {
@@ -4954,7 +5063,6 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "desktop"
         }
       ]
@@ -4966,22 +5074,12 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
       "colorSchemes": [
         "light"
       ],
-      "controls": {},
-      "detailId": "143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474",
+      "detailId": "ff187b0d8f9c3a1abdfd21af6f78f4f0f847f27e78010df9cf49ac767e49ab80",
       "details": {
-        "description": "A \\\"quoted\\\" value\nwith a tab\tand \\ slash",
-        "relatedDocs": [],
         "sourcePath": "specs/screen-1.html"
       },
       "kind": "screen",
       "path": "screen-1",
-      "propSchema": {
-        "additionalProperties": false,
-        "properties": {},
-        "required": [],
-        "type": "object"
-      },
-      "props": {},
       "tags": [],
       "title": "Screen 1: café 😀",
       "useCasePaths": [],
@@ -4991,7 +5089,6 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "mobile"
         },
         {
@@ -4999,7 +5096,6 @@ screen-1: 143731a01edecc4c45ed8a13b36b33351325e826a1cdebbb17d0afdd99b84474, type
           "comparison": {
             "status": "preparing"
           },
-          "documentKey": "0000000000000000000000000000000000000000000000000000000000000002",
           "viewport": "desktop"
         }
       ]

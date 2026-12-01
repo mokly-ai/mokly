@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::namespace::viewer;
-use mokly_model::public_detail::{EntryDetailV4, Workspace};
+use mokly_model::public_detail::{EntryDetailV5, Workspace};
 use mokly_model::usage::CatalogueUsage;
 use mokly_model::{projection, projection_usage};
 
@@ -145,7 +145,7 @@ fn write_workspace(
     current: &Snapshot,
     path: &str,
     workspace: Workspace,
-) -> Option<(Arc<EntryDetailV4>, RevisionFile)> {
+) -> Option<(Arc<EntryDetailV5>, RevisionFile)> {
     let detail = next.details.get_mut(path)?;
     if detail.workspace.as_ref() == Some(&workspace) {
         return None;
@@ -172,7 +172,7 @@ fn changed_paths(
     next: &mut Snapshot,
     current: &Snapshot,
     written: BTreeSet<String>,
-    shared: &BTreeMap<String, (Arc<EntryDetailV4>, RevisionFile)>,
+    shared: &BTreeMap<String, (Arc<EntryDetailV5>, RevisionFile)>,
 ) -> BTreeSet<String> {
     written
         .into_iter()

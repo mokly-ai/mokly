@@ -13,7 +13,7 @@ import { routeFromUrl } from "../src/shell/routes.js";
 import { defaultSelection } from "../src/shell/selection.js";
 import { createInitialShellState } from "../src/shell/store_initial.js";
 
-import { detailFixture, indexFixture } from "./catalogue_v9_fixture.js";
+import { detailFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { controllerFixture } from "./data_controller_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
 

@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use mokly_model::public_detail::{EntryDetailV4, Workspace};
+use mokly_model::public_detail::{EntryDetailV5, Workspace};
 
 use crate::detail_encoding::DetailEncoder;
 use crate::error::Result;
@@ -26,20 +26,20 @@ pub(crate) enum PublicationKind {
 
 #[derive(Clone)]
 struct PublishedDetail {
-    detail: Arc<EntryDetailV4>,
+    detail: Arc<EntryDetailV5>,
     file: RevisionFile,
 }
 
 impl RecentDetails {
-    pub(crate) fn retain_paths(&mut self, paths: &BTreeMap<String, EntryDetailV4>) {
+    pub(crate) fn retain_paths(&mut self, paths: &BTreeMap<String, EntryDetailV5>) {
         self.records.retain(|path, _| paths.contains_key(path));
     }
 
     pub(crate) fn publish(
         &mut self,
         kind: PublicationKind,
-        detail: &mut Arc<EntryDetailV4>,
-        adjacent: Option<(&Arc<EntryDetailV4>, &RevisionFile)>,
+        detail: &mut Arc<EntryDetailV5>,
+        adjacent: Option<(&Arc<EntryDetailV5>, &RevisionFile)>,
         encoder: &dyn DetailEncoder,
     ) -> Result<RevisionFile> {
         let equal = adjacent
@@ -75,12 +75,12 @@ impl RecentDetails {
         &self,
         path: &str,
         kind: PublicationKind,
-    ) -> Option<(&Arc<EntryDetailV4>, &RevisionFile)> {
+    ) -> Option<(&Arc<EntryDetailV5>, &RevisionFile)> {
         let record = self.records.get(path)?[kind as usize].as_ref()?;
         Some((&record.detail, &record.file))
     }
 
-    fn keep(&mut self, kind: PublicationKind, detail: &Arc<EntryDetailV4>, file: &RevisionFile) {
+    fn keep(&mut self, kind: PublicationKind, detail: &Arc<EntryDetailV5>, file: &RevisionFile) {
         let path = detail.entry.path.clone();
         self.records.entry(path).or_default()[kind as usize] = Some(PublishedDetail {
             detail: detail.clone(),
@@ -90,26 +90,32 @@ impl RecentDetails {
 }
 
 /// Compare every field except identity values, while retaining revision presence.
-pub(crate) fn equivalent(detail: &EntryDetailV4, other: &EntryDetailV4) -> bool {
+pub(crate) fn equivalent(detail: &EntryDetailV5, other: &EntryDetailV5) -> bool {
     equivalent_with(detail, detail.workspace.as_ref(), other)
 }
 
 /// Compare `detail` with `workspace` in place of its own, as `equivalent` compares.
 pub(crate) fn equivalent_with(
-    detail: &EntryDetailV4,
+    detail: &EntryDetailV5,
     workspace: Option<&Workspace>,
-    other: &EntryDetailV4,
+    other: &EntryDetailV5,
 ) -> bool {
-    let EntryDetailV4 {
+    let EntryDetailV5 {
         schema_version,
         identity,
         detail_id: _,
         revision,
         entry,
+        details,
         reasons,
         before,
         views,
+        props,
+        prop_schema,
+        controls,
         control_order,
+        document_key,
+        document_keys,
         resource_evidence,
         workspace: _,
     } = detail;
@@ -117,10 +123,16 @@ pub(crate) fn equivalent_with(
         && identity == &other.identity
         && revision.is_some() == other.revision.is_some()
         && entry == &other.entry
+        && details == &other.details
         && reasons == &other.reasons
         && before == &other.before
         && views == &other.views
+        && props == &other.props
+        && prop_schema == &other.prop_schema
+        && controls == &other.controls
         && control_order == &other.control_order
+        && document_key == &other.document_key
+        && document_keys == &other.document_keys
         && resource_evidence == &other.resource_evidence
         && workspace == other.workspace.as_ref()
 }

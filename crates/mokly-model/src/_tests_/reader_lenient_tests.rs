@@ -39,8 +39,6 @@ fn strict_readers_report_unknown_fields_after_typed_decoding() {
         "/identity",
         "/components/0",
         "/components/0/details",
-        "/components/0/controls/label",
-        "/components/0/controls/tone/options/0",
         "/tree/0",
         "/useCases/0/steps/0",
         "/live",
@@ -61,6 +59,9 @@ fn strict_readers_report_unknown_fields_after_typed_decoding() {
     for pointer in [
         "",
         "/entry",
+        "/details",
+        "/controls/label",
+        "/controls/tone/options/0",
         "/before",
         "/views/0/usage",
         "/views/0/usage/instances/0",
@@ -69,7 +70,11 @@ fn strict_readers_report_unknown_fields_after_typed_decoding() {
         "/reasons/0",
         "/workspace",
     ] {
-        let mut value = reader_fixtures::detail("product/browse/home");
+        let mut value = reader_fixtures::detail(if pointer.starts_with("/controls/") {
+            "components/action"
+        } else {
+            "product/browse/home"
+        });
         value.pointer_mut(pointer).unwrap()["later"] = json!(1);
         assert!(
             matches!(
@@ -86,22 +91,22 @@ fn strict_readers_report_unknown_fields_after_typed_decoding() {
 
 #[test]
 fn lenient_readers_keep_schema_props_and_known_field_checks() {
-    let mut value = reader_fixtures::index();
-    value["components"][0]["controls"]["label"]["kind"] = json!("color");
+    let mut value = reader_fixtures::detail("components/action");
+    value["controls"]["label"]["kind"] = json!("color");
     assert!(matches!(
-        readers::index_lenient(&value.to_string()),
+        readers::detail_lenient(&value.to_string()),
         Err(ReadError::Invalid { .. })
     ));
-    let mut value = reader_fixtures::index();
-    value["components"][0]["propSchema"]["later"] = json!(1);
+    let mut value = reader_fixtures::detail("components/action");
+    value["propSchema"]["later"] = json!(1);
     assert!(matches!(
-        readers::index_lenient(&value.to_string()),
+        readers::detail_lenient(&value.to_string()),
         Err(ReadError::Invalid { .. })
     ));
-    let mut value = reader_fixtures::index();
-    value["components"][0]["props"]["extra"] = json!(["boolean", true]);
+    let mut value = reader_fixtures::detail("components/action");
+    value["props"]["extra"] = json!(["boolean", true]);
     assert!(matches!(
-        readers::index_lenient(&value.to_string()),
+        readers::detail_lenient(&value.to_string()),
         Err(ReadError::Contract {
             message: ContractViolation::PropsSchema,
             ..
@@ -120,7 +125,7 @@ fn lenient_readers_keep_schema_props_and_known_field_checks() {
     value["token"] = json!("private");
     assert!(matches!(
         readers::detail_lenient(&value.to_string()),
-        Err(ReadError::Version { expected: 4, .. })
+        Err(ReadError::Version { expected: 5, .. })
     ));
     assert!(matches!(
         readers::index_lenient("{"),
@@ -135,6 +140,6 @@ fn lenient_readers_keep_schema_props_and_known_field_checks() {
     value["token"] = Value::Null;
     assert!(matches!(
         readers::index_lenient(&value.to_string()),
-        Err(ReadError::Version { expected: 9, .. })
+        Err(ReadError::Version { expected: 10, .. })
     ));
 }

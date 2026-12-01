@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
+import type { EntryDetailV5 } from "../packages/model/dist/index.js";
 
 import { build, fixture, json } from "./helpers/static_changes.js";
 import { files } from "./helpers/static_faults.js";
@@ -20,7 +20,7 @@ test(
       const ready = await build(root);
       assert.ok(ready.index.comparisonUrl);
       const prefix = ready.index.comparisonUrl.slice(0, -1);
-      assert.equal(ready.index.schemaVersion, 9);
+      assert.equal(ready.index.schemaVersion, 10);
       assert.deepEqual(
         [
           ...ready.index.screens,
@@ -71,7 +71,7 @@ test(
         output.get(`${prefix}/snapshots/after/logo.svg`)!.toString(),
         /After asset/u,
       );
-      const detail = await json<EntryDetailV4>(
+      const detail = await json<EntryDetailV5>(
         ready.output,
         "mokly-viewer/entries/home.json",
       );
@@ -95,7 +95,7 @@ test(
       );
       for (const removed of ready.index.removedEntries) {
         assert.ok(output.has(`view/${removed.entry.path}/index.html`));
-        const historical = await json<EntryDetailV4>(
+        const historical = await json<EntryDetailV5>(
           ready.output,
           `${prefix}/entries/${removed.entry.path}.json`,
         );

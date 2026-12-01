@@ -1,6 +1,6 @@
 /** Pure adoption of a new index and its details into the shell's state. */
 
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
 import {
   currentEntry,
@@ -48,7 +48,7 @@ export function dataSnapshot(
 /** The first snapshot: an index and the details already held for it. */
 export function initialSnapshot(
   index: CatalogueReadModel,
-  details: readonly (readonly [DetailRequest, EntryDetailV4])[] = [],
+  details: readonly (readonly [DetailRequest, EntryDetailV5])[] = [],
 ): ShellDataSnapshot {
   return dataSnapshot(
     index,
@@ -59,7 +59,7 @@ export function initialSnapshot(
 /** Add accepted details to an unchanged index. */
 export function withDetails(
   snapshot: ShellDataSnapshot,
-  accepted: readonly (readonly [DetailRequest, EntryDetailV4])[],
+  accepted: readonly (readonly [DetailRequest, EntryDetailV5])[],
 ): ShellDataSnapshot {
   const details = new Map(snapshot.details);
   for (const [request, detail] of accepted)
@@ -99,10 +99,10 @@ function withHeldDetails(
 export function withIndex(
   snapshot: ShellDataSnapshot,
   received: CatalogueReadModel,
-  accepted: readonly (readonly [DetailRequest, EntryDetailV4])[],
+  accepted: readonly (readonly [DetailRequest, EntryDetailV5])[],
 ): ShellDataSnapshot {
   const index = reuseIndex(snapshot.index, received);
-  const details = new Map<string, EntryDetailV4>();
+  const details = new Map<string, EntryDetailV5>();
   for (const [key, detail] of snapshot.details)
     if (
       detail.revision === undefined

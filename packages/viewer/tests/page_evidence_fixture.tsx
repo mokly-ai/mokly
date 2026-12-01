@@ -4,7 +4,7 @@ import type {
   CataloguePage,
   CatalogueReadModel,
   EntryChangeReason,
-  EntryDetailV4,
+  EntryDetailV5,
   ViewEvidence,
 } from "@mokly/model";
 
@@ -21,7 +21,7 @@ import {
   indexFixture,
   rawDetailFixtures,
   shellModelFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_reader_fixture.js";
 import { storeMarkup } from "./shell_markup.js";
 
 export const BASE = "origin/main";
@@ -104,7 +104,7 @@ export function publishedIndex(
 export function publishedDetails(
   evidence?: ViewEvidence,
   reasons?: EntryChangeReason[],
-): (readonly [DetailRequest, EntryDetailV4])[] {
+): (readonly [DetailRequest, EntryDetailV5])[] {
   const fixtures = rawDetailFixtures();
   const guide = fixtures.current["guide"];
   assert.ok(guide);

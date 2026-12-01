@@ -14,7 +14,7 @@ import {
 import type { ViewerTheme } from "../src/host/types.js";
 import { NARROW_SHELL } from "../src/shell/layout_breakpoint.js";
 
-import { indexFixture, rawDetailFixtures } from "./catalogue_v9_fixture.js";
+import { indexFixture, rawDetailFixtures } from "./catalogue_reader_fixture.js";
 import { unregisterDom } from "./dom_teardown.js";
 
 const HttpResponse = globalThis.Response;

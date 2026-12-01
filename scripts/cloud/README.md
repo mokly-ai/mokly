@@ -1,13 +1,14 @@
 # Development And Publication Scripts
 
 These scripts run local services and test the API with real processes,
-Postgres and local file storage. They use the workspace Mokly package, and the
-published-CLI smoke installs `@mokly/mokly@latest` in its own npm prefix.
-The publication boundary uses envelope 3, ownership marker 3 and index 9.
+Postgres and local file storage. The publication smoke uses the built workspace
+CLI until the first release that writes index 10.
+The publication boundary uses envelope 3, ownership marker 3 and index 10.
 
 Run the publication integration and its Python tests from the repository root:
 
 ```sh
+npm run build
 MKC_TEST_DATABASE_URL=postgres://postgres:postgres@127.0.0.1:5432/mkc_test \
   cargo test -p mkc-catalogue-server --test publish_tests
 python3 -m unittest discover -s scripts/cloud/_tests_ -p '*_tests.py' -v
@@ -30,11 +31,9 @@ format dependency.
   from `checksums.json`. Fixture consumers use that metadata, not a release pin.
 - `publication_smoke_fixture.py` strictly validates two source-only revisions
   of the [frozen fixture](./fixtures/publication-smoke-v0.19/README.md).
-- `publication_smoke_consumer.py` installs npm `latest` with dependencies
-  published at least an hour before the run, or before that release when it
-  is newer. It rejects linked or escaped package paths and records the
-  installed version.
-- `publication_smoke_cli.py` publishes with that installation's executable,
+- `publication_smoke_consumer.py` selects the built workspace CLI for the
+  publication smoke and installs npm `latest` for the capture recorder.
+- `publication_smoke_cli.py` publishes with the workspace executable,
   compares every served file with a strict build of the same checkout and
   base, checks replay, and compares the real dirty refusal with its recording.
 - `build_upload_fixture.py` adapts the released contract export for build

@@ -20,7 +20,7 @@ import {
   heldDetails,
   rawDetailFixtures,
   shellModelFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_reader_fixture.js";
 
 const COMPONENT = ["components/action", "components/action/default"];
 

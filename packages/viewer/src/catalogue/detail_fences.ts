@@ -3,7 +3,7 @@
 import type {
   CatalogueReadModel,
   CatalogueRecord,
-  EntryDetailV4,
+  EntryDetailV5,
 } from "@mokly/model";
 
 /** One requested detail: a current path, or a removed record's identity. */
@@ -35,8 +35,8 @@ export function workspaceDetailRequest(
 
 /** The outcome of binding one detail to the installed index. */
 export type DetailFence =
-  | { kind: "accepted"; detail: EntryDetailV4 }
-  | { kind: "revision"; detail: EntryDetailV4 }
+  | { kind: "accepted"; detail: EntryDetailV5 }
+  | { kind: "revision"; detail: EntryDetailV5 }
   | { kind: "deployment" }
   | { kind: "rejected" };
 
@@ -54,7 +54,7 @@ export function detailKey(request: DetailRequest): string {
 export function fenceDetail(
   index: CatalogueReadModel,
   request: DetailRequest,
-  detail: EntryDetailV4,
+  detail: EntryDetailV5,
 ): DetailFence {
   if (request.snapshotId === undefined) {
     if (detail.revision !== index.revision) return { kind: "revision", detail };
@@ -106,6 +106,6 @@ function sameIdentity(
   return left.id === right.id && left.title === right.title;
 }
 
-function matchesEntry(entry: CatalogueRecord, detail: EntryDetailV4): boolean {
+function matchesEntry(entry: CatalogueRecord, detail: EntryDetailV5): boolean {
   return detail.entry.path === entry.path && detail.entry.kind === entry.kind;
 }

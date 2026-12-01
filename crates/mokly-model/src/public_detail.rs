@@ -1,10 +1,14 @@
-//! Entry detail v4 and live descriptor v3 public contracts.
+//! Entry detail v5 and live descriptor v3 public contracts.
+
+use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::axes::{ColorScheme, EntryKind, Viewport};
+use crate::controls::ComponentControl;
 use crate::evidence::ViewEvidence;
+use crate::prop_schema::PropSchema;
 use crate::public_metadata::CatalogueIdentity;
 use crate::review::{EntryChangeReason, ReviewEntryAddress, ReviewState};
 use crate::usage::CatalogueUsage;
@@ -24,6 +28,30 @@ pub struct DetailEntry {
     pub snapshot_id: Option<String>,
 }
 
+/// Display text for one entry.
+#[derive(Clone, Debug, Default, PartialEq, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct DetailMetadata {
+    /// Description text.
+    pub description: String,
+    /// Optional rationale.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub rationale: Option<String>,
+    /// Validated document references or display labels.
+    pub related_docs: Vec<String>,
+}
+
+/// Document input hash for one scheme.
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+#[serde(rename_all = "camelCase")]
+pub struct DocumentKey {
+    /// Color scheme axis.
+    pub color_scheme: ColorScheme,
+    /// Render graph document input hash.
+    pub document_key: String,
+}
+
 /// One view's usage and public comparison evidence.
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
@@ -32,6 +60,8 @@ pub struct DetailView {
     pub viewport: Viewport,
     /// Color scheme axis.
     pub color_scheme: ColorScheme,
+    /// Render graph document input hash.
+    pub document_key: String,
     /// Usage readiness, never absent.
     pub usage: CatalogueUsage,
     /// Review state of the view, present exactly with `resource_evidence`.
@@ -137,9 +167,9 @@ pub struct RelatedComponent {
 /// One public entry detail, current or historical.
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct EntryDetailV4 {
-    /// Must equal 4; readers gate it first.
-    #[ts(type = "4")]
+pub struct EntryDetailV5 {
+    /// Must equal 5. Readers gate it first.
+    #[ts(type = "5")]
     pub schema_version: u32,
     /// Catalogue identity equal to the installed index.
     pub identity: CatalogueIdentity,
@@ -151,6 +181,8 @@ pub struct EntryDetailV4 {
     pub revision: Option<u64>,
     /// Entry identity and optional historical snapshot.
     pub entry: DetailEntry,
+    /// Display text for this entry.
+    pub details: DetailMetadata,
     /// Direct reasons in the review v8 shape, present for ready included entries of every kind.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
@@ -161,10 +193,30 @@ pub struct EntryDetailV4 {
     pub before: Option<ReviewEntryAddress>,
     /// Empty for pages, documents, and use cases.
     pub views: Vec<DetailView>,
-    /// Every editable key in declaration order; present only on screens and components.
+    /// Complete tagged props for each visual entry, including variants.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub props: Option<ComponentWireProps>,
+    /// Schema owned by a screen, component parent, or historical visual entry.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub prop_schema: Option<PropSchema>,
+    /// Editable controls of the entry that carries the schema.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub controls: Option<BTreeMap<String, ComponentControl>>,
+    /// Every editable key in declaration order, with its controls.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub control_order: Option<Vec<String>>,
+    /// A page's one document input hash.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub document_key: Option<String>,
+    /// A Markdown document's input hash for each scheme.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub document_keys: Option<Vec<DocumentKey>>,
     /// Page evidence, present when ready.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]

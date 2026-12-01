@@ -32,7 +32,7 @@ Read these Mokly protocol docs and fixtures from this repository:
   [catalogue changes](../mokly-catalogue-changes.md) with its Changes count,
   [moves](../mokly-moves.md), [shell delivery](../mokly-shell-delivery.md),
   [entry details](../mokly-entry-details.md) and
-  [`fixtures/catalogue-v9.json`](../fixtures/catalogue-v9.json).
+  [`fixtures/catalogue.json`](../fixtures/catalogue.json).
 - Static output and delivery: [export](../mokly-export.md),
   [publication](../mokly-publication.md),
   [export delivery](../mokly-export-delivery.md),
@@ -43,7 +43,7 @@ Read these Mokly protocol docs and fixtures from this repository:
   [shell fences](../mokly-shell-fences.md),
   [comparison panes](../mokly-comparison-panes.md),
   [frame adapter](../mokly-frame-adapter.md) and
-  [`fixtures/entry-details-v4.json`](../fixtures/entry-details-v4.json), with
+  [`fixtures/entry-details.json`](../fixtures/entry-details.json), with
   the viewer README, public declarations and documented exports.
 - Shared UI: [UI package](../mokly-ui-package.md), with the `@mokly/ui` README
   and public declarations.

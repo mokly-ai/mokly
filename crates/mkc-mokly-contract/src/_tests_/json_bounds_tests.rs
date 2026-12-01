@@ -92,7 +92,7 @@ fn maximum_json_depth_index_fields_decode_on_a_two_mib_stack() {
                 value = format!("[\"array\",[{value}]]");
             }
             value = format!("[\"object\",[[\"child\",{value}]]]");
-            let index = include_str!("../../fixtures/index-v9.json");
+            let index = include_str!("../../fixtures/index.json");
             let document = index.replacen('{', &format!("{{\"extra\":{value},"), 1);
             let index = CatalogueIndex::parse(document.as_bytes(), Limits::default()).unwrap();
             assert_eq!(index.current_screens().len(), 2);

@@ -29,7 +29,7 @@ fn construction_clamps_every_quota_and_copies_cannot_mutate_limits() {
 #[test]
 fn standalone_artifact_limits_are_inclusive_and_lowerable() {
     let inventory = br#"{"schemaVersion":3,"files":[]}"#;
-    let index = include_bytes!("../../fixtures/index-v9.json");
+    let index = include_bytes!("../../fixtures/index.json");
     let limits = Limits::lowered(Quotas {
         inventory: inventory.len() as u64,
         index: index.len() as u64,

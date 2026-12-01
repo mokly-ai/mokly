@@ -35,7 +35,7 @@ async fn index(host: &str) -> Value {
     serde_json::from_str(&get(host, "/mokly-viewer/index.json").await).unwrap()
 }
 
-async fn ready(host: &str, previous: u64, text: &str) -> Value {
+async fn ready(host: &str, previous: u64, text: &str) -> (Value, Value) {
     tokio::time::timeout(Duration::from_secs(20), async {
         loop {
             let index = index(host).await;
@@ -52,7 +52,7 @@ async fn ready(host: &str, previous: u64, text: &str) -> Value {
                     .await
                     .contains(text)
             {
-                return index;
+                return (index, detail);
             }
             tokio::task::yield_now().await;
         }
@@ -131,12 +131,15 @@ async fn watched_html_css_membership_config_and_failure_recovery_share_one_port(
         .unwrap()
         .strip_prefix("http://")
         .unwrap();
-    let first = ready(host, 0, "First").await;
+    let (first, first_detail) = ready(host, 0, "First").await;
     let source = root.path().join("specs/home.screen.html");
     fs::write(&source, "---\ntitle: Home\n---\n<h1>Second</h1>").unwrap();
-    let second = ready(host, first["revision"].as_u64().unwrap(), "Second").await;
+    let (second, second_detail) = ready(host, first["revision"].as_u64().unwrap(), "Second").await;
     assert_eq!(first["deploymentId"], second["deploymentId"]);
-    assert_ne!(first["screens"][0]["views"], second["screens"][0]["views"]);
+    assert_ne!(
+        first_detail["views"][0]["documentKey"],
+        second_detail["views"][0]["documentKey"]
+    );
     fs::write(&source, "---\ntitle: Broken").unwrap();
     tokio::time::timeout(Duration::from_secs(20), async {
         loop {
@@ -161,7 +164,7 @@ async fn watched_html_css_membership_config_and_failure_recovery_share_one_port(
             .contains("Second")
     );
     fs::write(&source, "---\ntitle: Home\n---\n<h1>Recovered</h1>").unwrap();
-    let recovered = ready(host, second["revision"].as_u64().unwrap(), "Recovered").await;
+    let (recovered, _) = ready(host, second["revision"].as_u64().unwrap(), "Recovered").await;
     fs::write(root.path().join("theme.css"), "h1 { color: blue }").unwrap();
     let styled = styled(host, recovered["revision"].as_u64().unwrap()).await;
     assert!(

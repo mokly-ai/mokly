@@ -12,6 +12,7 @@ import { withFilterSelection } from "../src/shell/store_filters.js";
 import {
   changeHomeUsage,
   DOCUMENT_KEY,
+  DOCUMENT_DETAIL_ID,
   HOME,
   homeDetail,
   homeScreen,
@@ -24,7 +25,7 @@ import {
 test("a publication reuses unchanged records by list, path and snapshot", () => {
   const before = initialSnapshot(publication(0));
   const index = publication(1, (next) => {
-    homeScreen(next).views[0]!.documentKey = DOCUMENT_KEY;
+    homeScreen(next).detailId = DOCUMENT_DETAIL_ID;
     next.screens.reverse();
     next.removedEntries.reverse();
     next.removedEntries.find(
@@ -40,7 +41,7 @@ test("a publication reuses unchanged records by list, path and snapshot", () => 
   );
   assert.strictEqual(updated.screens[2], before.index.screens[0]);
   assert.notStrictEqual(homeScreen(updated), homeScreen(before.index));
-  assert.equal(homeScreen(updated).views[0]!.documentKey, DOCUMENT_KEY);
+  assert.equal(homeScreen(updated).detailId, DOCUMENT_DETAIL_ID);
   assert.strictEqual(updated.pages, before.index.pages);
   assert.strictEqual(updated.documents, before.index.documents);
   assert.strictEqual(updated.components, before.index.components);
@@ -137,10 +138,13 @@ test("unchanged projected records and catalogue lookups survive a publication", 
   assert.strictEqual(catalogue.previousPaths, before.previousPaths);
 
   const changedIndex = publication(2, (raw) => {
-    homeScreen(raw).views[0]!.documentKey = DOCUMENT_KEY;
+    homeScreen(raw).detailId = DOCUMENT_DETAIL_ID;
     raw.treeOrder = ["guide"];
   });
-  const changedDetail = homeDetail(2);
+  const changedDetail = homeDetail(2, (detail) => {
+    detail.detailId = DOCUMENT_DETAIL_ID;
+    detail.views[0]!.documentKey = DOCUMENT_KEY;
+  });
   const changed = withIndex(initial, changedIndex, [changedDetail]).catalogue;
   const rebuilt = initialSnapshot(changedIndex, [changedDetail]).catalogue;
   assert.notStrictEqual(changed.byPath.get(HOME), before.byPath.get(HOME));

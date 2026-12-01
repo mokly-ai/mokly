@@ -8,7 +8,7 @@ import type {
 } from "../src/catalogue/scoped_types.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 
-import { rawIndexFixture } from "./catalogue_v9_fixture.js";
+import { rawIndexFixture } from "./catalogue_reader_fixture.js";
 import {
   publishedComponent,
   publishedDocument,
@@ -24,6 +24,7 @@ export function treeRecord(
   title = path,
   extra: { variantOf?: string; tags?: string[] } = {},
 ): ShellCatalogueRoutedEntry {
+  const omitted = { status: "omitted" } as const;
   const record =
     kind === "screen"
       ? publishedScreen(path, title)
@@ -34,16 +35,24 @@ export function treeRecord(
           : kind === "use-case"
             ? publishedUseCase(path, title, [])
             : publishedPage(path, title);
+  const details = { ...record.details, ...omitted };
   if (record.kind === "screen" || record.kind === "component")
     return {
       ...record,
       ...extra,
+      details,
+      props: omitted,
       views: record.views.map((view) => ({
         ...view,
-        usage: { status: "omitted" },
+        usage: omitted,
+        documentKey: omitted,
       })),
     };
-  return { ...record, ...extra };
+  if (record.kind === "page")
+    return { ...record, ...extra, details, documentKey: omitted };
+  if (record.kind === "document")
+    return { ...record, ...extra, details, documentKeys: omitted };
+  return { ...record, ...extra, details };
 }
 
 export function entryNode(

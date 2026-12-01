@@ -111,7 +111,7 @@ fn rejects_an_empty_catalogue_before_output() {
 #[test]
 fn rejects_a_current_index_above_the_output_file_limit() {
     let mut catalogue = prepared();
-    catalogue.model.entries[0].metadata.description = "a".repeat(64 * 1024 * 1024);
+    catalogue.model.entries[0].metadata.title = "a".repeat(64 * 1024 * 1024);
     let graph = graph_with_catalogue(catalogue);
     let result = assembler().assemble(request(&config(), &graph), writer(active()).0);
     assert!(matches!(

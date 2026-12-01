@@ -111,12 +111,8 @@ export function WorkspacePropsSection({
    */
   unavailable: boolean;
 }) {
-  // The fields wait for the detail, so they never move from name order.
-  // After Try again, focus moves to the loading status, then to the panel.
-  if (editsProps(target))
-    return delivery.status === "ready" ? (
-      controls
-    ) : (
+  if (!choose && delivery.status !== "ready")
+    return (
       // A replaced catalogue brings new details, so the fields keep waiting
       // for them.
       <PropsStatus
@@ -132,6 +128,7 @@ export function WorkspacePropsSection({
         }}
       />
     );
+  if (editsProps(target)) return controls;
   if (choose) return <PropsMessage>{CHOOSE_VARIANT}</PropsMessage>;
   return (
     <PropsMessage pending={data.viewUsagePending}>

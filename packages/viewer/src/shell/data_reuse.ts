@@ -1,4 +1,4 @@
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
 import { detailKey } from "../catalogue/detail_fences.js";
 import { keepEqualJson, sameJsonValue } from "../catalogue/json_values.js";
@@ -91,9 +91,9 @@ export function reuseIndex(
 
 /** An equal detail id binds all of the detail's content apart from revision. */
 export function reuseDetail(
-  held: EntryDetailV4 | undefined,
-  detail: EntryDetailV4,
-): EntryDetailV4 {
+  held: EntryDetailV5 | undefined,
+  detail: EntryDetailV5,
+): EntryDetailV5 {
   if (!held) return detail;
   if (held.detailId === detail.detailId) {
     if (held.revision === detail.revision) return held;

@@ -7,7 +7,7 @@ use serde_json::Number;
 use ts_rs::TS;
 
 /// JSON types accepted by the prop schema profile.
-#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum JsonType {
     /// String data.
@@ -27,7 +27,7 @@ pub enum JsonType {
 }
 
 /// A single type or a union of types.
-#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(untagged)]
 pub enum Types {
     /// A single JSON type.
@@ -50,8 +50,20 @@ pub enum Primitive {
     Null,
 }
 
+impl PartialEq for Primitive {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::String(left), Self::String(right)) => left == right,
+            (Self::Number(left), Self::Number(right)) => same_number(left, right),
+            (Self::Boolean(left), Self::Boolean(right)) => left == right,
+            (Self::Null, Self::Null) => true,
+            _ => false,
+        }
+    }
+}
+
 /// A constant member of a oneOf select.
-#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(deny_unknown_fields)]
 pub struct Constant {
     /// Primitive choice value, checked before construction.
@@ -148,6 +160,65 @@ pub struct PropSchema {
     #[serde(rename = "$schema", skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub schema: Option<String>,
+}
+
+impl PartialEq for PropSchema {
+    fn eq(&self, other: &Self) -> bool {
+        let Self {
+            types,
+            properties,
+            required,
+            additional_properties,
+            enumeration,
+            constant,
+            one_of,
+            any_of,
+            items,
+            min_items,
+            max_items,
+            min_length,
+            max_length,
+            minimum,
+            maximum,
+            multiple_of,
+            title,
+            description,
+            schema,
+        } = self;
+        types == &other.types
+            && properties == &other.properties
+            && required == &other.required
+            && additional_properties == &other.additional_properties
+            && enumeration == &other.enumeration
+            && constant == &other.constant
+            && one_of == &other.one_of
+            && any_of == &other.any_of
+            && items == &other.items
+            && same_optional_number(min_items, &other.min_items)
+            && same_optional_number(max_items, &other.max_items)
+            && same_optional_number(min_length, &other.min_length)
+            && same_optional_number(max_length, &other.max_length)
+            && same_optional_number(minimum, &other.minimum)
+            && same_optional_number(maximum, &other.maximum)
+            && same_optional_number(multiple_of, &other.multiple_of)
+            && title == &other.title
+            && description == &other.description
+            && schema == &other.schema
+    }
+}
+
+/// Compare numeric fields by their canonical JSON value, including signed zero.
+pub(crate) fn same_optional_number(left: &Option<Number>, right: &Option<Number>) -> bool {
+    match (left, right) {
+        (Some(left), Some(right)) => same_number(left, right),
+        (None, None) => true,
+        _ => false,
+    }
+}
+
+fn same_number(left: &Number, right: &Number) -> bool {
+    left == right
+        && (!left.is_f64() || left.as_f64().map(f64::to_bits) == right.as_f64().map(f64::to_bits))
 }
 
 fn present_value<'de, D: serde::Deserializer<'de>>(

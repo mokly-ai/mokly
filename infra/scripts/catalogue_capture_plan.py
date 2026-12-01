@@ -3,10 +3,15 @@
 from dataclasses import dataclass
 import hashlib
 import json
+from pathlib import Path
 import re
+import sys
 import tarfile
 from typing import Dict
 import zlib
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts/cloud"))
+from publication_artifact_versions import ENVELOPE_VERSION, INDEX_VERSION, MARKER_VERSION
 
 
 ENVELOPE = "mokly-upload.json"
@@ -87,8 +92,8 @@ def marker_entries(data):
     """Return the typed `(path, sha256, size)` entries of a schema 3 marker."""
     marker = json_object(data, MARKER)
     version = marker.get("schemaVersion")
-    if type(version) is not int or version != 3:
-        raise PlanError("catalogue upload marker must be schema 3")
+    if type(version) is not int or version != MARKER_VERSION:
+        raise PlanError(f"catalogue upload marker must be schema {MARKER_VERSION}")
     files = marker.get("files")
     if not isinstance(files, list):
         raise PlanError("catalogue upload marker is invalid")
@@ -135,16 +140,16 @@ def read_plan(path):
         raise PlanError("catalogue upload plan must contain mokly-upload.json and its marker")
     envelope = json_object(contents[ENVELOPE], ENVELOPE)
     version = envelope.get("schemaVersion")
-    if type(version) is not int or version != 3:
-        raise PlanError("catalogue upload envelope must be schema 3")
+    if type(version) is not int or version != ENVELOPE_VERSION:
+        raise PlanError(f"catalogue upload envelope must be schema {ENVELOPE_VERSION}")
     expected = {ENVELOPE, MARKER, INDEX}
     if set(contents) != expected:
         raise PlanError("catalogue upload plan must hold only its envelope, marker and index")
     entries = marker_entries(contents[MARKER])
     index = json_object(contents[INDEX], INDEX)
     version = index.get("schemaVersion")
-    if type(version) is not int or version != 9:
-        raise PlanError("catalogue upload index must be schema 9")
+    if type(version) is not int or version != INDEX_VERSION:
+        raise PlanError(f"catalogue upload index must be schema {INDEX_VERSION}")
     declarations = set(entries)
     own = set()
     for name in sorted(expected - {MARKER}):

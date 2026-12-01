@@ -1,6 +1,6 @@
 /** Pure draft and validation rules of the Props controls. */
 
-import type { ComponentControl, EntryDetailV4, PropSchema } from "@mokly/model";
+import type { ComponentControl, EntryDetailV5, PropSchema } from "@mokly/model";
 
 import type {
   ShellCatalogueComponent,
@@ -31,7 +31,7 @@ export interface ControlTarget {
   propSchema: PropSchema;
   props: ComponentWireProps;
   controls: Readonly<Record<string, ComponentControl>>;
-  controlOrder?: Readonly<NonNullable<EntryDetailV4["controlOrder"]>>;
+  controlOrder?: Readonly<NonNullable<EntryDetailV5["controlOrder"]>>;
   suppliedSlots: readonly string[];
   removed: boolean;
 }
@@ -198,32 +198,20 @@ export function controlTarget(
   entry: ShellCatalogueRoutedEntry,
   row: { value: ShellCatalogueComponent; removed: boolean } | undefined,
   removed: boolean,
-  controlOrder?: ControlTarget["controlOrder"],
 ): ControlTarget | undefined {
-  if (entry.kind === "component")
-    return row
-      ? {
-          path: row.value.path,
-          title: row.value.title,
-          kind: "component",
-          propSchema: row.value.propSchema,
-          props: row.value.props,
-          controls: row.value.controls,
-          ...(controlOrder ? { controlOrder } : {}),
-          suppliedSlots: row.value.suppliedSlots,
-          removed: row.removed,
-        }
-      : undefined;
-  if (entry.kind !== "screen") return undefined;
+  const target = entry.kind === "component" ? row?.value : entry;
+  if (
+    !target ||
+    (target.kind !== "screen" && target.kind !== "component") ||
+    target.props.status === "omitted"
+  )
+    return undefined;
   return {
-    path: entry.path,
-    title: entry.title,
-    kind: "screen",
-    propSchema: entry.propSchema,
-    props: entry.props,
-    controls: entry.controls,
-    ...(controlOrder ? { controlOrder } : {}),
-    suppliedSlots: [],
-    removed,
+    ...target.props.value,
+    path: target.path,
+    title: target.title,
+    kind: target.kind,
+    suppliedSlots: target.kind === "component" ? target.suppliedSlots : [],
+    removed: row?.removed ?? removed,
   };
 }

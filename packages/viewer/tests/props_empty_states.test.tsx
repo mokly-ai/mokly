@@ -193,7 +193,7 @@ test("own props wait for the routed detail, which alone carries their order", ()
     '<section aria-label="Props status" class="mbk-reset" data-props-section="status"><p class="mbk-reset" role="status" tabindex="-1">Loading props…</p></section>',
   );
   assert.equal(tab({ status: "ready" }), "<p>Own props</p>");
-  // A screen without own props never waits: the detail orders no fields.
+  // The screen waits for its detail before it can show that it has no props.
   const bare: ControlTarget = {
     ...component,
     kind: "screen",
@@ -201,7 +201,7 @@ test("own props wait for the routed detail, which alone carries their order", ()
   };
   assert.equal(
     tab({ status: "loading" }, bare),
-    '<p class="mbk-empty-copy mbk-reset">This entry renders without props.</p>',
+    '<section aria-label="Props status" class="mbk-reset" data-props-section="status"><p class="mbk-reset" role="status" tabindex="-1">Loading props…</p></section>',
   );
   assert.equal(retries, 0);
 });

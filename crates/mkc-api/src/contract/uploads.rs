@@ -100,7 +100,7 @@ fn upload_publication_blob() {}
     operation_id = "completePublicationUpload",
     tag = "Workspace",
     summary = "Publish an upload whose files are all stored.",
-    description = "Takes an empty body. The attempt that became ready answers 201 on every completion; an attempt superseded by a ready publication of the same head and config answers 200 with that publication. Missing files answer 409 and an expired or closed attempt answers 410, after which the CLI plans again. See publication-upload-exchange.md.",
+    description = "Takes an empty body. The attempt that became ready answers 201 on every completion; an attempt superseded by a ready publication of the same head and config answers 200 with that publication. Missing files answer 409 and an expired or closed attempt answers 410, after which the CLI plans again. An older index version closes the attempt and answers 426. See publication-upload-exchange.md.",
     params(
         ("projectId" = String, Path, format = "uuid"),
         ("publicationId" = String, Path, format = "uuid"),
@@ -123,6 +123,7 @@ fn upload_publication_blob() {}
         reasons::UPLOAD_UNAVAILABLE,
         reasons::UPLOAD_INCOMPLETE,
         reasons::UPLOAD_EXPIRED,
+        reasons::UPLOAD_UNSUPPORTED_VERSION,
         reasons::UPLOAD_FAILED,
     ])))
 )]

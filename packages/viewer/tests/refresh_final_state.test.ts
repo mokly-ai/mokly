@@ -6,13 +6,14 @@ import {
   type ShellDataSnapshot,
 } from "../src/shell/data_commit.js";
 import { nextFrameGeneration } from "../src/shell/frame_source_hook.js";
-import { frameSource } from "../src/shell/stage_sources.js";
+import { frameSource, stageDocumentKey } from "../src/shell/stage_sources.js";
 
-import { detailFixture } from "./catalogue_v9_fixture.js";
+import { detailFixture } from "./catalogue_reader_fixture.js";
 import { flush } from "./data_fakes.js";
 import {
   changeHomeUsage,
   DOCUMENT_KEY,
+  DOCUMENT_DETAIL_ID,
   HOME,
   homeDetail,
   homeScreen,
@@ -29,9 +30,12 @@ test("a document key publication matches a rebuild and reloads only its frame", 
   await publish(shell.source, publication(1), [homeDetail(1)]);
   const before = screenFrames(shell.controller.snapshot);
   const final = publication(2, (index) => {
-    homeScreen(index).views[0]!.documentKey = DOCUMENT_KEY;
+    homeScreen(index).detailId = DOCUMENT_DETAIL_ID;
   });
-  const detail = homeDetail(2);
+  const detail = homeDetail(2, (detail) => {
+    detail.detailId = DOCUMENT_DETAIL_ID;
+    detail.views[0]!.documentKey = DOCUMENT_KEY;
+  });
   await publish(shell.source, final, [detail]);
 
   shell.matchesRebuild(final, detail);
@@ -60,7 +64,7 @@ function screenFrames(snapshot: ShellDataSnapshot) {
   )!;
   return entry.views.map((view) => ({
     source: frameSource(entry, view),
-    documentKey: view.documentKey,
+    documentKey: stageDocumentKey(view, undefined),
   }));
 }
 

@@ -1,32 +1,64 @@
-/** Merge the held entry details into the index as the shell's working model. */
+/** Combine index records with their accepted entry details. */
 
 import type {
   CatalogueComponent,
+  CatalogueDocument,
   CataloguePage,
   CatalogueReadModel,
   CatalogueRecord,
   CatalogueScreen,
+  CatalogueUseCase,
   CatalogueView,
-  EntryDetailV4,
+  EntryDetailV5,
   RemovedEntry,
-  ViewEvidence,
 } from "@mokly/model";
 
 import { detailKey } from "./detail_fences.js";
 import type {
+  DetailField,
+  ShellCatalogueDetails,
   ShellCatalogueReadModel,
   ShellCatalogueRoutedEntry,
-  ShellCatalogueUsage,
   ShellCatalogueView,
+  VisualProps,
 } from "./scoped_types.js";
 
-const OMITTED: ShellCatalogueUsage = { status: "omitted" };
-type DetailViews = EntryDetailV4["views"];
-const projectScreen = memoizeProjection(projectVisual<CatalogueScreen>);
-const projectComponent = memoizeProjection(projectVisual<CatalogueComponent>);
+const OMITTED = { status: "omitted" } as const;
+type HeldDetail = EntryDetailV5 | undefined;
+
+const projectScreen = memoizeProjection(
+  projectVisual<CatalogueScreen>,
+  sameDetail,
+);
+const projectComponent = memoizeProjection(
+  projectVisual<CatalogueComponent>,
+  sameDetail,
+);
 const projectPage = memoizeProjection(
-  (entry: CataloguePage, evidence: ViewEvidence | undefined) =>
-    evidence ? { ...entry, resourceEvidence: evidence } : entry,
+  (entry: CataloguePage, detail: HeldDetail) => ({
+    ...entry,
+    details: displayDetails(entry, detail),
+    documentKey: field(detail?.documentKey),
+    ...(detail?.resourceEvidence
+      ? { resourceEvidence: detail.resourceEvidence }
+      : {}),
+  }),
+  sameDetail,
+);
+const projectDocument = memoizeProjection(
+  (entry: CatalogueDocument, detail: HeldDetail) => ({
+    ...entry,
+    details: displayDetails(entry, detail),
+    documentKeys: field(detail?.documentKeys),
+  }),
+  sameDetail,
+);
+const projectUseCase = memoizeProjection(
+  (entry: CatalogueUseCase, detail: HeldDetail) => ({
+    ...entry,
+    details: displayDetails(entry, detail),
+  }),
+  sameDetail,
 );
 const projectRemoved = memoizeProjection(
   (record: RemovedEntry, entry: ShellCatalogueRoutedEntry) => ({
@@ -35,27 +67,36 @@ const projectRemoved = memoizeProjection(
   }),
 );
 
-/** Held details by `detailKey`; each one already passed its fence. */
-export type HeldDetails = ReadonlyMap<string, EntryDetailV4>;
+/** Held details by `detailKey`. Each one already passed its fence. */
+export type HeldDetails = ReadonlyMap<string, EntryDetailV5>;
 
-/** Every view without a held detail carries `omitted` usage. */
+/** Each field of a detail has an omitted state until it arrives. */
 export function shellCatalogueModel(
   index: CatalogueReadModel,
   details: HeldDetails,
 ): ShellCatalogueReadModel {
-  const current = (entry: CatalogueRecord) =>
-    details.get(detailKey({ path: entry.path }));
+  const current = (path: string) => details.get(detailKey({ path }));
   return {
     ...index,
     details,
     screens: index.screens.map((screen) =>
-      projectScreen(screen, current(screen)?.views),
+      projectScreen(screen, current(screen.path)),
     ),
     components: index.components.map((component) =>
-      projectComponent(component, current(component)?.views),
+      projectComponent(
+        component,
+        current(component.path),
+        component.variantOf === undefined
+          ? undefined
+          : current(component.variantOf),
+      ),
     ),
-    pages: index.pages.map((page) =>
-      projectPage(page, current(page)?.resourceEvidence),
+    pages: index.pages.map((page) => projectPage(page, current(page.path))),
+    documents: index.documents.map((document) =>
+      projectDocument(document, current(document.path)),
+    ),
+    useCases: index.useCases.map((useCase) =>
+      projectUseCase(useCase, current(useCase.path)),
     ),
     removedEntries: index.removedEntries.map((record) => {
       const detail =
@@ -74,61 +115,106 @@ export function shellCatalogueModel(
 
 function projectEntry(
   entry: CatalogueRecord,
-  detail: EntryDetailV4 | undefined,
+  detail: HeldDetail,
 ): ShellCatalogueRoutedEntry {
-  if (entry.kind === "screen") return projectScreen(entry, detail?.views);
-  if (entry.kind === "component") return projectComponent(entry, detail?.views);
-  if (entry.kind === "page")
-    return projectPage(entry, detail?.resourceEvidence);
-  return entry;
+  switch (entry.kind) {
+    case "screen":
+      return projectScreen(entry, detail);
+    case "component":
+      return projectComponent(entry, detail);
+    case "page":
+      return projectPage(entry, detail);
+    case "document":
+      return projectDocument(entry, detail);
+    case "use-case":
+      return projectUseCase(entry, detail);
+  }
+}
+
+function field<T>(value: T | undefined): DetailField<T> {
+  return value === undefined ? OMITTED : { status: "ready", value };
+}
+
+function displayDetails(
+  entry: CatalogueRecord,
+  detail: HeldDetail,
+): ShellCatalogueDetails {
+  return { ...entry.details, ...field(detail?.details) };
+}
+
+function propsFrom(
+  detail: HeldDetail,
+  owner: HeldDetail,
+): DetailField<VisualProps> {
+  const props = detail?.props;
+  const { propSchema, controls, controlOrder } = owner ?? {};
+  return props && propSchema && controls && controlOrder
+    ? field({ props, propSchema, controls, controlOrder })
+    : OMITTED;
 }
 
 function projectVisual<T extends CatalogueScreen | CatalogueComponent>(
   entry: T,
-  heldViews: DetailViews | undefined,
-): Omit<T, "views"> & { views: ShellCatalogueView[] } {
+  detail: HeldDetail,
+  schemaOwner = detail,
+): Omit<T, "views" | "details"> & {
+  details: ShellCatalogueDetails;
+  props: DetailField<VisualProps>;
+  views: ShellCatalogueView[];
+} {
   return {
     ...entry,
-    views: entry.views.map((view) => projectView(view, heldViews)),
+    details: displayDetails(entry, detail),
+    props: propsFrom(detail, schemaOwner),
+    views: entry.views.map((view) => projectView(view, detail?.views)),
   };
 }
 
 function projectView(
   view: CatalogueView,
-  heldViews: DetailViews | undefined,
+  views: EntryDetailV5["views"] | undefined,
 ): ShellCatalogueView {
-  // `undefined` means no detail. A detail without its view list is malformed:
-  // the read throws, and the catalogue boundary shows the failure state.
-  const held =
-    heldViews === undefined
-      ? undefined
-      : heldViews.find(
-          (candidate) =>
-            candidate.viewport === view.viewport &&
-            candidate.colorScheme === view.colorScheme,
-        );
-  if (!held) return { ...view, usage: OMITTED };
+  const held = views?.find(
+    (candidate) =>
+      candidate.viewport === view.viewport &&
+      candidate.colorScheme === view.colorScheme,
+  );
   return {
     ...view,
-    usage: held.usage,
-    ...(held.state ? { state: held.state } : {}),
-    ...(held.ignoredIds ? { ignoredIds: held.ignoredIds } : {}),
-    ...(held.resourceEvidence
+    documentKey: field(held?.documentKey),
+    usage: held?.usage ?? OMITTED,
+    ...(held?.state ? { state: held.state } : {}),
+    ...(held?.ignoredIds ? { ignoredIds: held.ignoredIds } : {}),
+    ...(held?.resourceEvidence
       ? { resourceEvidence: held.resourceEvidence }
       : {}),
   };
 }
 
-/** Memoize on the raw record and only the projected part of its detail. */
+/** Reuse a projection while its index record and detail inputs stay held. */
 function memoizeProjection<T extends object, D, R>(
-  project: (record: T, detail: D) => R,
-): (record: T, detail: D) => R {
-  const projections = new WeakMap<T, { detail: D; result: R }>();
-  return (record, detail) => {
+  project: (record: T, detail: D, schemaOwner?: EntryDetailV5) => R,
+  same: (left: D, right: D) => boolean = Object.is,
+): (record: T, detail: D, schemaOwner?: EntryDetailV5) => R {
+  const projections = new WeakMap<
+    T,
+    { detail: D; schemaOwner: HeldDetail; result: R }
+  >();
+  return (record, detail, schemaOwner) => {
     const held = projections.get(record);
-    if (held && held.detail === detail) return held.result;
-    const result = project(record, detail);
-    projections.set(record, { detail, result });
+    if (
+      held &&
+      same(held.detail, detail) &&
+      sameDetail(held.schemaOwner, schemaOwner)
+    )
+      return held.result;
+    const result = project(record, detail, schemaOwner);
+    projections.set(record, { detail, schemaOwner, result });
     return result;
   };
+}
+
+/** Serve can stamp a new revision on the same detail content. */
+function sameDetail(left: HeldDetail, right: HeldDetail): boolean {
+  return left?.detailId === right?.detailId;
 }

@@ -6,7 +6,7 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It explains 
 
 `MoklyViewer` reads two shapes of the
 [shell delivery contract](../../../../docs/protocol/mokly-shell-delivery.md): the
-catalogue index, read model v9, and one entry detail v4 per entry. Each index
+catalogue index, read model v10, and one entry detail v5 per entry. Each index
 record carries the detail's content `detailId`.
 
 | Prop     | Accepts                                                 | Rule                                                                                |
@@ -167,9 +167,8 @@ regions in the live page from them.
 
 ## Live controls
 
-Entry detail v4 supplies control declaration order. The Props tab follows it
-for editable fields and saved values. Saved props remain visible while the
-detail loads.
+Entry detail v5 supplies control declaration order. The Props tab follows it
+for editable fields and saved values. Saved props appear when the detail loads.
 
 Saved props must satisfy their schema. A saved value outside its narrower
 editing bounds remains visible. The build reports a warning, while live edits

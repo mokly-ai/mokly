@@ -105,7 +105,11 @@ export function documentKeyOf(
   entry: DocumentEntry,
   scheme: "dark" | "light",
 ): string | undefined {
-  return entry.kind === "page"
-    ? entry.documentKey
-    : entry.documentKeys.find((key) => key.colorScheme === scheme)?.documentKey;
+  if (entry.kind === "page")
+    return entry.documentKey.status === "ready"
+      ? entry.documentKey.value
+      : undefined;
+  if (entry.documentKeys.status === "ready")
+    return entry.documentKeys.value.find((key) => key.colorScheme === scheme)
+      ?.documentKey;
 }

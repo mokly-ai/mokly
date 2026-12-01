@@ -97,7 +97,7 @@ export function libraryViolations(catalogue: ServedCatalogue): string[] {
       violations.push(`${parent} has no page`);
       continue;
     }
-    if (Object.keys(page.controls).length === 0)
+    if (Object.keys(catalogue.details.get(parent)?.controls ?? {}).length === 0)
       violations.push(`${parent} declares no control`);
     const saved = components
       .filter((entry) => entry.variantOf === parent)

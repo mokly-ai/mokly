@@ -11,10 +11,6 @@ export type CataloguePage = {
  */
 kind: CataloguePageKind,
 /**
- * The one page document input hash.
- */
-documentKey: string,
-/**
  * Complete entry path.
  */
 path: string,
@@ -35,7 +31,7 @@ title: string,
  */
 tags: Array<string>,
 /**
- * Authored display details.
+ * Repository metadata.
  */
 details: CatalogueDetails,
 /**

@@ -1,11 +1,11 @@
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/model";
+import type { CatalogueReadModel, EntryDetailV5 } from "@mokly/model";
 
 /** Keep a test-owned index edit coherent with the fixture's separate details. */
 
 export function browserDetails(
   index: CatalogueReadModel,
-  held: Record<string, EntryDetailV4>,
-): Record<string, EntryDetailV4> {
+  held: Record<string, EntryDetailV5>,
+): Record<string, EntryDetailV5> {
   const details = { ...held };
   const entries = [
     ...index.screens,
@@ -18,10 +18,11 @@ export function browserDetails(
     let detail = details[entry.path];
     if (!detail && entry.kind === "use-case")
       detail = {
-        schemaVersion: 4,
+        schemaVersion: 5,
         identity: index.identity,
         detailId: entry.detailId,
         entry: { kind: "use-case", path: entry.path },
+        details: { description: "", relatedDocs: [] },
         views: [],
       };
     if (!detail)

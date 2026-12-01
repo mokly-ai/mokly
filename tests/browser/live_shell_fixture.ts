@@ -12,7 +12,9 @@ import path from "node:path";
 
 import type { Page, Request } from "@playwright/test";
 
-import type { CatalogueReadModel, EntryDetailV4 } from "@mokly/viewer";
+import { readEntryDetail, type CatalogueReadModel } from "@mokly/viewer";
+
+import { entryDetailPath } from "../../packages/viewer/src/catalogue/delivery_paths.js";
 
 import { serveCatalogue } from "./catalogue_fixture.js";
 
@@ -92,7 +94,7 @@ export async function serveLiveCatalogue({
 export async function settleLive(
   url: string,
   after = -1,
-  until: (index: CatalogueReadModel) => boolean = () => true,
+  until: (index: CatalogueReadModel) => boolean | Promise<boolean> = () => true,
 ): Promise<number> {
   const response = await fetch(`${url}/mokly-viewer/events`);
   if (!response.ok || !response.body)
@@ -118,26 +120,27 @@ export async function settleLive(
  */
 async function settledRevision(
   url: string,
-  until: (index: CatalogueReadModel) => boolean,
+  until: (index: CatalogueReadModel) => boolean | Promise<boolean>,
 ): Promise<number | undefined> {
-  const read = async <T>(route: string) =>
-    (await (await fetch(`${url}/mokly-viewer/${route}`)).json()) as T;
-  const index = await read<CatalogueReadModel>("index.json");
-  if (!until(index) || ["preparing", "pending"].includes(index.changesStatus))
-    return undefined;
+  const index: CatalogueReadModel = await (
+    await fetch(`${url}/mokly-viewer/index.json`)
+  ).json();
+  if (["preparing", "pending"].includes(index.changesStatus)) return undefined;
   for (const entry of [...index.screens, ...index.components]) {
-    const detail = await read<EntryDetailV4>(`entries/${entry.path}.json`);
+    const detail = await readServedDetail(url, entry.path);
     if (
       detail.revision !== index.revision ||
+      detail.detailId !== entry.detailId ||
       detail.views.some((view) => view.usage.status === "pending")
     )
       return undefined;
-    const record = [...index.screens, ...index.components].find(
-      (candidate) => candidate.path === entry.path,
-    );
-    if (detail.detailId !== record?.detailId) return undefined;
   }
-  return index.revision;
+  return (await until(index)) ? index.revision : undefined;
+}
+
+export async function readServedDetail(url: string, entry: string) {
+  const response = await fetch(`${url}/${entryDetailPath(entry)}`);
+  return readEntryDetail(await response.json());
 }
 
 /**

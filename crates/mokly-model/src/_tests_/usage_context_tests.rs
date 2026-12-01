@@ -2,7 +2,9 @@
 
 use crate::axes::EntryKind;
 use crate::material;
+use crate::public_detail::EntryDetailV5;
 use crate::readers;
+use crate::readers::reader_fixtures::current_details;
 use crate::usage::{
     CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord, ComponentRangeRecord,
     ComponentRangeTarget,
@@ -14,13 +16,16 @@ use super::validate;
 fn fixture() -> (
     CatalogueUsage,
     Vec<crate::public_records::CatalogueComponent>,
+    std::collections::BTreeMap<String, EntryDetailV5>,
 ) {
     let index = readers::index(include_str!(
-        "../../../../docs/protocol/fixtures/catalogue-v9.json"
+        "../../../../docs/protocol/fixtures/catalogue.json"
     ))
     .unwrap();
     let component = &index.components[0];
-    let props = wire_decode::decode(&component.visual.props).unwrap();
+    let details = current_details();
+    let saved = details[&component.entry.path].props.as_ref().unwrap();
+    let props = wire_decode::decode(saved).unwrap();
     let key = material::instance_key(&ComponentInputOwner::Entry, None, "action");
     let usage = CatalogueUsage::Ready {
         instances: vec![ComponentInstanceRecord {
@@ -30,7 +35,7 @@ fn fixture() -> (
             owner: ComponentInputOwner::Entry,
             slot_key: None,
             order: 0,
-            props: component.visual.props.clone(),
+            props: saved.clone(),
             props_key: material::props_key(&props),
             source: None,
         }],
@@ -41,7 +46,7 @@ fn fixture() -> (
             parent_id: None,
         }],
     };
-    (usage, index.components)
+    (usage, index.components, details)
 }
 
 #[test]
@@ -60,7 +65,7 @@ fn explicit_instance_ids_follow_shared_kebab_cases_without_device_restrictions()
     ))
     .unwrap();
     for case in cases.instances {
-        let (mut usage, components) = fixture();
+        let (mut usage, components, details) = fixture();
         let CatalogueUsage::Ready {
             instances, ranges, ..
         } = &mut usage
@@ -73,7 +78,7 @@ fn explicit_instance_ids_follow_shared_kebab_cases_without_device_restrictions()
         ranges[0].target = ComponentRangeTarget::Instance {
             instance_key: instance.key.clone(),
         };
-        let rejected = match validate(&usage, EntryKind::Screen, &components) {
+        let rejected = match validate(&usage, EntryKind::Screen, &components, &details) {
             Ok(()) => false,
             Err(crate::readers::ReadError::Contract {
                 message: crate::read_contract::ContractViolation::UsageKey,
@@ -87,8 +92,11 @@ fn explicit_instance_ids_follow_shared_kebab_cases_without_device_restrictions()
 
 #[test]
 fn derived_instance_ids_keep_the_component_path_spelling() {
-    let (mut usage, mut components) = fixture();
+    let (mut usage, mut components, mut details) = fixture();
+    let mut parent = details.remove(&components[0].entry.path).unwrap();
     components[0].entry.path = "components/Action_Button".into();
+    parent.entry.path = components[0].entry.path.clone();
+    details.insert(parent.entry.path.clone(), parent);
     let CatalogueUsage::Ready {
         instances, ranges, ..
     } = &mut usage
@@ -103,15 +111,16 @@ fn derived_instance_ids_keep_the_component_path_spelling() {
         instance_key: instance.key.clone(),
     };
     assert_eq!(
-        validate(&usage, EntryKind::Screen, &components).map_err(|error| error.to_string()),
+        validate(&usage, EntryKind::Screen, &components, &details)
+            .map_err(|error| error.to_string()),
         Ok(())
     );
 }
 
 #[test]
 fn recorded_material_requires_matching_keys_schema_and_complete_regions() {
-    let (usage, components) = fixture();
-    validate(&usage, EntryKind::Screen, &components).unwrap();
+    let (usage, components, details) = fixture();
+    validate(&usage, EntryKind::Screen, &components, &details).unwrap();
     for mutation in 0..9 {
         let mut candidate = usage.clone();
         let CatalogueUsage::Ready {
@@ -138,16 +147,16 @@ fn recorded_material_requires_matching_keys_schema_and_complete_regions() {
             _ => ranges[0].parent_id = Some("r-0".into()),
         }
         assert!(
-            validate(&candidate, EntryKind::Screen, &components).is_err(),
+            validate(&candidate, EntryKind::Screen, &components, &details).is_err(),
             "mutation {mutation}"
         );
     }
-    assert!(validate(&usage, EntryKind::Component, &components).is_err());
+    assert!(validate(&usage, EntryKind::Component, &components, &details).is_err());
 }
 
 #[test]
 fn slot_forwarding_cycles_and_missing_input_owners_are_rejected() {
-    let (mut usage, mut components) = fixture();
+    let (mut usage, mut components, details) = fixture();
     components[0].slots = vec!["content".into()];
     let CatalogueUsage::Ready {
         instances,
@@ -186,13 +195,13 @@ fn slot_forwarding_cycles_and_missing_input_owners_are_rejected() {
     instances.sort_by(|a, b| a.key.cmp(&b.key));
     slots.sort_by(|a, b| a.key.cmp(&b.key));
     assert!(matches!(
-        validate(&usage, EntryKind::Screen, &components),
+        validate(&usage, EntryKind::Screen, &components, &details),
         Err(crate::readers::ReadError::Contract {
             message: crate::read_contract::ContractViolation::UsageCycle,
             ..
         })
     ));
-    let (mut usage, components) = fixture();
+    let (mut usage, components, details) = fixture();
     let CatalogueUsage::Ready {
         instances, ranges, ..
     } = &mut usage
@@ -207,7 +216,7 @@ fn slot_forwarding_cycles_and_missing_input_owners_are_rejected() {
         instance_key: instances[0].key.clone(),
     };
     assert!(matches!(
-        validate(&usage, EntryKind::Screen, &components),
+        validate(&usage, EntryKind::Screen, &components, &details),
         Err(crate::readers::ReadError::Contract {
             message: crate::read_contract::ContractViolation::UsageReference,
             ..

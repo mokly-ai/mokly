@@ -13,7 +13,7 @@ import {
   heldDetails,
   indexFixture,
   shellModelFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_reader_fixture.js";
 
 const HOME = "product/browse/home";
 const RETIRED =
@@ -23,17 +23,14 @@ function screen(model: ShellCatalogueReadModel, path: string) {
   return model.screens.find((entry) => entry.path === path)!;
 }
 
-test("a view without a held detail carries omitted usage and its document key", () => {
+test("a view without a held detail has omitted usage and document keys", () => {
   const index = indexFixture();
   const model = shellModelFixture(index, new Map());
   for (const entry of [...model.screens, ...model.components])
-    for (const [at, view] of entry.views.entries()) {
+    for (const view of entry.views) {
       assert.deepEqual(view.usage, { status: "omitted" });
       assert.equal(view.resourceEvidence, undefined);
-      const indexed = [...index.screens, ...index.components].find(
-        (candidate) => candidate.path === entry.path,
-      )!;
-      assert.equal(view.documentKey, indexed.views[at]!.documentKey);
+      assert.deepEqual(view.documentKey, { status: "omitted" });
     }
   assert.equal(model.details.size, 0);
 });
@@ -43,8 +40,11 @@ test("a held detail supplies only its own entry's views", () => {
   const home = screen(model, HOME);
   const detail = model.details.get(`current:${HOME}`)!;
   assert.deepEqual(
-    home.views.map((view) => view.usage),
-    detail.views.map((view) => view.usage),
+    home.views.map((view) => [view.usage, view.documentKey]),
+    detail.views.map((view) => [
+      view.usage,
+      { status: "ready", value: view.documentKey },
+    ]),
   );
   for (const path of ["product/browse/details", "product/browse/home/empty"])
     assert.ok(

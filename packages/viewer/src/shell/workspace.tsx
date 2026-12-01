@@ -120,7 +120,6 @@ export function ComponentWorkspace({
     entry,
     set ? chosenRow : variant,
     data.removed,
-    data.controlOrder,
   );
   // An edit renders each shown frame of the edited screen or row.
   const editRow =

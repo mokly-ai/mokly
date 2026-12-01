@@ -45,9 +45,11 @@ fn repeated_edit_phases_do_not_build_equal_details_again_at_either_catalogue_siz
                     .iter()
                     .map(|route| (route.route.clone(), ready()))
                     .collect::<Vec<_>>();
-                current = evidence::complete(&current, &updates, &EncodedDetails)
-                    .unwrap()
-                    .unwrap();
+                let completed = evidence::complete(&current, &updates, &EncodedDetails).unwrap();
+                assert_eq!(completed.is_some(), edit == 0);
+                if let Some(next) = completed {
+                    current = next;
+                }
                 assert_eq!(current.completed.len(), count * 2);
                 assert_eq!(
                     builds() - before,

@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import type { CatalogueReadModel } from "@mokly/model";
 
-import { indexFixture, rawIndexFixture } from "./catalogue_v9_fixture.js";
+import { indexFixture, rawIndexFixture } from "./catalogue_reader_fixture.js";
 import {
   CHANGED,
   CHANGED_REASONS,

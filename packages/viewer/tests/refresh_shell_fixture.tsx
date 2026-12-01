@@ -108,6 +108,7 @@ export async function renderPublicationShell(
   return {
     view,
     mounts,
+    source,
     publish: (next: CatalogueReadModel, ...held: DetailPair[]) =>
       act(() => publish(source, next, held)),
   };

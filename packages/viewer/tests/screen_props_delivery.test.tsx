@@ -1,0 +1,51 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+
+import { act, within } from "@testing-library/react";
+
+import type { EntryDetailV5 } from "@mokly/model";
+
+import { detailFixture, indexFixture } from "./catalogue_reader_fixture.js";
+import { flush } from "./data_fakes.js";
+import { HOME } from "./refresh_publication_fixtures.js";
+import {
+  registerShellDocument,
+  renderPublicationShell,
+} from "./refresh_shell_fixture.js";
+
+test("one screen detail request delivers the complete Props in declaration order", async (t) => {
+  registerShellDocument(t);
+  const { view, source } = await renderPublicationShell(indexFixture(), []);
+  const requests = () => source.details.map(({ input }) => input);
+  assert.deepEqual(requests(), [{ path: HOME }]);
+  assert.equal(view.getByText("Loading props…").getAttribute("role"), "status");
+  assert.equal(view.queryByLabelText("Supplied props"), null);
+
+  const detail = {
+    ...detailFixture({ path: HOME }),
+    propSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: { alpha: { type: "string" }, zeta: { type: "string" } },
+    },
+    controls: { alpha: { kind: "text" }, zeta: { kind: "text" } },
+    controlOrder: ["zeta", "alpha"],
+    props: { alpha: ["string", "First"], zeta: ["string", "Last"] },
+  } satisfies EntryDetailV5;
+  await act(async () => {
+    source.detail(HOME).resolve(detail);
+    await flush();
+  });
+
+  assert.deepEqual(requests(), [{ path: HOME }]);
+  assert.equal(view.queryByText("Loading props…"), null);
+  const props = within(view.getByLabelText("Supplied props"));
+  assert.deepEqual(
+    props.getAllByRole("term").map((term) => term.textContent),
+    ["zeta", "alpha"],
+  );
+  assert.deepEqual(
+    props.getAllByRole("definition").map((value) => value.textContent),
+    ['"Last"', '"First"'],
+  );
+});

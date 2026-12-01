@@ -9,7 +9,7 @@ import {
   catalogueFixture,
   indexFixture,
   rawDetailFixtures,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_reader_fixture.js";
 
 test("removed preview metadata rejects a response from another origin", async () => {
   const data = {

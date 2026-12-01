@@ -13,6 +13,8 @@ import {
 import { EntryBar } from "@mokly/ui/entry-bar";
 import { MainRegion } from "@mokly/ui/shell-layout";
 
+import { resolveCatalogueSelection } from "../catalogue/entry_selection.js";
+
 import { useCanvasLayout } from "./canvas_layout.js";
 import { usePreviousVersionLabel } from "./canvas_removed_section.js";
 import { useUseCasePick } from "./canvas_use_case_pick.js";
@@ -123,6 +125,19 @@ export function ShellMain(props: {
 }) {
   const elements = useShellRoot()?.elements;
   const mainId = useShellIdentifier("mb-main");
+  const { snapshot } = useShellStore().state.route;
+  const original = props.view.kind === "target" ? props.view.target : undefined;
+  const held = original
+    ? resolveCatalogueSelection(
+        props.catalogue.publicModel,
+        original.entry.path,
+        snapshot,
+      )
+    : undefined;
+  const target = original && {
+    ...original,
+    entry: held?.entry ?? original.entry,
+  };
   // After a Try again of the catalogue, the main region takes focus.
   useRetryContent(elements?.main);
   return (
@@ -133,15 +148,15 @@ export function ShellMain(props: {
       {props.view.kind === "missing" ? (
         <MissingRouteState canvas requested={props.view.requested} />
       ) : null}
-      {props.view.kind === "target" ? (
-        props.view.target.kind === "entry" &&
-        (props.view.target.entry.kind === "screen" ||
-          props.view.target.entry.kind === "component") ? (
+      {target ? (
+        target.kind === "entry" &&
+        (target.entry.kind === "screen" ||
+          target.entry.kind === "component") ? (
           <ComponentWorkspace
             catalogue={props.catalogue}
             context={props.context}
-            entry={props.view.target.entry}
-            key={workspaceKey(props.catalogue, props.view.target.entry)}
+            entry={target.entry}
+            key={workspaceKey(props.catalogue, target.entry)}
           />
         ) : (
           <TargetView
@@ -150,7 +165,7 @@ export function ShellMain(props: {
             {...(props.context.fragment
               ? { fragment: props.context.fragment }
               : {})}
-            target={props.view.target}
+            target={target}
           />
         )
       ) : null}

@@ -22,7 +22,7 @@ async function packagedIndex(): Promise<CatalogueReadModel> {
   return readCatalogueIndex(
     JSON.parse(
       readFileSync(
-        repositoryRoot + "/docs/protocol/fixtures/catalogue-v9.json",
+        repositoryRoot + "/docs/protocol/fixtures/catalogue.json",
         "utf8",
       ),
     ),
@@ -46,7 +46,7 @@ const version: ViewerError = {
   code: "version",
   message: "This catalogue needs a compatible viewer",
   details:
-    "Unsupported Mokly detail version 3; this viewer supports version 4.",
+    "Unsupported Mokly detail version 3; this viewer supports version 5.",
 };
 
 /** Reads whose index answers the test settles itself, one per request. */

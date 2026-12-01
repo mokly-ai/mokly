@@ -10,7 +10,7 @@ use mokly_compare::projection_workspace::WorkspaceProjection;
 use mokly_model::namespace::viewer;
 use mokly_model::projection;
 use mokly_model::projection_usage;
-use mokly_model::public_detail::{DetailView, EntryDetailV4, Workspace};
+use mokly_model::public_detail::{DetailView, EntryDetailV5, Workspace};
 use mokly_model::public_index::CatalogueReadModel;
 
 use crate::comparison_metadata::compared;
@@ -69,7 +69,7 @@ pub(crate) fn apply(next: &mut Snapshot, encoder: &dyn DetailEncoder) -> Result<
 /// Project the inputs of every detail before any is published, so a failed projection
 /// publishes nothing.
 fn inputs<'a>(
-    sources: &BTreeMap<String, Arc<EntryDetailV4>>,
+    sources: &BTreeMap<String, Arc<EntryDetailV5>>,
     index: &CatalogueReadModel,
     result: Option<&'a ComparisonResult>,
 ) -> Result<Vec<Inputs<'a>>> {
@@ -101,8 +101,8 @@ fn inputs<'a>(
 /// Whether `record` equals the detail that `rebuilt` makes from `source` and its inputs,
 /// apart from its `detailId` and the revision that each publication stamps.
 fn builds(
-    record: &EntryDetailV4,
-    source: &EntryDetailV4,
+    record: &EntryDetailV5,
+    source: &EntryDetailV5,
     workspace: Option<&Workspace>,
     evidence: &EntryEvidence<'_>,
 ) -> bool {
@@ -113,29 +113,42 @@ fn builds(
 }
 
 /// Whether the fields that a Changes publication keeps from its source are equal.
-fn same_source(record: &EntryDetailV4, source: &EntryDetailV4) -> bool {
-    let EntryDetailV4 {
+fn same_source(record: &EntryDetailV5, source: &EntryDetailV5) -> bool {
+    let EntryDetailV5 {
         schema_version,
         identity,
         detail_id: _,
         revision: _,
         entry,
+        details,
         reasons: _,
         before: _,
         views,
+        props,
+        prop_schema,
+        controls,
         control_order,
+        document_key,
+        document_keys,
         resource_evidence: _,
         workspace: _,
     } = record;
     *schema_version == source.schema_version
         && identity == &source.identity
         && entry == &source.entry
+        && details == &source.details
+        && props == &source.props
+        && prop_schema == &source.prop_schema
+        && controls == &source.controls
         && control_order == &source.control_order
+        && document_key == &source.document_key
+        && document_keys == &source.document_keys
         && views.len() == source.views.len()
         && views.iter().zip(&source.views).all(|(view, source)| {
             let DetailView {
                 viewport,
                 color_scheme,
+                document_key,
                 usage,
                 state: _,
                 ignored_ids: _,
@@ -143,64 +156,29 @@ fn same_source(record: &EntryDetailV4, source: &EntryDetailV4) -> bool {
             } = view;
             *viewport == source.viewport
                 && *color_scheme == source.color_scheme
+                && document_key == &source.document_key
                 && usage == &source.usage
         })
 }
 
 /// The source without its earlier Changes projection, with this publication's inputs.
 fn rebuilt(
-    source: &EntryDetailV4,
+    source: &EntryDetailV5,
     workspace: Option<Workspace>,
     evidence: EntryEvidence<'_>,
     revision: u64,
-) -> EntryDetailV4 {
-    let EntryDetailV4 {
-        schema_version,
-        identity,
-        detail_id,
-        revision: _,
-        entry,
-        reasons: _,
-        before: _,
-        views,
-        control_order,
-        resource_evidence: _,
-        workspace: _,
-    } = source;
-    let views = views
-        .iter()
-        .map(|view| {
-            let DetailView {
-                viewport,
-                color_scheme,
-                usage,
-                state: _,
-                ignored_ids: _,
-                resource_evidence: _,
-            } = view;
-            DetailView {
-                viewport: *viewport,
-                color_scheme: *color_scheme,
-                usage: usage.clone(),
-                state: None,
-                ignored_ids: None,
-                resource_evidence: None,
-            }
-        })
-        .collect();
-    let mut detail = EntryDetailV4 {
-        schema_version: *schema_version,
-        identity: identity.clone(),
-        detail_id: detail_id.clone(),
-        revision: Some(revision),
-        entry: entry.clone(),
-        reasons: None,
-        before: None,
-        views,
-        control_order: control_order.clone(),
-        resource_evidence: None,
-        workspace,
-    };
+) -> EntryDetailV5 {
+    let mut detail = source.clone();
+    detail.revision = Some(revision);
+    detail.reasons = None;
+    detail.before = None;
+    detail.resource_evidence = None;
+    detail.workspace = workspace;
+    for view in &mut detail.views {
+        view.state = None;
+        view.ignored_ids = None;
+        view.resource_evidence = None;
+    }
     evidence.apply(&mut detail);
     detail
 }

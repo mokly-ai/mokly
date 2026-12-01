@@ -57,7 +57,7 @@ fn envelopes_and_marker_entries_refuse_positional_arrays() {
 #[test]
 fn indexes_refuse_array_forms_of_read_objects() {
     let original: Value =
-        serde_json::from_slice(include_bytes!("../../fixtures/catalogue-v9.json")).unwrap();
+        serde_json::from_slice(include_bytes!("../../fixtures/catalogue.json")).unwrap();
     for (pointer, keys) in [
         ("/screens/0", vec!["path", "title", "changes", "views"]),
         ("/screens/0/views/0", vec!["viewport", "colorScheme"]),
@@ -83,7 +83,7 @@ fn indexes_refuse_array_forms_of_read_objects() {
 #[test]
 fn numeric_tags_cannot_select_enum_variant_indexes() {
     let original: Value =
-        serde_json::from_slice(include_bytes!("../../fixtures/catalogue-v9.json")).unwrap();
+        serde_json::from_slice(include_bytes!("../../fixtures/catalogue.json")).unwrap();
     for pointer in [
         "/changesStatus",
         "/screens/0/changes/status",

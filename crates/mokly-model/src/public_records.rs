@@ -1,18 +1,13 @@
 //! Catalogue index entry records, without usage or resource evidence.
 
-use std::collections::BTreeMap;
-
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
 
 use crate::axes::{ColorScheme, Viewport};
 use crate::catalogue::UseCaseStep;
-use crate::controls::ComponentControl;
-use crate::prop_schema::PropSchema;
 use crate::public_metadata::{CatalogueEntry, ComparisonSelection};
-use crate::wire_props::ComponentWireProps;
 
-/// One document view key, available before rendering.
+/// The index axes and comparison state of one view.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogueView {
@@ -22,22 +17,14 @@ pub struct CatalogueView {
     pub color_scheme: ColorScheme,
     /// View comparison availability.
     pub comparison: ComparisonSelection,
-    /// Render graph document input hash.
-    pub document_key: String,
 }
 
-/// Public validated prop model and document views.
+/// Public view axes.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogueVisual {
     /// Effective schemes, light first.
     pub color_schemes: Vec<ColorScheme>,
-    /// Validated prop schema.
-    pub prop_schema: PropSchema,
-    /// Complete tagged props, including negative zero.
-    pub props: ComponentWireProps,
-    /// Editable controls.
-    pub controls: BTreeMap<String, ComponentControl>,
     /// Views in viewport and scheme order.
     pub views: Vec<CatalogueView>,
 }
@@ -59,7 +46,7 @@ pub struct CatalogueScreen {
     /// Common entry metadata.
     #[serde(flatten)]
     pub entry: CatalogueEntry,
-    /// Props and view model.
+    /// View axes and comparison states.
     #[serde(flatten)]
     pub visual: CatalogueVisual,
     /// Address-bar label.
@@ -91,7 +78,7 @@ pub struct CatalogueComponent {
     /// Common entry metadata.
     #[serde(flatten)]
     pub entry: CatalogueEntry,
-    /// Props and view model.
+    /// View axes and comparison states.
     #[serde(flatten)]
     pub visual: CatalogueVisual,
     /// Parent component path, exactly on a variant.
@@ -123,8 +110,6 @@ pub struct CataloguePage {
     /// Common entry metadata.
     #[serde(flatten)]
     pub entry: CatalogueEntry,
-    /// The one page document input hash.
-    pub document_key: String,
 }
 
 /// Literal document record discriminant.
@@ -146,8 +131,6 @@ pub struct CatalogueDocument {
     pub entry: CatalogueEntry,
     /// Effective document schemes.
     pub color_schemes: Vec<ColorScheme>,
-    /// One input hash per scheme.
-    pub document_keys: Vec<DocumentKey>,
 }
 
 /// Literal use-case record discriminant.
@@ -169,16 +152,6 @@ pub struct CatalogueUseCase {
     pub entry: CatalogueEntry,
     /// Ordered screen steps.
     pub steps: Vec<UseCaseStep>,
-}
-
-/// Document input hash for one scheme.
-#[derive(Clone, Debug, Deserialize, Serialize, TS)]
-#[serde(rename_all = "camelCase")]
-pub struct DocumentKey {
-    /// Color scheme axis.
-    pub color_scheme: ColorScheme,
-    /// Render graph document input hash.
-    pub document_key: String,
 }
 
 /// Every public current or removed entry kind.

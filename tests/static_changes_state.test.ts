@@ -3,7 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 
-import type { EntryDetailV4 } from "../packages/model/dist/index.js";
+import type { EntryDetailV5 } from "../packages/model/dist/index.js";
 
 import {
   build,
@@ -34,7 +34,7 @@ test(
       ];
       const removed = ready.index.removedEntries.map((record) => record.entry);
       for (const entry of current) {
-        const detail = await json<EntryDetailV4>(
+        const detail = await json<EntryDetailV5>(
           ready.output,
           `mokly-viewer/entries/${entry.path}.json`,
         );
@@ -78,7 +78,7 @@ test(
       for (const entry of current)
         assert.equal(
           Object.hasOwn(
-            await json<EntryDetailV4>(
+            await json<EntryDetailV5>(
               unavailable.output,
               `mokly-viewer/entries/${entry.path}.json`,
             ),
@@ -99,7 +99,7 @@ test(
       for (const entry of current)
         assert.equal(
           Object.hasOwn(
-            await json<EntryDetailV4>(
+            await json<EntryDetailV5>(
               disabled.output,
               `mokly-viewer/entries/${entry.path}.json`,
             ),

@@ -1,4 +1,4 @@
-//! Derived component controls, shared by the index and live editing.
+//! Derived component controls, shared by entry details and live editing.
 
 use std::collections::BTreeMap;
 
@@ -6,10 +6,10 @@ use serde::{Deserialize, Serialize};
 use serde_json::Number;
 use ts_rs::TS;
 
-use crate::prop_schema::{JsonType, Primitive, PropSchema, Types};
+use crate::prop_schema::{JsonType, Primitive, PropSchema, Types, same_optional_number};
 
 /// User-facing select option.
-#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 pub struct ControlOption {
     /// Nonempty display label.
     pub label: String,
@@ -18,7 +18,7 @@ pub struct ControlOption {
 }
 
 /// Optional display labels with a typed control.
-#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct ComponentControl {
     /// Display label; defaults to the schema title or property name.
@@ -67,6 +67,35 @@ pub enum ControlInput {
         /// Validated choices in authored order.
         options: Vec<ControlOption>,
     },
+}
+
+impl PartialEq for ControlInput {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Text { max_length: left }, Self::Text { max_length: right }) => {
+                same_optional_number(left, right)
+            }
+            (Self::Boolean, Self::Boolean) => true,
+            (
+                Self::Number {
+                    minimum,
+                    maximum,
+                    step,
+                },
+                Self::Number {
+                    minimum: other_minimum,
+                    maximum: other_maximum,
+                    step: other_step,
+                },
+            ) => {
+                same_optional_number(minimum, other_minimum)
+                    && same_optional_number(maximum, other_maximum)
+                    && same_optional_number(step, other_step)
+            }
+            (Self::Select { options: left }, Self::Select { options: right }) => left == right,
+            _ => false,
+        }
+    }
 }
 
 /// Derive every editable property; object and union shapes remain uneditable.

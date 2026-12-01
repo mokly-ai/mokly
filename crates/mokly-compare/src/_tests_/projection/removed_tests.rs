@@ -105,16 +105,14 @@ fn removed_related_docs_keep_authored_labels_after_base_index_projection() {
 
     let historical = projection_index::base_index(&result, &state);
 
+    let current = projection::pending_details(&result.before.catalogue().model, &historical, &[]);
     assert_eq!(
-        historical.screens[0].entry.details.related_docs,
+        current["screen"].details.related_docs,
         ["docs/notes.md", "mock:guide"]
     );
-    let records = projection_removed::records(&result, historical);
-    let CatalogueRecord::Screen(screen) = &records[0].entry else {
-        panic!("the selected removed entry is a screen")
-    };
+    let details = projection_removed::details(&result, &historical).unwrap();
     assert_eq!(
-        screen.entry.details.related_docs,
+        details["screen"].details.related_docs,
         ["docs/notes.md", "specs/guide.md"]
     );
 }

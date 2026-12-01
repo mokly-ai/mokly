@@ -79,6 +79,7 @@ async fn every_route_has_exact_bytes_headers_and_head_parity() {
     assert_eq!(canonical::to_string(&index).unwrap(), bytes);
     insta::assert_snapshot!("pending_index", canonical_view::pretty(&bytes).unwrap());
     let mut details = std::collections::BTreeMap::new();
+    let published = support::published_details(&harness.snapshot);
     for entry in &harness.generation.catalogue().model.entries {
         let path = &entry.metadata.path;
         let response = harness
@@ -91,7 +92,7 @@ async fn every_route_has_exact_bytes_headers_and_head_parity() {
         support::headers(&response);
         let text = response.text().await.unwrap();
         assert!(!text.contains(&harness.snapshot.render_token));
-        detail_context::read(&text, &index).unwrap();
+        detail_context::read(&text, &index, &published).unwrap();
         details.insert(
             path,
             serde_json::from_str::<serde_json::Value>(&text).unwrap(),

@@ -14,9 +14,9 @@ import type { RemovedEntry } from "./RemovedEntry.js";
 // prettier-ignore
 export type CatalogueReadModel = {
 /**
- * Must equal 9; readers gate it before decoding.
+ * Must equal 10. Readers gate it before decoding.
  */
-schemaVersion: 9,
+schemaVersion: 10,
 /**
  * Origin-scoped catalogue identity.
  */

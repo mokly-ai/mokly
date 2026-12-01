@@ -10,10 +10,10 @@ use serde_json::{Value, json};
 use unimock::{MockFn, Unimock, matching};
 use uuid::Uuid;
 
-use crate::stored_index::{BoundedStoredIndexReader, LoadedIndex, StoredIndexReader};
+use crate::stored_index::{BoundedStoredIndexReader, LoadedIndex, StoredIndex, StoredIndexReader};
 
 pub(super) const RELEASED_BYTES: &[u8] =
-    include_bytes!("../../../mkc-mokly-contract/fixtures/index-v9.json");
+    include_bytes!("../../../mkc-mokly-contract/fixtures/index.json");
 
 pub(super) fn parse(value: &Value) -> CatalogueIndex {
     CatalogueIndex::parse(&serde_json::to_vec(value).unwrap(), Limits::default()).unwrap()
@@ -25,7 +25,7 @@ pub(super) fn released() -> CatalogueIndex {
 
 pub(super) fn empty() -> Value {
     json!({
-        "schemaVersion": 9,
+        "schemaVersion": 10,
         "base": "main",
         "baseCommit": "cccccccccccccccccccccccccccccccccccccccc",
         "changesStatus": "ready",
@@ -60,7 +60,10 @@ pub(super) fn load(bytes: Vec<u8>) -> LoadedIndex {
             .some_call(matching!(_))
             .returns(Ok(Some(bytes))),
     )));
-    reader.load(&key).unwrap().unwrap()
+    let StoredIndex::Loaded(index) = reader.load(&key).unwrap() else {
+        panic!("expected a loaded index");
+    };
+    *index
 }
 
 pub(super) fn screens() -> CatalogueIndex {

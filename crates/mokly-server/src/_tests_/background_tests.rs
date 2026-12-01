@@ -24,7 +24,7 @@ fn snapshot(paths: Vec<String>, documents: Arc<dyn Documents>) -> Arc<Snapshot> 
         changes: None,
         document_keys: Default::default(),
         index: readers::index(include_str!(
-            "../../../../docs/protocol/fixtures/catalogue-v9.json"
+            "../../../../docs/protocol/fixtures/catalogue.json"
         ))
         .unwrap(),
         generation: Arc::new(Generation {

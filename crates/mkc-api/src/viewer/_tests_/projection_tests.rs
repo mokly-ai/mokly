@@ -32,7 +32,7 @@ fn fork_fact_does_not_depend_on_open_or_merged_state() {
 #[test]
 fn current_screens_and_views_come_from_the_comparison_not_changes_membership() {
     let mut document: Value = serde_json::from_slice(include_bytes!(
-        "../../../../mkc-mokly-contract/fixtures/index-v9.json"
+        "../../../../mkc-mokly-contract/fixtures/index.json"
     ))
     .unwrap();
     for record in document["screens"].as_array_mut().unwrap() {
