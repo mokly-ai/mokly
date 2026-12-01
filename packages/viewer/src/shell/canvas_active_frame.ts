@@ -58,9 +58,13 @@ export function useCanvasActiveFrame(
   const [current, setCurrent] = useState<ActiveKey | null>(null);
   const end = useCallback(() => setCurrent(null), []);
   // A new entry gives `activate` a new identity, so its selected frame
-  // activates again.
+  // activates again. A frame that is active already keeps the state, so a
+  // press in it renders nothing.
   const activate = useCallback(
-    (key: string) => setCurrent({ key, path }),
+    (key: string) =>
+      setCurrent((old) =>
+        old?.key === key && old.path === path ? old : { key, path },
+      ),
     [path],
   );
   useCanvasEscape(end);

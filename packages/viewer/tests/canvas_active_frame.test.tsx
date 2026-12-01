@@ -9,10 +9,16 @@ import type { FrameEvent } from "@mokly/frame";
 import {
   CanvasActiveFrameContext,
   useCanvasActiveFrame,
+  type CanvasActiveFrame,
 } from "../src/shell/canvas_active_frame.js";
 import { DESKTOP_FRAME_SIZE } from "../src/shell/canvas_frame_size.js";
 import type { CanvasFramePlan } from "../src/shell/canvas_frames.js";
 import { CanvasLiveFrame } from "../src/shell/canvas_live_frame.js";
+import {
+  useOptionalShellFrameRegistry,
+  type ShellFrameRegistry,
+} from "../src/shell/frame_registry.js";
+import { useShellRoot } from "../src/shell/root_context.js";
 
 import {
   canvasPlans,
@@ -25,6 +31,12 @@ import { flush } from "./data_fakes.js";
 /** Ends the active frame, as a click on the empty canvas does. */
 let endActive: () => void = () => {};
 
+/** The active frame's context of each render, the last one last. */
+const contexts: CanvasActiveFrame[] = [];
+
+/** The frame registry of the shell, which holds Highlight components. */
+let registry: ShellFrameRegistry | undefined;
+
 /** A canvas's active frame around its frames, outside the canvas stage. */
 function ActiveCanvas({
   children,
@@ -36,11 +48,17 @@ function ActiveCanvas({
   path?: string;
 }) {
   const active = useCanvasActiveFrame(compact, path);
+  const root = useShellRoot();
+  registry = useOptionalShellFrameRegistry();
   endActive = active.end;
+  contexts.push(active.context);
+  // The shell's root hears the Escape that a frame forwards.
   return (
-    <CanvasActiveFrameContext value={active.context}>
-      {children}
-    </CanvasActiveFrameContext>
+    <div ref={root?.ref}>
+      <CanvasActiveFrameContext value={active.context}>
+        {children}
+      </CanvasActiveFrameContext>
+    </div>
   );
 }
 
@@ -175,6 +193,46 @@ test("the active frame belongs to its entry, so a frame of the next entry with i
     view.rerender(node("two"));
     await act(flush);
     assert.deepEqual(scrolls, [[false, true], []]);
+  } finally {
+    view.unmount();
+  }
+});
+
+test("Escape and a change of layout end the active frame, and an Escape that ends Highlight components keeps it", async (t) => {
+  registerDom(t);
+  const plans = twoPlans();
+  const { adapter, mounts, scrolls } = fakeAdapter();
+  const node = (compact: boolean) => (
+    <ActiveCanvas compact={compact}>{frames(plans)}</ActiveCanvas>
+  );
+  const view = renderInShell(adapter, plans[0].entry.path, node(false));
+  const emit = (event: FrameEvent) => act(() => mounts[0]!.onEvent!(event));
+  try {
+    await act(flush);
+    emit({ type: "canvas-press" });
+    assert.deepEqual(scrolls, [[false], []]);
+    // A second press in the active frame changes nothing on the canvas.
+    const before = contexts.at(-1);
+    emit({ type: "canvas-press" });
+    assert.equal(contexts.at(-1), before);
+    const inspection = registry!.inspection;
+    const claim = inspection.claim("workspace");
+    emit({ type: "canvas-key", key: "escape" });
+    inspection.release(claim);
+    assert.deepEqual(scrolls, [[false], []]);
+    emit({ type: "canvas-key", key: "escape" });
+    assert.deepEqual(scrolls, [[false, true], []]);
+    // The compact layout makes every frame active, and the wide layout after
+    // it has no active frame.
+    emit({ type: "canvas-press" });
+    view.rerender(node(true));
+    await act(flush);
+    view.rerender(node(false));
+    await act(flush);
+    assert.deepEqual(scrolls, [
+      [false, true, false, true],
+      [false, true],
+    ]);
   } finally {
     view.unmount();
   }

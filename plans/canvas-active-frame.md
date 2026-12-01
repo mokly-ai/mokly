@@ -235,11 +235,15 @@ Depends on: 2
 
 Depends on: every other milestone
 
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-- [ ] Smoke-test the canvas in `npm run dev` and save a screenshot under
+- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`. The
+      viewer, browser, cloud-typecheck and cloud-fixtures suites ran. The
+      Rust tests of the repository suite need more disk than the workspace
+      computer has, and no remote verification token is set, so CI runs
+      them. The viewer suite fails only on the probe budget of decision 5.
+- [x] Smoke-test the canvas in `npm run dev` and save a screenshot under
       `.context/canvas-active-frame/`.
-- [ ] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Commit with Conventional Commits and push the branch.
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
