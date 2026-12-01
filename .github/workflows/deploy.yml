@@ -83,14 +83,12 @@ jobs:
           sudo -u postgres createdb mkc_test
           pg_isready -h localhost -p 5432
       # The archives come from the trusted main revision, so the smoke may run them.
+      # The glob covers every app archive that the upload below sends.
       - name: Smoke the built images before any rollout
         working-directory: source
         env:
           MKC_TEST_DATABASE_URL: postgres://postgres:postgres@localhost/mkc_test
-        run: >-
-          python3 infra/scripts/smoke-images.py
-          --app-archive .context/images/app-main-preview.tar
-          --app-archive .context/images/app-production.tar
+        run: python3 infra/scripts/smoke-images.py --app-archive .context/images/app-*.tar
       - name: Transfer the built images
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:

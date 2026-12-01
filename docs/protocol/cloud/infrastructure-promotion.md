@@ -26,11 +26,11 @@ environment.
 The deploy workflow uses separate plan, apply and workload-deploy identities.
 The sequence below has no automatic Stripe archive stage.
 
-1. Build the immutable workload images, then run the image smoke on the
-   built API, catalogue server and every built app image. The smoke starts
-   each image as UID/GID 65532 against a disposable database, and a failure
-   stops the deploy before image publication. In parallel, wait for the
-   Foundation run of the same commit, as the
+1. Build the immutable workload images, then run the
+   [image smoke](../../../infra/README.md#development) on the built API,
+   catalogue server and every built app image. The smoke starts each image as
+   UID/GID 65532, and a failure stops the deploy before image publication. In
+   parallel, wait for the Foundation run of the same commit, as the
    [foundation promotion contract](./foundation-promotion.md#deploy-waits-for-foundation)
    defines. No credentialed job starts before that wait passes.
 2. Publish the immutable workload images.

@@ -220,8 +220,8 @@ def rust_smoke(api_root, api_config, catalogue_root, catalogue_config, directory
 
 def app_archives(argv):
     parser = argparse.ArgumentParser(prog="smoke-images.py", description="Run the built image archives as UID/GID 65532.")
-    parser.add_argument("--app-archive", action="append", type=Path, metavar="PATH",
-                        help="app image archive to run; repeat for each app build (default: .context/images/app.tar)")
+    parser.add_argument("--app-archive", action="extend", nargs="+", type=Path, metavar="PATH",
+                        help="app image archives to run, one for each app build (default: .context/images/app.tar)")
     return [path.resolve() for path in parser.parse_args(argv).app_archive or [IMAGES / "app.tar"]]
 
 
@@ -236,10 +236,10 @@ def main(argv=None):
         try:
             api_root, api_config = unpack(IMAGES / "mkc-api.tar", directory, "mkc-api")
             catalogue_root, catalogue_config = unpack(IMAGES / "mkc-catalogue-server.tar", directory, "mkc-catalogue-server")
-            app_roots = [unpack(archive, directory, "app-" + str(index)) for index, archive in enumerate(apps)]
             rust_smoke(api_root, api_config, catalogue_root, catalogue_config, directory)
-            for archive, (app_root, app_config) in zip(apps, app_roots):
+            for index, archive in enumerate(apps):
                 print("RUN app image " + str(archive), flush=True)
+                app_root, app_config = unpack(archive, directory, "app-" + str(index))
                 app_smoke(app_root, app_config, directory)
             print("PASS all image filesystems ran as UID/GID 65532 with SIGINT shutdown", flush=True)
         finally:
