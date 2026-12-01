@@ -27,7 +27,11 @@ pub(crate) enum Failure {
     SupervisorLaunch,
     #[error("[mkc-build-sandbox/failure] publish supervisor heartbeat stopped")]
     SupervisorHeartbeat,
-    #[error("[mkc-build-sandbox/failure] publish output reads stopped making progress after exit")]
+    #[error("[mkc-build-sandbox/failure] publish supervisor result could not be read")]
+    SupervisorRecordRead,
+    #[error(
+        "[mkc-build-sandbox/failure] publish output reads stopped making progress after completion"
+    )]
     SupervisorReadStalled,
     #[error("[mkc-build-sandbox/failure] log sink failed")]
     Sink,

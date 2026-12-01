@@ -22,8 +22,8 @@ use crate::install::DependencyInstaller;
 use crate::process::{ProcessDriver, ProcessExecutor, remaining};
 use crate::process_log::tokens;
 use crate::publish::Publisher;
-use crate::publish_poll::{PublishPoll, deadline};
-use crate::publish_run::{PublishLaunch, PublishRun};
+use crate::publish_poll::PublishPoll;
+use crate::publish_run::{PublishDeadline, PublishLaunch, PublishRun};
 use crate::runner::SandboxBuildRunner;
 use crate::session::{BuildSession, Session};
 use crate::supervisor::Supervisor;
@@ -90,11 +90,8 @@ impl SandboxBuildRunner {
         cleanup.acquired(sandbox.provider_ref.clone());
         let result = match self.prepare(&request, &sandbox.provider_ref, &sink).await {
             Ok(command) => {
-                let budget = remaining(request.deadline_at, self.clock.now());
                 if command.contains_credential(&request) {
                     BuildRunResult::Finished(Failure::CredentialInArgument.outcome())
-                } else if budget.is_zero() {
-                    BuildRunResult::Finished(deadline())
                 } else {
                     PublishRun {
                         poll: PublishPoll {
@@ -107,7 +104,7 @@ impl SandboxBuildRunner {
                         },
                         sink,
                         control: Some(control),
-                        cutoff: Instant::now() + budget,
+                        deadline: PublishDeadline::new(request.deadline_at, self.clock.now()),
                         tokens: tokens(&request),
                     }
                     .run(

@@ -38,21 +38,22 @@ worktree. The consumer must ignore install and build output.
 Dirty files fail publish with `git-uncommitted`.
 
 The runner reports the sandbox provider reference to the sink before checkout.
-A short Node launcher starts the publish supervisor in a new session after
-the worker commits launch intent. The
-supervisor runs the CLI with its original arguments, working directory, and
-environment. It writes two output files, a heartbeat, and an atomic exit
-record to an attempt-specific directory outside the worktree. The runner
-polls these files about once a second. It drains both output files after it
-sees the exit record. A heartbeat that fails to advance for 60 seconds with
-no exit record ends the attempt as infrastructure failure. After exit, 60
-seconds with no file-read progress also ends it as infrastructure failure.
+A short Node launcher passes the remaining attempt budget to the publish
+supervisor after the worker commits launch intent. The supervisor runs the CLI
+in its own process group with the original arguments, cwd, and environment.
+At the end of the budget it stops the group. It writes both output files,
+a heartbeat, and an atomic exit or timeout record outside the worktree.
+After an ambiguous launcher reply, the runner polls for the heartbeat or
+terminal record. It dispatches once. The
+[poll loop](../../docs/protocol/cloud/cloud-build-takeover.md#poll-loop)
+allows a 30-second grace for the record and final log delivery. The
+heartbeat and final file-read progress limits are 60 seconds.
 
 `resume` polls the same files from the stored stdout and stderr offsets. Its
 heartbeat window starts when resume begins. It keeps the original deadline.
 It starts no process, writes no command line, and parses the entire stderr
-file for a failed exit even when only the tail reaches the sink. An expired
-resume checks for an exit record before returning a deadline outcome.
+file for a failed exit even when only the tail reaches the sink. It uses
+the same bounded terminal record reader as the first worker.
 
 Each stream has a 64 MiB cap. Redaction matches the two credential values,
 the `mkb_` upload token format, and the `ghs_` GitHub installation token
@@ -122,6 +123,7 @@ Call `run_detachable(request, sink, control).await`. `mkc-api` owns E2B composit
 cargo test -p mkc-build-sandbox
 cargo check -p mkc-build-sandbox
 cargo xtask toolchain-pins
+cargo nextest run -p mkc-build-sandbox --test publish_supervisor_tests
 ```
 
 Tests use `SandboxLifecycleMock`, `SandboxFilesMock`, `SandboxProcessesMock`,
@@ -129,7 +131,8 @@ Tests use `SandboxLifecycleMock`, `SandboxFilesMock`, `SandboxProcessesMock`,
 capabilities.
 They cover exact requests, failure classes, output bounds, resume offsets,
 offset conflicts, detach, and cancellation.
-They make no E2B requests. The live template proof belongs to the
+The POSIX integration tests use `node` from `PATH` to check terminal records
+and process-group expiry. The tests make no E2B requests. The live template proof belongs to the
 [build template runbook](../../docs/ops/build-template.md).
 
 ### Key Code
@@ -153,6 +156,7 @@ its backend.
 - [Chunk cutter and CLI parser](./src/buffer.rs).
 - [Build deny rules](./src/policy.rs) and [CLI versions](./src/versions.rs).
 - [Runner tests](./src/_tests_/runner/).
+- [Supervisor integration tests](./tests/publish_supervisor_tests.rs).
 
 ### Related Docs
 

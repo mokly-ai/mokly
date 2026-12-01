@@ -128,8 +128,8 @@ check, or through a takeover of a build that the limit already counts. So the
 workspace's limit of two holds.
 
 When renewal updates nothing, the worker has lost the lease. It treats an
-expired lease as lost. It writes nothing more, and this includes log chunks.
-It then reads the build. The worker
+expired lease as lost. During a run it stops log delivery and reads the
+build. The worker
 [detaches](./cloud-build-takeover.md#stop-without-a-kill) after launch intent
 when the build still runs the same `attempt_operation_id`. It drops earlier
 runs. It destroys a retained sandbox only if the read confirms that the row
@@ -218,12 +218,12 @@ takes over knows neither token value.
 After the claim commits, the worker
 [resumes](./cloud-build-takeover.md#resume) the publish step in the recorded
 sandbox. It reads each output file on from its recorded offset. So the log
-neither repeats nor drops publish output across a takeover. Finalization maps
-the outcome of the resumed run as above. So a takeover whose sandbox or
-supervisor is gone ends as an infrastructure failure during polling. With
-no time left, the worker checks the exit record before applying the deadline.
-A committed publication still wins. After durable finalization, the worker
-can destroy the sandbox.
+neither repeats nor drops publish output across a takeover. The
+[poll loop](./cloud-build-takeover.md#poll-loop) applies the supervisor's
+terminal record and the deadline grace. A committed publication still wins.
+The worker keeps renewing during finalization. If it loses the lease then,
+it still waits for the transaction to settle. It can destroy the sandbox
+when that transaction commits the outcome.
 
 [Build uploads](./publication-ingest-lifecycle.md#build-uploads) need no live
 lease, so the publish command keeps uploading between the hand-off and the

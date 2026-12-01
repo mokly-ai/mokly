@@ -1,7 +1,6 @@
 //! Independent sink delivery and the last acknowledged publish file positions.
 
 use std::sync::Arc;
-use std::time::Duration;
 
 use mkc_build_interface::error::Error;
 use mkc_build_interface::log::{BuildLogChunk, BuildLogSink, BuildStream};
@@ -11,8 +10,6 @@ use tokio::task::JoinHandle;
 use tokio::time::{Instant, timeout_at};
 
 use crate::failure::Failure;
-
-pub(crate) const SINK_DRAIN_GRACE: Duration = Duration::from_secs(1);
 
 pub(crate) enum Delivery {
     Drained,
@@ -60,7 +57,7 @@ impl SinkTask {
     }
 
     pub(crate) async fn finish(&mut self, cutoff: Instant) -> Result<Delivery, Failure> {
-        match timeout_at(cutoff.max(Instant::now()) + SINK_DRAIN_GRACE, self.wait()).await {
+        match timeout_at(cutoff, self.wait()).await {
             Ok(result) => result,
             Err(_) => Err(Failure::SinkBackpressure),
         }

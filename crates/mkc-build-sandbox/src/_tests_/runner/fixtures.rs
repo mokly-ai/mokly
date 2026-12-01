@@ -1,5 +1,6 @@
 //! Pure build request and sandbox identity fixtures.
 
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -24,6 +25,19 @@ pub(super) const INSTALLATION: &str = "ghs_installationSecret0123456789";
 pub(super) const UPLOAD: &str =
     "mkb_abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcd";
 pub(super) const SHA: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+
+pub(super) fn process_environment() -> BTreeMap<String, String> {
+    [
+        ("CI", "1"),
+        ("NO_COLOR", "1"),
+        ("FORCE_COLOR", "0"),
+        ("GIT_TERMINAL_PROMPT", "0"),
+        ("COREPACK_ENABLE_DOWNLOAD_PROMPT", "0"),
+    ]
+    .into_iter()
+    .map(|(key, value)| (key.into(), value.into()))
+    .collect()
+}
 
 pub(super) async fn run_first(
     runner: &dyn BuildRunner,

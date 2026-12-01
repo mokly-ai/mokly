@@ -9,12 +9,13 @@ import {
 import { join } from "node:path";
 import { pipeline } from "node:stream/promises";
 
-const [, script, mode, directory, command, ...args] = process.argv;
+const [, script, mode, directory, budget, command, ...args] = process.argv;
+const budgetMs = Number(budget);
 
 async function launch() {
   const supervisor = spawn(
     process.execPath,
-    [script, "supervise", directory, command, ...args],
+    [script, "supervise", directory, budget, command, ...args],
     { detached: true, stdio: "ignore" },
   );
   await once(supervisor, "spawn");
@@ -28,17 +29,53 @@ function writeRecord(path, text) {
   renameSync(pending, path);
 }
 
+/** @param {number | undefined} pid */
+function killGroup(pid) {
+  if (pid === undefined) return;
+  try {
+    process.kill(-pid, "SIGKILL");
+  } catch (error) {
+    if (!(
+      error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "ESRCH"
+    )) {
+      throw error;
+    }
+  }
+}
+
 async function supervise() {
+  const deadline = performance.now() + budgetMs;
   mkdirSync(directory, { mode: 0o700 });
   const heartbeatPath = join(directory, "heartbeat");
   let heartbeat = 0;
   const beat = () => writeRecord(heartbeatPath, `${++heartbeat}\n`);
   beat();
-  const timer = setInterval(beat, 1000);
+  const child = spawn(command, args, {
+    detached: true,
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  const heartbeatTimer = setInterval(beat, 1000);
+  let timedOut = false;
+  let closed = false;
+  const expire = () => {
+    timedOut = true;
+    killGroup(child.pid);
+  };
+  const deadlineTimer = setTimeout(
+    expire,
+    Math.max(0, Math.ceil(deadline - performance.now())),
+  );
   try {
-    const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"] });
-    const [[code]] = await Promise.all([
-      once(child, "close"),
+    const [code] = await Promise.all([
+      once(child, "close").then(([code]) => {
+        closed = true;
+        clearTimeout(deadlineTimer);
+        if (!timedOut && performance.now() >= deadline) expire();
+        return code;
+      }),
       pipeline(
         child.stdout,
         createWriteStream(join(directory, "stdout"), { mode: 0o600 }),
@@ -48,13 +85,23 @@ async function supervise() {
         createWriteStream(join(directory, "stderr"), { mode: 0o600 }),
       ),
     ]);
-    writeRecord(join(directory, "exit"), `${code ?? "unknown"}\n`);
+    writeRecord(
+      join(directory, "exit"),
+      `${timedOut ? "timeout" : (code ?? "unknown")}\n`,
+    );
+  } catch (error) {
+    if (!closed) killGroup(child.pid);
+    throw error;
   } finally {
-    clearInterval(timer);
+    clearTimeout(deadlineTimer);
+    clearInterval(heartbeatTimer);
   }
 }
 
 try {
+  if (!Number.isSafeInteger(budgetMs) || budgetMs <= 0) {
+    throw new Error("invalid publish budget");
+  }
   if (mode === "launch") {
     await launch();
   } else if (mode === "supervise") {

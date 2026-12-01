@@ -78,9 +78,11 @@ the next worker to read. No chunk exceeds 64 KiB. Apart from token redaction,
 invalid bytes reach the log unchanged; the API's display decoder replaces
 them. Chunks carry the attempt, step and stream
 (`stdout`, `stderr` or `system`).
-Queued output is bounded by the per-stream caps. Sink delivery has the process's
-remaining absolute budget, with one extra second to flush its final chunks.
-Stalled delivery is `Infrastructure`. No process starts after the attempt deadline.
+Queued output is bounded by the per-stream caps. Streamed processes have one
+extra second after their budget to deliver final chunks. Supervised publish
+uses the [poll loop's delivery grace](./cloud-build-takeover.md#poll-loop).
+Stalled delivery is `Infrastructure`. A streamed process starts only while
+the attempt has time remaining.
 
 `system` lines are the runner's own: `$ <argv>` before each process, and
 `exit <code>`, `no output for <n> minutes` or `stopped at the time limit` after

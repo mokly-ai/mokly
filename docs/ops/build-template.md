@@ -369,8 +369,9 @@ lifetimes bound remaining sandboxes. CI publication remains available.
 A publish step that a stopping pod handed off during the disable also waits.
 Its publish process keeps running in its sandbox and can still publish before
 its deadline. When builds are enabled again, a worker takes the attempt over.
-After the deadline, it checks for a recorded exit before applying the
-deadline. A committed upload still ends the build `published`.
+The supervisor stops publish at its deadline. The worker reads its result
+under the [takeover poll rules](../protocol/cloud/cloud-build-takeover.md#poll-loop).
+A committed upload still ends the build `published`.
 
 ## Live Evidence
 

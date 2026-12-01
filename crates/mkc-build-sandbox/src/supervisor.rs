@@ -5,8 +5,9 @@ use std::time::Duration;
 use mkc_build_interface::request::BuildRequest;
 use sandbox_interface::{
     BackendFileContent, BackendReadFileRequest, BackendRunProcessRequest, BackendWriteFileRequest,
-    PROCESS_RUN_MAX_DEADLINE, ProviderRef, SandboxFiles, SandboxProcesses,
+    Error, PROCESS_RUN_MAX_DEADLINE, ProviderRef, ResourceKind, SandboxFiles, SandboxProcesses,
 };
+use tokio::time::{Instant, timeout_at};
 use uuid::Uuid;
 
 use crate::command::Command;
@@ -20,6 +21,12 @@ pub(crate) const HEARTBEAT_FILE: &str = "heartbeat";
 pub(crate) const EXIT_FILE: &str = "exit";
 const RECORD_LIMIT: usize = 32;
 const LAUNCH_OUTPUT_LIMIT: usize = 4096;
+
+pub(crate) enum RecordRead<T> {
+    Present(T),
+    Missing,
+    Failed,
+}
 
 pub(crate) struct Supervisor<'a> {
     pub(crate) operation: Uuid,
@@ -51,15 +58,18 @@ impl Supervisor<'_> {
         request: &BuildRequest,
         budget: Duration,
     ) -> Result<(), Failure> {
+        let launcher_budget = budget.min(PROCESS_RUN_MAX_DEADLINE);
         let mut args = vec![
             format!("{ROOT}/{SCRIPT_PATH}"),
             "launch".into(),
             format!("{ROOT}/{}", directory(self.operation)),
+            budget.as_millis().to_string(),
             command.program.clone(),
         ];
         args.extend(command.args.iter().cloned());
-        match processes
-            .run_process(BackendRunProcessRequest {
+        let reply = timeout_at(
+            Instant::now() + launcher_budget,
+            processes.run_process(BackendRunProcessRequest {
                 sandbox_provider_ref: self.provider.clone(),
                 command: "node".into(),
                 args,
@@ -67,19 +77,20 @@ impl Supervisor<'_> {
                 envs: command.environment(request),
                 stdout_limit: LAUNCH_OUTPUT_LIMIT,
                 stderr_limit: LAUNCH_OUTPUT_LIMIT,
-                deadline: budget.min(PROCESS_RUN_MAX_DEADLINE),
-            })
-            .await
-        {
-            Ok(output)
+                deadline: launcher_budget,
+            }),
+        )
+        .await;
+        match reply {
+            Ok(Ok(output))
                 if output.exited
-                    && output.exit_code == Some(0)
+                    && output.exit_code.is_some_and(|code| code != 0)
                     && !output.stdout_overflowed
                     && !output.stderr_overflowed =>
             {
-                Ok(())
+                Err(Failure::SupervisorLaunch)
             }
-            _ => Err(Failure::SupervisorLaunch),
+            _ => Ok(()),
         }
     }
 
@@ -100,17 +111,31 @@ impl Supervisor<'_> {
             .await
     }
 
-    /// Read a complete, atomic one-line status record.
-    pub(crate) async fn record(&self, file: &str) -> Option<String> {
-        let content = self.read(file, 0, RECORD_LIMIT).await.ok()?;
+    /// Read a complete one-line record within the caller's bound.
+    pub(crate) async fn record<T>(
+        &self,
+        file: &str,
+        cutoff: Instant,
+        parse: impl FnOnce(&str) -> Option<T>,
+    ) -> RecordRead<T> {
+        let content = match timeout_at(cutoff, self.read(file, 0, RECORD_LIMIT)).await {
+            Ok(Ok(content)) => content,
+            Ok(Err(Error::NotFound {
+                resource: ResourceKind::File,
+            })) => return RecordRead::Missing,
+            _ => return RecordRead::Failed,
+        };
         if content.bytes.len() as u64 != content.total_size {
-            return None;
+            return RecordRead::Failed;
         }
-        let mut record = String::from_utf8(content.bytes).ok()?;
-        if record.pop() != Some('\n') {
-            return None;
+        match str::from_utf8(&content.bytes)
+            .ok()
+            .and_then(|text| text.strip_suffix('\n'))
+            .and_then(parse)
+        {
+            Some(record) => RecordRead::Present(record),
+            None => RecordRead::Failed,
         }
-        Some(record)
     }
 }
 

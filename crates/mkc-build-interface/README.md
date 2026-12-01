@@ -15,7 +15,9 @@ a build or stores its redacted output. It owns no database or sandbox adapter.
 and a `BuildRunControl`. It returns a boxed future that callers can await or drop.
 `BuildRunner::resume` takes a `BuildResumeRequest` with the attempt ID, the
 original deadline, an opaque sandbox reference, and two raw file offsets.
-The resume request carries no credentials.
+The resume request carries no credentials. Both runner paths apply the
+supervisor's publish result under the same
+[deadline and record rules](../../docs/protocol/cloud/cloud-build-takeover.md#poll-loop).
 
 The controlled futures return `BuildRunResult::Finished` with a normal
 outcome or `BuildRunResult::Detached` after hand-off. The control requests

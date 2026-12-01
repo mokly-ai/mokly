@@ -12,7 +12,7 @@ use tokio::time::{Instant, sleep_until, timeout_at};
 use crate::buffer::CliError;
 use crate::failure::Failure;
 use crate::process_log::{ProcessLog, ProcessResult};
-use crate::publish_status::{POLL_INTERVAL, PublishStatus, poll_interval};
+use crate::publish_status::{POLL_INTERVAL, PublishRecord, PublishStatus, poll_interval};
 use crate::supervisor::{OUTPUT_FILES, Supervisor};
 
 pub(crate) const READ_BYTES: usize = 1024 * 1024;
@@ -34,7 +34,6 @@ impl PublishPoll<'_> {
         mut log: ProcessLog<'_>,
         offsets: [u64; 2],
         status: &mut PublishStatus<'_>,
-        cutoff: Instant,
     ) -> Result<ProcessResult, BuildOutcome> {
         let result = async {
             if offsets
@@ -43,9 +42,12 @@ impl PublishPoll<'_> {
             {
                 return Err(overflow());
             }
-            let code = self.poll(&mut log, offsets, status, cutoff).await?;
+            let record = self.poll(&mut log, offsets, status).await?;
+            let PublishRecord::Exit(code) = record else {
+                return Err(deadline());
+            };
             let cli = if code != Some(0) && offsets[1] > 0 {
-                Some(self.scan_stderr(status, cutoff).await?)
+                Some(self.scan_stderr(status).await?)
             } else {
                 None
             };
@@ -68,21 +70,21 @@ impl PublishPoll<'_> {
         log: &mut ProcessLog<'_>,
         mut offsets: [u64; 2],
         status: &mut PublishStatus<'_>,
-        cutoff: Instant,
-    ) -> Result<Option<i32>, BuildOutcome> {
-        let mut exit = status.exit();
+    ) -> Result<PublishRecord, BuildOutcome> {
+        let mut terminal = status.record();
         let mut tick = poll_interval(Instant::now() + POLL_INTERVAL);
         let mut reads = FuturesUnordered::new();
         for (index, offset) in offsets.into_iter().enumerate() {
             reads.push(self.read_output(index, offset, Instant::now()));
         }
         loop {
-            let expiry = status.expiry(cutoff);
+            let expiry = status.expiry();
             tokio::select! {
                 biased;
-                result = status.wait(), if exit.is_none() => {
-                    exit = Some(match result {
-                        Ok(code) => code,
+                result = status.wait(), if terminal.is_none() => {
+                    terminal = Some(match result {
+                        Ok(Some(record)) => record,
+                        Ok(None) => return Err(deadline()),
                         Err(failure) => return Err(failure.outcome()),
                     });
                     reads.clear();
@@ -90,15 +92,17 @@ impl PublishPoll<'_> {
                         reads.push(self.read_output(index, offset, Instant::now()));
                     }
                 },
-                () = sleep_until(expiry) => return Err(read_timeout(status)),
+                () = sleep_until(expiry), if terminal.is_some() => {
+                    return Err(Failure::SupervisorReadStalled.outcome());
+                },
                 _ = tick.tick() => log.tick()?,
                 Some((index, content)) = reads.next() => {
                     let progress = self.stage(log, index, &mut offsets[index], content)?;
-                    let delay = match (exit, progress) {
-                        (Some(code), ReadProgress::CaughtUp) => {
+                    let delay = match (terminal, progress) {
+                        (Some(record), ReadProgress::CaughtUp) => {
                             status.read_progress();
                             if reads.is_empty() {
-                                return Ok(code);
+                                return Ok(record);
                             }
                             continue;
                         }
@@ -168,19 +172,18 @@ impl PublishPoll<'_> {
     async fn scan_stderr(
         &self,
         status: &mut PublishStatus<'_>,
-        cutoff: Instant,
     ) -> Result<Option<MoklyCliCode>, BuildOutcome> {
         let mut cli = CliError::default();
         let mut offset = 0;
         loop {
-            let expiry = status.expiry(cutoff);
+            let expiry = status.expiry();
             if Instant::now() >= expiry {
-                return Err(read_timeout(status));
+                return Err(Failure::SupervisorReadStalled.outcome());
             }
             let result = timeout_at(expiry, self.read_output(1, offset, Instant::now())).await;
             let (_, content) = match result {
                 Ok(content) => content,
-                Err(_) => return Err(read_timeout(status)),
+                Err(_) => return Err(Failure::SupervisorReadStalled.outcome()),
             };
             match content {
                 Ok(content) if content.total_size > self.output_limit as u64 => {
@@ -221,19 +224,8 @@ fn finish_log(
         }
         Err(outcome) => {
             log.truncate()?;
-            if matches!(outcome, BuildOutcome::TimedOut { .. }) {
-                log.system("stopped at the time limit\n")?;
-            }
             Err(outcome)
         }
-    }
-}
-
-pub(crate) fn read_timeout(status: &PublishStatus<'_>) -> BuildOutcome {
-    if status.exit().is_some() {
-        Failure::SupervisorReadStalled.outcome()
-    } else {
-        deadline()
     }
 }
 

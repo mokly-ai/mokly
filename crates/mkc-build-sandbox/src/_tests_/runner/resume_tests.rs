@@ -3,14 +3,14 @@
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use chrono::TimeDelta;
 use futures_util::poll;
 use mkc_build_interface::cli_code::MoklyCliCode;
 use mkc_build_interface::log::BuildStream;
 use mkc_build_interface::outcome::{BuildBudget, BuildOutcome, BuildStep};
 use mkc_build_interface::runner::{BuildRunResult, BuildRunner};
 use tokio::sync::Notify;
-use tokio::time::Instant;
-use unimock::Unimock;
+use tokio::time::{Instant, advance};
 
 use crate::failure::Failure;
 use crate::supervisor::{EXIT_FILE, HEARTBEAT_FILE, OUTPUT_FILES};
@@ -126,19 +126,27 @@ async fn a_late_first_heartbeat_does_not_extend_the_resume_window() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn resume_at_the_deadline_checks_for_an_exit_before_timing_out() {
+async fn resume_after_the_deadline_waits_only_the_remaining_grace_and_logs_timeout() {
     let mut request = request(0, 0);
-    request.deadline_at = now();
+    request.deadline_at = now() - TimeDelta::seconds(10);
+    let late_record = Instant::now() + Duration::from_secs(25);
     let runner = runner(files(
         &request,
-        PublishScript::new(|file, _| {
-            assert_eq!(file, EXIT_FILE);
-            Err(missing())
+        PublishScript::new(move |file, read| {
+            if file == EXIT_FILE && Instant::now() >= late_record {
+                Ok(content(read, b"0\n"))
+            } else {
+                Err(missing())
+            }
         }),
     ));
-    let result = runner
-        .resume(request, Arc::new(Unimock::new(())), None)
-        .await;
+    let (sink, chunks) = recording_sink();
+    let mut run = runner.resume(request, sink, None);
+    assert!(poll!(&mut run).is_pending());
+    advance(Duration::from_secs(19)).await;
+    assert!(poll!(&mut run).is_pending());
+    advance(Duration::from_secs(1)).await;
+    let result = run.await;
     assert!(
         matches!(
             result,
@@ -149,13 +157,16 @@ async fn resume_at_the_deadline_checks_for_an_exit_before_timing_out() {
         ),
         "{result:?}"
     );
+    let output = chunks.lock().unwrap();
+    assert_eq!(output.len(), 1);
+    assert_eq!(output[0].bytes, b"stopped at the time limit\n");
 }
 
 #[tokio::test(start_paused = true)]
-async fn resume_at_the_deadline_uses_the_recorded_exit_and_whole_stderr() {
+async fn resume_after_the_grace_can_still_read_a_recorded_exit_and_whole_stderr() {
     let stderr = b"[mokly/git-uncommitted] dirty\n";
     let mut request = request(0, stderr.len() as u64);
-    request.deadline_at = now();
+    request.deadline_at = now() - TimeDelta::seconds(31);
     let runner = runner(files(
         &request,
         PublishScript::exited(Some(17), b"", stderr),

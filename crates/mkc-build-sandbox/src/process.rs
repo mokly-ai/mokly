@@ -18,6 +18,8 @@ use crate::failure::Failure;
 use crate::output::{OutputReader, StreamReader};
 use crate::process_log::{ProcessLog, ProcessResult};
 
+const SINK_DRAIN_GRACE: Duration = Duration::from_secs(1);
+
 #[async_trait]
 pub(crate) trait ProcessDriver: Send + Sync {
     async fn run(&self, step: BuildStep, command: Command) -> Result<ProcessResult, BuildOutcome>;
@@ -92,7 +94,10 @@ impl ProcessDriver for ProcessExecutor<'_> {
             };
             (result, writer)
         };
-        match writer.finish(cutoff).await {
+        match writer
+            .finish(cutoff.max(Instant::now()) + SINK_DRAIN_GRACE)
+            .await
+        {
             Ok(Delivery::Drained) => result,
             Ok(Delivery::Conflict { .. }) => Err(Failure::Sink.outcome()),
             Err(failure) => Err(failure.outcome()),

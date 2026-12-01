@@ -4,20 +4,22 @@ use std::future::pending;
 use std::pin::pin;
 use std::sync::Arc;
 
+use chrono::{DateTime, Utc};
 use mkc_build_interface::log::{BuildLogSink, BuildStream};
 use mkc_build_interface::outcome::{BuildOutcome, BuildStep};
 use mkc_build_interface::request::BuildRequest;
 use mkc_build_interface::runner::{BuildRunControl, BuildRunResult, PublishConflictAction};
 use sandbox_interface::SandboxProcesses;
-use tokio::time::{Instant, timeout_at};
+use tokio::time::{Instant, timeout, timeout_at};
 
 use crate::cleanup::Cleanup;
 use crate::command::Command;
-use crate::delivery::{Delivery, SINK_DRAIN_GRACE, SinkTask};
+use crate::delivery::{Delivery, SinkTask};
 use crate::failure::Failure;
+use crate::process::remaining;
 use crate::process_log::{ProcessLog, ProcessResult, system_chunks};
-use crate::publish_poll::{PublishPoll, deadline, read_timeout};
-use crate::publish_status::PROGRESS_TIMEOUT;
+use crate::publish_poll::{PublishPoll, deadline};
+use crate::publish_status::PUBLISH_GRACE;
 use crate::session::require;
 
 pub(crate) struct PublishLaunch<'a> {
@@ -32,8 +34,24 @@ pub(crate) struct PublishRun<'a> {
     pub(crate) poll: PublishPoll<'a>,
     pub(crate) sink: Arc<dyn BuildLogSink>,
     pub(crate) control: Option<&'a dyn BuildRunControl>,
-    pub(crate) cutoff: Instant,
+    pub(crate) deadline: PublishDeadline,
     pub(crate) tokens: [&'a str; 2],
+}
+
+pub(crate) struct PublishDeadline {
+    attempt: Instant,
+    record: Instant,
+}
+
+impl PublishDeadline {
+    pub(crate) fn new(deadline: DateTime<Utc>, now: DateTime<Utc>) -> Self {
+        let overdue = (now - deadline).to_std().unwrap_or_default();
+        let attempt = Instant::now() + remaining(deadline, now);
+        Self {
+            attempt,
+            record: attempt + PUBLISH_GRACE.saturating_sub(overdue),
+        }
+    }
 }
 
 enum Progress {
@@ -45,24 +63,41 @@ impl PublishRun<'_> {
     pub(crate) async fn run(
         &self,
         launch: Option<PublishLaunch<'_>>,
+        offsets: [u64; 2],
+    ) -> BuildRunResult {
+        let result = self.execute(launch, offsets).await;
+        if matches!(
+            result,
+            BuildRunResult::Finished(BuildOutcome::TimedOut { .. })
+        ) {
+            match timeout(
+                PUBLISH_GRACE,
+                self.write_system_line("stopped at the time limit\n"),
+            )
+            .await
+            {
+                Ok(Ok(())) => {}
+                Ok(Err(outcome)) => return BuildRunResult::Finished(outcome),
+                Err(_) => return BuildRunResult::Finished(Failure::SinkBackpressure.outcome()),
+            }
+        }
+        result
+    }
+
+    async fn execute(
+        &self,
+        launch: Option<PublishLaunch<'_>>,
         mut offsets: [u64; 2],
     ) -> BuildRunResult {
-        let mut status = self.poll.supervisor.status(launch.is_none());
+        let mut status = self
+            .poll
+            .supervisor
+            .status(self.deadline.record, launch.is_none());
         let mut stop = pin!(self.detach_requested());
-        if let Some(launch) = launch {
-            if let Err(outcome) = self.launch(launch).await {
-                return BuildRunResult::Finished(outcome);
-            }
-        } else if Instant::now() >= self.cutoff {
-            let exit = tokio::select! {
-                biased;
-                () = &mut stop => return BuildRunResult::Detached,
-                exit = timeout_at(Instant::now() + PROGRESS_TIMEOUT, self.poll.supervisor.exit_record()) => exit,
-            };
-            let Ok(Some(code)) = exit else {
-                return BuildRunResult::Finished(deadline());
-            };
-            status.record_exit(code);
+        if let Some(launch) = launch
+            && let Err(outcome) = self.launch(launch).await
+        {
+            return BuildRunResult::Finished(outcome);
         }
         loop {
             let mut writer;
@@ -79,16 +114,17 @@ impl PublishRun<'_> {
                     biased;
                     () = &mut stop => return Self::detach(&mut writer).await,
                     delivery = writer.wait() => Progress::Delivery(delivery),
-                    result = self.poll.run(log, offsets, &mut status, self.cutoff) => Progress::Poll(result),
+                    result = self.poll.run(log, offsets, &mut status) => Progress::Poll(result),
                 }
             };
             let (delivery, result) = match progress {
                 Progress::Delivery(delivery) => (delivery, None),
                 Progress::Poll(result) => {
+                    let delivery_limit = self.deadline.attempt.max(Instant::now()) + PUBLISH_GRACE;
                     let delivery = tokio::select! {
                         biased;
                         () = &mut stop => return Self::detach(&mut writer).await,
-                        delivery = writer.finish(self.cutoff) => delivery,
+                        delivery = writer.finish(delivery_limit) => delivery,
                     };
                     (delivery, Some(result))
                 }
@@ -106,10 +142,10 @@ impl PublishRun<'_> {
                     let action = tokio::select! {
                         biased;
                         () = &mut stop => PublishConflictAction::Detach,
-                        action = timeout_at(status.expiry(self.cutoff), self.conflict(stream, current_offset)) => {
+                        action = timeout(PUBLISH_GRACE, self.conflict(stream, current_offset)) => {
                             match action {
                                 Ok(action) => action,
-                                Err(_) => return BuildRunResult::Finished(read_timeout(&status)),
+                                Err(_) => return BuildRunResult::Finished(Failure::SinkBackpressure.outcome()),
                             }
                         }
                     };
@@ -123,48 +159,38 @@ impl PublishRun<'_> {
     }
 
     async fn launch(&self, launch: PublishLaunch<'_>) -> Result<(), BuildOutcome> {
-        let launched = timeout_at(self.cutoff, async {
+        let cutoff = self.deadline.attempt;
+        if Instant::now() >= cutoff {
+            return Err(deadline());
+        }
+        let supervisor = &self.poll.supervisor;
+        let prepared = timeout_at(cutoff, async {
             self.write_system_line(&launch.command.display()).await?;
-            let supervisor = &self.poll.supervisor;
             if let Err(failure) = supervisor.write_script().await {
                 return Err(failure.outcome());
             }
-            if Instant::now() >= self.cutoff {
+            if Instant::now() >= cutoff {
                 return Err(deadline());
             }
             launch.cleanup.keep();
             if launch.control.publish_launch_intended().await.is_err() {
                 return Err(Failure::SupervisorIntent.outcome());
             }
-            let budget = self.cutoff.saturating_duration_since(Instant::now());
-            if budget.is_zero() {
-                return Err(deadline());
-            }
-            match supervisor
-                .launch(launch.processes, &launch.command, launch.request, budget)
-                .await
-            {
-                Ok(()) => Ok(()),
-                Err(failure) => Err(failure.outcome()),
-            }
+            Ok(())
         })
         .await;
-        let result = match launched {
-            Ok(result) if Instant::now() < self.cutoff => result,
-            _ => Err(deadline()),
-        };
-        if matches!(result, Err(BuildOutcome::TimedOut { .. })) {
-            match timeout_at(
-                Instant::now() + SINK_DRAIN_GRACE,
-                self.write_system_line("stopped at the time limit\n"),
-            )
-            .await
-            {
-                Ok(delivered) => delivered?,
-                Err(_) => return Err(Failure::SinkBackpressure.outcome()),
-            }
+        prepared.unwrap_or_else(|_| Err(deadline()))?;
+        let budget = cutoff.saturating_duration_since(Instant::now());
+        if budget.as_millis() == 0 {
+            return Err(deadline());
         }
-        result
+        match supervisor
+            .launch(launch.processes, &launch.command, launch.request, budget)
+            .await
+        {
+            Ok(()) => Ok(()),
+            Err(failure) => Err(failure.outcome()),
+        }
     }
 
     async fn write_system_line(&self, line: &str) -> Result<(), BuildOutcome> {

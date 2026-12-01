@@ -1,6 +1,6 @@
 //! Strict backend and sink expectations for a complete attempt.
 
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::VecDeque;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -19,7 +19,9 @@ use unimock::{Clause, MockFn, Unimock, matching};
 use crate::clock::{BuildClock, BuildClockMock};
 use crate::runner::{BuildSandboxCapabilities, SandboxBuildRunner};
 
-use super::fixtures::{INSTALLATION, UPLOAD, create, now, provider, run_first, sandbox};
+use super::fixtures::{
+    INSTALLATION, UPLOAD, create, now, process_environment, provider, run_first, sandbox,
+};
 use super::publish_script;
 use super::script::Call;
 
@@ -36,19 +38,6 @@ pub(super) fn accept_sandbox() -> impl Clause {
     BuildLogSinkMock::sandbox_acquired
         .next_call(matching!(_, _))
         .returns(Ok(()))
-}
-
-pub(super) fn process_environment() -> BTreeMap<String, String> {
-    [
-        ("CI", "1"),
-        ("NO_COLOR", "1"),
-        ("FORCE_COLOR", "0"),
-        ("GIT_TERMINAL_PROMPT", "0"),
-        ("COREPACK_ENABLE_DOWNLOAD_PROMPT", "0"),
-    ]
-    .into_iter()
-    .map(|(key, value)| (key.into(), value.into()))
-    .collect()
 }
 
 pub(super) struct Harness {
@@ -108,6 +97,11 @@ impl Harness {
         let expected_limit = output_limit.unwrap_or(SPEC_OUTPUT_LIMIT);
         let has_process = !calls.is_empty();
         let has_publish = calls.iter().any(|call| call.publish.is_some());
+        let reads_publish = calls.iter().any(|call| {
+            call.publish
+                .as_ref()
+                .is_some_and(|script| script.publishes_files)
+        });
         let plans = Arc::new(Mutex::new(VecDeque::from(calls)));
         let script = plans.clone();
         let time = Arc::new(Mutex::new(now()));
@@ -193,11 +187,14 @@ impl Harness {
                 }
             }));
         let backend: Arc<Unimock> = if has_publish {
-            let publish =
+            let (script, launcher, reads) =
                 publish_script::mocks(&request, plans.clone(), time.clone(), expected_limit);
-            match destroy {
-                Some(destroy) => Arc::new(Unimock::new((common, processes, publish, destroy))),
-                None => Arc::new(Unimock::new((common, processes, publish))),
+            let publish = (common, processes, script, launcher);
+            match (reads_publish, destroy) {
+                (true, Some(destroy)) => Arc::new(Unimock::new((publish, reads, destroy))),
+                (true, None) => Arc::new(Unimock::new((publish, reads))),
+                (false, Some(destroy)) => Arc::new(Unimock::new((publish, destroy))),
+                (false, None) => Arc::new(Unimock::new(publish)),
             }
         } else if let Some(destroy) = destroy {
             if has_process {

@@ -4,6 +4,7 @@ mod claim_clock_tests;
 mod claim_tests;
 mod entropy_tests;
 mod execution_tests;
+mod finalization_renewal_tests;
 mod lease_tests;
 mod renewal_tests;
 mod result_tests;

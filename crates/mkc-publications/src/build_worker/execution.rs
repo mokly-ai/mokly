@@ -56,7 +56,13 @@ impl DatabaseBuildWorker {
         };
         match end {
             Some((RunEnd::Finished(outcome), _)) => {
-                if self.finalize_attempt(&attempt.build, outcome).await? {
+                let finalization = self.finalize_attempt(&attempt.build, outcome);
+                tokio::pin!(finalization);
+                let committed = tokio::select! {
+                    result = &mut finalization => result?,
+                    () = &mut lease_loss => finalization.await?,
+                };
+                if committed {
                     self.destroy_retained(&control).await;
                 }
             }

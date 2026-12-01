@@ -183,8 +183,10 @@ same day found the gaps that the items marked "check" close.
   recorded offset. So an old worker that missed its renewals cannot repeat
   lines.
 - **Budgets.** The deadline stays absolute across a takeover. Publish has no
-  idle budget. A takeover after the deadline checks for a recorded exit
-  before returning a deadline outcome.
+  idle budget. The supervisor measures the remaining budget and records an
+  exit or a timeout. The worker allows 30 seconds past the deadline for the
+  record and a 30-second grace for final log delivery (round 2 review,
+  2026-12-01).
 
 ## Milestone 1: Check the E2B behaviour
 

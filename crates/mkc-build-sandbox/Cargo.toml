@@ -26,4 +26,5 @@ workspace = true
 
 [dev-dependencies]
 mkc-domain.workspace = true
-tokio = { version = "1.53.2", features = ["macros", "rt", "test-util", "time", "sync"] }
+tempfile = "3.27.0"
+tokio = { version = "1.53.2", features = ["macros", "rt", "test-util", "time", "sync", "process"] }

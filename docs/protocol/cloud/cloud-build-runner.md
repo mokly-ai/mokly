@@ -186,13 +186,14 @@ the [publish-step rule](./cloud-builds.md#claims-leases-and-retries).
 
 ## Budgets
 
-The attempt deadline is absolute, also across a takeover. Each process receives the remaining time,
-capped at 3600 seconds, as its deadline. The [poll loop](./cloud-build-takeover.md#poll-loop)
-defines how a recorded publish exit counts at the deadline. Idle budgets count time without stdout or stderr bytes:
-two minutes for every `checkout` process, five minutes for every `install`
-process, and none for `publish`, whose CI output reports only its result, so
-its idle timeout equals its deadline. No idle budget exceeds its process
-deadline.
+The attempt deadline is absolute, also across a takeover. Each streamed
+process receives the remaining time as its deadline, capped at 3600 seconds.
+Idle budgets count time without stdout or stderr bytes. They are two minutes
+for checkout and five minutes for install, bounded by the process deadline.
+Publish has no idle budget. Its supervisor measures the remaining attempt
+budget, stops the process group at expiry, and records the result. Workers
+allow the [poll loop's record grace](./cloud-build-takeover.md#poll-loop)
+for file reads and output delivery.
 `stdout_limit` and `stderr_limit` are 64 MiB. A stream outcome maps as
 follows: `Completed` with an exit code continues or fails the step,
 `IdleTimeout` and `DeadlineExpired` are `TimedOut`, overflow is

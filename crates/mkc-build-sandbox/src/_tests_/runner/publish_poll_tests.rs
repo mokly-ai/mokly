@@ -125,12 +125,10 @@ async fn a_new_heartbeat_extends_polling_but_an_unchanged_one_does_not() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn fresh_heartbeats_do_not_extend_the_attempt_deadline() {
-    let start = Instant::now();
+async fn fresh_heartbeats_do_not_extend_the_terminal_record_grace() {
     let mut heartbeat = 0;
     let script = PublishScript::new(move |file, read| match file {
-        EXIT_FILE if start.elapsed() < Duration::from_secs(8) => Err(missing()),
-        EXIT_FILE => Ok(content(read, b"0\n")),
+        EXIT_FILE => Err(missing()),
         HEARTBEAT_FILE => {
             heartbeat += 1;
             Ok(content(read, format!("{heartbeat}\n").as_bytes()))

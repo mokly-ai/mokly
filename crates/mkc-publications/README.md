@@ -143,7 +143,8 @@ A started attempt uses a process slot and mints an uncached Contents-read
 credential. A takeover uses a slot and resumes publish in the recorded
 sandbox with both durable stream offsets. It keeps the original attempt,
 deadline, and upload grant. Both paths persist redacted output and renew the
-lease every thirty seconds. Claims, lease writes, and grant consumption read
+lease every thirty seconds through finalization. If the lease is lost during
+finalization, the worker still awaits that transaction. Claims, lease writes, and grant consumption read
 the shared clock after their ownership locks. A missed renewal tries again
 while the last confirmed lease is live. The store counts every running
 attempt towards the organization limit of two and retains one MiB of output.

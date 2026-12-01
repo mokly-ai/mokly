@@ -16,15 +16,16 @@ use uuid::Uuid;
 use crate::publish_poll::READ_BYTES;
 use crate::supervisor::{EXIT_FILE, HEARTBEAT_FILE, OUTPUT_FILES, ROOT, SCRIPT, SCRIPT_PATH};
 
-use super::fixtures::{INSTALLATION, UPLOAD, provider};
+use super::fixtures::{INSTALLATION, UPLOAD, process_environment, provider};
 use super::script::Call;
-use super::support::process_environment;
 
 type FileReader = dyn FnMut(&str, &BackendReadFileRequest) -> sandbox_interface::Result<BackendFileContent>
     + Send;
 
 pub(super) struct PublishScript {
     read: Box<FileReader>,
+    reply: Option<sandbox_interface::Result<SandboxProcessOutput>>,
+    pub(super) publishes_files: bool,
 }
 
 impl PublishScript {
@@ -35,6 +36,28 @@ impl PublishScript {
     ) -> Self {
         Self {
             read: Box::new(read),
+            reply: None,
+            publishes_files: true,
+        }
+    }
+
+    pub(super) fn with_reply(
+        mut self,
+        reply: sandbox_interface::Result<SandboxProcessOutput>,
+    ) -> Self {
+        self.reply = Some(reply);
+        self
+    }
+
+    pub(super) fn failed_launch(code: i32) -> Self {
+        Self {
+            read: Box::new(|_, _| panic!("failed launcher must not start polling")),
+            reply: Some(Ok(SandboxProcessOutput {
+                exited: true,
+                exit_code: Some(code),
+                ..Default::default()
+            })),
+            publishes_files: false,
         }
     }
 
@@ -73,7 +96,7 @@ pub(super) fn mocks(
     calls: Arc<Mutex<VecDeque<Call>>>,
     time: Arc<Mutex<DateTime<Utc>>>,
     output_limit: usize,
-) -> impl Clause {
+) -> (impl Clause, impl Clause, impl Clause) {
     let files = Arc::new(Mutex::new(None::<PublishScript>));
     let launched = files.clone();
     let write_calls = calls.clone();
@@ -104,13 +127,17 @@ pub(super) fn mocks(
                     .unwrap()
                     .pop_front()
                     .expect("unexpected launcher");
-                let script = call.publish.expect("expected an ordinary streamed process");
+                let mut script = call.publish.expect("expected an ordinary streamed process");
                 assert_eq!(actual.sandbox_provider_ref, provider());
                 assert_eq!(actual.command, "node");
+                let budget = actual.args[3].parse::<u64>().unwrap();
+                assert!((1..=call.budget * 1000).contains(&budget));
+                assert_eq!(u128::from(budget.min(300_000)), actual.deadline.as_millis());
                 let mut args = vec![
                     format!("{ROOT}/{SCRIPT_PATH}"),
                     "launch".into(),
                     launcher_directory.clone(),
+                    budget.to_string(),
                     call.program,
                 ];
                 args.extend(call.args);
@@ -124,12 +151,15 @@ pub(super) fn mocks(
                     assert!(actual.args.iter().all(|arg| !arg.contains(token)));
                 }
                 *time.lock().unwrap() += TimeDelta::seconds(call.advance);
+                let reply = script.reply.take().unwrap_or_else(|| {
+                    Ok(SandboxProcessOutput {
+                        exited: true,
+                        exit_code: Some(0),
+                        ..Default::default()
+                    })
+                });
                 *launched.lock().unwrap() = Some(script);
-                Ok(SandboxProcessOutput {
-                    exited: true,
-                    exit_code: Some(0),
-                    ..Default::default()
-                })
+                reply
             })),
         reads(
             request.attempt_operation_id,

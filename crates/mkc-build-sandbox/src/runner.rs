@@ -10,16 +10,14 @@ use mkc_build_interface::request::{BuildRequest, BuildResumeRequest};
 use mkc_build_interface::runner::{BuildRunControl, BuildRunResult, BuildRunner, DetachableBuild};
 use sandbox_interface::{ProviderRef, SandboxFiles, SandboxLifecycle, SandboxProcesses};
 use tokio::runtime::Handle;
-use tokio::time::Instant;
 use uuid::Uuid;
 
 use crate::cleanup::destroy;
 use crate::clock::BuildClock;
 use crate::command::OUTPUT_LIMIT;
 use crate::failure::Failure;
-use crate::process::remaining;
 use crate::publish_poll::PublishPoll;
-use crate::publish_run::PublishRun;
+use crate::publish_run::{PublishDeadline, PublishRun};
 use crate::supervisor::Supervisor;
 
 /// The sandbox capabilities that a build attempt uses, usually one shared backend.
@@ -86,7 +84,6 @@ impl BuildRunner for SandboxBuildRunner {
                 return BuildRunResult::Finished(Failure::Runtime.outcome());
             }
             let provider = ProviderRef::new(request.sandbox_provider_ref);
-            let budget = remaining(request.deadline_at, self.clock.now());
             PublishRun {
                 poll: PublishPoll {
                     supervisor: Supervisor {
@@ -98,7 +95,7 @@ impl BuildRunner for SandboxBuildRunner {
                 },
                 sink,
                 control: control.as_deref(),
-                cutoff: Instant::now() + budget,
+                deadline: PublishDeadline::new(request.deadline_at, self.clock.now()),
                 tokens: [""; 2],
             }
             .run(None, [request.stdout_offset, request.stderr_offset])

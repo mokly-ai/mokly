@@ -17,27 +17,34 @@ when its worker stops.
 Before the publish command, the runner writes the supervisor, a Node program,
 into the sandbox with `write_file`. Before it dispatches the launcher through
 `run_process`, the worker records launch intent under the live lease. The
-launcher gets the argv, the cwd and the environment of the
-publish command, as [Steps](./cloud-build-runner.md#steps) defines. It starts
-the supervisor in a new session, with its standard streams on `/dev/null`, and
-exits. The supervisor runs the publish command with that exact argv, cwd and
-environment. No step uses a shell. The upload token reaches the sandbox only
-in the environments of the launcher, the supervisor and the publish command.
+launcher gets the remaining attempt budget and the argv, cwd, and environment
+of the publish command. It starts the supervisor in a new session with its
+standard streams on `/dev/null` and exits. The supervisor gives the command
+its own process group and runs it with the same argv, cwd, and environment.
+No step uses a shell. The upload token reaches the sandbox only in the
+environments of the launcher, the supervisor, and the publish command.
 
-The supervisor writes its files to a directory that is named for the attempt
-operation ID:
+A complete launcher reply with a nonzero exit ends the step as
+`Infrastructure`. For all other replies, the worker polls the files. The first
+heartbeat confirms readiness, and a terminal record also proves the supervisor
+ran. A worker dispatches the launcher once.
+
+The supervisor creates a directory named for the attempt operation ID. If
+the directory already exists, the supervisor stops before it runs the
+command. Its files hold:
 
 - the stdout of the publish command,
 - the stderr of the publish command,
 - a heartbeat, whose first record confirms readiness and which the supervisor renews while it runs,
-- the exit status, which the supervisor writes once, after the command ends.
+- the terminal record, which holds the exit code, an unknown exit, or a timeout.
 
-The exit status is the exit code, or a record that the command ended without
-one. The supervisor writes it only after both output files hold all output of
-the command. The directory is outside R, so the
+The supervisor measures the budget on its monotonic clock. When it expires,
+the supervisor kills the publish process group and records a timeout.
+It writes the terminal record atomically after both output files are complete.
+The directory is outside R, so the
 [clean checkout](./cloud-build-runner.md#steps) check never sees it.
 
-Decision: the supervisor keeps the output and the exit status in files
+Decision: the supervisor keeps the output and the terminal record in files
 (decided 2026-12-01). Rejected: a worker that connects again to the E2B
 process. E2B drops the output written while no client is connected. It also
 forgets the exit status of a process that ends then.
@@ -51,7 +58,7 @@ fallback behaviour.
 The runner reads the output of the publish command from the supervisor files,
 not from a process stream. About once a second, it reads the new bytes of
 each output file with `read_file`, from the offset where its last read ended.
-It also reads the heartbeat and the exit status. The first worker and a worker
+It also reads the heartbeat and the terminal record. The first worker and a worker
 that takes over use the same loop.
 
 The new bytes pass through the redaction, the chunk cuts and the sink delivery
@@ -64,23 +71,26 @@ stream. When it does not, a worker that lost its lease detaches, and any other
 worker reads on from the recorded offset. So two workers never write the same
 output.
 
-| Event                                                        | Result                                                      |
-| ------------------------------------------------------------ | ----------------------------------------------------------- |
-| The exit status is present                                   | The rest of both files is read, then the exit status counts |
-| 60 seconds without a newer heartbeat and without exit status | `Infrastructure`                                            |
-| 60 seconds without file-read progress after exit             | `Infrastructure`                                            |
-| An output file passes 64 MiB                                 | `OutputOverflow`                                            |
-| The attempt deadline before exit is known                    | `TimedOut` with the deadline budget                         |
-| A sink failure or a stalled delivery                         | `Infrastructure`                                            |
+| Event                                                       | Result                                                            |
+| ----------------------------------------------------------- | ----------------------------------------------------------------- |
+| An exit record is present                                   | Drain both files, then apply the exit                             |
+| A timeout record is present                                 | Drain both files, then return `TimedOut` with the deadline budget |
+| The record is still missing at the deadline plus 30 seconds | `TimedOut` with the deadline budget                               |
+| Reading the record still fails at the end of the grace      | `Infrastructure`                                                  |
+| 60 seconds without a newer heartbeat or a terminal record   | `Infrastructure`                                                  |
+| 60 seconds without file-read progress after a record        | `Infrastructure`                                                  |
+| An output file passes 64 MiB                                | `OutputOverflow`                                                  |
+| A sink failure or a stalled delivery                        | `Infrastructure`                                                  |
 
-An exit status counts as the exit status of a streamed process does. Exit
-code 0 completes the step, and every other status fails it. The publish
-command has no idle budget. A failed read does not end the step by itself.
-Before exit, the heartbeat rule applies even if launch intent has just been
-recorded and no heartbeat has appeared. After exit, the read-progress limit
-bounds the final drain and the whole-stderr scan. It also bounds a read that
-hangs. A forced stop uses the safe output rule in
-[Output](./cloud-build-sandbox.md#output).
+Exit code 0 completes the step. A nonzero or unknown exit fails the step.
+The publish command has no idle budget. Record reads are bounded. The worker
+retries missing files and failed reads during the record window. The heartbeat
+rule applies before a terminal record arrives, including while the worker
+waits for readiness. After a record arrives, the read-progress limit bounds
+the final drain and the whole-stderr scan, including a hanging read.
+Final log delivery has 30 seconds past the later of the attempt deadline and
+the end of polling. A deadline outcome writes `stopped at the time limit`.
+A forced stop uses the safe output rule in [Output](./cloud-build-sandbox.md#output).
 
 ## Resume
 
@@ -91,10 +101,9 @@ token and starts no process. It runs the poll loop from the recorded offsets
 and returns the outcomes of a normal run. It counts the 60 seconds of the
 heartbeat rule from its start.
 
-A resume with no time left checks for an exit record first. With an exit
-record it applies the normal drain and outcome rules. Otherwise it returns
-`TimedOut` with the deadline budget. If the sandbox or supervisor is gone
-during polling, the heartbeat or read-progress limit ends it as `Infrastructure`.
+Resume keeps the original deadline and its 30-second record grace. A worker
+that starts polling after the grace makes one bounded read for an existing
+record. A missing record at that point gives the deadline outcome.
 
 A resumed run knows neither token value. Redaction by token format keeps both
 tokens out of its log, as [Output](./cloud-build-sandbox.md#output) defines.
@@ -127,7 +136,9 @@ longer runs the attempt operation.
 ## Verification
 
 Runner unit tests drive the supervised publish, the poll loop and the resume
-through the capability mocks. No unit test contacts E2B. The tests cover:
+through the capability mocks. The cloud Rust integration tests run the
+supervisor with Node and check its terminal records and process-group kill.
+The runner tests cover:
 
 - the supervisor and launcher requests,
 - each read and offset, and failed reads,
