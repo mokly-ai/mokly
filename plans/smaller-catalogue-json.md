@@ -616,12 +616,16 @@ Each call is mine, made on 2026-11-30 under the decision test, unless it names a
 - The 426 text reads "Update Mokly to a release newer than 0.23.0, then publish again." Reason: item 8 A of W-404 chose a text that names the last release that the receiver refuses, and 0.23.0 is the newest release that writes index 9. I made this call on 2026-12-01.
 - Milestone 2 deletes `plans/follow-ups/removed-detail-generation-field.md`. Reason: its two pages disagreed on a `generation` field of the removed detail, and Milestone 2 states that a historical file carries none, as the code and the approved design say. I made this call on 2026-12-01.
 - A record names an instance by the position of the first table record with that key. Reason: a key leaves out the props, so every record of one instance computes the same key, and one name for each instance lets the most records share.
+- Each milestone that removes an export of a released package names it in `docs/guides/start/upgrade.md` in the same change, and Milestone 10 folds these lines into its upgrade section. Milestone 6 names `UsageLink`. Reason: the export ratchet of the repository suite fails until the guide names each removed export, and #224 did the same for `EntryDetailV3`. I made this call on 2026-12-01.
+- The cutover includes a desktop release that holds the merge commit. Reason: the desktop shell ships the web export inside its package, so an installed shell keeps the viewer of its own release and opens the version error for every index 10 publication until it updates. I made this call on 2026-12-01.
+- The commit that completes a milestone removes or narrows each status line that links it, and corrects each rule on another page that the new behaviour contradicts. Each open milestone names this in a TODO. Reason: Milestone 3 left 26 status lines and Milestone 5 left one, and the review of Milestone 5 found a retry rule that its behaviour overrides. I made this call on 2026-12-01.
+- Milestone 6 names its row `UsageRow`, with the counts `instances` and `views`, the names that `@mokly/ui/usage-list` already uses. One grouping function in `mokly-model` writes both lists. A Used by row groups with `comparisonEligible: false`, and the comparison projection sets each row's eligibility from its consumer, as it did for links. The readers reject a zero count, because a row stands for at least one use. The readers do not check that the groups of a list are distinct, because the lenient reader ignores unknown fields, so a later group field could make two valid rows look equal. The Milestone 6 orchestrator made these calls on 2026-12-01.
 
 ## Implementation Order
 
 - Milestone 1 draws the mockups before any other work, because item 4 D changes what the inspector shows while a detail loads.
 - Milestones 3 and 6 to 9 run one after the other, because each changes the index or detail types and the fixtures. Milestones 4 and 5 can run beside them after Milestone 3.
-- The milestones that change `crates/mokly-static` or `crates/mokly-publish` start from `main` with #629 merged in, as a design call says. Milestone 3 is the first of them. On 2026-12-01 this branch merged `main` at `bfb41cfe8`, with #629.
+- The milestones that change `crates/mokly-static` or `crates/mokly-publish` start from `main` with #629 merged in, as a design call says. Milestone 3 is the first of them. On 2026-12-01 this branch merged `main` at `bfb41cfe8`, with #629. It merged `main` again at `b267fde0e`, with #633 and #634.
 - One pull request carries every milestone, and a release follows it, as item 8 A of W-404 chose.
 
 A rule for each milestone that changes a Rust-owned shape or the output:
@@ -629,6 +633,7 @@ A rule for each milestone that changes a Rust-owned shape or the output:
 - Read the `shared-types` skill.
 - Run `cargo xtask generate-types` after the shape change and before its TypeScript readers change.
 - Run `cargo xtask mokly-fixtures` after the producer change, and commit both outputs.
+- Name each export that the change removes from a released package in `docs/guides/start/upgrade.md`, as a design call says.
 - End with `cargo xtask check-generated-types`, `cargo xtask mokly-fixtures --check` and the targeted tests.
 
 ## Milestone 1: Mockups
@@ -710,6 +715,7 @@ Item 4 D: the inspector head draws the waiting, loaded and failed states of Mile
 - [ ] Draw the three states in `packages/ui/src/inspect-panel/inspect-head.tsx`: the waiting line with `role="status"` and the failed line with `role="alert"` and its action, where the description goes, with `focusRef`, `onRetry` and `retryHref` as `PropsStatus` and `UsageStatus` have. Take the copy of `DESCRIPTION_COPY` in `examples/basic/specs/design/canvas/loading/parts/details.tsx`, and the label of the action from the answer to item 11. Load the package text button sheet where the head renders. Leave out the rationale section and the Related docs row until the detail arrives. Let `EntryInspectHead` in `packages/viewer/src/shell/inspect_head.tsx` read its own text state, and the route state with `useRouteDelivery()`, so that `TargetPanel` and the visual workspace get no new prop.
 - [ ] Add a test for each state, and a rendered test of a use case's head and of a removed entry's head, which no test covers today. Test that the head's action moves focus as the recovery focus rule of `docs/protocol/mokly-viewer.md:112-130` says. Update the comment at `tests/browser/document_pages.spec.ts:56`, which says that the head shows at once.
 - [ ] Open a screen, a component, a variant, the example document, the example tour and a removed entry of a comparison through `npm run dev`. Save screenshots under `.context/smaller-catalogue-json/`.
+- [ ] Remove or narrow each status line that links this milestone, and correct each rule on another page that the new behaviour contradicts.
 
 ## Milestone 5: Share panel without a screens list
 
@@ -750,6 +756,7 @@ Row 4 of the table: the details of conductive fall from 342.8 MB in 1,746 files 
 - [ ] Update `docs/architecture/rust-core.md:185-189`, which says that the output holds one detail for each entry, and `packages/viewer/docs/concepts/README.md:16`, which says that the viewer calls `detail` once for each entry.
 - [ ] Run `cargo xtask mokly-fixtures`, and measure the details of conductive.
 - [ ] End with the checks of the rule in Implementation Order.
+- [ ] Remove or narrow each status line that links this milestone, and correct each rule on another page that the new behaviour contradicts.
 
 ## Milestone 8: Records that name each other by position
 
@@ -764,6 +771,7 @@ Rows 5, 7 and 8 of the table: the details of conductive, with the document keys 
 - [ ] Add to that fixture set a cycle and a position outside its table, and test them through `readers::detail_lenient` and `readEntryDetail`: the Rust reader gives `UsageCycle` and `UsageReference`, and the viewer throws, so the route shows its failed state. Also test that a valid owner chain of about 50,000 records decodes.
 - [ ] Run `cargo xtask mokly-fixtures`, and measure the details of conductive.
 - [ ] End with the checks of the rule in Implementation Order.
+- [ ] Remove or narrow each status line that links this milestone, and correct each rule on another page that the new behaviour contradicts.
 
 ## Milestone 9: Snapshots only where a reader opens them
 
@@ -786,6 +794,7 @@ Item 5 C of W-404: a current-only build does not change. A pull request without 
 - [ ] Run `cargo xtask generate-types` and `cargo xtask mokly-fixtures`.
 - [ ] Delete `plans/follow-ups/unread-comparison-snapshots.md` and `snapshot-resource-copies.md`. Check that `skip-equal-before-snapshots.md` and its decision items `equal-before-snapshot-version-guard.md`, `equal-before-snapshot-embedded-documents.md` and `equal-before-snapshot-reader-checks.md` still match the snapshot rules that this milestone builds. Update `embedded-document-closures.md`, which describes static comparisons.
 - [ ] End with the checks of the rule in Implementation Order.
+- [ ] Remove or narrow each status line that links this milestone, and correct each rule on another page that the new behaviour contradicts.
 
 ## Milestone 10: Large catalogue check
 
@@ -816,6 +825,7 @@ Depends on: every other milestone
 ## Post-merge follow-up (non-blocking)
 
 - [ ] Release the format change. The user merges the release pull request.
+- [ ] Merge the desktop release pull request that holds the merge commit, so that installed desktop shells read index 10 and entry detail 5, as `docs/ops/mokly-release-cutover.md` says. The user merges it.
 - [ ] Raise `MIN_MOKLY_VERSION` in `crates/mkc-build-sandbox/src/versions.rs` to that release, with its recovery texts, as the plan of W-404 lists them.
 - [ ] Run the cutover of item 7 A of W-404 in each stable environment.
 - [ ] After the first release that writes index 10, switch the required publish smoke in `scripts/cloud/publication_smoke_cli.py` back to the published package, as item 6 A of W-404 says, and update `docs/protocol/cloud/mokly-fixture-regeneration.md` and `docs/ops/publish-smoke.md`.

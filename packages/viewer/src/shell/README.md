@@ -431,8 +431,8 @@ until the new data arrives, from the standalone shell's full page load or from
 the `index` that an embedded host supplies. The element generation of `frame_source_hook.ts` advances
 only when a frame's `documentKey` changes at the same source, so a publication
 reloads only the frames whose document changed. Saved component view records
-supplied by prop controls keep their index `documentKey`. Only a temporary
-render URL bypasses that key.
+supplied by prop controls keep the `documentKey` that the entry detail holds
+for their view. Only a temporary render URL bypasses that key.
 
 A use case stands on the canvas at every width, under the
 [use-case rule](../../../../docs/protocol/mokly-shell-canvas-stage.md#use-case)

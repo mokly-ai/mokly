@@ -135,7 +135,7 @@ other failures all preserve the complete package selection. A selected
 component variant or previous version stays intact even when it does not
 appear in a successful screen list.
 
-The Share panel alone consumes `listScreens` and reports its read failure.
+The Share panel alone consumes `listScreens`.
 Cloud never derives entry or snapshot metadata from paths or filenames. An
 unknown entry is the package's not-found view, with its navigation. An unknown
 or stale snapshot is the package's unavailable state and one `selection` error;

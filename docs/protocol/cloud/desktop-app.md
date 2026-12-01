@@ -61,9 +61,11 @@ screen frames work in the shell. The viewer's `postMessageAdapter` and the
 frame probe of each published screen accept the desktop origin as the host
 origin, under the
 [frame probe handshake](../mokly-frame-probe-wire.md#cross-origin-mount-and-handshake).
-The shell adds no viewer code or package workaround. A screen whose frame
-probe accepts only an HTTP(S) host never answers in the shell. Its frame
-shows the frame error until the project publishes again with a current CLI.
+The shell adds no viewer code or package workaround. A publication whose frame
+probe accepts only an HTTP(S) host has an older catalogue index version,
+because every CLI release with such a probe writes one. So the shell shows the
+[version failure](./viewer-host.md#version-failure) for that publication and
+mounts no frame, until the project publishes again with a current CLI.
 
 ## API And Catalogue Admission
 
