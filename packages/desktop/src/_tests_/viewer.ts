@@ -29,13 +29,12 @@ export async function viewerProof(page: Page): Promise<string> {
   );
   await expect(page.getByTestId("viewer-project")).toBeVisible();
   await expect(page.getByTestId("viewer-share")).toBeVisible();
-  // The frame probe of the published screen answers the desktop host.
-  await expect(
-    page.locator('iframe[data-mokly-frame-state="ready"]:visible').first(),
-  ).toBeVisible();
-  await expect(
-    page.locator('iframe[data-mokly-frame-state="error"]'),
-  ).toHaveCount(0);
+  // The frame probe of each published frame answers the desktop host. The
+  // start screen has a desktop frame and a mobile frame.
+  const frames = page.locator("iframe[data-mokly-frame-state]:visible");
+  await expect(frames).toHaveCount(2);
+  for (const frame of await frames.all())
+    await expect(frame).toHaveAttribute("data-mokly-frame-state", "ready");
   await screenshot(page, "viewer-frames");
 
   const documentUrl =
