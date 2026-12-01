@@ -96,6 +96,11 @@
     `docs/ops/deploy.md`, which also needs a release that writes catalogue
     index 10, so one pair of publications can serve all three.
   - [viewer-frames-refuse-desktop-host.md](./viewer-frames-refuse-desktop-host.md):
-    a weaker link, the same wait. It also waits for the first Mokly release
-    that writes catalogue index 10, so its check of the desktop frames can
-    run in the same window as this check.
+    a weaker link, the same wait. Its second proof of the desktop frames,
+    after the index 10 cutover, also waits for the first Mokly release that
+    writes catalogue index 10, so it can run in the same window as this
+    check.
+  - [conductive-cloud-build-time-check.md](./conductive-cloud-build-time-check.md):
+    a weaker link, the same wait. Its step 3 records a managed conductive
+    build with the first Mokly release that writes catalogue index 10, so it
+    can run in the same window as this check.
