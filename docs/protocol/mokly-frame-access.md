@@ -83,9 +83,12 @@ its own origin, the start page stays inert. Otherwise it does these steps:
    `unavailable` and stops.
 
 Decision: the cookie first, then the worker, because a browser whose cookie
-works then keeps the `HttpOnly` cookie and stores no token that scripts can
-read. The start page also removes a worker that the cookie makes unnecessary,
-so later documents of that origin load with the cookie and ask for no token.
+works then keeps the `HttpOnly` cookie, and it stores no token that scripts
+can read when its frame origin never had the access worker. The start page
+also removes a worker that the cookie makes unnecessary, so later documents of
+that origin load with the cookie and ask for no token. The removal does not
+clear the stored token, and the removed worker keeps storing the renewed
+tokens of each frame that it still controls until that frame closes.
 
 A registration stays after its frames close. Later documents of the same frame
 origin load through the worker without the start page, and their relay asks

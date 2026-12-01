@@ -683,20 +683,25 @@ Depends on: 9c, 9d
 
 Depends on: 9b, 9e
 
-- [ ] An app browser spec that drops the catalogue cookie at the network,
+- [x] An app browser spec that drops the catalogue cookie at the network,
       not through a site setting that also blocks workers: a private screen
       loads through the worker, with its images and styles.
-- [ ] The same spec checks a renewal after the token's lifetime, with a
+      Branch: `calummoore/embedded-access-end-to-end-proof-d3zd`.
+- [x] The same spec checks a renewal after the token's lifetime, with a
       test clock, not a wait. It reads the bearer of a request after the
       renewal, or moves the server's clock past the old expiry, so that it
       fails when the renewed token never reaches the worker.
-- [ ] Update the follow-up items that name the changed rules:
+      Branch: `calummoore/embedded-access-end-to-end-proof-d3zd`.
+      Evidence: `.context/private-catalogue-embedded-access/m10/`.
+- [x] Update the follow-up items that name the changed rules:
       `private-frames-break-after-cookie-expiry.md` and
       `private-comparison-overlay-blocks-current.md`. Delete
       `blocked-cookie-message-has-no-words.md`, which D7 resolves.
-- [ ] Update `docs/architecture/cloud.md`, `docs/architecture/cloud-data-flows.md`
+      Branch: `calummoore/embedded-access-end-to-end-proof-d3zd`.
+- [x] Update `docs/architecture/cloud.md`, `docs/architecture/cloud-data-flows.md`
       and `packages/viewer/docs/deployment/README.md` for the bearer token and
       the embedded route.
+      Branch: `calummoore/embedded-access-end-to-end-proof-d3zd`.
 
 ## Milestone 11: Verification, commit, review, and pull request
 

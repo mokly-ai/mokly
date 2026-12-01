@@ -42,9 +42,36 @@ check outbox posts the `Mokly` check for each build state.
    publication's host on the catalogue origin and passes them to the viewer.
    The viewer loads the screen frames from the same host. For a
    private project the app first obtains a one-use grant from the API, and the
-   catalogue host exchanges it for its own cookie.
+   catalogue host exchanges it for its own cookie and a bearer token with the
+   same capability. The app reads with the cookie, or with the bearer token
+   where the browser refuses the cookie.
 4. The viewer's chrome writes the selection back to the address, so a link
    or a browser history entry reopens the same view.
+
+Where the browser refuses the catalogue cookie, the screen frames take the
+embedded access route. A frame without a credential gets the Mokly start page
+from the catalogue host. The start page asks the viewer's
+[frame adapter](../protocol/mokly-frame-adapter.md#cross-origin-adapter) for a
+token. The adapter asks the app, which answers with a current bearer token.
+The start page registers the Mokly access worker on the catalogue origin,
+gives it the token, and reloads. The worker then adds the token to the
+requests of the frames. The relay in the
+[frame probe](../protocol/mokly-frame-probe.md#access-relay) of each screen
+that the worker controls asks for a token after its handshake. Before the
+token expires, the adapter sends a new one to each frame that asked, and the
+relay passes it to the worker.
+[Frame access](../protocol/mokly-frame-access.md),
+[Frame access renewal](../protocol/mokly-frame-access-renewal.md),
+[Catalogue private access](../protocol/cloud/catalogue-private-access.md#embedded-access-route)
+and the [host sources](../protocol/cloud/viewer-host.md#sources) define the
+route.
+
+Only a browser that meets the
+[browser reach](../protocol/mokly-frame-access.md#browser-reach) rules can take
+the embedded access route. When the adapter reports that a frame can open no
+access route, the app shows one blocked stage in place of the catalogue.
+[Catalogue isolation](../protocol/cloud/viewer.md#catalogue-isolation) gives
+the failure rules of the app.
 
 ## Sign-in and accounts
 

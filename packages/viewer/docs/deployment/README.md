@@ -30,6 +30,17 @@ define the complete path, header, sandbox, and CSP requirements.
   Frames use `sandbox="allow-same-origin allow-scripts"`, so the frame probe
   at `mokly-viewer/client/frame-probe.js` runs inside current documents, and
   the host must ignore the `mokly-host` query parameter for file lookup.
+- **Frame access:** a frame host, the server of the catalogue origin, can
+  need a credential on every file. The build writes a start page and an
+  access worker under `mokly-viewer/client/`, so that its screens can still
+  open in a cross-origin frame whose browser refuses its cookie. The frame
+  host must serve both files without a credential. It must accept its access
+  token as `Authorization: Bearer` on every request, and obey the other
+  [frame host requirements](../../../../docs/protocol/mokly-frame-access.md#frame-host-requirements).
+  [Browser reach](../../../../docs/protocol/mokly-frame-access.md#browser-reach)
+  says which browsers can take this route. The
+  [viewer README](../../README.md#render-a-cross-origin-catalogue) gives the
+  `access` and `onAccessFailure` options of `postMessageAdapter`.
 - **Caching:** the deployment file, index, and details of one deployment never change. Serve
   them with revalidation, `Cache-Control: no-cache` or an equivalent validator
   policy, so the next navigation sees a new deployment. A comparison generation
