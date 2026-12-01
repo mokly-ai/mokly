@@ -64,8 +64,6 @@
 - **Related:**
   - `plans/follow-ups/removed-detail-usage-restore.md`: it changes
     `projection_removed::details`, which holds the match at line 97.
-  - `plans/follow-ups/output-schedule-invariance-test.md`: its exact usage
-    check guards the assembly copy.
   - `plans/follow-ups/cloud-contract-types-use-mokly-model.md`: option C adds a view-axes type in `mokly-model` beside the contract types that item replaces.
   - `plans/follow-ups/contract-view-pairs-type.md`: it builds on the contract `ViewAxes` type, beside the type of option C.
 - **Recommendation:** C. It is the structural fix and is not blocked, and it

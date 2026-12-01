@@ -105,7 +105,6 @@
     results, so it can host the stop skip of C.
   - `plans/follow-ups/stream-forwarders-untested.md`: both change `RenderWorkers::comparison_stream` and its wrapper forwards.
   - `plans/follow-ups/schedule-comparison-tasks-unused.md`: both edit the comparison task text of `crates/mokly-graph/workers.md`.
-  - `plans/follow-ups/output-schedule-invariance-test.md`: option C removes the `Reads::run` skips that its `windowed` schedule exercises.
 - **Recommendation:** C. The checks then live once in the schedulers, and a
   new task cannot forget them.
 - **Action:** fix after merge, apply C, because it changes shared schedulers

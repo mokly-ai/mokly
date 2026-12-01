@@ -56,7 +56,6 @@
 - **Related:**
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: its
     stop skip after a failed `consume` can live in this helper.
-  - `plans/follow-ups/output-schedule-invariance-test.md`: the same cause and the same `Reads` store.
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its option C removes the assembly stream reads that option B here moves onto the helper.
 - **Recommendation:** B. The hand-off then lives and is tested once.
 - **Action:** fix after merge, apply B, because it adds a shared API outside

@@ -42,14 +42,12 @@
   orders, and A runs both.
 - **Wider fix:** None for this test alone. The `testing` skill rule "Prove that
   each test can fail" covers tests that cannot fail under the change they
-  name. `plans/follow-ups/output-schedule-invariance-test.md` holds the class
-  test for the static output.
+  name. On 2026-12-01 the user declined a class test for the static output
+  and kept single-property tests.
 - **Previous examples:** Review finding 2 of 2026-12-01 on branch
   `calummoore/cpu-performance-issue-59gf`, the same gap in the static assembly
   test, fixed in commit `c742f15ea`.
 - **Related:**
-  - `plans/follow-ups/output-schedule-invariance-test.md`: the same
-    cause, a test that checks one completion order.
   - `plans/follow-ups/rust-test-assertions-in-branches.md`: it removes assertions inside branches on a case, so option A must not add one.
   - `plans/follow-ups/capture-batch-test-ignores-workers.md`: the same class, `mokly-compare` test cases that name more schedules than they run.
 - **Recommendation:** A. Two failing views have two orders, and A runs both.

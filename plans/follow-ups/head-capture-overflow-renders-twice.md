@@ -110,7 +110,6 @@
     changes.
   - `plans/follow-ups/asset-copies-retain-payloads.md`: it uses
     `assembly.rs` and the stage writer, which option C moves.
-  - `plans/follow-ups/output-schedule-invariance-test.md`: options B and C here change how assembly reads views, which its test must then cover.
 - **Recommendation:** B. It removes the second render for every catalogue
   size and keeps the build check before any output write.
 - **Action:** ask the user, because each fix changes requirements in a
