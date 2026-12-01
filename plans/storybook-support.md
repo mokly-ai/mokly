@@ -103,22 +103,24 @@ again. Pull request #597 applied answer B of track D decision 6. On
 requests #617 and #618 finished tracks G and H. On 2026-11-30 pull request
 #625 applied the user's answer on the reads of `main.*`, and pull request
 #628 finished track I. On 2026-12-01 pull request #626 applied the answers of
-2026-11-30 for track H. This section tells the next agent what is done, what
-waits for the user, and how to continue.
+2026-11-30 for track H, this branch merged `main` again, and pull request #644
+applied the answers of 2026-12-01 for track H. Every track is merged. This
+section tells the next agent what is done, what waits for the user, and how
+to continue.
 
-| Track                    | Pull request                 | Done                                      | Open                                                                            |
-| ------------------------ | ---------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------- |
-| A. Mockups               | #339 and #506, merged        | Milestones 1 and 1a                       | None                                                                            |
-| B. Story reading         | #492 and #508, merged        | Milestones 2 to 8                         | None                                                                            |
-| C. Imported assets       | #453, merged                 | Milestones 9 to 12                        | None                                                                            |
-| D. Vite adapter          | #493, #511, and #597, merged | Milestones 13 to 17                       | Two follow-up items of #597 that wait for the user                              |
-| J. Spike for decision 18 | #349, merged                 | Milestone 37                              | None                                                                            |
-| E. Storybook folders     | #613, merged                 | Milestones 18 to 22                       | Three follow-up items of #613 that wait for the user                            |
-| F. Failed stories        | #524, merged                 | Milestones 23 to 25                       | Two follow-up items that wait for the user                                      |
-| G. Storybook links       | #617 and #625, merged        | Milestones 26 to 29                       | Six follow-up items of #617 and #625 that wait for the user                     |
-| H. Setup on Vite         | #618 and #626, merged        | Milestones 30, 31, and 33, and most of 32 | The newest end of the range in Milestone 32                                     |
-| I. Story component usage | #628, merged                 | Milestones 34 to 36                       | 15 follow-up items of #628 that wait for the user, and 8 to fix after the merge |
-| All                      | None                         | Nothing                                   | Milestone 38, which ends with the pull request into `main`                      |
+| Track                    | Pull request                 | Done                | Open                                                                            |
+| ------------------------ | ---------------------------- | ------------------- | ------------------------------------------------------------------------------- |
+| A. Mockups               | #339 and #506, merged        | Milestones 1 and 1a | None                                                                            |
+| B. Story reading         | #492 and #508, merged        | Milestones 2 to 8   | None                                                                            |
+| C. Imported assets       | #453, merged                 | Milestones 9 to 12  | None                                                                            |
+| D. Vite adapter          | #493, #511, and #597, merged | Milestones 13 to 17 | Two follow-up items of #597 that wait for the user                              |
+| J. Spike for decision 18 | #349, merged                 | Milestone 37        | None                                                                            |
+| E. Storybook folders     | #613, merged                 | Milestones 18 to 22 | Three follow-up items of #613 that wait for the user                            |
+| F. Failed stories        | #524, merged                 | Milestones 23 to 25 | Two follow-up items that wait for the user                                      |
+| G. Storybook links       | #617 and #625, merged        | Milestones 26 to 29 | Six follow-up items of #617 and #625 that wait for the user                     |
+| H. Setup on Vite         | #618, #626, and #644, merged | Milestones 30 to 33 | Follow-up items of #618, #626, and #644 that wait for the user                  |
+| I. Story component usage | #628, merged                 | Milestones 34 to 36 | 15 follow-up items of #628 that wait for the user, and 8 to fix after the merge |
+| All                      | None                         | Nothing             | Milestone 38, which ends with the pull request into `main`                      |
 
 ### Answers of 2026-11-25
 
@@ -174,8 +176,8 @@ On 2026-12-01 the user chose B of
 [track H decision 2](#track-h-decision-2-the-vite-floor-fails-the-dependency-audit)
 and D of
 [track H decision 3](#track-h-decision-3-renderer-css-of-html-documents-under-folder-graphs),
-and track H applies them. The user also chose D of the follow-up item
-`renderer-route-folder-path.md`, and track H applies it. The
+and D of the follow-up item `renderer-route-folder-path.md`. Pull request
+#644 applied all three. The
 user chose to decide the other follow-up items after this branch merges into
 `main`. On 2026-11-28 the user answered track E decision 1 with F, and track
 I decision 3 with a spike of its option J, with option I as the fallback. The
@@ -340,9 +342,9 @@ and its recommended option. They block no milestone.
 ### Defects in merged code
 
 The first review of track B found defects in the code that pull request
-#492 merged. Pull request #508 fixed them. This item remains. It needs no
-decision, and a branch from this branch fixes it as its file says. Fix it
-before the pull request into `main`.
+#492 merged. Pull request #508 fixed them. This item remains. Its fix adds
+files to a check, so it needs the user's approval, and it waits with the
+other follow-up items until after this branch merges into `main`.
 
 - [crate-topic-pages-skip-link-check.md](follow-ups/crate-topic-pages-skip-link-check.md):
   the Markdown link check does not read crate topic pages.
@@ -359,21 +361,16 @@ branch fixes each one as its file says.
 
 ### How to continue
 
-1. Bring the decisions and the follow-up items above to the user, with their
-   recommended options. Ask for all of them in one message.
-2. Apply each answer in the milestone that waits for it, and record the
-   answer in this plan with its date.
-3. Fix the defect in merged code above. Finish track D: Milestones 14, 15,
-   and 17 run on its track branch, with the review of Milestone 17 against
-   this branch.
-4. Merge `main` into this branch before a track starts. Only this branch
-   merges `main`. Each track branch merges this branch.
-5. Start tracks E to I in the order of the [Tracks](#tracks) table. Each
-   track works on a branch from this branch and opens a pull request into
-   this branch.
-6. At a slice boundary, open the pull request from this branch into `main`,
-   as design call 1 says. Ask the user before it merges, because a push to
-   `main` deploys Mokly Cloud.
+1. Run Milestone 38 on this branch: the targeted tests, the complete gate,
+   the test matrix, and the review of the whole diff against `origin/main`.
+2. Merge `main` into this branch again when `main` moves. Only this branch
+   merges `main`.
+3. Before the pull request into `main` merges, ask the user, because a push
+   to `main` deploys Mokly Cloud. Ask also whether any follow-up item of
+   track I, such as `story-slot-placements-with-different-inputs.md`, must
+   be fixed first.
+4. After the merge, bring the follow-up items that wait for the user to the
+   user, as the user chose on 2026-11-30.
 
 ## Decisions
 
@@ -5014,12 +5011,12 @@ Depends on: 30
 - [x] Test a story render with a `react-vite` fixture and a `nextjs-vite`
       fixture, on the Storybook release that the lockfile installs. Add the
       development packages under the dependency rules. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [ ] Test the supported Storybook range in CI with a `react-vite` fixture
-      and a `nextjs-vite` fixture. Add the development packages under the
-      dependency rules. This TODO waits for the user's answer for the newest
-      end of each range in
-      [vite-version-range-ci.md](follow-ups/vite-version-range-ci.md): a
-      release smoke or a scheduled job.
+- On 2026-12-01 the test of the newest end of each supported range moved to
+  the follow-up item
+  [vite-version-range-ci.md](follow-ups/vite-version-range-ci.md), because
+  the user decides it after this branch merges into `main`. The item holds
+  the `react-vite` and `nextjs-vite` fixtures and the choice between a
+  release smoke and a scheduled job.
 - [x] Test the floor of the Vite peer range and of the Storybook range, as
       answer D of 2026-11-30 in
       [vite-version-range-ci.md](follow-ups/vite-version-range-ci.md) and
