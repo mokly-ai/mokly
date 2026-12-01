@@ -126,9 +126,11 @@ Decision: Share waits rather than showing the publication-level link first,
 because a reader who copies at once would share the publication instead of the
 screen. When [`listScreens`](./viewer-read-model.md#screens--listscreens)
 answers `operation-unavailable`, Share hides its Screen group, as for a
-publication without a comparison, and offers no Try again for it. Decision:
-Share hides the group rather than offering Try again, because the API gives the
-same answer to every retry.
+publication without a comparison, and offers no Try again for it. Every other
+failure of the list keeps its failed state and Try again. Decision: Share hides
+the group rather than offering Try again, because this answer says that the
+publication has no screen list to offer, as a publication without a comparison
+has none.
 
 ### Workspace Role
 
