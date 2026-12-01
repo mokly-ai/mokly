@@ -80,7 +80,7 @@ pub fn deployment(text: &str) -> Result<DeploymentFileV1, ReadError> {
     Ok(deployment)
 }
 
-/// Decode an entry detail after its version gate.
+/// Decode an entry detail after its version gate, and validate its content and usage rows.
 pub fn detail(text: &str) -> Result<EntryDetailV5, ReadError> {
     let detail: EntryDetailV5 = decode(text, "entry detail", versions::ENTRY_DETAIL)?;
     detail_validation::validate(&detail)?;
@@ -88,7 +88,8 @@ pub fn detail(text: &str) -> Result<EntryDetailV5, ReadError> {
 }
 
 /// Decode a receiver's detail, checking its version, content, and public-data privacy.
-/// Unknown record fields are ignored. Contextual usage checks need the index and component details.
+/// Unknown record fields are ignored. Usage rows get the same checks as in `detail`.
+/// Contextual usage checks need the index and component details.
 pub fn detail_lenient(text: &str) -> Result<EntryDetailV5, ReadError> {
     let detail = decode_with_mode(text, "entry detail", versions::ENTRY_DETAIL, Mode::Lenient)?;
     detail_validation::validate(&detail)?;

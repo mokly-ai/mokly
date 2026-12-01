@@ -7,7 +7,7 @@ use mokly_model::review_affected::ReviewSide;
 
 use crate::comparison_types::ViewKey;
 
-use super::affected_reference_tests::{evidence, evidence_at, links};
+use super::affected_reference_tests::{evidence, evidence_at, rows};
 use super::support::{classified, entry, result};
 
 #[test]
@@ -22,7 +22,7 @@ fn an_added_component_consumer_does_not_request_a_comparison() {
             classified("new/status", EntryKind::Component, ReviewState::Added),
         ],
     );
-    let projected = links(
+    let projected = rows(
         &mut result,
         "new/status",
         vec![evidence(ReviewSide::After, "new/status")],
@@ -52,7 +52,7 @@ fn an_added_view_is_ineligible_but_an_unchanged_view_can_compare() {
             classification,
         ],
     );
-    let projected = links(
+    let projected = rows(
         &mut result,
         "status",
         vec![
@@ -64,14 +64,14 @@ fn an_added_view_is_ineligible_but_an_unchanged_view_can_compare() {
     assert!(
         !projected
             .iter()
-            .find(|link| link.viewport == Viewport::Mobile)
+            .find(|row| row.viewport == Viewport::Mobile)
             .unwrap()
             .comparison_eligible
     );
     assert!(
         projected
             .iter()
-            .find(|link| link.viewport == Viewport::Desktop)
+            .find(|row| row.viewport == Viewport::Desktop)
             .unwrap()
             .comparison_eligible
     );
@@ -109,7 +109,7 @@ fn nested_consumer_links_use_their_displayed_light_fallback() {
         );
         let mut usage = evidence(ReviewSide::After, "outer");
         usage.context.color_scheme = ColorScheme::Dark;
-        let projected = links(&mut result, "inner", vec![usage]);
+        let projected = rows(&mut result, "inner", vec![usage]);
         assert_eq!(projected.len(), 1);
         assert_eq!(projected[0].entry_path, "inner");
         assert_eq!(projected[0].color_scheme, ColorScheme::Dark);
@@ -142,7 +142,7 @@ fn an_added_dark_view_does_not_borrow_an_unchanged_light_view() {
     );
     let mut usage = evidence(ReviewSide::After, "status");
     usage.context.color_scheme = ColorScheme::Dark;
-    let projected = links(&mut result, "status", vec![usage]);
+    let projected = rows(&mut result, "status", vec![usage]);
     assert_eq!(projected.len(), 1);
     assert!(!projected[0].comparison_eligible);
 }

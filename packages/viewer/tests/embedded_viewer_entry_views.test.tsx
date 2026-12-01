@@ -143,6 +143,8 @@ test("the embedded viewer requests a variant parent and shows its usage", async 
         direct: true,
         removed: false,
         comparisonEligible: false,
+        instances: 1,
+        views: 2,
       },
     ],
   };

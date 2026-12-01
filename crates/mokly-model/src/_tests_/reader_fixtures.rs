@@ -68,11 +68,11 @@ pub(super) fn details() -> Vec<Value> {
         "count":{"kind":"number","minimum":0,"maximum":10,"step":2},
         "tone":{"kind":"select","options":[{"label":"Calm","value":"calm"},{"label":"loud","value":"loud"}]}});
     action["controlOrder"] = json!(["label", "disabled", "count", "tone"]);
-    let link = json!({"entryPath":"product/browse/home","entryKind":"screen","title":"Home",
+    let row = json!({"entryPath":"product/browse/home","entryKind":"screen","title":"Home",
         "viewport":"mobile","colorScheme":"light","instanceKey":"a1".repeat(32),
-        "direct":true,"removed":false,"comparisonEligible":true});
-    action["workspace"]["usedBy"] = json!([link]);
-    action["workspace"]["affected"] = json!([link]);
+        "direct":true,"removed":false,"comparisonEligible":true,"instances":1,"views":2});
+    action["workspace"]["usedBy"] = json!([row]);
+    action["workspace"]["affected"] = json!([row]);
     ["current", "removed"]
         .into_iter()
         .flat_map(|kind| value[kind].as_object().unwrap().values().cloned())
@@ -84,6 +84,14 @@ pub(super) fn detail(path: &str) -> Value {
         .into_iter()
         .find(|value| value["entry"]["path"] == path)
         .unwrap()
+}
+
+pub(super) fn invalid_usage_row_fields() -> [(&'static str, Value); 3] {
+    [
+        ("instanceKey", json!("invalid")),
+        ("instances", json!(0)),
+        ("views", json!(0)),
+    ]
 }
 
 pub(super) fn extend(value: &mut Value) {

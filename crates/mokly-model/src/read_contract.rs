@@ -146,6 +146,9 @@ pub enum ContractViolation {
     /// Workspace lists must be present only on their detail owner.
     #[error("workspace lists are misplaced or incomplete")]
     Workspace,
+    /// A usage row has an invalid instance key or a zero count.
+    #[error("invalid usage row")]
+    UsageRow,
     /// Detail control order must list every editable property exactly once.
     #[error("detail control order must list every editable property exactly once")]
     ControlOrder,

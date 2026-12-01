@@ -4,8 +4,9 @@ use std::collections::BTreeMap;
 
 use serde::Deserialize;
 
+use crate::axes::{ColorScheme, Viewport};
 use crate::projection_usage;
-use crate::public_detail::EntryDetailV5;
+use crate::public_detail::{EntryDetailV5, UsageRow, VisualKind};
 use crate::readers;
 use crate::usage::{CatalogueUsage, ComponentInputOwner, ComponentInstanceRecord};
 
@@ -48,29 +49,68 @@ fn variant_slot_self_use_is_retained_and_its_child_is_transitive() {
         slot_key: None,
         ..instance.clone()
     };
-    variant.views[0].usage = CatalogueUsage::Ready {
-        instances: vec![instance, child],
-        slots: Vec::new(),
-        ranges: Vec::new(),
-    };
+    for view in &mut variant.views {
+        view.usage = CatalogueUsage::Ready {
+            instances: vec![instance.clone(), child.clone()],
+            slots: Vec::new(),
+            ranges: Vec::new(),
+        };
+    }
     let borrowed = details
         .current
         .iter()
         .map(|(path, detail)| (path.clone(), detail))
         .collect();
     let workspaces = projection_usage::workspaces(&borrowed, &index);
-    let links = workspaces["components/action"].used_by.as_ref().unwrap();
-    assert_eq!(links.len(), 2);
-    assert!(
-        links
-            .iter()
-            .all(|link| link.entry_path == "components/action/default")
+    let row = UsageRow {
+        entry_path: "components/action/default".into(),
+        entry_kind: VisualKind::Component,
+        title: "Default".into(),
+        viewport: Viewport::Mobile,
+        color_scheme: ColorScheme::Light,
+        instance_key: "a".repeat(64),
+        direct: true,
+        removed: false,
+        comparison_eligible: false,
+        instances: 2,
+        views: 2,
+    };
+    assert_eq!(
+        workspaces["components/action"].used_by,
+        Some(vec![row.clone()])
     );
-    assert_eq!(links[0].instance_key, "a".repeat(64));
-    assert!(links[0].direct);
-    assert_eq!(links[1].instance_key, "b".repeat(64));
-    assert!(!links[1].direct);
     assert!(workspaces["components/action/default"].used_by.is_none());
+    let variant = details
+        .current
+        .get_mut("components/action/default")
+        .unwrap();
+    for view in &mut variant.views {
+        view.usage = CatalogueUsage::Ready {
+            instances: vec![
+                ComponentInstanceRecord {
+                    component_id: "components/frame".into(),
+                    ..instance.clone()
+                },
+                child.clone(),
+            ],
+            slots: Vec::new(),
+            ranges: Vec::new(),
+        };
+    }
+    let borrowed = details
+        .current
+        .iter()
+        .map(|(path, detail)| (path.clone(), detail))
+        .collect();
+    assert_eq!(
+        projection_usage::workspaces(&borrowed, &index)["components/action"].used_by,
+        Some(vec![UsageRow {
+            instance_key: "b".repeat(64),
+            direct: false,
+            instances: 1,
+            ..row
+        }]),
+    );
     details
         .current
         .get_mut("product/browse/home")

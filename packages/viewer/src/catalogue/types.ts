@@ -42,7 +42,7 @@ export type {
   ReviewState,
   RuleEvidence,
   RuleStatus,
-  UsageLink,
+  UsageRow,
   UseCaseStep,
   ViewEvidence,
   Workspace,

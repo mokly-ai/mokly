@@ -1,12 +1,12 @@
-//! Index affected consumers and preserve first-seen ordering with one key per link.
+//! Index affected consumers and group their uses in evidence order.
 //! Each consumer is the entry whose views its evidence names, so a component
 //! variant's own detail names the changed component and can compare.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_model::axes::EntryKind;
-use mokly_model::canonical;
-use mokly_model::public_detail::{RelatedComponent, UsageLink, VisualKind};
+use mokly_model::projection_usage::{self, UsageConsumer, UsageOccurrence};
+use mokly_model::public_detail::{RelatedComponent, UsageRow, VisualKind};
 use mokly_model::review_affected::{ConsumerKind, ReviewSide};
 
 use crate::comparison_types::ComparisonResult;
@@ -17,14 +17,15 @@ use crate::projection_reference::References;
 pub(crate) struct Affected {
     pub(crate) consumers: BTreeSet<String>,
     pub(crate) related: BTreeMap<String, Vec<RelatedComponent>>,
-    pub(crate) links: BTreeMap<String, Vec<UsageLink>>,
+    pub(crate) rows: BTreeMap<String, Vec<UsageRow>>,
 }
 
 pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affected {
     let mut output = Affected::default();
     let references = References::new(result);
     let mut related_seen = BTreeSet::new();
-    let mut links_seen = BTreeSet::new();
+    let mut uses_seen = BTreeSet::new();
+    let mut uses: BTreeMap<&str, Vec<UsageOccurrence<'_>>> = BTreeMap::new();
     for effect in &result.review.affected {
         let mut projected = Vec::new();
         for evidence in &effect.evidence {
@@ -84,39 +85,37 @@ pub(crate) fn index(result: &ComparisonResult, context: &Context<'_>) -> Affecte
             let Some(instance) = evidence.via.last() else {
                 continue;
             };
-            let kind = match effect.consumer.kind {
-                ConsumerKind::Screen => EntryKind::Screen,
-                ConsumerKind::Component => EntryKind::Component,
+            let (kind, entry_kind) = match effect.consumer.kind {
+                ConsumerKind::Screen => (EntryKind::Screen, VisualKind::Screen),
+                ConsumerKind::Component => (EntryKind::Component, VisualKind::Component),
             };
-            let link = UsageLink {
-                entry_path: target.metadata.path.clone(),
-                entry_kind: match kind {
-                    EntryKind::Screen => VisualKind::Screen,
-                    _ => VisualKind::Component,
+            let occurrence = UsageOccurrence {
+                consumer: UsageConsumer {
+                    entry_path: &target.metadata.path,
+                    entry_kind,
+                    title: &target.metadata.title,
+                    removed: target.removed,
+                    comparison_eligible: context.view_can_compare(
+                        &target.metadata.path,
+                        kind,
+                        evidence.context.viewport,
+                        evidence.context.color_scheme,
+                    ),
                 },
-                title: target.metadata.title.clone(),
                 viewport: evidence.context.viewport,
                 color_scheme: evidence.context.color_scheme,
-                instance_key: instance.instance_key.clone(),
+                instance_key: &instance.instance_key,
                 direct: evidence.via.len() == 1,
-                removed: target.removed,
-                comparison_eligible: context.view_can_compare(
-                    &target.metadata.path,
-                    kind,
-                    evidence.context.viewport,
-                    evidence.context.color_scheme,
-                ),
             };
-            let key = canonical::to_string(&link)
-                .expect("UsageLink contains only strings, booleans, and JSON enum values");
-            if links_seen.insert((effect.changed_component_id.as_str(), key)) {
-                output
-                    .links
-                    .entry(effect.changed_component_id.clone())
-                    .or_default()
-                    .push(link);
+            let component = effect.changed_component_id.as_str();
+            if uses_seen.insert((component, occurrence)) {
+                uses.entry(component).or_default().push(occurrence);
             }
         }
     }
+    output.rows = uses
+        .into_iter()
+        .map(|(path, occurrences)| (path.to_owned(), projection_usage::group(occurrences)))
+        .collect();
     output
 }

@@ -104,7 +104,7 @@ export type { SourceLocation } from "./generated/catalogue/SourceLocation.js";
 export type { StringTag } from "./generated/catalogue/StringTag.js";
 export type { True } from "./generated/catalogue/True.js";
 export type { Types } from "./generated/catalogue/Types.js";
-export type { UsageLink } from "./generated/catalogue/UsageLink.js";
+export type { UsageRow } from "./generated/catalogue/UsageRow.js";
 export type { UseCaseStep } from "./generated/catalogue/UseCaseStep.js";
 export type { ViewEvidence } from "./generated/catalogue/ViewEvidence.js";
 export type { Viewport } from "./generated/catalogue/Viewport.js";

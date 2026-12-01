@@ -404,7 +404,7 @@ each view's state, ignore ids, and resource evidence, and a current screen's or
 component's base side, for current and removed details. These records carry
 every public fact of the review result, which no file holds.
 `projection_workspace::apply`
-joins ready usage with indexed affected links and caller-owned input changes.
+joins ready usage rows with indexed affected rows and caller-owned input changes.
 It reads base usage through `RenderGeneration::comparison_usage`, so a kept
 base view needs no document restore. The reader of a kept base checks its own
 cancellation, then forwards this read to the kept capture. When the forwarded
@@ -418,13 +418,14 @@ visual details after the caller proves base usage. The static caller owns file
 inventory and identity. The engine owns classification, removal selection, and
 historical snapshot IDs.
 
-Affected Usage links resolve each evidence entry from its own side. They keep
-current variants through accepted moves and retain selected historical
-variants. Each link's destination is the entry whose views its evidence names.
-A variant groups under its own resolved destination when its original parent
-has none, and no group links to a different-kind replacement at the parent's
-path. The [Changes controls contract](../../docs/protocol/mokly-changes-controls.md)
-owns link eligibility.
+The affected projection resolves each use from its evidence side and groups
+the uses in evidence order. It keeps current variants through accepted moves
+and retains selected historical variants. A variant groups under its own
+resolved destination when its original parent has none. A replacement of a
+different kind at the parent's path cannot receive the row. Each row opens
+the first use of its group. See the
+[usage row contract](../../docs/protocol/mokly-live-evidence.md#usage-rows) and
+the [Changes controls contract](../../docs/protocol/mokly-changes-controls.md).
 
 ## Quick Start
 

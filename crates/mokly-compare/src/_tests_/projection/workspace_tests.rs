@@ -1,7 +1,7 @@
 //! Historical eligibility and deduplicated affected consumers use one shared policy.
 
 use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
-use mokly_model::public_detail::{InputChange, UsageLink, VisualKind};
+use mokly_model::public_detail::{InputChange, UsageRow, VisualKind};
 use mokly_model::review::{ReviewEntryAddress, ReviewState};
 use mokly_model::review_affected::{
     AffectedConsumer, AffectedConsumerAddress, AffectedInstance, AffectedUsageEvidence,
@@ -81,7 +81,7 @@ fn removed_components_can_compare_but_removed_screens_cannot() {
             .used_by
             .as_mut()
             .unwrap()
-            .push(UsageLink {
+            .push(UsageRow {
                 entry_path: path.into(),
                 entry_kind: if kind == EntryKind::Screen {
                     VisualKind::Screen
@@ -95,6 +95,8 @@ fn removed_components_can_compare_but_removed_screens_cannot() {
                 direct: true,
                 removed: true,
                 comparison_eligible: !eligible,
+                instances: 1,
+                views: 1,
             });
         projection_workspace::apply(&mut historical, &result).unwrap();
         assert_eq!(

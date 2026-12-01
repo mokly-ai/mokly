@@ -1,6 +1,6 @@
 /** Serializable, source-derived state shared by every delivery's inspector. */
 
-import type { EntryChangeReason, InputChange, UsageLink } from "@mokly/model";
+import type { EntryChangeReason, InputChange, UsageRow } from "@mokly/model";
 
 import type { ShellCatalogueComponent } from "../catalogue/scoped_types.js";
 import type { GeneratedComponentView } from "../components/views.js";
@@ -16,7 +16,6 @@ import type { ChangedViewsBySelection } from "./workspace_views_data.js";
 
 export type { EntryStatus } from "./view_status.js";
 export type { WorkspaceVariant } from "./workspace_variants.js";
-export type { UsageLink } from "@mokly/model";
 export interface WorkspaceData {
   /** False when the detail that carries this entry's Usage lists is absent. */
   usageComplete?: boolean;
@@ -39,8 +38,8 @@ export interface WorkspaceData {
    */
   viewStates: ViewStatesBySelection;
   variants: readonly WorkspaceVariant[];
-  usedBy: readonly UsageLink[];
-  affected: readonly UsageLink[];
+  usedBy: readonly UsageRow[];
+  affected: readonly UsageRow[];
   status?: EntryStatus;
   /** Whether Changes lists the routed entry; absent until Changes is ready. */
   included?: boolean;

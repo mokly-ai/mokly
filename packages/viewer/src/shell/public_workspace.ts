@@ -64,6 +64,7 @@ function variantStatus(
 /**
  * The routed entry's workspace from the index and the route's held details.
  * `base` is the index's branch name; it stays empty when the index names none.
+ * Usage rows come from the detail that owns the two lists.
  * The detail's direct reasons reach Details before any comparison loads, when
  * Changes lists the entry.
  */

@@ -5,7 +5,7 @@ import type { Viewport } from "./Viewport.js";
 import type { VisualKind } from "./VisualKind.js";
 
 // prettier-ignore
-export type UsageLink = {
+export type UsageRow = {
 /**
  * Consuming screen or component entry path.
  */
@@ -19,26 +19,34 @@ entryKind: VisualKind,
  */
 title: string,
 /**
- * Viewport axis.
+ * Viewport of the first use.
  */
 viewport: Viewport,
 /**
- * Scheme axis.
+ * Color scheme of the first use.
  */
 colorScheme: ColorScheme,
 /**
- * Scoped instance key.
+ * Scoped instance key of the first use.
  */
 instanceKey: string,
 /**
- * Whether the use is direct.
+ * Whether any use is direct.
  */
 direct: boolean,
 /**
- * Whether this is a historical use.
+ * Whether the consumer is historical.
  */
 removed: boolean,
 /**
- * Whether the use can be compared.
+ * Whether the row opens a consumer that can be compared.
  */
-comparisonEligible: boolean, };
+comparisonEligible: boolean,
+/**
+ * Number of distinct instance keys in the group.
+ */
+instances: number,
+/**
+ * Number of distinct viewport and color scheme pairs in the group.
+ */
+views: number, };
