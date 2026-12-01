@@ -161,7 +161,7 @@ The user answered D1 to D7 with "1 = A, 2 = A, 3 = B, 4 = A, 5 = A, 6 = A,
   gives a way forward that works, in the same pull request. The answer also
   resolves that follow-up item.
 
-### Open decisions, 2026-11-27 and 2026-11-28
+### Decisions raised, 2026-11-27 and 2026-11-28 (answered 2026-12-01)
 
 - **D8. The words on the private comparison overlay.** The overlay reuses the
   blocked stage card, so D7 gives it words that are false there. The message
@@ -197,6 +197,52 @@ The user answered D1 to D7 with "1 = A, 2 = A, 3 = B, 4 = A, 5 = A, 6 = A,
   rule, so each `access` call exchanges or joins one in flight) and D (one
   exchange and a remount before the blocked stage, which changes D3). The
   findings file of that branch holds the full item.
+
+### User answers, 2026-12-01
+
+The user answered D8, D9 and D10, and the two follow-up items that asked
+them, with "go with your recommendations".
+
+- **D8. The words on the private comparison overlay: B.** The overlay gets a
+  card of its own with the title **Comparisons aren’t available for private
+  publications** and the text "Choose another screen to keep browsing.", and
+  no action. Not chosen: A, the title alone; C, a small notice at an edge of
+  the canvas that takes no pointer input; D, a **Close** button; E, clearing
+  the overlay on the next click or key; F, no compare modes for private
+  catalogues; G, a viewer event when the compare mode changes. Reason: true
+  words and one way back, with no rule change. The overlay still stays over
+  the current screens after **Current** until the selection changes; that
+  part stays in `plans/follow-ups/private-comparison-overlay-blocks-current.md`.
+- **D9. Which frames get the bearer, and how renewal reaches them: D with G.**
+  After its handshake, the probe sends the existing `request` message once,
+  only when the access worker controls its page. The adapter answers after
+  `ready`, and it sends later renewals only to frames that asked. When the
+  start page's cookie check passes while an access worker controls the page,
+  the start page removes that worker before it reloads. Not chosen: A, an
+  `access` call after the first direct `ready`; B, a host option with the
+  confirmed token; C, a new probe message; E, a token at each `ready`; F, D
+  and a token only after the cookie fails. Reason: it fixes frames that load
+  directly, renewals during a remount, and renewals to cookie frames, and it
+  keeps the "cookie first" call. It changes the published start page and
+  probe, so it lands before this branch merges into `main`.
+- **D10. A frame can get back a rejected token: E.** The start page's
+  `request` says when the access worker already controls the page, which
+  means that the worker's token failed. The host's `access` callback then
+  always runs a new exchange, and it keeps the two-minute reuse otherwise.
+  Not chosen: A, change nothing; C, no reuse at all; D, one exchange and a
+  remount before the blocked stage. Reason: it closes the gap with no extra
+  exchanges in normal use, inside the same start page change as D9.
+- **The access worker's token order: D** of
+  `plans/follow-ups/access-worker-keeps-latest-expiry-unverified.md`. The
+  worker stores the newest delivered token, not the token with the latest
+  unverified expiry. Not chosen: A, change nothing; B, a server check of the
+  expiry; E, only start page hand-offs replace; F, a test request before a
+  replacement. Reason: it removes trust in an expiry that nothing verifies.
+  The worker is a published file, so it lands with D9.
+- **The image smoke: B** of `plans/follow-ups/image-smoke-runs-in-no-gate.md`.
+  The smoke runs in the Deploy workflow's `build` job and stops a deploy that
+  fails it. This is outside this plan: the nested workspace "Image smoke in
+  the Deploy workflow" opens its own pull request into `main`.
 
 ### Design calls
 
@@ -409,8 +455,10 @@ D7 B gives the blocked stage new words and removes its new-tab action.
       `docs/protocol/cloud/product-copy.md`.
 - [x] Run the cloud mockup check that `docs/mockups/README.md` gives, and
       look at the changed screen at desktop and mobile widths.
-- [ ] Update the design and the TODOs of this plan for each problem that the
+- [x] Update the design and the TODOs of this plan for each problem that the
       mockup shows.
+      The mockup showed the comparison overlay problem: D8 and Milestones 9a
+      and 9b.
 
 ## Milestone 5: Documentation for the embedded route
 
@@ -531,7 +579,7 @@ its own words wait for D8.
 - [ ] Run the cloud mockup check that `docs/mockups/README.md` gives, and
       look at the comparison screen at desktop and mobile widths.
 - [ ] Update the design and the TODOs of this plan for each problem that the
-      mockup shows. This also closes the last TODO of Milestone 4.
+      mockup shows.
 
 ## Milestone 9b: Comparison overlay words in the app
 
@@ -546,9 +594,68 @@ Depends on: 9a
       slot, and remove the status line of `docs/protocol/cloud/viewer.md` that
       links this milestone.
 
+## Milestone 9c: Documentation for renewal by request
+
+Depends on: the answers to D9 and D10
+
+Nothing of the access channel has been released yet, so its version 1 can
+change its message shapes.
+
+- [ ] Update `docs/protocol/mokly-frame-access.md`: - After its handshake, the relay sends the existing `request` once,
+      only when the access worker controls its document (D9 D). - The adapter answers a `request` after `ready` with its token, and it
+      sends later renewals only to frames that asked (D9 D). A frame joins
+      the renewal clock only when it has asked and is ready. - The start page's `request` says whether an access worker already
+      controls the page (D10 E). - When the start page's cookie check passes while an access worker
+      controls the page, the start page unregisters that worker before it
+      reloads (D9 G). - The access worker stores the newest delivered token (token order D).
+- [ ] Update `docs/protocol/mokly-frame-adapter.md` for the argument that the
+      `access` callback gets, and `docs/protocol/cloud/viewer-host.md`
+      ("Sources"): when a call says that the access worker already controls
+      the page, the host runs a new exchange; otherwise the two-minute reuse
+      stays.
+- [ ] Align the access pages with the merge of `main` #602, which rejects a
+      page from an earlier Mokly with the error `version`: scope the
+      sentence of `mokly-frame-access.md` that earlier releases keep
+      inspection to pages whose probe speaks the current wire version, state
+      that a recognized version 3 reply takes precedence over the access
+      failure path after a reload, and state in
+      `docs/protocol/mokly-frame-probe-wire.md` what a version 3 reply during
+      a back-forward cache restore does (the merged adapter disposes the
+      session and rejects pending requests with `version`).
+- [ ] Update the READMEs of `packages/frame` and `packages/app` where they
+      describe these rules.
+
+## Milestone 9d: Mokly renewal by request
+
+Depends on: 9c
+
+- [ ] Probe relay: after the handshake, send `request` once when an access
+      worker controls the document. Keep the probe within its 12,288-byte
+      budget.
+- [ ] Adapter: answer a `request` after `ready`; add a frame to the renewal
+      clock only when it has asked and is ready; send renewals only to those
+      frames; pass the start page's flag to the host's `access` callback.
+- [ ] Start page: send whether an access worker controls the page in its
+      `request`; unregister a controlling access worker when the cookie check
+      passes, before the reload.
+- [ ] Access worker: store the newest delivered token. Delete
+      `plans/follow-ups/access-worker-keeps-latest-expiry-unverified.md`.
+- [ ] Package tests for each rule. Regenerate the contract fixtures with
+      `cargo xtask mokly-fixtures`.
+
+## Milestone 9e: App fresh token for a failed worker
+
+Depends on: 9c, 9d
+
+- [ ] In `packages/app/src/viewer/access-exchange.ts`, run a new exchange
+      when the adapter's `access` call says that the access worker already
+      controls the page, and keep the two-minute reuse otherwise.
+- [ ] App tests for both cases, and remove the status lines that link this
+      milestone.
+
 ## Milestone 10: End-to-end proof
 
-Depends on: 9
+Depends on: 9b, 9e
 
 - [ ] An app browser spec that drops the catalogue cookie at the network,
       not through a site setting that also blocks workers: a private screen
