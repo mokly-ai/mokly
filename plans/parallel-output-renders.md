@@ -69,6 +69,10 @@ Contract owners:
   signal through the stage writer's cancellation handle. The graph's render
   path checks cancellation, but a restore from the head capture and its
   source fallback do not, so an interrupt could still start queued restores.
+- My call, 2026-12-01, after review finding 6: the result map of the
+  assembly reads has `store` and `take` methods that take the lock only after
+  a read returns, so no read runs while the lock is held. A shared
+  ordered-results helper in `mokly-graph` is a follow-up item.
 - My call, 2026-11-30: when the stream ends before it supplies every
   document, assembly fails with the internal error `IncompleteDocuments`
   instead of writing a partial catalogue. No product path reaches it today.
@@ -135,9 +139,9 @@ Depends on: every other milestone
       capture, option C of the decision, so that each view renders once.
 - [x] State the window of rendered views in the memory rule of
       `docs/protocol/mokly-export.md`, which still said one view at a time.
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-- [ ] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [x] Commit with Conventional Commits and push the branch.
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
@@ -148,7 +152,10 @@ Depends on: every other milestone
       design calls of this plan with their dates, a permalink to this plan,
       and the follow-up items that the change adds.
 
-Evidence: `.context/parallel-output-renders/follow-up-items-check-1.md`.
+Evidence: `.context/parallel-output-renders/follow-up-items-check-1.md` to
+`-3.md`, and the review folder
+`.context/reviews/calummoore/cpu-performance-issue-59gf/`. The plan deletion
+and the pull request wait for the user's answer on review finding 5.
 
 ## Post-merge follow-up (non-blocking)
 
