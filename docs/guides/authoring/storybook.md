@@ -50,11 +50,15 @@ renders as a variant at the entry path plus its export name. Under the default
 `specs` root, `Default` renders at `components/Button`. `Disabled` renders at
 `components/Button/Disabled`. Mokly does not repeat `Default` as a variant.
 
+A stories file's path comes from its folders and its file name up to the
+first dot. For example, `Button.compact.stories.tsx` gives the path segment
+`Button`. See [Screen paths](/docs/authoring/screens/#screen-paths).
+
 Mokly does not render a page for the meta itself, so the meta's `args` do not
 need to be complete. The last segment of the meta's `title` gives the entry's
 display title. It does not change the path. If the meta omits `title`, Mokly
-uses the component's `displayName`, else its `name`, else the file name
-without the stories extension.
+uses the component's `displayName`, else its `name`, else the same file name
+it uses for the path.
 
 Each variant's title is its story's `name`, else its `storyName`, else
 Storybook's start case of the export name. For example, `LargeButton` shows as
@@ -601,9 +605,9 @@ without a warning. If the adapter is off, Mokly gives a
 
 ## When a story cannot render
 
-If story composition, a loader, a hook, a cleanup, or the render throws, Mokly
-shows an error document in each affected view. The build continues with the
-other stories.
+If story composition, a loader, a hook, a cleanup, or the render throws while
+Mokly renders a view, that view shows an error document. The build continues
+with the other stories.
 
 The error document names the story. It shows the failure reason with absolute
 paths removed. It uses only its own styles. Its colors follow the view's light
@@ -624,6 +628,11 @@ warning:
 render timeout or crash stops the build. An error in Mokly's own components
 and helpers still stops the build. Invalid props for a `defineComponent`
 wrapper are one example.
+
+An error while Mokly reads the stories in a file stops the build with
+`bundle-failed` before any views render. Fix the story or add its export name
+to the meta's `excludeStories`. Excluding the story also removes it from
+Storybook.
 
 Use code that can render on the server without browser APIs such as `window`
 or `document`.

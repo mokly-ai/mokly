@@ -60,6 +60,8 @@ command, including Serve and `build`.
 Aliases, plugins, and `import.meta.env` values from `.env` files apply to
 mockups, components, the renderer, and stories.
 Queries such as `?raw` work as in `vite dev`.
+An asset import with `?inline` gives a `data:` URL.
+That URL fails the build in a rendered `src` or `href`.
 SVGR's `?react` imports use the project's SVGR plugin.
 
 Mokly uses one `react` and one `react-dom` installation across the catalogue.

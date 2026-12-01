@@ -119,11 +119,9 @@ See [styles](/docs/authoring/styles/).
 `packageRoots`, `resolveExtensions`, and `sourcePackages`. These describe your
 product's module layout. Mokly supplies no application-specific aliases.
 React and React DOM resolve from the consumer. CSS imports use Mokly's delivery
-rules. Only `empty` can override `.css` and `.module.css` handling.
+rules.
 
-A `file` loader in `moduleResolution.loaders` delivers the file and gives your
-code a URL. Use it for `.txt` or the [asset types in the Styles guide](/docs/authoring/styles/#import-images-fonts-and-media).
-The build fails if Mokly applies `file` to any other type.
+For loader settings, see [Loader choices](/docs/authoring/styles/#loader-choices).
 
 Set `vite` to `true` or `{}` to compile JavaScript with the project's Vite
 setup. See [Vite](/docs/authoring/vite/) for installation and module settings.

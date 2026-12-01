@@ -103,6 +103,7 @@ Import an image, font, or media file from your component.
 Use the imported value in `src`, `srcset`, `poster`, `href`, or a `style` `url()`.
 Mokly delivers the file.
 Mokly gives each document a working relative URL to the file.
+The imported value is an asset token, not a URL that code can fetch during a render.
 
 ```tsx
 import logo from "./logo.png";
@@ -114,6 +115,9 @@ export function Logo() {
 
 Code can append a `?query` or a `#fragment` to the imported value.
 Use a `#fragment` to select an icon from an SVG sprite.
+
+A `data:` URL in a rendered `src` or `href` fails the build.
+Use an import that delivers the file, or a relative URL to a public file.
 
 These file extensions work as asset imports.
 Extension matching is case-sensitive.
@@ -192,16 +196,18 @@ with its React tree.
 
 ## Loader choices
 
-These asset loader choices apply without the Vite adapter.
-An asset import's default value is not a URL that code can fetch during a render.
-Use `binary` or `text` in `moduleResolution.loaders` to read the file's bytes or text.
-A configured loader overrides asset delivery for its extension.
-A `.txt` import gives its text by default.
+Only the default compiler applies these asset loaders.
+For Vite, see [Module settings](/docs/authoring/vite/#module-settings).
 
-A `file` loader in `moduleResolution.loaders` gives your code a URL. Mokly
-delivers the file as it does for an image import. Use `file` for `.txt` or
-the [asset types listed in this guide](/docs/authoring/styles/#import-images-fonts-and-media).
+A `file` loader in `moduleResolution.loaders` gives your code an asset token.
+Mokly delivers the file and replaces the token with a relative URL in each
+rendered document. Use `file` for `.txt` or the
+[asset types listed in this guide](/docs/authoring/styles/#import-images-fonts-and-media).
 The build fails if Mokly applies `file` to any other type.
+
+Other configured asset loaders replace file delivery for their extensions.
+Use `binary` or `text` to read the file's bytes or text during a render.
+A `.txt` import gives its text by default.
 
 An import attribute overrides a configured loader, including `file`.
 For example, `with { type: "text" }` gives your code the file's text.
@@ -210,7 +216,7 @@ Only `empty` can override `.css` or `.module.css` handling.
 The `.css` override opts out of plain CSS and CSS Modules. The `.module.css`
 override opts out of CSS Modules alone.
 
-With the [Vite adapter](/docs/authoring/vite/), these stylesheet loader choices
+With the Vite adapter, these stylesheet loader choices
 apply to JavaScript imports of every supported stylesheet language.
 
 ## Configure stylesheet rules
