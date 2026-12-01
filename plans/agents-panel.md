@@ -470,20 +470,24 @@ sub-workspace on that repository makes each change and merges it into its
 My call of 2026-12-01: the milestone depends on no other milestone,
 because these library changes need no Mokly doc.
 
-- [ ] Add the MIT `LICENSE` file. `Cargo.toml` says MIT (decision 8), but
-      the repository has no license file.
-- [ ] Let a backend build the `runner-sidecar` gateway from typed settings
+- [x] Add the MIT `LICENSE` file. `Cargo.toml` says MIT (decision 8), but
+      the repository has no license file. Branch: `calummoore/agents-panel-agent-runner-sidecar-stores-ut3e`.
+- [x] Let a backend build the `runner-sidecar` gateway from typed settings
       and its own stores, not only from a settings file, and mount its
-      router in its own server.
-- [ ] Add a login store trait to `runner-sidecar`, so that a backend can
+      router in its own server. Branch: `calummoore/agents-panel-agent-runner-sidecar-stores-ut3e`.
+- [x] Add a login store trait to `runner-sidecar`, so that a backend can
       read logins from its own store and save each rotated OAuth token
-      there. Keep the file store as the default.
+      there. Keep the file store as the default. Branch: `calummoore/agents-panel-agent-runner-sidecar-stores-ut3e`.
 - [ ] Add a revocation store trait to `runner-sidecar`, so that several
       gateway replicas share one deny list. Its check gets the token's
       claims, the turn ID included, so that a backend can also refuse the
       token of a turn that its records show as ended. Keep the file store
-      as the default.
-- [ ] Pin the merged commit in the Mokly workspace `Cargo.toml`.
+      as the default. Branch: `calummoore/agents-panel-agent-runner-sidecar-stores-ut3e`.
+- [x] Record the merged commit for Mokly to pin: `41c458d`, the merge of
+      [PR #16](https://github.com/Firna-AI/agent-runner/pull/16) on
+      2026-12-01. The first milestone that uses a crate of the repository
+      adds it to the workspace `Cargo.toml` at that commit. Reason: an
+      unused dependency adds nothing before then.
 
 ## Milestone 4:## Milestone 4: Session records and REST API
 
@@ -509,6 +513,9 @@ Depends on: 4, and the merge of the live-channel foundation
 Depends on: 2
 
 - [ ] Store personal and workspace logins encrypted, with their REST routes.
+      An edit of a login, such as a rename, never writes back tokens that
+      it read earlier, as the store guarantees of the agent-runner page
+      `docs/sidecar-stores.md` require.
 - [ ] Add the ChatGPT device code sign-in and the default login rule.
 
 ## Milestone 7: Login panes
@@ -527,9 +534,15 @@ Depends on: 3, 4, 6
 - [ ] Sign one turn token for each turn with `runner_sidecar::token::sign`,
       with an expiry that covers the longest turn, and rotate the signing
       key with two `kid` values.
-- [ ] Serve the `runner-sidecar` router from `mkc-api` on its own Kubernetes
-      Service with a long timeout, with the Postgres login store and
-      revocation store of Milestone 3.
+- [ ] Add `runner-sidecar` at commit `41c458d`. Implement its
+      `LoginStore`, `TokenLock` and `RevocationStore` over Postgres, with
+      each guarantee of the agent-runner page `docs/sidecar-stores.md`:
+      one rotation lock for each login across replicas, a durable
+      compare-and-write save, coherent reads while a lock is held, and a
+      revocation that every replica sees before it returns.
+- [ ] Build the gateway with `Gateway::new`, serve `Gateway::router()` from
+      `mkc-api` on its own Kubernetes Service with a long timeout, run
+      `Gateway::renew_logins()`, and call `Gateway::finish()` at shutdown.
 - [ ] Refuse a request whose turn no longer runs in Postgres.
 
 ## Milestone 9:## Milestone 9: Session sandbox
