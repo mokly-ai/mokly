@@ -46,3 +46,4 @@
   - [hosted-upload-reuse-check.md](./hosted-upload-reuse-check.md): the same credentialed publication. One publication with the first release that writes index 10 can serve both.
   - [dogfood-catalogue-not-published-from-ci.md](./dogfood-catalogue-not-published-from-ci.md): step 4 runs the commands at `docs/ops/mokly-release-cutover.md:82` and `:94`, which name the old repository `mokly-ai/mokly-cloud`. That item records the problem.
   - [cloud-gzip-listing-rollout.md](./cloud-gzip-listing-rollout.md): it covers the gzip Blob rollout of step 8.
+  - [viewer-frames-refuse-desktop-host.md](./viewer-frames-refuse-desktop-host.md): a weaker link, the same wait. Its second proof of the desktop frames needs the first release that writes index 10, as step 7 does, so both can run in the same window.

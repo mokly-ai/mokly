@@ -4,7 +4,9 @@
 - **Kind:** Post-merge task.
 - **Added:** 2026-12-01, from branch `calummoore/cpu-performance-issue-59gf`,
   the post-merge task of its plan.
-- **Location:** None.
+- **Location:** `docs/ops/build-template.md:555-569`, the `mokly-build-v10`
+  entry of "Template Releases" in the section "Live Evidence". It holds the
+  480.8 s baseline, and step 4 records the results there.
 - **Reason:** Step 3 needs a release that writes catalogue index version 10,
   the only version that the Mokly Cloud receiver in this repository accepts,
   and no release writes it yet.
@@ -13,11 +15,12 @@
   - Conductive: the repository `Firna-AI/conductive`, a large Mokly catalogue
     with `mokly.config.json` at its root. The team uses it to measure build
     time.
-  - E2B: the sandbox service that runs Mokly Cloud builds. The build template
-    is `mokly-build-v11`, as `infra/e2b/build/e2b.toml:1` says: 4 vCPU,
-    8192 MiB, and a start command that turns on a 4 GiB swap file.
-    `mokly-build-v10` has the same Dockerfile, CPU and memory, without that
-    start command.
+  - E2B: the sandbox service that runs Mokly Cloud builds.
+    `infra/e2b/build/e2b.toml:1` names the build template `mokly-build-v11`,
+    and lines 3-4 give it 4 vCPU and 8192 MiB. Its start command, `START` in
+    `infra/e2b/build/build-template.mjs:26-37`, turns on a 4 GiB swap file at
+    lines 28-31. `mokly-build-v10` has the same Dockerfile, CPU and memory,
+    without that start command.
   - Head capture: the bounded in-memory store of rendered views that
     `mokly build` and `mokly publish` fill once before they write output.
     Views that do not fit its 256 MiB bound render again when assembly writes
@@ -34,10 +37,14 @@
   different work: it checks out the tree, installs, and runs `mokly publish`
   with `CI=1` and no `--debug-timings`
   (`crates/mkc-build-sandbox/src/publish.rs:43-68`,
-  `crates/mkc-build-sandbox/src/command.rs:36`). Its plain output prints no
-  phase durations (`crates/mokly-cli/src/output.rs:19`). It runs the
-  repository's own `node_modules/.bin/mokly`; conductive pins
-  `"@mokly/mokly": "0.21.0"`. An earlier conductive cloud publish took 10 to
+  `crates/mkc-build-sandbox/src/command.rs:36`). A non-empty `CI` selects the
+  plain output (`crates/mokly-cli/src/output.rs:26-27`). That output prints no
+  phase durations, because `mokly publish` starts its timing trace only with
+  `--debug-timings` (`crates/mokly-cli/src/entry_publish.rs:47`). The build
+  runs the repository's own `node_modules/.bin/mokly`. Conductive `main` pins
+  `"@mokly/mokly": "0.23.0"` since `9d94cdcca` of 2026-11-30, conductive pull
+  request #705. The pin is `0.21.0` at `3371d05f2`, the commit of the baseline
+  and of step 2. An earlier conductive cloud publish took 10 to
   12 minutes, but no build record is named for it, and Mokly Cloud deletes
   build records 30 days after they finish by default
   (`docs/protocol/cloud/cloud-builds.md:184-186`). Before the change,
@@ -53,7 +60,10 @@
   2. In fresh one-shot sandboxes of `mokly-build-v10`, check out conductive at
      `3371d05f2`, install, and run `mokly build --no-changes --debug-timings`
      with the old CLI and the new CLI, two runs each, in turn. Create each
-     sandbox with a lifetime longer than the build, at least 30 minutes; the
+     sandbox from the `mokly-build-v10` build reference
+     `8qnsulmlnusbrzsrknvd:5eee4395-f51a-405c-b0cc-91addaa81d2b` of the E2B
+     team `firna`, which `docs/ops/build-template.md:555-558` records. Give
+     each sandbox a lifetime longer than the build, at least 30 minutes. The
      360-second lifetime of the template probe in `docs/ops/build-template.md`
      is too short. Install each CLI into the checkout with
      `npm install @mokly/mokly@{version}`. Run the build under
@@ -76,10 +86,14 @@
      (`docs/protocol/cloud/cloud-build-api.md:44-45`), as the wait that users
      see. A push build of the default branch runs without Changes
      (`docs/protocol/cloud/cloud-builds.md:63`). The managed build runs on
-     `mokly-build-v11`. Main-preview moved to it on 2026-11-30 at 23:46Z, and
-     production moves to it at the merge of #631 on 2026-12-01, which
-     `plans/follow-ups/verify-builds-after-swap-template-merge.md` still has
-     to confirm.
+     `mokly-build-v11`. Each environment moved to it when a Deploy run deployed
+     its workloads with the new setting. Main-preview builds moved when the job
+     "Deploy main-preview workloads" of Deploy run 46539590924 finished, on
+     2026-12-01 at 00:05:54Z. Its setting had changed on 2026-11-30 at 23:46Z.
+     Production builds moved when the job "Deploy production workloads" of
+     Deploy run 46678585928 finished, on 2026-12-01 at 15:55:00Z. Its setting
+     had changed at 15:12:35Z. The "Live Evidence" section of
+     `docs/ops/build-template.md` records both rollouts and the build checks.
   4. Record step 2 beside the 480.8 s baseline and step 3 as a separate cloud
      figure in `docs/ops/build-template.md`, with the releases, the templates,
      and the conductive commits.
@@ -103,7 +117,15 @@
   - `plans/follow-ups/runner-base-install-not-measured.md` and
     `plans/follow-ups/production-ingest-timing-not-reviewed.md`: the same kind
     of measurement on a real repository build.
-  - `plans/follow-ups/verify-builds-after-swap-template-merge.md`: the same
-    file and the same template. Both tasks record into
-    `docs/ops/build-template.md`, and that task checks the `mokly-build-v11`
-    builds with swap that the managed build of step 3 runs on.
+  - `plans/follow-ups/stable-publish-proof-incomplete.md`,
+    `plans/follow-ups/hosted-upload-reuse-check.md` and
+    `plans/follow-ups/viewer-frames-refuse-desktop-host.md`: a weaker link,
+    the same wait. Step 3 waits for the first `@mokly/mokly` release that
+    writes catalogue index version 10, as those proofs do, so they can run in
+    the same window. The frames item waits only with its proof after the
+    index 10 cutover.
+  - `plans/follow-ups/stream-forwarders-untested.md`: a weaker link, the same
+    measurement. A dropped forwarder turns off the parallel output reads that
+    the `output.stage` span of step 2 measures. On conductive, assembly took
+    93 to 110 s with parallel reads and 185 to 193 s with serial reads. So a
+    slow `output.stage` in step 2 can come from that defect.

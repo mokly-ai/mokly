@@ -50,6 +50,7 @@
     same class, a wrapper duty that fails with no sign.
   - `plans/follow-ups/schedule-comparison-tasks-unused.md`: the same wrapper implementations and neighbouring trait defaults.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: both change `RenderWorkers::comparison_stream` and its wrapper forwards.
+  - `plans/follow-ups/conductive-cloud-build-time-check.md`: a weaker link, the same measurement. Its step 2 records the `output.stage` span of conductive builds, which a dropped forwarder makes slower, so a slow span there can come from this defect.
 - **Recommendation:** A. It is the best option that is not blocked. B removes
   the silent fallback, but it needs the user's approval first.
 - **Action:** fix after merge, apply A, because the forwarders are outside the

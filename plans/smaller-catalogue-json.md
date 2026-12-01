@@ -625,7 +625,7 @@ Each call is mine, made on 2026-11-30 under the decision test, unless it names a
 
 - Milestone 1 draws the mockups before any other work, because item 4 D changes what the inspector shows while a detail loads.
 - Milestones 3 and 6 to 9 run one after the other, because each changes the index or detail types and the fixtures. Milestones 4 and 5 can run beside them after Milestone 3.
-- The milestones that change `crates/mokly-static` or `crates/mokly-publish` start from `main` with #629 merged in, as a design call says. Milestone 3 is the first of them. On 2026-12-01 this branch merged `main` at `bfb41cfe8`, with #629. It merged `main` again at `b267fde0e`, with #633 and #634.
+- The milestones that change `crates/mokly-static` or `crates/mokly-publish` start from `main` with #629 merged in, as a design call says. Milestone 3 is the first of them. On 2026-12-01 this branch merged `main` at `bfb41cfe8`, with #629. It merged `main` again at `b267fde0e`, with #633 and #634, at `66b35ddd8`, with #639 and release 0.24.0, and at `cced4990a`, with desktop 0.4.1 and #643.
 - One pull request carries every milestone, and a release follows it, as item 8 A of W-404 chose.
 
 A rule for each milestone that changes a Rust-owned shape or the output:

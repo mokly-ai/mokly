@@ -27,5 +27,6 @@
 - **Left out:** Rely on the check after the uploads. It runs after the wrong draft got the files.
 - **Wider fix:** B. One exact-tag selector serves both platform jobs.
 - **Previous examples:** The collision check already runs before the uploads, for the same reason.
+- **Related:** `plans/follow-ups/desktop-first-latest-release-not-proven.md`: the same code. Its check that the Linux job of the first full release reused the draft of the macOS job proves the draft selection of the pinned publisher, which both options here change.
 - **Recommendation:** A. It stops the upload with the smallest change.
 - **Action:** fix after merge, apply A, because the defect is on `main` and needs a manual mistake.
