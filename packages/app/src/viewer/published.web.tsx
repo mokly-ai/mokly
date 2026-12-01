@@ -98,9 +98,9 @@ export function ViewerHost(props: ViewerHostProps) {
       binding,
       adapter: postMessageAdapter({
         frameOrigin,
-        async access() {
+        async access(request) {
           if (binding.options === undefined) throw unexpectedError();
-          return binding.options.access();
+          return binding.options.access(request);
         },
         onAccessFailure: () => binding.options?.onAccessFailure(),
       }),

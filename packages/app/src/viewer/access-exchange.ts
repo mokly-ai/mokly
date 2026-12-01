@@ -168,7 +168,7 @@ export function createPublicationAccess(
       if (renew) await renewCatalogueAccess();
       return { credentials: "include" };
     },
-    access: () => bearerCredential(reuseAboveMs),
+    access: ({ workerFailed }) => bearerCredential(reuseAboveMs, workerFailed),
   };
   return publication;
 }

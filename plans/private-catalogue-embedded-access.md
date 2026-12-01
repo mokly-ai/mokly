@@ -661,11 +661,13 @@ Depends on: 9c
 
 Depends on: 9c, 9d
 
-- [ ] In `packages/app/src/viewer/access-exchange.ts`, run a new exchange
+- [x] In `packages/app/src/viewer/access-exchange.ts`, run a new exchange
       when the adapter's `access` call says that the access worker already
       controls the page, and keep the two-minute reuse otherwise.
-- [ ] App tests for both cases, and remove the status lines that link this
+      Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
+- [x] App tests for both cases, and remove the status lines that link this
       milestone.
+      Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
 
 ## Milestone 10: End-to-end proof
 

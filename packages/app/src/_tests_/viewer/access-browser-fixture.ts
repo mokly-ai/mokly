@@ -34,7 +34,7 @@ const unavailableFrame = `<!doctype html>
 <script>
   const host = new URL(location.href).searchParams.get("mokly-host");
   const channel = "mokly-frame-access";
-  const send = (type) => parent.postMessage(JSON.stringify({ channel, version: 1, type }), host);
+  const send = (message) => parent.postMessage(JSON.stringify({ channel, version: 1, ...message }), host);
   window.addEventListener("message", async (event) => {
     if (event.source !== parent || event.origin !== host || typeof event.data !== "string") return;
     const message = JSON.parse(event.data);
@@ -42,10 +42,10 @@ const unavailableFrame = `<!doctype html>
         typeof message.token === "string" && message.token.length > 0 &&
         Number.isSafeInteger(message.expiresAt)) {
       await window.recordFrameAccessToken(message.token);
-      send("unavailable");
+      send({ type: "unavailable" });
     }
   });
-  send("request");
+  send({ type: "request", controlled: false });
 </script>`;
 
 /** A catalogue-origin document that can get a token but cannot use it to open. */
