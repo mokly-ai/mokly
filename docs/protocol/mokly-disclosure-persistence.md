@@ -16,17 +16,15 @@ Every disclosure in the current navigation has exactly one key:
 | The Specs section         | `section:specs`           |
 | The Components section    | `section:components`      |
 | A folder row in a section | `folder:<section>:<path>` |
-| An entry's variant list   | `variants:<path>`         |
 
 `<section>` is `specs` or `components`. A folder that holds both kinds appears
 in both sections with its own children in each, so its two rows have distinct
-keys and independent state. An entry belongs to exactly one section, so its
-variant list key carries none. `<path>` is the folder's or entry's path under
-the [path contract](./mokly-paths.md); it may contain `_`, uppercase letters,
-and digits but never `:`, so a key is parsed by its fixed prefix and the rest
-is the path. A folder whose own page is a screen or component has its own
-`folder:<section>:<path>` key, and the entry's variant list has its
-`variants:<path>` key.
+keys and independent state. `<path>` is the folder's path under the
+[path contract](./mokly-paths.md); it may contain `_`, uppercase letters, and
+digits but never `:`, so a key is parsed by its fixed prefix and the rest is
+the path. An entry row has no disclosure, because the tree
+[lists no variants](./mokly-variant-navigation.md#navigation-rows). A stored
+key of another form is invalid and ignored.
 
 ## Storage And Defaults
 
@@ -39,10 +37,9 @@ search or the Changes filter constrains the tree. A failed or unavailable
 storage write does not discard the current in-memory choice.
 
 The shell default opens each present section and each top-level folder. A
-deeper folder is open only if it contains the active route. A parent entry's
-variant list is open when the active route is that parent or one of its
-variants; other variant lists are closed. The active-route reveal opens the destination's section, folder
-ancestors, and every variant list on its path on every navigation, overriding
+deeper folder is open only if it contains the active route. The active route
+of a variant is its parent's row. The active-route reveal opens the
+destination's section and folder ancestors on every navigation, overriding
 any stored closed values for those keys. Unrelated stored values are
 preserved. A breadcrumb folder reveal opens the folder's section, ancestors,
 and the folder itself, and saves the result like a
@@ -71,8 +68,7 @@ current disclosure map **and** any pre-filter baseline to exactly the current
 keys. Retain values of surviving keys and drop keys that disappeared. Give
 new keys the same fallback: open for the current map while filtering, shell
 default for the current map otherwise, and shell default for the baseline. A
-Serve publication that adds, removes or renames a folder, a variant list, or
-a Removed variant row is one such change: a folder the user has not collapsed
+Serve publication that adds, removes or renames a folder is one such change: a folder the user has not collapsed
 opens, and a key saved as closed stays closed. In-place reconciliation
 preserves every surviving value and does not re-run active-route reveal; a
 publication cannot reopen a folder the user collapsed.

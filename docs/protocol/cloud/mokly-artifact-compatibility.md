@@ -117,11 +117,10 @@ error. The API reason and data shape are in
 a producer version string never authorizes a different schema.
 
 Decision: the envelope 3 and index 10 gates are the only version gates, and
-the receiver has no `moklyVersion` floor. These gates already answer
-426 to every earlier producer: releases up to 0.16 write envelope 2, 0.17
-writes index 8, and 0.18 to 0.23 write index 9. Rejected: a floor at 0.24.0,
-because it refuses no extra
-producer; a separate gate for each detail and preview file, because the
+the receiver has no `moklyVersion` floor. These gates already answer 426 to
+every earlier producer: releases up to 0.16 write envelope 2, 0.17 writes
+index 8, and 0.18 to 0.23 write index 9. Rejected: a floor at 0.24.0, because
+it refuses no extra producer; a separate gate for each detail and preview file, because the
 [content check](../mokly-upload-validation.md#catalogue-content) already
 checks each detail version, and the receiver parses no preview file; and
 accepting only the workspace version, because it refuses compatible published

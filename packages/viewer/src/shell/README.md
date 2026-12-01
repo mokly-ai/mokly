@@ -63,19 +63,19 @@ the data it reads.
 from plain records: `nav_rows.ts` builds the sections and the folder groups,
 which the package draws as native `<details>` that only browse, and
 `nav_leaf_rows.ts` the leaves: links carrying their
-entry-kind glyph, and a screen or component's variants as a container the
-row's chevron button discloses, because a row cannot be both a link and a
-`<summary>`. `nav_filter.ts` builds the All and Changes filter and the status
+entry-kind glyph. The tree lists no variants, so a screen or component's row
+stands for them: it is the current row while one of them shows, it carries
+their changed mark, and it stays visible while one of them matches. `nav_filter.ts` builds the All and Changes filter and the status
 line. The package records interactive folder and section choices during
 summary activation, before queued toggle events, and reports each through
 `onDisclosure`. Search therefore receives the last choice as its pre-filter
 baseline. Non-interactive summaries retain native behavior.
 `nav_tree.ts` lists a folder's own page as the folder's first child row. A
 document, page, or use case is labelled `Overview` when its title is the
-folder's title. A screen or component keeps its own title, and its container
-holds only its variants. A deleted variant joins the container of the
-current parent the lookup resolves, including a moved or case-renamed parent,
-as a Removed row. `nav_removed_variants.ts` records actual attachment before
+folder's title. A screen or component keeps its own title. A row node keeps its
+variants for marks, search, and the change order, but draws none. A deleted
+variant joins the variants of the current parent the lookup resolves,
+including a moved or case-renamed parent. `nav_removed_variants.ts` records actual attachment before
 removing the row from flat fallback, so a former parent that is now a variant
 or another kind cannot make its historical child disappear and every removed
 entry remains represented once. A removed page or document is a flat row.
@@ -117,14 +117,12 @@ wording, so every rendered row uses the same presentation contract, and its
 stylesheet draws the mark from `data-changed` and `data-changed-variants`
 alone. `nav_model.ts` applies search and Changes
 visibility to parents and their variant children. `changes_activation.ts`
-owns Changes-filter activation for both standalone and embedded shells under
-the [lookup's consumer rule](../../../../docs/protocol/mokly-branch-point-lookup.md#consumers): an
-unmodified container row selects its first visible changed tree entry, walking
-the rows `catalogueNavSections` built in the order its list shows them, so a
-removed variant attached under a moved member is reachable, and a changed
-destination selects its first changed view only when the current selection is
-not already a changed entry. Later navigation within Changes keeps the sticky
-view axes; container redirection still applies. The shared typed query
+owns Changes-filter activation for both standalone and embedded shells: a row
+opens its own entry, and a changed destination selects its first changed view
+only when the current selection is not already a changed entry. Later
+navigation within Changes keeps the sticky view axes.
+`inspect_variants.ts` marks each changed variant in Inspect's Variants list
+and names each removed one `{title} · Removed`. The shared typed query
 parser applies each valid viewport or scheme independently and ignores invalid
 or repeated values; the embedded host and standalone router consume the same
 route result. `details_rows.tsx` resolves the lookups of Inspect's
@@ -765,8 +763,8 @@ capability in the static build.
 Before the first render, the browser entry reads the stored disclosure map
 and the navigation width through
 [`../standalone/preferences.ts`](../standalone/preferences.ts), so the shell
-paints them at once. Disclosure helpers treat native `<details>` groups and the
-button-controlled entry-variant lists as the same persisted state. Folder
+paints them at once. Disclosure helpers persist the native `<details>` groups of sections and
+folders. Folder
 identities follow the [folder contract](../../../../docs/protocol/mokly-folders.md#order),
 and persisted values follow the
 [disclosure persistence contract](../../../../docs/protocol/mokly-disclosure-persistence.md).

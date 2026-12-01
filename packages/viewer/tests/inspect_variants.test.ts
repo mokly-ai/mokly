@@ -14,11 +14,9 @@ test("a screen lists its removed variants after its current ones, and a removed 
   const home = catalogue.byPath.get("product/browse/home");
   assert.ok(home);
   const rows = (entry: typeof home) =>
-    screenVariants(catalogue, entry).map(({ current, href, path }) => [
-      path,
-      current,
-      href,
-    ]);
+    screenVariants(catalogue, entry, undefined).map(
+      ({ current, href, path }) => [path, current, href],
+    );
   const snapshot = `?snapshot=${retired.snapshotId}`;
   assert.deepEqual(rows(retired.entry), [
     ["product/browse/home", false, "/view/product/browse/home/"],
@@ -35,6 +33,34 @@ test("a screen lists its removed variants after its current ones, and a removed 
       ["product/browse/home", true],
       ["product/browse/home/empty", false],
       ["product/browse/home/retired", false],
+    ],
+  );
+});
+
+test("the list marks each changed variant and names each removed one, because the tree lists none", () => {
+  const catalogue = catalogueFixture(indexFixture());
+  const home = catalogue.byPath.get("product/browse/home");
+  assert.ok(home);
+  assert.deepEqual(
+    screenVariants(catalogue, home, ["product/browse/home/empty"]).map(
+      ({ changed, label, path }) => [path, label, changed],
+    ),
+    [
+      ["product/browse/home", home.title, false],
+      [
+        "product/browse/home/empty",
+        catalogue.byPath.get("product/browse/home/empty")?.title,
+        true,
+      ],
+      [
+        "product/browse/home/retired",
+        `${
+          catalogue.removedEntries.find(
+            ({ entry }) => entry.path === "product/browse/home/retired",
+          )?.entry.title
+        } · Removed`,
+        false,
+      ],
     ],
   );
 });

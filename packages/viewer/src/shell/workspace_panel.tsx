@@ -47,6 +47,8 @@ import { WorkspaceUsage, usageRows } from "./workspace_usage.js";
 /** What the workspace gives its right panel. */
 export interface WorkspacePanelInput {
   catalogue: Catalogue;
+  /** The entries that changed beyond a move, which Variants marks. */
+  changedEntries: readonly string[] | undefined;
   changedViews: readonly ChangedView[];
   /** Whether the Changes tab offers the entry's comparison. */
   changes: boolean;
@@ -223,8 +225,13 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
                   data.variants,
                   input.set.chosen,
                   input.set.choose,
+                  input.changedEntries,
                 )
-              : screenVariants(input.catalogue, input.routed),
+              : screenVariants(
+                  input.catalogue,
+                  input.routed,
+                  input.changedEntries,
+                ),
           }}
         />
       }

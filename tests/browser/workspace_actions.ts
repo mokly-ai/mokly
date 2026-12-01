@@ -102,9 +102,13 @@ export async function setFrames(
  */
 export async function chooseVariant(page: Page, title: string): Promise<void> {
   const variants = page.locator('[data-inspect-section="variants"]');
+  // A changed row's name ends in its mark's word, and a removed row's label
+  // names its state.
+  const escaped = title.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+  const name = new RegExp(`^${escaped}(?: · Removed| Changed)?$`, "u");
   const row = variants
-    .getByRole("link", { name: title, exact: true })
-    .or(variants.getByRole("button", { name: title, exact: true }));
+    .getByRole("link", { name })
+    .or(variants.getByRole("button", { name }));
   await revealInPanel(page, row);
   await row.click();
 }

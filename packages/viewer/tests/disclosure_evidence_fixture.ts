@@ -1,4 +1,4 @@
-/** Shell states and publications around Home's retained Removed variant. */
+/** Shell states and publications around a folder that a publication adds. */
 
 import assert from "node:assert/strict";
 
@@ -18,56 +18,56 @@ import { defaultSelection } from "../src/shell/selection.js";
 import { createInitialShellState } from "../src/shell/store_initial.js";
 import type { ShellState } from "../src/shell/store_state.js";
 
-import { indexFixture, rawIndexFixture } from "./catalogue_v10_fixture.js";
+import { indexFixture } from "./catalogue_v10_fixture.js";
 
-/** Disclosure identity introduced only by the retained Removed variant. */
-export const variantKey = "variants:product/browse/home";
+/** Disclosure identity introduced only by the folder that a publication adds. */
+export const folderKey = "folder:specs:extra";
 
-function stripVariant(node: CatalogueNode): CatalogueNode {
-  if (node.kind === "entry" && node.path === "product/browse/home")
-    return { kind: "entry", path: node.path };
-  if (node.kind === "folder")
-    return { ...node, children: node.children.map(stripVariant) };
-  return node;
-}
+/** The same folder added under Product, which the shell default closes. */
+export const nestedFolderKey = "folder:specs:product/extra";
 
-/** Valid public index whose Home screen has no current variants. */
+/** Valid public index without the Extra folder. */
 export function baseModel(): CatalogueReadModel {
   return indexFixture((index) => {
-    index.screens = index.screens.filter(
-      (entry) => entry.variantOf === undefined,
-    );
     index.removedEntries = [];
-    index.tree = index.tree.map(stripVariant);
   });
 }
 
-/** Publish Home's former variant only as a retained historical row. */
-export function withRemovedVariant(
+/**
+ * Publish a new screen in a new Extra folder: at the top level, which the
+ * shell default opens, or under Product, which it closes.
+ */
+export function withAddedFolder(
   model: CatalogueReadModel,
   revision: number,
+  nested = false,
 ): CatalogueReadModel {
-  const fixture = rawIndexFixture();
-  const variant = fixture.screens.find(
-    (entry) => entry.variantOf === "product/browse/home",
+  const raw = structuredClone(model);
+  const details = raw.screens.find(
+    (entry) => entry.path === "product/browse/details",
   );
-  assert.ok(variant);
+  assert.ok(details);
+  const path = nested ? "product/extra" : "extra";
+  const extra: CatalogueNode = {
+    kind: "folder",
+    path,
+    title: "Extra",
+    children: [{ kind: "entry", path: `${path}/item` }],
+  };
+  const tree = nested
+    ? raw.tree.map((node) =>
+        node.kind === "folder" && node.path === "product"
+          ? { ...node, children: [...node.children, extra] }
+          : node,
+      )
+    : [...raw.tree, extra];
   return readCatalogueIndex({
-    ...structuredClone(model),
+    ...raw,
     revision,
-    removedEntries: [
-      {
-        folderTitles: ["Product", "Browse"],
-        parentTitle: fixture.screens.find(
-          (entry) => entry.path === variant.variantOf,
-        )!.title,
-        entry: {
-          ...variant,
-          changes: { status: "ready", kind: "removed", included: true },
-        },
-        snapshotId: "f".repeat(64),
-        preview: { kind: "screen" },
-      },
+    tree,
+    screens: [
+      ...raw.screens,
+      { ...structuredClone(details), path: `${path}/item`, title: "Item" },
     ],
   });
 }

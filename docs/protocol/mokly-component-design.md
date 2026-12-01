@@ -44,8 +44,7 @@ uses a changed component that its own entry detail names.
 A depicted branch is the catalogue state that a group of artboards shares:
 which entries exist and which changed. A Variants row links to the artboard
 that shows its variant on the same branch, in the All or the Changes filter.
-A variant without such an artboard is a depiction. Navigation variant rows
-follow the same rule. Consuming screens depict the same Action and Toolbar
+A variant without such an artboard is a depiction. Consuming screens depict the same Action and Toolbar
 examples as the component pages.
 
 A component compares on its variant set, row by row. Each row is its own entry

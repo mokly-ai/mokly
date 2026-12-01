@@ -79,9 +79,14 @@ test("the embedded viewer selects a component variant entry in navigation, chrom
     html.match(/aria-pressed="true" class="mbk-inspect-variant/gu)?.length,
     1,
   );
+  // The tree lists no variants, so the parent's row is the current row.
   assert.match(
     html,
-    /data-nav-disclosure="variants:components\/action"[^]*data-route="components\/action\/second\/index\.html"/,
+    /<a aria-current="page" class="mbk-nav-row mbk-reset" data-entry-id="components\/action" /,
+  );
+  assert.doesNotMatch(
+    html,
+    /data-entry-id="components\/action\/second"[^>]*data-nav-row/,
   );
   // The preview renders once the variant's detail is held.
   const fixtures = rawDetailFixtures();

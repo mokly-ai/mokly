@@ -12,14 +12,25 @@ export interface InspectVariant {
   current?: boolean;
   /** The artboard that shows the variant chosen. */
   to?: CanvasDestination;
+  /**
+   * The variant changed since the branch point. The catalogue lists no
+   * variants, so this list draws their changed mark.
+   */
+  changed?: boolean;
 }
 
-/** A variant's radio mark and its name. */
-function VariantContent({ label }: { label: string }) {
+/** A variant's radio mark, its name, and its changed mark. */
+function VariantContent({ variant }: { variant: InspectVariant }) {
   return (
     <>
       <span aria-hidden="true" className="cv-variant-mark" />
-      {label}
+      {variant.label}
+      {variant.changed ? (
+        <>
+          <span aria-hidden="true" className="cv-variant-changed" />
+          <span className="cv-variant-changed-text">Changed</span>
+        </>
+      ) : null}
     </>
   );
 }
@@ -37,7 +48,7 @@ function VariantRow({ variant }: { variant: InspectVariant }) {
         aria-current={variant.current ? "true" : undefined}
         className="cv-variant"
       >
-        <VariantContent label={variant.label} />
+        <VariantContent variant={variant} />
       </li>
     );
   return (
@@ -49,7 +60,7 @@ function VariantRow({ variant }: { variant: InspectVariant }) {
         className="cv-variant"
         href={mockLink(variant.to)}
       >
-        <VariantContent label={variant.label} />
+        <VariantContent variant={variant} />
       </a>
     </li>
   );

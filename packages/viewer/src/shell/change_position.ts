@@ -39,7 +39,7 @@ const CHANGES_FILTER = { view: "changes", search: "", tags: [] } as const;
 /**
  * The routed entry's place among the entries that the Changes filter lists,
  * or nothing while Changes is not ready and for an entry that the filter does
- * not list, such as an unmodified container row. A removed entry matches its
+ * not list, such as the unmodified parent of a changed variant. A removed entry matches its
  * row by its path and, when the route names one, by its snapshot.
  */
 export function changePosition(

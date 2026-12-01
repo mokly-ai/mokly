@@ -3,10 +3,7 @@ import { defineComponent } from "@mokly/mokly";
 import { CANVAS_PAGES } from "../../canvas/parts/destinations.js";
 import { CANVAS_ALL_ROWS, retarget } from "../../canvas/parts/nav_rows.js";
 import { PROFILE_CHANGES_ROWS } from "../../parts/account_nav_data.js";
-import {
-  NAV_TREE_PROFILE_OPEN,
-  NAV_TREE_VARIANTS_OPEN,
-} from "../../parts/nav_data.js";
+import { NAV_TREE, NAV_TREE_PROFILE_OPEN } from "../../parts/nav_data.js";
 import { CHANGED_VARIANT_ROWS } from "../../parts/variant_nav_data.js";
 import { libraryMetadata } from "../metadata.js";
 import { destination, flag, text, type LibraryProps } from "../schemas.js";
@@ -44,9 +41,7 @@ const propSchema = {
           changed: flag,
           moved: flag,
           open: flag,
-          variants: { enum: ["open", "closed"] },
           index: flag,
-          variantParentKind: { enum: ["screen", "component"] },
           to: destination,
         },
       },
@@ -178,16 +173,17 @@ export const catalogueNavigation = defineComponent({
     },
     // No Canvas artboard shows a Welcome variant, Welcome's changed variant,
     // or a Profile folder member selected, nor these states in the other filter,
-    // so those rows and filters are pictures.
+    // so those rows and filters are pictures. The tree lists no variants, so
+    // Welcome's row is current while its variant shows.
     {
       slug: "variants",
-      title: "Screen variants",
+      title: "Variant open",
       props: {
         activeKey: "welcome-empty",
         changedCount: 1,
         changedOnly: false,
         presentation: "responsive",
-        rows: inAll(NAV_TREE_VARIANTS_OPEN),
+        rows: inAll(NAV_TREE),
       },
     },
     {

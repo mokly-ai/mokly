@@ -17,10 +17,8 @@ interface NavigationBranch {
   row: NavigationRow;
 }
 
-/** What the records need from the view: an id prefix and the current rows. */
+/** What the records need from the view: the current rows. */
 export interface NavigationRecordContext {
-  /** A prefix that makes each list id unique in the document. */
-  id: string;
   /** Whether an entry row is the current page. */
   current: (row: NavigationRow) => boolean;
 }
@@ -50,8 +48,8 @@ function navigationForest(rows: readonly NavigationRow[]): NavigationBranch[] {
 }
 
 /**
- * One branch in one section. An entry keeps its list whether the list is
- * open or closed, as the shell does, so a closed list holds its rows hidden.
+ * One branch in one section. An entry keeps its variant rows as children,
+ * which the tree never draws but which mark the entry's row.
  */
 function projectBranch(
   branch: NavigationBranch,
@@ -80,29 +78,31 @@ function projectBranch(
 
 /**
  * The entry kind that the shell names in `data-entry-kind` and draws a glyph
- * for: a flow is a use case, and a variant takes its parent's kind. A folder
- * never becomes a row link, so its kind is only a type's fallback.
+ * for: a flow is a use case. A folder or a variant never becomes a row link,
+ * so its kind is only a type's fallback.
  */
 function entryKind(row: NavigationRow): NavigationEntryKind {
   if (row.kind === "flow") return "use-case";
-  if (row.kind === "variant") return row.variantParentKind ?? "screen";
-  if (row.kind === "folder") return "screen";
+  if (row.kind === "folder" || row.kind === "variant") return "screen";
   return row.kind;
 }
 
 /**
  * One row link. A row without a destination is a picture of the row. A moved
  * entry's label ends in `· Moved` and, like a Removed row, takes no changed
- * mark, while its list keeps the entry's own title.
+ * mark. The tree lists no variants, so an entry's row carries the changed
+ * mark of its variants, and it is the current row while one of them is.
  */
 function rowLink(
-  row: NavigationRow,
+  branch: NavigationBranch,
   context: NavigationRecordContext,
 ): NavigationLink {
+  const { row } = branch;
+  const variants = branch.children.map((child) => child.row);
   return {
     changed: row.changed === true && row.moved !== true,
-    changedVariants: false,
-    current: context.current(row),
+    changedVariants: variants.some((variant) => variant.changed === true),
+    current: context.current(row) || variants.some(context.current),
     depth: row.depth,
     entry: row.key,
     hidden: false,
@@ -137,20 +137,7 @@ function treeRow(
       open: row.open === true,
       rows: branch.children.map((child) => treeRow(child, section, context)),
     };
-  const link = rowLink(row, context);
-  if (row.variants === undefined) return { kind: "leaf", link };
-  return {
-    kind: "leaf",
-    link,
-    list: {
-      disclosure: `${section}:${row.key}:list`,
-      hidden: false,
-      id: `${context.id}${section}-${row.key}`,
-      open: row.variants === "open",
-      title: row.label,
-      variants: branch.children.map((variant) => rowLink(variant.row, context)),
-    },
-  };
+  return { kind: "leaf", link: rowLink(branch, context) };
 }
 
 /**

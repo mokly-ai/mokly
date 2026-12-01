@@ -119,7 +119,10 @@ export function disclosurePath(
   return [];
 }
 
-/** The row of one current entry, wherever a folder or member list holds it. */
+/**
+ * The row that stands for one current entry, wherever a folder holds it: its
+ * own row, or its parent's row for a variant, because the tree lists none.
+ */
 export function navEntryRow(
   sections: readonly NavSectionNode[],
   path: string,
@@ -191,7 +194,12 @@ function sectionEntryRow(
 ): NavLeafNode | undefined {
   for (const node of nodes) {
     if (node.kind === "leaf") {
-      if (node.key === key) return node;
+      // The tree lists no variants, so a variant's row is its parent's row.
+      if (
+        node.key === key ||
+        (node.variants ?? []).some((variant) => variant.key === key)
+      )
+        return node;
       continue;
     }
     const found = sectionEntryRow(node.children, key);
@@ -208,11 +216,7 @@ function collectDefaults(
   result: Record<string, boolean>,
 ): void {
   for (const node of nodes) {
-    if (node.kind === "leaf") {
-      if (node.variants?.length)
-        result[variantDisclosureKey(node.entryId)] = navNodeContains(node, id);
-      continue;
-    }
+    if (node.kind === "leaf") continue;
     result[folderDisclosureKey(section, node.key)] =
       depth === 0 || navNodeContains(node, id);
     collectDefaults(node.children, section, id, depth + 1, result);
@@ -226,10 +230,8 @@ function nodePath(
 ): string[] | undefined {
   for (const node of nodes) {
     if (node.kind === "leaf") {
-      const list = variantDisclosureKey(node.entryId);
-      if (node.entryId === id) return node.variants?.length ? [list] : [];
-      if (node.variants?.some((variant) => variant.entryId === id))
-        return [list];
+      // The tree lists no variants, so a variant's row is its parent's row.
+      if (navNodeContains(node, id)) return [];
       continue;
     }
     const child = nodePath(node.children, section, id);
@@ -247,9 +249,4 @@ function navNodeContains(node: NavNode, id: string | undefined): boolean {
         (node.variants ?? []).some((variant) => variant.entryId === id)
       : node.children.some((child) => navNodeContains(child, id)))
   );
-}
-
-/** Persisted disclosure identity for one entry's list of variants. */
-export function variantDisclosureKey(parentId: string): string {
-  return `variants:${parentId}`;
 }

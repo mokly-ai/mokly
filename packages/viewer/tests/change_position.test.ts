@@ -97,7 +97,6 @@ function rowHref(key: string): string | undefined {
   const source = {
     activeId: context.activeId,
     context,
-    identifier: (value: string) => value,
     state,
   };
   const links = new Map<string, NavigationLink>();
@@ -108,8 +107,6 @@ function rowHref(key: string): string | undefined {
         continue;
       }
       links.set(row.link.key, row.link);
-      for (const variant of row.list?.variants ?? [])
-        links.set(variant.key, variant);
     }
   };
   for (const section of sections) visit(navSection(section, source).rows);
@@ -145,14 +142,16 @@ test("the change list holds each changed entry once, in the tree's row order: a 
   );
 });
 
-test("an entry's previous and next changes are the entries around it, at their catalogue rows' addresses", () => {
+test("an entry's previous and next changes are the entries around it, at the addresses that open them", () => {
   assert.deepEqual(at("account/profile/devices/phone"), {
     position: 3,
     total: 7,
     previous: {
       entryId: "account/profile/locked",
       snapshotId: locked.snapshotId,
-      href: rowHref("removed:account/profile/locked"),
+      // The tree lists no variants, so the removed variant has no row; its
+      // address is the one that Inspect's Variants list links.
+      href: `/view/account/profile/locked/?snapshot=${locked.snapshotId}`,
     },
     next: {
       entryId: "account/profile/security",

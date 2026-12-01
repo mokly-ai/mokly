@@ -71,14 +71,12 @@ const WELCOME_VARIANTS: NavigationRows = [
     depth: 3,
     kind: "variant",
     label: "Empty workspace",
-    variantParentKind: "screen",
   },
   {
     key: "welcome-error",
     depth: 3,
     kind: "variant",
     label: "Save failed",
-    variantParentKind: "screen",
   },
 ];
 
@@ -91,10 +89,7 @@ const WELCOME_VARIANTS: NavigationRows = [
  * Canvas artboard of its entry, and a row whose entry no artboard shows, such
  * as the README and the Getting started page, is a picture of itself.
  */
-function catalogueTree(
-  variants: "closed" | "open",
-  profile: ProfileList = "closed",
-): NavigationRows {
+function catalogueTree(profile: ProfileList = "closed"): NavigationRows {
   return [
     {
       key: "example",
@@ -122,7 +117,6 @@ function catalogueTree(
       kind: "component",
       label: COMPONENT_NAVIGATION.action.title,
       to: CANVAS_PAGES.componentSet,
-      variants: "open",
     },
     ...componentVariantRows("action", 3),
     {
@@ -131,7 +125,6 @@ function catalogueTree(
       kind: "component",
       label: COMPONENT_NAVIGATION.toolbar.title,
       to: CANVAS_PAGES.componentSetToolbar,
-      variants: "open",
     },
     ...componentVariantRows("toolbar", 3),
     {
@@ -147,7 +140,6 @@ function catalogueTree(
       kind: "screen",
       label: "Welcome",
       to: CANVAS_PAGES.overview,
-      variants,
     },
     ...WELCOME_VARIANTS,
     {
@@ -188,14 +180,11 @@ function catalogueTree(
   ];
 }
 
-/** The canonical catalogue fixture, with Welcome's variant list collapsed. */
-export const NAV_TREE: NavigationRows = catalogueTree("closed");
-
-/** The same catalogue with Welcome's variant list disclosed. */
-export const NAV_TREE_VARIANTS_OPEN: NavigationRows = catalogueTree("open");
+/**
+ * The canonical catalogue fixture. The tree lists no variants, so Welcome's
+ * variant rows only mark Welcome's row.
+ */
+export const NAV_TREE: NavigationRows = catalogueTree();
 
 /** The same catalogue with the Profile folder open. */
-export const NAV_TREE_PROFILE_OPEN: NavigationRows = catalogueTree(
-  "closed",
-  "open",
-);
+export const NAV_TREE_PROFILE_OPEN: NavigationRows = catalogueTree("open");

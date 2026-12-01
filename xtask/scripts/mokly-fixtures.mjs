@@ -187,9 +187,11 @@ try {
           "--eval",
           await readFile(join(destination, "check-index-corpus.mjs"), "utf8"),
           join(destination, "index-v10-cases.json"),
-          ...["index-v10.json", "moves-index-v10.json", "catalogue-v10.json"].map(
-            (name) => join(destination, name),
-          ),
+          ...[
+            "index-v10.json",
+            "moves-index-v10.json",
+            "catalogue-v10.json",
+          ].map((name) => join(destination, name)),
         ],
         root,
       ),

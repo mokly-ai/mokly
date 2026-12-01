@@ -164,6 +164,9 @@ subpaths and exports:
   `ShellResizing` keeps `navigation`.
 - `SavedPropsPanel` of `@mokly/ui/controls-panel` no longer takes `current`,
   `currentHref`, or `onCurrent`, and it draws no Switch to Current action.
+- `NavigationList` of `@mokly/ui/catalogue-tree`. A `NavigationLeaf` no longer
+  takes `list`, because the catalogue tree lists no variants. Inspect's
+  Variants list opens them.
 
 ## Republish hosted catalogues
 

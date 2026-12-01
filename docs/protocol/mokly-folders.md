@@ -131,8 +131,8 @@ The navigation tree distinguishes browsing from navigating:
 
 - **A folder row only browses.** Clicking it expands or collapses the folder
   and never changes the content area.
-- **An entry row navigates.** Clicking it opens the entry. An entry with
-  variants keeps its link beside a separate disclosure button, as the
+- **An entry row navigates.** Clicking it opens the entry. The tree lists no
+  variants, as the
   [variant navigation contract](./mokly-variant-navigation.md) defines.
 
 A folder with its own page stays a folder row for every kind of index, with
@@ -140,14 +140,11 @@ one exception. When a screen or component is the folder's only member, and no
 folder record names the folder, the entry row stands in the folder's place.
 The folder then adds no level. Otherwise the index renders as the folder's
 first child row, and the folder's other members
-follow it in [order](#order). An index row never lists the folder's other
-members. The label of the index row depends on the kind of the index:
+follow it in [order](#order). An index row never lists another entry. The label of the index row depends on the kind of the index:
 
 - A **document, page, or use case** index is labelled with the page's title,
   or `Overview` when that title equals the folder's resolved title.
-- A **screen or component** index is labelled with the entry's title. Its row
-  is a link beside a disclosure button when the entry has variants, and the
-  disclosure lists only those variants.
+- A **screen or component** index is labelled with the entry's title.
 
 A breadcrumb segment for a folder opens the folder's own page when one exists.
 Otherwise the segment is a button that reveals the folder in

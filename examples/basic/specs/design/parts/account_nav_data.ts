@@ -9,10 +9,10 @@ export type ProfileList = "closed" | "open";
 /**
  * The Profile screen is its folder's own page, so the Profile folder stays a
  * folder row and the screen is its first child. The screen's row has the
- * folder's name and discloses only its Unverified email variant. The
- * folder's other members, Notifications and Security, follow it. Profile
- * opens its Canvas artboard. No artboard depicts the members or the variant,
- * so those rows stay depictions.
+ * folder's name. The tree lists no variants, so its Unverified email variant
+ * only marks that row. The folder's other members, Notifications and
+ * Security, follow it. Profile opens its Canvas artboard. No artboard depicts
+ * the members, so those rows stay depictions.
  */
 function profileRows(folder: ProfileList): NavigationRows {
   return [
@@ -30,14 +30,12 @@ function profileRows(folder: ProfileList): NavigationRows {
       kind: "screen",
       label: "Profile",
       to: CANVAS_PAGES.unchanged,
-      variants: "closed",
     },
     {
       key: "profile-unverified",
       depth: 3,
       kind: "variant",
       label: "Unverified email",
-      variantParentKind: "screen",
     },
     {
       key: "profile-notifications",
@@ -83,14 +81,12 @@ export function accountBranch(profile: ProfileList): NavigationRows {
       depth: 2,
       kind: "screen",
       label: "Invoice",
-      variants: "closed",
     },
     {
       key: "invoice-overdue",
       depth: 3,
       kind: "variant",
       label: "Overdue",
-      variantParentKind: "screen",
     },
     {
       key: "payment-terms",
@@ -159,7 +155,6 @@ export const MOVED_ROWS: NavigationRows = [
     label: "Invoice",
     moved: true,
     to: CANVAS_PAGES.moved,
-    variants: "open",
   },
   {
     key: "invoice-overdue",
@@ -167,7 +162,6 @@ export const MOVED_ROWS: NavigationRows = [
     kind: "variant",
     label: "Overdue",
     moved: true,
-    variantParentKind: "screen",
   },
   {
     key: "payment-terms",

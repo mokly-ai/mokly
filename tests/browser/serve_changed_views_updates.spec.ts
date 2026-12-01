@@ -107,17 +107,18 @@ test("component view evidence follows the selected saved variant", async ({
   page,
 }) => {
   await page.goto(`/view/${viewerStatePaths.chip}/`);
-  // The set shows its Light frames alone; the filter keeps that choice
-  // through the in-shell navigation to the variant.
+  // The set shows its Light frames alone, and so does the variant's own
+  // entry.
   await setFrames(page, { light: true, dark: false });
   const row = page.locator("[data-workspace-changed-views]");
   await expect(await shownMarks(page, "scheme")).toHaveCount(0);
   await expect(row).toBeHidden();
   await expectShownStatus(page, viewerStatePaths.chip, "Unmodified", false);
 
-  // A set's Variants row selects a frame and keeps the route, so the
-  // catalogue's row of the variant opens it as its own entry.
-  await navRow(page, viewerStatePaths.nightChip).click();
+  // A set's Variants row selects a frame and keeps the route, and the tree
+  // lists no variants, so the variant opens as its own entry by its address.
+  await page.goto(`/view/${viewerStatePaths.nightChip}/`);
+  await setFrames(page, { light: true, dark: false });
 
   await expect(page).toHaveURL(
     new RegExp(`/view/${viewerStatePaths.nightChip}/$`, "u"),

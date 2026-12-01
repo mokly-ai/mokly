@@ -77,6 +77,12 @@ export function InspectRationale({
 
 /** One variant of Inspect's list: the entry itself or one of its variants. */
 export interface InspectVariant {
+  /**
+   * Whether the variant changed since the branch point, which draws the
+   * changed mark. The catalogue tree lists no variants, so this list marks
+   * them.
+   */
+  changed?: boolean | undefined;
   /** Whether the variant is the shown or the chosen one, which the list checks. */
   current: boolean;
   /**
@@ -97,19 +103,42 @@ export interface InspectVariant {
   path?: string | undefined;
 }
 
-/** A variant's radio mark and its name. */
-function VariantContent({ label }: { label: string }) {
+/**
+ * A variant's radio mark, its name, and its changed mark: an accent dot at
+ * the trailing edge, and the wording a screen reader hears beside it.
+ */
+function VariantContent({
+  changed,
+  label,
+}: {
+  changed: boolean;
+  label: string;
+}) {
   return (
     <>
       <span aria-hidden="true" className="mbk-inspect-variant-mark mbk-reset" />
       {label}
+      {changed ? (
+        <>
+          <span
+            aria-hidden="true"
+            className="mbk-inspect-variant-changed mbk-reset"
+            data-inspect-variant-changed=""
+          />
+          <span className="mbk-inspect-variant-changed-text mbk-reset">
+            Changed
+          </span>
+        </>
+      ) : null}
     </>
   );
 }
 
 /** One row of the list: a link, a button, or a picture of the row. */
 function VariantRow({ variant }: { variant: InspectVariant }) {
-  const content = <VariantContent label={variant.label} />;
+  const content = (
+    <VariantContent changed={variant.changed === true} label={variant.label} />
+  );
   if (variant.onChoose !== undefined)
     return (
       <button

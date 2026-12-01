@@ -4,6 +4,9 @@
  * one is checked. A variant set's row is a choice that selects the row's
  * Light frame, and the row of the frame that holds the selection is
  * checked; a removed row has no frame, so it links to its previous version.
+ * The catalogue tree lists no variants, so this list marks each changed row
+ * and names each removed row `{title} · Removed`, as the tree names its
+ * removed rows.
  */
 
 import type { InspectVariant } from "@mokly/ui/inspect-panel";
@@ -14,6 +17,21 @@ import { viewHref } from "../navigation/routes.js";
 import type { Catalogue } from "./catalogue.js";
 import { branchPoints } from "./catalogue_branch_point.js";
 import type { WorkspaceVariant } from "./workspace_data.js";
+
+/** The entries that changed beyond a move, which the list marks. */
+type ChangedPaths = readonly string[] | undefined;
+
+/** A row's label and changed mark: a removed row names its state instead. */
+function rowState(
+  path: string,
+  title: string,
+  removed: boolean,
+  changed: ChangedPaths,
+): { changed: boolean; label: string } {
+  return removed
+    ? { changed: false, label: `${title} · Removed` }
+    : { changed: changed?.includes(path) === true, label: title };
+}
 
 /** The address of an entry, with the snapshot of a removed one. */
 function entryHref(
@@ -34,6 +52,7 @@ function entryHref(
 export function screenVariants(
   catalogue: Catalogue,
   entry: ShellCatalogueRoutedEntry,
+  changed: ChangedPaths,
 ): InspectVariant[] {
   const lookup = branchPoints(catalogue);
   const parent = lookup.parentOf(entry);
@@ -44,15 +63,19 @@ export function screenVariants(
   const current = removed
     ? []
     : (catalogue.hierarchy.variantsByPath.get(owner.path) ?? []);
-  const variants = [
-    ...current,
-    ...lookup.removedVariants(owner).map(({ entry: variant }) => variant),
+  const gone = lookup
+    .removedVariants(owner)
+    .map(({ entry: variant }) => variant);
+  const rows = [
+    { row: owner, removed },
+    ...current.map((row) => ({ row, removed: false })),
+    ...gone.map((row) => ({ row, removed: true })),
   ];
-  return [owner, ...variants].map((row) => ({
+  return rows.map(({ row, removed: rowRemoved }) => ({
+    ...rowState(row.path, row.title, rowRemoved, changed),
     current: row.path === entry.path,
     href: entryHref(catalogue, row),
     key: row.path,
-    label: row.title,
     path: row.path,
   }));
 }
@@ -63,14 +86,15 @@ export function setVariants(
   rows: readonly WorkspaceVariant[],
   chosen: string | undefined,
   choose: (path: string) => void,
+  changed: ChangedPaths,
 ): InspectVariant[] {
   return rows.map(({ removed, value }) => ({
+    ...rowState(value.path, value.title, removed === true, changed),
     current: value.path === chosen,
     ...(removed
       ? { href: entryHref(catalogue, value) }
       : { onChoose: () => choose(value.path) }),
     key: value.path,
-    label: value.title,
     path: value.path,
   }));
 }

@@ -56,31 +56,20 @@ test("a folder row only browses and its own page is the Overview row", async ({
   ).toBeVisible();
 });
 
-test("a folder's own screen is the folder's first row under its own title and lists only its variants", async ({
+test("a folder's own screen is the folder's first row under its own title, with no variant rows", async ({
   page,
 }) => {
   await page.goto(`${server.url}/view/fixture/billing/invoice/history/`);
   const invoice = folder(page, "fixture/billing/invoice");
   await expect(invoice).toHaveAttribute("open", "");
   await expect(invoice.locator(":scope > summary")).toContainText("Invoice");
-  const own = invoice.locator(":scope > .mbk-nav-leaf").first();
-  const row = own.locator(
-    ':scope > a[data-entry-id="fixture/billing/invoice"]',
-  );
+  const row = invoice.locator(":scope > a[data-nav-row]").first();
+  await expect(row).toHaveAttribute("data-entry-id", "fixture/billing/invoice");
   await expect(row).toHaveAccessibleName("Invoice");
   await expect(row).toHaveAttribute("data-nav-index", "");
-  const toggle = page.getByRole("button", { name: "Show variants of Invoice" });
-  await expect(toggle).toHaveAttribute("aria-expanded", "false");
-  const list = page.locator(
-    '[data-nav-disclosure="variants:fixture/billing/invoice"]',
-  );
-  await toggle.click();
-  await expect(list).toBeVisible();
-  expect(
-    await list.evaluate((element) =>
-      [...element.children].map((child) => child.getAttribute("data-entry-id")),
-    ),
-  ).toEqual(["fixture/billing/invoice/overdue"]);
+  await expect(
+    page.locator('a[data-entry-id="fixture/billing/invoice/overdue"]'),
+  ).toHaveCount(0);
   await expect(
     invoice.locator(
       ':scope > a[data-entry-id="fixture/billing/invoice/history"]',
@@ -91,10 +80,6 @@ test("a folder's own screen is the folder's first row under its own title and li
       ':scope > details[data-nav-folder="folder:fixture/billing/invoice/archive"]',
     ),
   ).toHaveCount(1);
-  await expect
-    .poll(() => readDisclosureStorage(page))
-    .toMatchObject({ "variants:fixture/billing/invoice": true });
-
   await invoice.locator(":scope > summary").click();
   await expect(invoice).not.toHaveAttribute("open", "");
   await expect(page).toHaveURL(/\/view\/fixture\/billing\/invoice\/history\/$/);
@@ -163,28 +148,6 @@ test("a narrow breadcrumb reveal opens the catalogue's sheet at the folder", asy
   await expect(page.locator("#mb-main h2")).toHaveText("Setup");
 });
 
-test("a saved list choice restores the variants label after mount", async ({
-  page,
-}) => {
-  await page.addInitScript(() =>
-    localStorage.setItem(
-      "mokly:nav-disclosure:v4",
-      JSON.stringify({
-        "folder:specs:fixture/billing": true,
-        "folder:specs:fixture/billing/invoice": true,
-        "variants:fixture/billing/invoice": true,
-      }),
-    ),
-  );
-  await page.goto(`${server.url}/view/fixture/tools/setup/`);
-  await expect(
-    page.getByRole("button", { name: "Hide variants of Invoice" }),
-  ).toHaveAttribute("aria-expanded", "true");
-  await expect(
-    page.locator('[data-nav-disclosure="variants:fixture/billing/invoice"]'),
-  ).toBeVisible();
-});
-
 test("search through a folder's title shows its rows and keeps the query on navigation", async ({
   page,
 }) => {
@@ -192,7 +155,6 @@ test("search through a folder's title shows its rows and keeps the query on navi
   await page.fill("[data-mokly-search]", "payments");
   for (const id of [
     "fixture/billing/invoice",
-    "fixture/billing/invoice/overdue",
     "fixture/billing/invoice/history",
     "fixture/billing/invoice/archive/old",
   ])

@@ -47,6 +47,29 @@ Design calls:
   instead of a dependency on `mokly-model`. Reason: `mokly-model` brings ICU,
   `jsonschema`, and `ts-rs` into the cloud receiver, and the dogfood fixtures
   of the contract crate already fail when the two versions differ.
+- My call, 2026-12-01: while a variant is open, the nav marks its parent row
+  as the current row and opens the parent's folders. Reason: the reader still
+  sees where the open page lives.
+- My call, 2026-12-01: search keeps an entry row visible while one of its
+  variants matches. Reason: otherwise a search for a variant title finds
+  nothing.
+- My call, 2026-12-01: a row with variants gets no new mark in the nav.
+  Reason: the user asked for no variant UI in the nav, and Inspect shows the
+  count.
+- My call, 2026-12-01: the public tree keeps the variants under each entry
+  node. Reason: it keeps the authored variant order, and the index format
+  does not change again.
+- My call, 2026-12-01: Inspect labels a removed variant `{title} · Removed`,
+  as the nav labels removed rows, and draws the nav's change dot beside a
+  changed variant.
+- My call, 2026-12-01: opening a row from Changes keeps the Changes filter
+  while that row is in Changes, also for the unmodified parent of a changed
+  variant. Reason: decision 5 shows that parent in Changes and opens the
+  parent, and the old rule switched to All for an unchanged destination.
+- My call, 2026-12-01: under Changes, a variant that Inspect's Variants list
+  opens lands on its first changed view, as a catalogue row does. Reason:
+  Inspect is now the only way to open a variant, and without the landing a
+  dark-only change opens on its unchanged view.
 - My call, 2026-12-01: the disclosure storage key stays
   `mokly:nav-disclosure:v4`. Reason: the key format and the value shape do
   not change. A saved `variants:{path}` value of an index screen now opens
@@ -72,13 +95,14 @@ Variants list is the way to open a variant. This replaces the variant
 disclosure of every entry row. How the Changes view leads to changed and
 removed variants is decision 5, which is open.
 
-Open decision, 2026-12-01:
-
-- Decision 5: how Changes leads to changed and removed variants once the nav
-  has no variant rows. Options: A, keep variant rows in Changes only. B, no
-  variant rows; the parent row carries the change mark and opens its first
-  changed variant, and Inspect marks each changed variant. C, as B, but the
-  parent row opens the parent. Recommendation: B.
+User decision, 2026-12-01, decision 5: Changes shows only the parent row of a
+changed or removed variant, with the parent's change mark, and Inspect's
+Variants list marks each changed or removed variant (option C). A click on the
+parent row opens the parent itself. The change stepper still steps through
+each changed variant. A removed variant whose parent is gone keeps its flat
+row. The alternatives were variant rows in Changes only (option A), and a
+parent row that opens its first changed variant (option B). Reason, from the
+user: "it should just show the primary one if there is a change".
 
 Contract owners:
 
@@ -168,7 +192,7 @@ Depends on: 2
       `tree_validation.rs`.
 - [x] Remove the folder title rule for screen and component index folders
       in `crates/mokly-catalogue/src/folders.rs`.
-- [ ] Raise `CATALOGUE_INDEX` to 10. Regenerate the TypeScript types and the
+- [x] Raise `CATALOGUE_INDEX` to 10. Regenerate the TypeScript types and the
       fixtures, with `cargo xtask mokly-fixtures` for the cloud.
 - [x] Update the Rust tests and snapshots.
 - [x] Raise the index version gate of the cloud receiver in
@@ -188,7 +212,7 @@ Depends on: 3
 - [x] Update `catalogue_hierarchy.ts` and `folder_titles.ts`. The viewer
       no longer orders a section's children again, because both sections now
       show the same rows, so `nav_paths.ts` goes.
-- [ ] Move the viewer, cloud app, and browser fixtures to index v10.
+- [x] Move the viewer, cloud app, and browser fixtures to index v10.
 
 ## Milestone 5: Navigation tree rows
 
@@ -203,9 +227,9 @@ Depends on: 4
 - [x] Update the breadcrumb reveal and the tree tests.
 - [ ] Smoke-test the example catalogue and a cloud mockup folder with an
       index screen in `npm run dev`. Save a screenshot under `.context/`.
-      The example screenshot is
-      `.context/screen-index-folders/action-folder.png`. Retake it after
-      decision 4, and smoke-test a cloud mockup folder.
+      The example screenshots are under
+      `.context/screen-index-folders/screenshots/`. The cloud mockup folder
+      smoke test is still open.
 
 ## Milestone 5b: No variant rows in the navigation
 
@@ -213,20 +237,19 @@ Tags: ui, mockup
 
 Depends on: 5
 
-- [ ] Update the design mockups: no variant rows and no variant disclosure
+- [x] Update the design mockups: no variant rows and no variant disclosure
       in the nav.
-- [ ] Update `docs/protocol/mokly-variant-navigation.md`,
+- [x] Update `docs/protocol/mokly-variant-navigation.md`,
       `docs/protocol/mokly-disclosure-persistence.md`, the folder row rules,
       the browse guide, and the shell README.
-- [ ] Remove the variant list from entry rows in `nav_tree.ts`,
+- [x] Remove the variant list from entry rows in `nav_tree.ts`,
       `nav_leaf_rows.ts`, and `@mokly/ui` `NavigationList`. Mark the parent
       row as current when a variant is open.
-- [ ] Apply decision 5 to Changes rows, the change stepper, and Inspect's
-      Variants list. Blocked by decision 5.
-- [ ] Decide whether the public tree still carries variants under entry
-      nodes, and update the tree, its readers, and the fixtures.
+- [x] Apply decision 5 to Changes rows and the Changes activation, and mark
+      changed and removed variants in Inspect's Variants list.
 - [ ] Update the tests and the browser specs, and smoke-test in
-      `npm run dev`.
+      `npm run dev`. The tests and specs are updated. The full browser
+      suite runs last.
 
 ## Milestone 6: Verification, commit, review, and pull request
 

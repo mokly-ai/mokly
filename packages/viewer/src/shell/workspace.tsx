@@ -23,7 +23,7 @@ import {
 } from "./comparison_eligible_frames.js";
 import { comparisonEligibilityKnown } from "./comparison_intent.js";
 import { useComponentControls } from "./component_controls.js";
-import type { ShellContext } from "./context.js";
+import { materialChangedEntries, type ShellContext } from "./context.js";
 import { controlTarget } from "./control_values.js";
 import { FrameStageContext } from "./frame_layout_context.js";
 import { targetHead } from "./head.js";
@@ -224,6 +224,7 @@ export function ComponentWorkspace({
         <WorkspacePanel
           input={{
             catalogue,
+            changedEntries: materialChangedEntries(store.context),
             changedViews,
             changes,
             compare,

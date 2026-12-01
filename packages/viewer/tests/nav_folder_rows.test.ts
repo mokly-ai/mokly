@@ -129,15 +129,18 @@ test("a screen index stays a folder whose first row is the screen under its own 
     "folder:specs:billing/invoice",
     "folder:specs:billing/invoice/archive",
   ]);
+  // The tree lists no variants, so a variant reveals its parent's row.
   assert.deepEqual(disclosurePath(all, "billing/invoice/overdue"), [
     "section:specs",
     "folder:specs:billing",
     "folder:specs:billing/invoice",
-    "variants:billing/invoice",
   ]);
   const active = defaultDisclosures(all, "billing/invoice/archive/old");
-  assert.equal(active["variants:billing/invoice"], false);
   assert.equal(active["folder:specs:billing/invoice/archive"], true);
+  assert.equal(
+    Object.keys(active).some((key) => key.startsWith("variants:")),
+    false,
+  );
 });
 
 test("a component index is the first row of its folder in Components only", () => {
@@ -179,7 +182,6 @@ test("a component index is the first row of its folder in Components only", () =
   const defaults = defaultDisclosures(all, undefined);
   assert.equal(defaults["folder:specs:kit"], true);
   assert.equal(defaults["folder:components:kit"], true);
-  assert.equal(defaults["variants:kit"], false);
 });
 
 test("search matches titles and path segments, not the Overview label", () => {

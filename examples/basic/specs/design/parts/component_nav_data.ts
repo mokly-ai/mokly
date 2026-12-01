@@ -80,7 +80,6 @@ export function componentVariantRows(
     depth,
     kind: "variant" as const,
     label: variant.title,
-    variantParentKind: "component" as const,
     ...("to" in variant ? { to: variant.to } : {}),
   }));
 }

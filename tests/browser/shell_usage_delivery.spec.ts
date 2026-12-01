@@ -11,7 +11,11 @@ import { expect, type Page, type Route } from "@playwright/test";
 import { test } from "./browser_test.js";
 import { mainHeading } from "./main_heading.js";
 import { useCaseStepFrame, useCaseSteps } from "./use_case_steps.js";
-import { DOCUMENT_FRAME, openInspectFold } from "./workspace_actions.js";
+import {
+  chooseVariant,
+  DOCUMENT_FRAME,
+  openInspectFold,
+} from "./workspace_actions.js";
 
 /** Hold the first read of one entry detail; later reads continue. */
 async function holdDetail(page: Page, entryPath: string) {
@@ -96,17 +100,11 @@ test("a variant Usage waits for its parent detail and reuses it for a sibling", 
     ).toBeVisible();
   expect(detail.reads()).toBe(1);
 
-  // The variant set read the sibling's detail with this route, so the
-  // sibling's route reads neither its own detail nor the parent's again.
+  // The variant set read the sibling's detail with this route, so choosing
+  // the sibling in Inspect reads neither its own detail nor the parent's
+  // again. The catalogue lists no variants, so Inspect chooses it.
   const sibling = await holdDetail(page, "example/components/action/disabled");
-  await page
-    .locator(
-      'nav.mbk-nav a[data-nav-row][data-route="example/components/action/disabled/index.html"]',
-    )
-    .click();
-  await expect(page).toHaveURL(
-    /\/view\/example\/components\/action\/disabled\/$/u,
-  );
+  await chooseVariant(page, "Disabled");
   await expect(mainHeading(page, "Action")).toBeVisible();
   await expect(usage.getByRole("heading", { name: "Used by" })).toBeVisible();
   expect(sibling.reads()).toBe(0);

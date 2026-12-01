@@ -93,7 +93,6 @@ const ACTION_ROWS: readonly NavNode[] = [
     depth: 2,
     kind: "component",
     label: ACTION.title,
-    variants: "open",
   },
 ];
 
@@ -105,7 +104,6 @@ function variantRow(slug: string, label: string, changed: boolean): NavNode {
     depth: 3,
     kind: "variant",
     label,
-    variantParentKind: "component",
   };
 }
 

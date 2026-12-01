@@ -8,7 +8,6 @@ import type {
   NavigationFolder,
   NavigationLeaf,
   NavigationLink,
-  NavigationList,
   NavigationSection,
 } from "../src/catalogue-tree/catalogue-tree.js";
 
@@ -38,25 +37,9 @@ export function link(
   };
 }
 
-/** A leaf row, with a list when one is given. */
-export function leaf(
-  row: NavigationLink,
-  list?: Partial<NavigationList>,
-): NavigationLeaf {
-  if (list === undefined) return { kind: "leaf", link: row };
-  return {
-    kind: "leaf",
-    link: row,
-    list: {
-      disclosure: `variants:${row.entry}`,
-      hidden: false,
-      id: `root-mb-nav-variants-specs-${row.entry}`,
-      open: false,
-      title: row.label,
-      variants: [],
-      ...list,
-    },
-  };
+/** A leaf row. */
+export function leaf(row: NavigationLink): NavigationLeaf {
+  return { kind: "leaf", link: row };
 }
 
 /** A closed folder at the top level with no rows. */

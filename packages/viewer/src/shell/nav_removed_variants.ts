@@ -1,7 +1,8 @@
 /**
- * Removed-variant attachment: each retained baseline variant joins the list of
- * the current parent the branch-point lookup resolved for it, after the
- * current variants. A row that cannot attach stays a flat removed row.
+ * Removed-variant attachment: each retained baseline variant joins the
+ * variants of the current parent the branch-point lookup resolved for it,
+ * after the current variants, where it marks the parent's row and joins the
+ * change order. A row that cannot attach stays a flat removed row.
  */
 
 import type { ShellCatalogueRoutedEntry } from "../catalogue/scoped_types.js";
