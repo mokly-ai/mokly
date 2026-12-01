@@ -109,3 +109,11 @@ mod assembly_views_tests;
 #[cfg(test)]
 #[path = "_tests_/assembly_view_usage_tests.rs"]
 mod assembly_view_usage_tests;
+
+#[cfg(test)]
+#[path = "_tests_/assembly_views_support.rs"]
+mod assembly_views_support;
+
+#[cfg(test)]
+#[path = "_tests_/assembly_views_stop_tests.rs"]
+mod assembly_views_stop_tests;

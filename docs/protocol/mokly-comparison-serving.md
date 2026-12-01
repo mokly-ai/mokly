@@ -111,7 +111,7 @@ reuses the kept base captures nothing again. `build` and `publish` also
 capture the head side once, during the build check. Changes, the output, and
 the comparison output read that head capture. Each side's capture has its own
 256 MiB bound beside the render cache.
-Decision: the head reuses the base capture, so a later read restores each kept
+Decision: the head has its own capture, so a later read restores each kept
 head view without a render. A larger render cache, bounded render batches, and
 a reordered build were rejected. A cache that the head exceeds still thrashes,
 batches still render each document several times, and a reorder changes the

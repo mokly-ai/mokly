@@ -60,6 +60,15 @@ struct Reads<'a> {
 }
 
 impl Reads<'_> {
+    /// Hold a finished read. The lock is taken only after the read returns.
+    fn store(&self, index: usize, rendered: Rendered) {
+        self.results().insert(index, rendered);
+    }
+
+    fn take(&self, index: usize) -> Option<Rendered> {
+        self.results().remove(&index)
+    }
+
     fn results(&self) -> MutexGuard<'_, BTreeMap<usize, Rendered>> {
         self.results
             .lock()
@@ -75,8 +84,7 @@ impl ComparisonTask for Reads<'_> {
         let Some(plan) = self.plans.get(index) else {
             return;
         };
-        let rendered = self.generation.render(&plan.route);
-        self.results().insert(index, rendered);
+        self.store(index, self.generation.render(&plan.route));
     }
 }
 
@@ -110,7 +118,7 @@ impl Writes<'_, '_> {
     fn document(&mut self, index: usize) -> Result<()> {
         self.writer.checkpoint()?;
         let plan = self.reads.plans[index];
-        let rendered = match self.reads.results().remove(&index) {
+        let rendered = match self.reads.take(index) {
             Some(Ok(rendered)) => rendered,
             Some(Err(source)) => {
                 return Err(Error::Render {
