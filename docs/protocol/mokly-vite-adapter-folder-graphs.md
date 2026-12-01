@@ -1,6 +1,6 @@
 # Vite Adapter Folder Graphs
 
-Status: The compiled recipe does not hold one copy of a shared module's code for each graph yet. It holds one copy for each module that imports it, in each graph. The [recipe module copies item](../../plans/follow-ups/vite-recipe-shared-module-copies.md) stores one copy for each graph. The rule for the renderer stylesheet that an HTML screen or component links under folder graphs waits for track H decision 3 in the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation). The directories that the package lookup of an owner alias probes are not inputs of a stylesheet yet. The [stylesheet lookup records item](../../plans/follow-ups/vite-stylesheet-keys-copy-lookups.md) makes them inputs.
+Status: The compiled recipe does not hold one copy of a shared module's code for each graph yet. It holds one copy for each module that imports it, in each graph. The [recipe module copies item](../../plans/follow-ups/vite-recipe-shared-module-copies.md) stores one copy for each graph. The directories that the package lookup of an owner alias probes are not inputs of a stylesheet yet. The [stylesheet lookup records item](../../plans/follow-ups/vite-stylesheet-keys-copy-lookups.md) makes them inputs.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md) and
 the [Storybook setup rules](./mokly-vite-adapter-storybook.md). It defines the
@@ -63,8 +63,9 @@ stylesheet order, and the
 [render input key](./mokly-watch.md#invalidation-through-the-render-graph) of
 an entry come from the module graph of its own graph. Each graph transforms
 the stylesheets that its modules import with its own setup. The stylesheet of
-an entry, and the [renderer CSS](./mokly-vite-adapter-styles.md#folder-graphs)
-of a screen or a component, use the transforms of their own graph. The compiled
+an entry uses the transforms of its own graph, and the
+[renderer CSS](./mokly-vite-adapter-styles.md#folder-graphs) of each graph
+uses the transforms of that graph. The compiled
 recipe holds every graph, so a replay restores every graph. Each change reaches the
 plugins of every setup, under the
 [Serve rules](./mokly-vite-adapter-inputs.md#inputs-and-serve), also a setup

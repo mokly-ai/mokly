@@ -132,8 +132,14 @@ See [Imported styles in Vite](/docs/authoring/vite/#imported-styles).
 
 With several Storybook folders under the Vite adapter, a story links no
 renderer stylesheet, as in its own Storybook. So its preview and stories file
-bundles keep the renderer files that they import. Each screen and component
-links the renderer stylesheet of its own folder's setup.
+bundles keep the renderer files that they import. A screen or component links
+the renderer stylesheet of each folder whose setup renders its React content:
+the folder of its own module, when that module is React, and the folder of
+each React component that it uses. The links follow the order of the folders
+in your configuration, so the global rules of a later folder win. A screen or
+component with no React content, such as an HTML screen that uses only HTML
+components, links the renderer stylesheet of the first folder that renders a
+React screen or component.
 
 ### Next.js fonts
 

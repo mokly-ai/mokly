@@ -1,7 +1,5 @@
 # Vite Adapter Stylesheets
 
-Status: Under folder graphs, the rule for the renderer stylesheet that an HTML screen or component links waits for track H decision 3 in the [Storybook setup documentation milestone](../../plans/storybook-support.md#milestone-30-storybook-setup-on-vite-documentation).
-
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines how the setup of the adapter transforms stylesheets.
 
@@ -151,9 +149,21 @@ renderer stylesheet at the route of the renderer module. Each later one
 delivers it at the
 [route of its Storybook folder](./mokly-imported-styles.md#routes-and-ownership).
 
-Each screen or component document links the bundled renderer stylesheet of its
-own graph, and a story document links none, under the
-[stylesheet list](./mokly-rendering.md#renderer-stylesheets). The stylesheet
+A screen or component document links the bundled renderer stylesheet of each
+graph of its React content, under the
+[stylesheet list](./mokly-rendering.md#renderer-stylesheets). These graphs are
+the graph of its own module, when that module exports the screen or the
+component, and the graph of the module of each component that the entry uses,
+because a component renders in the graph of its own module. The links follow
+the configuration order of the graphs, so the global rules of a later graph
+win. Each stylesheet is linked once. A screen or component document with no
+React content links the bundled renderer stylesheet at the route of the
+renderer module. When that route does not exist, because the renderer of the
+first graph that renders a screen or a component imports no CSS, the document
+links no renderer stylesheet. A story document links none. The selection comes
+from the entry and the components that it uses, not from a render, so the
+[document key](./mokly-rendering.md#document-assembly) and the Serve watch
+cover each linked renderer stylesheet before the render. The stylesheet
 of a screen or component entry removes the files of the renderer's closure in
 its own graph, under the [import rule](#imports-inside-stylesheets). The
 stylesheets of a preview file and of a stories file remove no file of a
@@ -172,6 +182,18 @@ first graph or from one setup for every document, a failure when the graphs
 give different CSS, a renderer stylesheet in every graph, also in one that
 renders only stories, a renderer module for each folder, and a build in each
 graph of every configured or declared stylesheet.
+
+Decision: a screen or component document links the renderer stylesheet of
+each graph of its React content, in the configuration order of the graphs,
+because an embedded component renders with the renderer CSS and the CSS
+Module class names of its own graph. Rejected: the stylesheet of the
+document's own graph or of the first graph only, whose class names can differ
+from the ones that the component uses, a list from each render, which the key
+cannot know before the render, and renderer styles scoped to each fragment,
+which change how renderer CSS reaches a document. A document with no React
+content links the stylesheet at the route of the renderer module, as every
+document does with one Storybook folder, so that a root with only HTML entries
+keeps the renderer CSS.
 
 ## Related Docs
 
