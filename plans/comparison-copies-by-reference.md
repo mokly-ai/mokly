@@ -2,7 +2,7 @@
 
 Status: Active. On branch `calummoore/comparison-copies-by-reference-nvrk`, no
 pull request yet. The pull request that completes the work deletes this plan,
-as the `plans` skill says. Milestones 4 to 6 wait for decisions 1 and 2.
+as the `plans` skill says.
 
 A build with Changes writes one comparison generation under
 `mokly-viewer/diffs/generations/{generation}/`. Today it holds a before copy
@@ -64,8 +64,10 @@ Contract owners:
   [frame probe](../docs/protocol/mokly-frame-probe.md).
 - [Shell delivery](../docs/protocol/mokly-shell-delivery.md),
   [catalogue serialization](../docs/protocol/mokly-catalogue-serialization.md),
-  and [format versions](../docs/protocol/mokly-format-versions.md), under
+  [format versions](../docs/protocol/mokly-format-versions.md), and
+  [viewer namespace](../docs/protocol/mokly-viewer-namespace.md), under
   decisions 1 and 2.
+- The [upgrade guide](../docs/guides/start/upgrade.md), under decision 2.
 - [Cloud catalogue hosting](../docs/protocol/cloud/catalogue-hosting.md) and
   [cloud artifact compatibility](../docs/protocol/cloud/mokly-artifact-compatibility.md).
 - The READMEs of [`mokly-static`](../crates/mokly-static/README.md),
@@ -195,6 +197,28 @@ These are my calls, made on 2026-12-01 under the decision test.
     workspace `@mokly/viewer`. The catalogue server sends CORS to the app
     origin on every catalogue path, the current documents included, with
     `no-cache`.
+15. The build sets `sameDocument` on a view when it compares the view's
+    before render bytes with its head render bytes at the same route, and
+    they are equal. The head render bytes are the current document without
+    the probe parts. Only views of current screens and components whose
+    `before` path equals their path, with both sides, take part. The check
+    reads each eligible head view once, as the earlier after writer did.
+    Carrying the classification's equal-document flag into the result was
+    rejected, because that flag lives in the comparison crate that Serve
+    shares, and it also requires equal retained metadata. Call made on
+    2026-12-01, after Cal's answers.
+16. The writer keeps the before copy of each document that any before
+    document embeds through `iframe[src]`, `object[data]`, or `embed[src]`,
+    also inside a `srcdoc` document. This holds also when the embedding
+    document's own copy is skipped, because its current document, presented
+    against the before address, resolves the nested frame on the before side.
+    The writer never skips a route that a removed entry's preview reads. Call
+    made on 2026-12-01, after Cal's answers.
+17. Under decision 2 option A, the pages that state the version rule say that
+    the layout of a comparison generation has no number of its own. A viewer
+    that meets a layout that it does not know shows the comparison failure.
+    The upgrade guide tells embedders to upgrade `@mokly/viewer` with the
+    CLI. Call made on 2026-12-01, after Cal's answers.
 
 ## Decisions
 
@@ -202,7 +226,14 @@ The options check of 2026-12-01 added option D to decision 1 and changed its
 recommendation from A to D. It added options D and E to decision 2. Its
 report is `.context/comparison-copies-by-reference/options-check-1.md`.
 
+User decisions (2026-12-01): Cal chose option D of decision 1 and option A of
+decision 2, the recommended options. The build marks each view whose before
+bytes equal its current page, and no format number changes. The texts below
+are the record of the two decisions as Cal received them.
+
 ### 1. How a pane finds an uncopied before document
+
+Answer (2026-12-01): option D.
 
 - **Severity:** High. **Effort:** Medium.
 - **Source:** Design.
@@ -276,6 +307,8 @@ report is `.context/comparison-copies-by-reference/options-check-1.md`.
   the entry detail, a boundary that no requirement covers.
 
 ### 2. Whether the layout takes a new format number
+
+Answer (2026-12-01): option A.
 
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Design.
@@ -444,19 +477,20 @@ Depends on: 2
 Depends on: 1, and the answers to decisions 1 and 2
 
 State the byte rule, its exceptions, the kept before resources, and the
-answers. Each changed page gets a status line that links Milestone 6 until
-that milestone ends.
+answers. Each changed page gets a status line that links Milestone 5 or 6, the
+milestone that builds its missing behaviour.
 
-- [ ] Record the answers to decisions 1 and 2 in this plan with their dates.
+- [x] Record the answers to decisions 1 and 2 in this plan with their dates.
 - [ ] `mokly-comparison-serving.md` and `mokly-export-delivery.md`: the byte
       rule, the embedded, moved, and renamed exceptions, and the kept before
       resources, with the decisions in force.
 - [ ] `mokly-shell-delivery.md`, Entry Detail, and
-      `mokly-catalogue-serialization.md`, Versions: the marker of decision 1.
+      `mokly-catalogue-serialization.md`, Versions: the `sameDocument` marker
+      of decision 1, option D.
 - [ ] `mokly-comparison-panes.md` and the cloud catalogue hosting page: the
       before pane of a view without a before copy.
 - [ ] `mokly-format-versions.md`, `mokly-viewer-namespace.md`, and the cloud
-      compatibility page: the numbers and the version rule of decision 2.
+      compatibility page: the version rule of decision 2, option A.
 - [ ] `docs/guides/start/upgrade.md`: the step that decision 2 needs for
       embedders and hosts. The `external docs implementor` writes it.
 
@@ -468,12 +502,12 @@ Depends on: 3, 4
 viewer reads the marker. The build still writes every before copy, so the
 product works at the end of the milestone.
 
-- [ ] `mokly-model`: add the marker of decision 1 to `DetailView`. Run
+- [ ] `mokly-model`: add `sameDocument` to `DetailView`. Run
       `cargo xtask generate-types`, and add one marked view to
       `docs/protocol/fixtures/entry-details-v4.json`.
 - [ ] `mokly-static`: compute the marker of each view from the bytes that the
-      build writes, under the rule of decision 1, and set it on the current
-      details before `identity::finalize`.
+      build writes, under design call 15, and set it on the current details
+      before `identity::finalize`.
       Test equal and different bytes, a stylesheet-only change, a component
       markup change, moved and renamed entries, added and removed views, and
       an embedded document.
@@ -488,9 +522,9 @@ product works at the end of the milestone.
 
 Depends on: 5
 
-- [ ] `mokly-static`: skip the before copy of each marked view, unless another
-      before document embeds it, and of each equal page and Markdown
-      document. Test the exact file set.
+- [ ] `mokly-static`: skip the before copy of each marked view and of each
+      equal page and Markdown document, under design calls 5 and 16. Test the
+      exact file set.
 - [ ] Add a static Node test with one changed screen, one unchanged screen, a
       stylesheet-only change, and a component markup change. Assert the
       generation files and the markers.
@@ -504,7 +538,8 @@ Depends on: 5
       Add an item for the unused `FRAME_PROBE_WIRE` constant in
       `crates/mokly-model/src/versions.rs`, which the options check found
       outside the scope. Run the fresh check of changed items.
-- [ ] Update the READMEs. Remove the status lines that Milestone 4 added.
+- [ ] Update the READMEs. Remove the status lines that Milestone 4 added and
+      that link Milestone 5 or 6.
 
 ## Milestone 7: Verification, commit, review, and pull request
 
