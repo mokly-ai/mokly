@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import fs from "node:fs/promises";
+import path from "node:path";
 import test from "node:test";
 
 import { completed, consumer, serve } from "./helpers/mokly_serve.js";
@@ -12,11 +14,27 @@ export default { render: () => <output>Story</output> };
 export const Primary = {};
 `;
 
-for (const nestedFirst of [false, true]) {
-  test(`folder exclusions cover every Storybook entry with nested entry first=${nestedFirst}`, async (context) => {
+const entryOrders = [false, true].flatMap((linked) =>
+  [false, true].map((nestedFirst) => ({ linked, nestedFirst })),
+);
+
+async function linkDirectory(root: string, target: string) {
+  await fs.symlink(
+    path.join(root, target),
+    path.join(root, "alias"),
+    "junction",
+  );
+}
+
+function buildStrict(root: string, signal: AbortSignal) {
+  return build(root, ["--no-changes", "--strict"], "plain", signal);
+}
+
+for (const { linked, nestedFirst } of entryOrders) {
+  test(`folder exclusions cover every Storybook entry with linked=${linked} and nested entry first=${nestedFirst}`, async (context) => {
     const entries = [
       "../stories/overview.stories.tsx",
-      "../stories/admin/*.stories.tsx",
+      `../${linked ? "alias" : "stories"}/admin/*.stories.tsx`,
     ];
     const root = await consumer(context, {
       "mokly.config.json": config,
@@ -27,12 +45,8 @@ for (const nestedFirst of [false, true]) {
       "stories/admin/hidden.stories.tsx": story,
       "stories/admin/visible.stories.tsx": story,
     });
-    const { index } = await build(
-      root,
-      ["--no-changes", "--strict"],
-      "plain",
-      context.signal,
-    );
+    if (linked) await linkDirectory(root, "stories");
+    const { index } = await buildStrict(root, context.signal);
     assert.deepEqual(index.components.map(({ path }) => path).sort(), [
       "library/overview",
       "library/visible",
@@ -40,31 +54,32 @@ for (const nestedFirst of [false, true]) {
   });
 }
 
-test("a Storybook folder record takes its path from the deepest entry", async (context) => {
-  const root = await consumer(context, {
-    "mokly.config.json": config,
-    ".storybook/main.ts":
-      'export default { stories: ["../src/**/*.mdx", "../src/components/**/*.stories.tsx"] };',
-    "src/components/_folder.json": '{"title":"Components"}',
-    "src/components/card.stories.tsx": story,
+for (const { linked, nestedFirst } of entryOrders) {
+  test(`a Storybook folder record takes its path from the deepest entry with linked=${linked} and nested entry first=${nestedFirst}`, async (context) => {
+    const entries = [
+      "../src/**/*.mdx",
+      `../${linked ? "alias" : "src"}/components/**/*.stories.tsx`,
+    ];
+    const root = await consumer(context, {
+      "mokly.config.json": config,
+      ".storybook/main.ts": `export default { stories: ${JSON.stringify(nestedFirst ? entries.toReversed() : entries)} };`,
+      "src/components/_folder.json": '{"title":"Components"}',
+      "src/components/card.stories.tsx": story,
+    });
+    if (linked) await linkDirectory(root, "src");
+    const { index } = await buildStrict(root, context.signal);
+    assert.deepEqual(
+      index.components.map(({ path }) => path),
+      ["library/card"],
+    );
+    assert.deepEqual(
+      index.tree.flatMap((node) =>
+        node.kind === "folder" ? [[node.path, node.title]] : [],
+      ),
+      [["library", "Components"]],
+    );
   });
-  const { index } = await build(
-    root,
-    ["--no-changes", "--strict"],
-    "plain",
-    context.signal,
-  );
-  assert.deepEqual(
-    index.components.map(({ path }) => path),
-    ["library/card"],
-  );
-  assert.deepEqual(
-    index.tree.flatMap((node) =>
-      node.kind === "folder" ? [[node.path, node.title]] : [],
-    ),
-    [["library", "Components"]],
-  );
-});
+}
 
 for (const [name, files, prefix, folder] of [
   ["an overlapping entry", "**/*.stories.tsx", "library", "library/components"],
@@ -80,12 +95,7 @@ for (const [name, files, prefix, folder] of [
       "src/components/card.stories.tsx": story,
       "src/components/guide.mdx": "# Guide",
     });
-    const { index } = await build(
-      root,
-      ["--no-changes", "--strict"],
-      "plain",
-      context.signal,
-    );
+    const { index } = await buildStrict(root, context.signal);
     assert.deepEqual(
       index.components.map(({ path }) => path),
       [`${folder}/card`],

@@ -3,7 +3,6 @@
 use std::collections::BTreeMap;
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use globset::GlobSet;
 use mokly_model::catalogue::SourceLocation;
@@ -21,8 +20,7 @@ use crate::identity::{folder_path, segment};
 
 #[derive(Default)]
 pub(crate) struct FolderRecords {
-    identities: BTreeMap<PathBuf, Arc<GlobSet>>,
-    directories: BTreeMap<PathBuf, Arc<GlobSet>>,
+    directories: BTreeMap<PathBuf, GlobSet>,
     pending: Vec<PendingFolder>,
 }
 
@@ -42,26 +40,31 @@ impl FolderRecords {
     ) -> Result<()> {
         let mut story_owners = BTreeMap::<&Path, &ResolvedRoot>::new();
         for file in files {
-            file.excluded = self.excludes(&file.absolute);
             let owner = &roots[file.root_index];
+            let suffix = file
+                .absolute
+                .strip_prefix(&owner.directory)
+                .unwrap_or(&file.absolute);
+            let identity = owner.identity.join(suffix);
+            file.excluded = self.excludes(&identity);
             if file.excluded || file.kind != SourceKind::Stories || !owner.from_storybook_main() {
                 continue;
             }
-            for directory in file.absolute.ancestors().skip(1) {
-                if self.directories.contains_key(directory) {
-                    let deepest = story_owners.entry(directory).or_insert(owner);
-                    if owner.directory.starts_with(&deepest.directory) {
+            for directory in identity.ancestors().skip(1) {
+                if let Some((record, _)) = self.directories.get_key_value(directory) {
+                    let deepest = story_owners.entry(record).or_insert(owner);
+                    if owner.identity.starts_with(&deepest.identity) {
                         *deepest = owner;
                     }
                 }
-                if directory == owner.directory {
+                if directory == owner.identity {
                     break;
                 }
             }
         }
         let entry_directories: BTreeMap<_, _> = roots[entries]
             .iter()
-            .map(|root| (root.directory.as_path(), root))
+            .map(|root| (root.identity.as_path(), root))
             .collect();
         for pending in self.pending {
             let directory = pending.directory.as_path();
@@ -74,7 +77,8 @@ impl FolderRecords {
                         .find_map(|parent| entry_directories.get(parent).copied())
                 })
                 .unwrap_or(&roots[pending.first_entry]);
-            let path = folder_path(root, directory);
+            let suffix = directory.strip_prefix(&root.identity).unwrap_or(directory);
+            let path = folder_path(root, &root.directory.join(suffix));
             let source = SourceLocation {
                 path: pending.parsed.record.source.path.clone(),
                 line: 1,
@@ -106,17 +110,9 @@ impl FolderRecords {
 impl Walk<'_> {
     pub(crate) fn folder(&mut self, directory: &Path) -> Result<()> {
         let file = directory.join("_folder.json");
-        let Some((identity, first)) = self.project_file(&file)? else {
+        let Some((identity, true)) = self.project_file(&file)? else {
             return Ok(());
         };
-        if !first {
-            if let Some(globs) = self.folders.identities.get(&identity) {
-                self.folders
-                    .directories
-                    .insert(directory.into(), globs.clone());
-            }
-            return Ok(());
-        }
         let path = relative(&file, &self.config.repo_root);
         let bytes = match self.tree.read(&file) {
             Ok(bytes) => bytes,
@@ -150,20 +146,18 @@ impl Walk<'_> {
             Err(issue) => return Err(folder_error(issue)),
         };
         let globs = match globs::compile(&parsed.exclude, GlobSyntax::Posix) {
-            Ok(globs) => Arc::new(globs),
+            Ok(globs) => globs,
             Err(reason) => return Err(invalid(reason.to_string())),
         };
-        if self.root.from_storybook_main() {
-            self.folders
-                .identities
-                .insert(identity.clone(), globs.clone());
-        }
-        self.folders.directories.insert(directory.into(), globs);
+        let resolved_directory = identity.parent().unwrap_or(&identity).to_path_buf();
+        self.folders
+            .directories
+            .insert(resolved_directory.clone(), globs);
         self.inventory
             .sources
             .extend([path, relative(&identity, &self.config.repo_root)]);
         self.folders.pending.push(PendingFolder {
-            directory: directory.into(),
+            directory: resolved_directory,
             first_entry: self.index,
             parsed,
         });

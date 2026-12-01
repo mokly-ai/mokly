@@ -189,7 +189,8 @@ of every folder record of the configured root apply to every file that its
 entries select. A record takes its folder path from the deepest entry whose
 directory holds the record and that owns a story kept below the record's
 directory. If no such entry exists, the deepest entry directory that holds
-the record gives its folder path.
+the record gives its folder path. Folder records compare directories by
+resolved location, as the overlap check does.
 
 Two entries of one configured root can name the same directory. A file that
 the roots of two configured roots match fails with the
