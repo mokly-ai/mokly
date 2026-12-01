@@ -235,6 +235,13 @@
     `serveHost` of `tests/browser/hosts.ts`. That item is about a Serve that
     does not stop cleanly. When such a stop fails during setup, the Serve
     fixtures drop its error today, and C keeps it.
+  - `plans/follow-ups/flaky-serve-binary-kill-sigint.md`: the same
+    `serveHost` of `tests/browser/hosts.ts` and the same
+    `scripts/verification/serve-process.mjs`. That item is about a stop whose
+    SIGINT ends a Node worker that already exits. Its option A adds a field
+    to `serveHost`, and its option C changes `stop`. Both must keep the
+    errors and the directories that C keeps. Neither item waits for the
+    other.
 - **Recommendation:** C. One API owns each setup from its start, and the
   launcher proves each stop. So all 19 callers get the order and the evidence
   that the CI suite evidence page requires.

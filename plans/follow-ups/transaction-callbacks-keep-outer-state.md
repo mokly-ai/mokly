@@ -23,5 +23,6 @@
 - **Left out:** A lint on outer variables of callbacks, because syntax cannot show that every run sets a variable; the `renewed` variable in `execution.rs` is correct without a reset. A generic method on the `Transactions` trait, because the code uses it as `dyn Transactions`.
 - **Wider fix:** B. The value of a rolled-back run can no longer reach the caller.
 - **Previous examples:** `crates/mkc-publications/src/_tests_/build_worker/claim_clock_tests.rs` runs the claim callback twice to check its clock reads.
+- **Related:** `plans/follow-ups/flaky-mkc-api-build-request-refusals.md`: the same claim callback in `crates/mkc-publications/src/build_worker/claim.rs`. That item suspects that the claim conflicts with a build request that supersedes the same build. A change to the claim for one item must keep the fix of the other. Neither item waits for the other.
 - **Recommendation:** B. It removes the class, and the existing replay tests keep guarding it.
 - **Action:** fix after merge, apply B, because it changes the shared transaction seam outside the branch that found it.

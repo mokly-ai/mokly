@@ -25,5 +25,6 @@
 - **Left out:** An elapsed-time assertion on the two tests, because tests must not assert wall-clock time.
 - **Wider fix:** C. It observes what the running server does, so it covers each future loop that gets a configured pause.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/flaky-mkc-api-build-request-refusals.md`: the same 20 ms pauses in `crates/mkc-api/tests/github/harness.rs`. That item suspects that these pauses let the worker loops race the requests of a build request test. Its options B and E give some tests 0 build slots and a long check delivery pause, so they rely on the pause wiring that this item says no test proves. They must keep the 20 ms pauses of the two tests that this item names. Neither item waits for the other.
 - **Recommendation:** A. The break costs only CI time, the CI timing report shows it, and B would not catch it.
 - **Action:** ask the user, because A accepts a known test gap.

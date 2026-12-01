@@ -23,6 +23,7 @@
 - **Left out:** A retry that recounts after commit. A commit cannot be undone, so a recount finds the third lease too late.
 - **Wider fix:** C. One lock order for every lease write removes the class. A only narrows the window to transactions slower than ten seconds.
 - **Previous examples:** PR #61 fixed the same class for claims and grant consumption: it reads the clock after all required locks.
+- **Related:** `plans/follow-ups/flaky-mkc-api-build-request-refusals.md`: the same claim and start statements under `crates/mkc-store-pg/src/build/`. That item suspects that a claim conflicts with a build request that supersedes the same build. A change to their locks for one item must keep the fix of the other. Neither item waits for the other.
 - **Recommendation:** C. It removes the unsynchronized write, while A only narrows the window to transactions faster than ten seconds. First reproduce the overlap with the real store. The review recommended A, because it needs no new lock on the busy workspace row.
 - **Action:** ask the user, because condition 1 holds: A and C change the renewal or lock rule in `persistence-transactions.md`, and no recorded decision covers it.
 
