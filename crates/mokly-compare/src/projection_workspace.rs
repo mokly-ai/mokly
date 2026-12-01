@@ -16,7 +16,7 @@ use crate::{projection_affected, projection_inputs};
 /// This updates comparison-owned fields and retains those Used by rows.
 /// An absent workspace stays absent. An absent list stays absent until the
 /// caller proves its usage inputs.
-/// Metadata, counterparts, removals, and consumer links are indexed once for the batch.
+/// Metadata, counterparts, removals, and affected rows are indexed once for the batch.
 pub fn apply(
     details: &mut BTreeMap<String, EntryDetailV5>,
     result: &ComparisonResult,
@@ -29,7 +29,7 @@ pub fn apply(
     Ok(())
 }
 
-/// Metadata, counterparts, removals, and consumer links of one result, indexed once so
+/// Metadata, counterparts, removals, and affected rows of one result, indexed once so
 /// that each detail's workspace can be projected on its own.
 pub struct WorkspaceProjection<'a> {
     context: Context<'a>,
@@ -89,7 +89,7 @@ impl<'a> WorkspaceProjection<'a> {
             .unwrap_or(path);
         workspace.related_components = affected.related.get(path).cloned().unwrap_or_default();
         if workspace.affected.is_some() {
-            workspace.affected = Some(affected.links.get(parent).cloned().unwrap_or_default());
+            workspace.affected = Some(affected.rows.get(parent).cloned().unwrap_or_default());
         }
         workspace.input_changes.clear();
         projection_inputs::append(

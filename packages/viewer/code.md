@@ -49,7 +49,7 @@ The [package README](./README.md) describes the public entry points and usage.
   [`src/shell/workspace_instances.tsx`](./src/shell/workspace_instances.tsx),
   and [`src/shell/workspace_evidence.tsx`](./src/shell/workspace_evidence.tsx)
   — the containers of Inspect's Props, Usage, and Components and of the
-  comparison details, which turn the controls state, the usage links, the
+  comparison details, which turn the controls state, the published usage rows, the
   instance records, and the comparison evidence into the records and the
   wording of the package components
 - [`src/shell/control_values.ts`](./src/shell/control_values.ts) — the control

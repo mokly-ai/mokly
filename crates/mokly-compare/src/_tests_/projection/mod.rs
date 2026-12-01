@@ -3,6 +3,7 @@
 mod added_affected_tests;
 mod affected_detail_tests;
 mod affected_reference_tests;
+mod affected_row_tests;
 mod detail_tests;
 mod index_tests;
 mod lookup_tests;

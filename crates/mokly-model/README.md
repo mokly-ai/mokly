@@ -87,8 +87,9 @@ fields in public records. Prop schemas still reject unknown keywords.
 The readers inspect the original JSON for private evidence and unsafe public
 paths before they discard unknown fields. The privacy walk permits authored
 props and schema property names. It limits depth to 128 and visits to
-5,000,000. The existing `index` and `detail` readers stay strict and reject
-unknown fields through their re-encode comparison.
+5,000,000. The `index` and `detail` readers reject unknown fields through
+their re-encode comparison. Both detail readers check usage row instance
+keys and require positive counts.
 
 `detail_context::read` validates a current detail against its installed index.
 It checks identity, deployment, revision, kind, exact views, and reason presence
@@ -104,8 +105,10 @@ cannot validate relationships that need this context.
 
 `projection` selects current public fields explicitly. It builds the tree,
 index, and pending details from a validated model and the graph's input keys.
-`projection_usage` derives complete workspace consumers from ready usage. It
-omits workspace lists while their inputs are pending or unavailable.
+`projection_usage` derives one Used by row per consumer group from ready
+usage. Its grouping function also projects affected uses into rows. It omits
+workspace lists while their inputs are pending or unavailable. See the
+[usage row contract](../../docs/protocol/mokly-live-evidence.md#usage-rows).
 `namespace` owns the fixed deployed directory names and their generated
 TypeScript constants, and `FONT_FACES`, the paths of the viewer's two faces,
 which the Markdown renderer, the closure, the viewer assets, and the comparison

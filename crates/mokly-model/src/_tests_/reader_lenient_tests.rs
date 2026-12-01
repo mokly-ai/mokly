@@ -33,6 +33,40 @@ fn lenient_details_ignore_additive_fields_in_current_and_historical_records() {
 }
 
 #[test]
+fn lenient_detail_keeps_rows_that_differ_only_in_an_unknown_field() {
+    let mut value = reader_fixtures::detail("components/action");
+    let row = value["workspace"]["usedBy"][0].clone();
+    let mut extended = row.clone();
+    extended["later"] = json!(1);
+    value["workspace"]["usedBy"] = json!([row, extended]);
+    let actual = readers::detail_lenient(&value.to_string())
+        .unwrap()
+        .workspace
+        .unwrap()
+        .used_by;
+    assert_eq!(serde_json::to_value(actual).unwrap(), json!([row, row]));
+}
+
+#[test]
+fn lenient_detail_rejects_invalid_usage_row_keys_and_counts() {
+    let value = reader_fixtures::detail("components/action");
+    for (field, invalid) in reader_fixtures::invalid_usage_row_fields() {
+        let mut invalid_detail = value.clone();
+        invalid_detail["workspace"]["affected"][0][field] = invalid;
+        assert!(
+            matches!(
+                readers::detail_lenient(&invalid_detail.to_string()),
+                Err(ReadError::Contract {
+                    boundary: "entry detail",
+                    message: ContractViolation::UsageRow,
+                })
+            ),
+            "{field}"
+        );
+    }
+}
+
+#[test]
 fn strict_readers_report_unknown_fields_after_typed_decoding() {
     for pointer in [
         "",

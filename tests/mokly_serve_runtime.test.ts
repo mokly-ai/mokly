@@ -102,27 +102,25 @@ test(
       const index = await (
         await fetch(`${url}/mokly-viewer/index.json`, { signal })
       ).json();
-      const detail = await (
-        await fetch(`${url}/mokly-viewer/entries/button.json`, { signal })
-      ).json();
+      const detail = readEntryDetail(
+        await (
+          await fetch(`${url}/mokly-viewer/entries/button.json`, { signal })
+        ).json(),
+      );
+      const rows = detail.workspace?.usedBy?.filter(
+        (row) => row.entryPath === "home",
+      );
       if (
         detail.revision === index.revision &&
         index.changesStatus === "unavailable" &&
-        detail.workspace?.usedBy.some(
-          (use: { entryPath: string }) => use.entryPath === "home",
-        )
+        rows?.length
       ) {
         revision = index.revision;
         assert.ok(revision > 1);
-        assert.ok(
-          detail.views.every(
-            (view: { usage: { status: string } }) =>
-              view.usage.status === "ready",
-          ),
-        );
+        assert.ok(detail.views.every((view) => view.usage.status === "ready"));
         const model = readCatalogueIndex(index);
         assert.equal(
-          fenceDetail(model, { path: "button" }, readEntryDetail(detail)).kind,
+          fenceDetail(model, { path: "button" }, detail).kind,
           "accepted",
         );
         const home = readEntryDetail(
@@ -134,7 +132,7 @@ test(
           fenceDetail(model, { path: "home" }, home).kind,
           "accepted",
         );
-        for (const { usage } of home.views) {
+        const buttonKeys = home.views.map(({ usage }) => {
           assert.equal(usage.status, "ready");
           if (usage.status !== "ready") assert.fail("Home usage is not ready");
           assert.equal(usage.instances.length, 2);
@@ -142,14 +140,25 @@ test(
           const button = usage.instances.find(
             (use) => use.componentId === "button",
           );
-          assert.equal(button?.slotKey, usage.slots[0]!.key);
-          assert.ok(
-            detail.workspace.usedBy.some(
-              (use: { entryPath: string; instanceKey: string }) =>
-                use.entryPath === "home" && use.instanceKey === button?.key,
-            ),
-          );
-        }
+          assert.ok(button);
+          assert.equal(button.slotKey, usage.slots[0]!.key);
+          return button.key;
+        });
+        assert.deepEqual(rows, [
+          {
+            entryPath: "home",
+            entryKind: "screen",
+            title: "Home",
+            viewport: "mobile",
+            colorScheme: "light",
+            instanceKey: buttonKeys[0],
+            direct: true,
+            removed: false,
+            comparisonEligible: false,
+            instances: 1,
+            views: 2,
+          },
+        ]);
         break;
       }
       await stream.read();

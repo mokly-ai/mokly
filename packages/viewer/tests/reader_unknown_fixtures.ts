@@ -156,6 +156,8 @@ export function richDetails(): EntryDetailV5[] {
       direct: true,
       removed: false,
       comparisonEligible: true,
+      instances: 1,
+      views: 2,
     },
   ];
   action.workspace!.affected = action.workspace!.usedBy;

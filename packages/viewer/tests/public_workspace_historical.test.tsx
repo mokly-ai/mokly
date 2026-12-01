@@ -59,6 +59,8 @@ test("a removed component variant keeps its own workspace lists", () => {
         direct: true,
         removed: false,
         comparisonEligible: false,
+        instances: 1,
+        views: 2,
       },
     ],
     affected: [],
@@ -79,7 +81,7 @@ test("a removed component variant keeps its own workspace lists", () => {
   assert.ok(entry?.kind === "component");
   const data = publicWorkspace(historicalCatalogue, model, entry);
   assert.deepEqual(
-    data.usedBy.map((link) => link.title),
+    data.usedBy.map((row) => row.title),
     ["Historical consumer"],
   );
 });

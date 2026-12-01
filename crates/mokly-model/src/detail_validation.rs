@@ -64,6 +64,16 @@ pub(crate) fn validate(detail: &EntryDetailV5) -> Result<(), ReadError> {
     {
         return Err(invalid(ContractViolation::Workspace));
     }
+    if let Some(workspace) = &detail.workspace {
+        let mut rows = workspace
+            .used_by
+            .iter()
+            .flatten()
+            .chain(workspace.affected.iter().flatten());
+        if rows.any(|row| !hash(&row.instance_key) || row.instances == 0 || row.views == 0) {
+            return Err(invalid(ContractViolation::UsageRow));
+        }
+    }
     props(detail, visual, removed)?;
     document_keys(detail)?;
     if detail.entry.kind != EntryKind::Page && detail.resource_evidence.is_some() {

@@ -730,10 +730,10 @@ Depends on: 3
 
 Row 3 of the table: the details of conductive lose 72.7 MB, and the largest detail falls from 12.19 to 2.90 MB.
 
-- [ ] Write one usage row for each consumer group in `crates/mokly-model/src/projection_usage.rs` and in Serve's `changes_detail.rs`. Write the same rows for `affected` and for removed entries in `crates/mokly-compare/src/projection_workspace.rs` and `projection_removed.rs`.
-- [ ] Check the rows in `detail_validation.rs` and in the lenient readers. Keep the tests that pin where the lists sit: `a_current_screen_variant_keeps_both_workspace_lists`, `a_removed_component_variant_keeps_its_parent_affected_list`, the removed-list checks of `crates/mokly-model/src/_tests_/public_reader_tests.rs` and `tests/browser/static_comparison_output.spec.ts:159`.
-- [ ] Run `cargo xtask generate-types`. Move `workspace_usage.tsx`, `workspace_panel.tsx`, `public_workspace.ts` and `workspace_data.ts` to the rows, with `packages/viewer/tests/usage_rows.test.ts`.
-- [ ] Run `cargo xtask mokly-fixtures`, and end with the checks of the rule in Implementation Order.
+- [x] Write one usage row for each consumer group in `crates/mokly-model/src/projection_usage.rs` and in Serve's `changes_detail.rs`. Write the same rows for `affected` and for removed entries in `crates/mokly-compare/src/projection_workspace.rs` and `projection_removed.rs`. Branch: `calummoore/smaller-json-milestone-6-usage-rows-ateo`.
+- [x] Check the rows in `detail_validation.rs` and in the lenient readers. Keep the tests that pin where the lists sit: `a_current_screen_variant_keeps_both_workspace_lists`, `a_removed_component_variant_keeps_its_parent_affected_list`, the removed-list checks of `crates/mokly-model/src/_tests_/public_reader_tests.rs` and `tests/browser/static_comparison_output.spec.ts:159`. Branch: `calummoore/smaller-json-milestone-6-usage-rows-ateo`.
+- [x] Run `cargo xtask generate-types`. Move `workspace_usage.tsx`, `workspace_panel.tsx`, `public_workspace.ts` and `workspace_data.ts` to the rows, with `packages/viewer/tests/usage_rows.test.ts`. Branch: `calummoore/smaller-json-milestone-6-usage-rows-ateo`.
+- [x] Run `cargo xtask mokly-fixtures`, and end with the checks of the rule in Implementation Order. Branch: `calummoore/smaller-json-milestone-6-usage-rows-ateo`.
 
 ## Milestone 7: One file for each family
 

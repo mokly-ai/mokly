@@ -42,7 +42,7 @@ import { WorkspaceEvidence } from "./workspace_evidence.js";
 import { WorkspaceInspect } from "./workspace_inspect.js";
 import { WorkspaceInstances } from "./workspace_instances.js";
 import { propsFieldCount, WorkspacePropsSection } from "./workspace_props.js";
-import { WorkspaceUsage, usageRows } from "./workspace_usage.js";
+import { WorkspaceUsage } from "./workspace_usage.js";
 
 /** What the workspace gives its right panel. */
 export interface WorkspacePanelInput {
@@ -114,12 +114,11 @@ function Evidence({
   );
 }
 
-/** The number of consumers that Usage lists, where it lists any. */
+/** The number of rows across the two Usage sections, where they list any. */
 function usageCount(input: WorkspacePanelInput): number | undefined {
   if (input.delivery.status !== "ready" || input.data.usageComplete === false)
     return undefined;
-  const count =
-    usageRows(input.data.usedBy).length + usageRows(input.data.affected).length;
+  const count = input.data.usedBy.length + input.data.affected.length;
   return count || undefined;
 }
 

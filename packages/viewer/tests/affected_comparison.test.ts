@@ -13,7 +13,7 @@ import { test } from "node:test";
 import type {
   CatalogueReadModel,
   EntryDetailV5,
-  UsageLink,
+  UsageRow,
   Viewport,
 } from "@mokly/model";
 
@@ -201,7 +201,7 @@ test("an affected-only entry without its detail offers no comparison yet", () =>
   );
 });
 
-const link = (extra: Partial<UsageLink> = {}): UsageLink => ({
+const row = (extra: Partial<UsageRow> = {}): UsageRow => ({
   title: "Consumer screen",
   entryPath: "screens/consumer",
   entryKind: "screen",
@@ -211,20 +211,22 @@ const link = (extra: Partial<UsageLink> = {}): UsageLink => ({
   direct: true,
   removed: false,
   comparisonEligible: true,
+  instances: 1,
+  views: 2,
   ...extra,
 });
 const ROUTE = `/view/screens/consumer/?viewport=mobile&scheme=light&instance=${"a".repeat(64)}`;
 
 test("an Affected screens link opens its consumer's comparison", () => {
-  assert.equal(usageHref(link(), "affected"), `${ROUTE}&comparison=side`);
+  assert.equal(usageHref(row(), "affected"), `${ROUTE}&comparison=side`);
   // A consumer that cannot be compared, such as a removed screen, opens Current.
   assert.equal(
-    usageHref(link({ comparisonEligible: false, removed: true }), "affected"),
+    usageHref(row({ comparisonEligible: false, removed: true }), "affected"),
     ROUTE,
   );
 });
 
 test("a Used by link opens its consumer's Current preview", () => {
-  assert.equal(usageHref(link(), "used-by"), ROUTE);
-  assert.equal(usageHref(link()), ROUTE);
+  assert.equal(usageHref(row(), "used-by"), ROUTE);
+  assert.equal(usageHref(row()), ROUTE);
 });

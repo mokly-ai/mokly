@@ -659,12 +659,13 @@ holds back the Props fields in `workspace_props.tsx`, which shows `Loading
 props…` or the failed state with retry until the route details bring their
 declared order, so the fields never appear in the index's name order and then
 move.
-`workspace_usage.tsx` keys each Usage row
-by its entry and removal state only, so a publication that changes a row's
-comparison eligibility keeps its link element and the focus on it. Its
-`usageHref` opens an Affected screens consumer, or a removed one, in Side by
-side when the linked view is eligible. An Added consumer opens Current
-because it has no base side. A Used by link opens Current.
+`workspace_usage.tsx` displays the detail's usage rows with their counts and
+links to their first uses. Its key uses the entry kind, path, and removal
+state, with a number for repeats in the same section. An eligibility update
+keeps the link element and its focus when the key stays equal. `usageHref`
+opens an eligible affected or removed consumer in Side by side. Other rows
+open Current. See the
+[usage row contract](../../../../docs/protocol/mokly-live-evidence.md#usage-rows).
 
 Standalone composition lives in `src/standalone`: `shell.tsx` loads the index
 from the stub's origin, shows the loading, failed, and version states, and

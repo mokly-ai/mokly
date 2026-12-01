@@ -116,7 +116,7 @@ pub fn previews(result: &ComparisonResult) -> Vec<RemovedPagePreview> {
 }
 
 /// Initialize comparison workspaces after historical usage has been proved.
-/// Removed screens and component parents and variants share this policy in every host.
+/// The workspace projection fills the affected rows for removed screens and components.
 pub fn workspaces(details: &mut BTreeMap<String, EntryDetailV5>) {
     for detail in details.values_mut() {
         if matches!(detail.entry.kind, EntryKind::Screen | EntryKind::Component) {

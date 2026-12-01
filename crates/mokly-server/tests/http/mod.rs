@@ -9,3 +9,4 @@ mod safety_tests;
 mod shared_detail_tests;
 mod stream_tests;
 mod support;
+mod usage_evidence_tests;

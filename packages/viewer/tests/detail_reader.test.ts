@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import type { UsageRow } from "@mokly/model";
+
 import { readEntryDetail } from "../src/catalogue/detail_reader.js";
 import { MoklyVersionError } from "../src/catalogue/version_error.js";
 
@@ -111,8 +113,8 @@ test("a detail copy keeps evidence records and owners", () => {
   );
 });
 
-test("a detail copy keeps workspace links", () => {
-  const link = {
+test("a detail copy keeps workspace rows", () => {
+  const row: UsageRow = {
     entryPath: "product/browse/home",
     entryKind: "screen",
     title: "Home",
@@ -122,10 +124,12 @@ test("a detail copy keeps workspace links", () => {
     direct: true,
     removed: false,
     comparisonEligible: true,
+    instances: 2,
+    views: 4,
   };
   const detail = current("components/action");
-  (detail.workspace as Raw).usedBy = [link];
-  assert.deepEqual(readEntryDetail(detail).workspace?.usedBy, [link]);
+  (detail.workspace as Raw).usedBy = [row];
+  assert.deepEqual(readEntryDetail(detail).workspace?.usedBy, [row]);
 });
 
 test("a detail copy keeps the view state and base address", () => {

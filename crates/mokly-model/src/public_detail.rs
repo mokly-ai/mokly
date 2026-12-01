@@ -78,32 +78,36 @@ pub struct DetailView {
     pub resource_evidence: Option<ViewEvidence>,
 }
 
-/// One current or affected component use.
+/// One group of current or affected uses of a component.
 #[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
-pub struct UsageLink {
+pub struct UsageRow {
     /// Consuming screen or component entry path.
     pub entry_path: String,
     /// Consuming kind.
     pub entry_kind: VisualKind,
     /// Consuming entry title.
     pub title: String,
-    /// Viewport axis.
+    /// Viewport of the first use.
     pub viewport: Viewport,
-    /// Scheme axis.
+    /// Color scheme of the first use.
     pub color_scheme: ColorScheme,
-    /// Scoped instance key.
+    /// Scoped instance key of the first use.
     pub instance_key: String,
-    /// Whether the use is direct.
+    /// Whether any use is direct.
     pub direct: bool,
-    /// Whether this is a historical use.
+    /// Whether the consumer is historical.
     pub removed: bool,
-    /// Whether the use can be compared.
+    /// Whether the row opens a consumer that can be compared.
     pub comparison_eligible: bool,
+    /// Number of distinct instance keys in the group.
+    pub instances: u32,
+    /// Number of distinct viewport and color scheme pairs in the group.
+    pub views: u32,
 }
 
 /// Kinds with component usage and viewport views.
-#[derive(Clone, Debug, PartialEq, Deserialize, Serialize, TS)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Deserialize, Serialize, TS)]
 #[serde(rename_all = "lowercase")]
 pub enum VisualKind {
     /// Screen entry.
@@ -140,14 +144,14 @@ pub struct InputChange {
 pub struct Workspace {
     /// Whether this entry has an eligible comparison.
     pub comparison_eligible: bool,
-    /// Current consuming uses.
+    /// Current consumer rows.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub used_by: Option<Vec<UsageLink>>,
-    /// Affected consumers.
+    pub used_by: Option<Vec<UsageRow>>,
+    /// Affected consumer rows.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
-    pub affected: Option<Vec<UsageLink>>,
+    pub affected: Option<Vec<UsageRow>>,
     /// Changed components affecting this entry.
     pub related_components: Vec<RelatedComponent>,
     /// Instances with changed data props.

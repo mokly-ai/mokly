@@ -3,7 +3,7 @@
 use serde_json::{Value, json};
 
 use crate::read_contract::ContractViolation;
-use crate::readers::{ReadError, detail, index};
+use crate::readers::{ReadError, detail, index, reader_fixtures};
 use crate::{canonical, canonical_view};
 
 pub(super) fn empty_index() -> Value {
@@ -160,6 +160,30 @@ fn current_and_removed_detail_fences_are_exclusive() {
             ..
         })
     ));
+}
+
+#[test]
+fn strict_detail_reads_both_usage_lists_and_rejects_invalid_rows() {
+    let value = reader_fixtures::detail("components/action");
+    let workspace = detail(&value.to_string()).unwrap().workspace.unwrap();
+    assert_eq!(serde_json::to_value(workspace).unwrap(), value["workspace"]);
+
+    for list in ["usedBy", "affected"] {
+        for (field, invalid) in reader_fixtures::invalid_usage_row_fields() {
+            let mut invalid_detail = value.clone();
+            invalid_detail["workspace"][list][0][field] = invalid;
+            assert!(
+                matches!(
+                    detail(&invalid_detail.to_string()),
+                    Err(ReadError::Contract {
+                        boundary: "entry detail",
+                        message: ContractViolation::UsageRow,
+                    })
+                ),
+                "{list}.{field}"
+            );
+        }
+    }
 }
 
 #[test]

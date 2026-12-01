@@ -2,10 +2,91 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use crate::axes::EntryKind;
-use crate::public_detail::{EntryDetailV5, UsageLink, VisualKind, Workspace};
+use crate::axes::{ColorScheme, EntryKind, Viewport};
+use crate::public_detail::{EntryDetailV5, UsageRow, VisualKind, Workspace};
 use crate::public_index::CatalogueReadModel;
 use crate::usage::{CatalogueUsage, ComponentInputOwner};
+
+/// Fields that must match for uses to share a row.
+#[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
+pub struct UsageConsumer<'a> {
+    /// Consuming screen or component entry path.
+    pub entry_path: &'a str,
+    /// Consuming entry kind.
+    pub entry_kind: VisualKind,
+    /// Consuming entry title.
+    pub title: &'a str,
+    /// Whether the consumer is historical.
+    pub removed: bool,
+    /// Whether this use can open a comparison.
+    pub comparison_eligible: bool,
+}
+
+/// One use of a component before projection to the public usage lists.
+#[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
+pub struct UsageOccurrence<'a> {
+    /// Consumer fields used for grouping.
+    pub consumer: UsageConsumer<'a>,
+    /// Viewport of the use.
+    pub viewport: Viewport,
+    /// Color scheme of the use.
+    pub color_scheme: ColorScheme,
+    /// Scoped instance key of the use.
+    pub instance_key: &'a str,
+    /// Whether the entry directly owns the instance.
+    pub direct: bool,
+}
+
+/// Group ordered uses by consumer and retain each group's first destination.
+pub fn group(uses: Vec<UsageOccurrence<'_>>) -> Vec<UsageRow> {
+    let mut positions = BTreeMap::new();
+    let mut groups = Vec::new();
+    for occurrence in uses {
+        let position = positions.entry(occurrence.consumer).or_insert_with(|| {
+            let position = groups.len();
+            groups.push(Group {
+                first: occurrence,
+                instances: BTreeSet::new(),
+                views: BTreeSet::new(),
+                direct: false,
+            });
+            position
+        });
+        let group = &mut groups[*position];
+        group.instances.insert(occurrence.instance_key);
+        group
+            .views
+            .insert((occurrence.viewport, occurrence.color_scheme));
+        group.direct |= occurrence.direct;
+    }
+    groups.into_iter().map(Group::row).collect()
+}
+
+struct Group<'a> {
+    first: UsageOccurrence<'a>,
+    instances: BTreeSet<&'a str>,
+    views: BTreeSet<(Viewport, ColorScheme)>,
+    direct: bool,
+}
+
+impl Group<'_> {
+    fn row(self) -> UsageRow {
+        let first = self.first;
+        UsageRow {
+            entry_path: first.consumer.entry_path.to_owned(),
+            entry_kind: first.consumer.entry_kind,
+            title: first.consumer.title.to_owned(),
+            viewport: first.viewport,
+            color_scheme: first.color_scheme,
+            instance_key: first.instance_key.to_owned(),
+            direct: self.direct,
+            removed: first.consumer.removed,
+            comparison_eligible: first.consumer.comparison_eligible,
+            instances: u32::try_from(self.instances.len()).unwrap_or(u32::MAX),
+            views: u32::try_from(self.views.len()).unwrap_or(u32::MAX),
+        }
+    }
+}
 
 /// Omit unproven lists; install complete consumers once all visual usage is ready.
 pub fn workspaces(
@@ -40,45 +121,47 @@ pub fn workspaces(
                 .map(|entry| (&entry.entry.path, &entry.entry.title)),
         )
         .collect();
-    let mut consumers: BTreeMap<&str, Vec<UsageLink>> = BTreeMap::new();
+    let mut consumers: BTreeMap<&str, Vec<UsageOccurrence<'_>>> = BTreeMap::new();
     for (path, detail) in details.iter() {
         let Some(title) = titles.get(path) else {
             continue;
+        };
+        let consumer = UsageConsumer {
+            entry_path: path,
+            entry_kind: if detail.entry.kind == EntryKind::Screen {
+                VisualKind::Screen
+            } else {
+                VisualKind::Component
+            },
+            title,
+            removed: false,
+            comparison_eligible: false,
         };
         for view in &detail.views {
             let CatalogueUsage::Ready { instances, .. } = &view.usage else {
                 continue;
             };
             for instance in instances {
-                let direct = matches!(instance.owner, ComponentInputOwner::Entry);
                 consumers
                     .entry(&instance.component_id)
                     .or_default()
-                    .push(UsageLink {
-                        entry_path: path.clone(),
-                        entry_kind: if detail.entry.kind == EntryKind::Screen {
-                            VisualKind::Screen
-                        } else {
-                            VisualKind::Component
-                        },
-                        title: (*title).clone(),
+                    .push(UsageOccurrence {
+                        consumer,
                         viewport: view.viewport,
                         color_scheme: view.color_scheme,
-                        instance_key: instance.key.clone(),
-                        direct,
-                        removed: false,
-                        comparison_eligible: false,
+                        instance_key: &instance.key,
+                        direct: matches!(instance.owner, ComponentInputOwner::Entry),
                     });
             }
         }
     }
-    let mut lists: BTreeMap<&str, Vec<UsageLink>> = index
+    let mut lists: BTreeMap<_, _> = index
         .components
         .iter()
         .filter(|component| component.variant_of.is_none())
         .map(|component| {
             let path = component.entry.path.as_str();
-            (path, consumers.remove(path).unwrap_or_default())
+            (path, group(consumers.remove(path).unwrap_or_default()))
         })
         .collect();
     let mut workspaces = BTreeMap::new();
@@ -110,3 +193,7 @@ pub fn workspaces(
 #[cfg(test)]
 #[path = "_tests_/projection_usage_tests.rs"]
 mod projection_usage_tests;
+
+#[cfg(test)]
+#[path = "_tests_/usage_row_tests.rs"]
+mod usage_row_tests;

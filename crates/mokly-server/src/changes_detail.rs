@@ -1,4 +1,4 @@
-//! Compose shared usage, comparison evidence, and workspace projections for Serve.
+//! Compose shared usage rows, comparison evidence, and workspace projections for Serve.
 //! A detail whose inputs equal the record of its publication kind shares that record.
 
 use std::collections::BTreeMap;
