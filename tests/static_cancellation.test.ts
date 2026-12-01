@@ -5,6 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 
+import { maskDurations } from "./helpers/one_shot_stdout.js";
 import { cleanupAll } from "./helpers/static_cleanup.js";
 import { exchange } from "./helpers/static_exchange.js";
 import {
@@ -75,7 +76,10 @@ test(
             result.stderr,
             "[mokly/build-invalid] build cancelled\n",
           );
-          assert.equal(result.stdout, "");
+          assert.equal(
+            maskDurations(result.stdout),
+            "Loading configuration…\nLoading configuration (<duration>)\nRendering catalogue…\n",
+          );
         }
         assert.equal(server.bodies.length, 0);
         await assert.rejects(

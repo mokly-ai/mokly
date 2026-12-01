@@ -11,20 +11,16 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::terminal::TerminalMock;
 
-use super::{Lines, State};
+use super::{Count, Lines, ProgressMode, State};
 
 fn lines(mode: Mode) -> (Lines, Arc<Mutex<Vec<String>>>) {
     let written = Arc::new(Mutex::new(Vec::new()));
     let capture = written.clone();
     let state = Arc::new(Mutex::new(State::default()));
     let observed = state.clone();
-    let clock: Arc<dyn Clock> = if mode == Mode::Rich {
-        Arc::new(Unimock::new(
-            ClockMock::now_ms.each_call(matching!()).returns(1_000_u64),
-        ))
-    } else {
-        Arc::new(Unimock::new(()))
-    };
+    let clock: Arc<dyn Clock> = Arc::new(Unimock::new(
+        ClockMock::now_ms.each_call(matching!()).returns(1_000_u64),
+    ));
     let terminal = Arc::new(Unimock::new(
         TerminalMock::stdout
             .each_call(matching!(_))
@@ -52,7 +48,7 @@ fn lines(mode: Mode) -> (Lines, Arc<Mutex<Vec<String>>>) {
             state,
             stop,
             timer: Mutex::new(None),
-            animate: mode == Mode::Rich,
+            mode: ProgressMode::select(mode, true, None),
         },
         written,
     )
@@ -63,12 +59,17 @@ fn rendering_holds_the_cache_note_until_comparing_starts_even_in_plain_mode() {
     let (output, written) = lines(Mode::Plain);
     output.start(Phase::Rendering);
     output.note("Mokly cache: /cache/repository\n");
-    assert!(written.lock().unwrap().is_empty());
+    assert_eq!(*written.lock().unwrap(), ["Rendering catalogue…\n"]);
     output.start(Phase::Comparing("base".into()));
     output.warnings(&[]);
     assert_eq!(
         written.lock().unwrap().join(""),
-        "Mokly cache: /cache/repository\n"
+        concat!(
+            "Rendering catalogue…\n",
+            "Mokly cache: /cache/repository\n",
+            "Rendering catalogue (0ms)\n",
+            "Comparing with base…\n",
+        )
     );
 }
 
@@ -105,32 +106,42 @@ fn dropping_during_rendering_discards_the_held_cache_note() {
 fn render_counts_keep_the_latest_value_until_the_phase_or_step_changes() {
     let (output, written) = lines(Mode::Plain);
     output.start(Phase::Configuration);
-    assert_eq!(output.state.lock().unwrap().render_count, None);
+    assert_eq!(output.state.lock().unwrap().count, None);
     output.start(Phase::Rendering);
-    assert_eq!(output.state.lock().unwrap().render_count, None);
+    assert_eq!(output.state.lock().unwrap().count, None);
     output.render_count(RenderCount { done: 0, total: 3 });
     output.render_count(RenderCount { done: 2, total: 3 });
     assert_eq!(
-        output.state.lock().unwrap().render_count,
-        Some(RenderCount { done: 2, total: 3 }),
+        output.state.lock().unwrap().count,
+        Some(Count::Render(RenderCount { done: 2, total: 3 })),
     );
     output.start(Phase::Comparing("base".into()));
-    assert_eq!(output.state.lock().unwrap().render_count, None);
+    assert_eq!(output.state.lock().unwrap().count, None);
     output.step(Step::Rendering);
     output.render_count(RenderCount { done: 1, total: 2 });
     assert_eq!(
-        output.state.lock().unwrap().render_count,
-        Some(RenderCount { done: 1, total: 2 }),
+        output.state.lock().unwrap().count,
+        Some(Count::Render(RenderCount { done: 1, total: 2 })),
     );
     output.step(Step::Comparing);
-    assert_eq!(output.state.lock().unwrap().render_count, None);
+    assert_eq!(output.state.lock().unwrap().count, None);
     output.step(Step::Rendering);
     output.render_count(RenderCount { done: 2, total: 2 });
     output.clear();
-    assert_eq!(output.state.lock().unwrap().render_count, None);
+    assert_eq!(output.state.lock().unwrap().count, None);
     output.note("Mokly cache: /cache/repository\n");
     assert_eq!(
         *written.lock().unwrap(),
-        ["Mokly cache: /cache/repository\n"]
+        [
+            "Loading configuration…\n",
+            "Loading configuration (0ms)\n",
+            "Rendering catalogue…\n",
+            "Rendering catalogue (0ms)\n",
+            "Comparing with base…\n",
+            "Comparing with base · rendering base catalogue\n",
+            "Comparing with base · finding changes\n",
+            "Comparing with base · rendering base catalogue\n",
+            "Mokly cache: /cache/repository\n",
+        ]
     );
 }

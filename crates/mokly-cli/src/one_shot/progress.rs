@@ -1,21 +1,22 @@
-//! One-shot animation ownership, phase settlement, and upload progress.
+//! One-shot animation, count scheduling, and upload progress.
 
-use std::io::{self, IsTerminal};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::Duration;
 
-use mokly_cli::output::{Mode, Style};
+use mokly_cli::output::Style;
 use mokly_cli::redaction::Redactor;
+use mokly_cli::static_build::Phase;
 use mokly_publish::accounting::Progress;
 use mokly_publish::runtime::Reporter;
 use mokly_sidecar::process_clock::SystemClock;
+use mokly_sidecar::workers::Clock;
 
-use crate::phase_format::{frame, stepped};
+use crate::phase_format::{frame, phase_label};
 use crate::terminal::Terminal;
 
-use super::{Lines, State};
+use super::{Count, Lines, ProgressMode, Schedule, State};
 
 impl Lines {
     pub(crate) fn new(
@@ -23,14 +24,16 @@ impl Lines {
         redactor: Arc<Redactor>,
         terminal: Arc<dyn Terminal>,
         cwd: PathBuf,
+        mode: ProgressMode,
     ) -> Self {
         let state = Arc::new(Mutex::new(State::default()));
         let (stop, receiver) = mpsc::channel();
-        let animate = style.mode == Mode::Rich && io::stdout().is_terminal();
-        let timer = if animate {
+        let clock: Arc<dyn Clock> = Arc::new(SystemClock::new());
+        let timer = if mode != ProgressMode::RichPipe {
             let state = state.clone();
             let style = style.clone();
             let terminal = terminal.clone();
+            let clock = clock.clone();
             thread::Builder::new()
                 .name("mokly-progress".into())
                 .spawn(move || {
@@ -38,14 +41,7 @@ impl Lines {
                         == Err(mpsc::RecvTimeoutError::Timeout)
                     {
                         let mut state = state.lock().unwrap_or_else(|error| error.into_inner());
-                        state.frame += 1;
-                        if let Some(label) = &state.label {
-                            terminal.stdout(&frame(
-                                &style,
-                                &stepped(label, state.step),
-                                state.frame,
-                            ));
-                        }
+                        state.tick(mode, &style, terminal.as_ref(), clock.as_ref());
                     }
                 })
                 .ok()
@@ -53,7 +49,7 @@ impl Lines {
             None
         };
         Self {
-            clock: Arc::new(SystemClock::new()),
+            clock,
             cwd,
             style,
             redactor,
@@ -61,20 +57,37 @@ impl Lines {
             state,
             stop,
             timer: Mutex::new(timer),
-            animate,
+            mode,
         }
     }
+    pub(super) fn erase(&self) {
+        if self.mode == ProgressMode::Spinner {
+            self.terminal.stdout("\r\x1b[2K");
+        }
+    }
+
+    pub(super) fn arm_count(&self, state: &mut State) {
+        if let Some(interval) = self.mode.interval()
+            && state.schedule.is_none()
+        {
+            state.schedule = Some(Schedule {
+                next_at: self.clock.now_ms().saturating_add(interval),
+                written: None,
+            });
+        }
+    }
+
     pub(crate) fn clear(&self) {
         let _ = self.settle();
     }
     pub(super) fn settle(&self) -> Option<Duration> {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        if self.animate && state.label.is_some() {
-            self.terminal.stdout("\r\x1b[2K");
+        if state.label.is_some() {
+            self.erase();
         }
         state.label = None;
         state.step = None;
-        state.render_count = None;
+        state.reset_count();
         state
             .started
             .take()
@@ -84,23 +97,27 @@ impl Lines {
 impl Reporter for Lines {
     fn round(&self, _: usize) {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        state.label = Some("Uploading catalogue".into());
-        if self.animate {
+        state.reset_count();
+        self.arm_count(&mut state);
+        let label = phase_label(&Phase::Uploading);
+        if self.mode == ProgressMode::Spinner {
             self.terminal
-                .stdout(&frame(&self.style, "Uploading catalogue", state.frame));
+                .stdout(&frame(&self.style, &label, state.frame));
         }
-    }
-    fn progress(&self, progress: &Progress) {
-        if !self.animate {
-            return;
-        }
-        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        let label = progress.label();
-        self.terminal
-            .stdout(&frame(&self.style, &label, state.frame));
         state.label = Some(label);
     }
+    fn progress(&self, progress: &Progress) {
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        state
+            .label
+            .get_or_insert_with(|| phase_label(&Phase::Uploading));
+        state.count = Some(Count::Upload(progress.clone()));
+        if self.mode == ProgressMode::Spinner {
+            state.spin(&self.style, self.terminal.as_ref());
+        }
+    }
 }
+
 impl Drop for Lines {
     fn drop(&mut self) {
         let _ = self.stop.send(());

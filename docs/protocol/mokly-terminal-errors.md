@@ -1,7 +1,5 @@
 # CLI Terminal Compatibility And Errors
 
-Status: Plain `build` and `publish` print no progress lines yet. The [progress lines milestone](../../plans/build-log-progress.md#milestone-4-progress-lines-spinner-counts-and-redraws) adds them.
-
 This document supplements [CLI Terminal Output](./mokly-terminal-output.md)
 with the exact plain output, the rich error presentation, and the exit
 statuses of `serve`, `build`, and `publish`.

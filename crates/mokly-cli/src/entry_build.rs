@@ -12,7 +12,7 @@ use mokly_cli::output::Style;
 use mokly_cli::redaction::Redactor;
 
 use crate::interrupts::Interrupts;
-use crate::one_shot::Lines;
+use crate::one_shot::{Lines, command_output};
 use crate::static_runtime::{self, Context};
 use crate::terminal::Terminal;
 use crate::{command_diagnostics, render_runtime, serve_trace};
@@ -23,6 +23,7 @@ pub(super) fn run(
     redactor: Arc<Redactor>,
     terminal: Arc<dyn Terminal>,
 ) -> ExitCode {
+    let (progress, terminal) = command_output(style, terminal);
     let cache = render_runtime::cache();
     if options.common.debug_timings {
         serve_trace::install(
@@ -37,6 +38,7 @@ pub(super) fn run(
     let cwd = match env::current_dir() {
         Ok(cwd) => cwd,
         Err(error) => {
+            timing.exit();
             terminal.stderr(&style.error(Code::ConfigInvalid, &error.to_string(), &redactor));
             return ExitCode::FAILURE;
         }
@@ -44,6 +46,7 @@ pub(super) fn run(
     let interrupts = match Interrupts::new() {
         Ok(value) => value,
         Err(error) => {
+            timing.exit();
             terminal.stderr(&style.error(Code::BuildInvalid, &error.to_string(), &redactor));
             return ExitCode::FAILURE;
         }
@@ -53,6 +56,7 @@ pub(super) fn run(
         redactor.clone(),
         terminal.clone(),
         cwd.clone(),
+        progress,
     ));
     let context = Context {
         style: style.clone(),
@@ -71,6 +75,7 @@ pub(super) fn run(
             ExitCode::SUCCESS
         }
         Err(error) => {
+            timing.exit();
             terminal.stderr(&build_output::failure(style, &error, &redactor, &cwd));
             command_diagnostics::emit(&error, terminal.as_ref(), &redactor);
             ExitCode::FAILURE

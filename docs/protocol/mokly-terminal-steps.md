@@ -1,7 +1,5 @@
 # CLI Comparison Steps
 
-Status: Plain `build` and `publish` print no step lines yet. The [progress lines milestone](../../plans/build-log-progress.md#milestone-4-progress-lines-spinner-counts-and-redraws) adds them.
-
 The [terminal output contract](./mokly-terminal-output.md#spinner-lifecycle)
 owns the output modes, the width rules, and the spinner line.
 

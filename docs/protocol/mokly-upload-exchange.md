@@ -1,7 +1,5 @@
 # Catalogue Upload Exchange v1
 
-Status: Plain `publish` prints no upload count lines yet. The [progress lines milestone](../../plans/build-log-progress.md#milestone-4-progress-lines-spinner-counts-and-redraws) adds them.
-
 ## Boundary
 
 The [CLI and manifest contract](./mokly-upload.md) owns repository metadata; the

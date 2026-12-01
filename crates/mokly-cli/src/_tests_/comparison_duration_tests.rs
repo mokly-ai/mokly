@@ -1,4 +1,4 @@
-//! Completed comparison phases use injected time and never change plain output.
+//! Completed comparison phases use injected time in both output modes.
 
 use std::sync::{Arc, Mutex, mpsc};
 
@@ -7,7 +7,7 @@ use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
 use mokly_cli::static_build::{Phase, Phases};
 use mokly_compare::comparison_steps::Step;
-use mokly_compare::comparison_types::ComparisonResult;
+use mokly_compare::comparison_types::{ComparisonCounts, ComparisonResult};
 use mokly_model::review::ReviewResultV8;
 use mokly_model::snapshot::CatalogueChangeSnapshotV4;
 use mokly_sidecar::workers::ClockMock;
@@ -16,6 +16,10 @@ use unimock::{MockFn, Unimock, matching};
 use crate::terminal::TerminalMock;
 
 fn ready() -> BuildChanges {
+    ready_with(ComparisonCounts::default())
+}
+
+fn ready_with(counts: ComparisonCounts) -> BuildChanges {
     BuildChanges::Ready(Arc::new(ComparisonResult {
         resource_work: Default::default(),
         affected_lookups: 0,
@@ -37,7 +41,7 @@ fn ready() -> BuildChanges {
         },
         entries: vec![],
         pairing: Default::default(),
-        counts: Default::default(),
+        counts,
         before: Arc::new(Unimock::new(())),
         after: Arc::new(Unimock::new(())),
     }))
@@ -46,8 +50,21 @@ fn ready() -> BuildChanges {
 #[test]
 fn ready_and_unavailable_comparisons_settle_once_with_their_measured_duration() {
     for mode in [Mode::Rich, Mode::Plain] {
-        for (changes, expected) in [
-            (ready(), "  + Changes ready · 0 changes (3.2s)\n"),
+        for (changes, rich, plain) in [
+            (
+                ready(),
+                "  + Changes ready · 0 changes (3.2s)\n",
+                "Changes ready · 0 changes (3.2s)\n",
+            ),
+            (
+                ready_with(ComparisonCounts {
+                    changes: 1,
+                    moved: 1,
+                    ignored_only: 2,
+                }),
+                "  + Changes ready · 1 change · 1 moved · 2 ignored-only (3.2s)\n",
+                "Changes ready · 1 change · 1 moved · 2 ignored-only (3.2s)\n",
+            ),
             (
                 BuildChanges::Unavailable {
                     base_ref: "base".into(),
@@ -56,6 +73,7 @@ fn ready_and_unavailable_comparisons_settle_once_with_their_measured_duration() 
                     diagnostics: vec![],
                 },
                 "  ! Changes unavailable · base validation failed (3.2s)\n",
+                "Changes unavailable · base validation failed (3.2s)\n",
             ),
         ] {
             let written = Arc::new(Mutex::new(Vec::new()));
@@ -68,14 +86,10 @@ fn ready_and_unavailable_comparisons_settle_once_with_their_measured_duration() 
                     })),
                 TerminalMock::stderr.next_call(matching!("")).returns(()),
             ));
-            let clock = if mode == Mode::Rich {
-                Unimock::new((
-                    ClockMock::now_ms.next_call(matching!()).returns(1_000_u64),
-                    ClockMock::now_ms.next_call(matching!()).returns(4_200_u64),
-                ))
-            } else {
-                Unimock::new(())
-            };
+            let clock = Unimock::new((
+                ClockMock::now_ms.next_call(matching!()).returns(1_000_u64),
+                ClockMock::now_ms.next_call(matching!()).returns(4_200_u64),
+            ));
             let (stop, _) = mpsc::channel();
             let output = super::Lines {
                 clock: Arc::new(clock),
@@ -91,7 +105,7 @@ fn ready_and_unavailable_comparisons_settle_once_with_their_measured_duration() 
                 state: Arc::new(Mutex::new(super::State::default())),
                 stop,
                 timer: Mutex::new(None),
-                animate: false,
+                mode: super::ProgressMode::select(mode, false, None),
             };
             output.start(Phase::Comparing("base".into()));
             output.step(Step::Installing);
@@ -99,9 +113,14 @@ fn ready_and_unavailable_comparisons_settle_once_with_their_measured_duration() 
             output.clear();
             let text = written.lock().unwrap().join("");
             if mode == Mode::Rich {
-                assert_eq!(text, format!("  Comparing with base…\n{expected}"));
+                assert_eq!(text, format!("  Comparing with base…\n{rich}"));
             } else {
-                assert!(text.is_empty());
+                assert_eq!(
+                    text,
+                    format!(
+                        "Comparing with base…\nComparing with base · installing base dependencies\n{plain}"
+                    )
+                );
             }
             let state = output.state.lock().unwrap();
             assert!(state.label.is_none() && state.started.is_none());
@@ -138,7 +157,7 @@ fn animated_steps_relabel_the_comparison_and_never_reach_its_completion_line() {
         state: Arc::new(Mutex::new(super::State::default())),
         stop,
         timer: Mutex::new(None),
-        animate: true,
+        mode: super::ProgressMode::Spinner,
     };
     output.start(Phase::Comparing("origin/main".into()));
     output.step(Step::Reading);

@@ -1,7 +1,5 @@
 # CLI Terminal Output
 
-Status: The rich spinner shows no render counts, and plain `build` and `publish` print no progress lines yet. The [progress lines milestone](../../plans/build-log-progress.md#milestone-4-progress-lines-spinner-counts-and-redraws) adds both.
-
 ## Scope
 
 This contract defines the user-visible terminal behaviour of the `mokly` CLI

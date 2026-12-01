@@ -197,6 +197,11 @@ Design calls, mine, 2026-11-30:
 - The infra recording check of the plain `publish` output skips the progress
   lines and keeps comparing the exact strings, because their durations and
   counts change from run to run.
+- In timing mode, `build` and `publish` end their timing span before they
+  write an error, so the `[mokly/<code>]` error stays the last stderr line,
+  as it does without timings.
+- Stdout flushes after each write, because a redraw line ends without a
+  newline and a line-buffered stream would hold it back.
 
 ## Milestone 1: Mockups
 
@@ -272,28 +277,32 @@ Evidence: `.context/build-log-progress/m3-report.md` and the logs in
 
 Depends on: 3
 
-- [ ] Rich: show the render count on the spinner label of the head render
+- [x] Rich: show the render count on the spinner label of the head render
       and of the base render step. Test a base count line at 80 columns.
-- [ ] Plain: print the start, step, count, and end lines on stdout, with the
+- [x] Plain: print the start, step, count, and end lines on stdout, with the
       count schedule on the injected clock of `one_shot::Lines`. Keep the
       cache line, warnings, errors, and result lines as they are.
-- [ ] With `MOKLY_PROGRESS=redraw`, end the start, step, and count lines with
+- [x] With `MOKLY_PROGRESS=redraw`, end the start, step, and count lines with
       a carriage return, redraw counts at most once every 3 seconds, and end
       an open redraw line before a stderr line.
-- [ ] Update each test that pins the exact plain stdout of `build` or
+- [x] Update each test that pins the exact plain stdout of `build` or
       `publish`. Unit-test each line form, both count schedules, and the
       redraw frames with a fake clock. Run each new test 10 times.
-- [ ] Update `crates/mokly-cli/README.md`. Run `cargo xtask mokly-fixtures`
+- [x] Update `crates/mokly-cli/README.md`. Run `cargo xtask mokly-fixtures`
       and commit any change.
-- [ ] Make the recording check in `infra/scripts/catalogue_recording_streams.py`
+- [x] Make the recording check in `infra/scripts/catalogue_recording_streams.py`
       skip the progress lines of the plain `publish` output, find the build and
       cache lines by their prefix, and compare every other line exactly. Test
       it with a recording that has progress lines, and update the recording
       rules in `infra/tests/fixtures/README.md`.
-- [ ] Smoke-test `build` of `examples/basic` in a terminal, with `CI=1`, and
+- [x] Smoke-test `build` of `examples/basic` in a terminal, with `CI=1`, and
       with `CI=1 MOKLY_PROGRESS=redraw`. Save the outputs under
       `.context/build-log-progress/`.
-- [ ] Remove or narrow each status line that links this milestone.
+- [x] Remove or narrow each status line that links this milestone.
+
+Evidence: `.context/build-log-progress/m4-report.md`, the smoke outputs in
+`.context/build-log-progress/smoke/`, and the logs in
+`.context/build-log-progress/logs/`.
 
 ## Milestone 5: Guides
 
