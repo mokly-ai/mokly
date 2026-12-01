@@ -35,8 +35,8 @@ fn success_drains_after_staging_and_rechecks_then_installs_once() {
             "fingerprint",
             "render",
             "protect",
-            "assemble",
             "stage",
+            "assemble",
             "verify",
             "signals",
             "cancelled",
@@ -52,8 +52,8 @@ fn each_preinstall_failure_drains_then_abandons_and_never_installs() {
         "fingerprint",
         "render",
         "protect",
-        "assemble",
         "stage",
+        "assemble",
         "verify",
     ] {
         let events = Arc::new(Mutex::new(Vec::new()));

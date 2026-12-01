@@ -1,6 +1,5 @@
 //! Authorized viewer reads, artifact projections and canonical sharing.
 
-pub(crate) mod artifacts;
 pub(crate) mod cursor;
 pub(crate) mod input;
 pub(crate) mod projection;

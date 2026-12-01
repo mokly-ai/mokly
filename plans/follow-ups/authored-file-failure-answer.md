@@ -95,6 +95,9 @@
   the same failure. Its option B removes this failure for bodyless requests,
   so after that fix, this answer remains for a GET that needs a body. Its
   option C uses the same two error kinds as option C here.
+  `plans/follow-ups/verified-copy-error-side.md`, the same Serve cause: it
+  types the write failure of a verified copy, which the generated-asset half
+  here needs.
 - **Recommendation:** C. It names the real cause of each failure, and it
   gives the `TMPDIR` hint only when the temporary storage failed, as the
   publish rule does. D also aligns the generated assets, but it changes an

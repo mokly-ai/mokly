@@ -93,6 +93,9 @@
   concerns two helpers that remove the verbatim prefix before a comparison.
   Both items have the same cause, the verbatim form, so one branch can
   settle both.
+  [ignored-module-path-spelling.md](./ignored-module-path-spelling.md) has
+  the same class in the same file, `crates/mokly-git/src/disk.rs`: two
+  spellings of one path compare unequal, there for Unicode and case.
 - **Recommendation:** B. It keeps all canonicalization on `dunce`, gives a
   reason text for each new call, and stops a repeat of the npm failure.
 - **Action:** ask the user, because B adds a lint, and the 2026-10-28 answer

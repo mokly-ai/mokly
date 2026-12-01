@@ -10,6 +10,7 @@ use crate::blob_body::{encode, prepare};
 use crate::error::Error;
 use crate::http::Encoding;
 use crate::runtime::CancellationMock;
+use crate::snapshot::Blob;
 
 use super::support::seeded_bytes;
 
@@ -40,9 +41,13 @@ fn incompressible_empty_and_tiny_bytes_stay_identity() {
 #[tokio::test]
 async fn identity_does_not_start_a_blocking_encoding_task() {
     let input = Bytes::from_static(b"raw");
-    let (body, encoding) = prepare(input.clone(), Encoding::Identity, &Unimock::new(()))
-        .await
-        .unwrap();
+    let (body, encoding) = prepare(
+        Blob::Rebuilt(input.clone()),
+        Encoding::Identity,
+        &Unimock::new(()),
+    )
+    .await
+    .unwrap();
     assert_eq!(body, input);
     assert_eq!(encoding, Encoding::Identity);
 }
@@ -55,7 +60,7 @@ async fn ready_cancellation_stops_a_pending_gzip_task() {
             .answers(&|_| Box::pin(async {})),
     );
     let result = prepare(
-        Bytes::from(vec![b'a'; 4 * 1024 * 1024]),
+        Blob::Rebuilt(Bytes::from(vec![b'a'; 4 * 1024 * 1024])),
         Encoding::Gzip,
         &cancellation,
     )

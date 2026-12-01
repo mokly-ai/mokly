@@ -60,13 +60,13 @@ commands and exit codes stay in the output and the check:
 | `unsupported-mokly-version` | Update `@mokly/mokly` to 0.18.0 or later to publish.                  |
 | `uncommitted-changes`       | The build left files that Git doesn’t ignore; add them to .gitignore. |
 | `output-limit`              | The build printed too much output; print less to publish.             |
-| `deadline`                  | The build stopped at its 15-minute limit.                             |
+| `deadline`                  | The build stopped at its 30-minute limit.                             |
 | `idle`                      | The build stopped after going quiet.                                  |
 | `infrastructure`            | Mokly couldn’t run this build.                                        |
 | `repository-unavailable`    | Mokly can’t reach this repository; check the GitHub installation.     |
 
-The application's copy test reads this table. The check summary and the
-catalogue's build fixtures use the same `output-limit` sentence, which names
+The check summary and the catalogue's build fixtures use the same
+`output-limit` sentence, which names
 the [stream failure limit](./cloud-build-runner.md#budgets), not the retained
 output shown below. The `unsupported-mokly-version` sentence names the
 runner's minimum CLI version. No cause reports stale generated files, because

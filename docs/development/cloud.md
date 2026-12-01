@@ -158,6 +158,20 @@ developer machine skips it with a printed reason. The
 
 ### Local Servers
 
+`npm run dev:cloud` starts the whole local stack with one command. It installs
+the npm dependencies when they are missing or out of date and always runs the
+incremental `npm run build`. It uses the Postgres server that answers on the
+`MKC_DATABASE_URL` host and port, and otherwise starts the Compose `postgres`
+service. It builds the API and the catalogue server, starts both, and starts
+the app on `:8081` once both answer their health checks. Each output line
+carries the `[api]`, `[catalogue]` or `[app]` prefix. Ctrl+C stops the API,
+the catalogue server and the app, and a second Ctrl+C forces them to stop and
+ends the command.
+When one of them exits, the command stops the others and fails. A Compose
+Postgres that the command started keeps running with its data, and
+`docker compose stop postgres` stops it. The command needs Bash, so it runs
+on Linux and macOS. The steps below start the same servers one at a time.
+
 `docker compose up -d` starts Postgres 16 with the `mkc_test` database and an
 optional Mailpit. With a native Postgres 16, use a cluster with the UTF8
 server encoding, for example one created with
@@ -172,8 +186,8 @@ directory and signing key under `.context/`. Both scripts default
 the public app origin. Reset `.context/blobs` and the development database
 together; keeping one alone leaves the storage durability markers out of step
 with their bytes. `scripts/cloud/dev-api.sh` also
-creates the persistent mode-0600 `.context/preview-sign-in` credential that
-the local preview stack signs in with. The
+creates the persistent mode-0600 `.context/preview-password`, the local
+preview password, and runs the API with its verifier. The
 [API guide](../../crates/mkc-api/README.md) documents the commands and the
 configuration; the [publish smoke guide](../ops/publish-smoke.md)
 exercises the published CLI with real project tokens.
@@ -200,9 +214,9 @@ npm run start --workspace @mokly-cloud/app
 ```
 
 Add `--debug-timings` to the capture command to print Mokly's timing events
-and the capture summary. Sign in by opening
-`http://localhost:8081/auth/preview/callback#secret=<secret>` with the secret
-from `.context/preview-sign-in`. The project is private, and the viewer
+and the capture summary. Sign in on `http://localhost:8081/sign-in`: type the
+password from `.context/preview-password` in **Password** and select
+**Continue as preview@mokly.ai**. The project is private, and the viewer
 cannot load its private comparison, so Changes show an overlay without an
 action.
 

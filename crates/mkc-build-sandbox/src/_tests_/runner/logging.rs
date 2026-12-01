@@ -1,4 +1,4 @@
-//! Capture cleanup warnings without a global subscriber or provider text.
+//! Capture runner warnings without changing the global subscriber.
 
 use std::collections::BTreeMap;
 use std::fmt::Debug;
@@ -33,6 +33,54 @@ impl Warnings {
         assert_eq!(fields["failure"], "Destroy");
         for value in [INSTALLATION, UPLOAD, provider().as_str()] {
             assert!(!format!("{fields:?}").contains(value));
+        }
+    }
+
+    pub(super) fn assert_swap_failure(
+        &self,
+        request: &BuildRequest,
+        case: &str,
+        command: &str,
+        exit_code: &str,
+    ) {
+        let events = self.events.lock().unwrap();
+        assert_eq!(events.len(), 1, "wrong warning count for {case}");
+        let fields = &events[0];
+        assert_eq!(
+            fields.keys().map(String::as_str).collect::<Vec<_>>(),
+            [
+                "attempt_operation_id",
+                "build_id",
+                "command",
+                "exit_code",
+                "message"
+            ],
+            "wrong warning fields for {case}"
+        );
+        assert_eq!(
+            fields["build_id"],
+            request.build_id.to_string(),
+            "wrong build ID for {case}"
+        );
+        assert_eq!(
+            fields["attempt_operation_id"],
+            request.attempt_operation_id.to_string(),
+            "wrong attempt operation ID for {case}"
+        );
+        assert_eq!(fields["command"], command, "wrong command for {case}");
+        assert_eq!(
+            fields["exit_code"], exit_code,
+            "wrong exit status for {case}"
+        );
+        for value in [
+            request.installation_token.expose(),
+            request.upload_token.expose(),
+            provider().as_str(),
+        ] {
+            assert!(
+                fields.values().all(|field| !field.contains(value)),
+                "warning for {case} contains a token or provider reference"
+            );
         }
     }
 }

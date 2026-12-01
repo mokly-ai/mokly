@@ -187,8 +187,8 @@ async fn reads_all_ready_events_before_the_sink_runs() {
 async fn absolute_budget_decreases_across_checkout_install_and_publish() {
     let mut calls = complete();
     for (index, call) in calls.iter_mut().enumerate() {
-        call.budget = 900 - index as u64 * 100;
-        call.advance = 100;
+        call.budget = 900 - index as u64 * 50;
+        call.advance = 50;
     }
     assert!(matches!(
         Harness::new(request(), calls).run().await,

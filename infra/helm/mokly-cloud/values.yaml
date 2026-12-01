@@ -21,6 +21,7 @@ postgres:
 preview:
   blobsBucket: mokly-508518-preview-blobs
   signInEmail: ""
+  signInRolloutMarker: none
 github:
   enabled: false
   appId: ""
@@ -61,7 +62,7 @@ api:
   trustedProxyHops: 3
   ingestWorkers: 8
   uploadMemoryBytes: 536870912
-  uploadBlobGzip: false
+  uploadBlobGzip: true
   # The helper appends Cloudflare ranges and the stable ingress IPv4 /32.
   trustedProxyCidrs:
     - 130.211.0.0/22
@@ -71,6 +72,9 @@ api:
   port: 8080
   healthPath: /v1/health
   resources:
+    requests: { cpu: 250m, memory: 512Mi }
+    limits: { memory: 1536Mi }
+  jobResources:
     requests: { cpu: 250m, memory: 512Mi }
     limits: { memory: 1Gi }
 app:
