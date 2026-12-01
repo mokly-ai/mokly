@@ -1,6 +1,6 @@
 # Live catalogue evidence updates
 
-Status: The usage rows wait for [Milestone 6](../../plans/smaller-catalogue-json.md#milestone-6-usage-rows), and the family files for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
+Status: The family files wait for [Milestone 7](../../plans/smaller-catalogue-json.md#milestone-7-one-file-for-each-family).
 
 ## Revisions and publication
 
