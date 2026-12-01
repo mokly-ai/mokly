@@ -7,7 +7,7 @@ use mokly_catalogue::diagnostic::Warning;
 use mokly_cli::build::BuildChanges;
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
-use mokly_cli::static_build::{Phase, Phases};
+use mokly_cli::static_build::{Phase, Phases, RenderCount};
 use mokly_compare::cache_types::Reporter;
 use mokly_compare::comparison_steps::Step;
 use unimock::{MockFn, Unimock, matching};
@@ -74,6 +74,9 @@ impl Phases for Notes {
     }
     fn step(&self, _: Step) {
         panic!("unexpected step");
+    }
+    fn render_count(&self, _: RenderCount) {
+        panic!("unexpected render count");
     }
     fn diagnostic(&self, _: &str) {
         panic!("unexpected diagnostic");

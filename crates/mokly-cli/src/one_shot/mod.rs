@@ -6,6 +6,7 @@ use std::thread;
 
 use mokly_cli::output::Style;
 use mokly_cli::redaction::Redactor;
+use mokly_cli::static_build::RenderCount;
 use mokly_compare::comparison_steps::Step;
 use mokly_sidecar::workers::Clock;
 
@@ -30,6 +31,7 @@ pub(super) struct Lines {
 struct State {
     label: Option<String>,
     step: Option<Step>,
+    render_count: Option<RenderCount>,
     started: Option<u64>,
     frame: usize,
     note: Option<String>,

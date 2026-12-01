@@ -74,6 +74,7 @@ impl Lines {
         }
         state.label = None;
         state.step = None;
+        state.render_count = None;
         state
             .started
             .take()

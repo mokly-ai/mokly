@@ -1,6 +1,6 @@
 # CLI Progress
 
-Status: The CLI counts no rendered documents, prints no progress lines, and has no redraw mode yet. The [render counts milestone](../../plans/build-log-progress.md#milestone-3-render-counts) adds the counts, and the [progress lines milestone](../../plans/build-log-progress.md#milestone-4-progress-lines-spinner-counts-and-redraws) shows them and adds the lines and the redraw mode.
+Status: The CLI shows no render counts, prints no progress lines, and has no redraw mode yet. The [progress lines milestone](../../plans/build-log-progress.md#milestone-4-progress-lines-spinner-counts-and-redraws) adds them.
 
 This contract defines the progress that `build` and `publish` report while
 they run: the counts, the plain progress lines, and the redraw mode. The

@@ -255,15 +255,18 @@ Evidence: `.context/build-log-progress/m2-report.md`.
 
 Depends on: 2
 
-- [ ] Read the `rust` and `testing` skills. Confirm which worker calls render
+- [x] Read the `rust` and `testing` skills. Confirm which worker calls render
       the head and the base in `build` and `publish`: `capture_window`,
       `prefetch_tasks`, and `run` when the head capture does not fit.
-- [ ] Add the counting decorator in `crates/mokly-cli`. It reports each count
+- [x] Add the counting decorator in `crates/mokly-cli`. It reports each count
       through the `Phases` boundary of the one-shot reporter. Serve gets no
       decorator.
-- [ ] Unit-test the head and base counts, parallel completion, the early base
+- [x] Unit-test the head and base counts, parallel completion, the early base
       renders, and no count outside a pass.
-- [ ] Remove or narrow each status line that links this milestone.
+- [x] Remove or narrow each status line that links this milestone.
+
+Evidence: `.context/build-log-progress/m3-report.md` and the logs in
+`.context/build-log-progress/logs/`.
 
 ## Milestone 4: Progress lines, spinner counts, and redraws
 

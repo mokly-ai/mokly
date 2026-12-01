@@ -7,7 +7,7 @@ use mokly_cli::build::BuildChanges;
 use mokly_cli::build_output;
 use mokly_cli::changes_output;
 use mokly_cli::output::{Mode, bounded};
-use mokly_cli::static_build::{Phase, Phases};
+use mokly_cli::static_build::{Phase, Phases, RenderCount};
 use mokly_compare::comparison_steps::Step;
 
 use crate::phase_format;
@@ -20,6 +20,7 @@ impl Phases for Lines {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
         self.release_note(&mut state);
         state.holding = matches!(phase, Phase::Rendering);
+        state.render_count = None;
         if self.style.mode == Mode::Plain {
             return;
         }
@@ -59,6 +60,7 @@ impl Phases for Lines {
     }
     fn step(&self, step: Step) {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        state.render_count = None;
         let Some(label) = &state.label else {
             return;
         };
@@ -68,6 +70,10 @@ impl Phases for Lines {
                 .stdout(&frame(&self.style, &text, state.frame));
         }
         state.step = Some(step);
+    }
+    fn render_count(&self, count: RenderCount) {
+        let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
+        state.render_count = Some(count);
     }
     fn note(&self, message: &str) {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());

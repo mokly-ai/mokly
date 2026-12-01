@@ -4,7 +4,8 @@ use std::sync::{Arc, Mutex, mpsc};
 
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
-use mokly_cli::static_build::{Phase, Phases};
+use mokly_cli::static_build::{Phase, Phases, RenderCount};
+use mokly_compare::comparison_steps::Step;
 use mokly_sidecar::workers::{Clock, ClockMock};
 use unimock::{MockFn, Unimock, matching};
 
@@ -98,4 +99,38 @@ fn dropping_during_rendering_discards_the_held_cache_note() {
     output.note("  cache /cache/repository\n");
     drop(output);
     assert_eq!(written.lock().unwrap().join(""), "\r\x1b[2K");
+}
+
+#[test]
+fn render_counts_keep_the_latest_value_until_the_phase_or_step_changes() {
+    let (output, written) = lines(Mode::Plain);
+    output.start(Phase::Configuration);
+    assert_eq!(output.state.lock().unwrap().render_count, None);
+    output.start(Phase::Rendering);
+    assert_eq!(output.state.lock().unwrap().render_count, None);
+    output.render_count(RenderCount { done: 0, total: 3 });
+    output.render_count(RenderCount { done: 2, total: 3 });
+    assert_eq!(
+        output.state.lock().unwrap().render_count,
+        Some(RenderCount { done: 2, total: 3 }),
+    );
+    output.start(Phase::Comparing("base".into()));
+    assert_eq!(output.state.lock().unwrap().render_count, None);
+    output.step(Step::Rendering);
+    output.render_count(RenderCount { done: 1, total: 2 });
+    assert_eq!(
+        output.state.lock().unwrap().render_count,
+        Some(RenderCount { done: 1, total: 2 }),
+    );
+    output.step(Step::Comparing);
+    assert_eq!(output.state.lock().unwrap().render_count, None);
+    output.step(Step::Rendering);
+    output.render_count(RenderCount { done: 2, total: 2 });
+    output.clear();
+    assert_eq!(output.state.lock().unwrap().render_count, None);
+    output.note("Mokly cache: /cache/repository\n");
+    assert_eq!(
+        *written.lock().unwrap(),
+        ["Mokly cache: /cache/repository\n"]
+    );
 }
