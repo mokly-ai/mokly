@@ -294,9 +294,13 @@ Depends on: every other milestone
 The merge with `main` is recorded in
 `.context/build-takeover-on-worker-stop/merge-resolution.md`.
 
-- [ ] Run a local takeover smoke with `npm run dev:cloud` and an E2B key:
-      start two API processes, stop one during publish, and check that the
-      other finishes the attempt. Save the evidence under `.context/`.
+- [x] Run a live takeover smoke on the production build template: the real
+      supervisor asset survives a killed first client, and a second client
+      reads every line once from the saved offsets and gets the exit code.
+      The worker and database path of the takeover is covered by the
+      Postgres tests in `crates/mkc-publications/tests/builds/finalization/`.
+      A two-API smoke with a real repository needs the GitHub App and is not
+      run. Evidence is under `.context/build-takeover-on-worker-stop/`.
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
 - [ ] Commit with Conventional Commits and push the branch.
 - [ ] Review the complete local diff against `origin/main` with the
