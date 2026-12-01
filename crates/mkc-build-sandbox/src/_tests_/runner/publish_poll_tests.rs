@@ -1,5 +1,6 @@
 //! Publish file offsets, terminal reads and failure outcomes at the runner boundary.
 
+use std::future;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -244,7 +245,7 @@ impl BuildLogSink for StallPublish {
 
     async fn write(&self, chunk: BuildLogChunk) -> Result<(), BuildError> {
         if chunk.file_offsets.is_some() {
-            return std::future::pending().await;
+            return future::pending().await;
         }
         self.0.write(chunk).await
     }

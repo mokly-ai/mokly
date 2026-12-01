@@ -1,6 +1,7 @@
 //! Streaming byte redaction that retains possible split-token prefixes.
 
 use std::cmp::Reverse;
+use std::mem;
 
 const GITHUB_PREFIX: &[u8] = b"ghs_";
 const UPLOAD_PREFIX: &[u8] = b"mkb_";
@@ -69,7 +70,7 @@ impl Redactor {
             index = github_length(&self.pending);
             self.github_bytes += index;
             if index < self.pending.len() || finished {
-                output.replace(std::mem::take(&mut self.github_bytes));
+                output.replace(mem::take(&mut self.github_bytes));
             }
         }
         while index < safe {

@@ -1,6 +1,7 @@
 //! API serving and worker lifetimes after composition completes.
 
 use std::future::{Future, IntoFuture};
+use std::io;
 use std::net::SocketAddr;
 use std::pin::Pin;
 use std::sync::Arc;
@@ -115,7 +116,7 @@ impl ApiApplication {
 }
 
 #[cfg(unix)]
-async fn wait_for_signal() -> std::io::Result<()> {
+async fn wait_for_signal() -> io::Result<()> {
     let mut terminate = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
     tokio::select! {
         result = tokio::signal::ctrl_c() => result,
@@ -124,6 +125,6 @@ async fn wait_for_signal() -> std::io::Result<()> {
 }
 
 #[cfg(not(unix))]
-async fn wait_for_signal() -> std::io::Result<()> {
+async fn wait_for_signal() -> io::Result<()> {
     tokio::signal::ctrl_c().await
 }

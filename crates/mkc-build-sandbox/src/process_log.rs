@@ -1,5 +1,6 @@
 //! Shared redaction, chunk staging and result capture for sandbox processes.
 
+use std::mem;
 use std::ops::Range;
 
 use mkc_build_interface::cli_code::MoklyCliCode;
@@ -112,7 +113,7 @@ impl<'a> ProcessLog<'a> {
         self.cli.finish_line();
         Ok(ProcessResult {
             exit_code,
-            stdout: std::mem::take(&mut self.stdout),
+            stdout: mem::take(&mut self.stdout),
             cli_error: self.cli.last,
         })
     }
