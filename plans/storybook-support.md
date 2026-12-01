@@ -106,19 +106,19 @@ requests #617 and #618 finished tracks G and H. On 2026-11-30 pull request
 2026-11-30 for track H. This section tells the next agent what is done, what
 waits for the user, and how to continue.
 
-| Track                    | Pull request                 | Done                                      | Open                                                                                                                               |
-| ------------------------ | ---------------------------- | ----------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| A. Mockups               | #339 and #506, merged        | Milestones 1 and 1a                       | None                                                                                                                               |
-| B. Story reading         | #492 and #508, merged        | Milestones 2 to 8                         | None                                                                                                                               |
-| C. Imported assets       | #453, merged                 | Milestones 9 to 12                        | None                                                                                                                               |
-| D. Vite adapter          | #493, #511, and #597, merged | Milestones 13 to 17                       | Two follow-up items of #597 that wait for the user                                                                                 |
-| J. Spike for decision 18 | #349, merged                 | Milestone 37                              | None                                                                                                                               |
-| E. Storybook folders     | #613, merged                 | Milestones 18 to 22                       | Three follow-up items of #613 that wait for the user                                                                               |
-| F. Failed stories        | #524, merged                 | Milestones 23 to 25                       | Two follow-up items that wait for the user                                                                                         |
-| G. Storybook links       | #617 and #625, merged        | Milestones 26 to 29                       | Six follow-up items of #617 and #625 that wait for the user                                                                        |
-| H. Setup on Vite         | #618 and #626, merged        | Milestones 30, 31, and 33, and most of 32 | The parts of Milestone 32 that wait for track H decisions 2 and 3, the newest end of the range, and a check of the two-folder test |
-| I. Story component usage | #628, merged                 | Milestones 34 to 36                       | 15 follow-up items of #628 that wait for the user, and 8 to fix after the merge                                                    |
-| All                      | None                         | Nothing                                   | Milestone 38, which ends with the pull request into `main`                                                                         |
+| Track                    | Pull request                 | Done                                      | Open                                                                                               |
+| ------------------------ | ---------------------------- | ----------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| A. Mockups               | #339 and #506, merged        | Milestones 1 and 1a                       | None                                                                                               |
+| B. Story reading         | #492 and #508, merged        | Milestones 2 to 8                         | None                                                                                               |
+| C. Imported assets       | #453, merged                 | Milestones 9 to 12                        | None                                                                                               |
+| D. Vite adapter          | #493, #511, and #597, merged | Milestones 13 to 17                       | Two follow-up items of #597 that wait for the user                                                 |
+| J. Spike for decision 18 | #349, merged                 | Milestone 37                              | None                                                                                               |
+| E. Storybook folders     | #613, merged                 | Milestones 18 to 22                       | Three follow-up items of #613 that wait for the user                                               |
+| F. Failed stories        | #524, merged                 | Milestones 23 to 25                       | Two follow-up items that wait for the user                                                         |
+| G. Storybook links       | #617 and #625, merged        | Milestones 26 to 29                       | Six follow-up items of #617 and #625 that wait for the user                                        |
+| H. Setup on Vite         | #618 and #626, merged        | Milestones 30, 31, and 33, and most of 32 | The parts of Milestone 32 that wait for track H decisions 2 and 3, and the newest end of the range |
+| I. Story component usage | #628, merged                 | Milestones 34 to 36                       | 15 follow-up items of #628 that wait for the user, and 8 to fix after the merge                    |
+| All                      | None                         | Nothing                                   | Milestone 38, which ends with the pull request into `main`                                         |
 
 ### Answers of 2026-11-25
 
@@ -5002,7 +5002,7 @@ Depends on: 30
       `node` and `browser` builds, and a `storybook` build that differs from
       the `browser` build. Test that an automock and a spy of a CommonJS
       package fail, and that its `__mocks__` redirect works. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
-- [ ] Test a catalogue with two Storybook folders whose setups differ in an
+- [x] Test a catalogue with two Storybook folders whose setups differ in an
       alias, a plugin, an env value, and a mock, with a module that both
       import, a folder inside another folder's parent, and a root whose
       folder lies elsewhere. Each file compiles in each graph that loads it,
@@ -5016,7 +5016,11 @@ Depends on: 30
       decision 18e-7 gives it. The one active `beforeAll` setup switches between the two previews, as
       design call S4 says. The module graph lists the imports that plugins
       add. A Serve edit of a shared file, a replay, and Changes work, also
-      with a base side that reads the working installation.
+      with a base side that reads the working installation. The story
+      component use across graphs, also through a member path, is the test
+      "a Vite screen records another folder's story components by their
+      declaring paths" in `tests/sidecar_vite_folder_graph_story_uses.test.ts`.
+      Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Record the startup time and the memory of two Storybook folders
       against one, with Storybook's preset loader, under
       `.context/storybook-support/`. Evidence: `.context/storybook-support/track-h/cost/REPORT.md`. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
