@@ -630,8 +630,8 @@ and helpers still stops the build. Invalid props for a `defineComponent`
 wrapper are one example.
 
 An error while Mokly reads the stories in a file stops the build with
-`bundle-failed` before any views render. Fix the story or add its export name
-to the meta's `excludeStories`. Excluding the story also removes it from
+`bundle-failed` before any views render. Fix the story, or add `!mokly` to its
+tags. The tag leaves the story out of the Mokly catalogue and keeps it in
 Storybook.
 
 Use code that can render on the server without browser APIs such as `window`

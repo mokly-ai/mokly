@@ -81,13 +81,18 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   Storybook reads each preview setting from the default export and then from
   the named exports, or the composed settings of a `definePreview` preview. It
   loads `@storybook/react` from the entry that `storybookReact` of the compiled
-  recipe gives for the folder, else from the configuration directory. It
-  selects stories by their tags and keeps Storybook names, tags, descriptions,
-  the folder, and the preview's composed `beforeAll` hook. It passes the cache
-  from `describeStoryFile` to `orderedExports`. For a render, it wraps the
-  `beforeEach` hooks of the project, the meta, and the story, so that each
-  returned cleanup goes to the cleanup list of that render. It also adds a first
-  project loader that gives the render the context that `load()` prepares.
+  recipe gives for the folder, else from the configuration directory. Before it
+  composes a story, it lists the eligible exports in source order with
+  Storybook's `includeStories` and `excludeStories` filters and the combined
+  tags. It composes each eligible story on its own, for `describe` and again
+  for each render. So it never composes an excluded story, and a render
+  composes only its own story. It keeps Storybook names, tags, descriptions,
+  the folder, and the `beforeAll` hooks that `previewSetupHooks` reads. It
+  passes the cache from `describeStoryFile` to `orderedExports`. For a render,
+  it wraps the `beforeEach` hooks of the project, the meta, and the story, so
+  that each returned cleanup goes to the cleanup list of that render. It also
+  adds a first project loader that gives the render the context that `load()`
+  prepares.
 - [`src/sidecar/story-ids.ts`](./story-ids.ts) caches published IDs from
   Storybook's source indexer and the first matching stories entry.
 - [`src/sidecar/stories.ts`](./stories.ts) holds `describeStoryFile`,
@@ -103,9 +108,17 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
   globals of each viewport and colour scheme, and into the ignored values with
   their paths and reasons.
 - [`src/sidecar/story-setup.ts`](./story-setup.ts) holds
+  `previewSetupHooks`, which reads the `beforeAll` hooks in Storybook's order:
+  the core annotations first, then the addons and the settings of a
+  `definePreview` preview, or the preview module. It also holds
   `setupStories`, which keeps one active `beforeAll` setup for the process,
-  keyed by its generation and its Storybook folder. Before a story of another
-  generation or folder sets up, it runs the cleanup of the active setup. It
+  keyed by its generation and its Storybook folder. It runs the hooks in order
+  and keeps each cleanup that a hook returns. When a hook throws, it runs the
+  cleanups of the hooks before it. Before a story of another generation or
+  folder sets up, it runs the cleanups of the active setup. `drainCleanups`
+  runs a cleanup list in reverse order, runs each cleanup once also when one
+  throws, and returns the first error. The active setup holds its generation
+  through a `WeakRef`, so a released generation does not stay in memory. It
   remembers each setup failure by its generation and folder, and it throws
   that failure again for each later story of that pair.
 - [`src/sidecar/render.ts`](./render.ts) holds `render`, which
