@@ -238,7 +238,8 @@ them, with "go with your recommendations".
   unverified expiry. Not chosen: A, change nothing; B, a server check of the
   expiry; E, only start page hand-offs replace; F, a test request before a
   replacement. Reason: it removes trust in an expiry that nothing verifies.
-  The worker is a published file, so it lands with D9.
+  The worker is a published file, so it lands with D9. Milestone 9d applied
+  it and deleted that follow-up item.
 - **The image smoke: B** of `plans/follow-ups/image-smoke-runs-in-no-gate.md`.
   The smoke runs in the Deploy workflow's `build` job and stops a deploy that
   fails it. This is outside this plan: the nested workspace "Image smoke in
