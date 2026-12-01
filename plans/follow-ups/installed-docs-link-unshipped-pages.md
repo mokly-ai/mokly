@@ -1,0 +1,33 @@
+# Installed docs link to unshipped pages
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`, item 110 of review round 2: the blocked wider fix of finding 60.
+- **Location:** `packages/mokly/scripts/build.mjs:43` and `packages/mokly/package.json:32` (the docs that the npm package ships), `scripts/release/packed_docs.mjs:67` (the check that skips `docs/protocol/cloud`), `docs/protocol/npm-release.md:46` (packed docs equal their sources), `docs/protocol/mokly-guides.md:154` (authors keep protocol links relative), and the links at `docs/protocol/ci-verification.md:128`, `docs/protocol/ci-workflow-cloud.md:29` and `:47`, `docs/protocol/developer-test-commands.md:187`, and `docs/protocol/npm-release-management.md:26`.
+- **Reason:** The wider fix changes the packed-bytes rule of `docs/protocol/npm-release.md` or adds a gate, and no user decision covers either.
+- **Category:** Docs or spec.
+
+- **Terms:**
+  - **Installed docs:** the copy of `docs/guides` and of `docs/protocol`, without `docs/protocol/cloud/`, that the npm package `@mokly/mokly` ships (`packages/mokly/package.json:30` to `:32`), which a reader opens under `node_modules`.
+- **Background:**
+  - The package ships the protocol pages without `docs/protocol/cloud/`, as `docs/protocol/mokly-package.md:19` requires.
+  - Authors keep links between protocol pages relative, as `docs/protocol/mokly-guides.md:154` says. The Markdown link test checks each relative link against the repository.
+  - The site already rewrites the links of its rendered reference pages to versioned repository URLs (`apps/site/src/docs/reference.ts:40`). The package does not.
+  - Packing compares each shipped protocol file with its source byte for byte (`docs/protocol/npm-release.md:46`).
+  - The branch that found this item added one such link, from `docs/protocol/mokly-terminal-progress.md` to the build card page, and then replaced it with a link from the cloud page to the progress page.
+- **Problem:** On `origin/main` four shipped pages hold five links into `docs/protocol/cloud/`, and a count found 92 relative links in 56 shipped pages that point to files that the package does not ship, such as plans and follow-up items. A reader of the installed docs meets each one as a dead link.
+- **Impact if no action:** Readers of the installed docs, people and agents, meet dead links and must open the repository for those pages.
+- **Root question:** How should the installed docs refer to pages that the package does not ship?
+- **Options:**
+  - **A.** No change. Readers open the repository for those pages. Effort: Small.
+  - **F.** When the package build copies the docs, rewrite each relative link to a file that the package does not ship to `https://github.com/mokly-ai/mokly/blob/v{version}/{path}`, as the site does for its pages. Authors keep checked relative links. It changes the packed-bytes rule and the packed-docs check. Effort: Medium.
+  - **G.** A rule in the Markdown link test that rejects a link from a shipped page into `docs/protocol/cloud/`. It adds a gate, and the five older links must change. It does not cover links to plans. Effort: Medium.
+- **Left out:**
+  - Shipping the cloud pages, because `docs/protocol/mokly-package.md:19` requires the package to leave them out.
+  - Options B to E of the review finding that raised this item, because they fixed only its one link, and that branch applied one of them.
+- **Wider fix:** F. Every link of the installed docs then works, whoever adds it.
+- **Previous examples:** The five links above, and the link of the progress page that the branch that found this item replaced.
+- **Related:**
+  - `plans/follow-ups/guides-contract-says-all-protocol-pages-ship.md`: the same package boundary. That item corrects the contract that describes it.
+- **Recommendation:** F. Every link of the installed docs then works, as the site's reference pages already do, and authors keep relative links that the link test checks.
+- **Action:** ask the user, because F changes the packed-bytes rule of `docs/protocol/npm-release.md` and G adds a gate, and no user decision covers either.

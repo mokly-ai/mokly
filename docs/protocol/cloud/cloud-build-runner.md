@@ -147,9 +147,10 @@ Accepted risk: if npm publishes a release whose cloud deploy fails, the
 fallback CLI can be newer than the running cloud until the next deploy. The
 [build toolchain checks](./repository-layout.md#build-toolchain-checks) also
 validate the version in the failure sentence.
-In CI mode the CLI prints progress lines that redraw in place, as
-[CLI progress](../mokly-terminal-progress.md#redraw-mode) defines. It keeps the
-counted result line, such as
+In CI mode a CLI release that reads `MOKLY_PROGRESS` prints progress lines that
+redraw in place, as [CLI progress](../mokly-terminal-progress.md#redraw-mode)
+defines. An older supported release ignores the variable and prints no progress
+lines. Each release keeps the counted result line, such as
 `Published Mokly catalogue. 3 files uploaded, 41 unchanged.`, and the viewer
 URL. A replay prints `Mokly catalogue already published for this commit.`
 and the existing viewer URL.

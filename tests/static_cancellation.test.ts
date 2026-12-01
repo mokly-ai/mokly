@@ -3,6 +3,7 @@ import { execFile } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
+import { clearTimeout, setTimeout } from "node:timers";
 import { promisify } from "node:util";
 
 import { maskDurations } from "./helpers/one_shot_stdout.js";
@@ -17,6 +18,50 @@ import {
 } from "./helpers/static_publication.js";
 
 const exec = promisify(execFile);
+const renderCountFrame = "Rendering catalogue · 0 of 1 document\r";
+
+async function waitForRenderCount(
+  running: ReturnType<typeof command>,
+  readiness: Promise<void>,
+) {
+  let stdout = "";
+  let countReady!: () => void;
+  const count = new Promise<void>((resolve) => {
+    countReady = resolve;
+  });
+  const read = (chunk: string) => {
+    stdout += chunk;
+    if (stdout.endsWith(renderCountFrame)) countReady();
+  };
+  const pipe = running.child.stdout.setEncoding("utf8");
+  pipe.on("data", read);
+
+  let timer: number | NodeJS.Timeout | undefined;
+  try {
+    await readiness;
+    const deadline = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => {
+        reject(
+          new Error(
+            `Timed out waiting for the render count frame. Stdout so far: ${JSON.stringify(stdout)}`,
+          ),
+        );
+      }, 10_000);
+    });
+    await Promise.race([
+      count,
+      deadline,
+      running.result.then((result) => {
+        throw new Error(
+          `Exited before the render count: ${result.stderr}Stdout: ${JSON.stringify(result.stdout)}`,
+        );
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+    pipe.off("data", read);
+  }
+}
 
 test(
   "SIGINT during a pipe-blocked render cancels build and publish before installation",
@@ -52,16 +97,18 @@ test(
               "build",
               ["--no-changes", "--sidecars=1", "--out=.context/site"],
               "plain",
-              {},
+              { MOKLY_PROGRESS: "redraw" },
               context.signal,
             );
       try {
-        await Promise.race([
+        const renderReady = Promise.race([
           readiness,
           running.result.then((result) => {
             throw new Error(`Exited before render readiness: ${result.stderr}`);
           }),
         ]);
+        if (verb === "build") await waitForRenderCount(running, renderReady);
+        else await renderReady;
         running.child.kill("SIGINT");
         const result = await running.result;
         assert.equal(result.code, 1);
@@ -78,7 +125,8 @@ test(
           );
           assert.equal(
             maskDurations(result.stdout),
-            "Loading configuration…\nLoading configuration (<duration>)\nRendering catalogue…\n",
+            "Loading configuration…\rLoading configuration (<duration>)\n" +
+              `Rendering catalogue…\r${renderCountFrame}\n`,
           );
         }
         assert.equal(server.bodies.length, 0);
@@ -92,7 +140,12 @@ test(
             watcher.close();
           },
           async () => {
-            running.child.kill("SIGKILL");
+            // The shim forwards SIGTERM so a build blocked on the pipe can exit.
+            if (verb === "build" && running.child.kill("SIGTERM")) {
+              await running.result;
+            } else {
+              running.child.kill("SIGKILL");
+            }
           },
           () => server.close(),
           async () => {

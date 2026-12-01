@@ -8,7 +8,7 @@
 - **Location:** `crates/mokly-cli/src/changes_output.rs:99` to line 126,
   `crates/mokly-cli/src/one_shot/phases.rs:93` to line 106,
   `docs/protocol/mokly-terminal-output.md:52` to line 60,
-  `docs/protocol/mokly-terminal-errors.md:152` to line 165, and
+  `docs/protocol/mokly-terminal-errors.md:154` to line 167, and
   `crates/mokly-cli/tests/changes_build_tests.rs:91` to line 126.
 - **Reason:** The mismatch is older than the branch that found it. Its review
   found it outside the diff.
@@ -45,7 +45,7 @@
     location indent, and does not cut any line.
   - The text before each heading message takes 71 columns for
     `build-invalid`. The scripts hint line has 176 columns.
-  - The hint rule at `docs/protocol/mokly-terminal-errors.md:152` to line 165
+  - The hint rule at `docs/protocol/mokly-terminal-errors.md:154` to line 167
     gives the scripts hint to every base failure in every command, as one
     complete sentence.
   - On 2026-10-29 the user chose that rich output shows the whole scripts
@@ -117,10 +117,10 @@
     `docs/protocol/mokly-terminal-errors.md:54` to line 56. Every option
     keeps them.
   - The scripts hint is a separate detail line. Source:
-    `docs/protocol/mokly-terminal-errors.md:156` to line 158. Every option
+    `docs/protocol/mokly-terminal-errors.md:158` to line 160. Every option
     keeps it.
   - The scripts hint line is never cut. Source:
-    `docs/protocol/mokly-terminal-errors.md:155` to line 156, and the user's
+    `docs/protocol/mokly-terminal-errors.md:157` to line 158, and the user's
     choice of 2026-10-29. Every option keeps it.
   - Plain output does not change. Source:
     `docs/protocol/mokly-terminal-output.md:26` to line 27. Every option
@@ -131,7 +131,7 @@
     it.
 - **Left out:**
   - Cut every rich detail, the scripts hint too. It breaks the hint rule at
-    `docs/protocol/mokly-terminal-errors.md:155` to line 158, which the
+    `docs/protocol/mokly-terminal-errors.md:157` to line 160, which the
     user's choice of 2026-10-29 keeps.
   - Print the base commit once as a header line, then cut shorter lines. It
     breaks `docs/protocol/mokly-base-preparation.md:91` to line 92, because

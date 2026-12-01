@@ -82,8 +82,9 @@ stdout can differ from run to run. The exact plain strings of the
 [compatibility contract](./mokly-terminal-errors.md#plain-compatibility) keep
 their form and their place. A cache line that waits for the head render prints
 before the end line of that render. Warnings and errors keep their stream and
-their form. A failed command writes no progress line after its error, so its
-`[mokly/<code>]` error lines stay last.
+their form. A failed command writes no progress line after its error. The
+[compatibility contract](./mokly-terminal-errors.md#plain-compatibility) gives
+the place of the timing and diagnostic lines around the error.
 
 Decision: the lines go to stdout. Rejected: stderr, because a log that stores
 each second of stdout before the same second of stderr could then show the last
@@ -113,6 +114,5 @@ Decision: plain output redraws only with the variable. Rejected: redraws by
 default, because scripts read plain stdout line by line.
 
 Decision: a count redraws at most once every 3 seconds, the poll interval of
-the [build card](./cloud/viewer-builds.md#output-and-read-ordering). Rejected:
-once a second, because the card shows nothing more, and each redraw costs one
-stored log chunk.
+the Mokly Cloud build card. Rejected: once a second, because the card shows
+nothing more, and each redraw costs one stored log chunk.

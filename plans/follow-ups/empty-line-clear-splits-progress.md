@@ -1,0 +1,43 @@
+# An empty line clear splits progress
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`, finding 108 of review round 2.
+- **Location:** `crates/mkc-publications/src/build_log_text.rs:57` to `:59` (the change-of-stream check of `BuildLogTail::push`), `packages/app/src/viewer/build-log.ts:159` to `:160` (the same check in `outputLines`), `docs/protocol/cloud/viewer-builds.md:146` to `:150`, and `docs/protocol/cloud/changes-check-builds.md:40` to `:42`.
+- **Reason:** The defect needs a tool that clears an empty line on one stream while the other stream has an unfinished line, and its fix does not get harder after the merge.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Build card:** the viewer screen of Mokly Cloud that shows a build's state and its output.
+  - **Check tail:** the last 50 lines of the log of a failed or timed-out build, which its GitHub check shows.
+  - **Open line:** the unfinished last line of a reader, which later text of its stream can extend or redraw.
+  - **Line clear:** the terminal sequence `\r\x1b[2K`, which a tool writes to empty its current line.
+- **Background:**
+  - The log API removes terminal escapes, so a line clear reaches both readers as a lone carriage return.
+  - On 2026-12-01 the user decided that each line of both readers holds the text of one stream: text of another stream, `system` included, ends the open line. `docs/protocol/cloud/viewer-builds.md` states it.
+  - `docs/protocol/cloud/changes-check-builds.md` says that the check ends a line "at each change of stream".
+  - Both readers treat every chunk whose normalized text is not empty as a change of stream, also a chunk that holds only carriage returns.
+- **Problem:** Given stdout `first count\r`, then stderr `\r\x1b[2K`, then stdout `last count\r`, both readers keep both `first count` and `last count`, because the stderr carriage return ended the stdout line. A scratch run also split `Installing` and ` done` into two lines.
+- **Screenshot:** None, because nobody captured a picture, and the scratch run of both readers is the evidence.
+- **Impact if no action:** A line clear on one stream leaves a stale count or splits an unfinished line of the other stream. No text is lost or changed.
+- **Root question:** When one stream writes no text, what may that write change in another stream's open line?
+- **Options:**
+  - **A.** Skip chunks of another stream that hold only carriage returns. Effort: Small.
+  - **B.** End the open line only on text or a newline from another stream, and let a carriage return act only on an open line of its own stream. A carriage return from another stream must also not mark the open line for a redraw: a form of B that marks it turns `Installing` and then ` done` into ` done` alone. Effort: Small.
+  - **C.** Fold the log once on the server and serve the lines to both readers, option F of `plans/follow-ups/log-readers-fold-separately.md`. It changes the log API and still needs the rule of B. Effort: Large.
+  - **D.** Apply B, and state the rule in both pages: change "at each change of stream" in `changes-check-builds.md` to the words of the build card, and say in `viewer-builds.md` that only text or a newline from another stream ends the open line, and that a lone carriage return acts only on an open line of its own stream. Add two cases to the tests of each reader, `crates/mkc-publications/src/_tests_/build_checks/tail_tests.rs` and `packages/app/src/_tests_/viewer/build-log.test.ts`: a stderr line clear between two stdout counts, and a stderr carriage return inside an unfinished stdout line. It adds no requirement, because the decision of 2026-12-01 says "text of another stream". Effort: Small.
+- **Left out:**
+  - Dropping every chunk that holds only carriage returns, because that breaks the redraws of the stream that owns the open line.
+  - A runner that holds output without text until its stream writes text, because the user's decision of 2026-11-30 lets the runner hold only a possible token start.
+  - One open line for each stream, because a later line could then show above an earlier one.
+  - A reader that applies the erase-line escape, because the log API removes escapes, and a waiting line keeps its text until its replacement comes.
+  - Documenting the current behaviour, because the stale count and the split line stay.
+- **Wider fix:** D. It puts the rule in the code and in both pages, which any later fold follows.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/split-escapes-at-runner-cuts.md`: the same input. When a runner cut splits `\r\x1b[2K`, the `2K` shows as text and also ends the other stream's line. A clean line clear across cuts needs both fixes.
+  - `plans/follow-ups/log-readers-fold-separately.md`: both readers have this defect, so a shared case table cannot find it. The new cases go into that table when it lands.
+  - `plans/follow-ups/check-tail-redraws-across-elision.md`: the same code. A gap ends the open line whatever stream owns it, so the two fixes do not conflict.
+  - `plans/follow-ups/build-card-joins-across-unseen-gaps.md`: the same open-line code of `outputLines`.
+- **Recommendation:** D. It keeps the code and both pages to one rule at a small cost.
+- **Action:** fix after merge, apply D, because this Rare product bug is Low, and its fix does not get harder after the merge.

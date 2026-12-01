@@ -1,0 +1,42 @@
+# Split escapes show in build output
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`, finding 106 of review round 2.
+- **Location:** `crates/mkc-build-sandbox/src/buffer.rs:28` (`cut`) and `:58` (`boundary`), `crates/mkc-build-sandbox/src/redact.rs:25` to `:40` (`push`, which holds a possible token start), `crates/mkc-publications/src/build_log_text.rs:13` (`normalize`, for each chunk) and `:52` (`BuildLogTail::push`), `crates/mkc-api/src/builds/projection.rs:65` (the API decodes each chunk), `docs/protocol/cloud/cloud-build-sandbox.md:65` to `:75` (the cut rule and the stored bytes), and `docs/protocol/cloud/cloud-build-api.md:121` to `:130` and `:138` (whole chunks, and the `text` rule).
+- **Reason:** Every option changes a stated rule, the cut rule of the runner, the `text` rule of the log API, or the stored-bytes rule, and the recommended option brings back a runner change that the user did not choose on 2026-12-01.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Terminal escape:** a byte sequence that changes the display of a terminal, such as `\x1b[31m`, which sets red text.
+  - **Runner cut:** the point where the build runner ends one stored log chunk of a stream. It cuts once a second, or when the buffer holds 64 KiB.
+  - **Build card:** the viewer screen of Mokly Cloud that shows a build's state and its output.
+  - **Check tail:** the last 50 lines of the log of a failed or timed-out build, which its GitHub check shows.
+- **Background:**
+  - The runner cuts after the last newline of the first 64 KiB, or at the limit when there is no newline. At a limit cut, `boundary` moves back at most three bytes, only for a valid UTF-8 prefix. It never checks for an escape.
+  - The redactor holds back only the longest end of the stream that can still start a token value. The upload token starts with `mkb_`, so a write that ends with `m`, the final byte of a colour escape such as `\x1b[31m`, keeps that `m` back. The next timer cut then ends inside the escape. This hold came with the user's decision of 2026-11-30 that the runner shows each complete line at once.
+  - Both readers decode and strip escapes for each chunk on its own: the log API at `projection.rs:65`, and since the branch `calummoore/build-logs-progress-m2em` also the check tail. Before that branch, the check joined all bytes before it decoded them, so it showed clean text. The build card already showed the fragments.
+  - On 2026-12-01 the user decided that the store keeps each runner chunk whole. The user did not choose the other option offered then: whole chunks plus a runner cutter that never cuts inside an escape. Logs stored before a fix keep their cuts until the prune deletes them, after 30 days by default.
+  - Every step runs with `NO_COLOR=1` and `FORCE_COLOR=0` (`crates/mkc-build-sandbox/src/command.rs:39` to `:40`). So only a tool that ignores both and the pipe writes escapes. The Mokly CLI writes escapes only in rich output, which the runner does not use.
+- **Problem:** A runner cut inside an escape leaves part of it as text in both readers. A scratch run of the runner and the readers gave `Compiling 31mwarning: unused` after a timer cut, `[31mwarning` after a size cut, and `Buildingm done` when the redactor held the final `m` of a colour escape.
+- **Screenshot:** None, because nobody captured a picture, and the scratch run is the evidence.
+- **Impact if no action:** A colour code can show as part of a build diagnostic in the GitHub check and on the build card.
+- **Root question:** Where should an escape that a runner cut splits become whole: at the cut, at ingest, or in each reader?
+- **Options:**
+  - **A.** Carry the colour escape state from one chunk to the next in both readers, and recover that state before the first chunk of each API page. It changes the `text` rule of the log API, which decodes each chunk on its own. Effort: Medium.
+  - **B.** Share one incremental escape decoder for every supported escape type. Keep its state for each stream, let the API seed it for each page, and reset it at a gap of dropped output. Bound a carried string escape, so that one stray start cannot hide the rest of a stream. It changes the `text` rule of the log API. Effort: Medium.
+  - **C.** Compute the display text when output arrives, and store it beside each raw chunk. It needs a migration and a transition for stored logs. Effort: Large.
+  - **D.** Never cut inside an escape at the runner. When a timer or size cut would end inside an escape that started within a bounded look-back, for example 1 KiB, move the cut back to the first byte of the escape. The escape then waits for the next event, as an incomplete UTF-8 prefix already does. A finished stream still drains in full. Move the escape grammar of `build_log_text.rs` into `crates/mkc-build-interface`, so that the cutter and the readers parse escapes alike. Test a timer cut inside a colour escape, a size cut after the escape byte, a colour escape whose `m` the redactor holds, an escape longer than the bound, and the final drain. Update the cut rule in `cloud-build-sandbox.md` and the sandbox README. It fixes new logs only, and an escape longer than the bound can still split. A scratch prototype of about 25 lines gave clean text for all three shapes. Effort: Medium.
+  - **E.** Strip escapes in the runner as output arrives, with one incremental decoder for each stream before redaction, and store the display text in the existing column. The readers keep `normalize` for older logs. The raw escapes are lost, and the stored-bytes rules change in `cloud-build-sandbox.md`, `cloud-build-api.md`, and `crates/mkc-build-interface/src/log.rs`. Effort: Medium.
+- **Left out:**
+  - Joining the bytes of one stream in the check only, because the build card then still shows the fragment. The user rejected it on 2026-12-01 for that reason, when deciding how the store keeps chunks.
+  - Moving only the timer cut, because one function, `boundary`, serves the timer cut and the size cut, so D covers both at the same cost.
+- **Wider fix:** B. It holds for any cut source. D is the direct fix at the only cut source that is left.
+- **Previous examples:** The store split a chunk at the head boundary until the user's decision of 2026-12-01 that the store keeps each chunk whole.
+- **Related:**
+  - `plans/follow-ups/check-tail-redraws-across-elision.md`: B needs the gap signal that that item's fix adds to the check tail. D needs none.
+  - `plans/follow-ups/log-readers-fold-separately.md`: its option F, one fold on the server, would decode each stream once and also end this class. B adds a new way for the two readers to differ.
+  - `plans/follow-ups/empty-line-clear-splits-progress.md`: the same input `\r\x1b[2K`. A clean line clear across cuts needs both fixes.
+  - `plans/follow-ups/build-card-joins-across-unseen-gaps.md`: B needs a signal at gaps that the card did not read, which that item's fix adds.
+- **Recommendation:** D. It ends the split at the only cut source that is left, with the rule that the runner already applies to UTF-8, so the readers need no decoder state and no gap signal. B adds only the repair of logs up to 30 days old, which the user accepted for the store split.
+- **Action:** ask the user, because every option changes a stated rule, and D brings back the runner cutter that the user did not choose on 2026-12-01.

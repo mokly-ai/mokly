@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from branch `calummoore/cpu-performance-issue-59gf`,
   outside the scope of its review, from the check of finding 1.
-- **Location:** `docs/protocol/mokly-terminal-errors.md:64`.
+- **Location:** `docs/protocol/mokly-terminal-errors.md:68`.
 - **Reason:** The wording changes a requirement of a protocol doc, which needs
   the user's decision.
 
@@ -17,7 +17,7 @@
   - Render-key job: `ExporterKeys::run` in
     `crates/mokly-graph/src/render_exporters.rs`, which computes the key of a
     module's inputs during graph preparation.
-- **Background:** `docs/protocol/mokly-terminal-errors.md:64` says: "The first
+- **Background:** `docs/protocol/mokly-terminal-errors.md:68` says: "The first
   interrupt cancels source reads, graph preparation, and queued renders, then
   drains the sidecar pool." The queued jobs of a build and their checks today:
   `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs`) checks

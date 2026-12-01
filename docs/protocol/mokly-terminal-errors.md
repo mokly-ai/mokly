@@ -55,7 +55,9 @@ location prefix. A diagnostic whose exact text lists locations prints
 those locations as following lines, as `git-uncommitted` does. Each line
 escapes its control characters and has its own width bound in rich mode.
 Timing mode keeps the same stdout and adds its JSON
-lines to stderr beside warnings and failures.
+lines to stderr beside warnings and failures. A failed command writes its
+timing lines before its error lines. With `MOKLY_DIAGNOSTIC=1`, the cause chain
+of [rich errors](#rich-errors) follows the error lines in plain output too.
 
 A cancelled build writes this exact plain error and exits `1`:
 

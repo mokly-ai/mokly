@@ -1,0 +1,41 @@
+# The build card joins lines across unseen gaps
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`: the `Outside the scope` list of review round 2. The check of finding 107 judged it inside that branch, because the loss of a redrawn line is new with it.
+- **Location:** `packages/app/src/viewer/build-log.ts:68` to `:83` (`trimmed`), `:90` to `:113` (`receiveWindow`), and `:137` to `:176` (`outputLines`, which draws the elision line after the head at `:158`), `docs/protocol/cloud/viewer-builds.md:142` to `:173` (the output rules of the card), and `docs/protocol/cloud/cloud-build-api.md:118` to `:126` (sequences and retention).
+- **Reason:** The recommended fix adds a rule to the log API, that the sequences of one attempt rise by one, and no user decision covers it.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Build card:** the viewer screen of Mokly Cloud that shows a build's state and its output.
+  - **Open line:** the unfinished last line of the card's output, which later text of its stream can extend or redraw.
+  - **Elision line:** the line `<size> of output not kept` that the card draws where Mokly Cloud dropped output after the head.
+- **Background:**
+  - The store keeps the head and at most 768 KiB of the newest chunks after it. It deletes the oldest chunks after the head as new ones arrive (`cloud-build-api.md:121` to `:126`).
+  - The card reads the log every three seconds while its tab is visible, and a hidden tab pauses. Each read returns the chunks after the card's last sequence and the `elision` of the log, `{afterSequence, bytes}`.
+  - The card draws its one elision line after the head, at `elision.afterSequence`. It keeps its own older chunks after the head within 768 KiB (`trimmed`).
+  - When more than 768 KiB arrives while the card does not read, for example while its tab is hidden, the store deletes chunks that the card never read. The next read then starts after a gap of sequences that nothing marks.
+  - `cloud-build-api.md:118` to `:120` say that sequences rise from an atomic `builds.log_sequence` counter, which advances while the build row is locked. They do not say that the sequences of one attempt rise by one, although the store gives each chunk the next sequence (`crates/mkc-store-pg/src/build_log/append.rs`).
+  - Since 2026-11-30 the log API keeps lone carriage returns, and the card applies them. Before, the API turned each into a newline.
+- **Problem:** Across such a gap, `outputLines` joins a partial line before the gap to the first later text of the same stream, and a line that waits for a redraw before the gap is replaced by that text. A scratch copy of the reader reproduced this during the review of the branch that found it. The card shows no mark at the gap.
+- **Screenshot:** None, because nobody captured a picture, and the scratch run of the reader is the evidence.
+- **Impact if no action:** After a hidden tab or a large burst, the card can lose its last line before the gap or show a line that joins two places of the log.
+- **Root question:** How should the build card keep the lines on each side of output that Mokly Cloud dropped while the card was not reading?
+- **Options:**
+  - **A.** In the card, end the open line where the next chunk's sequence is more than one above the last held chunk of the same attempt. State in `cloud-build-api.md` that the sequences of one attempt rise by one, which the store already does, and in the output rules of `viewer-builds.md` that a gap of sequences ends the open line. Effort: Small.
+  - **B.** Let each log window report the lowest sequence that the store keeps after the head, so a reader can tell that chunks after its cursor were dropped. It adds an API field, and the OpenAPI document and the generated app types change. Effort: Medium.
+  - **H.** Option H of `plans/follow-ups/check-tail-redraws-across-elision.md`: end the open line at every sequence gap in both readers, the card and the GitHub check, with the API rule of A. It fixes this item and that one. Effort: Medium.
+- **Left out:**
+  - Ending the open line whenever the elided byte count grows between two reads, because the store also deletes chunks that the card already read, so it would split lines that have no gap.
+  - Drawing a second elision line without ending the open line, because the line still joins.
+- **Wider fix:** H. One rule in both readers ends a line at any missing sequence.
+- **Previous examples:** `plans/follow-ups/check-tail-redraws-across-elision.md`: the GitHub check redraws across the elision gap after the head.
+- **Related:**
+  - `plans/follow-ups/check-tail-redraws-across-elision.md`: the same class in the GitHub check. Its option H covers both readers.
+  - `plans/follow-ups/log-readers-fold-separately.md`: the same `outputLines`. The gap rule of H belongs in its shared case table.
+  - `plans/follow-ups/empty-line-clear-splits-progress.md`: the same open-line code of `outputLines`.
+  - `plans/follow-ups/split-escapes-at-runner-cuts.md`: its option B resets an escape decoder at each gap of dropped output, which the card cannot see until this item's fix.
+  - `plans/follow-ups/full-window-misses-replacement-growth.md`: the same reader. Option B here and option B there both add a field to the log window, so make them one API change.
+- **Recommendation:** A. It uses the order that the store already gives each chunk, with one sentence of API rule, and it is small.
+- **Action:** ask the user, because A adds a rule to the log API that no user decision covers.

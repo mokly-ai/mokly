@@ -356,7 +356,8 @@ changed.
   and runs the capture window and the early renders on its capture pool.
   `PoolCaptureCapacity` reads the current admission bound of the process pool,
   which limits each capture window. For `build` and `publish`,
-  `CountedWorkers` wraps them and counts the documents of each capture window.
+  `CountedWorkers` wraps them and gives each capture pass an observer, to which
+  the graph's capture jobs report each document that renders.
 - [`src/render_counts.rs`](./src/render_counts.rs) defines `CaptureCounts`
   and `CountedComparison`, which give each head and base capture its total
   from the side's render plans and report each count to the one-shot reporter.
@@ -453,7 +454,7 @@ changed.
   [`src/one_shot/counts.rs`](./src/one_shot/counts.rs) formats counts for the
   spinner and schedules plain updates. [`src/one_shot/mode.rs`](./src/one_shot/mode.rs)
   selects the mode. [`src/one_shot/redraw.rs`](./src/one_shot/redraw.rs)
-  closes a redraw line before stderr, including debug timings.
+  ends an open redraw line before each stderr write.
   [`src/one_shot/output.rs`](./src/one_shot/output.rs) writes the durable
   results and the recovery paths.
 - [`src/publication/mod.rs`](./src/publication/mod.rs) holds the

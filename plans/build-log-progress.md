@@ -213,8 +213,13 @@ Design calls, mine, 2026-11-30:
   the head and of the base once. Its totals come from the plans of each
   generation. The early base renders do not count, because the base capture
   counts the same documents. Bundling and graph preparation show no count.
-- The `[mokly/<code>]` error lines stay unchanged and last, so the runner
-  keeps reading the failure cause.
+  The fix of finding 1 (2026-12-01) moved the count into the graph: its
+  capture jobs report each document that renders to an observer that the CLI
+  gives each pass.
+- The `[mokly/<code>]` error lines stay unchanged, and no progress line
+  follows them, so the runner keeps reading the failure cause. With
+  `MOKLY_DIAGNOSTIC=1` the cause chain still follows them, as on `main`
+  (corrected on 2026-12-01 after finding 61).
 - The publish step keeps no idle limit, because an older CLI prints no
   progress and graph preparation can stay quiet for minutes.
 - The mockup fixtures add the `Mokly publish build: {directory}` line that
@@ -242,8 +247,8 @@ Design calls, mine, 2026-11-30:
   lines and keeps comparing the exact strings, because their durations and
   counts change from run to run.
 - In timing mode, `build` and `publish` end their timing span before they
-  write an error, so the `[mokly/<code>]` error stays the last stderr line,
-  as it does without timings.
+  write an error, so the timing lines come before the `[mokly/<code>]` error
+  lines.
 - Stdout flushes after each write, because a redraw line ends without a
   newline and a line-buffered stream would hold it back.
 - The viewer and the GitHub check tail give the same lines for the same
@@ -420,9 +425,14 @@ Evidence: `.context/build-log-progress/m8-report.md`, the screenshot
 
 Depends on: every other milestone
 
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-- [ ] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
+      On 2026-12-01, after the merge of `origin/main`, 14 suites passed
+      locally. This machine has no Terraform, Helm, or `xvfb-run`, so
+      `cloud-terraform`, `cloud-helm`, `cloud-toolchain-pins`, the desktop
+      smoke, two Helm tests of `cloud-infrastructure`, and `native` run in
+      the CI of the pull request.
+- [x] Commit with Conventional Commits and push the branch.
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record follow-up
       items under `plans/follow-ups/` for the rest, re-review once, and

@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`, finding 2 of review round 1.
-- **Location:** `crates/mokly-cli/src/one_shot/progress.rs:98` to `:108` (`Reporter::round` of `Lines`), `crates/mokly-publish/src/exchange.rs:62` to `:63` (the round loop that calls it), and `docs/protocol/mokly-terminal-progress.md:96` to `:110` (Redraw Mode).
+- **Location:** `crates/mokly-cli/src/one_shot/progress.rs:98` to `:108` (`Reporter::round` of `Lines`), `crates/mokly-publish/src/exchange.rs:62` to `:63` (the round loop that calls it), and `docs/protocol/mokly-terminal-progress.md:97` to `:111` (Redraw Mode).
 - **Reason:** The stale count needs an upload re-plan in redraw mode, and its fix does not get harder after the merge.
 - **Category:** Product bug.
 
@@ -33,6 +33,6 @@
 - **Left out:** Wait for the next count line. An empty round writes no count, so the old count stays.
 - **Wider fix:** D. A redraw writer that follows the progress state cannot keep a stale line after any change of the state. B must know the round boundary.
 - **Previous examples:** `d935e6a66` added the rich test of an empty re-plan, `an_empty_replan_restores_the_base_label_and_viewer_urls_are_redacted` at `crates/mokly-cli/src/_tests_/one_shot_tests.rs:89`. `real_exchange_restores_the_rich_base_label_for_an_empty_replan` at `crates/mokly-cli/src/_tests_/publication_progress_tests.rs:135` checks the same through the real exchange. Both cover the rich spinner only.
-- **Related:** `plans/follow-ups/shorter-redraws-leave-terminal-text.md`: the same redraw writer. On a terminal, the shorter `Uploading catalogue…` line of B leaves the end of a longer count line until that item's fix erases the row. Fix that item before this one, or with it.
+- **Related:** `plans/follow-ups/progress-timer-races-exact-stdout-tests.md` changes the same file, `crates/mokly-cli/src/one_shot/progress.rs`, and the two fixes do not conflict. `plans/follow-ups/shorter-redraws-leave-terminal-text.md`: the same redraw writer. On a terminal, the shorter `Uploading catalogue…` line of B leaves the end of a longer count line until that item's fix erases the row. Fix that item before this one, or with it.
 - **Recommendation:** B. It gives both in-place modes the same reset at the round boundary, with a small change and an exact test. D best protects the codebase, because no change of the state can leave a stale line, but it rewrites how redraw mode writes every line.
 - **Action:** fix after merge, apply B, because this Rare product bug is not High, and its fix does not get harder after the merge.
