@@ -72,6 +72,7 @@ export class BodyBindings {
     if (previous) return previous;
     const wrapper = make(value);
     this.wrappers.set(value, wrapper);
+    mirrors.set(wrapper, value);
     this.mark(wrapper);
     return wrapper;
   }

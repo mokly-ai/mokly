@@ -34,6 +34,7 @@ export default <React.FC>(() => React.createElement("b", null, "asserted default
 `;
 
 export const identityComponents = `
+import hoistStatics from "hoist-non-react-statics";
 import React, { forwardRef, memo } from "react";
 const captured = Declared;
 export function Declared() { return <b>declaration</b>; }
@@ -101,6 +102,58 @@ export function localChecks() {
     Base.prototype.label.call({}) === "base",
   ];
 }
+
+const staticKey = Symbol("factory static");
+function makeConstructor() {
+  function Original(value) {
+    this.value = value;
+    this.target = new.target;
+    this.direct = new.target === Original;
+  }
+  Original.prototype.read = function () { return this.value; };
+  Object.defineProperty(Original, "Item", { value: "item" });
+  Original[staticKey] = "symbol";
+  return Original;
+}
+const Constructed = makeConstructor();
+class Derived extends Constructed {}
+
+function boundClass() {
+  class Original {
+    constructor(value) { this.value = value; this.direct = new.target === Original; }
+  }
+  return Original.bind(null, "bound");
+}
+const Bound = boundClass();
+
+const LegacyClass = (function () {
+  function Legacy() {
+    if (!(this instanceof Legacy)) throw new TypeError("invalid receiver");
+    this.value = "legacy";
+  }
+  return Legacy;
+})();
+
+const CountArgs = (() => function () { return arguments.length; })();
+const hoisted = hoistStatics(function () {}, Constructed);
+
+function constructValue(construct) {
+  try { return construct(); } catch (error) { return error.message; }
+}
+export function factoryChecks() {
+  const direct = new Constructed("method");
+  const derived = new Derived("derived");
+  return [
+    direct.direct,
+    direct.read?.() ?? "missing method",
+    derived.target === Derived && derived instanceof Constructed && derived.read?.(),
+    constructValue(() => { const value = new Bound(); return value.direct && value.value; }),
+    constructValue(() => new LegacyClass().value),
+    CountArgs(),
+    Object.getOwnPropertyDescriptor(hoisted, "Item")?.value ?? "missing static",
+    hoisted[staticKey] ?? "missing symbol",
+  ].join(",");
+}
 `;
 
 export const identityScreen = `
@@ -108,7 +161,7 @@ import { Children } from "react";
 import { defineScreen } from "@mokly/mokly";
 import { ${[...identityNames, ...factoryNames].join(", ")} } from "./barrel.js";
 import * as secondImport from "./barrel.js";
-import { Constant, Record, Helper, Utility, localChecks } from "./components.js";
+import { Constant, Record, Helper, Utility, factoryChecks, localChecks } from "./components.js";
 import { seesSame } from "./cycle.js";
 const factoryTypes = new Set([${factoryNames.join(", ")}]);
 function KeepFactories({ children }) {
@@ -129,6 +182,7 @@ export default defineScreen({
     const ordinary = new Utility(8);
     return <main data-identity={String([...localChecks(), ...shared, seesSame()].every(Boolean))}
       data-statics={[secondImport.Declared.displayName, Declared.late, secondImport.ClassView.count].join(",")}
+      data-factory={factoryChecks()}
       data-utility={[Constant, Record.number, ordinary instanceof Utility, ordinary.render(), Helper.length, Helper.call({ tag: "tag" }, 3).join(":")].join(",")}>
       ${identityNames.map((name) => `<${name} />`).join("\n")}
       <KeepFactories>${factoryNames.map((name) => `<${name} />`).join("\n")}</KeepFactories>

@@ -132,17 +132,24 @@ export class StoryUses {
     offset?: number,
   ): unknown {
     const bound = this.bodies.binding(value, (original) => {
+      if (typeof original === "function" && !reactClass(original)) {
+        const proxy: Body = new Proxy(original as Body, {
+          apply: (target, receiver: unknown, args: unknown[]) =>
+            this.body(proxy, receiver, args, target),
+          construct: (target, args: unknown[], constructor) =>
+            Reflect.construct(
+              target,
+              args,
+              constructor === proxy ? target : constructor,
+            ),
+        });
+        return proxy;
+      }
       const type = original as Element["type"];
-      const direct = typeof original === "function" && !reactClass(original);
       const run = this.body.bind(this);
       const render: Body = (input) => this.jsx()(type, input as Props);
       const wrapper = mirrorStatics(function (this: unknown, props, ...rest) {
-        return run(
-          wrapper,
-          this,
-          [props, ...rest],
-          direct ? (...args) => Reflect.apply(original, this, args) : render,
-        );
+        return run(wrapper, this, [props, ...rest], render);
       }, original);
       return wrapper;
     });
