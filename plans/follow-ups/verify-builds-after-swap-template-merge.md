@@ -22,3 +22,4 @@
 - **Impact if no action:** A runner or template mismatch after the merge shows only when a large catalogue runs out of memory.
 - **Needs:** The merged change deployed to both environments, access to the test repository, and a viewer session of each environment.
 - **Done when:** `### Environments` of `docs/ops/build-template.md` holds the post-merge record of both environments with no swap lines in either build log.
+- **Related:** `plans/follow-ups/conductive-cloud-build-time-check.md`: the same file and the same template. Both tasks record into `docs/ops/build-template.md`, and the managed conductive build of its step 3 runs on the `mokly-build-v11` template that this task checks.
