@@ -18,6 +18,11 @@ export interface EvidenceGithub {
     event: string,
     headSha: string,
   ): Promise<GithubResult<WorkflowRun[]>>;
+  /** Every CI run of the event and head, in any status. */
+  listRunsInAnyStatus(
+    event: string,
+    headSha: string,
+  ): Promise<GithubResult<WorkflowRun[]>>;
   listJobs(runId: number): Promise<GithubResult<WorkflowJob[]>>;
   listArtifacts(runId: number): Promise<GithubResult<VerificationArtifact[]>>;
   readCommitTree(commit: string): Promise<GithubResult<string>>;

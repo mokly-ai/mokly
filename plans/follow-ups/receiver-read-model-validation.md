@@ -253,3 +253,15 @@
   - [usage-record-format-versions.md](./usage-record-format-versions.md) asks
     how readers learn of the newer usage rules of Storybook stories entries.
     Its recommended option raises the index number that the receiver gates.
+  - [index-room-under-file-ceiling.md](./index-room-under-file-ceiling.md)
+    changes the same index parser in its option C, a new index version.
+  - [receiver-buffered-decode-lint.md](./receiver-buffered-decode-lint.md)
+    covers the same class: the core readers that this task runs on uploads
+    parse the whole text into one `serde_json::Value`, and its lint covers
+    only `crates/mkc-mokly-contract/src`.
+  - [contract-view-pairs-type.md](./contract-view-pairs-type.md) shares a
+    rule: the core reader of this task refuses repeated view pairs, which is
+    option C of that item.
+  - [index-parse-copies-titles.md](./index-parse-copies-titles.md) shares
+    the parser: the second index parse that this task adds must fit the
+    memory bound that that item chooses.

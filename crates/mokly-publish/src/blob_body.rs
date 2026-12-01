@@ -4,10 +4,12 @@ use std::io::Write;
 
 use bytes::Bytes;
 use flate2::{Compression, GzBuilder};
+use tokio_util::task::AbortOnDropHandle;
 
 use crate::error::{Error, InternalError, Result};
 use crate::http::Encoding;
 use crate::runtime::Cancellation;
+use crate::snapshot::Blob;
 
 /// Encode a file when gzip produces a strictly smaller request body.
 pub(crate) fn encode(bytes: &Bytes) -> Result<(Bytes, Encoding)> {
@@ -28,16 +30,23 @@ pub(crate) fn encode(bytes: &Bytes) -> Result<(Bytes, Encoding)> {
     }
 }
 
-/// Prepare a Blob body and observe command cancellation while gzip runs.
+/// Read and prepare a Blob once, off the async runtime's worker threads.
 pub(crate) async fn prepare(
-    bytes: Bytes,
+    blob: Blob,
     encoding: Encoding,
     cancellation: &dyn Cancellation,
 ) -> Result<(Bytes, Encoding)> {
-    if encoding == Encoding::Identity {
-        return Ok((bytes, Encoding::Identity));
-    }
-    let task = tokio::task::spawn_blocking(move || encode(&bytes));
+    let blob = match (blob, encoding) {
+        (Blob::Rebuilt(bytes), Encoding::Identity) => return Ok((bytes, encoding)),
+        (blob, _) => blob,
+    };
+    let task = AbortOnDropHandle::new(tokio::task::spawn_blocking(move || {
+        let bytes = blob.read()?;
+        match encoding {
+            Encoding::Identity => Ok((bytes, Encoding::Identity)),
+            Encoding::Gzip => encode(&bytes),
+        }
+    }));
     tokio::select! {
         biased;
         () = cancellation.cancelled() => Err(Error::Cancelled),

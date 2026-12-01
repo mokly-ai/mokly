@@ -6,7 +6,7 @@ use mkc_store_interface::publication::{
 };
 use mkc_store_interface::publication_changes::{Changes, Counts};
 use mkc_store_interface::publication_event::{EventKind, PublicationEvent};
-use mkc_store_interface::publication_screens::ScreenView;
+use mkc_store_interface::publication_screens::ScreenViews;
 use mkc_store_interface::store::Queries;
 
 use crate::completion_outcome::{self, Outcome, StoredIndex};
@@ -121,7 +121,7 @@ fn finish_ready(
     attempt: &Publication,
     metadata: &PublicationMetadata,
     changes: Changes,
-    screen_views: &[ScreenView],
+    screen_views: &[ScreenViews],
     event: &PublicationEvent,
     project: ProjectId,
 ) -> Result<()> {

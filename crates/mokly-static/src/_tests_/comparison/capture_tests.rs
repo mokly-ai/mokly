@@ -4,12 +4,12 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use mokly_graph::closure::GeneratedResourcesMock;
 use mokly_graph::types::RenderGenerationMock;
-use mokly_model::output::inventory::Inventory;
 use mokly_model::review_affected::ReviewSide;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::comparison_files;
 use crate::error::Error;
+use crate::stage_support::writer_without_files;
 use crate::transaction::CancellationMock;
 
 use super::support::plans;
@@ -48,12 +48,13 @@ fn cancellation_precedes_document_generated_resource_and_authored_resource_reads
                 .next_call(matching!())
                 .returns(true),
         );
-        let mut inventory = Inventory::default();
+        let mut stage = writer_without_files(cancellation);
+        let mut pending = stage.comparison().unwrap();
         assert!(matches!(
-            comparison_files::side(&graph, ReviewSide::Before, &mut inventory, &cancellation),
+            comparison_files::side(&graph, ReviewSide::Before, &mut pending),
             Err(Error::Cancelled)
         ));
-        assert_eq!(inventory.files().len(), 0);
+        assert!(stage.entries().is_empty());
     }
 }
 
@@ -93,13 +94,10 @@ fn absent_generated_and_authored_resources_keep_the_missing_route() {
                 .next_call(matching!())
                 .returns(false),
         );
-        let error = comparison_files::side(
-            &graph,
-            ReviewSide::After,
-            &mut Inventory::default(),
-            &cancellation,
-        )
-        .unwrap_err();
+        let mut stage = writer_without_files(cancellation);
+        let error =
+            comparison_files::side(&graph, ReviewSide::After, &mut stage.comparison().unwrap())
+                .unwrap_err();
         assert!(
             matches!(error, Error::Invalid { path } if path == if authored { "static/logo.svg" } else { "styles.css" })
         );

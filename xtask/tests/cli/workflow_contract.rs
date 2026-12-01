@@ -85,8 +85,10 @@ pub(super) fn validate(text: &str) -> Vec<Violation> {
     if workflow.permissions.get("contents").map(String::as_str) != Some("read") {
         violations.push(Violation::Permissions);
     }
+    // A push of a Release Please merge keeps its own group, so that a later
+    // push to main cannot cancel the run that release preparation uses.
     if workflow.concurrency.group
-        != "ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}"
+        != "ci-${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'chore(main): release ') && github.sha) || github.ref }}"
         || !workflow.concurrency.cancel_in_progress
     {
         violations.push(Violation::Concurrency);

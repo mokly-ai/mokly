@@ -75,7 +75,7 @@ for (const verb of ["build", "publish"] as const) {
                     recovery,
                     fault.startsWith("setup")
                       ? ".mokly-export-transaction"
-                      : "stage/404.html",
+                      : "stage/index.html",
                   ),
                 ),
             captured

@@ -3112,6 +3112,7 @@ name = "mokly-cli"
 version = "0.14.0"
 dependencies = [
  "async-trait",
+ "cap-std",
  "chrono",
  "clap",
  "crossterm",
@@ -3432,6 +3433,8 @@ name = "mokly-static"
 version = "0.14.0"
 dependencies = [
  "bytes",
+ "cap-fs-ext",
+ "cap-std",
  "dunce",
  "insta",
  "libc",

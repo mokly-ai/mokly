@@ -1,0 +1,36 @@
+# Verified copy failures name the source path
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-11-30, from the branch `calummoore/parallel-rendering-rpdj`, round 2 review, finding 14, "Copy failures name the source path".
+- **Location:**
+  - `crates/mokly-source-interface/src/stream.rs:50-62`: `copy_verified` maps an output write failure to `SourceError::Io { operation: "write resource", path: <input path> }`.
+  - `crates/mokly-static/src/stage_writer.rs:67-97`: `write_stream`, which copies a public file into the stage with `copy_verified` at line 84.
+  - `crates/mokly-static/src/error.rs:218`: the build reports it as "source capture failed".
+  - `crates/mokly-graph/src/asset_delivery.rs:45-50`: `AssetRead::copy_to`, which Serve uses and which calls `copy_verified`.
+  - Option C also changes the stream wrappers and callers: `crates/mokly-cli/src/cancelled_stream.rs:21`, `crates/mokly-compare/src/base_reader.rs:94`, `crates/mokly-source-interface/src/range_evidence.rs:76`, and `crates/mokly-render/src/physical_inputs.rs:79`.
+  - `crates/mokly-server/src/asset_streams.rs:77`: Serve copies an asset into a temporary file with `copy_to` and reports a write failure as `ServerError::Render` with the source path.
+- **Reason:** The rule of the branch that found it defers a rare product bug that is not High, and the shared fix changes the source-interface crate and Serve.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Verified copy:** `copy_verified` of `crates/mokly-source-interface/src/stream.rs`, which copies a source file through a fixed buffer into a writer and checks its captured SHA-256.
+  - **Stage:** the private directory where `mokly build` writes each output file before it installs the output.
+- **Background:** `mokly build` copies each public file, such as an image, into the stage with a verified copy. A copy can fail on the source read or on the output write. An ordinary stage write reports the destination path on failure (`crates/mokly-static/src/filesystem.rs:141`, `.at("write", path)`). A verified copy reports every failure with the source path.
+- **Problem:** When the output disk is full after the stage file opens, the build reports "source capture failed: write resource" with the source file's path. Serve's asset capture reports a temporary-file write failure the same way.
+- **Impact if no action:** The user looks at the source file or its disk while the failure is on the output disk. This matters for `mokly publish`, whose private build directory can be on another disk.
+- **Root question:** How should a failed verified copy name the operation and the location that failed?
+- **Options:**
+  - **A.** In the stage writer, match the stream's `"write resource"` error and report the destination path. It depends on an operation string. Effort: Small.
+  - **B.** Pass the verified copy a `Write` adapter in the stage writer that keeps the original `io::Error` of a failed write. `write_stream` checks the adapter first and reports the destination with the original error. About 20 lines and one injected write-failure test. It does not cover Serve. Effort: Small.
+  - **C.** Give verified copies separate typed read and write failures. Each caller attaches its destination to a write failure and keeps the original system error. Move the stage writer and Serve's asset capture to it. Effort: Medium.
+- **Left out:** Rely on diagnostic mode. Its cause chain still names the input path for the write error. Invert the copy into verified chunks that the caller writes: it changes the `SourceStream` trait, its two implementations (`OpenedSource` and `CancellableStream`), its mock, and its callers, and gains nothing over C.
+- **Wider fix:** C, because a typed write failure lets every caller name the right side without parsing an operation string.
+- **Previous examples:** `plans/follow-ups/base-batch-error-path.md` records a failure that names a valid input path instead of the failed operation's path.
+- **Related:**
+  - `plans/follow-ups/asset-copies-retain-payloads.md`: it routes opaque assets and comparison copies through the streaming stage write, so those copies would get the same wrong path until this item lands.
+  - `plans/follow-ups/authored-file-failure-answer.md`: the same Serve cause. Its options split a temporary-storage failure from a source-read failure for the verified copies of generated assets, which is this item's Serve half. One branch can do both.
+  - `plans/follow-ups/finalized-artifact-mutation.md`: the same file, `crates/mokly-static/src/stage_writer.rs`.
+- **Recommendation:** C. It fixes the stage writer and Serve in one shared change.
+- **Action:** fix after merge, apply C, because the rule defers a rare product bug that is not High, and C reaches Serve outside the branch.
