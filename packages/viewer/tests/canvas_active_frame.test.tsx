@@ -1,0 +1,146 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+
+import { act } from "@testing-library/react";
+import type { ReactNode } from "react";
+
+import type { FrameEvent } from "@mokly/frame";
+
+import {
+  CanvasActiveFrameContext,
+  useCanvasActiveFrame,
+} from "../src/shell/canvas_active_frame.js";
+import { DESKTOP_FRAME_SIZE } from "../src/shell/canvas_frame_size.js";
+import type { CanvasFramePlan } from "../src/shell/canvas_frames.js";
+import { CanvasLiveFrame } from "../src/shell/canvas_live_frame.js";
+
+import {
+  canvasPlans,
+  fakeAdapter,
+  registerDom,
+  renderInShell,
+} from "./canvas_frame_fixture.js";
+import { flush } from "./data_fakes.js";
+
+/** Ends the active frame, as a click on the empty canvas does. */
+let endActive: () => void = () => {};
+
+/** A canvas's active frame around its frames, outside the canvas stage. */
+function ActiveCanvas({
+  children,
+  compact = false,
+}: {
+  children: ReactNode;
+  compact?: boolean;
+}) {
+  const active = useCanvasActiveFrame(compact);
+  endActive = active.end;
+  return (
+    <CanvasActiveFrameContext value={active.context}>
+      {children}
+    </CanvasActiveFrameContext>
+  );
+}
+
+/** The live frames of a screen, each with its own key. */
+function frames(plans: readonly CanvasFramePlan[]) {
+  return plans.map((plan) => (
+    <CanvasLiveFrame
+      hasDarkFragments={false}
+      key={plan.key}
+      plan={plan}
+      size={DESKTOP_FRAME_SIZE}
+    />
+  ));
+}
+
+/** The first two frames of the fixture's screen. */
+function twoPlans(): [CanvasFramePlan, CanvasFramePlan] {
+  const [first, second] = canvasPlans("product/browse/home");
+  assert.ok(first && second);
+  return [first, second];
+}
+
+test("a frame forwards its plain wheel until a press in its document makes it the active frame", async (t) => {
+  registerDom(t);
+  const plans = twoPlans();
+  const { adapter, mounts, scrolls } = fakeAdapter();
+  const view = renderInShell(
+    adapter,
+    plans[0].entry.path,
+    <ActiveCanvas>{frames(plans)}</ActiveCanvas>,
+  );
+  const emit = (index: number, event: FrameEvent) =>
+    act(() => mounts[index]!.onEvent!(event));
+  try {
+    await act(flush);
+    assert.equal(mounts.length, 2);
+    // No frame is active on arrival, so both documents forward the wheel.
+    assert.deepEqual(
+      mounts.map((mount) => mount.canvasScroll),
+      [true, true],
+    );
+    emit(0, { type: "canvas-press" });
+    assert.deepEqual(scrolls, [[false], []]);
+    // A press in another frame moves the active frame there.
+    emit(1, { type: "canvas-press" });
+    assert.deepEqual(scrolls, [[false, true], [false]]);
+    // Focus by the pointer leaves the active frame where it is, and a move
+    // into a document by Tab, which shows focus, activates its frame.
+    emit(0, { type: "canvas-focus", visible: false });
+    assert.deepEqual(scrolls, [[false, true], [false]]);
+    emit(0, { type: "canvas-focus", visible: true });
+    assert.deepEqual(scrolls, [
+      [false, true, false],
+      [false, true],
+    ]);
+    // A blur keeps the active frame, and the end of it, such as a click on
+    // the empty canvas, makes every frame forward the wheel again.
+    emit(0, { type: "canvas-blur" });
+    act(() => endActive());
+    assert.deepEqual(scrolls, [
+      [false, true, false, true],
+      [false, true],
+    ]);
+  } finally {
+    view.unmount();
+  }
+});
+
+test("a selected frame mounts as the active frame, and every frame of the compact layout is active", async (t) => {
+  registerDom(t);
+  const [first, second] = twoPlans();
+  for (const [plans, compact, expected] of [
+    [[{ ...first, selected: true }, second], false, [false, true]],
+    [[first, second], true, [false, false]],
+  ] as const) {
+    const { adapter, mounts } = fakeAdapter();
+    const view = renderInShell(
+      adapter,
+      first.entry.path,
+      <ActiveCanvas compact={compact}>{frames(plans)}</ActiveCanvas>,
+    );
+    try {
+      await act(flush);
+      assert.deepEqual(
+        mounts.map((mount) => mount.canvasScroll),
+        expected,
+      );
+    } finally {
+      view.unmount();
+    }
+  }
+});
+
+test("a frame outside a canvas asks for no scroll forwarding", async (t) => {
+  registerDom(t);
+  const [first] = twoPlans();
+  const { adapter, mounts } = fakeAdapter();
+  const view = renderInShell(adapter, first.entry.path, frames([first]));
+  try {
+    await act(flush);
+    assert.equal(mounts[0]?.canvasScroll, false);
+  } finally {
+    view.unmount();
+  }
+});

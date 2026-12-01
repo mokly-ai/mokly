@@ -23,6 +23,7 @@ function missingMessages(kind: ViewRouteKind): string[] {
             scheme: "light",
             size: { height: 800, width: 1280 },
           }}
+          frameKey="compare:desktop"
           document={undefined}
           key={side}
           side={side}

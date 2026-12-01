@@ -5,6 +5,7 @@ import type { FrameMount } from "../dist/frame_adapter.js";
 export async function mounted(
   usage: FrameMount["usage"] = frameView.usage,
   canvasInput?: boolean,
+  canvasScroll?: boolean,
 ) {
   const fake = fakeFrame();
   const promise = postMessageAdapter({
@@ -13,6 +14,7 @@ export async function mounted(
     ...frameView,
     usage,
     ...(canvasInput === undefined ? {} : { canvasInput }),
+    ...(canvasScroll === undefined ? {} : { canvasScroll }),
   });
   fake.load();
   const nonce = fake.nonce();

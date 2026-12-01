@@ -6,8 +6,10 @@
  * no scroll or resize event. The canvas clips each frame and its highlights,
  * and the stage, the canvas between the floating panels and above the zoom
  * pill, clips its markers. A frame that forwards the canvas input of its own
- * document reaches the canvas through `CanvasControlContext`. In the compact
- * layout the section takes its compact form.
+ * document reaches the canvas through `CanvasControlContext`, and the active
+ * frame, the one frame whose document takes the plain wheel, through
+ * `CanvasActiveFrameContext`. In the compact layout the section takes its
+ * compact form.
  */
 
 import { createContext, useCallback, useEffect, useMemo, useRef } from "react";
@@ -25,6 +27,10 @@ import {
 } from "@mokly/ui/canvas-stage";
 import { ChangeStatus, type ChangeStatusValue } from "@mokly/ui/change-status";
 
+import {
+  CanvasActiveFrameContext,
+  useCanvasActiveFrame,
+} from "./canvas_active_frame.js";
 import { useCanvasLayout } from "./canvas_layout.js";
 import { useCanvasComparison } from "./comparison_canvas_context.js";
 import { FrameStageContext } from "./frame_layout_context.js";
@@ -167,28 +173,36 @@ export function CanvasEntryStage({
     return shown && show && !covered ? show(shown) : undefined;
   }, [covered, show]);
   const compact = !useCanvasLayout();
+  const active = useCanvasActiveFrame(compact);
+  const end = active.end;
+  const emptyClick = useCallback(() => {
+    end();
+    onEmptyClick?.();
+  }, [end, onEmptyClick]);
   return (
     <FrameStageContext value={stage}>
       <CanvasControlContext value={control}>
-        <CanvasStage
-          canvasRef={canvas}
-          fitKey={fitKey}
-          onEmptyClick={onEmptyClick}
-          onViewChange={viewChange}
-          ref={handle}
-          routed
-          stageRef={stage}
-          section={{
-            compact,
-            frames,
-            kind,
-            onCopyPath: (value) => store.copy(value, `Copied path ${value}`),
-            path,
-            quietLabel,
-            status: status ? <ChangeStatus status={status} /> : undefined,
-            title,
-          }}
-        />
+        <CanvasActiveFrameContext value={active.context}>
+          <CanvasStage
+            canvasRef={canvas}
+            fitKey={fitKey}
+            onEmptyClick={emptyClick}
+            onViewChange={viewChange}
+            ref={handle}
+            routed
+            stageRef={stage}
+            section={{
+              compact,
+              frames,
+              kind,
+              onCopyPath: (value) => store.copy(value, `Copied path ${value}`),
+              path,
+              quietLabel,
+              status: status ? <ChangeStatus status={status} /> : undefined,
+              title,
+            }}
+          />
+        </CanvasActiveFrameContext>
       </CanvasControlContext>
     </FrameStageContext>
   );

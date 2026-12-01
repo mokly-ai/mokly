@@ -87,6 +87,26 @@ outdated note. Left out: option E, a `subscribe` reply that lists the names
 that the probe accepts, so that a later event needs no bump. It is the wider
 fix, but no later event is planned.
 
+### 5. The probe size budget
+
+Open. Found while building Milestone 2 on 2026-12-01. The built probe is
+12,580 bytes, minified and uncompressed. The budget is 12,288 bytes. The probe
+of `origin/main` was 12,251 bytes. The scroll forwarding and the press report
+add about 330 bytes after the agent compacted the new wheel code.
+
+- **Root question:** How does the probe keep a size budget with the scroll
+  forwarding and the press report in it?
+- **A.** Raise the budget to 13 KiB, 13,312 bytes, in
+  `mokly-frame-probe.md` and its two tests. Effort: Small.
+- **B.** Cut about 300 bytes of the existing probe code, without a change of
+  behaviour. The probe is already minified with a string pool, so the cut
+  needs a search for code to remove or merge. Effort: Medium.
+- **C.** Drop `canvas-press` and activate on a visible or pointer
+  `canvas-focus`, which the probe already reports. This brings back the
+  defects that design call 6B fixed. Effort: Medium.
+- **Recommendation:** A. The probe stays a small fraction of a page, and B
+  only buys back a few hundred bytes at a real risk to the probe.
+
 ## Design
 
 - The probe gets the new subscription name `canvas-scroll`. While the
@@ -126,6 +146,14 @@ fix, but no later event is planned.
 - Design call (2026-12-01, agent): an Escape that ends Highlight components
   or a pick keeps the active frame, as it keeps the selection. A change
   between the compact and the wide layout ends the active frame.
+- Design call (2026-12-01, agent): a step frame of a use case now forwards its
+  canvas input too, so its wheel, pinch and zoom keys act on the canvas and it
+  takes part in the active frame. Before, a step frame forwarded nothing,
+  which the stage contract did not intend, since a use case pans and zooms as
+  a screen's section does.
+- Design call (2026-12-01, agent): one batch queue holds the zoom wheel and
+  the scroll, so the probe sends at most one of the two per animation frame.
+  It keeps the probe smaller, and the canvas input contract allows it.
 - Design call (2026-12-01, agent): no mockup and no visual mark. The scope
   excludes a mark. The reader sees the active frame because it scrolls.
 - Design call (2026-12-01, agent): a touch swipe over an inactive frame in the
@@ -140,18 +168,18 @@ Depends on: none
 State the active frame, the plain-wheel rule, wire version 5 and the adapter
 choice in the protocol docs.
 
-- [ ] `mokly-shell-canvas-stage.md`: replace the rule that the wheel over a
+- [x] `mokly-shell-canvas-stage.md`: replace the rule that the wheel over a
       frame scrolls its document with the active frame rules, and record the
       decisions in force.
-- [ ] `mokly-shell-device-chrome.md`: the one frame of the compact layout is
+- [x] `mokly-shell-device-chrome.md`: the one frame of the compact layout is
       always active.
-- [ ] `mokly-frame-canvas-input.md`: the `canvas-scroll` and `canvas-press`
+- [x] `mokly-frame-canvas-input.md`: the `canvas-scroll` and `canvas-press`
       subscriptions and reports.
-- [ ] `mokly-frame-probe-wire.md`: the wire version 5 section, its handshake
+- [x] `mokly-frame-probe-wire.md`: the wire version 5 section, its handshake
       with version 3 and version 4 probes, and the subscription limit.
-- [ ] `mokly-frame-adapter.md`: `FrameMount.canvasScroll` and
+- [x] `mokly-frame-adapter.md`: `FrameMount.canvasScroll` and
       `MountedFrame.canvasScroll`.
-- [ ] `mokly-format-versions.md` and `docs/guides/start/upgrade.md`: wire
+- [x] `mokly-format-versions.md` and `docs/guides/start/upgrade.md`: wire
       version 5.
 
 ## Milestone 2: Frame wire version 5 and scroll forwarding
@@ -161,21 +189,24 @@ Depends on: 1
 The frame package speaks wire version 5 and can forward the plain wheel. The
 viewer does not ask for it yet, so the product keeps today's behaviour.
 
-- [ ] Add `canvas-scroll` to the event names, the frame event type, the wire
+- [x] Add `canvas-scroll` to the event names, the frame event type, the wire
       schema and its version, and raise the subscription limit. Split
       `probe/schema.ts` before it passes 300 lines.
-- [ ] Forward the plain wheel in `probe/canvas_input.ts` while subscribed,
+- [x] Forward the plain wheel in `probe/canvas_input.ts` while subscribed,
       and report `canvas-press` from a capturing `pointerdown`.
-- [ ] Send the earlier handshakes after each load. Reject the mount with
+- [x] Send the earlier handshakes after each load. Reject the mount with
       `version` for a version 3 probe. Handle a version 4 probe as decision 4
       says.
-- [ ] Add `FrameMount.canvasScroll` and `MountedFrame.canvasScroll` to both
+- [x] Add `FrameMount.canvasScroll` and `MountedFrame.canvasScroll` to both
       adapters, and the choice to `listenForCanvasInput`.
-- [ ] Tests: the schema, the forwarded and batched scroll, the subscription
+- [x] Tests: the schema, the forwarded and batched scroll, the subscription
       change in both adapters, and a version 4 answer.
-- [ ] Move the browser frame adapter fixtures to version 5, and regenerate
+- [x] Move the browser frame adapter fixtures to version 5, and regenerate
       the cloud contract fixtures with `cargo xtask mokly-fixtures`.
-- [ ] Update the frame package README and the probe README.
+- [x] Update the frame package README and the probe README.
+- [ ] Keep the built probe within its size budget, as decision 5 says. It is
+      12,580 bytes, over the 12,288-byte budget of
+      `docs/protocol/mokly-frame-probe.md`.
 
 ## Milestone 3: The active frame in the viewer
 
@@ -183,22 +214,22 @@ Tags: ui
 
 Depends on: 2
 
-- [ ] Add `panBy` to the `@mokly/ui` canvas stage handle.
-- [ ] Route `canvas-scroll` to a pan in `shell/canvas_input.ts`.
-- [ ] Hold the active frame id in `CanvasEntryStage`, and end it on a click on
+- [x] Add `panBy` to the `@mokly/ui` canvas stage handle.
+- [x] Route `canvas-scroll` to a pan in `shell/canvas_input.ts`.
+- [x] Hold the active frame id in `CanvasEntryStage`, and end it on a click on
       the empty canvas and on Escape. In the compact layout every frame is
       active.
-- [ ] `useCanvasFrameInput`: take a stable key, activate on `canvas-press`
+- [x] `useCanvasFrameInput`: take a stable key, activate on `canvas-press`
       and on a visible `canvas-focus`, take the frame's selection, and return
       whether its frames forward the scroll.
-- [ ] `comparison_layer_listeners.ts`: a cancelled wheel does not claim the
+- [x] `comparison_layer_listeners.ts`: a cancelled wheel does not claim the
       scroll owner of Scroll together.
-- [ ] Pass the choice to the live frames, the reading and step frames, the
+- [x] Pass the choice to the live frames, the reading and step frames, the
       removed frames and the comparison panes.
-- [ ] Tests: the hook, the route, and a browser spec where the wheel over an
+- [x] Tests: the hook, the route, and a browser spec where the wheel over an
       inactive frame pans the canvas, a click activates the frame and clicks
       the element, and the wheel then scrolls the document.
-- [ ] Update the shell README.
+- [x] Update the shell README.
 
 ## Milestone 4: Verification, commit, review, and pull request
 
