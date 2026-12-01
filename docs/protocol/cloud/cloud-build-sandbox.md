@@ -1,10 +1,11 @@
 # Cloud Build Sandbox
 
 This sub-contract of [Cloud build runner](./cloud-build-runner.md) defines the
-one-shot sandbox of each attempt, its swap file, the output stream of its
-processes and the reconciliation of sandboxes that outlive their attempt. The
-runner defines the request, the outcomes, the steps and the budgets. The
-[template contract](./cloud-build-template.md) defines the template.
+one-shot sandbox of each attempt, the output stream of its processes and the
+reconciliation of sandboxes that outlive their attempt. The runner defines the
+request, the outcomes, the steps and the budgets. The
+[template contract](./cloud-build-template.md) defines the template and its
+[swap file](./cloud-build-template.md#swap).
 
 ## Sandbox
 
@@ -45,72 +46,6 @@ If destruction after an outcome fails or times out, the runner logs a warning
 with only the build ID, attempt operation ID and safe failure fact. It keeps
 the decided outcome and excludes provider error text and identifiers from
 the warning. Reconciliation and the one-shot lifetime remove the sandbox.
-
-## Swap
-
-The `install` step of every attempt starts with the swap setup, which turns on
-a 4 GiB swap file (decided 2026-11-28). The setup runs directly after the sink
-is told that `install` starts, and before the lockfile probe `git ls-files`.
-It is four swap commands, in this order, each with the cwd `/`:
-
-1. `sudo -n fallocate -l 4GiB /swapfile`
-2. `sudo -n chmod 600 /swapfile`
-3. `sudo -n mkswap /swapfile`
-4. `sudo -n swapon /swapfile`
-
-Each swap command is an `install` process. Like every other process, it runs
-as the workload user with a direct argv, no shell and the step's environment,
-as [Steps](./cloud-build-runner.md#steps) defines. It has the `install` idle
-budget and the attempt deadline of [Budgets](./cloud-build-runner.md#budgets).
-It gets the `system` lines of [Output](#output). The swap commands also run
-when the repository has no lockfile, because the publish step still runs
-`mokly`.
-
-Decision: the swap file is on the root file system. Rejected: a file under
-`/tmp`, because `/tmp` is a 2 GB tmpfs, which cannot hold it.
-
-Decision: the runner turns on swap, so every template release, the current
-one included, gets swap without a new template release. Rejected: a start
-command of the E2B template, because it needs a new template release, and a
-rollback to an earlier release would drop swap. Rejected: zram, because the
-E2B kernel does not include it. The
-[template contract](./cloud-build-template.md#workload-user-and-environment)
-defines what a template needs for swap.
-
-A swap command fails when it exits nonzero or reports no exit status. A failed
-swap command ends the swap setup. The later swap commands do not run. The
-runner logs one warning. The warning holds only the build ID, the attempt
-operation ID, the name of the swap command, such as `swapon`, and its exit
-status. It holds no token and no provider text.
-
-After a failed swap command, the runner runs the swap cleanup
-`sudo -n rm -f /swapfile`, with the cwd `/`. The cleanup runs at no other time.
-It frees the disk space of a partial or inactive swap file. It is an `install`
-process with the environment, the budgets and the `system` lines of a swap
-command. Like a swap command, it fails when it exits nonzero or reports no exit
-status. A failed cleanup adds no warning and does not fail the build.
-
-After the cleanup, the build continues. So a failed swap command never fails
-the build. The build then has no swap, unless `swapon` turned swap on but
-reported no exit status. The kernel refuses to delete an active swap file, so
-the cleanup cannot remove that swap.
-
-The runner adds no line about the failure to the build log, other than the
-`system` lines of the swap commands and the cleanup. The `exit` line of the
-failed command already shows the failure, and
-[product copy](./product-copy.md#minimum-necessary-copy) does not narrate
-fallback behaviour.
-
-Every other outcome of a swap command or of the cleanup ends the attempt, as
-for any other process: a timeout is `TimedOut`, an overflow is
-`OutputOverflow`, and a transport, backpressure or sink failure is
-`Infrastructure`. The
-[lifecycle](./cloud-build-lifecycle.md#claims-leases-and-retries) retries an
-`Infrastructure` outcome in a fresh sandbox.
-
-Swap does not change Mokly's
-[sidecar memory admission](../mokly-sidecar-memory.md#memory-estimate), which
-never counts swap as free memory.
 
 ## Output
 
@@ -164,8 +99,4 @@ list; destroy on every path; outcome preservation and safe warnings after a
 destroy failure; redaction across event boundaries; chunk cutting;
 backpressure; and display quoting. Chunk regressions prove progress through
 invalid UTF-8 runs longer than 64 KiB, complete final draining and the chunk
-size cap. Swap tests prove that the swap commands run after `install` starts
-and before the lockfile probe, that a failed swap command logs its warning and
-is followed by the swap cleanup, that the build continues even when the
-cleanup fails, and that a transport failure of a swap command or of the
-cleanup ends the attempt.
+size cap.

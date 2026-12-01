@@ -8,8 +8,8 @@ operation returning a boxed, cancellable future), `BuildRequest`, `BuildLogSink`
 The runner knows no database, HTTP route or schedule. It runs the published
 `@mokly/mokly` CLI exactly as CI does and imports nothing from Mokly. The
 runner is a library; `infra/e2b/build` owns the template.
-[Cloud build sandbox](./cloud-build-sandbox.md) defines the sandbox, its swap
-file, the output stream and the reconciliation of stray sandboxes.
+[Cloud build sandbox](./cloud-build-sandbox.md) defines the sandbox, the
+output stream and the reconciliation of stray sandboxes.
 
 ## Request And Outcomes
 
@@ -93,7 +93,7 @@ base branch. Every step's environment is `CI=1`, `NO_COLOR=1`,
 |            | `git fetch --no-tags --progress --depth=50 origin <head_sha>` (R), adding `+refs/heads/B:refs/remotes/origin/B` for a comparison                                                                                                                                                                                                                          |
 |            | Comparison only: `git merge-base -- origin/B <head_sha>` (R); on a normal nonzero exit `git fetch --no-tags --progress --deepen=1000 origin <head_sha> +refs/heads/B:refs/remotes/origin/B` and check again; on another normal nonzero exit, when `git rev-parse --is-shallow-repository` prints `true`, the same fetch with `--unshallow`; then continue |
 |            | `git checkout --quiet --force -B <branch> <head_sha> --` (R)                                                                                                                                                                                                                                                                                              |
-| `install`  | The [swap commands](./cloud-build-sandbox.md#swap) `fallocate`, `chmod`, `mkswap` and `swapon` (`/`), then the swap cleanup `rm` (`/`) only after a failed swap command, then `git ls-files -z -- <lockfile candidates>` (R), then one install command below                                                                                              |
+| `install`  | `git ls-files -z -- <lockfile candidates>` (R), then one install command below                                                                                                                                                                                                                                                                            |
 | `publish`  | `test -x <dir>/node_modules/.bin/mokly` per candidate directory, then the publish command below (R)                                                                                                                                                                                                                                                       |
 
 Before `checkout`, `write_file` writes C (root `/home/user`, path
@@ -106,10 +106,7 @@ does unless the consumer's own code looks for it.
 The decision probes use normal nonzero exits: `git merge-base` moves down
 the ladder (after it, the CLI reports a missing merge base itself), and
 `test -x` moves to the next candidate. The local CLI's `--version` uses the
-unsupported-version rule below. A swap command's nonzero exit or missing exit
-status only ends the [swap setup](./cloud-build-sandbox.md#swap). The swap
-cleanup's nonzero exit or missing exit status does not fail the step. Every
-other nonzero exit fails its step.
+unsupported-version rule below. Every other nonzero exit fails its step.
 The sink is told when each step starts, before its first process.
 
 **Install.** Candidate directories are the config file's directory and each
@@ -233,7 +230,7 @@ generation, local CLI discovery and the version floor; every stream outcome;
 budget accounting across steps; and that no token appears in any argv, chunk,
 error or `Debug` output. The
 [sandbox verification](./cloud-build-sandbox.md#verification) lists the
-sandbox, swap and output cases of the same tests. The build template's
+sandbox and output cases of the same tests. The build template's
 assertion script and the credentialed live proof are operational checks.
 CLI-code tests cover split lines, multiple errors, unknown codes and missing
 codes.

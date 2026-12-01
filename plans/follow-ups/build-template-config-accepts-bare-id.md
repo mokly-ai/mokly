@@ -26,6 +26,8 @@
 - **Left out:** Pinning by a tag, because E2B tags can move.
 - **Wider fix:** B.
 - **Previous examples:** Mokly Cloud deploys workload images by immutable digest (`docs/ops/deploy.md:28`).
-- **Related:** `build-deny-rules-e2b-rejects.md` also adds a validation of the builds group; decide them together.
+- **Related:**
+  - `build-deny-rules-e2b-rejects.md` also adds a validation of the builds group; decide them together.
+  - `plans/follow-ups/template-probe-pass-not-tied-to-assertion.md`: the same cause. A bare template ID names no single build, so a probe pass with one proves no single build. Its option B also checks `builds.template` at deploy, where B here checks.
 - **Recommendation:** B. It blocks a bare ID wherever it comes from.
 - **Action:** ask the user, because B adds a new configuration rejection.

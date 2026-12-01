@@ -128,17 +128,18 @@ renders. It resolves the base commit without changing the checkout. With
 `--strict`, a warning fails the build before any write.
 
 `build` writes each output file to its private stage as soon as it makes the
-file. Output assembly holds the bytes of one view, resource, or public file at
-a time, while it writes that file. It keeps a record of each written file, its
-path, size, and digest, until it writes the ownership marker. It keeps the
-catalogue index and the entry details until it fixes the deployment identity.
-The memory of assembly therefore grows with the number of output files and
-entries, not with the total bytes of the output. The source reads that the
-build keeps for its input checks are outside this rule. The stage becomes the
-output only at installation. Decision: the build streams its
-output to the stage. Holding the complete output in memory before the first
-write was rejected, because that memory grows with the catalogue and has no
-limit.
+file. Output assembly holds the bytes of one resource or public file at a time,
+while it writes that file. It holds at most twice the worker count of rendered
+views, which wait for their turn in route order. It keeps a record of each
+written file, its path, size, and digest, until it writes the ownership marker.
+It keeps the catalogue index and the entry details until it fixes the
+deployment identity. The memory of assembly therefore grows with the number of
+output files and entries and with the worker count, not with the total bytes of
+the output. The source reads that the build keeps for its input checks are
+outside this rule. The stage becomes the output only at installation.
+Decision: the build streams its output to the stage. Holding the complete
+output in memory before the first write was rejected, because that memory
+grows with the catalogue and has no limit.
 
 ### Input Fingerprint
 

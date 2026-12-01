@@ -1,0 +1,116 @@
+# Views that the head capture drops render twice
+
+- **Severity:** Medium. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from branch `calummoore/cpu-performance-issue-59gf`.
+  Its plan, decision 1 of 2026-11-30, left the disk-backed capture for later.
+- **Location:** `crates/mokly-compare/src/capture_weight.rs:12`,
+  `crates/mokly-compare/src/comparison_capture.rs:44`,
+  `crates/mokly-compare/src/capture_collection.rs:68`,
+  `crates/mokly-static/src/assembly_views.rs:87`, and
+  `docs/protocol/mokly-comparison-serving.md:105`.
+- **Reason:** Each fix changes requirements of a protocol doc, and on
+  2026-11-30 the user chose a parallel second render first and left this fix
+  for later.
+
+- **Terms:**
+  - Conductive: the repository `Firna-AI/conductive`, a large Mokly catalogue
+    that the team uses to measure build time. Commit `3371d05f2` is in that
+    repository.
+  - Build check: the step of `mokly build` and `mokly publish` that renders and
+    validates every view before any output write. It is not the GitHub check
+    of Mokly Cloud.
+  - Head capture: the bounded in-memory store of the head side's rendered
+    views that the build check fills once. `DEFAULT_HEAD_CAPTURE_BYTES` in
+    `crates/mokly-compare/src/capture_weight.rs` sets its bound to 256 MiB.
+  - Render cache: the separate 256 MiB in-memory cache of rendered documents,
+    `RENDER_CACHE_BYTES` in `crates/mokly-cli/src/render_runtime.rs`. Both of
+    its tiers are in memory.
+  - Render store: the disk store of rendered documents that only Serve uses,
+    in `docs/protocol/mokly-render-store.md`.
+  - Private stage: the directory that assembly writes the output to before
+    installation renames it into the output directory
+    (`crates/mokly-static/src/transaction.rs:211`).
+  - Assembly: the step after the build check that writes every output file
+    to the private stage, in `crates/mokly-static/src/assembly.rs`.
+    `crates/mokly-static/src/assembly_views.rs` reads its views.
+- **Background:** The head capture renders every view in a sliding window
+  over all sidecars. At each view's turn in route order, it keeps the view
+  while the view fits its bound and skips it when it does not
+  (`crates/mokly-compare/src/capture_collection.rs:68-76`). Assembly then
+  reads each view again. A view that neither the capture nor the render cache
+  holds renders a second time, at `assembly_views.rs:87`. Since 2026-11-30
+  these second renders run in parallel on every sidecar, through a window of
+  twice the worker count, and assembly writes them in route order. With
+  Changes on (`--base`, as Mokly Cloud pull request builds run), the
+  comparison also reads dropped head views
+  (`crates/mokly-compare/src/comparison_preparation.rs:117` and `:207`), so a
+  dropped view can render a third time.
+- **Problem:** On a large catalogue most views render twice. For conductive
+  at `3371d05f2`, the capture keeps 986 of 6,884 views, so 5,898 views render
+  a second time. With `mokly build --no-changes` on a 4 vCPU, 7.7 GiB
+  computer, assembly took 93 s and 110 s in two runs, out of 255 s and 272 s
+  of build time. That assembly time also holds the file writes and the
+  restore of the 986 kept views. Each second render took 43 to 49 ms, because
+  4 sidecars share 4 cores with the native process.
+- **Impact if no action:** Large builds and publishes spend most of their
+  assembly time on renders that already ran. The cost grows with the number
+  of views beyond the capture bound, and doubles again for pull request
+  builds with Changes.
+- **Root question:** How do `build` and `publish` render each head view only
+  once, without memory that grows with the catalogue?
+- **Options:**
+  - **A.** Keep the parallel second render. No requirement changes. Effort:
+    Small.
+  - **B.** Let the head capture write each view that does not fit its memory
+    bound to a private disk store, and let assembly and the comparison
+    restore it from there. Each view renders once. Disk use grows with the
+    catalogue. Nobody measured it for conductive. The store must not be
+    inside the private stage, because installation renames the stage into
+    the output. A store beside the stage needs a change to
+    `docs/protocol/mokly-export-recovery.md:74-77`, which lets cleanup remove
+    only the stage recursively. This store differs from the render store: it
+    holds only the views of one build check and dies with the build, so it
+    keeps no result across builds. In
+    `docs/protocol/mokly-comparison-serving.md`, the rules at lines 107,
+    112-113, 129-130, and 149-154 change: a capture keeps every view, in
+    memory or on disk. That page has 249 lines and a cap of 250
+    (`scripts/verification/ratchets/length-policy.mjs:8`), and no page cap
+    can be added, so the change must split the page or stay within one added
+    line. Effort: Large.
+  - **C.** Let assembly write each head view to the private stage during the
+    capture, at its turn in route order, so that assembly does not read the
+    views again. The stage writer and its checkpoints then run during the
+    build check. This breaks `docs/protocol/mokly-export.md:125-126`, where
+    `--strict` fails the build on a warning before any write. It is the
+    reordered build that the decision at
+    `docs/protocol/mokly-comparison-serving.md:114-118` rejected. Effort:
+    Large.
+- **Left out:** A larger in-memory capture bound, because memory then grows
+  with the catalogue, and the bound that fits conductive does not fit a larger
+  catalogue. A disk tier for the render cache, because the cache serves Serve
+  too, and its eviction order does not follow the route order of assembly.
+  The render store in `build` and `publish`, because
+  `docs/protocol/mokly-render-store.md:28-30` rejected it: static output
+  would keep stored results of unsupported inputs from earlier builds.
+- **Wider fix:** B, because it removes every second render of a dropped head
+  view, for every catalogue size, also in the comparison.
+- **Previous examples:** Commit `a9dd1e815` (#220, 2026-10-27): a build
+  rendered every head document five times. Its fix added the bounded head
+  capture, which now drops the views that do not fit.
+- **Related:**
+  - `plans/follow-ups/conductive-cloud-build-time-check.md`: it measures the
+    cloud cost that option A leaves.
+  - `plans/follow-ups/sidecar-loaded-state-selection.md`: the same kind of
+    cause in Serve's base capture, at the same `capture_weight.rs` file. A
+    view outside that capture renders again. A disk store from option B could
+    serve that capture too.
+  - `plans/follow-ups/removed-detail-usage-restore.md`: it names
+    `capture_with_bound` and `CapturedGeneration::render`, which option B
+    changes.
+  - `plans/follow-ups/asset-copies-retain-payloads.md`: it uses
+    `assembly.rs` and the stage writer, which option C moves.
+- **Recommendation:** B. It removes the second render for every catalogue
+  size and keeps the build check before any output write.
+- **Action:** ask the user, because each fix changes requirements in a
+  protocol doc and the user chose on 2026-11-30 to leave this fix for later.

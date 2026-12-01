@@ -18,4 +18,3 @@ mod process;
 mod publish;
 mod redact;
 mod session;
-mod swap;

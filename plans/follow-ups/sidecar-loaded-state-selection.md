@@ -147,6 +147,7 @@
     options changes the Generation Affinity rule, so that requested documents
     wait for the process that holds the new generation. Design the two
     together.
+  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: the same kind of cause in the build's head capture, at the same `capture_weight.rs` file. A disk store for views outside the capture could serve both captures.
 - **Recommendation:** D. One ranking keeps the useful state of both roots,
   where the warm head process rule helps only the first head call after an
   edit. B now covers the choice inside one root only.

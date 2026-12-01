@@ -55,6 +55,7 @@
 - **Related:**
   [typescript-test-assertions-in-branches.md](./typescript-test-assertions-in-branches.md)
   holds the same class in TypeScript tests. One lint decision can cover both.
+  - `plans/follow-ups/comparison-error-order-one-schedule.md`: its option A splits the orders into test functions instead of branches.
 - **Recommendation:** A now, then B. C waits for the user, because it adds a
   gate.
 - **Action:** fix after merge, apply A, because the tests are outside the

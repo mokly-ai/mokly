@@ -114,11 +114,11 @@ reuses the kept base captures nothing again. `build` and `publish` also
 capture the head side once, during the build check. Changes, the output, and
 the comparison output read that head capture. Each side's capture has its own
 256 MiB bound beside the render cache.
-Decision: the head reuses the base capture, so a build renders each head
-document once. A larger render cache, bounded render batches, and a reordered
-build were rejected. No fixed cache bound fits every catalogue, batches still
-render each document several times, and a reorder changes the build's stage
-order.
+Decision: the head has its own capture, so a later read restores each kept
+head view without a render. A larger render cache, bounded render batches, and
+a reordered build were rejected. A cache that the head exceeds still thrashes,
+batches still render each document several times, and a reorder changes the
+build's stage order.
 Decision: each side has its own bound. A shared bound was rejected, because the
 head is captured first and could leave no room for the base.
 
@@ -163,6 +163,14 @@ that fits the final capacity, was rejected, because it adds renders when memory
 is tight. The default [large fixture](./mokly-timings.md#scale-fixture) does not
 need that pass, because each side keeps every view within about a third of the
 bound.
+
+The output reads the head views through a window of twice the worker count. A
+view that neither the capture nor the render cache holds renders on a worker,
+and the sidecar capacity limits how many render at once. The output writes the
+views in route order, so its bytes and its first error do not depend on the
+window. Decision: the output reads its views in a window. One view at a time
+was rejected, because most views of a large catalogue then render on one
+sidecar.
 
 ## View Comparison Reuse
 
