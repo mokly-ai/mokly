@@ -2,9 +2,8 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use mokly_catalogue::config_types::ResolvedConfig;
-use mokly_catalogue::discovery::{Inventory, SourceKind};
 use mokly_catalogue::render_sources::{JavaScriptFolderGraph, RenderMethod, RenderSource};
+use mokly_graph::delivery_inputs::RendererFolders;
 use mokly_sidecar::results;
 use mokly_sidecar::vite_folder_graph::ViteRendererState;
 
@@ -68,33 +67,22 @@ pub(crate) fn react_entries(entries: &BTreeMap<String, RenderSource>) -> BTreeSe
         .collect()
 }
 
-/// Select the renderer folder of a screen or component, including authored HTML.
+/// Map React modules to the same folder graphs that supply their renders.
 pub(crate) fn renderer_folders(
-    config: &ResolvedConfig,
-    inventory: &Inventory,
     graphs: &[JavaScriptFolderGraph],
     react_entries: &BTreeSet<&str>,
-) -> Option<BTreeMap<String, String>> {
-    let first = graphs.first()?.folder.as_str();
-    let available: BTreeSet<_> = graphs.iter().map(|graph| graph.folder.as_str()).collect();
-    let mut folders: BTreeMap<_, _> = graphs
-        .iter()
-        .flat_map(|graph| {
-            graph
-                .roots
-                .iter()
-                .filter(|root| react_entries.contains(root.as_str()))
-                .map(|root| (root.clone(), graph.folder.clone()))
-        })
-        .collect();
-    for file in inventory
-        .files
-        .iter()
-        .filter(|file| matches!(file.kind, SourceKind::Screen | SourceKind::Component))
-    {
-        let folder = config.roots[file.root_index].storybook.as_str();
-        let folder = available.get(folder).copied().unwrap_or(first);
-        folders.insert(file.path.clone(), folder.into());
-    }
-    Some(folders)
+) -> Option<RendererFolders> {
+    (!graphs.is_empty()).then(|| RendererFolders {
+        order: graphs.iter().map(|graph| graph.folder.clone()).collect(),
+        by_module: graphs
+            .iter()
+            .flat_map(|graph| {
+                graph
+                    .roots
+                    .iter()
+                    .filter(|root| react_entries.contains(root.as_str()))
+                    .map(|root| (root.clone(), graph.folder.clone()))
+            })
+            .collect(),
+    })
 }

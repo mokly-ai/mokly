@@ -25,6 +25,15 @@ pub struct ImportedAsset {
     pub module: String,
 }
 
+/// Folder graph order and the exporting modules that render with each graph's renderer.
+#[derive(Clone, Debug)]
+pub struct RendererFolders {
+    /// Folder paths in configuration order.
+    pub order: Vec<String>,
+    /// React screen and component modules mapped to their folder paths.
+    pub by_module: BTreeMap<String, String>,
+}
+
 /// Validated source metadata supplied by a bundle and description adapter, and the stores
 /// that related generations share.
 #[derive(Clone, Debug)]
@@ -43,8 +52,8 @@ pub struct DeliveryInputs {
     pub render_keys: Option<Arc<RenderKeys>>,
     /// Renderer, preview, and entry-module CSS roots from the module graph.
     pub stylesheet_roots: Vec<StylesheetRoot>,
-    /// Screen and component source to its renderer folder, when folder graphs are active.
-    pub renderer_folders: Option<BTreeMap<String, String>>,
+    /// Renderer folder information, present when folder graphs are active.
+    pub renderer_folders: Option<RendererFolders>,
     /// Stories file to its selected preview module.
     pub story_previews: BTreeMap<String, String>,
     /// Imported assets known before document planning and validation.

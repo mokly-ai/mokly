@@ -246,8 +246,6 @@ impl JavaScriptGraph {
                 render_keys: Some(keys),
                 stylesheet_roots,
                 renderer_folders: vite_folder_graphs::renderer_folders(
-                    config,
-                    &catalogue.inventory,
                     &generation.folder_graphs,
                     &react_entries,
                 ),
