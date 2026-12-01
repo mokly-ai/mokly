@@ -1,5 +1,7 @@
 # Cloud Build Sandbox
 
+Status: Redaction matches only the token values, and the publish output still comes from a stream, until [Milestone 3: Supervised publish](../../../plans/build-takeover-on-worker-stop.md#milestone-3-supervised-publish). The runner still destroys the sandbox after every outcome until [Milestone 5: Runner resume](../../../plans/build-takeover-on-worker-stop.md#milestone-5-runner-resume) adds the detach.
+
 This sub-contract of [Cloud build runner](./cloud-build-runner.md) defines the
 one-shot sandbox of each attempt, its swap file, the output stream of its
 processes and the reconciliation of sandboxes that outlive their attempt. The
@@ -36,8 +38,11 @@ the create request selects that profile rather than carrying a deny list.
 An unavailable create is ambiguous: the runner calls only
 `recover_sandbox_create` with the same request, and `None` ends the attempt as
 `Infrastructure`. The runner destroys the sandbox after every outcome,
-including a failing sink or a dropped run; the lifetime is the backstop. It
-never pauses, resumes or connects to another attempt's sandbox.
+including a failing sink or a dropped run; the lifetime is the backstop. A
+[detached](./cloud-build-takeover.md#stop-without-a-kill) run is the one
+exception: it keeps the sandbox for a takeover. The runner never pauses or
+resumes a sandbox. It uses an existing sandbox only to resume the publish step
+of the same attempt, and it never uses the sandbox of another attempt.
 The runner requires a Tokio runtime with time enabled. A dropped run starts
 recover-only cleanup for an ambiguous create, or destroys its known sandbox.
 Cleanup has a 120-second bound; runtime shutdown leaves the lifetime as the backstop.
@@ -114,12 +119,18 @@ never counts swap as free memory.
 
 ## Output
 
+The output of the publish command comes from its
+[supervisor files](./cloud-build-takeover.md#poll-loop). Every rule of this
+section applies to that output as to a stream.
 The runner drains every stream promptly into an in-memory buffer per stream
 and hands chunks to the sink off the reading task, so persistence never
 stalls the stream. It removes both token values from the bytes before any
-chunk leaves the buffer, holding back the last (longest value − 1) bytes until
-more output or the stream's end so a value split across events is still
-caught; each occurrence becomes `[redacted]`. Once a second has passed or the
+chunk leaves the buffer. It also removes each text in the format of an upload
+token, which is `mkb_` and 64 lowercase hex digits. It removes each text in the
+format of a GitHub installation token, which starts with `ghs_`. So a resumed
+run, which knows neither value, still removes both tokens. The runner holds back the last bytes that could
+still start a match until more output or the stream's end, so a match split
+across events is still caught. Each match becomes `[redacted]`. Once a second has passed or the
 buffer holds 64 KiB, the runner cuts after the last newline within the first
 64 KiB, or at the limit when there is no such newline. At a limit cut it moves
 back at most three bytes, only when the suffix before the cut is a valid prefix
@@ -139,7 +150,8 @@ stalled delivery is `Infrastructure`. No later process starts after the attempt 
 
 `system` lines are the runner's own: `$ <argv>` before each process, and
 `exit <code>`, `no output for <n> minutes` or `stopped at the time limit` after
-it. For display only, the executable and each argument stay unquoted when
+it. The lines of the supervised publish command show that command, not its
+launcher. For display only, the executable and each argument stay unquoted when
 nonempty and made only of `A-Za-z0-9@%+=:,./_-`. Otherwise they use single
 quotes; an empty value is `''`, and an apostrophe becomes `'\''` inside the
 quoted value. This is the selection rule of Python's `shlex.quote`, with the
@@ -160,8 +172,9 @@ failures retry on the next pass; the lifetime bounds any leak.
 ## Verification
 
 The runner's unit tests also cover the exact create request and final deny
-list; destroy on every path; outcome preservation and safe warnings after a
-destroy failure; redaction across event boundaries; chunk cutting;
+list; destroy on every path except a detach; outcome preservation and safe
+warnings after a destroy failure; redaction of values and formats across
+event boundaries; chunk cutting;
 backpressure; and display quoting. Chunk regressions prove progress through
 invalid UTF-8 runs longer than 64 KiB, complete final draining and the chunk
 size cap. Swap tests prove that the swap commands run after `install` starts

@@ -13,8 +13,8 @@ but it cannot continue the old attempt. The runner destroys the sandbox, and
 the E2B adapter kills the build process when its stream closes.
 
 This change lets another pod take over a running attempt. The attempt keeps
-its sandbox and its running publish process. The new pod resumes reading the
-process and finishes the attempt. A stopping pod hands off its attempts at
+its sandbox and its running publish process. The new pod resumes reading the output of
+that process and finishes the attempt. A stopping pod hands off its attempts at
 once, so a deploy stays fast. The same path covers crashes, out-of-memory
 kills, autoscaler scale-down and node upgrades, while the sandbox lives.
 
@@ -25,8 +25,9 @@ does not make a retry free of the five-attempt limit:
 Contract owners:
 
 - [Cloud build records and leases](../docs/protocol/cloud/cloud-build-lifecycle.md).
-- [Cloud build runner](../docs/protocol/cloud/cloud-build-runner.md) and
-  [cloud build sandbox](../docs/protocol/cloud/cloud-build-sandbox.md).
+- [Cloud build runner](../docs/protocol/cloud/cloud-build-runner.md),
+  [cloud build sandbox](../docs/protocol/cloud/cloud-build-sandbox.md) and
+  [cloud build takeover](../docs/protocol/cloud/cloud-build-takeover.md).
 - [Deploy runbook](../docs/ops/deploy.md) and
   [build template runbook](../docs/ops/build-template.md), for the API
   restart notes.
@@ -171,6 +172,16 @@ same day found the gaps that the items marked "check" close.
 - **Capacity counts every running row.** The workspace limit of two counts
   `running` rows, not only rows with live leases, so a takeover never passes
   the limit. The options check found this sound.
+- **Renewal errors.** A renewal that fails with an error is a missed
+  renewal. When the lease expires first, the worker acts as on a lost
+  lease. When it cannot read the build, it detaches a run at its takeover
+  point and drops every other run. A short database error then costs
+  nothing.
+- **One writer per log range.** A publish chunk append succeeds only when
+  the chunk starts at the recorded stream offset. A worker that loses this
+  check detaches when it lost the lease, and otherwise reads on from the
+  recorded offset. So an old worker that missed its renewals cannot repeat
+  lines.
 - **Budgets.** The deadline stays absolute across a takeover. Publish has no
   idle budget. A takeover after the deadline ends the attempt `timed-out`.
 
@@ -202,16 +213,16 @@ fails, stop and ask Cal, because Decision 1 then falls back to A.
 
 Depends on: 1
 
-- [ ] Update `docs/protocol/cloud/cloud-build-lifecycle.md`: the hand-off on
+- [x] Update `docs/protocol/cloud/cloud-build-lifecycle.md`: the hand-off on
       shutdown, the takeover claim, the capacity count, the detach on lease
       loss and the log offsets. Record Decision 1 and Decision 2 with dates.
-- [ ] Update `docs/protocol/cloud/publication-ingest.md` and
+- [x] Update `docs/protocol/cloud/publication-ingest.md` and
       `docs/protocol/cloud/publication-ingest-lifecycle.md` where they state
       that an upload needs a live lease.
-- [ ] Update `docs/protocol/cloud/cloud-build-runner.md` and
+- [x] Update `docs/protocol/cloud/cloud-build-runner.md` and
       `docs/protocol/cloud/cloud-build-sandbox.md`: the supervised publish
       process, its files, the poll loop and the resume.
-- [ ] Update `docs/ops/deploy.md` and `docs/ops/build-template.md` where they
+- [x] Update `docs/ops/deploy.md` and `docs/ops/build-template.md` where they
       say that an API restart or a disable loses running builds.
 
 ## Milestone 3: Supervised publish
@@ -228,6 +239,9 @@ The first run uses the supervisor and the poll loop. No takeover yet.
       report the sandbox provider reference through the sink.
 - [ ] Redact the upload token and the installation token by format too.
 - [ ] Add the runner tests through the capability mocks.
+- [ ] Update `crates/mkc-build-sandbox/README.md` and
+      `crates/mkc-build-interface/README.md` for the supervisor, the poll
+      loop, the chunk offset and the redaction by format.
 
 ## Milestone 4: Store
 
@@ -240,8 +254,12 @@ Depends on: 3
       an expired attempt. Change the capacity count to every `running` row.
 - [ ] Remove the live-lease condition from upload authorization and grant
       consumption.
-- [ ] Record the stream offset with each publish chunk append.
+- [ ] Record the stream offset with each publish chunk append. Append a
+      publish chunk only when it starts at the recorded offset.
 - [ ] Add the database tests for each query and each fence.
+- [ ] Update `crates/mkc-store-pg/README.md` and
+      `crates/mkc-store-interface/README.md` for the capacity count, the
+      grant consumption without a live lease and the takeover query.
 
 ## Milestone 5: Runner resume
 
@@ -263,8 +281,11 @@ Depends on: 4, 5
       attempt. Otherwise kill and destroy as today.
 - [ ] Listen for `SIGINT` and `SIGTERM`. On a signal, stop claims, hand off
       each running attempt, and let HTTP stop.
+- [ ] Treat a renewal error as a missed renewal, as the design says.
 - [ ] Add the worker and API tests for the takeover, the hand-off and the
       fallback to an infrastructure failure.
+- [ ] Update `crates/mkc-publications/README.md` and
+      `crates/mkc-api/README.md` for the takeover and the hand-off.
 
 ## Milestone 7: Verification, commit, review, and pull request
 
@@ -288,5 +309,6 @@ Depends on: every other milestone
 
 ## Post-merge follow-up (non-blocking)
 
-- [ ] Watch the first main-preview deploy that replaces the API pods during
-      a running build. Check that the build finishes in the same attempt.
+- [ ] Watch the second main-preview deploy after the merge that replaces the
+      API pods during a running build. The first deploy stops old pods,
+      which do not hand off. Check that the build finishes in the same attempt.

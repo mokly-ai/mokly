@@ -1,5 +1,7 @@
 # Cloud Builds
 
+Status: The build limit still counts only live leases, and grant consumption still needs a live lease, until [Milestone 4: Store](../../../plans/build-takeover-on-worker-stop.md#milestone-4-store). The worker tests of the hand-off and the takeover wait for [Milestone 6: Worker and shutdown](../../../plans/build-takeover-on-worker-stop.md#milestone-6-worker-and-shutdown).
+
 A cloud build publishes a catalogue without the consumer's CI. When a push or
 pull request reaches an installation-linked project, Mokly Cloud schedules a
 build that checks out the head SHA in a one-shot sandbox, runs the consumer's
@@ -32,7 +34,7 @@ A build also publishes only while the project's `publishingAllowed` capability
 of [Platform model](./platform-model.md#roles) holds. A public project permits
 publishing, as does a private project of a Team workspace. No plan sets a
 build count or a build-minute quota. The same
-[two-live-attempt limit](./cloud-build-lifecycle.md#claims-leases-and-retries)
+[two-running-build limit](./cloud-build-lifecycle.md#claims-leases-and-retries)
 applies on every plan. Per-plan build limits were rejected because billing
 defines no usage limit.
 
@@ -105,6 +107,8 @@ fields, states and failure causes.
 
 [Cloud build leases](./cloud-build-lifecycle.md#claims-leases-and-retries)
 defines worker claims, capacity, attempt fences, finalization and retries.
+[Worker stop and takeover](./cloud-build-lifecycle.md#worker-stop-and-takeover)
+defines how another worker continues the publish step of a worker that stops.
 
 ## Supersession And Cancellation
 
@@ -144,10 +148,11 @@ The ready transaction follows the
 [build and publication lock order](./persistence-publication-storage.md#build-and-publication-lock-order).
 
 Grant consumption reads the shared clock after it holds the project, build,
-grant and completion publication locks. The grant expiry, attempt deadline
-and lease expiry must all be strictly later than that reading. A lock wait
-or a transaction retry cannot keep an expired grant or lease valid. A failed
-consumption rolls back the ready transition and its other writes.
+grant and completion publication locks. The grant expiry and the attempt
+deadline must both be strictly later than that reading. Consumption needs no
+live lease. A lock wait or a transaction retry cannot keep an expired grant
+valid. A failed consumption rolls back the ready transition and its other
+writes.
 
 `build_checks` is the build's check outbox: `version`, `delivered_version`,
 `build_id`, `attempts`, `permanent_failures`, `next_attempt_at`,
@@ -217,9 +222,13 @@ proves scheduling, scoped credentials, output and failure checks. The fake
 runner also proves a rejected upload ends with `upload-rejected` and its
 publish exit code.
 
-Postgres regressions hold expired build A's row while another replica starts
-queued build C beside a second live build. A's old owner then attempts to
-renew. Renewal fails and at most two leases remain live. Tests also cover the
+Postgres regressions hold expired build A's row beside a second running
+build. Another replica cannot start queued build C while A runs. A's old owner
+then attempts to renew, before and after a takeover of A. Renewal fails both
+times. Postgres tests also cover the sandbox record, the lease release of a
+hand-off, the takeover claim and the publish offsets, with their fences.
+Worker and API tests cover the hand-off,
+the takeover and its fallback to an infrastructure failure. Tests also cover the
 exact expiry boundary. The
 [lock-order overlap tests](./persistence-publication-storage.md#build-and-publication-lock-order)
 and the [parent deletion tests](./persistence-boundaries.md#table-ownership)

@@ -818,9 +818,18 @@ always omit the key and API build settings.
 
 A template change rolls the API through changed values. A key-version change
 needs an explicit API restart; an identical Helm upgrade does not restart it.
-Keep the old template and key available through rollout and in-flight recovery.
+Keep the old template and key available through the rollout and until every
+attempt that an old pod started has ended.
 Keep the environment deployment ID unchanged so the new worker can reconcile
 old attempts. Prune receives build retention without an E2B credential.
+
+A rollout stops the old API pods, also while builds run. A stopping pod hands
+off each of its attempts in the `publish` step. Another API pod then takes over
+that attempt. The sandbox and the publish process keep running.
+An attempt in an earlier step ends as an infrastructure failure and is
+retried. That attempt counts as one of the five attempts of its build. The
+[takeover rules](../protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover)
+define both paths.
 
 Standard deployment smoke proves HTTP, revision and migration readiness. It
 does not prove E2B access. On first enablement or template/key rotation, also

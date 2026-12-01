@@ -1,8 +1,10 @@
 # Cloud Build Runner
 
+Status: The publish command still runs through `stream_process`, until [Milestone 3: Supervised publish](../../../plans/build-takeover-on-worker-stop.md#milestone-3-supervised-publish) adds its supervisor. The runner has no resume operation until [Milestone 5: Runner resume](../../../plans/build-takeover-on-worker-stop.md#milestone-5-runner-resume).
+
 The runner executes one [cloud build](./cloud-builds.md) attempt in a one-shot
-E2B sandbox. `mkc-build-interface` owns the `BuildRunner` trait (one `run`
-operation returning a boxed, cancellable future), `BuildRequest`, `BuildLogSink`, `BuildStep` and `BuildOutcome`.
+E2B sandbox. `mkc-build-interface` owns the `BuildRunner` trait (a `run`
+operation and a resume operation, each returning a boxed, cancellable future), `BuildRequest`, `BuildLogSink`, `BuildStep` and `BuildOutcome`.
 `mkc-build-sandbox` implements the runner over `sandbox-interface` capabilities;
 `mkc-api` alone constructs the `sandbox-e2b` backend.
 The runner knows no database, HTTP route or schedule. It runs the published
@@ -10,6 +12,8 @@ The runner knows no database, HTTP route or schedule. It runs the published
 runner is a library; `infra/e2b/build` owns the template.
 [Cloud build sandbox](./cloud-build-sandbox.md) defines the sandbox, its swap
 file, the output stream and the reconciliation of stray sandboxes.
+[Cloud build takeover](./cloud-build-takeover.md) defines the supervised
+publish command, the resume of a publish step and the stop without a kill.
 
 ## Request And Outcomes
 
@@ -35,7 +39,7 @@ the [upload exchange](./publication-upload-exchange.md). The two tokens are secr
 | `UnsupportedMoklyVersion`                   | The installed CLI failed its compatibility check              |
 | `TimedOut { step, budget }`                 | A step hit the attempt deadline or its idle budget            |
 | `OutputOverflow { step }`                   | A stream passed its 64 MiB cap                                |
-| `Infrastructure(InternalError)`             | Sandbox, transport, backpressure, sink or file-write failure  |
+| `Infrastructure(InternalError)`             | Sandbox, transport, backpressure, sink or file failure        |
 
 The [lifecycle](./cloud-builds.md#claims-leases-and-retries) maps outcomes to
 build states. A sink failure ends the run as `Infrastructure`. For the publish
@@ -78,8 +82,11 @@ which every attempt runs, and the candidate assertion that checks each release.
 
 ## Steps
 
-Every process runs through `stream_process` as the workload user with an
-explicit argv, a `cwd` and an environment map; no step uses a shell. `R` is
+Every process runs as the workload user with an explicit argv, a `cwd` and an
+environment map. No step uses a shell. The publish command runs under the
+[publish supervisor](./cloud-build-takeover.md#supervisor), which a launcher
+starts through `run_process`. Every other process runs through
+`stream_process`. `R` is
 `/workspace/repo`, `C` is `/home/user/.mokly-git-credentials` and `B` is the
 base branch. Every step's environment is `CI=1`, `NO_COLOR=1`,
 `FORCE_COLOR=0`, `GIT_TERMINAL_PROMPT=0` and
@@ -183,7 +190,7 @@ the [publish-step rule](./cloud-builds.md#claims-leases-and-retries).
 
 ## Budgets
 
-The attempt deadline is absolute. Each process receives the remaining time,
+The attempt deadline is absolute, also across a takeover. Each process receives the remaining time,
 capped at 3600 seconds, as its deadline; no time left is `TimedOut` with the
 deadline budget. Idle budgets count time without stdout or stderr bytes:
 two minutes for every `checkout` process, five minutes for every `install`
@@ -197,6 +204,8 @@ follows: `Completed` with an exit code continues or fails the step,
 `Infrastructure`. The 64 MiB cap is a failure limit for each stream, separate
 from the [one MiB retained log](./cloud-build-api.md#listbuildlog). Dropping
 retained output alone does not fail a build, including a successful one.
+The [poll loop](./cloud-build-takeover.md#poll-loop) maps the outcomes of the
+supervised publish command, with the same caps.
 
 ## Configuration
 
@@ -232,4 +241,5 @@ error or `Debug` output. The
 sandbox, swap and output cases of the same tests. The build template's
 assertion script and the credentialed live proof are operational checks.
 CLI-code tests cover split lines, multiple errors, unknown codes and missing
-codes.
+codes. The [takeover verification](./cloud-build-takeover.md#verification)
+lists the supervised publish and resume cases.
