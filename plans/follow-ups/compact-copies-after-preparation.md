@@ -4,17 +4,29 @@
 - **Kind:** Post-merge task.
 - **Added:** 2026-11-19, from branch `calummoore/mokly-publish-path`, at the
   decision of the performance orchestrator, which owns this item.
-- **Location:** `crates/mokly-cli/src/serve.rs` (`CatalogueServe::prepare`,
+- **Location:** `crates/mokly-cli/src/serve.rs:66` (`CatalogueServe::prepare`,
   the `prepared.clone()` that it passes to `graph.prepare`) and
-  `crates/mokly-cli/src/serve_state.rs` (`NativeServeState::project`, the
-  copies `(*snapshot).clone()` and `(*snapshot.generation).clone()`).
+  `crates/mokly-cli/src/serve_state.rs:118` to line 119
+  (`NativeServeState::project`, the copies `(*snapshot).clone()` and
+  `(*snapshot.generation).clone()`).
 - **Reason:** The measured slowdown has no proven cause, so a change of these
   copies needs its own probe and measurement.
 
 - **Category:** Performance.
 - **Terms:**
   - **Startup usage pass:** the first `serve.background` pass of Serve, which
-    renders every view after the first publication.
+    renders or restores every view after the first publication.
+  - **Render store:** the on-disk cache of complete Serve documents that a
+    later Serve process reuses, under the
+    [render store rules](../../docs/protocol/mokly-render-store.md).
+  - **First Changes result:** the first `ready` or `unavailable` status of the
+    Serve comparison with the base commit, under
+    [Changes in Serve](../../docs/protocol/mokly-changes.md#changes-in-serve).
+  - **mokly-cloud:** the archived repository `mokly-ai/mokly-cloud`, which
+    #350 combined into this repository on 2026-11-20, with its catalogue in
+    `docs/mockups`.
+  - **Performance orchestrator:** the coordinating session of the Serve speed
+    work of 2026-11-18 to 2026-11-24.
 - **Background:**
   - Each Serve preparation copies the prepared catalogue before
     `graph.prepare` and then drops the original. Each projection copies the
@@ -45,6 +57,9 @@
     allocated, compact data, which the renders of JavaScript entries then
     read.
   - On 2026-11-19 the performance orchestrator chose to keep both copies.
+  - Since 2026-11-20, #394 lets the startup usage pass restore each view that
+    the render store holds, with no render. The measurements of 2026-11-19
+    predate #394.
 - **Task:**
   1. Do not remove either copy without a new startup measurement of a large
      JavaScript catalogue.
@@ -52,9 +67,21 @@
      example a copy of other prepared data after preparation, and find the
      data that the renders read.
   3. Measure the startup usage pass and the first Changes result against
-     `main` on the large React fixture and on mokly-cloud.
+     `main` on the large React fixture and on `docs/mockups`.
+  4. Start each measured pass with an empty render store. The pass then
+     renders every view, as in the runs of 2026-11-19.
+  5. Generate the large React fixture with
+     `npm run fixture:large -- --variant react --root .context/large-react`.
+     Then run
+     `npm run benchmark:large -- --root .context/large-react --scenario serve`.
+     Before each cold run, the harness deletes only the `renders` folder of
+     the Mokly cache.
+  6. On `docs/mockups`, delete the `renders` folder of the directory that the
+     `Mokly cache:` line names. Do it before each start.
 - **Impact if no action:** A later change can remove a copy again and slow the
   startup usage pass of JavaScript catalogues without a visible reason.
-- **Needs:** The mokly-cloud measurement of the performance orchestrator.
+- **Needs:** The records of the 2026-11-19 mokly-cloud measurement are not in
+  this repository. The Task needs release builds of `main` and of the
+  candidate, the large React fixture, and the `docs/mockups` catalogue.
 - **Done when:** A measurement shows whether a compact copy changes the
   startup usage pass, and this item records the result or the change merges.

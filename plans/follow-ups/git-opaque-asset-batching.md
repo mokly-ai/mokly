@@ -5,10 +5,10 @@
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan:
   user item 64, from finding 8 of the sixth Milestone 14 review, and its
   measurement task.
-- **Location:** `crates/mokly-compare/src/git_asset_io.rs:13-69`
-  (`digest_file`) and `:71-100` (`opaque_stream`).
-- **Reason:** On 2026-10-28 the coordinator chose option A, refined, for
-  the user. Only its implementation waits.
+- **Location:** `crates/mokly-compare/src/git_asset_io.rs:14-69`
+  (`digest_file`) and `:71-101` (`opaque_stream`).
+- **Reason:** The implementation of option A, refined, waits on an unmerged
+  branch of 2026-11-01, `conductor/rust-rebuild-64-opaque-asset-digests`.
 
 - **Source:** Review.
 - **Category:** Performance.
@@ -28,9 +28,10 @@
     bound held.
   - That measurement predates PR #236, merged on 2026-10-28. Since then an
     attached base extraction answers digests and reads of the files that it
-    holds without Git, at `crates/mokly-compare/src/sources.rs:243-257`.
+    holds without Git, at `crates/mokly-compare/src/sources.rs:243-258`
+    (`digest`) and `:150-188` (`read_many`).
   - A base gets an extraction only when it needs the sidecar, at `needs_sidecar` in
-    `crates/mokly-cli/src/changes_base.rs:99-115`. So each opaque asset of
+    `crates/mokly-cli/src/changes_base_sources.rs:125-134`. So each opaque asset of
     an HTML-only base still starts its own Git processes. `opaque_stream`
     still buffers each whole blob.
   - The plan also asked for a measurement first. It counts the Git digest
@@ -38,6 +39,14 @@
     workloads, and it keeps the 64 MiB Git read bound. That measurement
     informs this choice. The earlier evidence file was under `.context/` of
     the rebuild workspace and is not in the repository.
+    - The test
+      `opaque_batch_git_processes_stay_constant_at_four_and_sixteen_assets`
+      of the branch `conductor/rust-rebuild-64-opaque-asset-digests` counts
+      the Git calls at 4 and 16 assets.
+    - `npm run benchmark:large -- --root .context/large-html --scenario changes --sidecars 2`
+      runs Changes on a generated HTML fixture.
+      `tests/fixtures/large/README.md` gives the fixture command. The harness
+      samples RSS every 50 ms.
   - On 2026-10-28 the coordinator chose option A, refined, for the user.
     Batch the lookups, the attribute checks, and the digests of the opaque
     assets of one stylesheet, with one Git process for each kind of a
@@ -53,6 +62,13 @@
     a 0.3 s build. A build that copied a 60 MiB base asset added about
     180 MB of peak RSS. The default large fixtures hold one opaque asset
     each.
+  - Commit `5128643e7` of 2026-10-29 implements A, refined, on the branch
+    `conductor/rust-rebuild-64-opaque-asset-digests`. Open pull request #279
+    holds that branch. Its last commit is of 2026-11-01. It has not merged
+    `main` since then.
+  - The deleted plan `plans/performance-follow-ups.md` recorded that the
+    65-asset probe fell from 742 to 90 Git processes with that commit, before
+    a merge of `main`.
 - **Problem:** Without an attached extraction, each opaque asset starts its
   own Git processes. Delivery holds full copies of large blobs in every
   case.
@@ -78,13 +94,19 @@
   - The
     [opaque asset spool item at its last commit](https://github.com/mokly-ai/mokly/blob/c7e7d9b88efc84152eb33539ed8ed7ca2ad2bb93/plans/follow-ups/opaque-asset-generation-spool.md)
     was about how Serve delivers the same opaque assets. It closed on
-    2026-11-01 with commit `6198d7d7`, which makes concurrent requests for one
-    generation and asset route share one verified copy. Serve makes that copy
-    in `crates/mokly-server/src/asset_streams.rs`. This item changes the
-    base-side Git reads in `crates/mokly-compare/src/git_asset_io.rs`.
+    2026-11-01 with commit `d148edc50` on `main`, which makes concurrent
+    requests for one generation and asset route share one verified copy.
+    Serve makes that copy in `crates/mokly-server/src/asset_streams.rs`. This
+    item changes the base-side Git reads in
+    `crates/mokly-compare/src/git_asset_io.rs`.
+  - `plans/follow-ups/asset-copies-retain-payloads.md`, the same cause: the
+    streamed delivery of A removes one of its two whole-blob copies.
+  - `plans/follow-ups/css-base-imports-read-one-at-a-time.md`, the same cost
+    class: its base stylesheet walk starts Git processes for each imported
+    file through `GitTree`.
 - **Recommendation:** A, refined as the Background says. It removes both
   measured costs and keeps the existing limits.
-- **Action:** fix after merge, apply A, refined, because the user's choice
-  of 2026-10-28 settles it and only the implementation remains.
+- **Action:** fix after merge, apply A, refined, because the coordinator
+  chose it for the user on 2026-10-28, and only the implementation remains.
 
 The full historical record is in the [Rust rebuild plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/rust-rebuild.md?plain=1#L5834).

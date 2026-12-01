@@ -8,7 +8,8 @@
   `calummoore/mokly-sidecar-bundle-tail-mge9`, which made the response
   encoder faster with the same bytes.
 - **Location:** `packages/mokly/src/sidecar/export-name-cache.ts:1`,
-  `packages/mokly/src/sidecar/pnp-json.ts:3`, and
+  `packages/mokly/src/sidecar/pnp-json.ts:3`,
+  `packages/mokly/src/sidecar/bundle-recipe.ts:6` to line 7, and
   `packages/mokly/src/sidecar/postcss-context.ts:1` to line 2.
 - **Reason:** The user set this finding aside on 2026-10-27, and its gain
   after the later performance work is not measured.
@@ -26,18 +27,24 @@
   - On 2026-10-27, a release build on `examples/basic` measured a sidecar
     `hello` answer after 230 to 290 ms. Imports of the Babel parser and
     traverse took 168 ms of that.
-  - Before `hello`, the sidecar process loads only `@babel/parser`. Two
-    static imports load it:
+  - Until 2026-11-27, the sidecar process loaded only `@babel/parser` before
+    `hello`. Two static imports loaded it:
     - `export-name-cache.ts:1`, which `describe.ts` imports. `export-order.ts`
       and `stories.ts` import only its type.
-    - `pnp-json.ts:3`, through `sidecar.ts:10`, `session.ts:8`,
+    - `pnp-json.ts:3`, through `sidecar.ts:10`, `session.ts:9`,
       `bundle.ts:32`, `resolution-evidence.ts:22`, `pnp-inputs.ts:16`, and
       `pnp-locations.ts:9`. `pnp-json.ts:13` to line 19 already loads
       `@babel/traverse` lazily, only for a JavaScript-form PnP state.
+  - On 2026-11-27, #596 added a third static import chain.
+    `bundle-recipe.ts:6` and line 7 import `@babel/parser` and
+    `@babel/traverse` for `usesRuntimeRequire`. The chain runs through
+    `sidecar.ts:10`, `session.ts:9`, and `bundle.ts:20`. So the sidecar now
+    also loads `@babel/traverse` before `hello`.
   - `postcss-context.ts:1` and line 2 load the parser and traverse only for
-    PostCSS work: in the forked PostCSS worker, through `postcss-worker.ts`,
-    `postcss-loader.ts`, and `postcss-module.ts`, and through the dynamic
-    import at `postcss-resolution.ts:81`. Neither runs before `hello`. Since
+    PostCSS work. The forked PostCSS worker reaches them through
+    `postcss-worker.ts`, `postcss-loader.ts`, and `postcss-module.ts`. The
+    dynamic import at `postcss-resolution.ts:90` (`importPlugin`) also
+    reaches them. Neither runs before `hello`. Since
     2026-11-21, Serve prepares the PostCSS worker at startup while the bundle
     loads.
   - To find each Babel load, run `grep -rn '@babel/' packages/mokly/src`. An
@@ -45,7 +52,11 @@
     reaches its module.
   - Added 2026-11-21: on `2dd2937f2`, the code of 2026-10-27, only the PostCSS
     paths imported `@babel/traverse`. So the 168 ms of 2026-10-27 may count
-    a load that is not on the start path. Measure again before you choose.
+    a load that is not on the start path. Since #596 of 2026-11-27, both
+    Babel loads are on the start path. Measure again before you choose.
+  - To measure the start, run Serve with `--debug-timings`. The
+    `sidecar.spawn` span covers the process start through `hello`. The
+    `serve.ready` span ends at the listening URL.
   - Serve starts sidecars at startup and on each root switch. On
     2026-10-30, `sidecar.spawn` took 0.24 s before the first bundle of a
     Serve start on a slow machine.
@@ -62,21 +73,41 @@
   - **A.** Change nothing. Effort: Small.
   - **B.** Load Babel lazily where the sidecar uses it, and start that load
     in the background after `hello`, so it overlaps the first compile.
-    Effort: Small (estimate).
-- **Left out:** A faster response encoder, because the encoder of
-  2026-11-21 already gives the same bytes faster. The profile's
-  `JSON.stringify` with a sorted replacer would also lose negative zero. No
-  other approach for the Babel imports is recorded. Widen the options after
-  the new measurement, because the later performance work changed the start
-  path.
+    `usesRuntimeRequire`, at `bundle-recipe.ts:48`, runs synchronously in
+    `measurements.runSync`, at line 120 to line 127. A lazy load there must
+    then be synchronous, like `traversal` at `pnp-json.ts:13`, which uses
+    `createRequire`. Effort: Small (estimate).
+- **Left out:**
+  - A faster response encoder, because the encoder of 2026-11-21 already
+    gives the same bytes faster. The profile's `JSON.stringify` with a
+    sorted replacer would also lose negative zero.
+  - An early `hello` answer before the whole session load, Babel included.
+    Prototypes 1, C0, and E of
+    [light-sidecar-entry.md](./light-sidecar-entry.md) found no warm-start
+    gain beyond noise, and that experiment closed on 2026-11-22.
+  - A faster session load with the Node compile cache, from option F of the
+    same record. Nobody measured it, so it can join the options after the
+    new measurement.
+  - Widen the options after the new measurement, because the later
+    performance work changed the start path.
 - **Wider fix:** None. The cost is bounded.
-- **Previous examples:** None found.
+- **Previous examples:**
+  - `traversal` at `pnp-json.ts:13` to line 19 already loads
+    `@babel/traverse` lazily, only for a JavaScript-form PnP state.
+  - [light-sidecar-entry.md](./light-sidecar-entry.md) records an earlier
+    attempt to move the session load, Babel included, after `hello`.
 - **Related:**
   - [serve-sidecar-prestart.md](./serve-sidecar-prestart.md): it removes
     the sidecar start wait of the first background renders.
   - The [bundle cache](../../docs/protocol/mokly-base-cache.md#bundle-entries)
     of compiled JavaScript: it removes the bundle compile, the larger part of
     the startup time, from a warm restart.
+  - [light-sidecar-entry.md](./light-sidecar-entry.md): the same cause, a
+    session load before `hello` that includes Babel, and its early-answer
+    prototypes found no warm-start gain.
+  - [marked-request-walk-allocation.md](./marked-request-walk-allocation.md):
+    the same code, because its mapped span runs `usesRuntimeRequire`, so a
+    lazy Babel load can add to that span.
 - **Recommendation:** B (estimate). It moves Babel off the startup path
   with no change to output. Measure `hello` and `serve.ready` first, because
   the later performance work changed both.

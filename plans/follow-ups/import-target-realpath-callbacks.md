@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small (estimate). **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-18, from the options check of the sidecar bundle JavaScript cuts on `calummoore/mokly-bundle-hot-path-2-1bc5`.
-- **Location:** `packages/mokly/src/sidecar/module-paths.ts:233` (`ModulePaths.resolve`), `packages/mokly/src/sidecar/plugins.ts:162`, `packages/mokly/src/sidecar/plugins.ts:205`, and `packages/mokly/src/sidecar/native-plan.ts:144`.
+- **Location:** `packages/mokly/src/sidecar/module-paths.ts:232` (`ModulePaths.resolve`) and line 266 (`ModulePaths.resolveSync`), `packages/mokly/src/sidecar/plugins.ts:170` (`importPath`) and line 221 (`importPath`), `packages/mokly/src/sidecar/importer-resolution.ts:124` (`importPath`), and `packages/mokly/src/sidecar/native-plan.ts:192` (`classifyNativeTarget`).
 - **Reason:** The bundle change moved only the measured consumer file loads to synchronous reads, and nobody has measured this second class of callbacks.
 
 - **Source:** Review.
@@ -14,20 +14,25 @@
 - **Background:**
   - Each bundle call compiles the catalogue with esbuild. Mokly's plugins in `plugins.ts` resolve imports and load files on the main JavaScript thread.
   - `ModulePaths.resolve` awaits `fs.promises.realpath` for each absolute target. A mapped candidate awaits a second `realpath` and a `stat`. Each call is a thread-pool round trip with a callback on the main thread.
-  - The CSS resolver at `plugins.ts:162` and the full resolver at `plugins.ts:205` call it for each resolved import. The native plan classification at `native-plan.ts:144` calls it once for each distinct native target.
-  - `ModulePaths.resolveSync`, below `resolve` in the same file, already does the same work with synchronous calls.
-  - On 2026-11-18, the `mokly-cloud` head bundle of 167 entries had 4,638 inputs, 15,251 import edges, and 13,227 consumer `onResolve` calls. The main thread was busy for about 63% of each bundle.
+  - The CSS resolver calls `importPath` at `plugins.ts:170` for each resolved file import. The full resolver calls `importPath` at line 221 of the same file. A planned import of the full resolver returns before `importPath`.
+  - `importPath`, at `importer-resolution.ts:124` to line 131, calls `ModulePaths.resolve` only for an import that did not resolve to a workspace source.
+  - The native plan classification calls `ModulePaths.resolve` once for each distinct native target, in `classifyNativeTarget` at `native-plan.ts:192`.
+  - Until 2026-11-24, `ModulePaths.resolveSync`, at `module-paths.ts:266`, did the same work with synchronous calls. On 2026-11-24, #501 made the two differ for a workspace package target. `resolve` prefers the source file of the target. `resolveSync` keeps an existing build file of the target. It uses the source file only when the build file is missing. `resolveSync` serves `resolveRequire`, `retryRequire`, and `sideRequire` in `importer-resolution.ts`, which resolve the files that Node loads.
+  - On 2026-11-18, the `mokly-cloud` head bundle of 167 entries had 4,638 inputs, 15,251 import edges, and 13,227 consumer `onResolve` calls. The main thread was busy for about 63% of each bundle. That catalogue was in the archived repository `mokly-ai/mokly-cloud`. On 2026-11-20, #350 moved it into this repository as `docs/mockups`.
   - On the same date, one synchronous read in place of the callback read of each consumer file load saved 252 ms of 2,048 ms per bundle in a standalone probe.
 - **Problem:** Import target checks use the same per-file callback pattern on the main thread. Their cost is not measured.
 - **Impact if no action:** Each bundle may keep a measurable part of its main-thread time in these callbacks.
 - **Root question:** How can each bundle check its import targets with less main-thread work, with the same names, errors, and dependency records?
 - **Options:**
   - **A.** Change nothing. Effort: Small.
-  - **B.** Measure the callbacks on a large catalogue. When the saving is real, call `resolveSync` from the hot callers. Keep the errors and the dependency-usage records. A cold metadata cache then makes the main thread wait on the disk, so measure one cold start too. Effort: Small (estimate).
+  - **B.** Measure the callbacks during the head bundle of the `docs/mockups` catalogue. When the saving is real, add a synchronous variant of `resolve` with its source-first rule. Call that variant from the hot callers. Do not call `resolveSync` there, because it keeps an existing build file. Keep the errors and the dependency-usage records. A cold metadata cache then makes the main thread wait on the disk, so measure one cold start too. Compare the `sidecar.bundle` span of `--debug-timings` before and after the change. Effort: Small (estimate).
   - **C.** Keep one map of real paths within each bundle call, shared by its attempts, so that each path is checked once for each call. This adds per-call state beside the read map of the consumer loads. Effort: Medium (estimate).
 - **Left out:** A cache across bundle calls. A later call must see renamed links and moved files.
 - **Wider fix:** None. Each caller keeps its own boundary.
 - **Previous examples:** The consumer file loads of `plugins.ts`, which moved from callback reads to one synchronous read on 2026-11-18.
-- **Related:** `plans/follow-ups/cold-cache-consumer-reads.md` records the cold page cache cost of those synchronous reads. Option B here should measure the same cold case.
-- **Recommendation:** B. The measurement decides whether the change pays, and the synchronous variant already exists.
+- **Related:**
+  - `plans/follow-ups/cold-cache-consumer-reads.md` records the cold page cache cost of those synchronous reads. Option B here should measure the same cold case.
+  - [workspace-import-resolution-record.md](./workspace-import-resolution-record.md): the same code, `ModulePaths.resolve` and `resolveSync`, which its single resolution record would change.
+  - [serve-postcompile-import-proof-cost.md](./serve-postcompile-import-proof-cost.md): a closed experiment on the same `classifyNativeTarget` checks, which found no safe cut of 30 ms or more.
+- **Recommendation:** B. The measurement decides whether a synchronous variant with the source-first rule of `resolve` pays for its added code.
 - **Action:** fix after merge, apply B, because the bundle change kept its scope to the three measured cuts.

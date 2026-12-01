@@ -165,6 +165,9 @@
   - `plans/follow-ups/authored-requests-need-temporary-space.md`, the same
     code. Under D, a capture knows before its read whether one of its
     requests needs a body, so option B of that item composes with D.
+  - [rebuild-rehashes-unchanged-resources.md](./rebuild-rehashes-unchanged-resources.md):
+    the same `GraphDocuments::read_stylesheet`. Option D here needs a short
+    record lock when records survive a rebuild.
 - **Recommendation:** C, with D as its authored step. C moves every wait for
   the same route before the worker permit, with one path for cancellation and
   cleanup. D lets a burst of authored requests share captures, at most two

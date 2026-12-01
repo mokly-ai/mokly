@@ -213,6 +213,7 @@
     it keeps the marked Serve edit exception of 2026-11-18, whose live checks
     prove no fresh selection. The marked gap of this item is a missing live
     input, not a window of that item. Each item can merge alone.
+  - [marked-scope-read-reuse.md](./marked-scope-read-reuse.md): the same configuration reads. A cache of scope reads across edits needs the `extends` base file that this item adds as a live input.
 - **Recommendation:** B. It watches every configuration file that esbuild
   reads, and it moves at least the affected keys. A `jsconfig.json` edit
   moves only its closures' keys. A rare extends target edit moves every key

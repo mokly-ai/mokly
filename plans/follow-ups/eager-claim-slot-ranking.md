@@ -8,9 +8,10 @@
 - **Location:** `crates/mokly-sidecar/src/pool_eager.rs:31` (`eager_claim`,
   the choice of the eligible slot), and the ranking in
   `crates/mokly-sidecar/src/pool_affinity.rs` (`matching` and `acquire`).
-- **Reason:** `pool_eager.rs` has not changed since #461 (commit
-  `87e8984cf`), so the slot order of eager claims is outside the diff that
-  found it.
+- **Reason:** The slot choice of `eager_claim` in `pool_eager.rs` has not
+  changed since #461 (commit `87e8984cf`), so it is outside the diff that
+  found it. #479 changed only how that file reads and binds a PostCSS
+  context.
 
 - **Source:** Review.
 - **Category:** Performance.
@@ -69,9 +70,13 @@
 - **Previous examples:** Before 2026-11-22, the eager path bound only a
   `processCss` context, while the ordinary path bound every context. Round 5
   of the same branch moved both paths to one binding helper.
-- **Related:** `plans/follow-ups/sidecar-loaded-state-selection.md` asks how
-  the ordinary path chooses processes by their loaded state. Its answer
-  applies to this ranking too.
+- **Related:**
+  - `plans/follow-ups/sidecar-loaded-state-selection.md` asks how the ordinary
+    path chooses processes by their loaded state. Its answer applies to this
+    ranking too.
+  - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md):
+    the same `eager_claim` slot choice in `pool_eager.rs`, which its option A
+    keeps.
 - **Recommendation:** A. It makes the eager path follow the scheduling rules
   that the protocol already states.
 - **Action:** fix after merge, apply A, because the eager claim's slot order

@@ -14,10 +14,10 @@
 - **Background:**
   - On 2026-11-18 the user moved every CI, release, and nightly job to GitHub-hosted runners. Only the Testbox job stays on Blacksmith, because Testboxes exist only there.
   - On a Blacksmith runner, cache actions read and write Blacksmith's own store. On a GitHub-hosted runner, they use GitHub's store.
-  - Only CI runs on `main` save a Rust build cache. CI now saves into GitHub's store. The Testbox job restores from Blacksmith's store and never saves, because boxes run unreviewed local trees.
+  - Only CI runs on `main` save a Rust build cache. CI now saves into GitHub's store. The Testbox job restores from Blacksmith's store and never saves, because boxes run unreviewed local trees. Since #534 of 2026-11-25, the Testbox job restores the `mokly-tests` entry. On `main`, only Repository shard 2/4 saves it, at `.github/workflows/ci.yml:142` (`save-if`). CI first saved that key on 2026-11-25, on GitHub-hosted runners. So Blacksmith's store never held it.
   - The two runners also give different cache keys and entry versions. The images hold different extra Rust versions, and the work paths differ. So a shared store alone would still miss.
   - Blacksmith evicts an entry 7 days after its last access. After that, each box builds Rust dependencies without a cache.
-  - A cold build costs about 75 seconds more per box. The viewer jobs of runs 44366055696 and 44362973486 show about 1 minute 51 seconds cold against 37 seconds warm, for the cache restore and the dependency build.
+  - A cold build costs about 75 seconds more per box. The viewer jobs of runs 44366055696 and 44362973486 show about 1 minute 51 seconds cold against 37 seconds warm, for the cache restore and the dependency build. Those jobs built only `xtask` and the native binary. A box that runs the Rust tests also builds their dependencies.
   - No Testbox ran from 2026-11-06 to 2026-11-18.
 - **Problem:** No trusted job writes the cache that a Testbox restores, so the restore step finds nothing once the old entries expire.
 - **Impact if no action:** Each remote gate box spends about 75 seconds more on dependency builds. That time is billed by Blacksmith, and it comes out of the 30-minute Testbox job guard.
@@ -25,12 +25,16 @@
 - **Options:**
   - **A.** Keep the current state. The restore step stays, and boxes build without a cache. Effort: Small.
   - **B.** Remove the Testbox restore step and its alignment-test assertions, and say in the docs that boxes build without a cache. This deletes live functionality, so it needs the user. Effort: Small.
-  - **C.** Add a trusted seeding job on `blacksmith-4vcpu-ubuntu-2404`. It runs on pushes to `main` that change Rust build inputs, and weekly. It builds with `cargo xtask build-native` and saves the cache. This adds a second Blacksmith job and a small Blacksmith bill. Effort: Medium.
-  - **D.** Let the Testbox job save its own cache on `main` runs, after `cargo xtask build-native` and before it accepts a synced tree. This changes the rule that Testboxes never save. The trust then depends on Blacksmith's order, in which a box is ready before any sync. Effort: Medium.
+  - **C.** Add a trusted seeding job on `blacksmith-4vcpu-ubuntu-2404`. It runs on pushes to `main` that change Rust build inputs, and weekly. It builds with `cargo xtask build-native` and saves the cache. That build leaves out the Rust test dependencies that the `mokly-tests` entry holds. This adds a second Blacksmith job and a small Blacksmith bill. Effort: Medium.
+  - **D.** Let the Testbox job save its own cache on `main` runs, after `cargo xtask build-native` and before it accepts a synced tree. This changes the rule that Testboxes never save. The trust then depends on Blacksmith's order, in which a box is ready before any sync. The saved entry holds no Rust test dependencies. Effort: Medium.
 - **Left out:**
   - Moving CI back to Blacksmith. The user rejected that on 2026-11-18.
   - Letting a box save after it runs a synced tree. That breaks the rule that only reviewed trees write a cache.
 - **Wider fix:** D. The reader writes its own trusted entry, so a later change of the CI runner, image, or work path cannot split the cache again.
 - **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/rust-test-cache-writer-job.md`, same code. It covers the one CI job that saves the `mokly-tests` entry, which Testboxes restore.
+  - `plans/follow-ups/remote-testbox-timeout.md`, same code. A cold Rust build uses part of the 30-minute guard of the Testbox job that it covers.
+  - `plans/follow-ups/testbox-npm-cache-rule-mismatch.md`, same rule. It checks the Testbox npm cache against the `main`-only save rule that option D changes.
 - **Recommendation:** A while CI stays on GitHub-hosted runners, because the reuse saves only about 75 seconds per box. D best protects the remote gate if Testboxes see regular use.
 - **Action:** ask the user, because D changes the never-save rule, and the value depends on how often the remote gate runs.

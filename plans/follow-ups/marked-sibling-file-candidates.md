@@ -37,5 +37,6 @@
 - **Related:**
   - [marked-package-entry-targets.md](./marked-package-entry-targets.md): the same wider candidate description can cover both classes. Its direct cases depend on manifest entry fields.
   - [marked-reuse-link-retarget.md](./marked-reuse-link-retarget.md): another missing live observation with the same bounded-input requirements.
+  - [marked-scope-read-reuse.md](./marked-scope-read-reuse.md): the same live lists. A reuse of mapped selections must also check the sibling folders that this fix adds.
 - **Recommendation:** C. It gives the strongest protection against another mismatch between full capture and marked checks.
 - **Action:** ask the user, because this changes the marked live-check rule outside the package folder-map scope approved on 2026-11-19. The performance orchestrator owns that rule decision.

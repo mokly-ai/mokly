@@ -240,3 +240,4 @@
     readiness. This item covers the readiness cost before that pass. Options
     A, B, and C move work into the pass, so both measurements watch head
     usage. They can share rounds. Neither result answers the other.
+  - [serve-ready-delta-after-snapshot-reads.md](./serve-ready-delta-after-snapshot-reads.md): the same warm `serve.ready` span, with the snapshot reads as another cause. Both measurements can share rounds.

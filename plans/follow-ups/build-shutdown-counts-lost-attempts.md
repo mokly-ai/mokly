@@ -27,6 +27,8 @@
 - **Left out:** Wait for running attempts to finish before shutdown. An attempt can run up to its 30-minute budget, longer than a rollout waits.
 - **Wider fix:** None found.
 - **Previous examples:** None found.
+- **Related:**
+  - [build-worker-shares-api-process.md](./build-worker-shares-api-process.md): the same cause. The API process runs the build worker, so each API deploy stops the running build attempts.
 - **Recommendation:** B. The review recommended it, and the user chose to fix it after the merge.
 - **Action:** fix after merge, apply B, because the user moved the finding to post-merge follow-up. B changes the counting rule of `docs/protocol/cloud/cloud-build-lifecycle.md`, and the deferral chose no design. Before the implementation, ask the user to approve a retry-neutral shutdown rule, because condition 1 holds.
 

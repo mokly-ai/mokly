@@ -282,6 +282,8 @@
   - `plans/follow-ups/serve-pause-warm-head.md`, the same code: each pause
     compile of its option B is a captured compile, and a restart with kept
     edits compiles the head with capture. C here shortens both.
+  - [serve-edit-salted-identities.md](./serve-edit-salted-identities.md): the same identity rule. The salt gives an incomplete compilation the fresh identity that option C here must keep.
+  - [ancestor-churn-disables-durable-capture.md](./ancestor-churn-disables-durable-capture.md): the same capture code. A narrower witness rule from its task changes the cold capture cost that this item records.
 - **Recommendation:** C, with the trims of B where a profile shows a gain.
   The performance orchestrator gave this direction on 2026-11-18. B alone
   cannot remove the physical finish check or the save, and A keeps the cold

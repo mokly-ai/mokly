@@ -228,6 +228,7 @@
   - [marked-request-walk-allocation.md](./marked-request-walk-allocation.md):
     options A, F, and G add checks to the marked pass, whose measured
     residual cost that item records.
+  - [marked-scope-read-reuse.md](./marked-scope-read-reuse.md): the same post-compile pass. Each check that this item adds runs in the span that that task measures.
 - **Recommendation:** A. The `full` lead of B did not reproduce, so the
   fallback of the design investigation applies: A alone. E stays the call
   for the branch. G best protects the codebase.

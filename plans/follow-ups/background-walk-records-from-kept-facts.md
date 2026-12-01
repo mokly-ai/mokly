@@ -88,6 +88,13 @@
   - [serve-pass-rereads-unchanged-pages.md](./serve-pass-rereads-unchanged-pages.md):
     if it completes unchanged pages and Markdown documents, the viewport rule
     must go, and B, C, or D replaces it.
+  - [large-react-head-validation-timing.md](./large-react-head-validation-timing.md):
+    the same head validation reuse. A change of the kept walk records changes
+    the `validationWalks` and `validationReused` counts that its task
+    measures.
+  - [native-html-head-usage-overhead.md](./native-html-head-usage-overhead.md):
+    the same walk record in `Session::finish_artifact`, a step of every native
+    miss that its option B profiles.
 - **Recommendation:** D, when a measurement shows walks of edited pages or of
   first classifications on a real catalogue. Until then, A costs only the
   walks that Serve made before 2026-11-22.

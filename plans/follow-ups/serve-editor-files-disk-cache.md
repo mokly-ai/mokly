@@ -204,6 +204,9 @@
   - `plans/follow-ups/in-process-resolution-coherence.md`, the same code. B
     and C narrow the directory evidence that detects its two stale-selection
     windows.
+  - [serve-edit-salted-identities.md](./serve-edit-salted-identities.md): the
+    same cause. An editor file that makes a restart miss the head entry also
+    gives the compile a new salt.
 - **Recommendation:** D. It needs no candidate model, and it also warms a
   restart after unreverted edits. C is the smaller candidate option, if
   measured restarts still miss after D.

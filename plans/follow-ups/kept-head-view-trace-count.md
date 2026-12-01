@@ -50,6 +50,10 @@
 - **Left out:** None.
 - **Wider fix:** None. This is one count.
 - **Previous examples:** PR #466 added the `validation*` counts.
+- **Related:**
+  - [large-react-head-validation-timing.md](./large-react-head-validation-timing.md):
+    the same span fields. Its task can record the `validationKept` count that
+    option B adds.
 - **Recommendation:** B. It adds the missing count and keeps the existing
   fields and their meaning.
 - **Action:** fix after merge, apply B, because it changes only diagnostics,

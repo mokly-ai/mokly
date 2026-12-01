@@ -147,16 +147,20 @@
   `crates/mokly-cli/src/serve_pool.rs`,
   `crates/mokly-cli/src/serve_rebuild.rs`, and
   `crates/mokly-cli/src/serve_return.rs`.
-- **Related:** `plans/follow-ups/sidecar-maintenance-admission.md` covers the
-  same `clean_idle` path for a different count. That item counts maintenance
-  in the Serve gate's admitted sidecar calls, for slot capacity and HTTP
-  priority. This item counts write activity leases, which claim no slot and
-  change no admission. Each item keeps its own decision, and neither fix
-  replaces the other.
-  `plans/follow-ups/serve-file-delivery-shutdown.md` changes the same file
-  jobs: its option B runs `Workers::file_delivery` and
-  `Workers::asset_delivery` through one delivery job that owns the shutdown
-  signal. Design the two owners together. Neither fix replaces the other.
+- **Related:**
+  - `plans/follow-ups/sidecar-maintenance-admission.md` covers the same
+    `clean_idle` path for a different count. That item counts maintenance in
+    the Serve gate's admitted sidecar calls, for slot capacity and HTTP
+    priority. This item counts write activity leases, which claim no slot and
+    change no admission. Each item keeps its own decision, and neither fix
+    replaces the other.
+  - `plans/follow-ups/serve-file-delivery-shutdown.md` changes the same file
+    jobs: its option B runs `Workers::file_delivery` and
+    `Workers::asset_delivery` through one delivery job that owns the shutdown
+    signal. Design the two owners together. Neither fix replaces the other.
+  - [store-served-startup-head-slots.md](./store-served-startup-head-slots.md):
+    another owner of writer activity. Its fill of head slots uses the existing
+    lease of the maintenance worker.
 - **Recommendation:** A. It uses the existing controller at each complete
   owner, keeps every output and scheduling rule, and adds no counter, gate,
   or lint.

@@ -176,6 +176,7 @@
   - [release-recipe-encode-under-pool-lock.md](./release-recipe-encode-under-pool-lock.md)
     holds the encode of each released recipe under the pool lock, which the
     change of 2026-11-22 did not cover.
+  - [serve-edit-salted-identities.md](./serve-edit-salted-identities.md): the same identity code. Option G of this record made the salt the only fresh part of a Serve edit identity on 2026-11-22.
 - **Recommendation:** A. The changes of 2026-11-22 took B, C, G, and E.
   Without a protocol change, H and the digests of D project at most about
   10 ms and 4 ms. Each other option needs a protocol decision, and I gained

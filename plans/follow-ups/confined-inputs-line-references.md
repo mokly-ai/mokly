@@ -36,8 +36,18 @@
 - **Left out:** Change nothing: it fails the goal, because the references stay
   wrong.
 - **Wider fix:** B. A section link survives edits that move lines.
-- **Previous examples:** `plans/follow-ups/capacity-item-discovery-trigger.md`
-  records a copied rule that drifted in another item.
+- **Previous examples:** The deleted item
+  [`capacity-item-discovery-trigger.md`](https://github.com/mokly-ai/mokly/blob/8aab29acb1ddc757ee9dc4baf842486d675516d2/plans/follow-ups/capacity-item-discovery-trigger.md?plain=1)
+  recorded a copied rule that drifted in
+  `plans/follow-ups/capacity-reading-sampling-cost.md`. On 2026-12-01 that
+  item replaced its copy with a link to the rule.
+- **Related:**
+  - `plans/follow-ups/confined-postcss-inputs.md`, the corrected item: its
+    line 7 and line 30 cite the moved lines
+    `docs/protocol/mokly-sidecar-postcss.md:75-98`.
+  - `plans/follow-ups/prepared-context-attempt-wording.md`, the same fix
+    class: it cites the same page by line, at
+    `docs/protocol/mokly-sidecar-postcss.md:114`.
 - **Recommendation:** B. The item then follows the page by construction.
 - **Action:** fix after merge, apply B, because the text is in another
   follow-up item, outside the diff that found it.

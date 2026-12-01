@@ -5,18 +5,26 @@
 - **Added:** 2026-11-19, at the request of the performance orchestrator, from
   the controlled ancestor churn runs of the Rust plan test investigation on
   branch `calummoore/mokly-flaky-saved-plan-test-5sod`.
-- **Location:** `packages/mokly/src/sidecar/resolution-evidence.ts:170` to
-  line 202, `packages/mokly/src/sidecar/physical-inputs.ts:172` to line 219,
-  `packages/mokly/src/sidecar/physical-input-reader.ts:110` to line 129,
+- **Location:** `packages/mokly/src/sidecar/resolution-evidence.ts:179` to
+  line 182 (`ResolutionEvidence.capture`) and line 185 (`package`),
+  `packages/mokly/src/sidecar/package-lookup.ts:51` to line 58
+  (`ancestorNodeModules`),
+  `packages/mokly/src/sidecar/physical-inputs.ts:157`
+  (`PhysicalInputs.directory`) and line 181 (`candidate`),
+  `packages/mokly/src/sidecar/physical-path-inputs.ts:116` to line 142
+  (`PhysicalPathInputs.pathLinks`),
+  `packages/mokly/src/sidecar/physical-input-reader.ts:131` to line 150
+  (`PhysicalInputReader.linkTarget`),
   `packages/mokly/src/sidecar/capture-paths.ts:59` to line 112,
   `packages/mokly/src/sidecar/capture-durability.ts:57` to line 65, line 110
   to line 117, and line 153 to line 211,
   `packages/mokly/src/sidecar/capture-runtime.ts:76` to line 121,
   `crates/mokly-render/src/edit_plans.rs:60` to line 68,
   `crates/mokly-sidecar/src/durable_recipe.rs:31` to line 35,
-  `docs/protocol/mokly-base-cache.md:175` to line 215,
-  `docs/protocol/mokly-sidecar-plans.md:71` to line 75 and line 111 to line
-  134, and `docs/protocol/mokly-sidecar-recipes.md:32` to line 35.
+  `docs/protocol/mokly-base-cache.md:176` to line 224, the section "Stable
+  Capture", `docs/protocol/mokly-sidecar-plans.md:71` to line 75 and line 111
+  to line 134, and `docs/protocol/mokly-sidecar-recipes.md:43` to line 46, in
+  the section "Capture Modes".
 - **Reason:** The performance orchestrator deferred this real-use
   investigation and authorized no product change in the branch that found
   the mechanism, which changes no product code.
@@ -37,13 +45,15 @@
   - **Plan record:** the resolution plan of one captured compile, which the
     core of a Serve head keeps with the reuse evidence of that compile.
 - **Background:**
+  - The performance orchestrator was the coordinating session of the Serve
+    speed work of 2026-11-18 to 2026-11-24.
   - A Mokly build or Serve session runs a Rust core and Node sidecars. A
     sidecar runs esbuild. A captured compile, in the `full` capture mode,
     also returns reuse evidence: the files, folder lists, and absent paths
     that resolution read.
   - Serve's head sends captured compiles only until it publishes its first
-    state, at `docs/protocol/mokly-sidecar-recipes.md:32` to line 35. Its
-    later edits record no reuse evidence.
+    state, at `docs/protocol/mokly-sidecar-recipes.md:43` to line 46, in the
+    section "Capture Modes". Its later edits record no reuse evidence.
   - What durable evidence enables:
     - The bundle cache, the disk cache of compiled bundles, admits only a
       compilation with complete and durable evidence, at
@@ -66,16 +76,21 @@
     the store.
   - Why every ancestor folder is a witness:
     - For each bare import, the sidecar records a `node_modules` candidate in
-      every ancestor folder of the importer, up to `/`, at
-      `resolution-evidence.ts:170` to line 189. It does this also when a
-      nearer folder holds the package. An absent candidate becomes an absent
-      input, at `physical-inputs.ts:172` to line 197.
+      every ancestor folder of the importer, up to `/`. It does this also
+      when a nearer folder holds the package. The loop is at
+      `resolution-evidence.ts:179` to line 182 (`ResolutionEvidence.capture`).
+      It takes the folders from `package-lookup.ts:37`
+      (`packageDirectories`), which walks the ancestors at line 51
+      (`ancestorNodeModules`). An absent candidate becomes an absent input,
+      at `physical-inputs.ts:181` (`PhysicalInputs.candidate`), through line
+      157 (`directory`).
     - For each recorded path, absent paths included, `pathLinks` visits each
-      parent folder up to `/`, at `physical-inputs.ts:199` to line 219. Each
-      existing folder becomes a witness through `linkTarget`, at
-      `physical-input-reader.ts:118`. `CapturePaths.walk` does the same for
-      each existing path that the sidecar resolves, at `capture-paths.ts:59`
-      to line 112.
+      parent folder up to `/`, at `physical-path-inputs.ts:116` to line 142
+      (`PhysicalPathInputs.pathLinks`). Each existing folder becomes a
+      witness through `linkTarget`, at `physical-input-reader.ts:139`
+      (`PhysicalInputReader.linkTarget`). `CapturePaths.walk` does the same
+      for each existing path that the sidecar resolves, at
+      `capture-paths.ts:59` to line 112.
     - So the witnesses include the repository folder and each folder above
       it, such as the home folder and `/`. The stamps of a folder change when
       an entry is created, removed, or renamed directly in it.
@@ -145,17 +160,35 @@
       attempt 2 of the run reran the failed jobs, and its full Node suite
       passed all 3130 tests.
   - Test isolation and its limit:
-    - Two shared helpers give eight tests their own owner folders under
-      `target/durable-capture-fixtures` in the checkout.
-      `durable_fixture::create(Owner)` in
-      `crates/mokly-test-support/src/durable_fixture.rs` serves six Rust
-      tests, the nine-case test included. `durableRoot(context, owner)` in
-      `tests/helpers/durable_fixture.ts` serves the two Node tests above.
+    - Two shared helpers give each owner its own folder under
+      `target/durable-capture-fixtures` in the checkout. They serve 16 tests.
+    - `durable_fixture::create(Owner)` in
+      `crates/mokly-test-support/src/durable_fixture.rs` has 8 owners. They
+      serve 14 Rust tests:
+      - 3 tests in `crates/mokly-compare/tests/bundle_pool_tests.rs`
+      - 1 test in `crates/mokly-compare/tests/config_dir_pool_tests.rs`
+      - 2 tests in
+        `crates/mokly-render/tests/integration/plan_invalidation_tests.rs`
+      - 7 tests in
+        `crates/mokly-render/tests/integration/plan_candidate_tests.rs`, all
+        with the owner `RenderPlanCandidates`, through `plan_support.rs:41`
+        (`Fixture::new`)
+      - 1 test in `crates/mokly-cli/tests/serve_js/postcss_restart_tests.rs`
+    - The nine-case test is the controlled Rust test above, in
+      `plan_invalidation_tests.rs`. Its owner is `RenderPlanChanges`.
+    - `durableRoot(context, owner)` in `tests/helpers/durable_fixture.ts` has
+      2 owners. They serve the two Node tests above.
+    - #352 added both helpers on 2026-11-20, with 6 Rust owners for 6 tests.
+      On 2026-11-21, #450 added the owner `RenderPlanCandidates`. On
+      2026-11-22, #470 added the owner `ServePostcssRestart`. The runs with
+      the helpers below used the 6 Rust owners of #352.
     - Each helper creates the `rust` and `node` folders and every owner folder
-      of its runtime before it returns a fixture. Only the owner test creates
-      or removes entries in its folder. Each scoped child goes after use, and
-      the empty owner folders stay. The anchor is the `target` folder of the
-      checkout, also when `CARGO_TARGET_DIR` names another folder.
+      of its runtime before it returns a fixture. Only the tests of an owner
+      create or remove entries in its folder. The 7 tests of
+      `RenderPlanCandidates` take one lock in `plan_support.rs`, so they run
+      one at a time. Each scoped child goes after use, and the empty owner
+      folders stay. The anchor is the `target` folder of the checkout, also
+      when `CARGO_TARGET_DIR` names another folder.
     - Matching controls with the helpers passed. A change in `target/tmp`
       came during a capture of two `bundle_pool_tests` tests of
       `mokly-compare`. A change in `/tmp` came during the configDir test, and
@@ -254,3 +287,12 @@
     it records the stale module selections that the durable check keeps out
     of the bundle cache. A narrower witness rule from this task must still
     keep them out.
+  - [sequential-evidence-capture-cost.md](./sequential-evidence-capture-cost.md):
+    the same capture code, because a narrower witness rule from this task
+    changes the cold capture cost that it records.
+  - [capture-mount-root-match.md](./capture-mount-root-match.md): the same
+    ancestor witnesses. On Windows, a mounted folder on the walk keeps the
+    compilations of its volume out of the bundle cache.
+  - [stylesheet-cache-across-restarts.md](./stylesheet-cache-across-restarts.md):
+    the same stable capture rule, which its parked store would use to admit
+    records.

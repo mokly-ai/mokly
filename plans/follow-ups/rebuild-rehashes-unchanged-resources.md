@@ -29,13 +29,19 @@
     XXH3-128 digest, and the SHA-256 tag of its bytes.
   - **Stylesheet artifact:** the compiled CSS of one stylesheet route that the
     graph keeps in its byte-bounded render cache.
+  - **Official check:** the paired measurement of the performance
+    orchestrator, the coordinating session of the Serve speed work of
+    2026-11-18 to 2026-11-24, on its own machine.
+  - **Cold pair:** one cold Serve start of each compared version, back to
+    back, as one sample of an official check.
 - **Background:**
   - The user's condition of 2026-11-22 for the validators: "Compute each ETag
     once for each resource version, not on every request." The branch reads
     it as once for each version and render generation.
-  - Each generated stylesheet and authored asset carries a strong `ETag`, the
-    SHA-256 of its bytes, under the Routes section of
-    `docs/protocol/mokly-runtime.md`. The test
+  - Each generated stylesheet and authored asset carries a strong `ETag` of
+    its bytes, under the Routes section of `docs/protocol/mokly-runtime.md`.
+    The code makes that tag the SHA-256 of the bytes, in
+    `crates/mokly-server/src/validator.rs`. The test
     `changed_stylesheet_at_same_url_rejects_old_etag` in
     `crates/mokly-server/tests/shared_assets/cache_tests.rs` shows that a
     changed stylesheet never gets a 304 for its old tag.
@@ -70,6 +76,9 @@
     `raw_lookup` rejects routes that are not documents. `origin/main` copied
     the bytes for each request, and the largest example stylesheet has
     15 KB.
+  - On 2026-11-24, #488 grew the CSS sources of `examples/basic` from 67,003
+    bytes in 39 files to 117,487 bytes in 50 files. The 132 KB and 15 KB
+    figures predate that change.
   - `SnapshotFactory::replace` for `Projector` in
     `crates/mokly-server/src/snapshot.rs` already receives the previous
     snapshot, so Serve can hand records to the next generation there.
@@ -78,9 +87,9 @@
   Serve, build, and comparison reads have no common source for the bytes and
   the digest of one stylesheet version.
 - **Impact if no action:** After each rebuild, Serve repeats one SHA-256 pass
-  for each served stylesheet and authored file, at most 132 KB on
-  `examples/basic`. Each stylesheet request also copies the CSS out of the
-  graph and runs one XXH3 pass.
+  for each served stylesheet and authored file. On `examples/basic`, these
+  bytes were at most 132 KB before #488 of 2026-11-24. Each stylesheet
+  request also copies the CSS out of the graph and runs one XXH3 pass.
 - **Root question:** How can Serve revalidate stylesheets and authored files
   without keeping response bytes outside every byte bound, and compute each
   tag once for each resource version?
@@ -104,20 +113,22 @@
     `SnapshotFactory::replace` passes the store to the new `GraphDocuments`
     through a new `Documents` method, and keeps only the routes of the new
     generation. Cost: each request still copies the CSS and runs one XXH3
-    pass. The store survives a rebuild, so the orchestrator can ask for new
-    cold pairs. `backend.rs` and `snapshot.rs` were near the 300-line cap of
+    pass. The store survives a rebuild. So D needs new cold pairs to measure
+    its memory. `backend.rs` and `snapshot.rs` were near the 300-line cap of
     the Rust file length lint on 2026-11-23. Effort: Medium.
   - **E.** Keep the records of the branch: one record for each route for one
     generation. This is the state after the review fix of 2026-11-23.
     Effort: Small.
 - **Shared assumptions:**
-  - The tag is the SHA-256 of the sent bytes, and a changed resource never
-    gets a 304 for its old tag. Source: the strong `ETag` rule of
-    `docs/protocol/mokly-runtime.md` and the test
+  - A changed resource never gets a 304 for its old tag. Source: the strong
+    `ETag` rule of `docs/protocol/mokly-runtime.md` and the test
     `changed_stylesheet_at_same_url_rejects_old_etag`. It stays.
+  - The tag is the SHA-256 of the sent bytes. Source: the code of
+    `crates/mokly-server/src/validator.rs`. No protocol page names the hash.
   - The bound for the memory of Serve is the whole-tree peak within 2% of
-    `main`, not the render cache. Source: the bars of the official check. No
-    protocol page bounds the stylesheet copy of Serve. It stays.
+    `main`, not the render cache. Source: the acceptance limits of the
+    official check. No protocol page bounds the stylesheet copy of Serve. It
+    stays.
   - An unchanged resource keeps its tag across a rebuild. Source: the strict
     reading of the user's condition. A, B, C, and D take the strict reading.
     E drops it, as the branch does.
@@ -146,6 +157,9 @@
     `plans/follow-ups/certified-core-stylesheet-records.md` change
     `crates/mokly-render/src/stylesheet_store.rs`. When B reaches that file,
     design it with those items.
+  - `plans/follow-ups/same-route-waits-hold-workers.md` changes the same
+    `GraphDocuments::read_stylesheet`: its option D needs a short record lock
+    when records survive a rebuild.
 - **Recommendation:** B. It gives Serve, build, and comparison one source of
   the bytes and the digest of each stylesheet version, and it keeps each tag
   across a rebuild, so each tag is computed once for each version. D is the

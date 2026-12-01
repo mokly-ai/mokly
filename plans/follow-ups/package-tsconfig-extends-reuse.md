@@ -290,6 +290,7 @@
   - [in-process-resolution-coherence.md](./in-process-resolution-coherence.md):
     its option E is the same kind of esbuild observer as I. Each item can
     merge alone.
+  - [marked-scope-read-reuse.md](./marked-scope-read-reuse.md): the same configuration chain. A cache of scope reads changes nothing for a package `extends`, because that file gets no scope read result.
 - **Recommendation:** G. It gives captured reuse and removes the marked stale
   output, also after a base change, and a lookup-order miss costs only
   reuse. With F, a parity miss gives complete but wrong evidence, so every

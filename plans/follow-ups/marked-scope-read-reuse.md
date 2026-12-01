@@ -7,11 +7,14 @@
 - **Added:** 2026-11-18, from the performance orchestrator's acceptance of the
   post-compile reads of marked Serve edit compiles, on branch
   `calummoore/mokly-absolute-paths-evidence-fix-zqzl`.
-- **Location:** `packages/mokly/src/sidecar/bundle-recipe.ts:58` to line 62,
+- **Location:** `packages/mokly/src/sidecar/bundle-recipe.ts:119` to line 128,
   `packages/mokly/src/sidecar/serve-edit-imports.ts:61`,
   `packages/mokly/src/sidecar/serve-edit-paths.ts:41` and line 104 to line
-  116, `packages/mokly/src/sidecar/config-inputs.ts:34` to line 48 and line
-  131, `packages/mokly/src/sidecar/physical-path-inputs.ts:35`,
+  116, `packages/mokly/src/sidecar/serve-edit-lookups.ts:36` (`mapped.accept`)
+  and line 45 (`mapped.finish`),
+  `packages/mokly/src/sidecar/config-inputs.ts:49` to line 63
+  (`ConfigInputs.scope`) and line 157 (`ConfigChain.read`),
+  `packages/mokly/src/sidecar/physical-path-inputs.ts:44`,
   `packages/mokly/src/sidecar/mapped-selection.ts:46`, and
   `packages/mokly/src/sidecar/measurements.ts:5`.
 - **Reason:** The performance orchestrator accepted these reads on each edit
@@ -29,11 +32,13 @@
     the candidates of a `paths` mapping or a `baseUrl`.
   - **Live inputs:** the files, folder lists, and metadata whose change ends
     the reuse of a marked compile.
+  - **Performance orchestrator:** the coordinating session of the Serve speed
+    work of 2026-11-16 to 2026-11-24.
 - **Background:**
   - Since the absolute paths fix of 2026-11-18, `bundleRecipe` runs
     `ServeEditImports.record` after each marked compile, in the timing phase
     `sidecar.bundle.mapped-lookups`, at
-    `packages/mokly/src/sidecar/bundle-recipe.ts:58` to line 62. It calls
+    `packages/mokly/src/sidecar/bundle-recipe.ts:119` to line 128. It calls
     `serveEditLookups` in `packages/mokly/src/sidecar/serve-edit-lookups.ts`,
     which reads the edges of the compile's metafile once. For each authored
     bare import, `ServeEditPaths.accept`, at
@@ -41,24 +46,38 @@
     configuration chain of the importer's folder, places the selected module
     among the mapped candidates, and stages the earlier candidate folders and
     `package.json` candidates as live inputs.
+  - Later merges added other work to the same phase. On 2026-11-20, #413
+    added the package folder classification of `PackageFolderLookups`. On
+    2026-11-24, #501 added the workspace lookup check `WorkspaceLookups.marked`.
+    On 2026-11-27, #596 added `runtimeFiles`, `hasUnresolvedRequire`, and
+    `runtimeBuilds`, at `bundle-recipe.ts:123` to line 125. So the span now
+    times more than the scope reads.
+  - In `serveEditLookups`, `mapped.accept` makes the scope reads of
+    `ServeEditPaths`. `mapped.finish` makes its `stat` calls. The folder
+    classification reuses those cached scopes. It reads a scope itself only
+    when `ServeEditPaths` holds no scope for the folder, at
+    `packages/mokly/src/sidecar/package-folders.ts:83`
+    (`PackageFolders.lookup`).
   - One pass makes these reads:
-    - `lstat` of each component of each configuration path;
-    - a read, a hash, and a parse of each `tsconfig.json` and `jsconfig.json`
-      candidate and of each relative `extends` base;
-    - the canonical path of each defining configuration file, through
+    - `lstat` of each component of each configuration path.
+    - A read, a hash, and a parse of each `tsconfig.json` and `jsconfig.json`
+      candidate and of each relative `extends` base.
+    - The canonical path of each defining configuration file, through
       `PhysicalInputs.canonicalFile` at
-      `packages/mokly/src/sidecar/physical-path-inputs.ts:35`;
+      `packages/mokly/src/sidecar/physical-path-inputs.ts:44`.
     - `realpath` probes of each candidate target, each extension candidate,
       and each TypeScript rewrite candidate, such as `.ts` for `.js`, in
-      `mappedSelection` at `packages/mokly/src/sidecar/mapped-selection.ts:46`;
+      `mappedSelection` at `packages/mokly/src/sidecar/mapped-selection.ts:46`.
     - `stat` of each staged `package.json` candidate.
   - Each pass starts empty. `ServeEditPaths` keeps one scope map and one
     reader for one compile, at lines 104 to 116 of its file. `ConfigInputs`
     caches a scope only inside its reader, at
-    `packages/mokly/src/sidecar/config-inputs.ts:34` to line 48. So each edit
-    repeats every read. A metadata read stays within 1 MiB for each file, the
-    retained observations within 8 MiB, and the staged paths within the 8 MiB
-    `EVIDENCE_LIMIT`.
+    `packages/mokly/src/sidecar/config-inputs.ts:49` to line 63. On
+    2026-11-24, #501 moved the `extends` chain reader of `ConfigInputs` into
+    `ConfigChain`, at line 157 of that file. Its cache of parsed chains also
+    lasts one reader. So each edit repeats every read. A metadata read stays
+    within 1 MiB for each file, the retained observations within 8 MiB, and
+    the staged paths within the 8 MiB `EVIDENCE_LIMIT`.
   - A measurement before the CSS edge fix of the same branch compared commit
     `0fd6eced4` with `main` at `4614c4a90` in one real mokly-cloud fixture.
     It supplied the per-edit deltas of `catalogue.bundle`, the candidate
@@ -67,6 +86,9 @@
     - three interleaved rounds with an empty bundle cache: +19, +155, and
       -15 ms.
   - Overall, that is about +1.5% for each edit.
+  - On 2026-11-16, the user asked to keep improving the speed and the
+    reliability of Changes. The user gave the design decisions of that work
+    to the performance orchestrator.
   - The performance orchestrator accepted this cost on 2026-11-18, under the
     user's delegation of 2026-11-16, as the cost of correct marked reuse. The
     pass scans only metafile edges, its caches last one compile, its reads
@@ -83,8 +105,16 @@
     `plans/follow-ups/package-tsconfig-extends-reuse.md` records. A cache
     changes nothing for it.
 - **Task:**
-  1. Measure the `sidecar.bundle.mapped-lookups` span for each Serve edit on
-     mokly-cloud, and its share of the `sidecar.bundle` span.
+  1. Measure the scope reads of each Serve edit of the `docs/mockups`
+     catalogue, and their share of the `sidecar.bundle` span.
+     - Run `npx mokly serve --config mokly.config.json --debug-timings` from
+       the repository root. It records `sidecar.bundle` and its child span
+       `sidecar.bundle.mapped-lookups`.
+     - The mapped span also times the other work above. No finer span
+       exists, because `BundlePhase` in `measurements.ts` lists each phase.
+     - To time the scope reads of `ServeEditPaths` alone, time
+       `mapped.accept` and `mapped.finish` in `serveEditLookups`. A temporary
+       phase in a measurement build can time them.
   2. Compare two exact approaches:
      - A cache of parsed scopes across edits, proven by digests. It keeps
        each parsed chain with the digest, the identity, or the absence of
@@ -100,15 +130,35 @@
      Otherwise, record that the accepted cost stays.
 - **Impact if no action:** Each Serve edit keeps the accepted cost of about
   1.5%, also when no configuration or candidate changed.
-- **Needs:** Release builds of `main` and of the candidate change with
-  matching sidecars, the mokly-cloud catalogue, timing records with the
-  `sidecar.bundle.mapped-lookups` span, and the approval of the performance
-  orchestrator.
-- **Done when:** A recorded measurement compares the span for each edit
-  before and after the candidate change, and the performance orchestrator
-  ships one approach or records that the cost stays.
+- **Needs:**
+  - Release builds of `main` and of the candidate change, with matching
+    sidecars.
+  - The `docs/mockups` catalogue.
+  - Timing records of the mapped span and of the scope reads.
+  - The approval of the performance orchestrator.
+- **Done when:** A recorded measurement compares the scope read time of each
+  edit before and after the candidate change. The performance orchestrator
+  then ships one approach or records that the cost stays.
 - **Related:**
   - [marked-request-walk-allocation.md](./marked-request-walk-allocation.md):
     the same mapped span. That item covers the shared request walk and the
     folder classification. Its no-new-cache rule conflicts with the cache of
     this task.
+  - [marked-post-build-coherence.md](./marked-post-build-coherence.md): the
+    same post-compile pass, and its options A, F, and G add checks to the
+    span that this task measures.
+  - [jsconfig-resolution-input.md](./jsconfig-resolution-input.md): the same
+    configuration reads, because the live inputs hold no `extends` base file,
+    so a cache cannot use them as its proof.
+  - [package-tsconfig-extends-reuse.md](./package-tsconfig-extends-reuse.md):
+    the same configuration chain, because a package `extends` gets no scope
+    read result, so a cache changes nothing for it.
+  - [marked-package-entry-targets.md](./marked-package-entry-targets.md): the
+    same live inputs, because its fix adds earlier entry folders that a reuse
+    across edits must also keep current.
+  - [marked-sibling-file-candidates.md](./marked-sibling-file-candidates.md):
+    the same live lists, because its fix adds missing sibling folders that a
+    reuse of mapped selections must also check.
+  - [marked-hidden-basename-reuse.md](./marked-hidden-basename-reuse.md): the
+    same `mappedSelection` probes, because its fix changes the rewrite
+    candidates that a reuse of mapped selections must match.

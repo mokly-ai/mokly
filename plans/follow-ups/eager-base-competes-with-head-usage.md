@@ -13,7 +13,8 @@
   `crates/mokly-cli/src/serve_eager_admission.rs:42` to line 48,
   `crates/mokly-cli/src/serve_gate.rs:102` to line 160,
   `crates/mokly-cli/src/serve_pool.rs:166` to line 178,
-  `crates/mokly-sidecar/src/pool_eager.rs:11` to line 62, and the Admission
+  `crates/mokly-sidecar/src/pool_eager.rs:14` (`eager_claim`) to line 66,
+  and the Admission
   section of `docs/protocol/mokly-eager-base-preparation.md`.
 - **Reason:** On 2026-11-21 the owner accepted the Ready-only policy and gave
   this investigation to the time after the merge, so it does not block the
@@ -124,6 +125,9 @@
     - One bundle call can use about 55% of four cores.
     - One spare sidecar claim does not bound CPU, because one call runs both
       a Node process and an esbuild process.
+    - Since #479 on 2026-11-22, the pool sends `prepareContext` before the
+      base `bundle` call when the configuration names a PostCSS module. The
+      PostCSS child of the base context then starts during that call.
     - Views that the render store serves use CPU, but they make no sidecar
       call. So a gap in sidecar calls does not show an idle view slot.
     - The pass calls `PendingChanges::dispatched` when it has started its last
@@ -207,7 +211,15 @@
 - **Needs:** Release builds of the control and of each candidate with the same
   dist, Node, npm, and esbuild. A calm host with at least 4 vCPU and no other
   heavy process. The full large React fixture and the `mokly-cloud`
-  catalogue. Stable caches outside the repository and `/tmp`. The same
+  catalogue.
+  `npm run fixture:large -- --variant react --root .context/large-react`
+  makes the full fixture with its default sizes, as
+  `tests/fixtures/large/README.md` says. The `mokly-cloud` catalogue is the
+  cloud mockup catalogue, which now lives under `docs/mockups`.
+  `npm run benchmark:large -- --root .context/large-react --scenario all`
+  measures Serve startup, delivered Changes, and edits. It reports no head
+  usage time. It runs no interleaved control rounds. Stable caches outside
+  the repository and `/tmp`. The same
   whole-tree memory accounting as the accepted measurement. The approval of
   the owner for option C or for a root switch.
 - **Done when:** A calm interleaved measurement compares the Ready-only policy
@@ -224,3 +236,14 @@
   - [cold-start-base-overlap-memory.md](./cold-start-base-overlap-memory.md):
     the memory of early base work beside head usage. This item covers its CPU
     contention with the head usage pass. Neither result answers the other.
+  - [eager-claim-slot-ranking.md](./eager-claim-slot-ranking.md): the same
+    `eager_claim` slot choice in `pool_eager.rs`, whose rule option A keeps.
+  - [css-bundling-global-pool.md](./css-bundling-global-pool.md): a shared
+    cost, because eager base preparation can bundle base roots on the global
+    Rayon pool during the pass.
+  - [background-base-render-pool.md](./background-base-render-pool.md): the
+    same Serve gate in `serve_gate.rs`, where base work waits for head work.
+  - [capacity-reading-sampling-cost.md](./capacity-reading-sampling-cost.md):
+    the same measurement, because both items profile CPU in the background
+    pass of Serve, where eager base calls also read the pool capacity.
+  - [native-html-head-usage-overhead.md](./native-html-head-usage-overhead.md): the same head usage pass. Its option B measures the pass while the eager base work of #461 runs beside it.

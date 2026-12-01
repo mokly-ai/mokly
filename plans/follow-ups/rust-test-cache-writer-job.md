@@ -17,5 +17,8 @@
   - **C.** Add a `main`-only job for each host that builds every test target and saves the entry. The test and lint shards only restore it. Effort: Medium.
 - **Left out:** A saved entry for each test shard. The repository cache is already at its 10 GB limit.
 - **Wider fix:** C. The entry comes from the complete build and does not depend on the assignment.
+- **Related:**
+  - [testbox-trusted-rust-cache.md](./testbox-trusted-rust-cache.md): the same code. Testboxes restore the `mokly-tests` entry that this job saves.
+  - [workspace-contracts-cache-misses-openapi-builds.md](./workspace-contracts-cache-misses-openapi-builds.md): the same cause. One saving job decides what a shared Rust cache entry holds for each job that restores it.
 - **Recommendation:** B. It fills the entry only when it refreshes and adds no time to normal runs.
 - **Action:** fix after merge, apply B.

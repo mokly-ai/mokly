@@ -40,10 +40,15 @@
   assembly rendered 5,898 of 6,884 views again, one at a time. On a 4 vCPU,
   7.7 GiB development computer, `mokly build --no-changes` for conductive at
   `3371d05f2` fell from 349 s and 330 s to 255 s and 272 s with the change.
+  Since 2026-11-30 at 23:46Z, main-preview builds use `mokly-build-v11`. It
+  has the Dockerfile and the resources of v10, and its start command turns on
+  swap (#631). Production builds still use v10, as
+  `docs/ops/build-template.md` records.
 - **Task:**
   1. Wait for an `@mokly/mokly` release that contains the parallel output
      renders. `packages/mokly/package.json` gives the version on `main`. The
-     old CLI is the newest release without it.
+     old CLI is the newest release without it. The first release with the
+     change is 0.24.0, from #619 of 2026-12-01. So the old CLI is 0.23.0.
   2. In fresh one-shot sandboxes of `mokly-build-v10`, check out conductive at
      `3371d05f2`, install, and run `mokly build --no-changes --debug-timings`
      with the old CLI and the new CLI, two runs each, in turn. Create each
@@ -86,3 +91,6 @@
   - `plans/follow-ups/index-room-under-file-ceiling.md`: a risk to step 3. The
     conductive index is near the file limit, so a newer conductive commit can
     fail to publish.
+  - [default-sidecar-count.md](./default-sidecar-count.md): the same
+    measurement. It records Conductive runs at `3371d05f2` with different
+    sidecar counts.

@@ -118,6 +118,9 @@
   - [serve-plan-record-start-cost.md](./serve-plan-record-start-cost.md) owns
     a different cost: the start cost of the compiled import plan record and
     its encoding. This record does not cover it.
+  - [import-target-realpath-callbacks.md](./import-target-realpath-callbacks.md):
+    the same `classifyNativeTarget` checks, whose callback cost that item
+    measures.
 - **Recommendation:** A. The stop found no safe cut of 30 ms or more, and the
   three known cuts give only 5 to 12 ms together.
 - **Action:** No action. The stop of 2026-11-21 is settled, and no current

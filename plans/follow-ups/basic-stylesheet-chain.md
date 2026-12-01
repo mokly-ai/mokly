@@ -24,9 +24,15 @@
   - **Configuration evidence:** the dependencies and read evidence of the
     modules that the PostCSS configuration loads. They are the same for every
     stylesheet of one context.
+  - **Whole-tree peak:** the highest memory sample of all processes of one
+    Serve session.
+  - **2% bar:** the memory acceptance rule of the Serve speed work, which
+    keeps the whole-tree peak of a session within 2% of `main`.
 - **Background:**
   - The split comes from 20 warm `main` restarts of `examples/basic` at
     1a2534d03, with 2 sidecars, on a 4-vCPU machine, on one clock.
+  - On 2026-11-24, #488 redesigned the Basic catalogue. Its CSS files grew
+    from 39 to 50. The counts and times of this item predate that change.
   - Each start sends 38 `processCss` requests, from about 382 ms to about
     1,379 ms after the core start. `serve.ready` came at 1,496 ms on the mean.
   - The first request waits about 167 ms for the child. Two more follow. Then
@@ -60,7 +66,10 @@
     record as it does in memory. Projection: a later request falls from about
     12 ms to about 7 ms, so a warm basic start ends about 150 to 200 ms
     sooner. Memory: lower, about 8 MB less JSON for each start. It changes
-    the result rules of the PostCSS page. Effort: Large.
+    the result rules under
+    [Contexts](../../docs/protocol/mokly-sidecar-postcss.md#contexts) and
+    [Read Evidence](../../docs/protocol/mokly-sidecar-postcss.md#read-evidence)
+    of the PostCSS page. Effort: Large.
   - **C.** Fewer requests: one request carries several stylesheets of the
     later batch. Projection alone: about 50 to 100 ms less round-trip work.
     With one copy of the configuration evidence for each batch, it reaches
@@ -71,14 +80,17 @@
     request while the child still sends the previous reply. Projection: a
     later request falls toward 6 to 7 ms, so about 150 to 200 ms. Memory:
     about the same. It needs read evidence for each request, because the read
-    observers of the child cover the whole process today, and it changes the
-    rule that requests on one sidecar run in order. Effort: Large.
+    observers of the child cover the whole process today. It changes the
+    [Transport](../../docs/protocol/mokly-sidecar.md#transport) rule that
+    requests on one sidecar run in order. Effort: Large.
   - **E.** A second child during the start: the later batch splits over two
     children of one context. Projection: the batch time halves, minus a
     second configuration load of 150 to 185 ms beside the first, so about 100
     to 200 ms. Memory: about 185 to 195 MiB more while both children live,
-    which likely exceeds a 2% bar. It changes the rule of one child for each
-    context. Effort: Large.
+    which likely exceeds the 2% bar. It changes two rules under
+    [Contexts](../../docs/protocol/mokly-sidecar-postcss.md#contexts): one
+    child for each context, and one request of a context at a time. Effort:
+    Large.
   - **F.** Keep stylesheet bundles across restarts. Parked, because no
     PostCSS result has complete evidence. See
     [stylesheet-cache-across-restarts.md](./stylesheet-cache-across-restarts.md).
@@ -89,13 +101,17 @@
 - **Wider fix:** None. This is a speed opportunity, not a class of defect.
 - **Previous examples:** #242 kept one copy of the module evidence of a
   context in the core.
-  [postcss-config-inputs-per-record.md](./postcss-config-inputs-per-record.md)
-  shares the configuration's local inputs across records in memory.
 - **Related:**
   - [light-sidecar-entry.md](./light-sidecar-entry.md) records the closed
     experiment that measured this split.
   - [postcss-request-order-varies.md](./postcss-request-order-varies.md)
     concerns the order of the same requests. Options C and D change it.
+  - [stylesheet-cache-across-restarts.md](./stylesheet-cache-across-restarts.md):
+    the parked store of option F, which targets the same warm Basic
+    stylesheet time before `serve.ready`.
+  - [postcss-config-inputs-per-record.md](./postcss-config-inputs-per-record.md):
+    in memory, each record repeats the same configuration inputs, and its
+    option C shares one inventory for each context, like option B.
 - **Recommendation:** B. It removes the largest measured part of a later
   request and lowers memory, without a second child or a new request order.
 - **Action:** ask the user, because each option changes a protocol rule, and
