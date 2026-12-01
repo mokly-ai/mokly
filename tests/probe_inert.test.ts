@@ -55,7 +55,21 @@ test("after handshake the relay forwards only a valid parent token to the contro
   fixture.control(worker);
   fixture.send(token);
   assert.deepEqual(fixture.workerMessages, [token]);
-  assert.equal(fixture.messages.length, 1);
+  assert.deepEqual(fixture.messages, [
+    {
+      data: encodeMessage(nonce, { type: "ready" }),
+      origin: "https://app.test",
+    },
+    {
+      data: JSON.stringify({
+        channel: "mokly-frame-access",
+        version: 1,
+        type: "request",
+        controlled: true,
+      }),
+      origin: "https://app.test",
+    },
+  ]);
   fixture.send(encodeMessage(nonce, { type: "dispose" }));
 });
 

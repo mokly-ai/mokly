@@ -3,6 +3,15 @@ import test from "node:test";
 
 import { fakeFrame, frameView } from "../../../tests/helpers/fake_frame.js";
 import { postMessageAdapter } from "../dist/adapters/post_message_adapter.js";
+import type { FrameEvent } from "../dist/frame_adapter.js";
+
+import {
+  accessClock,
+  accessFrame,
+  frameOrigin,
+  now,
+  pageTransition,
+} from "./access_adapter_fixture.js";
 
 /** A message of the version 3 probe that Mokly 0.21.0 embeds in its pages. */
 const earlier = (nonce: string, type: string) =>
@@ -59,4 +68,59 @@ test("a version 3 reply from another origin, for another mount, or of another sh
   fake.send({ type: "ack", requestId }, nonce);
   await cleared;
   mounted.dispose();
+});
+
+test("a version 3 ready after an access reload rejects with version and reports no access failure", async (context) => {
+  const clock = accessClock(context);
+  const onAccessFailure = context.mock.fn();
+  const frame = accessFrame(
+    postMessageAdapter({
+      frameOrigin,
+      access: async () => ({ token: "initial", expiresAt: now + 120_000 }),
+      onAccessFailure,
+    }),
+  );
+  const rejected = assert.rejects(frame.mount, { code: "version" });
+  await frame.start();
+  frame.access("reload");
+  frame.load();
+  frame.raw(earlier(frame.nonce(), "ready"));
+  await rejected;
+  clock.tick(10_000);
+  assert.equal(onAccessFailure.mock.callCount(), 0);
+  frame.assertListenersRemoved();
+});
+
+test("a version 3 ready during restore disposes version 4 and rejects pending work without an error event", async (context) => {
+  const clock = accessClock(context);
+  const frame = accessFrame(postMessageAdapter({ frameOrigin }));
+  frame.load();
+  const nonce = frame.nonce();
+  const handshake = frame.posts.slice();
+  const mounted = await frame.ready();
+  context.after(mounted.dispose);
+  const events: FrameEvent[] = [];
+  mounted.subscribe((event) => events.push(event));
+  const pending = assert.rejects(mounted.listInstanceBoundaries(), {
+    code: "version",
+  });
+  const beforeRestore = frame.posts.length;
+  frame.window.dispatchEvent(pageTransition("pagehide"));
+  frame.window.dispatchEvent(pageTransition("pageshow"));
+  assert.deepEqual(frame.posts.slice(beforeRestore), handshake);
+  frame.raw(earlier(nonce, "ready"));
+  assert.deepEqual(frame.posts.at(-1), {
+    origin: frameOrigin,
+    data: JSON.stringify({
+      channel: "mokly-frame-probe",
+      version: 4,
+      nonce,
+      type: "dispose",
+    }),
+  });
+  await pending;
+  await assert.rejects(mounted.listInstanceBoundaries(), { code: "disposed" });
+  clock.tick(5_000);
+  assert.deepEqual(events, []);
+  frame.assertListenersRemoved();
 });

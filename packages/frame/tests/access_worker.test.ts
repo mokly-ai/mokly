@@ -51,13 +51,16 @@ test("the worker confirms committed storage and keeps the newest own-window toke
   assert.equal(worker.send(token("bad token", 20)), undefined);
   assert.deepEqual(worker.acknowledgements, []);
   await Promise.all([
-    worker.send(token("newest", 10)),
-    worker.send(token("older", 9)),
+    worker.send(token("first", 10)),
+    worker.send(token("newest", 9)),
   ]);
-  assert.deepEqual(storage.writes, [{ token: "newest", expiresAt: 10 }]);
+  assert.deepEqual(storage.writes, [
+    { token: "first", expiresAt: 10 },
+    { token: "newest", expiresAt: 9 },
+  ]);
   assert.deepEqual(worker.acknowledgements, [
     { data: tokenStored, writes: 1 },
-    { data: tokenStored, writes: 1 },
+    { data: tokenStored, writes: 2 },
   ]);
   const restarted = accessWorker(code, storage);
   await restarted.fetch(new Request(screen));
@@ -68,7 +71,7 @@ test("the worker confirms committed storage and keeps the newest own-window toke
   storage.abortNextTransaction();
   await restarted.send(token("uncertain", 11));
   assert.deepEqual(restarted.acknowledgements, [
-    { data: tokenStorageFailed, writes: 1 },
+    { data: tokenStorageFailed, writes: 2 },
   ]);
 });
 

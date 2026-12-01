@@ -43,7 +43,7 @@ test("the access request stops the start page handshake before or after its load
     frame.raw(rawAccess("request"), frameOrigin, undefined, [{}]);
     frame.raw(rawAccess("request").replace('"version":1', '"version":2'));
     assert.equal(access.mock.callCount(), 0);
-    if (earlier) frame.access("request");
+    if (earlier) frame.access("request", true);
     frame.load();
     if (!earlier) frame.access("request");
     assert.deepEqual(
@@ -53,6 +53,9 @@ test("the access request stops the start page handshake before or after its load
     if (!earlier) frame.send({ type: "ready" }, frame.nonce());
     clock.tick(20_000);
     assert.equal(access.mock.callCount(), 1);
+    assert.deepEqual(access.mock.calls[0]?.arguments, [
+      { workerFailed: earlier },
+    ]);
     const token = frame.nextPost();
     frame.access("reload");
     credentials.resolve(grant);
@@ -65,15 +68,76 @@ test("the access request stops the start page handshake before or after its load
     );
     frame.load();
     const mounted = await frame.ready();
-    frame.access("request");
-    assert.equal(access.mock.callCount(), 1);
+    const relayToken = frame.nextPost();
+    frame.access("request", true);
+    assert.equal(access.mock.callCount(), 2);
+    assert.deepEqual(access.mock.calls[1]?.arguments, [
+      { workerFailed: false },
+    ]);
+    assert.deepEqual(
+      await relayToken,
+      tokenPacket(grant.token, grant.expiresAt),
+    );
     mounted.dispose();
   }
 });
 
+test("a ready frame gets one token even when it repeats its request before and after the answer", async (context) => {
+  accessClock(context);
+  const credentials = deferred<typeof grant>();
+  const access = context.mock.fn(() => credentials.promise);
+  const onAccessFailure = context.mock.fn();
+  const frame = accessFrame(
+    postMessageAdapter({ frameOrigin, access, onAccessFailure }),
+  );
+  frame.load();
+  const nonce = frame.nonce();
+  const mounted = await frame.ready();
+  context.after(mounted.dispose);
+  const beforeRequest = frame.posts.length;
+  const token = frame.nextPost();
+  frame.access("request", true);
+  frame.access("request", true);
+  assert.equal(access.mock.callCount(), 1);
+  assert.deepEqual(access.mock.calls[0]?.arguments, [{ workerFailed: false }]);
+  credentials.resolve(grant);
+  assert.deepEqual(await token, tokenPacket(grant.token, grant.expiresAt));
+  frame.access("request");
+  await setImmediate();
+  assert.equal(access.mock.callCount(), 1);
+  assert.deepEqual(frame.posts.slice(beforeRequest), [await token]);
+  assert.equal(onAccessFailure.mock.callCount(), 0);
+  const measurement = mounted.contentBox!();
+  frame.send({ type: "content-box", requestId: 1, contentBox: null }, nonce);
+  assert.equal(await measurement, null);
+});
+
+test("disposal drops a pending answer to a ready frame's access request", async (context) => {
+  const clock = accessClock(context);
+  const credentials = deferred<typeof grant>();
+  const access = context.mock.fn(() => credentials.promise);
+  const frame = accessFrame(postMessageAdapter({ frameOrigin, access }));
+  frame.load();
+  const mounted = await frame.ready();
+  frame.access("request", true);
+  assert.equal(access.mock.callCount(), 1);
+  mounted.dispose();
+  frame.assertListenersRemoved();
+  credentials.resolve(grant);
+  await setImmediate();
+  clock.tick(500_000);
+  assert.deepEqual(frame.messageTypes(), [
+    "hello",
+    "hello",
+    "dispose",
+    "dispose",
+  ]);
+  assert.equal(access.mock.callCount(), 1);
+});
+
 test("a second request or an unavailable report fails the active phase once", async (context) => {
   accessClock(context);
-  for (const message of ["request", "unavailable"]) {
+  for (const message of ["request", "unavailable"] as const) {
     const onAccessFailure = context.mock.fn();
     const credentials = deferred<typeof grant>();
     const access = context.mock.fn(() => credentials.promise);

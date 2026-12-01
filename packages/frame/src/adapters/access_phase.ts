@@ -11,8 +11,9 @@ type Stage =
   | "closed";
 
 interface AccessPhase {
-  request(): Promise<AccessToken>;
+  request(workerFailed: boolean): Promise<AccessToken>;
   send(token: AccessToken): void;
+  joinRenewal(): () => void;
   onFailure: (() => void) | undefined;
 }
 
@@ -26,7 +27,10 @@ export function frameHandshake(
   let stage: Stage = "loading";
   let timer: number | undefined;
   let tokenSent = false;
+  let requestedAfterReady = false;
+  let releaseRenewal: (() => void) | undefined;
   const starting = () => stage === "start-loading" || stage === "start-loaded";
+  const joinRenewal = () => (releaseRenewal ??= access?.joinRenewal());
   const failAccess = () => {
     dispose("unavailable");
     try {
@@ -48,7 +52,7 @@ export function frameHandshake(
       else dispose("disposed");
     }
   }
-  async function acceptRequest(route: AccessPhase) {
+  async function acceptRequest(route: AccessPhase, controlled: boolean) {
     if (stage !== "loading" && stage !== "hello") {
       failAccess();
       return;
@@ -57,7 +61,7 @@ export function frameHandshake(
     stage = stage === "loading" ? "start-loading" : "start-loaded";
     let token: AccessToken;
     try {
-      token = await route.request();
+      token = await route.request(controlled);
     } catch {
       if (starting()) dispose("unavailable");
       return;
@@ -69,6 +73,17 @@ export function frameHandshake(
       route.send(token);
     } catch {
       dispose("disposed");
+    }
+  }
+  async function acceptReadyRequest(route: AccessPhase) {
+    if (requestedAfterReady) return;
+    requestedAfterReady = true;
+    joinRenewal();
+    try {
+      const token = await route.request(false);
+      if (stage === "ready") route.send(token);
+    } catch {
+      // The mount is already ready. Leave renewal to the clock.
     }
   }
   return {
@@ -88,10 +103,15 @@ export function frameHandshake(
       }
     },
     receive(data: unknown): boolean {
-      if (!access || stage === "ready" || stage === "closed") return false;
+      if (!access || stage === "closed") return false;
       const message = decodeAccessMessage(data);
       if (!message) return false;
-      if (message.type === "request") void acceptRequest(access);
+      if (stage === "ready") {
+        if (message.type === "request") void acceptReadyRequest(access);
+        return true;
+      }
+      if (message.type === "request")
+        void acceptRequest(access, message.controlled);
       if (message.type === "reload" && stage === "start-loaded" && tokenSent) {
         win.clearTimeout(timer);
         stage = "reloading";
@@ -109,9 +129,13 @@ export function frameHandshake(
       stage = "ready";
       return true;
     },
+    joinRenewalAfterReload() {
+      if (tokenSent) joinRenewal();
+    },
     dispose() {
       stage = "closed";
       win.clearTimeout(timer);
+      releaseRenewal?.();
     },
   };
 }

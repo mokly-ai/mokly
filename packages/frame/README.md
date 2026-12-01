@@ -216,7 +216,9 @@ of spelling them in source.
   version 3 handshake and the check of its reply, through which
   `postMessageAdapter` rejects a page from an earlier Mokly with `version`
 - [`src/adapters/access_phase.ts`](./src/adapters/access_phase.ts) runs the
-  start page and probe handshakes of one mount.
+  start page and probe handshakes of one mount, answers its first access
+  request after `ready`, and adds the mount to the renewal clock when it has
+  asked and is ready.
 - [`src/adapters/access_renewal.ts`](./src/adapters/access_renewal.ts) schedules
   token renewal and delivers the answer to the ready frames that asked for a
   token.

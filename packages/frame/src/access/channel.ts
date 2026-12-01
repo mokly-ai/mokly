@@ -17,7 +17,8 @@ export interface AccessToken {
 }
 
 export type AccessMessage =
-  | { type: "request" | "reload" | "unavailable" }
+  | { type: "request"; controlled: boolean }
+  | { type: "reload" | "unavailable" }
   | ({ type: "token" } & AccessToken);
 
 export function validAccessToken(value: unknown): value is AccessToken {
@@ -43,9 +44,12 @@ export function decodeAccessMessage(data: unknown): AccessMessage | undefined {
   if (type === "token" && shape(message, 5) && validAccessToken(message))
     return { type, token: message.token, expiresAt: message.expiresAt };
   if (
-    (type === "request" || type === "reload" || type === "unavailable") &&
-    shape(message, 3)
+    type === "request" &&
+    typeof message.controlled === "boolean" &&
+    shape(message, 4)
   )
+    return { type, controlled: message.controlled };
+  if ((type === "reload" || type === "unavailable") && shape(message, 3))
     return { type };
 }
 

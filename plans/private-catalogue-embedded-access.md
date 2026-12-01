@@ -637,19 +637,24 @@ change its message shapes.
 
 Depends on: 9c
 
-- [ ] Probe relay: after the handshake, send `request` once when an access
+- [x] Probe relay: after the handshake, send `request` once when an access
       worker controls the document. Keep the probe within its 12,288-byte
       budget.
-- [ ] Adapter: answer a `request` after `ready`; add a frame to the renewal
+      Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
+- [x] Adapter: answer a `request` after `ready`; add a frame to the renewal
       clock only when it has asked and is ready; send renewals only to those
       frames; pass the start page's flag to the host's `access` callback.
-- [ ] Start page: send whether an access worker controls the page in its
+      Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
+- [x] Start page: send whether an access worker controls the page in its
       `request`; unregister a controlling access worker when the cookie check
       passes, before the reload.
-- [ ] Access worker: store the newest delivered token. Delete
+      Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
+- [x] Access worker: store the newest delivered token. Delete
       `plans/follow-ups/access-worker-keeps-latest-expiry-unverified.md`.
-- [ ] Package tests for each rule. Regenerate the contract fixtures with
+      Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
+- [x] Package tests for each rule. Regenerate the contract fixtures with
       `cargo xtask mokly-fixtures`.
+      Branch: `calummoore/embedded-access-renewal-by-request-fvgi`.
 
 ## Milestone 9e: App fresh token for a failed worker
 

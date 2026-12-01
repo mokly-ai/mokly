@@ -11,13 +11,17 @@ const MIN_CALL_INTERVAL = 10_000;
 const MAX_TIMER_DELAY = 2_147_483_647;
 
 type Send = (message: string) => void;
+export type RequestAccess = (request: {
+  workerFailed: boolean;
+}) => Promise<AccessToken>;
+
 interface ReceiverGroup {
   frames: Set<Send>;
   stopListening(): void;
 }
 
 /** One renewal clock for all mounts of an adapter. */
-export function accessRenewal(access: () => Promise<AccessToken>) {
+export function accessRenewal(access: RequestAccess) {
   const receivers = new Map<Window, ReceiverGroup>();
   let token: AccessToken | undefined;
   let lastCallAt = 0;
@@ -34,22 +38,22 @@ export function accessRenewal(access: () => Promise<AccessToken>) {
     const delay = Math.min(Math.max(due - Date.now(), 0), MAX_TIMER_DELAY);
     timer = setTimeout(checkDue, delay);
   }
-  async function request(): Promise<AccessToken> {
+  async function request(workerFailed: boolean): Promise<AccessToken> {
     lastCallAt = Date.now();
     schedule();
-    const current: unknown = await access();
+    const current: unknown = await access({ workerFailed });
     if (!validAccessToken(current) || current.expiresAt <= Date.now())
       throw new FrameError("unavailable");
     return { token: current.token, expiresAt: current.expiresAt };
   }
   function remember(current: AccessToken) {
-    if (!token || current.expiresAt >= token.expiresAt) token = current;
+    token = current;
     schedule();
   }
   async function renew() {
     renewing = true;
     try {
-      const current = await request();
+      const current = await request(false);
       if (!receivers.size) return;
       remember(current);
       const message = encodeAccessMessage({ type: "token", ...current });

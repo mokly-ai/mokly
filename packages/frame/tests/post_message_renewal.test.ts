@@ -17,7 +17,7 @@ import {
 } from "./access_adapter_fixture.js";
 import { probeHarness } from "./probe_wire_fixture.js";
 
-test("renewal starts a minute before expiry and sends one token to every ready frame", async (context) => {
+test("renewal starts a minute before expiry and sends one token only to ready frames that asked", async (context) => {
   const clock = accessClock(context);
   const initial = { token: "initial", expiresAt: now + 120_000 };
   const update = { token: "next", expiresAt: now + 240_000 };
@@ -52,19 +52,77 @@ test("renewal starts a minute before expiry and sends one token to every ready f
   first.document.dispatchEvent(new Event("visibilitychange"));
   clock.tick(20_000);
   assert.equal(access.mock.callCount(), 2);
-  const delivery = Promise.all([first.nextPost(), direct.nextPost()]);
+  const delivery = first.nextPost();
   renewing.resolve(update);
-  assert.deepEqual(await delivery, [
-    tokenPacket(update.token, update.expiresAt),
-    tokenPacket(update.token, update.expiresAt),
+  assert.deepEqual(await delivery, tokenPacket(update.token, update.expiresAt));
+  assert.deepEqual(direct.posts.slice(beforeRestore), [
+    v4Hello,
+    v3Hello,
+    v3Dispose,
   ]);
   assert.deepEqual(pending.posts, []);
   active.dispose();
+  first.assertListenersRemoved();
+  clock.tick(500_000);
+  assert.equal(access.mock.callCount(), 2);
   alsoActive.dispose();
   pending.abort();
   await closed;
-  clock.tick(500_000);
+});
+
+test("a start page token does not start renewal until the replacement is ready", async (context) => {
+  const clock = accessClock(context);
+  const access = context.mock.fn(async () => ({
+    token: "lease",
+    expiresAt: Date.now() + 120_000,
+  }));
+  const frame = accessFrame(postMessageAdapter({ frameOrigin, access }));
+  await frame.start(true);
+  frame.access("reload");
+  clock.tick(60_000);
+  assert.equal(access.mock.callCount(), 1);
+  frame.load();
+  const mounted = await frame.ready();
+  context.after(mounted.dispose);
+
+  const renewed = frame.nextPost();
+  clock.tick(0);
   assert.equal(access.mock.callCount(), 2);
+  assert.deepEqual(access.mock.calls[1]?.arguments, [{ workerFailed: false }]);
+  assert.deepEqual(await renewed, tokenPacket("lease", now + 180_000));
+});
+
+test("the answer to a ready frame sets the renewal expiry and the frame receives renewals", async (context) => {
+  const clock = accessClock(context);
+  const initial = { token: "initial", expiresAt: now + 180_000 };
+  const relay = { token: "requested", expiresAt: now + 120_000 };
+  const update = { token: "renewed", expiresAt: now + 240_000 };
+  const access = context.mock.fn(async () => initial);
+  access.mock.mockImplementationOnce(async () => relay, 1);
+  access.mock.mockImplementationOnce(async () => update, 2);
+  const adapter = postMessageAdapter({ frameOrigin, access });
+  const first = accessFrame(adapter);
+  await first.start();
+  first.access("reload");
+  first.load();
+  const active = await first.ready();
+  context.after(active.dispose);
+
+  const direct = accessFrame(adapter);
+  direct.load();
+  const alsoActive = await direct.ready();
+  context.after(alsoActive.dispose);
+  const answer = direct.nextPost();
+  direct.access("request", true);
+  assert.equal(access.mock.callCount(), 2);
+  assert.deepEqual(await answer, tokenPacket(relay.token, relay.expiresAt));
+  const expected = tokenPacket(update.token, update.expiresAt);
+  const renewed = Promise.all([first.nextPost(), direct.nextPost()]);
+  clock.tick(59_999);
+  assert.equal(access.mock.callCount(), 2);
+  clock.tick(1);
+  assert.equal(access.mock.callCount(), 3);
+  assert.deepEqual(await renewed, [expected, expected]);
 });
 
 test("renewal observes the ten second interval after access phases and failures", async (context) => {
