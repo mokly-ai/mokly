@@ -21,7 +21,7 @@ use crate::runner::SandboxBuildRunner;
 
 use super::fixtures::{INSTALLATION, UPLOAD, create, now, provider, request, sandbox};
 use super::logging::Warnings;
-use super::script::{Call, checkout, complete, locks, swap};
+use super::script::{Call, checkout, complete, locks};
 use super::support::{Harness, capabilities};
 
 fn clock() -> Arc<dyn BuildClock> {
@@ -113,7 +113,6 @@ async fn destroy_failure_keeps_a_completed_outcome() {
 #[tokio::test]
 async fn destroy_failure_keeps_the_failed_install_outcome() {
     let mut calls = checkout();
-    calls.extend(swap());
     calls.extend([
         locks().output("package-lock.json\0"),
         Call::new(
