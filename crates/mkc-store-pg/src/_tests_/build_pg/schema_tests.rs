@@ -59,6 +59,9 @@ fn rollback_and_reapply_preserve_existing_projects_with_automatic_builds_off() {
     connection
         .transaction::<(), Error, _>(|connection| {
             connection.batch_execute(include_str!(
+                "../../../../mkc-db/migrations/202612012008_build_publish_launch_intent/down.sql"
+            ))?;
+            connection.batch_execute(include_str!(
                 "../../../../mkc-db/migrations/202612011733_build_takeover/down.sql"
             ))?;
             connection.batch_execute(include_str!(
@@ -67,8 +70,11 @@ fn rollback_and_reapply_preserve_existing_projects_with_automatic_builds_off() {
             connection.batch_execute(include_str!(
                 "../../../../mkc-db/migrations/202610100900_cloud_builds/down.sql"
             ))?;
-            diesel::sql_query("DELETE FROM __diesel_schema_migrations WHERE version IN ('202610100900', '202611011910', '202612011733')")
-                .execute(connection)?;
+            diesel::sql_query(
+                "DELETE FROM __diesel_schema_migrations
+                 WHERE version IN ('202610100900', '202611011910', '202612011733', '202612012008')",
+            )
+            .execute(connection)?;
             Ok(())
         })
         .unwrap();
@@ -78,6 +84,9 @@ fn rollback_and_reapply_preserve_existing_projects_with_automatic_builds_off() {
             .is_err()
     );
     DieselMigrations.migrate(f.schema.scoped_url()).unwrap();
+    diesel::sql_query("SELECT 1 FROM build_publish_launch_intents")
+        .execute(&mut connection)
+        .unwrap();
     let flag = diesel::sql_query("SELECT automatic_builds FROM projects")
         .get_result::<Flag>(&mut connection)
         .unwrap();

@@ -5,7 +5,7 @@ this crate at the composition root to construct a `dyn BuildRunner`.
 
 ## Responsibilities
 
-- Create or recover one bounded sandbox and destroy it when the attempt ends.
+- Create or recover one bounded sandbox and protect it after launch intent.
 - Check out the exact head, install tracked dependencies, and run the public CLI.
 - Deliver redacted output without waiting for the log sink on the reading task.
 - Resume supervised publish in its existing sandbox and detach for hand-off.
@@ -38,22 +38,26 @@ worktree. The consumer must ignore install and build output.
 Dirty files fail publish with `git-uncommitted`.
 
 The runner reports the sandbox provider reference to the sink before checkout.
-A short Node launcher starts the publish supervisor in a new session. The
+A short Node launcher starts the publish supervisor in a new session after
+the worker commits launch intent. The
 supervisor runs the CLI with its original arguments, working directory, and
 environment. It writes two output files, a heartbeat, and an atomic exit
 record to an attempt-specific directory outside the worktree. The runner
 polls these files about once a second. It drains both output files after it
 sees the exit record. A heartbeat that fails to advance for 60 seconds with
-no exit record ends the attempt as infrastructure failure.
+no exit record ends the attempt as infrastructure failure. After exit, 60
+seconds with no file-read progress also ends it as infrastructure failure.
 
 `resume` polls the same files from the stored stdout and stderr offsets. Its
 heartbeat window starts when resume begins. It keeps the original deadline.
 It starts no process, writes no command line, and parses the entire stderr
-file for a failed exit even when only the tail reaches the sink.
+file for a failed exit even when only the tail reaches the sink. An expired
+resume checks for an exit record before returning a deadline outcome.
 
 Each stream has a 64 MiB cap. Redaction matches the two credential values,
 the `mkb_` upload token format, and the `ghs_` GitHub installation token
-format. It retains possible split-token prefixes.
+format. It retains possible split-token prefixes and discards them on a
+forced stop.
 Chunks end at newlines or the 64 KiB limit. A limit cut moves back at most
 three bytes for a valid UTF-8 prefix that can be completed. Invalid bytes
 stay unchanged, each cut makes progress, and finished streams drain in full.
@@ -70,10 +74,12 @@ infrastructure failure. Provider and sink error text is excluded from the
 outcome's source chain, since it may contain credentials.
 
 The runner requires a Tokio runtime with time enabled. Await the future from
-`BuildRunner::run_detachable` to execute a new build. Dropping the run stops stream reads or publish polling and starts bounded
-cleanup on that runtime. A dropped create uses
-recovery only. Runtime shutdown can prevent cleanup; the provider lifetime is
-the final bound. The crate owns no database, HTTP handler, scheduler, or E2B client.
+`BuildRunner::run_detachable` to execute a new build. A drop before the intent
+write stops the stream and starts bounded cleanup. A dropped create uses
+recovery only. From the intent write onward, an outcome or a drop keeps the
+sandbox. The worker calls `destroy_retained_sandbox` after finalization or a
+lease-loss read that confirms the attempt ended. The provider lifetime is the
+cleanup backstop.
 `run_detachable` observes a detach request after the supervisor launches.
 `resume` accepts the same control. On detach, the runner stops file polling
 and waits for the in-flight sink write before returning `Detached`. The

@@ -92,6 +92,15 @@ impl Builds for PgQueries<'_> {
         self.release_lease(id, lease, clock)
     }
 
+    fn record_publish_launch_intent(
+        &mut self,
+        id: BuildId,
+        lease: Uuid,
+        clock: &dyn BuildClock,
+    ) -> Result<bool> {
+        self.record_launch_intent(id, lease, clock)
+    }
+
     fn take_over_build(
         &mut self,
         id: BuildId,

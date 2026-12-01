@@ -143,6 +143,13 @@ pub trait Builds {
         provider_ref: &str,
         clock: &dyn BuildClock,
     ) -> Result<bool>;
+    /// Record intent immediately before launch under a live publish lease.
+    fn record_publish_launch_intent(
+        &mut self,
+        id: BuildId,
+        lease: Uuid,
+        clock: &dyn BuildClock,
+    ) -> Result<bool>;
     /// Expire a matching live lease at the time sampled after the build lock.
     fn release_build_lease(
         &mut self,
@@ -151,7 +158,7 @@ pub trait Builds {
         clock: &dyn BuildClock,
     ) -> Result<bool>;
     /// Replace an expired publish lease in the claim transaction, keeping the same attempt.
-    /// The build must have a sandbox reference and the claimed token must still match.
+    /// The build must have launch intent and the claimed token must still match.
     /// Return the updated build with its original deadline and publish offsets.
     fn take_over_build(
         &mut self,

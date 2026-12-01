@@ -148,11 +148,13 @@ the shared clock after their ownership locks. A missed renewal tries again
 while the last confirmed lease is live. The store counts every running
 attempt towards the organization limit of two and retains one MiB of output.
 
-On lease loss, the worker reads the build and detaches a still-running
-publish of the same attempt. It can use its last recorded progress if the
-read fails. The worker drops runs that cannot be taken over. Shutdown
-detaches publish and releases its lease after the runner acknowledges detach.
-It drops earlier steps and leaves their leases to expire.
+The worker records publish launch intent under the live lease. On lease loss
+before dispatch it drops the run. After dispatch it reads the build and
+detaches a still-running publish of the same attempt. Shutdown lets publish
+probes and launch finish, detaches, and then releases the lease. It drops
+earlier steps and leaves their leases to expire. A retained sandbox may be
+destroyed after this worker commits finalization or a lease-loss read
+confirms that the attempt ended.
 See [Worker stop and takeover](../../docs/protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover).
 
 Infrastructure failures retry four times. A committed publication wins over failure.

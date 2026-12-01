@@ -3,20 +3,18 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use futures_util::poll;
 use mkc_build_interface::error::Error;
 use mkc_build_interface::log::{BuildLogSinkMock, BuildStream};
 use mkc_build_interface::outcome::BuildOutcome;
 use mkc_build_interface::runner::{
     BuildRunControlMock, BuildRunResult, BuildRunner, PublishConflictAction,
 };
-use tokio::sync::Notify;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::supervisor::{EXIT_FILE, HEARTBEAT_FILE, OUTPUT_FILES};
 
 use super::publish_script::{PublishScript, content, missing};
-use super::resume_support::{destroy, files, request, runner};
+use super::resume_support::{files, request, runner};
 
 #[tokio::test(start_paused = true)]
 async fn on_a_range_conflict_the_caller_can_read_on_or_detach() {
@@ -61,18 +59,10 @@ async fn on_a_range_conflict_the_caller_can_read_on_or_detach() {
                 .returns(decision),
         );
         let files = files(&request, script);
-        let destroyed = Arc::new(Notify::new());
-        let runner = match decision {
-            PublishConflictAction::ReadOn => runner((files, destroy(destroyed.clone()))),
-            PublishConflictAction::Detach => runner(files),
-        };
+        let runner = runner(files);
         let result = runner
             .resume(request, Arc::new(sink), Some(Arc::new(control)))
             .await;
-        assert_eq!(
-            poll!(Box::pin(destroyed.notified()).as_mut()).is_ready(),
-            decision == PublishConflictAction::ReadOn,
-        );
         let writes = writes.lock().unwrap();
         let received: Vec<_> = writes
             .iter()

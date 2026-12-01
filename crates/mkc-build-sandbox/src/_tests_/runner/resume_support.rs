@@ -42,11 +42,19 @@ pub(super) fn runner(backend: impl Clause) -> SandboxBuildRunner {
 }
 
 pub(super) fn files(request: &BuildResumeRequest, script: PublishScript) -> impl Clause {
+    files_with_limit(request, script, 64 * 1024 * 1024)
+}
+
+pub(super) fn files_with_limit(
+    request: &BuildResumeRequest,
+    script: PublishScript,
+    limit: usize,
+) -> impl Clause {
     reads(
         request.attempt_operation_id,
         ProviderRef::new(PROVIDER),
         Arc::new(Mutex::new(Some(script))),
-        64 * 1024 * 1024,
+        limit,
     )
 }
 

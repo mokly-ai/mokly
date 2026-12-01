@@ -130,14 +130,14 @@ workspace's limit of two holds.
 When renewal updates nothing, the worker has lost the lease. It treats an
 expired lease as lost. It writes nothing more, and this includes log chunks.
 It then reads the build. The worker
-[detaches](./cloud-build-takeover.md#stop-without-a-kill) its run when the
-build is still `running` with the same `attempt_operation_id` and at its
-takeover point. Another worker can then take the attempt over. In every other
-case, it drops its run, which ends the process and destroys the sandbox.
+[detaches](./cloud-build-takeover.md#stop-without-a-kill) after launch intent
+when the build still runs the same `attempt_operation_id`. It drops earlier
+runs. It destroys a retained sandbox only if the read confirms that the row
+no longer runs that attempt.
 A renewal that fails with an error is a missed renewal, and the worker tries
 again at the next interval. When the lease expires first, the worker acts as
-above. When it cannot read the build, it detaches a run at its takeover point
-and drops every other run. When the attempt's sandbox exists, the worker records it in
+above. An unreadable row leaves the sandbox available for takeover once the
+intent write has begun. When the sandbox exists, the worker records it in
 `sandbox_provider_ref` before `checkout` starts. As each step starts it
 records `step` and bumps the outbox.
 Log chunks are fenced by `attempt_operation_id`, not by the lease. So the late
@@ -187,24 +187,24 @@ Finalization, including infrastructure requeue, follows the
 
 ## Worker Stop And Takeover
 
-An attempt is at its takeover point when its row records the `publish` step
-and `sandbox_provider_ref`. In that step the publish command runs under a
-[supervisor](./cloud-build-takeover.md#supervisor) in the sandbox. So the
-command outlives its worker, and another worker can continue the attempt.
+An attempt reaches its takeover point when the worker records launch intent
+for its operation under the live lease. This happens just before dispatch of
+the [supervisor](./cloud-build-takeover.md#supervisor) launcher. The first
+heartbeat confirms supervisor readiness.
 
 **Hand-off.** When an API process receives `SIGINT` or `SIGTERM`, it stops
-claiming builds. It hands off each of its attempts at the takeover point:
+claiming builds and hands off its publish attempts. It lets publish
+preparation and launch finish, with log delivery active until detach:
 
 1. It [detaches](./cloud-build-takeover.md#stop-without-a-kill) the run. The
    sandbox and the publish command keep running.
 2. It finishes the log writes that it already started.
 3. It sets `lease_expires_at` to the current time.
 
-It drops the run of each other attempt, which ends the process and starts the
-sandbox cleanup. The lease of that attempt expires, and lease recovery ends
-the attempt. Then the API process exits. The hand-off fits in the 30-second
-termination grace period of the API. When the lease update fails, the lease
-expires within two minutes, and the takeover follows then.
+It drops earlier runs and lets their leases expire for recovery. The build
+hand-off stops after 15 seconds, within the API's 30-second grace period. A
+drop after launch intent keeps the sandbox. If the worker cannot release a
+lease, takeover follows when the lease expires.
 
 **Takeover.** A claim that locks an expired `running` build at its takeover
 point takes the attempt over. It sets a fresh lease token and
@@ -220,9 +220,10 @@ After the claim commits, the worker
 sandbox. It reads each output file on from its recorded offset. So the log
 neither repeats nor drops publish output across a takeover. Finalization maps
 the outcome of the resumed run as above. So a takeover whose sandbox or
-supervisor is gone ends as an infrastructure failure. The deadline stays
-absolute. A takeover with no time left ends the attempt `timed-out` with
-`deadline`, unless the build has a `publication_id`.
+supervisor is gone ends as an infrastructure failure during polling. With
+no time left, the worker checks the exit record before applying the deadline.
+A committed publication still wins. After durable finalization, the worker
+can destroy the sandbox.
 
 [Build uploads](./publication-ingest-lifecycle.md#build-uploads) need no live
 lease, so the publish command keeps uploading between the hand-off and the

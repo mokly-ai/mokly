@@ -86,9 +86,12 @@ impl OutputReader for StreamReader {
                 break;
             }
         }
-        let result = log.finish(code)?;
+        if terminal != Some(ProcessStreamOutcome::Completed) {
+            log.truncate()?;
+        }
         match terminal {
             Some(ProcessStreamOutcome::Completed) => {
+                let result = log.finish(code)?;
                 log.exit_line(code)?;
                 Ok(result)
             }

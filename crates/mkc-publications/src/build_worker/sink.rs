@@ -1,7 +1,7 @@
 //! Async persistence sink for already-redacted chunks and lease-fenced progress.
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, OnceLock};
 
 use async_trait::async_trait;
 use chrono::{DateTime, Utc};
@@ -41,7 +41,9 @@ pub(super) struct AttemptSink {
     pub(super) expiry: watch::Sender<DateTime<Utc>>,
     pub(super) detach: BuildShutdown,
     pub(super) stopped: AtomicBool,
-    pub(super) sandbox_recorded: Arc<AtomicBool>,
+    pub(super) sandbox: Arc<OnceLock<String>>,
+    pub(super) retaining_sandbox: AtomicBool,
+    pub(super) launch_intent: AtomicBool,
     pub(super) publishing: Arc<AtomicBool>,
 }
 
@@ -50,6 +52,7 @@ impl AttemptSink {
         transactions: Arc<dyn Transactions>,
         runtime: Arc<dyn Runtime>,
         build: &Build,
+        resuming: bool,
     ) -> Result<Self> {
         Ok(Self {
             transactions,
@@ -61,7 +64,14 @@ impl AttemptSink {
             expiry: watch::Sender::new(build.lease_expires_at.ok_or_else(lost)?),
             detach: BuildShutdown::default(),
             stopped: AtomicBool::new(false),
-            sandbox_recorded: Arc::new(AtomicBool::new(build.sandbox_provider_ref.is_some())),
+            sandbox: Arc::new(
+                build
+                    .sandbox_provider_ref
+                    .clone()
+                    .map_or_else(OnceLock::new, OnceLock::from),
+            ),
+            retaining_sandbox: AtomicBool::new(resuming),
+            launch_intent: AtomicBool::new(resuming),
             publishing: Arc::new(AtomicBool::new(
                 build.step == Some(build_state::BuildStep::Publish),
             )),
@@ -88,7 +98,7 @@ impl BuildLogSink for AttemptSink {
         let id = self.build;
         let lease = self.lease;
         let provider_ref = provider_ref.to_owned();
-        let sandbox_recorded = self.sandbox_recorded.clone();
+        let sandbox = self.sandbox.clone();
         let result = error::ErrorResultExt::context(
             tokio::task::spawn_blocking(move || {
                 transactions.run(false, &mut |queries| {
@@ -100,7 +110,7 @@ impl BuildLogSink for AttemptSink {
                     }
                     Ok(())
                 })?;
-                sandbox_recorded.store(true, Ordering::Release);
+                let _ = sandbox.set(provider_ref);
                 Ok::<_, Error>(())
             })
             .await,

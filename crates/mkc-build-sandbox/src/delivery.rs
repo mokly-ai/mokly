@@ -12,6 +12,8 @@ use tokio::time::{Instant, timeout_at};
 
 use crate::failure::Failure;
 
+pub(crate) const SINK_DRAIN_GRACE: Duration = Duration::from_secs(1);
+
 pub(crate) enum Delivery {
     Drained,
     Conflict {
@@ -58,12 +60,7 @@ impl SinkTask {
     }
 
     pub(crate) async fn finish(&mut self, cutoff: Instant) -> Result<Delivery, Failure> {
-        match timeout_at(
-            cutoff.max(Instant::now()) + Duration::from_secs(1),
-            self.wait(),
-        )
-        .await
-        {
+        match timeout_at(cutoff.max(Instant::now()) + SINK_DRAIN_GRACE, self.wait()).await {
             Ok(result) => result,
             Err(_) => Err(Failure::SinkBackpressure),
         }

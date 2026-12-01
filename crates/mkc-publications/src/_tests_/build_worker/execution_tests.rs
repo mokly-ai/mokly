@@ -231,3 +231,64 @@ async fn committed_publication_wins_over_all_runner_failures() {
             .unwrap();
     }
 }
+
+#[tokio::test]
+async fn cancellation_or_a_new_lease_before_finalization_cannot_be_overwritten() {
+    for cancelled in [true, false] {
+        let mut running = build(BuildState::Running);
+        if cancelled {
+            running.state = BuildState::Cancelled;
+        } else {
+            running.lease_token = Some(uuid::Uuid::nil());
+        }
+        let queries = Unimock::new((
+            eligibility(
+                Some(project()),
+                Some(repository()),
+                Some(installation()),
+                Plan::Free,
+            ),
+            start_queries(),
+            BuildsMock::record_build_sandbox
+                .some_call(matching!(_, _, _, _))
+                .returns(Ok(true)),
+            BuildsMock::set_build_step
+                .some_call(matching!(_, _, _, _))
+                .returns(Ok(true)),
+            BuildsMock::record_publish_launch_intent
+                .some_call(matching!(_, _, _))
+                .returns(Ok(true)),
+            BuildsMock::build
+                .some_call(matching!(_, _))
+                .returns(Ok(Some(running))),
+        ));
+        let credentials = Unimock::new(
+            TokensMock::repository_read
+                .some_call(matching!(_, _))
+                .returns(Ok(Secret::new("scoped".into()))),
+        );
+        let runner = Unimock::new(
+            BuildRunnerMock::run_detachable
+                .some_call(matching!(_, _, _))
+                .answers(&|_, request, sink, control| {
+                    Box::pin(async move {
+                        let operation = request.attempt_operation_id;
+                        sink.sandbox_acquired(operation, "retained").await.unwrap();
+                        sink.step_started(operation, BuildStep::Publish)
+                            .await
+                            .unwrap();
+                        control.publish_launch_intended().await.unwrap();
+                        BuildRunResult::Finished(BuildOutcome::Completed)
+                    })
+                }),
+        );
+        let worker = worker(queries, Arc::new(credentials), Arc::new(runner), clock(), 4);
+        let BuildClaim::Attempt(attempt) = worker.claim().unwrap() else {
+            panic!("attempt required");
+        };
+        worker
+            .execute(*attempt, BuildShutdown::default())
+            .await
+            .unwrap();
+    }
+}

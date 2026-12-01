@@ -15,8 +15,9 @@ does not depend on the connection of the worker, so the command keeps running
 when its worker stops.
 
 Before the publish command, the runner writes the supervisor, a Node program,
-into the sandbox with `write_file`. It then runs a launcher through
-`run_process`. The launcher gets the argv, the cwd and the environment of the
+into the sandbox with `write_file`. Before it dispatches the launcher through
+`run_process`, the worker records launch intent under the live lease. The
+launcher gets the argv, the cwd and the environment of the
 publish command, as [Steps](./cloud-build-runner.md#steps) defines. It starts
 the supervisor in a new session, with its standard streams on `/dev/null`, and
 exits. The supervisor runs the publish command with that exact argv, cwd and
@@ -28,7 +29,7 @@ operation ID:
 
 - the stdout of the publish command,
 - the stderr of the publish command,
-- a heartbeat, which the supervisor renews while it runs,
+- a heartbeat, whose first record confirms readiness and which the supervisor renews while it runs,
 - the exit status, which the supervisor writes once, after the command ends.
 
 The exit status is the exit code, or a record that the command ended without
@@ -67,17 +68,19 @@ output.
 | ------------------------------------------------------------ | ----------------------------------------------------------- |
 | The exit status is present                                   | The rest of both files is read, then the exit status counts |
 | 60 seconds without a newer heartbeat and without exit status | `Infrastructure`                                            |
+| 60 seconds without file-read progress after exit             | `Infrastructure`                                            |
 | An output file passes 64 MiB                                 | `OutputOverflow`                                            |
-| The attempt deadline                                         | `TimedOut` with the deadline budget                         |
+| The attempt deadline before exit is known                    | `TimedOut` with the deadline budget                         |
 | A sink failure or a stalled delivery                         | `Infrastructure`                                            |
 
 An exit status counts as the exit status of a streamed process does. Exit
 code 0 completes the step, and every other status fails it. The publish
 command has no idle budget. A failed read does not end the step by itself.
-The heartbeat rule ends the step when no read shows a newer heartbeat for 60
-seconds. After every outcome, the runner destroys the sandbox, which also
-ends the publish command. A [detached](#stop-without-a-kill) run is the one
-exception.
+Before exit, the heartbeat rule applies even if launch intent has just been
+recorded and no heartbeat has appeared. After exit, the read-progress limit
+bounds the final drain and the whole-stderr scan. It also bounds a read that
+hangs. A forced stop uses the safe output rule in
+[Output](./cloud-build-sandbox.md#output).
 
 ## Resume
 
@@ -88,9 +91,10 @@ token and starts no process. It runs the poll loop from the recorded offsets
 and returns the outcomes of a normal run. It counts the 60 seconds of the
 heartbeat rule from its start.
 
-A resume with no time left before the deadline ends as `TimedOut` with the
-deadline budget. When the sandbox or the supervisor is gone, the resume ends
-as `Infrastructure`, at the latest through the heartbeat rule.
+A resume with no time left checks for an exit record first. With an exit
+record it applies the normal drain and outcome rules. Otherwise it returns
+`TimedOut` with the deadline budget. If the sandbox or supervisor is gone
+during polling, the heartbeat or read-progress limit ends it as `Infrastructure`.
 
 A resumed run knows neither token value. Redaction by token format keeps both
 tokens out of its log, as [Output](./cloud-build-sandbox.md#output) defines.
@@ -104,17 +108,21 @@ already logged. The resumed run does not log that line again.
 
 A worker stops a run or a resume in one of two ways:
 
-- It drops it. The process ends and the runner destroys the sandbox, as
-  [Sandbox](./cloud-build-sandbox.md#sandbox) defines.
+- It drops it. Before launch intent, the runner starts sandbox cleanup. From
+  the intent write onward, dropping the run keeps the sandbox.
 - It detaches it. The runner stops the poll loop, finishes the log writes that
   it already started, and writes nothing more. The sandbox, the supervisor and
   the publish command keep running.
 
-A worker detaches a run only in the publish step. It does so for the hand-off
+On shutdown during publish preparation, the runner finishes its probes and
+launch, then observes the detach request. On lease loss before dispatch it
+stops instead. A worker detaches for the hand-off
 in [Worker stop and takeover](./cloud-build-lifecycle.md#worker-stop-and-takeover)
 and for the lease loss in the
 [lease rules](./cloud-build-lifecycle.md#claims-leases-and-retries). In every
-other case, it drops the run.
+other case, it drops the run. The worker can destroy a retained sandbox only
+after its finalization commits or a lease-loss read confirms that the row no
+longer runs the attempt operation.
 
 ## Verification
 

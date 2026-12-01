@@ -34,7 +34,7 @@ async fn an_offset_conflict_reads_on_only_for_the_live_lease() -> Result<()> {
                 .some_call(matching!(&PROJECT, &BUILD))
                 .returns(Ok(Some(current))),
         ));
-        let control = AttemptSink::new(queries, runtime.clone(), &owned)?;
+        let control = AttemptSink::new(queries, runtime.clone(), &owned, true)?;
         assert_eq!(
             control
                 .publish_offset_conflict(BuildStream::Stdout, 71)

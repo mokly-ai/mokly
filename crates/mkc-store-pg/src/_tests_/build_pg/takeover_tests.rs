@@ -11,6 +11,38 @@ use super::log_tests::chunk;
 use super::support::{attempt, finish, fixture, rc};
 
 #[test]
+fn prior_launch_intent_cannot_offer_a_new_attempt_for_takeover() {
+    let Some(f) = fixture() else { return };
+    let build = f.build("main", 1);
+    f.schedule(&build);
+    let first = attempt(f.now);
+    let retry = attempt(f.now + Duration::minutes(2));
+    f.store
+        .transaction(&mut Callback(&mut |q| {
+            for a in [&first, &retry] {
+                q.start_build(build.id, a)?.unwrap();
+                assert!(q.record_build_sandbox(build.id, a.lease_token, "sandbox", &|| a.now)?);
+                assert!(q.set_build_step(build.id, a.lease_token, BuildStep::Publish, a.now)?);
+                if a.operation_id == first.operation_id {
+                    assert!(q.record_publish_launch_intent(build.id, a.lease_token, &|| a.now)?);
+                    assert!(q.finish_build(
+                        build.id,
+                        Some(a.lease_token),
+                        &finish(retry.now, BuildState::Queued)
+                    )?);
+                }
+            }
+            assert!(
+                q.take_over_build(build.id, retry.lease_token, Uuid::now_v7(), &|| retry
+                    .lease_expires_at)?
+                    .is_none()
+            );
+            Ok(())
+        }))
+        .unwrap();
+}
+
+#[test]
 fn sandbox_record_and_lease_release_require_the_running_live_token() {
     let Some(f) = fixture() else { return };
     let build = f.build("main", 1);
@@ -78,11 +110,21 @@ fn a_takeover_keeps_the_attempt_grant_deadline_and_offsets_and_fences_the_old_ow
             q.start_build(other_build.id, &other_attempt)?.unwrap();
             assert!(q.mint_build_grant(&g)?);
             assert!(q.set_build_step(build.id, a.lease_token, BuildStep::Publish, f.now)?);
+            assert!(!q.record_publish_launch_intent(build.id, a.lease_token, &|| f.now)?);
             assert!(
                 q.take_over_build(build.id, a.lease_token, new_lease, &|| owned_at)?
                     .is_none()
             );
             assert!(q.record_build_sandbox(build.id, a.lease_token, "sandbox-1", &|| f.now)?);
+            assert!(!q.record_publish_launch_intent(build.id, new_lease, &|| f.now)?);
+            assert!(
+                !q.record_publish_launch_intent(build.id, a.lease_token, &|| a.lease_expires_at)?
+            );
+            assert!(
+                q.take_over_build(build.id, a.lease_token, new_lease, &|| owned_at)?
+                    .is_none()
+            );
+            assert!(q.record_publish_launch_intent(build.id, a.lease_token, &|| f.now)?);
             assert!(
                 q.take_over_build(build.id, a.lease_token, new_lease, &|| f.now)?
                     .is_none()

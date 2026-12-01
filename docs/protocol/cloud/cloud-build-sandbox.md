@@ -36,15 +36,14 @@ the create request selects that profile rather than carrying a deny list.
 
 An unavailable create is ambiguous: the runner calls only
 `recover_sandbox_create` with the same request, and `None` ends the attempt as
-`Infrastructure`. The runner destroys the sandbox after every outcome,
-including a failing sink or a dropped run; the lifetime is the backstop. A
-[detached](./cloud-build-takeover.md#stop-without-a-kill) run is the one
-exception: it keeps the sandbox for a takeover. The runner never pauses or
-resumes a sandbox. It uses an existing sandbox only to resume the publish step
-of the same attempt, and it never uses the sandbox of another attempt.
-The runner requires a Tokio runtime with time enabled. A dropped run starts
-recover-only cleanup for an ambiguous create, or destroys its known sandbox.
-Cleanup has a 120-second bound; runtime shutdown leaves the lifetime as the backstop.
+`Infrastructure`. Before publish launch intent, the runner destroys a known
+sandbox when the run ends or drops. A dropped ambiguous create starts
+recover-only cleanup. From the intent write onward, an outcome or a drop
+keeps the sandbox. The worker can destroy it after its finalization commits
+or after a lease-loss read confirms that the row no longer runs that attempt.
+Otherwise the [takeover](./cloud-build-takeover.md#stop-without-a-kill) or
+reconciliation path owns it. Resume uses the existing sandbox of the same attempt.
+Cleanup has a 120-second bound. The one-shot lifetime is the backstop.
 If destruction after an outcome fails or times out, the runner logs a warning
 with only the build ID, attempt operation ID and safe failure fact. It keeps
 the decided outcome and excludes provider error text and identifiers from
@@ -72,14 +71,16 @@ cuts at the limit. Every cut makes progress while eligible bytes remain.
 One timer tick cuts one partial chunk; remaining bytes below the size limit
 wait for the next tick or stream end. An incomplete UTF-8 prefix waits for
 the next event, even at a timer cut.
-A finished stream drains completely, including an incomplete
-final sequence, with no chunk larger than 64 KiB. Apart from token redaction,
+A verified end drains completely, including an incomplete UTF-8 sequence.
+A forced stop emits only classified bytes and discards incomplete token
+candidates and held-back value prefixes. Detach leaves uncommitted bytes for
+the next worker to read. No chunk exceeds 64 KiB. Apart from token redaction,
 invalid bytes reach the log unchanged; the API's display decoder replaces
 them. Chunks carry the attempt, step and stream
 (`stdout`, `stderr` or `system`).
 Queued output is bounded by the per-stream caps. Sink delivery has the process's
-remaining absolute budget, with one extra second to flush its final chunks;
-stalled delivery is `Infrastructure`. No later process starts after the attempt deadline.
+remaining absolute budget, with one extra second to flush its final chunks.
+Stalled delivery is `Infrastructure`. No process starts after the attempt deadline.
 
 `system` lines are the runner's own: `$ <argv>` before each process, and
 `exit <code>`, `no output for <n> minutes` or `stopped at the time limit` after
@@ -105,7 +106,7 @@ failures retry on the next pass; the lifetime bounds any leak.
 ## Verification
 
 The runner's unit tests also cover the exact create request and final deny
-list; destroy on every path except a detach; outcome preservation and safe
+list; destruction before intent and retention for takeover; outcome preservation and safe
 warnings after a destroy failure; redaction of values and formats across
 event boundaries; chunk cutting;
 backpressure; and display quoting. Chunk regressions prove progress through

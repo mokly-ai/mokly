@@ -23,6 +23,8 @@ use super::resume_support::{destroy, files, recording_sink, request, runner};
 async fn resume_drains_missed_output_after_exit_and_parses_already_logged_stderr() {
     let request = request(7, 30);
     let operation = request.attempt_operation_id;
+    let id = request.build_id;
+    let provider = request.sandbox_provider_ref.clone();
     let upload = format!("mkb_{}", "ab".repeat(32));
     let stdout = format!("logged\n{upload} {INSTALLATION}\n");
     let stderr = b"[mokly/git-uncommitted] dirty\nbetween workers\n";
@@ -59,6 +61,10 @@ async fn resume_drains_missed_output_after_exit_and_parses_already_logged_stderr
         ),
         "{result:?}"
     );
+    assert!(poll!(Box::pin(destroyed.notified()).as_mut()).is_pending());
+    runner
+        .destroy_retained_sandbox(id, operation, provider)
+        .await;
     assert!(poll!(Box::pin(destroyed.notified()).as_mut()).is_ready());
     let reads = reads.lock().unwrap();
     assert_eq!(reads.first(), Some(&30));
@@ -104,8 +110,7 @@ async fn a_late_first_heartbeat_does_not_extend_the_resume_window() {
             _ => Ok(content(read, b"")),
         }
     });
-    let destroyed = Arc::new(Notify::new());
-    let runner = runner((files(&request, script), destroy(destroyed.clone())));
+    let runner = runner(files(&request, script));
     let (sink, chunks) = recording_sink();
     let result = runner.resume(request, sink, None).await;
     let BuildRunResult::Finished(BuildOutcome::Infrastructure(error)) = result else {
@@ -115,18 +120,22 @@ async fn a_late_first_heartbeat_does_not_extend_the_resume_window() {
         error.source_ref().downcast_ref::<Failure>(),
         Some(Failure::SupervisorHeartbeat)
     ));
-    assert!(poll!(Box::pin(destroyed.notified()).as_mut()).is_ready());
     let output = chunks.lock().unwrap();
     assert_eq!(output.len(), 1);
     assert_eq!(output[0].bytes, b"work\n");
 }
 
 #[tokio::test(start_paused = true)]
-async fn resume_at_the_deadline_destroys_without_reading_files() {
+async fn resume_at_the_deadline_checks_for_an_exit_before_timing_out() {
     let mut request = request(0, 0);
     request.deadline_at = now();
-    let destroyed = Arc::new(Notify::new());
-    let runner = runner(destroy(destroyed.clone()));
+    let runner = runner(files(
+        &request,
+        PublishScript::new(|file, _| {
+            assert_eq!(file, EXIT_FILE);
+            Err(missing())
+        }),
+    ));
     let result = runner
         .resume(request, Arc::new(Unimock::new(())), None)
         .await;
@@ -140,5 +149,39 @@ async fn resume_at_the_deadline_destroys_without_reading_files() {
         ),
         "{result:?}"
     );
-    assert!(poll!(Box::pin(destroyed.notified()).as_mut()).is_ready());
+}
+
+#[tokio::test(start_paused = true)]
+async fn resume_at_the_deadline_uses_the_recorded_exit_and_whole_stderr() {
+    let stderr = b"[mokly/git-uncommitted] dirty\n";
+    let mut request = request(0, stderr.len() as u64);
+    request.deadline_at = now();
+    let runner = runner(files(
+        &request,
+        PublishScript::exited(Some(17), b"", stderr),
+    ));
+    let (sink, chunks) = recording_sink();
+    let result = runner.resume(request, sink, None).await;
+    let BuildRunResult::Finished(BuildOutcome::StepFailed {
+        step,
+        exit_code,
+        cli_error,
+    }) = result
+    else {
+        panic!("expected the recorded exit, got {result:?}");
+    };
+    assert_eq!(
+        (step, exit_code, cli_error),
+        (
+            BuildStep::Publish,
+            Some(17),
+            Some(MoklyCliCode::GitUncommitted)
+        )
+    );
+    let chunks = chunks.lock().unwrap();
+    assert_eq!(chunks.len(), 1);
+    assert_eq!(
+        (chunks[0].stream, chunks[0].bytes.as_slice()),
+        (BuildStream::System, b"exit 17\n".as_slice())
+    );
 }

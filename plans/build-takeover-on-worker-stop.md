@@ -121,10 +121,10 @@ added D, E and F and changed the wider fix from C to F. Its summary is in
 Each item below is my design call of 2026-12-01. The options check of the
 same day found the gaps that the items marked "check" close.
 
-- **Takeover point.** A takeover is possible when the row records the
-  `publish` step and a sandbox provider reference. A new nullable column
-  holds that reference, because a new pod cannot find the one-shot sandbox
-  by its create request (check).
+- **Takeover point.** A takeover is possible when the attempt has a sandbox
+  provider reference and launch intent recorded under its live lease. A
+  nullable column holds the reference, because a new pod cannot find the
+  one-shot sandbox by its create request (check).
 - **Publish runs under a supervisor.** The runner writes a small Node
   supervisor into the sandbox. A short `run_process` call starts it as a
   launcher, which starts the supervisor with `detached: true` and its stdio
@@ -183,7 +183,8 @@ same day found the gaps that the items marked "check" close.
   recorded offset. So an old worker that missed its renewals cannot repeat
   lines.
 - **Budgets.** The deadline stays absolute across a takeover. Publish has no
-  idle budget. A takeover after the deadline ends the attempt `timed-out`.
+  idle budget. A takeover after the deadline checks for a recorded exit
+  before returning a deadline outcome.
 
 ## Milestone 1: Check the E2B behaviour
 

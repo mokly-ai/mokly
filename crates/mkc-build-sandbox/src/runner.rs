@@ -1,5 +1,7 @@
 //! First-run and token-free resume entry points for sandbox execution.
 
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::Arc;
 
 use mkc_build_interface::error::{Error, Result};
@@ -9,13 +11,14 @@ use mkc_build_interface::runner::{BuildRunControl, BuildRunResult, BuildRunner, 
 use sandbox_interface::{ProviderRef, SandboxFiles, SandboxLifecycle, SandboxProcesses};
 use tokio::runtime::Handle;
 use tokio::time::Instant;
+use uuid::Uuid;
 
-use crate::cleanup::Cleanup;
+use crate::cleanup::destroy;
 use crate::clock::BuildClock;
 use crate::command::OUTPUT_LIMIT;
 use crate::failure::Failure;
 use crate::process::remaining;
-use crate::publish_poll::{PublishPoll, deadline};
+use crate::publish_poll::PublishPoll;
 use crate::publish_run::PublishRun;
 use crate::supervisor::Supervisor;
 
@@ -79,42 +82,42 @@ impl BuildRunner for SandboxBuildRunner {
         control: Option<Arc<dyn BuildRunControl>>,
     ) -> DetachableBuild<'_> {
         Box::pin(async move {
-            let Ok(runtime) = Handle::try_current() else {
+            if Handle::try_current().is_err() {
                 return BuildRunResult::Finished(Failure::Runtime.outcome());
-            };
+            }
             let provider = ProviderRef::new(request.sandbox_provider_ref);
-            let mut cleanup =
-                Cleanup::existing(self.sandbox.lifecycle.clone(), runtime, provider.clone());
             let budget = remaining(request.deadline_at, self.clock.now());
-            let result = if budget.is_zero() {
-                BuildRunResult::Finished(deadline())
-            } else {
-                PublishRun {
-                    poll: PublishPoll {
-                        supervisor: Supervisor {
-                            operation: request.attempt_operation_id,
-                            provider: &provider,
-                            files: self.sandbox.files.as_ref(),
-                        },
-                        output_limit: self.output_limit,
+            PublishRun {
+                poll: PublishPoll {
+                    supervisor: Supervisor {
+                        operation: request.attempt_operation_id,
+                        provider: &provider,
+                        files: self.sandbox.files.as_ref(),
                     },
-                    sink,
-                    control: control.as_deref(),
-                    cutoff: Instant::now() + budget,
-                    tokens: [""; 2],
-                }
-                .run(
-                    None,
-                    [request.stdout_offset, request.stderr_offset],
-                    &mut cleanup,
-                )
-                .await
-            };
-            cleanup
-                .finish(request.build_id, request.attempt_operation_id)
-                .await;
-            result
+                    output_limit: self.output_limit,
+                },
+                sink,
+                control: control.as_deref(),
+                cutoff: Instant::now() + budget,
+                tokens: [""; 2],
+            }
+            .run(None, [request.stdout_offset, request.stderr_offset])
+            .await
         })
+    }
+
+    fn destroy_retained_sandbox(
+        &self,
+        build_id: Uuid,
+        attempt_operation_id: Uuid,
+        provider_ref: String,
+    ) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
+        Box::pin(destroy(
+            self.sandbox.lifecycle.as_ref(),
+            ProviderRef::new(provider_ref),
+            build_id,
+            attempt_operation_id,
+        ))
     }
 }
 

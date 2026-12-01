@@ -10,13 +10,14 @@ use crate::failure::Failure;
 use crate::supervisor::{EXIT_FILE, HEARTBEAT_FILE, Supervisor};
 
 pub(crate) const POLL_INTERVAL: Duration = Duration::from_secs(1);
-const HEARTBEAT_TIMEOUT: Duration = Duration::from_secs(60);
+pub(crate) const PROGRESS_TIMEOUT: Duration = Duration::from_secs(60);
 
 type ExitStatus = Result<Option<i32>, Failure>;
 
 pub(crate) struct PublishStatus<'a> {
     pending: Pin<Box<dyn Future<Output = ExitStatus> + Send + 'a>>,
     cached: Option<ExitStatus>,
+    read_expiry: Option<Instant>,
 }
 
 impl PublishStatus<'_> {
@@ -25,8 +26,30 @@ impl PublishStatus<'_> {
             return status;
         }
         let status = self.pending.as_mut().await;
-        self.cached = Some(status);
+        match status {
+            Ok(code) => self.record_exit(code),
+            Err(_) => self.cached = Some(status),
+        }
         status
+    }
+
+    pub(crate) fn record_exit(&mut self, code: Option<i32>) {
+        self.cached = Some(Ok(code));
+        self.read_expiry = Some(Instant::now() + PROGRESS_TIMEOUT);
+    }
+
+    pub(crate) fn exit(&self) -> Option<Option<i32>> {
+        self.cached.and_then(Result::ok)
+    }
+
+    pub(crate) fn expiry(&self, cutoff: Instant) -> Instant {
+        self.read_expiry.unwrap_or(cutoff)
+    }
+
+    pub(crate) fn read_progress(&mut self) {
+        if let Some(expiry) = &mut self.read_expiry {
+            *expiry = Instant::now() + PROGRESS_TIMEOUT;
+        }
     }
 }
 
@@ -41,6 +64,7 @@ impl Supervisor<'_> {
                 }
             }),
             cached: None,
+            read_expiry: None,
         }
     }
 
@@ -48,21 +72,25 @@ impl Supervisor<'_> {
         let mut tick = poll_interval(Instant::now());
         loop {
             tick.tick().await;
-            if let Some(value) = self.record(EXIT_FILE).await {
-                if value == "unknown" {
-                    return None;
-                }
-                if let Ok(code) = value.parse() {
-                    return Some(code);
-                }
+            if let Some(code) = self.exit_record().await {
+                return code;
             }
+        }
+    }
+
+    pub(crate) async fn exit_record(&self) -> Option<Option<i32>> {
+        let value = self.record(EXIT_FILE).await?;
+        if value == "unknown" {
+            Some(None)
+        } else {
+            value.parse().ok().map(Some)
         }
     }
 
     async fn stale_heartbeat(&self, resuming: bool) {
         let start = Instant::now();
         let mut tick = poll_interval(start);
-        let mut expires = start + HEARTBEAT_TIMEOUT;
+        let mut expires = start + PROGRESS_TIMEOUT;
         let mut latest = None;
         while let Ok(newer) = timeout_at(expires, async {
             loop {
@@ -78,7 +106,7 @@ impl Supervisor<'_> {
         .await
         {
             if !resuming || latest.is_some() {
-                expires = Instant::now() + HEARTBEAT_TIMEOUT;
+                expires = Instant::now() + PROGRESS_TIMEOUT;
             }
             latest = Some(newer);
         }

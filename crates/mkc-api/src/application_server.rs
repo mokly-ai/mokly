@@ -60,12 +60,7 @@ impl ApiApplication {
             listener,
             router.into_make_service_with_connect_info::<SocketAddr>(),
         )
-        .with_graceful_shutdown(async move {
-            if let Err(error) = wait_for_signal().await {
-                tracing::error!(?error, "shutdown signal failed");
-            }
-            on_signal.request();
-        });
+        .with_graceful_shutdown(async move { on_signal.wait().await });
         let worker = GitHubWorkerLoop {
             worker: self.github_worker.clone(),
             interval: self.intervals.github_delivery,
@@ -99,20 +94,43 @@ impl ApiApplication {
         };
         let reconciliation: &dyn WorkerLoop = &reconciliation;
         let serving = async {
-            let result = tokio::select! {
+            tokio::select! {
                 result = server.into_future() => result.context("serve API"),
                 () = worker.run() => Ok(()),
                 () = reconciliation.run() => Ok(()),
                 () = check_worker.run() => Ok(()),
                 () = billing_worker.run() => Ok(()),
                 () = seat_worker.run() => Ok(()),
-            };
-            shutdown.request();
-            result
+            }
         };
-        let (result, ()) = tokio::join!(serving, builds.run());
-        result
+        serve_with_handoff(shutdown, wait_for_signal(), serving, builds.run()).await
     }
+}
+
+async fn serve_with_handoff(
+    shutdown: BuildShutdown,
+    signal: impl Future<Output = io::Result<()>>,
+    serving: impl Future<Output = Result<()>>,
+    builds: impl Future<Output = ()>,
+) -> Result<()> {
+    let serving = async {
+        tokio::pin!(serving);
+        let result = tokio::select! {
+            biased;
+            signal = signal => {
+                if let Err(error) = signal {
+                    tracing::error!(?error, "shutdown signal failed");
+                }
+                shutdown.request();
+                serving.await
+            }
+            result = &mut serving => result,
+        };
+        shutdown.request();
+        result
+    };
+    let (result, ()) = tokio::join!(serving, builds);
+    result
 }
 
 #[cfg(unix)]
@@ -128,3 +146,7 @@ async fn wait_for_signal() -> io::Result<()> {
 async fn wait_for_signal() -> io::Result<()> {
     tokio::signal::ctrl_c().await
 }
+
+#[cfg(test)]
+#[path = "_tests_/application_server_tests.rs"]
+mod tests;

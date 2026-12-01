@@ -4,14 +4,13 @@ use chrono::Duration;
 use mkc_build_interface::secret::Secret;
 use mkc_store_interface::build_attempt::BuildAttempt;
 use mkc_store_interface::build_grant::BuildUploadGrant;
-use mkc_store_interface::build_state::{BuildFailure, BuildState};
+use mkc_store_interface::build_state::{BuildFailure, BuildState, BuildStep};
 use mkc_store_interface::publication::PublicationFailure;
 use sha2::{Digest, Sha256};
 
 use crate::build_eligibility::BuildEligibility;
 use crate::error::{Error, ErrorResultExt, Result};
 
-use super::control::at_takeover_point;
 use super::outcome::{Ending, terminal};
 use super::reason::{self, log};
 use super::service::{BuildClaim, ClaimedBuild, DatabaseBuildWorker, Execution, FirstRun};
@@ -61,15 +60,17 @@ impl DatabaseBuildWorker {
             };
             handled = true;
             if build.state == BuildState::Running {
-                if at_takeover_point(&build) {
+                if build.step == Some(BuildStep::Publish) && build.sandbox_provider_ref.is_some() {
                     let previous_lease = build.lease_token.ok_or_else(lost)?;
-                    claimed = queries
+                    if let Some(taken) = queries
                         .take_over_build(build.id, previous_lease, lease_token, &|| {
                             self.runtime.now()
                         })
                         .context("take over publish lease")?
-                        .map(|build| (build, Execution::Resume));
-                    return Ok(());
+                    {
+                        claimed = Some((taken, Execution::Resume));
+                        return Ok(());
+                    }
                 }
                 let now = self.runtime.now();
                 let ending = if build.publication_id.is_some() {

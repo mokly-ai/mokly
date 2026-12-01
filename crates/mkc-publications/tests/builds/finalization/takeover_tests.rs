@@ -25,23 +25,26 @@ async fn shutdown_releases_after_detach_and_the_next_worker_finishes_the_same_at
     let polling = Arc::new(Notify::new());
     let detaching = Arc::new(Notify::new());
     let acknowledge = Arc::new(Notify::new());
+    let finish_probes = Arc::new(Notify::new());
     let captured = Arc::new(Mutex::new(None));
     let first_runner = {
-        let (polling, detaching, acknowledge, captured) = (
+        let (polling, detaching, acknowledge, captured, finish_probes) = (
             polling.clone(),
             detaching.clone(),
             acknowledge.clone(),
             captured.clone(),
+            finish_probes.clone(),
         );
         Unimock::new(
             BuildRunnerMock::run_detachable
                 .some_call(matching!(_, _, _))
                 .answers_arc(Arc::new(move |_, request, sink, control| {
-                    let (polling, detaching, acknowledge, captured) = (
+                    let (polling, detaching, acknowledge, captured, finish_probes) = (
                         polling.clone(),
                         detaching.clone(),
                         acknowledge.clone(),
                         captured.clone(),
+                        finish_probes.clone(),
                     );
                     Box::pin(async move {
                         let operation = request.attempt_operation_id;
@@ -51,6 +54,20 @@ async fn shutdown_releases_after_detach_and_the_next_worker_finishes_the_same_at
                         sink.step_started(operation, BuildStep::Publish)
                             .await
                             .unwrap();
+                        polling.notify_one();
+                        finish_probes.notified().await;
+                        for line in [b"$ test -x cli\n".as_slice(), b"$ mokly publish\n"] {
+                            sink.write(BuildLogChunk {
+                                attempt_operation_id: operation,
+                                step: BuildStep::Publish,
+                                stream: BuildStream::System,
+                                file_offsets: None,
+                                bytes: line.to_vec(),
+                            })
+                            .await
+                            .unwrap();
+                        }
+                        control.publish_launch_intended().await.unwrap();
                         for (stream, offset) in
                             [(BuildStream::Stdout, 36), (BuildStream::Stderr, 18)]
                         {
@@ -65,7 +82,6 @@ async fn shutdown_releases_after_detach_and_the_next_worker_finishes_the_same_at
                             .unwrap();
                         }
                         *captured.lock().unwrap() = Some(request);
-                        polling.notify_one();
                         control.detach_requested().await;
                         detaching.notify_one();
                         acknowledge.notified().await;
@@ -97,6 +113,7 @@ async fn shutdown_releases_after_detach_and_the_next_worker_finishes_the_same_at
     let stop_at = fixture.runtime.now() + TimeDelta::seconds(10);
     *clock.lock().unwrap() = stop_at;
     shutdown.request();
+    finish_probes.notify_one();
     tokio::select! {
         result = &mut running => panic!("lease must stay owned before detach acknowledgment: {result:?}"),
         () = detaching.notified() => {},
@@ -122,7 +139,9 @@ async fn shutdown_releases_after_detach_and_the_next_worker_finishes_the_same_at
         repository.active = false;
         queries.save_github_repository(&repository).unwrap();
     });
-    let resumed_runner = Unimock::new(
+    let read_cleanup_state = fixture.store.clone();
+    let operation = released.attempt_operation_id.unwrap();
+    let resumed_runner = Unimock::new((
         BuildRunnerMock::resume
             .some_call(matching!(_, _, _))
             .answers_arc(Arc::new(move |_, request, _, _| {
@@ -136,7 +155,24 @@ async fn shutdown_releases_after_detach_and_the_next_worker_finishes_the_same_at
                 assert_eq!((request.stdout_offset, request.stderr_offset), (36, 18));
                 Box::pin(async { BuildRunResult::Finished(BuildOutcome::Completed) })
             })),
-    );
+        BuildRunnerMock::destroy_retained_sandbox
+            .some_call(matching!(_, _, _))
+            .answers_arc(Arc::new(move |_, build, attempt, reference| {
+                assert_eq!(
+                    (build, attempt, reference.as_str()),
+                    (id.0, operation, "persistent-sandbox")
+                );
+                let mut observed = None;
+                read_cleanup_state
+                    .read(&mut mkc_store_interface::store::Callback(&mut |q| {
+                        observed = q.build_by_id(id)?;
+                        Ok(())
+                    }))
+                    .unwrap();
+                assert_eq!(observed.unwrap().state, BuildState::Published);
+                Box::pin(async {})
+            })),
+    ));
     let second = fixture.configured_worker(Arc::new(resumed_runner), Arc::new(Unimock::new(())), 1);
     let BuildClaim::Attempt(attempt) = second.claim().unwrap() else {
         panic!("must take over")
@@ -168,7 +204,7 @@ async fn shutdown_releases_after_detach_and_the_next_worker_finishes_the_same_at
     );
     assert_eq!(result.attempt, 1);
     assert_eq!(result.attempt_operation_id, released.attempt_operation_id);
-    assert_eq!(result.log_sequence, 2);
+    assert_eq!(result.log_sequence, 4);
     fixture.queries(&mut |queries| {
         let stored = queries.build_attempt_grant(id, 1).unwrap().unwrap();
         assert_eq!(stored.id, original_grant.id);
@@ -202,10 +238,15 @@ async fn missing_supervisor_after_takeover_requeues_with_infrastructure_backoff(
                 .set_build_step(id, lease, build_state::BuildStep::Publish, now)
                 .unwrap()
         );
+        assert!(
+            queries
+                .record_publish_launch_intent(id, lease, &|| now)
+                .unwrap()
+        );
     });
     let expiry = started.lease_expires_at.unwrap();
     *clock.lock().unwrap() = expiry;
-    let runner = Unimock::new(
+    let runner = Unimock::new((
         BuildRunnerMock::resume
             .some_call(matching!(_, _, _))
             .answers(&|_, request, _, _| {
@@ -217,7 +258,13 @@ async fn missing_supervisor_after_takeover_requeues_with_infrastructure_backoff(
                     ))
                 })
             }),
-    );
+        BuildRunnerMock::destroy_retained_sandbox
+            .some_call(matching!(_, _, _))
+            .answers(&|_, _, _, reference| {
+                assert_eq!(reference, "missing-sandbox");
+                Box::pin(async {})
+            }),
+    ));
     let worker = fixture.configured_worker(Arc::new(runner), Arc::new(Unimock::new(())), 1);
     let BuildClaim::Attempt(attempt) = worker.claim().unwrap() else {
         panic!("must take over")

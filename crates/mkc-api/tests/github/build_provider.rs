@@ -1,6 +1,8 @@
 //! Provider-neutral fake runner used by the configured HTTP server smoke.
 
 use std::collections::BTreeMap;
+use std::future::{Future, ready};
+use std::pin::Pin;
 use std::sync::{Arc, Mutex};
 
 use mkc_api::build_providers::{BuildProviderFactory, BuildProviders};
@@ -146,5 +148,14 @@ impl BuildRunner for RecordedRunner {
         _: Option<Arc<dyn BuildRunControl>>,
     ) -> DetachableBuild<'_> {
         Box::pin(async { panic!("unexpected resume in build provider fixture") })
+    }
+
+    fn destroy_retained_sandbox(
+        &self,
+        _: Uuid,
+        _: Uuid,
+        _: String,
+    ) -> Pin<Box<dyn Future<Output = ()> + Send + '_>> {
+        Box::pin(ready(()))
     }
 }

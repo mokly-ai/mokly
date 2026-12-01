@@ -19,8 +19,12 @@ The resume request carries no credentials.
 
 The controlled futures return `BuildRunResult::Finished` with a normal
 outcome or `BuildRunResult::Detached` after hand-off. The control requests
-detach during supervised publish. Await the detach result before releasing
-the lease. Dropping an active run requests sandbox destruction.
+detach during supervised publish. `publish_launch_intended` commits launch
+intent under the live lease before dispatch. A first run cleans up on drop
+before this write. From the write onward, both an outcome and a drop keep
+the sandbox. Await `Detached` before releasing the lease. Call
+`destroy_retained_sandbox` after durable finalization or confirmation that
+the build no longer runs that attempt.
 
 The sink receives the sandbox provider reference before checkout and each
 step start before its first process. Chunks carry the attempt operation ID,

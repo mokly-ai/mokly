@@ -12,15 +12,11 @@ use mkc_store_interface::build::Build;
 
 use crate::error::{ErrorResultExt, Result};
 
+use super::control::LeaseLoss;
 use super::finalize::AttemptResult;
 use super::reason;
 use super::service::{BuildShutdown, ClaimedBuild, DatabaseBuildWorker, Execution, FirstRun};
 use super::sink::{AttemptSink, lost};
-
-enum Stop {
-    Shutdown,
-    LeaseLost,
-}
 
 enum RunEnd {
     Finished(AttemptResult),
@@ -37,42 +33,62 @@ impl DatabaseBuildWorker {
             self.transactions.clone(),
             self.runtime.clone(),
             &attempt.build,
+            matches!(attempt.execution, Execution::Resume),
         )?);
         let mut execution = Box::pin(self.execute_owned(&attempt, control.clone()));
-        let stop = tokio::select! {
+        let lease_loss = self.wait_for_lease_loss(&control);
+        tokio::pin!(lease_loss);
+        let end = tokio::select! {
             biased;
-            () = shutdown.wait() => Stop::Shutdown,
-            () = self.wait_for_lease_loss(&control) => Stop::LeaseLost,
-            result = &mut execution => return match result? {
-                RunEnd::Finished(outcome) => self.finalize_attempt(&attempt.build, outcome).await,
-                RunEnd::Detached => Ok(()),
-            },
+            () = &mut lease_loss => None,
+            () = shutdown.wait() => {
+                if !control.in_publish() {
+                    return Ok(());
+                }
+                control.detach.request();
+                tokio::select! {
+                    biased;
+                    () = &mut lease_loss => None,
+                    result = &mut execution => Some((result?, true)),
+                }
+            }
+            result = &mut execution => Some((result?, false)),
         };
-        control.stop_writes();
-        let detach = match stop {
-            Stop::Shutdown => control.at_local_takeover_point(),
-            Stop::LeaseLost => tokio::select! {
-                detach = control.detach_on_lease_loss() => detach,
-                () = shutdown.wait() => control.at_local_takeover_point(),
-            },
-        };
-        if detach {
-            control.detach.request();
-            let result = execution.await?;
-            if matches!(stop, Stop::Shutdown) {
-                match result {
-                    RunEnd::Detached => {
-                        if control.release().await.is_err() {
-                            tracing::warn!(build_id = %attempt.build.id, attempt = attempt.build.attempt, "detached build lease could not be released");
-                        }
+        match end {
+            Some((RunEnd::Finished(outcome), _)) => {
+                if self.finalize_attempt(&attempt.build, outcome).await? {
+                    self.destroy_retained(&control).await;
+                }
+            }
+            Some((RunEnd::Detached, handoff)) => {
+                if handoff && control.release().await.is_err() {
+                    tracing::warn!(build_id = %attempt.build.id, attempt = attempt.build.attempt, "detached build lease could not be released");
+                }
+            }
+            None => {
+                control.stop_writes();
+                match control.lease_loss().await {
+                    LeaseLoss::Detach => {
+                        control.detach.request();
+                        execution.await?;
                     }
-                    RunEnd::Finished(outcome) => {
-                        self.finalize_attempt(&attempt.build, outcome).await?
+                    LeaseLoss::Ended => {
+                        drop(execution);
+                        self.destroy_retained(&control).await;
                     }
+                    LeaseLoss::Drop => {}
                 }
             }
         }
         Ok(())
+    }
+
+    async fn destroy_retained(&self, control: &AttemptSink) {
+        if let Some(provider_ref) = control.retained_sandbox() {
+            self.runner
+                .destroy_retained_sandbox(control.build.0, control.operation, provider_ref.clone())
+                .await;
+        }
     }
 
     async fn execute_owned(

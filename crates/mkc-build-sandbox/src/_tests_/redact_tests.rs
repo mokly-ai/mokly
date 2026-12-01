@@ -60,3 +60,11 @@ fn short_streams_and_non_utf8_bytes_are_retained_until_final_flush() {
     assert!(redactor.push(b"\xffhello", false).bytes.is_empty());
     assert_eq!(redactor.push(&[], true).bytes, b"\xffhello");
 }
+
+#[test]
+fn truncation_keeps_classified_bytes_and_discards_a_held_value_prefix() {
+    let mut redactor = Redactor::new(["arbitrary-installation-value", "other-upload-value"]);
+    let mut bytes = redactor.push(b"safe output arbitrary-inst", false).bytes;
+    bytes.extend(redactor.truncate().bytes);
+    assert_eq!(bytes, b"safe output ");
+}

@@ -31,19 +31,6 @@ impl Cleanup {
         }
     }
 
-    pub(crate) fn existing(
-        lifecycle: Arc<dyn SandboxLifecycle>,
-        runtime: Handle,
-        provider: ProviderRef,
-    ) -> Self {
-        Self {
-            lifecycle,
-            runtime,
-            request: None,
-            provider: Some(provider),
-        }
-    }
-
     pub(crate) fn acquired(&mut self, provider: ProviderRef) {
         self.provider = Some(provider);
         self.request = None;
@@ -59,21 +46,36 @@ impl Cleanup {
 
     pub(crate) async fn finish(&mut self, build_id: Uuid, attempt_operation_id: Uuid) {
         if let Some(provider) = &self.provider {
-            let result = timeout(
-                Duration::from_secs(120),
-                self.lifecycle.destroy_sandbox(provider.clone()),
+            destroy(
+                self.lifecycle.as_ref(),
+                provider.clone(),
+                build_id,
+                attempt_operation_id,
             )
             .await;
             self.provider = None;
-            if !matches!(result, Ok(Ok(()))) {
-                tracing::warn!(
-                    %build_id,
-                    %attempt_operation_id,
-                    failure = ?Failure::Destroy,
-                    "sandbox cleanup failed"
-                );
-            }
         }
+    }
+}
+
+pub(crate) async fn destroy(
+    lifecycle: &dyn SandboxLifecycle,
+    provider: ProviderRef,
+    build_id: Uuid,
+    attempt_operation_id: Uuid,
+) {
+    let result = timeout(
+        Duration::from_secs(120),
+        lifecycle.destroy_sandbox(provider),
+    )
+    .await;
+    if !matches!(result, Ok(Ok(()))) {
+        tracing::warn!(
+            %build_id,
+            %attempt_operation_id,
+            failure = ?Failure::Destroy,
+            "sandbox cleanup failed"
+        );
     }
 }
 

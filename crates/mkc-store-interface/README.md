@@ -117,9 +117,9 @@ Unrecognized CLI codes use `Exit`.
 candidate. Every running build counts towards the organization's limit of
 two. Start, reject, recover or take over the candidate before the transaction
 commits. `Builds::take_over_build` replaces the expired lease of a running
-publish attempt with a recorded sandbox. It returns the same attempt with
+publish attempt with recorded launch intent. It returns the same attempt with
 its sandbox reference, original deadline and both stream offsets. The worker
-can record the sandbox and release a matching live lease through `Builds`.
+can record the sandbox and launch intent and release a matching live lease through `Builds`.
 
 Claims, lease writes and grant consumption take the same `dyn BuildClock`
 guard. They sample it after their ownership locks and

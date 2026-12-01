@@ -115,9 +115,10 @@ impl SandboxBuildRunner {
                             request: &request,
                             command,
                             processes: self.sandbox.processes.as_ref(),
+                            control,
+                            cleanup: &mut cleanup,
                         }),
                         [0; 2],
-                        &mut cleanup,
                     )
                     .await
                 }

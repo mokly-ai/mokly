@@ -1,7 +1,6 @@
 //! Shared redaction, chunk staging and result capture for sandbox processes.
 
 use std::mem;
-use std::ops::Range;
 
 use mkc_build_interface::cli_code::MoklyCliCode;
 use mkc_build_interface::log::{BuildLogChunk, BuildStream};
@@ -118,11 +117,17 @@ impl<'a> ProcessLog<'a> {
         })
     }
 
+    pub(crate) fn truncate(&mut self) -> Result<(), BuildOutcome> {
+        for index in 0..self.buffers.len() {
+            self.buffers[index].truncate();
+            self.cut(index, false, true)?;
+        }
+        Ok(())
+    }
+
     pub(crate) fn system(&self, line: &str) -> Result<(), BuildOutcome> {
-        let mut buffer = OutputBuffer::new(self.tokens);
-        buffer.push(line.as_bytes(), true);
-        for chunk in buffer.cut(false, true) {
-            self.stage(BuildStream::System, chunk.bytes, None)?;
+        for chunk in system_chunks(self.operation, self.step, self.tokens, line) {
+            self.send(chunk)?;
         }
         Ok(())
     }
@@ -142,32 +147,43 @@ impl<'a> ProcessLog<'a> {
                 offsets[index] += raw_bytes as u64;
                 start..offsets[index]
             });
-            self.stage(stream, bytes, range)?;
+            self.send(BuildLogChunk {
+                attempt_operation_id: self.operation,
+                step: self.step,
+                stream,
+                file_offsets: range,
+                bytes,
+            })?;
         }
         Ok(())
     }
 
-    fn stage(
-        &self,
-        stream: BuildStream,
-        bytes: Vec<u8>,
-        file_offsets: Option<Range<u64>>,
-    ) -> Result<(), BuildOutcome> {
-        if self
-            .sender
-            .send(BuildLogChunk {
-                attempt_operation_id: self.operation,
-                step: self.step,
-                stream,
-                file_offsets,
-                bytes,
-            })
-            .is_err()
-        {
+    fn send(&self, chunk: BuildLogChunk) -> Result<(), BuildOutcome> {
+        if self.sender.send(chunk).is_err() {
             return Err(Failure::Sink.outcome());
         }
         Ok(())
     }
+}
+
+pub(crate) fn system_chunks(
+    operation: Uuid,
+    step: BuildStep,
+    tokens: [&str; 2],
+    line: &str,
+) -> impl Iterator<Item = BuildLogChunk> {
+    let mut buffer = OutputBuffer::new(tokens);
+    buffer.push(line.as_bytes(), true);
+    buffer
+        .cut(false, true)
+        .into_iter()
+        .map(move |chunk| BuildLogChunk {
+            attempt_operation_id: operation,
+            step,
+            stream: BuildStream::System,
+            file_offsets: None,
+            bytes: chunk.bytes,
+        })
 }
 
 pub(crate) fn tokens(request: &BuildRequest) -> [&str; 2] {

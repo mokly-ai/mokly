@@ -5,7 +5,9 @@ use std::pin::Pin;
 use std::sync::Arc;
 
 use async_trait::async_trait;
+use uuid::Uuid;
 
+use crate::error::Result;
 use crate::log::{BuildLogSink, BuildStream};
 use crate::outcome::BuildOutcome;
 use crate::request::{BuildRequest, BuildResumeRequest};
@@ -35,6 +37,9 @@ pub enum PublishConflictAction {
 #[unimock::unimock(api = BuildRunControlMock)]
 #[async_trait]
 pub trait BuildRunControl: Send + Sync {
+    /// Commit launch intent under the live attempt lease before dispatch.
+    async fn publish_launch_intended(&self) -> Result<()>;
+
     /// Resolve when the caller wants to detach. Retain requests until the runner
     /// observes them during supervised publish.
     async fn detach_requested(&self) {
@@ -56,7 +61,8 @@ pub trait BuildRunControl: Send + Sync {
 #[unimock::unimock(api = BuildRunnerMock)]
 pub trait BuildRunner: Send + Sync {
     /// Run with a caller-controlled detach request and publish conflict decision.
-    /// Await `Detached` to confirm the hand-off. Dropping a run requests destruction.
+    /// Await `Detached` to confirm the hand-off. Before launch intent, dropping
+    /// a first run requests destruction. From the intent write onward it keeps the sandbox.
     fn run_detachable(
         &self,
         request: BuildRequest,
@@ -64,7 +70,7 @@ pub trait BuildRunner: Send + Sync {
         control: Arc<dyn BuildRunControl>,
     ) -> DetachableBuild<'_>;
 
-    /// Continue polling an existing attempt. The future takes ownership when polled.
+    /// Continue polling a retained attempt without taking ownership of its sandbox.
     /// Without control, read on after conflicts.
     fn resume(
         &self,
@@ -72,4 +78,12 @@ pub trait BuildRunner: Send + Sync {
         sink: Arc<dyn BuildLogSink>,
         control: Option<Arc<dyn BuildRunControl>>,
     ) -> DetachableBuild<'_>;
+
+    /// Clean up a retained sandbox after the caller verifies that its attempt ended.
+    fn destroy_retained_sandbox(
+        &self,
+        build_id: Uuid,
+        attempt_operation_id: Uuid,
+        provider_ref: String,
+    ) -> Pin<Box<dyn Future<Output = ()> + Send + '_>>;
 }

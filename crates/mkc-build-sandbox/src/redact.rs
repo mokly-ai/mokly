@@ -39,6 +39,13 @@ pub(crate) struct Redactor {
     github_bytes: usize,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Scan {
+    Streaming,
+    Complete,
+    Forced,
+}
+
 impl Redactor {
     pub(crate) fn new(tokens: [&str; 2]) -> Self {
         let mut secrets: Vec<_> = tokens
@@ -59,30 +66,51 @@ impl Redactor {
 
     pub(crate) fn push(&mut self, bytes: &[u8], finished: bool) -> Redacted {
         self.pending.extend_from_slice(bytes);
-        let safe = if finished {
-            self.pending.len()
+        self.scan(if finished {
+            Scan::Complete
         } else {
-            self.pending.len().saturating_sub(self.hold)
+            Scan::Streaming
+        })
+    }
+
+    pub(crate) fn truncate(&mut self) -> Redacted {
+        self.scan(Scan::Forced)
+    }
+
+    fn scan(&mut self, scan: Scan) -> Redacted {
+        let complete = scan == Scan::Complete;
+        let safe = match scan {
+            Scan::Streaming => self.pending.len().saturating_sub(self.hold),
+            Scan::Complete | Scan::Forced => self.pending.len(),
         };
         let mut output = Redacted::default();
         let mut index = 0;
         if self.github_bytes > 0 {
             index = github_length(&self.pending);
             self.github_bytes += index;
-            if index < self.pending.len() || finished {
+            if index < self.pending.len() || complete {
                 output.replace(mem::take(&mut self.github_bytes));
             }
         }
         while index < safe {
             let remaining = &self.pending[index..];
+            if scan == Scan::Forced
+                && self
+                    .secrets
+                    .iter()
+                    .any(|secret| secret.len() > remaining.len() && secret.starts_with(remaining))
+            {
+                break;
+            }
             let exact = self
                 .secrets
                 .iter()
                 .find(|secret| !secret.is_empty() && remaining.starts_with(secret))
                 .map_or(0, Vec::len);
-            let length = match format_match(remaining, finished) {
+            let length = match format_match(remaining, complete) {
                 FormatMatch::Length(length) => length.max(exact),
                 FormatMatch::Pending => break,
+                FormatMatch::OpenGithub if scan == Scan::Forced => break,
                 FormatMatch::OpenGithub => {
                     self.github_bytes = remaining.len();
                     index = self.pending.len();
@@ -97,7 +125,12 @@ impl Redactor {
                 index += 1;
             }
         }
-        self.pending.drain(..index);
+        if scan == Scan::Forced {
+            self.pending.clear();
+            self.github_bytes = 0;
+        } else {
+            self.pending.drain(..index);
+        }
         output
     }
 }

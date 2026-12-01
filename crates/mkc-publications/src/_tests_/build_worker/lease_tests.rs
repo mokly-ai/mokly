@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tokio::sync::Notify;
 
-use mkc_build_interface::outcome::BuildStep;
+use mkc_build_interface::outcome::{BuildOutcome, BuildStep};
 use mkc_build_interface::runner::{BuildRunResult, BuildRunnerMock};
 use mkc_domain::values::Plan;
 use mkc_github_interface::credentials::{Secret, TokensMock};
@@ -28,15 +28,16 @@ impl Drop for RunDrop {
 
 #[tokio::test]
 async fn lost_renewal_detaches_only_a_continuing_publish_attempt() {
-    for (scenario, local_step, should_detach) in [
-        ("superseded", BuildStep::Publish, false),
-        ("cancelled", BuildStep::Publish, false),
-        ("deleted", BuildStep::Publish, false),
-        ("replaced", BuildStep::Publish, false),
-        ("taken over", BuildStep::Publish, true),
-        ("expired", BuildStep::Publish, true),
-        ("unreadable", BuildStep::Publish, true),
-        ("unreadable", BuildStep::Install, false),
+    for (scenario, local_step, launched, should_detach, should_destroy) in [
+        ("superseded", BuildStep::Publish, true, false, true),
+        ("cancelled", BuildStep::Publish, true, false, true),
+        ("deleted", BuildStep::Publish, true, false, true),
+        ("replaced", BuildStep::Publish, true, false, true),
+        ("taken over", BuildStep::Publish, true, true, false),
+        ("expired", BuildStep::Publish, true, true, false),
+        ("prelaunch", BuildStep::Publish, false, false, false),
+        ("unreadable", BuildStep::Publish, true, true, false),
+        ("unreadable", BuildStep::Install, false, false, false),
     ] {
         let mut current = build(BuildState::Running);
         current.attempt_operation_id = Some(LEASE);
@@ -60,13 +61,13 @@ async fn lost_renewal_detaches_only_a_continuing_publish_attempt() {
                 current.lease_token = Some(OPERATION);
                 Ok(Some(current))
             }
-            "expired" => {
+            "expired" | "prelaunch" => {
                 current.lease_expires_at = Some(now());
                 Ok(Some(current))
             }
             _ => Err(Error::internal_message("build state unavailable")),
         };
-        let queries = Unimock::new((
+        let queries = (
             eligibility(
                 Some(project()),
                 Some(repository()),
@@ -92,7 +93,17 @@ async fn lost_renewal_detaches_only_a_continuing_publish_attempt() {
                     assert_eq!(duration, chrono::Duration::minutes(2));
                     Ok(false)
                 }),
-        ));
+        );
+        let queries = if launched {
+            Unimock::new((
+                queries,
+                BuildsMock::record_publish_launch_intent
+                    .some_call(matching!(_, _, _))
+                    .returns(Ok(true)),
+            ))
+        } else {
+            Unimock::new(queries)
+        };
         let credentials = Unimock::new(
             TokensMock::repository_read
                 .each_call(matching!(_, _))
@@ -101,31 +112,51 @@ async fn lost_renewal_detaches_only_a_continuing_publish_attempt() {
         let entered = Arc::new(Notify::new());
         let stopped = Arc::new(AtomicBool::new(false));
         let detached = Arc::new(AtomicBool::new(false));
+        let destroyed = Arc::new(AtomicBool::new(false));
+        let runner_destroyed = destroyed.clone();
         let runner_detached = detached.clone();
         let runner_entered = entered.clone();
         let runner_stopped = stopped.clone();
-        let runner = Unimock::new(
-            BuildRunnerMock::run_detachable
-                .some_call(matching!(_, _, _))
-                .answers_arc(Arc::new(move |_, request, sink, control| {
-                    let entered = runner_entered.clone();
-                    let guard = RunDrop(runner_stopped.clone());
-                    let detached = runner_detached.clone();
-                    Box::pin(async move {
-                        let _guard = guard;
-                        sink.sandbox_acquired(request.attempt_operation_id, "test-sandbox")
-                            .await
-                            .unwrap();
-                        sink.step_started(request.attempt_operation_id, local_step)
-                            .await
-                            .unwrap();
-                        entered.notify_one();
-                        control.detach_requested().await;
-                        detached.store(true, Ordering::SeqCst);
-                        BuildRunResult::Detached
-                    })
-                })),
-        );
+        let run = BuildRunnerMock::run_detachable
+            .some_call(matching!(_, _, _))
+            .answers_arc(Arc::new(move |_, request, sink, control| {
+                let entered = runner_entered.clone();
+                let guard = RunDrop(runner_stopped.clone());
+                let detached = runner_detached.clone();
+                Box::pin(async move {
+                    let _guard = guard;
+                    sink.sandbox_acquired(request.attempt_operation_id, "test-sandbox")
+                        .await
+                        .unwrap();
+                    sink.step_started(request.attempt_operation_id, local_step)
+                        .await
+                        .unwrap();
+                    if launched {
+                        control.publish_launch_intended().await.unwrap();
+                    }
+                    entered.notify_one();
+                    control.detach_requested().await;
+                    detached.store(true, Ordering::SeqCst);
+                    BuildRunResult::Finished(BuildOutcome::UnsupportedMoklyVersion)
+                })
+            }));
+        let runner = if should_destroy {
+            Unimock::new((
+                run,
+                BuildRunnerMock::destroy_retained_sandbox
+                    .some_call(matching!(_, _, _))
+                    .answers_arc(Arc::new(move |_, id, operation, reference| {
+                        assert_eq!(
+                            (id, operation, reference.as_str()),
+                            (BUILD.0, LEASE, "test-sandbox")
+                        );
+                        runner_destroyed.store(true, Ordering::SeqCst);
+                        Box::pin(async {})
+                    })),
+            ))
+        } else {
+            Unimock::new(run)
+        };
         let clock = Unimock::new(
             BuildLeaseClockMock::sleep
                 .some_call(matching!(_))
@@ -158,54 +189,11 @@ async fn lost_renewal_detaches_only_a_continuing_publish_attempt() {
             should_detach,
             "{scenario} at {local_step:?}"
         );
-    }
-}
-
-#[tokio::test]
-async fn cancellation_or_a_new_lease_before_finalization_cannot_be_overwritten() {
-    for cancelled in [true, false] {
-        let mut running = build(BuildState::Running);
-        if cancelled {
-            running.state = BuildState::Cancelled;
-        } else {
-            running.lease_token = Some(uuid::Uuid::nil());
-        }
-        let queries = Unimock::new((
-            eligibility(
-                Some(project()),
-                Some(repository()),
-                Some(installation()),
-                Plan::Free,
-            ),
-            start_queries(),
-            BuildsMock::build
-                .some_call(matching!(_, _))
-                .returns(Ok(Some(running))),
-        ));
-        let credentials = Unimock::new(
-            TokensMock::repository_read
-                .some_call(matching!(_, _))
-                .returns(Ok(Secret::new("scoped".into()))),
+        assert_eq!(
+            destroyed.load(Ordering::SeqCst),
+            should_destroy,
+            "{scenario}"
         );
-        let runner = Unimock::new(
-            BuildRunnerMock::run_detachable
-                .some_call(matching!(_, _, _))
-                .answers(&|_, _, _, _| {
-                    Box::pin(async {
-                        BuildRunResult::Finished(
-                            mkc_build_interface::outcome::BuildOutcome::Completed,
-                        )
-                    })
-                }),
-        );
-        let worker = worker(queries, Arc::new(credentials), Arc::new(runner), clock(), 4);
-        let BuildClaim::Attempt(attempt) = worker.claim().unwrap() else {
-            panic!("attempt required");
-        };
-        worker
-            .execute(*attempt, BuildShutdown::default())
-            .await
-            .unwrap();
     }
 }
 

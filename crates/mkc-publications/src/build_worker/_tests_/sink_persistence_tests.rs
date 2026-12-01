@@ -27,6 +27,7 @@ async fn publish_offset_conflict_returns_the_current_position() -> Result<()> {
         )),
         clock_runtime(),
         &build(BuildState::Running),
+        false,
     )?;
     let result = sink
         .write(BuildLogChunk {

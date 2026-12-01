@@ -5,7 +5,7 @@ use std::collections::VecDeque;
 use mkc_build_interface::cli_code::MoklyCliCode;
 use mkc_build_interface::log::MAX_CHUNK_BYTES;
 
-use crate::redact::{REDACTED, Redactor, Replacement};
+use crate::redact::{REDACTED, Redacted, Redactor, Replacement};
 
 /// The redacted chunk and the number of raw bytes that it covers.
 pub(crate) struct OutputChunk {
@@ -33,6 +33,15 @@ impl OutputBuffer {
 
     pub(crate) fn push(&mut self, bytes: &[u8], finished: bool) {
         let redacted = self.redactor.push(bytes, finished);
+        self.stage(redacted);
+    }
+
+    pub(crate) fn truncate(&mut self) {
+        let redacted = self.redactor.truncate();
+        self.stage(redacted);
+    }
+
+    fn stage(&mut self, redacted: Redacted) {
         let offset = self.cut_bytes + self.ready.len();
         self.replacements
             .extend(

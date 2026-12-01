@@ -1,8 +1,7 @@
-//! Explicit publish detach and default drop use different sandbox cleanup paths.
+//! Detach and drop preserve a sandbox after launch intent.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
 
 use async_trait::async_trait;
 use futures_util::poll;
@@ -11,7 +10,7 @@ use mkc_build_interface::log::{BuildLogChunk, BuildLogSink, BuildStream};
 use mkc_build_interface::outcome::BuildStep;
 use mkc_build_interface::runner::{BuildRunControl, BuildRunResult, BuildRunner};
 use tokio::sync::Notify;
-use tokio::time::timeout;
+use tokio::task::yield_now;
 use unimock::Unimock;
 use uuid::Uuid;
 
@@ -94,7 +93,7 @@ async fn detach_waits_for_the_in_flight_write_and_discards_queued_output() {
 }
 
 #[tokio::test(start_paused = true)]
-async fn dropping_a_polled_resume_destroys_the_existing_sandbox() {
+async fn dropping_a_polled_resume_keeps_the_existing_sandbox() {
     let request = request(0, 0);
     let polling = Arc::new(Notify::new());
     let reading = polling.clone();
@@ -104,6 +103,11 @@ async fn dropping_a_polled_resume_destroys_the_existing_sandbox() {
         Err(missing())
     });
     let runner = runner((files(&request, script), destroy(destroyed.clone())));
+    let (build, operation, provider) = (
+        request.build_id,
+        request.attempt_operation_id,
+        request.sandbox_provider_ref.clone(),
+    );
     {
         let mut run = runner.resume(request, Arc::new(Unimock::new(())), None);
         tokio::select! {
@@ -111,12 +115,12 @@ async fn dropping_a_polled_resume_destroys_the_existing_sandbox() {
             result = &mut run => panic!("expected resume to be polling, got {result:?}"),
         }
     }
-    assert!(
-        timeout(Duration::from_secs(10), destroyed.notified())
-            .await
-            .is_ok(),
-        "dropped resume must destroy its sandbox"
-    );
+    yield_now().await;
+    assert!(poll!(Box::pin(destroyed.notified()).as_mut()).is_pending());
+    runner
+        .destroy_retained_sandbox(build, operation, provider)
+        .await;
+    assert!(poll!(Box::pin(destroyed.notified()).as_mut()).is_ready());
 }
 
 #[derive(Default)]
@@ -124,6 +128,10 @@ struct DetachSignal(Notify);
 
 #[async_trait]
 impl BuildRunControl for DetachSignal {
+    async fn publish_launch_intended(&self) -> Result<()> {
+        Ok(())
+    }
+
     async fn detach_requested(&self) {
         self.0.notified().await;
     }

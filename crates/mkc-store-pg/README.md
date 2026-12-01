@@ -89,8 +89,9 @@ lock. It counts every running build in a fresh statement and skips locked
 candidates. The limit of two applies across the organization's projects at
 READ COMMITTED. Start, take over or recover the claimed row in the same
 transaction. Takeover replaces the expired lease of a running publish step
-that has a sandbox reference. The attempt, grant, deadline and log stay.
-Sandbox recording and lease release use the matching live lease.
+that has launch intent for its attempt operation. The attempt, grant,
+deadline and log stay. Sandbox recording, launch intent and lease release
+use the matching live lease.
 
 Logs lock their build, allocate permanent sequences and retain the first
 256 KiB plus a rolling tail within one MiB. A publish append checks the

@@ -13,16 +13,19 @@ use tokio::time::{Instant, timeout_at};
 
 use crate::cleanup::Cleanup;
 use crate::command::Command;
-use crate::delivery::{Delivery, SinkTask};
+use crate::delivery::{Delivery, SINK_DRAIN_GRACE, SinkTask};
 use crate::failure::Failure;
-use crate::process_log::{ProcessLog, ProcessResult};
-use crate::publish_poll::{PublishPoll, deadline, finish_log};
+use crate::process_log::{ProcessLog, ProcessResult, system_chunks};
+use crate::publish_poll::{PublishPoll, deadline, read_timeout};
+use crate::publish_status::PROGRESS_TIMEOUT;
 use crate::session::require;
 
 pub(crate) struct PublishLaunch<'a> {
     pub(crate) request: &'a BuildRequest,
     pub(crate) command: Command,
     pub(crate) processes: &'a dyn SandboxProcesses,
+    pub(crate) control: &'a dyn BuildRunControl,
+    pub(crate) cleanup: &'a mut Cleanup,
 }
 
 pub(crate) struct PublishRun<'a> {
@@ -34,23 +37,34 @@ pub(crate) struct PublishRun<'a> {
 }
 
 enum Progress {
-    Poll {
-        result: Result<ProcessResult, BuildOutcome>,
-        can_detach: bool,
-    },
+    Poll(Result<ProcessResult, BuildOutcome>),
     Delivery(Result<Delivery, Failure>),
 }
 
 impl PublishRun<'_> {
     pub(crate) async fn run(
         &self,
-        mut launch: Option<PublishLaunch<'_>>,
+        launch: Option<PublishLaunch<'_>>,
         mut offsets: [u64; 2],
-        cleanup: &mut Cleanup,
     ) -> BuildRunResult {
         let mut status = self.poll.supervisor.status(launch.is_none());
         let mut stop = pin!(self.detach_requested());
-        while Instant::now() < self.cutoff {
+        if let Some(launch) = launch {
+            if let Err(outcome) = self.launch(launch).await {
+                return BuildRunResult::Finished(outcome);
+            }
+        } else if Instant::now() >= self.cutoff {
+            let exit = tokio::select! {
+                biased;
+                () = &mut stop => return BuildRunResult::Detached,
+                exit = timeout_at(Instant::now() + PROGRESS_TIMEOUT, self.poll.supervisor.exit_record()) => exit,
+            };
+            let Ok(Some(code)) = exit else {
+                return BuildRunResult::Finished(deadline());
+            };
+            status.record_exit(code);
+        }
+        loop {
             let mut writer;
             let progress = {
                 let (sender, task) = SinkTask::start(self.sink.clone(), offsets);
@@ -61,34 +75,19 @@ impl PublishRun<'_> {
                     &sender,
                     offsets,
                 );
-                let started = if let Some(launch) = launch.take() {
-                    tokio::select! {
-                        result = self.launch(launch, &log) => result,
-                        _ = writer.wait() => return BuildRunResult::Finished(Failure::Sink.outcome()),
-                    }
-                } else {
-                    Ok(())
-                };
-                if let Err(outcome) = started {
-                    Progress::Poll {
-                        result: finish_log(log, Err(outcome)),
-                        can_detach: false,
-                    }
-                } else {
-                    tokio::select! {
-                        biased;
-                        () = &mut stop => return Self::detach(cleanup, Some(&mut writer)).await,
-                        delivery = writer.wait() => Progress::Delivery(delivery),
-                        result = self.poll.run(log, offsets, &mut status, self.cutoff) => Progress::Poll { result, can_detach: true },
-                    }
+                tokio::select! {
+                    biased;
+                    () = &mut stop => return Self::detach(&mut writer).await,
+                    delivery = writer.wait() => Progress::Delivery(delivery),
+                    result = self.poll.run(log, offsets, &mut status, self.cutoff) => Progress::Poll(result),
                 }
             };
             let (delivery, result) = match progress {
                 Progress::Delivery(delivery) => (delivery, None),
-                Progress::Poll { result, can_detach } => {
+                Progress::Poll(result) => {
                     let delivery = tokio::select! {
                         biased;
-                        () = &mut stop, if can_detach => return Self::detach(cleanup, Some(&mut writer)).await,
+                        () = &mut stop => return Self::detach(&mut writer).await,
                         delivery = writer.finish(self.cutoff) => delivery,
                     };
                     (delivery, Some(result))
@@ -107,33 +106,35 @@ impl PublishRun<'_> {
                     let action = tokio::select! {
                         biased;
                         () = &mut stop => PublishConflictAction::Detach,
-                        action = timeout_at(self.cutoff, self.conflict(stream, current_offset)) => {
+                        action = timeout_at(status.expiry(self.cutoff), self.conflict(stream, current_offset)) => {
                             match action {
                                 Ok(action) => action,
-                                Err(_) => return BuildRunResult::Finished(deadline()),
+                                Err(_) => return BuildRunResult::Finished(read_timeout(&status)),
                             }
                         }
                     };
                     match action {
                         PublishConflictAction::ReadOn => offsets = committed,
-                        PublishConflictAction::Detach => return Self::detach(cleanup, None).await,
+                        PublishConflictAction::Detach => return BuildRunResult::Detached,
                     }
                 }
             }
         }
-        BuildRunResult::Finished(deadline())
     }
 
-    async fn launch(
-        &self,
-        launch: PublishLaunch<'_>,
-        log: &ProcessLog<'_>,
-    ) -> Result<(), BuildOutcome> {
-        log.system(&launch.command.display())?;
+    async fn launch(&self, launch: PublishLaunch<'_>) -> Result<(), BuildOutcome> {
         let launched = timeout_at(self.cutoff, async {
+            self.write_system_line(&launch.command.display()).await?;
             let supervisor = &self.poll.supervisor;
             if let Err(failure) = supervisor.write_script().await {
                 return Err(failure.outcome());
+            }
+            if Instant::now() >= self.cutoff {
+                return Err(deadline());
+            }
+            launch.cleanup.keep();
+            if launch.control.publish_launch_intended().await.is_err() {
+                return Err(Failure::SupervisorIntent.outcome());
             }
             let budget = self.cutoff.saturating_duration_since(Instant::now());
             if budget.is_zero() {
@@ -148,10 +149,36 @@ impl PublishRun<'_> {
             }
         })
         .await;
-        match launched {
+        let result = match launched {
             Ok(result) if Instant::now() < self.cutoff => result,
             _ => Err(deadline()),
+        };
+        if matches!(result, Err(BuildOutcome::TimedOut { .. })) {
+            match timeout_at(
+                Instant::now() + SINK_DRAIN_GRACE,
+                self.write_system_line("stopped at the time limit\n"),
+            )
+            .await
+            {
+                Ok(delivered) => delivered?,
+                Err(_) => return Err(Failure::SinkBackpressure.outcome()),
+            }
         }
+        result
+    }
+
+    async fn write_system_line(&self, line: &str) -> Result<(), BuildOutcome> {
+        for chunk in system_chunks(
+            self.poll.supervisor.operation,
+            BuildStep::Publish,
+            self.tokens,
+            line,
+        ) {
+            if self.sink.write(chunk).await.is_err() {
+                return Err(Failure::Sink.outcome());
+            }
+        }
+        Ok(())
     }
 
     async fn detach_requested(&self) {
@@ -172,12 +199,9 @@ impl PublishRun<'_> {
         }
     }
 
-    async fn detach(cleanup: &mut Cleanup, writer: Option<&mut SinkTask>) -> BuildRunResult {
-        cleanup.keep();
-        if let Some(writer) = writer {
-            writer.stop();
-            let _ = writer.wait().await;
-        }
+    async fn detach(writer: &mut SinkTask) -> BuildRunResult {
+        writer.stop();
+        let _ = writer.wait().await;
         BuildRunResult::Detached
     }
 }

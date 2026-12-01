@@ -1,8 +1,9 @@
 # Cloud Build Runner
 
 The runner executes one [cloud build](./cloud-builds.md) attempt in a one-shot
-E2B sandbox. `mkc-build-interface` owns the `BuildRunner` trait (a `run`
-operation and a resume operation, each returning a boxed, cancellable future), `BuildRequest`, `BuildLogSink`, `BuildStep` and `BuildOutcome`.
+E2B sandbox. It can start a new attempt or resume supervised publish in an
+existing sandbox. Each operation returns a cancellable future.
+`mkc-build-interface` owns the runner, request, log sink, step and outcome contracts.
 `mkc-build-sandbox` implements the runner over `sandbox-interface` capabilities;
 `mkc-api` alone constructs the `sandbox-e2b` backend.
 The runner knows no database, HTTP route or schedule. It runs the published
@@ -186,8 +187,8 @@ the [publish-step rule](./cloud-builds.md#claims-leases-and-retries).
 ## Budgets
 
 The attempt deadline is absolute, also across a takeover. Each process receives the remaining time,
-capped at 3600 seconds, as its deadline; no time left is `TimedOut` with the
-deadline budget. Idle budgets count time without stdout or stderr bytes:
+capped at 3600 seconds, as its deadline. The [poll loop](./cloud-build-takeover.md#poll-loop)
+defines how a recorded publish exit counts at the deadline. Idle budgets count time without stdout or stderr bytes:
 two minutes for every `checkout` process, five minutes for every `install`
 process, and none for `publish`, whose CI output reports only its result, so
 its idle timeout equals its deadline. No idle budget exceeds its process
