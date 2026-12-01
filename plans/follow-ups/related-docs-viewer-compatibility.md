@@ -4,16 +4,16 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-18, from PR #333, post-push review finding 1.
 - **Location:** `packages/viewer/src/shell/details_rows.tsx:74` and `:90`,
-  `packages/viewer/tests/document_details.test.tsx:82`,
-  `packages/viewer/src/catalogue/index_reader.ts:13`,
-  `packages/viewer/src/host/types.ts:115`,
-  `packages/viewer/src/catalogue/sources.ts:124` and `:162`,
+  `packages/viewer/tests/document_details.test.tsx:84`,
+  `packages/viewer/src/catalogue/index_reader.ts:25`,
+  `packages/viewer/src/host/types.ts:114-121`,
+  `packages/viewer/src/catalogue/sources.ts:132` and `:163`,
   `crates/mokly-model/src/projection.rs:110`,
   `docs/protocol/mokly-documents.md:183`, and
-  `docs/protocol/mokly-format-versions.md:47`.
-- **Reason:** Removing the lookup removes links from released catalogue
-  indexes, so the work needs a user decision beyond the producer fix.
-  On 2026-11-18, the user deferred this choice to a later batch.
+  `docs/protocol/mokly-format-versions.md:50-51`.
+- **Reason:** Removing the lookup deletes live viewer code, which needs the
+  user's approval. On 2026-11-18, the user deferred this choice to a later
+  batch.
 - **Source:** Review.
 - **Category:** Code structure.
 - **Terms:**
@@ -31,45 +31,52 @@
   - The viewer reads references in `details_rows.tsx:89`. The next two lines
     scan current documents for a `details.sourcePath` that equals a plain
     value. A match becomes a link labelled with the document's title.
-  - The test at `document_details.test.tsx:82` supplies a raw source path
+  - The test at `document_details.test.tsx:84` supplies a raw source path
     and requires that link. It also checks plain labels for removed
     documents, unmatched values, and removed entries.
   - Releases 0.18.0 and 0.19.0 wrote index version 9 with raw source paths.
     At both releases, `projection_records::metadata` copied authored
     `related_docs` unchanged. Both releases used catalogue index version 9.
-  - The viewer's version gate accepts version 9 and copies its content.
-    The published package exports `MoklyViewer`. Its public `index` prop
-    accepts an object or a URL through `host/types.ts` and
+  - At commit `c3e1026b3`, the viewer's version gate accepts version 9 and copies its
+    content. The published package exports `MoklyViewer`. Its public `index`
+    prop accepts an object or a URL through `host/types.ts` and
     `catalogue/sources.ts`. Released version-9 indexes therefore still
     reach the lookup.
-  - `packages/viewer/docs/concepts/README.md:19` tells hosts to supply
+  - `packages/viewer/docs/concepts/README.md:19-20` tells hosts to supply
     Mokly's files unchanged. Released indexes meet that rule. Mokly Cloud
     also shows retained publications through one viewer. Its
-    `packages/app/package.json` names `@mokly/viewer` `0.19.0`, the version of
-    the workspace package, so the cloud runs `packages/viewer` of this
-    repository.
+    `packages/app/package.json` names `@mokly/viewer` `0.23.0` at commit `c3e1026b3`, the
+    version of the workspace package, so the cloud runs `packages/viewer` of
+    this repository.
+  - On 2026-11-30 the user chose one format change, with catalogue index
+    version 10 and entry detail version 5. It moves the related docs from the
+    index to the entry detail. Its version gate rejects every version-9
+    index, so after that change no index of release 0.18.0 or 0.19.0 reaches
+    the lookup, and Mokly Cloud shows its old publications with the version
+    error. That change does not remove the lookup or change its test.
 - **Problem:** The viewer retains a live source-path lookup that duplicates
   the new Rust resolver. The documents protocol says every value without a
   reference stays a display label. The format protocol says no stored-state
   converter or fallback exists at any boundary.
-- **Impact if no action:** New output shows the correct links. Older
-  version-9 indexes still turn raw paths into links, contrary to the stated
-  rule. Mokly Cloud runs the workspace viewer, so its stored version-9
-  publications keep these links now, and option A would remove them at
-  once. The shared producer resolver does not retire the viewer's second
-  matching rule. The viewer protocol identifies duplicate calculations as
-  a drift risk in `docs/protocol/mokly-viewer.md:55`.
-- **Root question:** Must a newer viewer keep related-document links for
-  catalogue indexes built by releases 0.18.0 and 0.19.0?
+- **Impact if no action:** New output shows the correct links. Before the
+  change that raises the index to version 10, older version-9 indexes still
+  turn raw paths into links, contrary to the stated rule. After that change,
+  the lookup is a second matching rule that no accepted index needs. The
+  shared producer resolver does not retire the viewer's second matching
+  rule. The viewer protocol identifies duplicate calculations as a drift
+  risk in `docs/protocol/mokly-viewer.md:52-57`.
+- **Root question:** Does the viewer keep its own source-path rule for
+  related documents, beside the resolver of the producer?
 - **Options:**
   - **A.** Remove the source-path lookup. Update its stale comment and the
     current-document test name. Give that test the projected `mock:`
     reference for its current document. Keep every removed-entry and
-    unmatched-label assertion. Older catalogues then show raw paths as
-    labels until rebuilt. Mokly Cloud runs the workspace viewer, so A also
-    removes the related-document links of its stored version-9
-    publications at once. Remove the documents status line when the rule
-    is implemented. This removes live functionality and needs approval.
+    unmatched-label assertion. Before the change that raises the index to
+    version 10, older catalogues then show raw paths as labels until rebuilt,
+    and Mokly Cloud loses the related-document links of its stored version-9
+    publications. After that change, the version gate already rejects those
+    catalogues. Remove the documents status line when the rule is
+    implemented. This removes live functionality and needs approval.
     Effort: Small.
   - **B.** Keep the lookup as an explicit compatibility rule. Update the
     documents protocol and the no-fallback rule in the format protocol.
@@ -77,14 +84,14 @@
     rule stays in Rust and TypeScript. Effort: Small.
   - **C.** Keep the lookup until the next index format number. Keep a
     documents status line linked to this item. Remove the lookup and
-    change its test in the later format change. The version gate then
-    rejects indexes that need the lookup. Existing links remain, but the
-    intended end state waits. Effort: Small.
-  - **D.** Raise the catalogue index to version 10 now and remove the
-    lookup. Older indexes then show the version error. This adds a
-    rejection and needs types, fixtures, docs, and Mokly Cloud changes.
-    Cloud currently reads only version 9. Effort: Large.
+    change its test in that format change. The version gate then
+    rejects indexes that need the lookup. The change that raises the index
+    to version 10 is that format change, but it has no step that removes the
+    lookup or changes its test, so C adds that step to it. Effort: Small.
 - **Left out:**
+  - Raise the catalogue index to version 10 only to remove the lookup. The
+    change chosen on 2026-11-30 already makes that raise, so this option
+    adds nothing that A and C lack.
   - Moving the lookup to another viewer boundary keeps the same
     behaviour and protocol conflict. The existing lookup already occupies
     one branch.
@@ -100,10 +107,11 @@
   lookup as a feature. PR #281, commit `f08d02dfb`, adapted it when the
   Rust producer took over viewer calculations.
 - **Recommendation:** A. One function change and one changed test input
-  reach the protocol end state. Existing catalogues lose these links until
-  rebuilt, so the user must approve the change. Apply it in a later branch
-  to keep the producer fix within its recorded scope.
-- **Action:** ask the user, because A removes live links from a published
-  package and changes their test. The recorded producer decision does not
-  authorize that removal. The independent review check confirmed that the
-  public viewer still reaches the lookup.
+  reach the protocol end state, and the index version 10 gate already
+  rejects the catalogues that needed the lookup.
+- **Action:** ask the user, because A deletes a lookup that the published
+  viewer runs, which is live functionality, and no recorded decision
+  authorizes its removal.
+- **Done when:** The viewer has one matching rule for related documents,
+  its test follows that rule, and the status line of
+  `docs/protocol/mokly-documents.md` that links this item is gone.

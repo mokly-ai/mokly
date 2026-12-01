@@ -41,5 +41,6 @@
   - `plans/follow-ups/screens-api-reparses-index.md`: the same code. Its option C serves the screens list from the database, which removes the screens API as a caller of `load`.
   - `plans/follow-ups/api-operations-share-one-blocking-pool.md`: the same pool. A caller that waits for a read slot holds a blocking worker, and option D here waits without one.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same code. Its option E charges the parse that `load_when_ready` runs, where option D here moves the slot wait.
+  - `plans/follow-ups/receiver-read-model-validation.md`: the same code. Its content check reads the stored index at Complete, through the `load` call at `crates/mkc-publications/src/completion.rs:131`.
 - **Recommendation:** B. It deletes the hand-written waker and loop at the smallest cost, and the test of the public `load` call stays as it is.
 - **Action:** fix after merge, apply B, because it adds a dependency to `crates/mkc-publications/Cargo.toml` and `Cargo.lock`, outside the files that the branch that found it changes, and the test of the public `load` call already covers the current loop.

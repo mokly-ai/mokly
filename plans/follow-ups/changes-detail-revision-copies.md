@@ -16,7 +16,7 @@
   (`RecentDetails::publish`), `crates/mokly-server/src/snapshot.rs:254`
   (`encode_index`), `crates/mokly-server/src/changes_execution.rs:162`
   (`ChangesPass::publish`) and line 191 (`install_ready`),
-  `crates/mokly-server/src/publication.rs:205` (`SharedPublication::changes`),
+  `crates/mokly-server/src/shared_publication.rs:77` (`SharedPublication::changes`),
   `crates/mokly-model/src/projection.rs:76` (`index`), and
   `crates/mokly-compare/src/projection_index.rs:23` (`apply`).
 - **Reason:** The code lies outside the diffs of both branches that found it,
@@ -30,7 +30,9 @@
 - **Category:** Performance.
 - **Terms:**
   - **Detail:** one `EntryDetailV4` record of a catalogue entry, held behind
-    an `Arc` in `Snapshot::details`.
+    an `Arc` in `Snapshot::details`. With entry detail version 5, one family
+    file holds the details of a parent and its variants, so Serve builds,
+    encodes and reuses one family file, not one detail for each entry.
   - **Classification:** one Changes pass of Serve after a source edit, which
     finds or prepares the base, compares every view, and publishes the result.
   - **Warm edit:** a source edit in a running Serve process after its first
@@ -139,9 +141,12 @@
     - Each publication replaces the index and the details in one step and
       raises `revision` by one. Source:
       [Updates In Serve](../../docs/protocol/mokly-shell-delivery.md#updates-in-serve).
-    - The index lists the `detailId` of each detail. A detail whose content
-      does not change keeps its `detailId` and its bytes, apart from
-      `revision`. Source: the same section.
+    - The index lists the `detailId` of each detail file. A family whose
+      content does not change keeps the `detailId` and the bytes of its file,
+      apart from `revision`. Source: the same section. In release `v0.23.0`
+      the rule holds for the detail of each entry. With entry detail version 5, which
+      the change that raises the catalogue index to version 10 writes, it
+      holds for each family file.
     - The event stream writes one message for each publication. A failed
       candidate leaves the last published state in place. Source: the same
       section.
@@ -223,7 +228,10 @@
   46 ms of that work, and option H, which removes them, costs memory near the
   2% limit. Until 2026-11-22 the problem was: each warm edit spends a mean of
   55.6 ms in the ready publication, almost all of it in `changes::project`,
-  which built the whole index and every detail again.
+  which built the whole index and every detail again. These figures count
+  one detail for each entry. With entry detail version 5 the same edit
+  builds one family file for each family, so the counts and the timings of
+  this item need a new measurement.
 - **Impact if no action:** The first edit after each warm start keeps about
   125 ms more on the path to published Changes than the later edits.
 - **Root question:** How can Serve publish the ready Changes state sooner
@@ -352,7 +360,9 @@
     and `keep`. I brings back the ready rebuild slot and the `find` and
     `holds` of H, which `11f8e4ac4` removed, with a new record form and its
     use in `publish`, and tests for a share, a failed check, and the id.
-    Effort: Medium.
+    Effort: Medium. With entry detail version 5, H and I keep one slot and
+    one equality check for each family, not for each entry path, because the
+    reuse rule moves from the entry to the family.
 - **Left out:**
   - Change nothing. It fails the goal of a shorter warm edit.
   - Publish `ready` before the projection ends, or publish the index and the
@@ -389,6 +399,8 @@
     CPU cuts of the pass.
   - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md): the
     retained core RSS that decides whether H with I can come back.
+  - [follow-up-text-errors-2026-11-22.md](./follow-up-text-errors-2026-11-22.md):
+    the same term. It corrects the definition of a warm edit in this item.
 - **Recommendation:** H with I, only if an allocator change removes the
   retained core RSS that the item
   [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md)

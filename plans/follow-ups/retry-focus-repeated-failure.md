@@ -27,6 +27,6 @@
 - **Left out:** Keep the status on the page beside the failure. It needs new states and mockups, and B or C reach the goal with less change.
 - **Wider fix:** B or C. Every end state of a recovery then offers content, so no recovery stays open.
 - **Previous examples:** None found. The catalogue retry on `main` before this branch used `FocusAfter` and also left focus on the body after a second failure.
-- **Related:** `plans/follow-ups/retry-focus-hidden-viewport-frame.md` changes the same `content` step. Apply the two together.
+- **Related:** `plans/follow-ups/retry-focus-hidden-viewport-frame.md` changes the same `content` step. Apply the two together. `plans/follow-ups/removed-preview-retry-focus.md` adds the same focus to the Retry of a removed preview, so the answer here also applies to it.
 - **Recommendation:** C. The reader hears why the retry failed, and Try again is the next Tab stop. B is faster for sighted keyboard readers, but a screen reader then announces only the button.
 - **Action:** ask the user.

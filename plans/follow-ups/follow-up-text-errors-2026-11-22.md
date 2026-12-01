@@ -60,6 +60,12 @@
 - **Wider fix:** None. The rule that an item stands alone and stays current is
   in force.
 - **Previous examples:** None found.
+- **Related:**
+  - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md):
+    the same term. This item corrects its definition of a warm edit.
+  - [follow-up-items-cite-conditions-by-number.md](./follow-up-items-cite-conditions-by-number.md):
+    the same class. Items cite decision conditions by numbers that only an
+    old version of a skill explains.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A, because the texts lie outside the
   diff of the branch that found them.

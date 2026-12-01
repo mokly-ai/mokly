@@ -45,8 +45,8 @@
   render of the new generation reaches the file.
 - **Impact if no action:** A page that loads during a publication can show a
   missing image or style until the shell reloads its frame. The shell reloads
-  only frames whose `documentKey` changed, under
-  `docs/protocol/mokly-shell-delivery.md:182`. A browser test that edits a
+  only frames whose `documentKey` in the refreshed details changed, under
+  `docs/protocol/mokly-shell-delivery.md:174-176`. A browser test that edits a
   document while its page loads can record the 404 as a browser error.
 - **Root question:** How does a page that loads during a publication get the
   authored files that it references?

@@ -1,4 +1,4 @@
-# Mokly Cloud must check uploads with the lenient readers
+# Mokly Cloud must check uploads with lenient readers
 
 - **Severity:** High. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Post-merge task.
@@ -8,8 +8,11 @@
 
 - **Terms:**
   - **Read model:** the JSON that the Mokly core writes for the viewer: the
-    catalogue index v9 at `mokly-viewer/index.json`, and one entry detail v4
-    for each entry.
+    catalogue index at `mokly-viewer/index.json`, and the entry details. In
+    release `v0.23.0` the index has version 9, and one entry detail of version 4 serves
+    each entry. The change that raises the index to version 10 and the entry
+    detail to version 5 writes one family file for each current family, a
+    parent and its variants, and one historical file for each removed entry.
   - **Receiver:** a catalogue service that accepts the uploads of
     `mokly publish`, such as Mokly Cloud. `docs/protocol/mokly-upload-exchange.md`
     gives the exchange.
@@ -100,7 +103,7 @@
     not part of it, for example a `relatedDocs` reference to a current
     document, a current and a removed record with one path, and select
     options. Those stay producer rules of the core.
-  - `crates/mokly-model/README.md` gives these context rules:
+  - `crates/mokly-model/README.md` gives these context rules at commit `c3e1026b3`:
     - A detail read alone cannot check the relationships that need its index.
     - `detail_context::validate(&detail, &index)` checks a current detail
       against its index: identity, deployment, revision, kind, exact views,
@@ -113,9 +116,29 @@
     - `UsageSchemas` compiles each used component schema once.
       `detail_context::validate_with` shares one `UsageSchemas` across the
       details of one publication.
-  - Current details live under `mokly-viewer/entries/`. Removed details live
-    under `mokly-viewer/diffs/generations/{generation}/entries/` in the
-    comparison generation that the index's `comparisonUrl` names.
+  - In release `v0.23.0`, current details live under `mokly-viewer/entries/`, one for
+    each entry. Removed details live under
+    `mokly-viewer/diffs/generations/{generation}/entries/` in the comparison
+    generation that the index's `comparisonUrl` names. With entry detail
+    version 5, a current family file lives at
+    `mokly-viewer/entries/{parent path}.json`, and a historical file at the
+    same place in the generation as the removed detail.
+  - At commit `c3e1026b3`, `detail_context::validate` at
+    `crates/mokly-model/src/detail_context.rs:23-25` builds `UsageSchemas`
+    from the components of the index. The change that raises the index to
+    version 10 moves the prop schemas, the props and the controls out of the
+    index, into the details. With that change, the context check takes the
+    component schemas from the component family files of the upload. At
+    commit `c3e1026b3` no function of `crates/mokly-model` checks a family file, so that
+    change adds the check.
+  - The change that raises the index to version 10 also makes the parser of
+    `crates/mkc-mokly-contract/src/index.rs` accept index version 10 only.
+    This task then runs the readers of that version.
+  - Under entry detail version 5, the placement rule of the usage lists is
+    part of the check. `docs/protocol/mokly-entry-details.md`, section Usage
+    Lists, says that the head of a screen or component file carries both
+    lists exactly when its entries carry their workspace, and that a file of
+    another kind carries neither list.
   - Details reach the receiver as content-addressed Blobs. An upload can
     reuse a Blob that an earlier upload stored. The context check depends on
     the index of this upload, so a reused Blob needs the check again.
@@ -126,15 +149,15 @@
   - PR #285 added the lenient readers and removed the content checks of
     `@mokly/viewer`. It merged on 2026-11-06 as `b2196424`. `CHANGELOG.md`
     lists it as a breaking change of release 0.19.0, dated 2026-11-12.
-  - In `@mokly/viewer` 0.19.0, `readCatalogueIndex` and `readEntryDetail`
-    check only the format version, and then they return a copy of the
-    value. So they trust the content. See
-    `packages/viewer/src/catalogue/index_reader.ts:12-18` and
-    `packages/viewer/src/catalogue/detail_reader.ts:12-18`, which are the
-    same at the tag `v0.19.0`. The readers of 0.18.0 still checked every
-    field.
-  - The app embeds the workspace `@mokly/viewer` of this repository, at
-    0.19.0 or later, with these readers.
+  - Since `@mokly/viewer` 0.19.0, `readCatalogueIndex` and
+    `readEntryDetail` check only the format version, and then they return a
+    copy of the value. So they trust the content. At commit `c3e1026b3` the checks are
+    `checkCatalogueIndex` at `packages/viewer/src/catalogue/index_reader.ts:25`
+    and `checkEntryDetail` at
+    `packages/viewer/src/catalogue/detail_reader.ts:23`. The readers of
+    0.18.0 still checked every field.
+  - The app embeds the workspace `@mokly/viewer` of this repository, 0.23.0
+    in `packages/app/package.json` at commit `c3e1026b3`, with these readers.
   - Facts about Mokly Cloud, checked on 2026-11-18 at its `main` commit
     `767be7b2`. The paths and lines are those of this repository.
     - On 2026-11-03, Cloud commit `908484d2` moved the `@mokly/viewer` pin
@@ -176,11 +199,14 @@
      same format numbers.
   2. Before Complete succeeds, read `mokly-viewer/index.json` with
      `readers::index_lenient`.
-  3. Read each current detail with `readers::detail_lenient`. Then check it
-     with `detail_context::validate_with` against that index, and share one
-     `UsageSchemas` across the upload.
-  4. Read each removed detail with `readers::detail_lenient`. Add no rule
-     that the readers do not apply.
+  3. Read each current detail file with `readers::detail_lenient`. Then
+     check it with `detail_context::validate_with` against that index, and
+     share one `UsageSchemas` across the upload. With entry detail version 5,
+     each current detail file is a family file, and the check takes the
+     component schemas from the component family files of the upload.
+  4. Read each removed detail file, a historical file under entry detail
+     version 5, with `readers::detail_lenient`. Add no rule that the readers
+     do not apply.
   5. Check every detail that the ownership marker lists. This includes a
      Blob that an earlier upload stored. Check the decoded bytes, after the
      digest and size checks of `docs/protocol/mokly-upload-validation.md`.
@@ -208,7 +234,7 @@
      `docs/protocol/mokly-viewer-namespace.md`,
      `docs/protocol/mokly-component-props.md`,
      `docs/protocol/mokly-component-usage-records.md`,
-     `docs/protocol/mokly-shell-delivery.md`, and
+     `docs/protocol/mokly-entry-details.md`, and
      `docs/architecture/package-boundary.md`. Keep status clauses owned by
      other follow-up items. Remove the status lines that link this item from
      the cloud pages `docs/protocol/cloud/publication-review.md`,
@@ -218,17 +244,19 @@
      `docs/protocol/cloud/viewer-catalogue.md`. Update the sentence of
      `crates/mkc-mokly-contract/README.md` that says which index fields the
      reader checks.
-- **Impact if no action:** Cloud already runs `@mokly/viewer` 0.19.0, which
-  trusts the content. Its receiver lacks the shared lenient index checks and
+- **Impact if no action:** Cloud already runs the workspace `@mokly/viewer`,
+  which trusts the content since 0.19.0. Its receiver lacks the shared lenient index checks and
   every entry detail check. It still checks its own index read fields. So
   uploaded JSON reaches the viewer without the shared checks now. Private
   evidence then passes the privacy rules. A malformed catalogue is
   published: the app shows the viewer's error state, whose retry can never
   succeed, and the GitHub check can show counts for a catalogue that never
   opens.
-- **Needs:** Deploy access for the smoke test of the deployed receiver. The
-  merged change and its release, 0.19.0 with the matching `@mokly/viewer`,
-  already exist.
+- **Needs:** Deploy access for the smoke test of the deployed receiver. For
+  the formats of release `v0.23.0`, everything else exists. For index version 10 and
+  entry detail version 5, steps 3 and 4 also need the change that raises
+  those versions, with its context check for family files, and a release
+  that writes them for the smoke test.
 - **Done when:** The deployed Cloud receiver rejects the bad upload with 400
   or 422, and the CLI reports `upload-invalid-bundle`. It accepts the good
   upload, and the embedded viewer shows that catalogue. The status lines
@@ -240,8 +268,13 @@
     Blobs again against each new index.
   - [cloud-removed-detail-source.md](./cloud-removed-detail-source.md) checks
     the same embedded viewer upgrade for removed entries.
-  - [index-room-under-file-ceiling.md](./index-room-under-file-ceiling.md)
-    changes the same index parser in its option C, a new index version.
+  - [cloud-contract-types-use-mokly-model.md](./cloud-contract-types-use-mokly-model.md):
+    the same crate and the same dependency. Both add `mokly-model` to
+    `mkc-mokly-contract`, so one branch can add it for both.
+  - [stored-index-blocking-adapter.md](./stored-index-blocking-adapter.md):
+    the same code. The content check of this task reads the stored index at
+    Complete, through the `load` call at
+    `crates/mkc-publications/src/completion.rs:131` that that item changes.
   - [receiver-buffered-decode-lint.md](./receiver-buffered-decode-lint.md)
     covers the same class: the core readers that this task runs on uploads
     parse the whole text into one `serde_json::Value`, and its lint covers
@@ -252,3 +285,6 @@
   - [index-parse-copies-titles.md](./index-parse-copies-titles.md) shares
     the parser: the second index parse that this task adds must fit the
     memory bound that that item chooses.
+  - [equal-before-snapshot-reader-checks.md](./equal-before-snapshot-reader-checks.md)
+    asks whether the detail readers that this task runs reject a misplaced
+    `sameDocument` flag, under the same misplaced-field rule.

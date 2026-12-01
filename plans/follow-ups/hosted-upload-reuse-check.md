@@ -11,8 +11,10 @@
   recorded yet.
 
 - **Terms:**
-  - **Entry detail:** the JSON file of one screen or component in the
-    catalogue output.
+  - **Entry detail:** the JSON data of one entry that the viewer reads. In
+    release `v0.23.0` each entry has its own detail file.
+  - **Family file:** the detail file of entry detail version 5 that holds a
+    parent entry and its variants, at `mokly-viewer/entries/{parent path}.json`.
   - **Plan answer:** the receiver's answer to the Plan request of
     `mokly publish`. It lists the digests of the files that it does not
     hold, so the CLI uploads only those files.
@@ -45,27 +47,39 @@
       [Deploy run 44092627866](https://github.com/mokly-ai/mokly-cloud/actions/runs/44092627866)
       passed, including the same production job. Release 0.19.0 keeps index
       version 9.
+  - On 2026-11-30 the user chose one format change with catalogue index
+    version 10 and entry detail version 5. One detail file then holds a
+    parent and its variants, with one content id, so an edit to one entry
+    changes the file of its family. The receiver then accepts index version
+    10 only, so only a release that writes it can publish.
   - The deploy runbook `docs/ops/deploy.md` records no credentialed publish
     proof with 0.19.0. Its only recorded publish proof, of 2026-09-20, used
-    `@mokly/mokly@0.11.0`, at lines 701-717. Lines 801-802 ask for a new
+    `@mokly/mokly@0.11.0`, at lines 702-718. Lines 807-808 ask for a new
     credentialed proof after the cutover. So no live publication that shows
     the reuse is recorded.
 - **Task:**
-  1. With a Mokly CLI that holds PR #224, 0.18.0 or later, publish
-     `examples/basic` to a Mokly Cloud project.
-  2. Edit one heading of one entry, commit the edit, and publish again.
-  3. Read the second Plan answer. Confirm that it asks only for the changed
-     files: the index, the ownership marker, the deployment file, and the
-     details, documents, and snapshots of the edited entries.
-  4. Record the digest count and the bytes of the second publication.
+  1. With the first Mokly release that writes catalogue index 10, or a later
+     one, build `examples/basic` locally, edit one heading of one entry,
+     commit the edit, and build again. Record the new digests and their
+     bytes as the local build pair. The pair of PR #224 used index version 9
+     and one detail for each entry, so it no longer applies.
+  2. With the same release, publish the commit before the edit to a Mokly
+     Cloud project.
+  3. Publish the commit with the edit.
+  4. Read the second Plan answer. Confirm that it asks only for the changed
+     files: the index, the ownership marker, the deployment file, the
+     family files of the edited families, and the documents and snapshots
+     of the edited entries.
+  5. Record the digest count and the bytes of the second publication.
 - **Impact if no action:** Nobody confirms that hosted publications get the
   reuse that the local builds show. A receiver defect can then keep the old
   upload size unnoticed.
 - **Needs:** A project in a deployed Mokly Cloud environment, and
-  credentials for it. A Mokly CLI that holds PR #224, 0.18.0 or later, and a
-  Cloud receiver that accepts index version 9 already exist.
+  credentials for it. A Mokly release that writes catalogue index 10, and a
+  Cloud receiver that accepts it.
 - **Done when:** The second Plan answer lists only the changed files, and
-  the recorded digest count and bytes are close to the local build pair.
+  the recorded digest count and bytes are close to the local build pair of
+  step 1.
 - **Related:**
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md)
     checks each reused detail Blob again against the index of each new
@@ -73,3 +87,11 @@
   - [cloud-gzip-measurement.md](./cloud-gzip-measurement.md) measures a
     first and a repeated publication too. One pair of publications can
     serve both tasks.
+  - [cloud-gzip-listing-rollout.md](./cloud-gzip-listing-rollout.md) also
+    publishes `examples/basic` to a deployed Cloud project, so one
+    publication can serve both items.
+  - [stable-publish-proof-incomplete.md](./stable-publish-proof-incomplete.md)
+    and [mokly-018-release-cutover.md](./mokly-018-release-cutover.md): the
+    same credentialed publication. Both run the publish proof of
+    `docs/ops/deploy.md`, which also needs a release that writes catalogue
+    index 10, so one pair of publications can serve all three.

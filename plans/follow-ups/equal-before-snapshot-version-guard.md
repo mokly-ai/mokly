@@ -1,0 +1,42 @@
+# Equal before snapshots need a version guard
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, split from `plans/follow-ups/skip-equal-before-snapshots.md`, whose third open question dates from 2026-11-01.
+- **Location:** `docs/protocol/mokly-format-versions.md:28-38`, `docs/protocol/mokly-catalogue-serialization.md:131-135`, and `crates/mokly-model/src/versions.rs:4` and `:8` at commit `c3e1026b3`.
+- **Reason:** The cheaper guard keeps the entry detail number for a field that changes the meaning of a view, which the serialization rule does not allow, so no option is clearly best.
+
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Index:** the catalogue index `mokly-viewer/index.json`, the first file that the viewer reads. Its `schemaVersion` is the catalogue index version.
+  - **Entry detail:** the JSON data that the viewer reads for each entry. Its `schemaVersion` is the entry detail version.
+  - **Shared view:** a current screen or component view, at the same path on both sides of a comparison, whose before and after documents have equal bytes.
+  - **`sameDocument`:** the flag that marks a shared view in the entry detail. The comparison then writes no before file for the view, and the before pane reads the after document.
+  - **Release window:** the time between two npm releases of Mokly. Before 1.0.0, a format takes at most one new number in each window.
+- **Background:**
+  - The parent item stores each equal before document only once. A shared view gets `sameDocument: true`, and the build writes no before file for it.
+  - A viewer that ignores `sameDocument` requests the before file, which does not exist, so its comparison fails.
+  - `docs/protocol/mokly-format-versions.md:28-38` says that a number changes only when the shape or the meaning of a format changes, and that a later change in the same release window keeps the number of that window and adds its shape.
+  - `docs/protocol/mokly-catalogue-serialization.md:131-133` says that optional fields are additive, and that a changed meaning requires a new number.
+  - The same page, at lines 133-135, calls the view `state` and `ignoredIds` and the `before` address of the detail additive optional fields that keep the detail number. PR #217 added `before` on 2026-10-27, and `before` changes where the before pane reads. That change raised the index from version 7 to 8 and kept the entry detail number.
+  - Every viewer reads and checks the index version before it reads a detail, so a viewer that rejects the index never reads a detail.
+  - Release `v0.23.0` writes index version 9 and entry detail version 4, from `crates/mokly-model/src/versions.rs:4` and `:8`. The change that raises them to 10 and 5 had not shipped in a release on 2026-12-01.
+  - If this work ships in the same release window as index 10 and entry detail 5, it adds its shape to those numbers. A and B are then the same change. The choice matters only when the work ships after the release that writes index 10.
+  - At commit `c3e1026b3` the Mokly Cloud receiver gates three versions: the upload envelope version 3 at `crates/mkc-mokly-contract/src/manifest.rs:66`, the ownership inventory version 3 at `crates/mkc-mokly-contract/src/inventory.rs:61`, and the index version at `crates/mkc-mokly-contract/src/index.rs:30`. It reads no detail file.
+- **Problem:** An older viewer that reads a detail with `sameDocument` requests a before file that does not exist.
+- **Impact if no action:** Old tabs and embedded hosts with an older viewer show a failed comparison for every shared view.
+- **Root question:** Which format number stops an older viewer from reading a shared view?
+- **Options:**
+  - **A.** Raise the index number, and keep `sameDocument` an optional field of the detail without a new detail number. An older viewer then rejects the index before it reads a detail. It keeps the detail number for a field that changes the meaning of a view, as PR #217 did for `before`. Effort: Small.
+  - **B.** Raise the entry detail number too, as the serialization rule asks for a changed meaning. After the release that writes entry detail 5, B renames `EntryDetailV5`, the type whose name carries the detail number, and changes the readers that check the number. At commit `c3e1026b3` that type is `EntryDetailV4`, and 94 code files name it. The change that raises the index to version 10 gives the fixtures names without a number, so B renames no fixture. Effort: Large.
+- **Left out:** Add no number. An older viewer then requests missing before files, so it fails the goal.
+- **Wider fix:** None, because the format rules already decide when a number changes. This item asks only which number guards this field.
+- **Previous examples:** PR #217 raised the index to version 8 and kept the entry detail number when it added the `before` address on 2026-10-27. PR #224 raised the index to version 9 and the entry detail to version 4 together on 2026-10-29.
+- **Related:**
+  - [skip-equal-before-snapshots.md](./skip-equal-before-snapshots.md): the parent item. Its work waits for this answer.
+  - [equal-before-snapshot-reader-checks.md](./equal-before-snapshot-reader-checks.md) and [equal-before-snapshot-embedded-documents.md](./equal-before-snapshot-embedded-documents.md): the other decision items of the same work.
+  - [upload-plan-index-version-status.md](./upload-plan-index-version-status.md): the receiver's answer to an index version that it does not support. Under A, an upload of the new index number gets that answer from an older receiver.
+  - `plans/follow-ups/variant-prop-schema-copies.md` and `plans/follow-ups/index-room-under-file-ceiling.md`: each also needs a new index number. When they ship in the same release window, one new number serves them all.
+- **Recommendation:** A, because every viewer checks the index version first, so the index number alone stops every older viewer at the smallest cost. B follows the serialization rule to the letter.
+- **Action:** ask the user, because A keeps the detail number for a field that changes the meaning of a view, against the rule of `docs/protocol/mokly-catalogue-serialization.md:131-133`, and no recorded decision covers that exception.

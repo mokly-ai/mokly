@@ -5,7 +5,7 @@
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: option C of finding 2 of the decision work review of 2026-10-26, kept as a possible later change.
 - **Location:** `crates/mokly-graph/src/planning_resources.rs:75`,
   `crates/mokly-graph/src/planning_resources.rs:139`, and
-  `docs/protocol/mokly-documents.md:134`.
+  `docs/protocol/mokly-documents.md:135-145`.
 - **Reason:** On 2026-10-28 the user fixed the review finding with option A
   and left option C undecided as a possible later change.
 

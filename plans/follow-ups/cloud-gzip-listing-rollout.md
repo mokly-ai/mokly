@@ -70,3 +70,6 @@
   - [hosted-upload-reuse-check.md](./hosted-upload-reuse-check.md) also
     publishes `examples/basic` to a deployed Cloud project, so one
     publication can serve both items.
+  - [mokly-018-release-cutover.md](./mokly-018-release-cutover.md): its
+    last step follows the same gzip Blob rollout of
+    `docs/ops/publish-smoke.md`.

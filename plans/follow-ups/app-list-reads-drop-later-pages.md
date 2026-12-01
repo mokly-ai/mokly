@@ -4,7 +4,7 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from the follow-up for finding 10 and an outside-the-scope note of the Milestone 5 review TODO in the deleted `plans/require-the-installation.md`, on the branch `calummoore/plans-skill-update`.
 - **Location:** `packages/app/src/data/workspaces.ts:18-23`, `packages/app/src/data/workspaces.ts:30-40`, `packages/app/src/data/workspaces.ts:102-111`, `packages/app/src/data/projects.ts:16-25`, `packages/app/src/data/projects.ts:122-131` and `packages/app/src/data/publications.ts:86-96`.
-- **Reason:** The wider fix is Large, and a Large fix needs the user's approval.
+- **Reason:** Both options make the lists in settings and panels say where they stop at their cap, and no requirement covers that notice, so the user reviews the new requirement.
 - **Checked:** 2026-10-31, at commit `f568853e`. The bug is still open. The four reads still return the first page's items only. `listEveryWorkspace` stops after 20 pages and drops the `truncated` flag.
 - **Category:** Product bug.
 
@@ -23,8 +23,9 @@
 - **Previous examples:** Commit `048b6efb` fixed "Share loses screens after the first page" in the dependency upgrade. The switcher states its cap, as `plans/follow-ups/switcher-truncated-list-lacks-mockup.md` describes.
 - **Related:** The list below gives the links.
   - `plans/follow-ups/reference-search-stops-at-the-cap.md`, same class for references.
-- **Recommendation:** B. The review recommended the envelope as the wider fix of finding 10.
-- **Action:** ask the user, because condition 3 holds: B is Large.
+  - `plans/follow-ups/screens-api-reparses-index.md`, same code: it counts the page walk of `listScreens`, which option B here changes.
+- **Recommendation:** B. Each caller then gets the cursor and must follow it or state its cap, so no new list read can drop the later pages without a notice. The review of the installation work recommended the envelope as the wider fix.
+- **Action:** ask the user, because both options add a notice where a list in settings or a panel stops at its cap, user-visible behaviour that no requirement covers: the cap rule of `docs/protocol/cloud/viewer-address-state.md:43-45` covers only the switcher.
 
 The review graded the follow-up Large and recorded `048b6efb` as the earlier example.
 

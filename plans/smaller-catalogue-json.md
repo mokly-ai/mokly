@@ -671,7 +671,7 @@ State the chosen requirements before any code changes. Each page whose behaviour
 - [x] State item 6 A of W-404, and that the checks read the real `publish` output, in `docs/protocol/cloud/mokly-fixture-regeneration.md`, `docs/ops/publish-smoke.md` and `crates/mkc-mokly-contract/fixtures/README.md`.
 - [x] State item 3 E in `docs/protocol/cloud/viewer-read-model.md`, and the neutral check of an older publication beside the rerequest rule of `docs/protocol/cloud/changes-check.md:189-193`. State the cutover of item 7 A of W-404 in `docs/ops/mokly-release-cutover.md`.
 - [x] Update each other page that names index version 9 or entry detail version 4.
-- [ ] Update the follow-up items that name a changed decision: `variant-prop-schema-copies.md`, `index-room-under-file-ceiling.md`, `screens-api-reparses-index.md`, `receiver-read-model-validation.md`, `unread-comparison-snapshots.md`, `snapshot-resource-copies.md`, `skip-equal-before-snapshots.md` and `embedded-document-closures.md`.
+- [x] Update the follow-up items that name a changed decision: `variant-prop-schema-copies.md`, `index-room-under-file-ceiling.md`, `screens-api-reparses-index.md`, `receiver-read-model-validation.md`, `unread-comparison-snapshots.md`, `snapshot-resource-copies.md`, `skip-equal-before-snapshots.md` and `embedded-document-closures.md`.
 - [x] Run `npm run format:check` and `npm test -- tests/markdown_links.test.ts`.
 
 ## Milestone 3: Index version 10
@@ -784,7 +784,7 @@ Item 5 C of W-404: a current-only build does not change. A pull request without 
 - [ ] Let the private-comparison step of `packages/app/src/_tests_/viewer/access.spec.ts:198` also wait for the after read on the catalogue origin, and check that the read sends no credentials.
 - [ ] Run each changed browser spec of comparisons 10 times, and record the pass count.
 - [ ] Run `cargo xtask generate-types` and `cargo xtask mokly-fixtures`.
-- [ ] Delete `plans/follow-ups/unread-comparison-snapshots.md` and `snapshot-resource-copies.md`. Narrow `skip-equal-before-snapshots.md` to the equal before documents of comparable entries. Update `embedded-document-closures.md`, which describes static comparisons.
+- [ ] Delete `plans/follow-ups/unread-comparison-snapshots.md` and `snapshot-resource-copies.md`. Check that `skip-equal-before-snapshots.md` and its decision items `equal-before-snapshot-version-guard.md`, `equal-before-snapshot-embedded-documents.md` and `equal-before-snapshot-reader-checks.md` still match the snapshot rules that this milestone builds. Update `embedded-document-closures.md`, which describes static comparisons.
 - [ ] End with the checks of the rule in Implementation Order.
 
 ## Milestone 10: Large catalogue check

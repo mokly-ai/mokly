@@ -3,8 +3,8 @@
 - **Severity:** Medium (estimate). **Likelihood:** Rare. **Effort:** Large (estimate). **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from Milestones 13J and 13P of the deleted `plans/mokly-cloud-follow-ups.md`, on the branch `calummoore/plans-skill-update`.
-- **Location:** `packages/app/src/viewer/panels/switcher.tsx:30`, `:96-138` and `:230-254`, `packages/app/src/data/publications.ts:44-52`, `:86-96` and `:98-133`, `docs/protocol/cloud/viewer-read-model.md:59-100` and `docs/api/openapi.json`.
-- **Reason:** The fix changes the API and the app together, which is Large, and no recorded user decision approves it.
+- **Location:** `packages/app/src/viewer/panels/switcher.tsx:30`, `:96-138` and `:230-254`, `packages/app/src/data/publications.ts:44-52`, `:86-96` and `:98-133`, `docs/protocol/cloud/viewer-read-model.md:61-102` and `docs/api/openapi.json`.
+- **Reason:** The fix adds a search term to two API operations, new behaviour at the API boundary that no requirement covers, and only the user approves a new requirement.
 - **Checked:** 2026-10-31, at commit `f568853e`. The choice is still open. The switcher still filters only the rows of at most 20 pages, and the list operations still take no search term.
 - **Category:** Product bug.
 
@@ -30,7 +30,7 @@
   - `plans/follow-ups/switcher-truncated-list-lacks-mockup.md` draws the capped notice. Draw it before B lands. Close it only after B lands and removes the capped state.
   - `plans/follow-ups/app-list-reads-drop-later-pages.md`, same class. It holds the other app list reads that stop at their first page.
 - **Recommendation:** B. A server search reaches every reference.
-- **Action:** ask the user, because condition 3 holds: B is Large.
+- **Action:** ask the user, because B adds a search term to `listBranches` and `listPullRequests`, new behaviour at the API boundary that no requirement covers, and it adds the matching rule to `docs/protocol/cloud/viewer-read-model.md`.
 
 `packages/app/src/viewer/panels/switcher.tsx:113` names "Milestone 13J" in a comment. That name pointed into the deleted plan, so this item replaces it. Remove the comment when the work on this item lands.
 

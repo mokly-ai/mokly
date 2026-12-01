@@ -25,5 +25,6 @@
 - **Left out:** Fewer than three approaches are real, because each text is right or wrong, and the grade rule is already written. Change nothing: it keeps the errors.
 - **Wider fix:** B. The script stops a likelihood on another category from lowering a score, whoever writes the item.
 - **Previous examples:** `plans/follow-ups/follow-up-text-errors-2026-11-22.md` holds an earlier set of text errors in follow-up items.
+- **Related:** [follow-up-items-cite-conditions-by-number.md](./follow-up-items-cite-conditions-by-number.md): the same files. That item rewrites the numbered reason of `browser-integrity-check-unmanaged.md` and `rollout-skips-secret-shape-checks.md`, whose line 3 this item changes, so one branch can fix both.
 - **Recommendation:** B. Six items broke the likelihood rule, so the written rule alone does not hold.
 - **Action:** ask the user, because B changes a tool of the shared skills repository. A can go ahead in a separate branch.

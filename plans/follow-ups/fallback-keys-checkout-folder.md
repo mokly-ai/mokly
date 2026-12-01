@@ -10,7 +10,7 @@
   `packages/mokly/src/sidecar/bundle-recipe.ts:157`,
   `crates/mokly-graph/src/graph.rs:268`,
   `crates/mokly-render/src/side.rs:87`, `docs/protocol/mokly-sidecar.md:89`,
-  and `docs/protocol/mokly-shell-delivery.md:78`.
+  and `docs/protocol/mokly-shell-delivery.md:105-108`.
 - **Reason:** A linked preview is a rare setup, and option A changes graph
   identity code outside the diff of the branch that found it.
 
@@ -38,7 +38,7 @@
   - Commit `337a645c` applied that choice in
     `crates/mokly-render/src/render_environment.rs`. It changed only the
     bundle environment, at line 120, and not the fallback key.
-  - `docs/protocol/mokly-shell-delivery.md:78` states the requirement. The
+  - `docs/protocol/mokly-shell-delivery.md:105-108` states the requirement. The
     folder of the checkout is not an input of `documentKey`. Two checkouts
     of one commit with equal installed dependencies give equal document
     keys, and their builds give the same `deploymentId`. The status line of

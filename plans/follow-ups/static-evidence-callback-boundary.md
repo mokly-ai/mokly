@@ -14,7 +14,7 @@
   `crates/mokly-graph/src/document_composition.rs:16`,
   `crates/mokly-graph/src/session_render.rs:47`,
   `crates/mokly-graph/src/temporary.rs:114`,
-  `docs/protocol/mokly-export.md:166`, and
+  `docs/protocol/mokly-export.md:182-183`, and
   `docs/protocol/mokly-base-preparation.md:69`.
 - **Reason:** No current path breaks the rule, and a check at the callback
   boundary needs its own proof that output and error precedence stay equal.
@@ -39,7 +39,7 @@
     `crates/mokly-graph/src/document_composition.rs:16`, which composes each
     document and runs its callback.
 - **Background:**
-  - The rule in force is at `docs/protocol/mokly-export.md:166`: "Bundled
+  - The rule in force is at `docs/protocol/mokly-export.md:182-183`: "Bundled
     modules and PostCSS witnesses are compared before document callbacks
     run." `docs/protocol/mokly-base-preparation.md:69` adds: "Static
     commands verify their source evidence before early renders start."
@@ -143,7 +143,7 @@
     adds a gate or a test for the class, which the rules reserve for the
     user.
   - Removing the static check. It breaks the rule at
-    `docs/protocol/mokly-export.md:166`.
+    `docs/protocol/mokly-export.md:182-183`.
   - Delaying the Serve early renders until the capture. It breaks their start
     point in `docs/protocol/mokly-base-preparation.md`.
 - **Wider fix:** B. Every callback passes its check, so a new start cannot

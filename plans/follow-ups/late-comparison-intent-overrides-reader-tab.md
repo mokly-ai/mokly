@@ -14,7 +14,7 @@
   `packages/viewer/src/shell/store_actions.ts:170-174`, which carry a
   reader's tab pick to the store.
   `packages/viewer/src/shell/workspace_usage.tsx:33-34`, which adds the
-  intent to a usage link. `docs/protocol/mokly-component-inspector-design.md:25-32`,
+  intent to a usage link. `docs/protocol/mokly-component-inspector-design.md:27-34`,
   the tab rule.
 - **Reason:** The tab rule does not say which tab wins over a pick that the
   reader makes before the details arrive, so a fix adds a requirement that the
@@ -58,7 +58,7 @@
     "Loading preview…". A destination that the Changes filter lists has its
     Changes tab at once. An affected-only destination gets it only when its
     details arrive.
-  - The tab rule at `docs/protocol/mokly-component-inspector-design.md:25-32`
+  - The tab rule at `docs/protocol/mokly-component-inspector-design.md:27-34`
     says that in-shell navigation selects Changes when the destination
     honours a comparison intent. Its decision: an honoured intent selects
     Changes, not Inspect or the kept tab, because the link exists to show the
@@ -95,7 +95,7 @@
     - The honoured intent selects Changes when the destination's details
       arrive, also over a tab that the reader picked since the navigation.
     - Add this precedence to the tab rule in
-      `docs/protocol/mokly-component-inspector-design.md:25-32`.
+      `docs/protocol/mokly-component-inspector-design.md:27-34`.
     - The product code does not change.
     - Test: hold the destination's details, pick Changes and then Inspect,
       release the details, and expect Changes.
@@ -124,7 +124,7 @@
 - **Shared assumptions:**
   - Without a reader's pick, an honoured intent ends with Side by side on the
     Changes tab. Source: the decision of the tab rule at
-    `docs/protocol/mokly-component-inspector-design.md:30-32`. Every option
+    `docs/protocol/mokly-component-inspector-design.md:32-34`. Every option
     keeps it.
   - The reader can pick a tab while the details load. Source: the code at
     `right_panel.tsx:62`, and the tab rule. Every option keeps it.

@@ -46,9 +46,12 @@
   `plans/follow-ups/light-sidecar-entry.md` name workspace numbers in their
   bodies.
 - **Related:**
-  [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
-  another rule for the shared `plans` skill from the same reviews. The two can
-  change the skill in one pull request.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
+    another rule for the shared `plans` skill from the same reviews. The two
+    can change the skill in one pull request.
+  - [follow-up-items-cite-conditions-by-number.md](./follow-up-items-cite-conditions-by-number.md):
+    the same kind of fix, the reason of an item in plain words. That item
+    needs no skill change, because the item layout already says it.
 - **Recommendation:** B. One phrase makes the template match the rule.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.

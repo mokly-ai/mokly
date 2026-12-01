@@ -12,7 +12,7 @@
   - **Derived control:** a Props field that the core makes from a prop's schema when the author declares no control, in `crates/mokly-model/src/controls.rs`.
 - **Background:**
   - The core makes a select control from a prop's `enum` values, its `oneOf` constants, or Storybook `argTypes.options`.
-  - `docs/protocol/mokly-component-controls.md:48-49` requires select options that are non-empty and unique, with values that the schema accepts.
+  - `docs/protocol/mokly-component-controls.md:58-59` requires select options that are non-empty and unique, with values that the schema accepts.
   - The viewer trusts catalogue controls. Live prop edits check the selected value against the schema and control bounds.
   - The Rust index reader checks no control options. A receiver's read-model check does not repair them.
   - On 2026-11-01 the core started to derive each `enum` or `oneOf` value once, to compare numbers by value, and to derive no control when no option is left. That was option D.

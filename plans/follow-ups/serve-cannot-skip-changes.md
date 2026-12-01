@@ -9,7 +9,7 @@
 - **Source:** Design.
 - **Category:** Test.
 - **Terms:**
-  - **Changes work:** the background classification and the on-demand comparisons of Serve, which `docs/protocol/mokly-changes-serving.md:21-26` defines.
+  - **Changes work:** the background classification and the on-demand comparisons of Serve, which `docs/protocol/mokly-changes-serving.md:23-28` defines.
 - **Background:**
   - `build` and `publish` accept `--no-changes`, which starts no Git or comparison work. The options are in `crates/mokly-cli/src/grammar.rs:101-103` and `:127-129`.
   - The `Serve` options in `crates/mokly-cli/src/grammar.rs:61-76` are `--port`, `--watch`, `--no-watch` and `--open`. Serve has no `--no-changes`.

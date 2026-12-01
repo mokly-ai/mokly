@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/json-optimisation-plan-4bg8`, the options check of its decision 11, "Removed entries show Retry and Try again".
-- **Location:** `packages/viewer/src/previews/copy.ts:2-9`, `packages/viewer/src/shell/preview_unavailable.tsx:24` and `docs/protocol/mokly-removed-previews.md:66-69`.
+- **Location:** `packages/viewer/src/previews/copy.ts:2-9`, `packages/viewer/src/shell/preview_unavailable.tsx:24` and `docs/protocol/mokly-removed-previews.md:68-71`.
 - **Reason:** The text came with the removed previews in #98, before the branch that found it, and that branch changes no text of the removed preview.
 
 - **Source:** Implementation.
@@ -13,7 +13,7 @@
   - **Comparison generation:** the fixed directory `mokly-viewer/diffs/generations/{generation}/` of a Changes build, which holds the details, the preview metadata and the snapshot documents of removed entries.
 - **Background:**
   - When a removed preview fails to load, the stage shows the title "Previous version unavailable", the body "The previous version could not be loaded." and an action that loads it again. The action's label is Retry today.
-  - `PREVIEW_UNAVAILABLE` in `packages/viewer/src/previews/copy.ts:2-9` holds the texts, `packages/viewer/src/shell/preview_unavailable.tsx:24` passes the body, and `docs/protocol/mokly-removed-previews.md:66-69` requires the texts.
+  - `PREVIEW_UNAVAILABLE` in `packages/viewer/src/previews/copy.ts:2-9` holds the texts, `packages/viewer/src/shell/preview_unavailable.tsx:24` passes the body, and `docs/protocol/mokly-removed-previews.md:68-71` requires the texts.
   - When the viewer is not interactive, the same state shows with no action, in `packages/viewer/src/shell/use_removed_preview.ts:254-256` and `packages/viewer/src/shell/canvas_removed.tsx:126-130`.
   - The copy rules of the `product-ui` skill say: "Remove any sentence whose absence would not change what the user understands, decides, or does next."
 - **Problem:** The body says again what the title says, and it gives the reader no fact or step that the title and the action do not give.
@@ -32,4 +32,4 @@
   - `plans/follow-ups/removed-preview-retry-focus.md`: it changes the action of the same failure state, in `packages/viewer/src/shell/canvas_removed.tsx`. Apply both in one branch. When that item is gone, its change has landed.
   - `plans/follow-ups/ui-state-mockup-coverage.md`: its option C would let the mockups render the shipped state, which removes the copied text that A edits by hand in `removed_stage.tsx`.
 - **Recommendation:** A. The title and the action already say everything that the reader needs.
-- **Action:** ask the user, because A changes the text that `docs/protocol/mokly-removed-previews.md:66-69` requires.
+- **Action:** ask the user, because A changes the text that `docs/protocol/mokly-removed-previews.md:68-71` requires.
