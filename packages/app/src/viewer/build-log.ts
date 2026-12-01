@@ -120,6 +120,19 @@ export interface OutputLine {
   text: string;
 }
 
+/** The streams of the build's own output, which share one open line. */
+type InkStream = Exclude<HeldChunk["stream"], "system">;
+
+/** The line that standard output and standard error still add to. */
+interface OpenLine {
+  text: string;
+  /**
+   * After a lone carriage return, the stream whose next text replaces this
+   * line. Until that text comes, the line keeps its text.
+   */
+  redraw?: InkStream;
+}
+
 /** A system chunk's lines; the newline that ends the chunk ends its last line. */
 function systemLines(text: string): string[] {
   const lines = text.split("\n");
@@ -128,16 +141,21 @@ function systemLines(text: string): string[] {
 }
 
 /**
- * The output as lines. Standard output and standard error read alike; a
- * command or result line Mokly wrote starts a line of its own; and one line
- * marks where retained output was dropped, after the head Mokly kept.
+ * The output as lines. Standard output and standard error read alike and
+ * share one open line; a command or result line Mokly wrote starts a line of
+ * its own; and one line marks where retained output was dropped, after the
+ * head Mokly kept. A lone carriage return makes the next text of the same
+ * stream, also in a later chunk, replace the open line, which keeps its text
+ * until then. Text of the other stream ends that waiting line first, so the
+ * lines keep the order of the log. A carriage return before a newline is a
+ * line end.
  */
 export function outputLines(view: LogView): OutputLine[] {
   const lines: OutputLine[] = [];
-  let open: OutputLine | undefined;
+  let open: OpenLine | undefined;
   let elision = view.elision;
   const close = () => {
-    if (open) lines.push(open);
+    if (open) lines.push({ kind: "ink", text: open.text });
     open = undefined;
   };
   const elide = () => {
@@ -155,15 +173,22 @@ export function outputLines(view: LogView): OutputLine[] {
       }
       continue;
     }
-    chunk.text.split("\n").forEach((part, index) => {
-      if (index > 0) {
-        lines.push(open ?? { kind: "ink", text: "" });
+    // A chunk with no text, such as one that held only terminal escapes, does
+    // not end a line that waits for its redraw.
+    if (chunk.text === "") continue;
+    if (open?.redraw !== undefined && open.redraw !== chunk.stream) close();
+    // Each newline and each carriage return is a piece of its own.
+    for (const piece of chunk.text.split(/([\r\n])/)) {
+      if (piece === "\n") {
+        lines.push({ kind: "ink", text: open?.text ?? "" });
         open = undefined;
+      } else if (piece === "\r") {
+        if (open) open = { text: open.text, redraw: chunk.stream };
+      } else if (piece !== "") {
+        const kept = open && open.redraw === undefined ? open.text : "";
+        open = { text: kept + piece };
       }
-      if (part.length > 0) {
-        open = { kind: "ink", text: (open?.text ?? "") + part };
-      }
-    });
+    }
   }
   close();
   elide();

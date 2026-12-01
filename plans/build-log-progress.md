@@ -202,6 +202,13 @@ Design calls, mine, 2026-11-30:
   as it does without timings.
 - Stdout flushes after each write, because a redraw line ends without a
   newline and a line-buffered stream would hold it back.
+- The viewer and the GitHub check tail give the same lines for the same
+  chunks. A random comparison of 600,000 cases found no difference. So the
+  viewer follows the tail in its edge cases: a chunk of the other stream with
+  no text does not end a waiting line, a lone carriage return on an empty
+  line does nothing, and a stderr newline right after a stdout redraw adds an
+  empty line. The CLI never writes that last case, because it ends its redraw
+  line before any stderr line.
 
 ## Milestone 1: Mockups
 
@@ -352,14 +359,18 @@ Tags: ui
 
 Depends on: 7
 
-- [ ] Apply carriage returns in `outputLines` of
+- [x] Apply carriage returns in `outputLines` of
       `packages/app/src/viewer/build-log.ts`, also across chunks. Test a
       redraw split over two chunks, a carriage return before a newline, and
       a redraw after a line of the other stream.
-- [ ] Add a browser spec in which a redrawn progress line updates in place on
+- [x] Add a browser spec in which a redrawn progress line updates in place on
       the build card, and save a screenshot of it under
       `.context/build-log-progress/`.
-- [ ] Remove or narrow each status line that links this milestone.
+- [x] Remove or narrow each status line that links this milestone.
+
+Evidence: `.context/build-log-progress/m8-report.md`, the screenshot
+`.context/build-log-progress/viewer-redraw.desktop.png`, and the logs in
+`.context/build-log-progress/verification-m8/`.
 
 ## Milestone 9: Verification, commit, review, and pull request
 

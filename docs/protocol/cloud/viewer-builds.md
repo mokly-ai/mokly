@@ -1,7 +1,5 @@
 # Viewer Builds
 
-Status: The build card does not apply carriage returns yet. The [viewer redraws milestone](../../../plans/build-log-progress.md#milestone-8-cloud-output-redraws-viewer) applies them.
-
 How the viewer shows [cloud builds](./cloud-builds.md): the build route, the
 build card in the stage, references that have a build but no ready
 publication, builds in history and the switcher, and the Automatic builds
