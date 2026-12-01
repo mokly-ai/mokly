@@ -4995,12 +4995,20 @@ Depends on: 30
       release smoke or a scheduled job.
 - [ ] Test the floor of the Vite peer range and of the Storybook range, as
       answer D of 2026-11-30 in
-      [vite-version-range-ci.md](follow-ups/vite-version-range-ci.md) says:
-      run the adapter tests whose result depends on Vite APIs or internals
-      again against `vite@8.0.0` from an npm alias in the workspace lockfile,
-      check their output, and tie the alias version to the floor of the
-      declared peer range and the floor of `testedStorybookRange` to the
-      installed Storybook version.
+      [vite-version-range-ci.md](follow-ups/vite-version-range-ci.md) and
+      answer B of track H decision 2 say: raise the published `vite` peer
+      range to `^8.1.6`, run the adapter tests whose result depends on Vite
+      APIs or internals again against `vite@8.1.6` from an npm alias in the
+      workspace lockfile, check their output, and tie the alias version to the
+      floor of the declared peer range and the floor of `testedStorybookRange`
+      to the installed Storybook version. Update the package page, the release
+      manifest check, and the security page with the range.
+- [ ] Under answer D of track H decision 3, link from each screen and
+      component document the renderer stylesheet of each folder graph of the
+      components that planning passes to the link step, in the configuration
+      order of the graphs. A document with no React content keeps a renderer
+      link as before. Keys and links use one selection. Test an HTML screen
+      that embeds a component of another folder, of two folders, and of none.
 - [x] Test that `__mocks__` redirects, automocks, and spies of `sb.mock()`
       render, also for a package whose Node entry differs from its browser
       entry, that a `viteFinal` plugin applies to stories and mockups, that

@@ -8,6 +8,7 @@ import type { PageResult } from "../../packages/mokly/src/generated/sidecar/Page
 import { installBindings } from "../helpers/sidecar.js";
 
 import { viteFixture, viteFixtureWorker } from "./vite/support.js";
+import type { ViteTestPackage } from "./vite/support.js";
 
 export interface ReviewFixture {
   root: string;
@@ -24,8 +25,9 @@ export interface ReviewFixture {
 export async function reviewFixture(
   context: TestContext,
   side: "head" | "base" = "head",
+  vite?: ViteTestPackage,
 ): Promise<ReviewFixture> {
-  const fixture = await viteFixture(context);
+  const fixture = await viteFixture(context, vite);
   let root = fixture.root;
   if (side === "base") {
     root = path.join(fixture.parent, "extraction");
