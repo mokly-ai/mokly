@@ -215,9 +215,10 @@ npm run start --workspace @mokly-cloud/app
 Add `--debug-timings` to the capture command to print Mokly's timing events
 and the capture summary. Sign in on `http://localhost:8081/sign-in`: type the
 password from `.context/preview-password` in **Password** and select
-**Continue as preview@mokly.ai**. The project is private, and the viewer
-cannot load its private comparison, so Changes show an overlay without an
-action.
+**Continue as preview@mokly.ai**. The project is private. In Changes, its
+comparisons and previous versions load, but their documents show fallback
+fonts, because of the
+[private artifact limit](../protocol/cloud/viewer.md#private-artifact-limit).
 
 ### API Contract
 

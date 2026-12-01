@@ -1067,16 +1067,16 @@ Depends on: 1, 10
 
 Show private comparisons and previous versions as the mockups draw them.
 
-- [ ] Remove the private comparison overlay and its `comparison` error
-      handler from `packages/app/src/viewer/published.web.tsx`.
-- [ ] Move the step at `packages/app/src/_tests_/viewer/access.spec.ts:198-233`
-      to a private comparison that loads through the transport.
-- [ ] Delete `plans/follow-ups/private-comparison-overlay-blocks-current.md`,
-      and name it in the commit message.
-- [ ] Update `docs/development/cloud.md` and `docs/ops/preview.md`, which
-      describe the overlay.
-- [ ] Smoke-test a private comparison and a private previous version in the
-      local cloud stack of `npm run dev:cloud`.
+- [x] Remove the private comparison overlay and its `comparison` error
+      handler from `packages/app/src/viewer/published.web.tsx`. Branch: `calummoore/element-inspection-host-transport-m10-cin5`.
+- [x] Move the step at `packages/app/src/_tests_/viewer/access.spec.ts:198-233`
+      to a private comparison that loads through the transport. Branch: `calummoore/element-inspection-host-transport-m10-cin5`.
+- [x] Delete `plans/follow-ups/private-comparison-overlay-blocks-current.md`,
+      and name it in the commit message. Branch: `calummoore/element-inspection-host-transport-m10-cin5`.
+- [x] Update `docs/development/cloud.md` and `docs/ops/preview.md`, which
+      describe the overlay. Branch: `calummoore/element-inspection-host-transport-m10-cin5`.
+- [x] Smoke-test a private comparison and a private previous version in the
+      local cloud stack of `npm run dev:cloud`. Branch: `calummoore/element-inspection-host-transport-m10-cin5`.
 
 ## Milestone 12: Verification, commit, review, and pull request
 
