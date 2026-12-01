@@ -327,10 +327,11 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
 - The cloud turn credential sets no `gitCredentialUrl`, so no GitHub token
   reaches the sandbox (decision 3). `mkc-api` clones the branch with a
   Contents-read token before the runner starts, as builds do.
-- The session template pins the `agent-runner`, `claude` and `codex`
-  versions and sets `update.enabled = false`. Reason: a template rebuild
-  then changes every version at once, as the build template does, and
-  Mokly hosts no release feed.
+- The session template builds `agent-runner` from the commit that Mokly
+  pins, pins the `claude` and `codex` versions, and sets
+  `update.enabled = false`. Reason: a template rebuild then changes every
+  version at once, as the build template does. The repository publishes
+  no releases, and Mokly hosts no release feed.
 - Secret runs, backend tools, org skills and `skills.enabled` stay off in
   the first plan. Reason: a source edit needs none of them.
 - `ports.enabled` is on, so that `mkc-api` learns the port of
@@ -460,21 +461,29 @@ Depends on: 1
 
 ## Milestone 3: Changes to the agent-runner repository
 
-Depends on: 2
+Depends on: none
 
-A delegated workspace on `Firna-AI/agent-runner` makes these changes, each
-in its own pull request there. This plan then pins the merged commit.
+Cal said on 2026-12-01 that Mokly is the first consumer of
+`Firna-AI/agent-runner`, and that it must work for Mokly's needs. A
+sub-workspace on that repository makes each change and merges it into its
+`main` without a further question. This plan then pins the merged commit.
+My call of 2026-12-01: the milestone depends on no other milestone,
+because these library changes need no Mokly doc.
 
 - [ ] Add the MIT `LICENSE` file. `Cargo.toml` says MIT (decision 8), but
       the repository has no license file.
+- [ ] Let a backend build the `runner-sidecar` gateway from typed settings
+      and its own stores, not only from a settings file, and mount its
+      router in its own server.
 - [ ] Add a login store trait to `runner-sidecar`, so that a backend can
       read logins from its own store and save each rotated OAuth token
       there. Keep the file store as the default.
 - [ ] Add a revocation store trait to `runner-sidecar`, so that several
-      gateway replicas share one deny list. Keep the file store as the
-      default.
-- [ ] Publish a Linux x64 build of `agent-runner` that the session template
-      can install at a pinned version.
+      gateway replicas share one deny list. Its check gets the token's
+      claims, the turn ID included, so that a backend can also refuse the
+      token of a turn that its records show as ended. Keep the file store
+      as the default.
+- [ ] Pin the merged commit in the Mokly workspace `Cargo.toml`.
 
 ## Milestone 4:## Milestone 4: Session records and REST API
 
@@ -527,8 +536,9 @@ Depends on: 3, 4, 6
 
 Depends on: 2, 3
 
-- [ ] Add a session template with pinned `agent-runner`, `claude`, `codex`
-      and Node versions, `update.enabled = false`, and the sandbox's
+- [ ] Add a session template that builds `agent-runner` from the pinned
+      commit of Milestone 3, with pinned `claude`, `codex` and Node
+      versions, `update.enabled = false`, and the sandbox's
       interactive lifetime, pause and resume.
 - [ ] Clone the branch with a Contents-read token, write the runner settings
       and the runner token file, and start `agent-runner run`.
