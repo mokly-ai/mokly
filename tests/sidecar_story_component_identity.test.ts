@@ -3,6 +3,8 @@ import test from "node:test";
 
 import {
   assertedDefault,
+  factoryClassComponents,
+  factoryClassScreen,
   factoryNames,
   identityComponents,
   identityNames,
@@ -72,5 +74,39 @@ for (const vite of [false, true]) {
       [...identityNames, ...factoryNames],
     );
     assert.deepEqual(await (await recorded.restore()).screen(), result);
+  });
+
+  test(`${vite ? "Vite" : "esbuild"} uses the original base of a factory React class`, async (context) => {
+    const fixture = await storyUseFixture(context, {
+      "components.tsx": factoryClassComponents,
+      "screen.mockup.tsx": factoryClassScreen,
+      ...storyMetas("./components.js", ["FactoryBase", "FactorySubclass"]),
+    });
+    const recorded = await fixture.compile(vite);
+    await context.test(
+      "direct uses keep the stand-in and support instanceof",
+      async () => {
+        const direct = await recorded.screen();
+        assert.equal(
+          withoutUsageMarkers(direct.html),
+          '<section data-class-identity="true,true"><b>base:3</b></section>',
+        );
+        assert.deepEqual(
+          direct.instances.map(({ componentPath }) => componentPath),
+          ["FactoryBase"],
+        );
+      },
+    );
+    await context.test(
+      "a subclass renders with inherited methods and statics",
+      async () => {
+        const derived = await recorded.screen({ derived: true });
+        assert.equal(withoutUsageMarkers(derived.html), "<b>sub:base:3</b>");
+        assert.deepEqual(
+          derived.instances.map(({ componentPath }) => componentPath),
+          ["FactorySubclass"],
+        );
+      },
+    );
   });
 }

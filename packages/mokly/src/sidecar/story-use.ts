@@ -9,6 +9,7 @@ import { StoryClassRenders } from "./story-class-renders.js";
 import { storyComponentType } from "./story-components.js";
 import {
   BodyBindings,
+  classBase,
   mirrorStatics,
   reactClass,
   readBindingStatic,
@@ -40,6 +41,7 @@ interface JsxSource {
 }
 
 export class StoryUses {
+  readonly classBase = classBase;
   private readonly bodies = new BodyBindings();
   private readonly early = new WeakMap<object, Invocation>();
   private readonly factoryCopies = new WeakMap<object, Invocation>();
@@ -153,9 +155,13 @@ export class StoryUses {
       const type = original as Element["type"];
       const run = this.body.bind(this);
       const render: Body = (input) => this.jsx()(type, input as Props);
-      const wrapper = mirrorStatics(function (this: unknown, props, ...rest) {
-        return run(wrapper, this, [props, ...rest], render);
-      }, original);
+      const wrapper = mirrorStatics(
+        function (this: unknown, props, ...rest) {
+          return run(wrapper, this, [props, ...rest], render);
+        },
+        original,
+        { forwardInstanceOf: true },
+      );
       return wrapper;
     });
     if (storyComponentType(bound)) this.declare(bound, file, name, offset);

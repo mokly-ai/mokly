@@ -1,10 +1,13 @@
 import { parse } from "@babel/parser";
+import traverseModule from "@babel/traverse";
 import type { Program } from "@babel/types";
 
 import type { ModulePaths } from "./module-paths.js";
 import { StoryBodyEdits } from "./story-body-edits.js";
 import { instrumentClass, instrumentFunction } from "./story-body-functions.js";
 import { componentValue, runtimeExpression } from "./story-body-values.js";
+
+const traverse = traverseModule.default;
 
 export function storyBodySource(file: string): boolean {
   return /\.(?:[cm]?[jt]s|[jt]sx)$/u.test(file) && !/\.d\.[cm]?ts$/u.test(file);
@@ -107,6 +110,18 @@ export function transformStoryBodies(
   const locations = unique("__moklySites");
   const defaultName = unique("__moklyDefault");
   const edits = new StoryBodyEdits(source, ast.tokens ?? []);
+  traverse(ast, {
+    noScope: true,
+    TSModuleDeclaration(path) {
+      if (path.node.declare) path.skip();
+    },
+    Class({ node }) {
+      const base = node.superClass;
+      if (!base || (node.type === "ClassDeclaration" && node.declare)) return;
+      edits.insert(base.start!, `${helper}.classBase((`);
+      edits.insert(base.end!, "))");
+    },
+  });
   const declarations: string[] = [];
   const captures: string[] = [];
   const mutable = new Set<string>();

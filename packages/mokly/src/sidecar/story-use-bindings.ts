@@ -21,6 +21,10 @@ function object(value: unknown): value is object {
   );
 }
 
+export function classBase(value: unknown): unknown {
+  return object(value) ? (mirroredType(value) ?? value) : value;
+}
+
 function classPrototype(type: object): object | undefined {
   const prototype: unknown = "prototype" in type ? type.prototype : undefined;
   if (object(prototype) && "isReactComponent" in prototype) return prototype;
@@ -97,13 +101,20 @@ export function readBindingStatic(original: object, key: PropertyKey): unknown {
 export function mirrorStatics(
   render: (props: Props, ...extra: unknown[]) => ReactNode,
   original: unknown,
+  options?: { forwardInstanceOf: boolean },
 ): typeof render {
   if (!object(original)) {
     mirrors.set(render, original);
     return render;
   }
-  const mirror = new Proxy(render, {
-    get(target, key) {
+  const hasInstance =
+    options?.forwardInstanceOf && typeof original === "function"
+      ? (instance: unknown) => instance instanceof original
+      : undefined;
+  const mirror: typeof render = new Proxy(render, {
+    get(target, key, receiver: unknown) {
+      if (key === Symbol.hasInstance && receiver === mirror && hasInstance)
+        return hasInstance;
       if (
         [
           "prototype",

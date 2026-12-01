@@ -1306,7 +1306,10 @@ the catalogue has stories files.
   export with `componentValue`. A function, also inside `memo` or
   `forwardRef`, gets a hook at its definition, and a class gets the class
   hook, so that each render of the component runs through the story use
-  runtime. A call result, such as `memo(Imported)`, takes its value through
+  runtime. The transform sends each class's `extends` expression through
+  `classBase`, which gives the original value of a Mokly binding for
+  inheritance and returns other values as they are. A call result, such as
+  `memo(Imported)`, takes its value through
   `binding` of the runtime, with its module and its name. The binding of a
   marked component keeps its original value. Each mark gives the runtime the
   defining module and the binding name of the component, and the position of

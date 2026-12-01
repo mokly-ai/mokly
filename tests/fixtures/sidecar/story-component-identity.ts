@@ -204,3 +204,40 @@ export default defineScreen({
   },
 });
 `;
+
+export const factoryClassComponents = `
+import React from "react";
+let original;
+function makeBase() {
+  class Original extends React.Component {
+    static count = 3;
+    label() { return "base"; }
+    render() { return <b>{this.label()}:{this.constructor.count}</b>; }
+  }
+  original = Original;
+  return Original;
+}
+export const FactoryBase = makeBase();
+function withLabel(Base) {
+  return class extends Base {
+    label() { return "sub:" + super.label(); }
+  };
+}
+export class FactorySubclass extends withLabel(FactoryBase) {}
+export function classBindingChecks() {
+  return [FactoryBase !== original, new original({}) instanceof FactoryBase].join(",");
+}
+`;
+
+export const factoryClassScreen = `
+import { defineScreen } from "@mokly/mokly";
+import { FactoryBase, FactorySubclass, classBindingChecks } from "./components.js";
+export default defineScreen({
+  title: "Factory class", description: "", relatedDocs: [],
+  render({ derived }) {
+    return derived
+      ? <FactorySubclass />
+      : <section data-class-identity={classBindingChecks()}><FactoryBase /></section>;
+  },
+});
+`;
