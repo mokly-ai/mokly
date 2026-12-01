@@ -216,3 +216,7 @@
 - **Action:** ask the user, because each option either keeps a new build
   error, changes a catalogued message, or changes the route form, which
   `plans/follow-ups/route-naming-strategy-review.md` holds for the user.
+- **Answer:** On 2026-12-01 the user chose D. The route of a later graph
+  escapes each folder segment that the portable segment rule rejects, and
+  each segment that forms a route today stays as it is. Track H applies it,
+  and the item stays until that change merges.

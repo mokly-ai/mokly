@@ -174,8 +174,8 @@ On 2026-12-01 the user chose B of
 [track H decision 2](#track-h-decision-2-the-vite-floor-fails-the-dependency-audit)
 and D of
 [track H decision 3](#track-h-decision-3-renderer-css-of-html-documents-under-folder-graphs),
-and track H applies them. The follow-up item `renderer-route-folder-path.md`
-waits for the user. The
+and track H applies them. The user also chose D of the follow-up item
+`renderer-route-folder-path.md`, and track H applies it. The
 user chose to decide the other follow-up items after this branch merges into
 `main`. On 2026-11-28 the user answered track E decision 1 with F, and track
 I decision 3 with a spike of its option J, with option I as the fallback. The
