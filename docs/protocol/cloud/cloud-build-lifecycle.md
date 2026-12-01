@@ -1,6 +1,6 @@
 # Cloud Build Records And Leases
 
-Status: The build record has no sandbox reference or publish offsets, and the workspace limit counts only live leases, until [Milestone 4: Store](../../../plans/build-takeover-on-worker-stop.md#milestone-4-store). No worker hands off, detaches from or takes over an attempt until [Milestone 6: Worker and shutdown](../../../plans/build-takeover-on-worker-stop.md#milestone-6-worker-and-shutdown).
+Status: Worker hand-off, detach and takeover arrive in [Milestone 6: Worker and shutdown](../../../plans/build-takeover-on-worker-stop.md#milestone-6-worker-and-shutdown).
 
 This sub-contract of [Cloud builds](./cloud-builds.md) defines build records,
 worker claims, attempt leases, retries, outcome mapping and the takeover of an

@@ -31,6 +31,14 @@ async fn runner_receives_exact_grant_endpoint_and_repository_and_sink_persists_p
             Plan::Free,
         ),
         start_queries(),
+        BuildsMock::record_build_sandbox
+            .some_call(matching!(_, _, _, _))
+            .answers(&|_, id, lease, reference, clock| {
+                assert_eq!((id, lease), (BUILD, LEASE));
+                assert_eq!(reference, "sandbox-test-provider");
+                assert_eq!(clock.now(), now());
+                Ok(true)
+            }),
         BuildsMock::set_build_step
             .some_call(matching!(_, _, _, _))
             .answers(&|_, id, lease, step, _| {
@@ -74,6 +82,9 @@ async fn runner_receives_exact_grant_endpoint_and_repository_and_sink_persists_p
                     format!("https://api.example.com/v1/projects/{PROJECT}/publications")
                 );
                 assert!(!format!("{request:?}").contains("scoped-token"));
+                sink.sandbox_acquired(LEASE, "sandbox-test-provider")
+                    .await
+                    .unwrap();
                 sink.step_started(LEASE, BuildStep::Checkout).await.unwrap();
                 sink.write(mkc_build_interface::log::BuildLogChunk {
                     attempt_operation_id: LEASE,

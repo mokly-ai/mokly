@@ -8,7 +8,7 @@ use mkc_build_interface::runner::BuildRunnerMock;
 use mkc_domain::values::Plan;
 use mkc_github_interface::credentials::{Secret, TokensMock};
 use mkc_store_interface::build::BuildsMock;
-use mkc_store_interface::build_log::BuildLogsMock;
+use mkc_store_interface::build_log::{BuildLogAppend, BuildLogsMock};
 use mkc_store_interface::build_state::BuildState;
 use unimock::{MockFn, Unimock, matching};
 
@@ -46,13 +46,14 @@ async fn stale_operation_output_is_discarded_and_a_lost_step_fence_fails() {
                         assert_eq!(step.as_str(), "publish");
                         Ok(false)
                     }),
-                BuildLogsMock::append_build_log
-                    .some_call(matching!(_, _))
-                    .answers(&|_, id, chunk| {
+                BuildLogsMock::append_publish_log
+                    .some_call(matching!(_, _, _))
+                    .answers(&|_, id, chunk, offsets| {
                         assert_eq!(id, BUILD);
                         assert_eq!(chunk.attempt_operation_id, LEASE);
                         assert_eq!(chunk.stream.as_str(), "stderr");
-                        Ok(false)
+                        assert_eq!(offsets, 0..20);
+                        Ok(BuildLogAppend::AttemptMismatch)
                     }),
             ))
         };

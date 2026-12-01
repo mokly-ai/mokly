@@ -1,6 +1,6 @@
 # Cloud Builds
 
-Status: The build limit still counts only live leases, and grant consumption still needs a live lease, until [Milestone 4: Store](../../../plans/build-takeover-on-worker-stop.md#milestone-4-store). The worker tests of the hand-off and the takeover wait for [Milestone 6: Worker and shutdown](../../../plans/build-takeover-on-worker-stop.md#milestone-6-worker-and-shutdown).
+Status: The worker tests of the hand-off and the takeover wait for [Milestone 6: Worker and shutdown](../../../plans/build-takeover-on-worker-stop.md#milestone-6-worker-and-shutdown).
 
 A cloud build publishes a catalogue without the consumer's CI. When a push or
 pull request reaches an installation-linked project, Mokly Cloud schedules a

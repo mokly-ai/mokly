@@ -247,17 +247,17 @@ The first run uses the supervisor and the poll loop. No takeover yet.
 
 Depends on: 3
 
-- [ ] Add a migration under `crates/mkc-db/migrations` for the sandbox
+- [x] Add a migration under `crates/mkc-db/migrations` for the sandbox
       provider column and the two publish stream offsets. Its `down.sql`
       reverses its `up.sql`.
-- [ ] Add the queries: record the sandbox, release a lease, and take over
+- [x] Add the queries: record the sandbox, release a lease, and take over
       an expired attempt. Change the capacity count to every `running` row.
-- [ ] Remove the live-lease condition from upload authorization and grant
+- [x] Remove the live-lease condition from upload authorization and grant
       consumption.
-- [ ] Record the stream offset with each publish chunk append. Append a
+- [x] Record the stream offset with each publish chunk append. Append a
       publish chunk only when it starts at the recorded offset.
-- [ ] Add the database tests for each query and each fence.
-- [ ] Update `crates/mkc-store-pg/README.md` and
+- [x] Add the database tests for each query and each fence.
+- [x] Update `crates/mkc-store-pg/README.md` and
       `crates/mkc-store-interface/README.md` for the capacity count, the
       grant consumption without a live lease and the takeover query.
 

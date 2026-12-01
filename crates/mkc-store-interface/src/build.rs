@@ -9,7 +9,7 @@ use crate::build_clock::BuildClock;
 use crate::build_state::{BuildFailure, BuildState, BuildStep, BuildTrigger};
 use crate::error::Result;
 
-/// A durable build, independent of sandbox provider identifiers.
+/// A durable build with the last attempt's progress and log offsets.
 #[derive(Clone, Debug)]
 pub struct Build {
     /// Server-generated UUID v7.
@@ -46,6 +46,12 @@ pub struct Build {
     pub lease_expires_at: Option<DateTime<Utc>>,
     /// Last attempt's absolute budget boundary.
     pub deadline_at: Option<DateTime<Utc>>,
+    /// Opaque reference to the last attempt's sandbox, once recorded.
+    pub sandbox_provider_ref: Option<String>,
+    /// Original stdout file position included in the last attempt's log.
+    pub publish_stdout_offset: Option<u64>,
+    /// Original stderr file position included in the last attempt's log.
+    pub publish_stderr_offset: Option<u64>,
     /// Terminal failed or timed-out cause.
     pub failure_cause: Option<BuildFailure>,
     /// Consumer exit code, if known.
@@ -113,8 +119,8 @@ pub trait Builds {
     /// This query also bumps affected check rows.
     fn schedule_build(&mut self, value: &NewBuild) -> Result<()>;
     /// Lock the first due or lease-expired build and serialize its organization.
-    /// The caller must start, recover or reject it before this transaction commits.
-    /// A queued candidate requires fewer than two live organization leases.
+    /// The caller must start, take over, recover or reject it before commit.
+    /// A queued candidate requires fewer than two running builds in its organization.
     /// Recheck ownership with the clock guard after organization and build locks.
     fn claim_build(&mut self, clock: &dyn BuildClock) -> Result<Option<Build>>;
     /// Start a locked queued build, delete old chunks and bump its check.
@@ -129,6 +135,31 @@ pub trait Builds {
         clock: &dyn BuildClock,
         duration: Duration,
     ) -> Result<bool>;
+    /// Record the opaque sandbox reference under the live lease fence.
+    fn record_build_sandbox(
+        &mut self,
+        id: BuildId,
+        lease: Uuid,
+        provider_ref: &str,
+        clock: &dyn BuildClock,
+    ) -> Result<bool>;
+    /// Expire a matching live lease at the time sampled after the build lock.
+    fn release_build_lease(
+        &mut self,
+        id: BuildId,
+        lease: Uuid,
+        clock: &dyn BuildClock,
+    ) -> Result<bool>;
+    /// Replace an expired publish lease in the claim transaction, keeping the same attempt.
+    /// The build must have a sandbox reference and the claimed token must still match.
+    /// Return the updated build with its original deadline and publish offsets.
+    fn take_over_build(
+        &mut self,
+        id: BuildId,
+        expired_lease: Uuid,
+        new_lease: Uuid,
+        clock: &dyn BuildClock,
+    ) -> Result<Option<Build>>;
     /// Record progress and bump the check, fenced by the running lease.
     fn set_build_step(
         &mut self,

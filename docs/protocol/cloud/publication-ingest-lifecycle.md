@@ -1,7 +1,5 @@
 # Publication Upload Lifecycle
 
-Status: A build upload still needs a live lease until [Milestone 4: Store](../../../plans/build-takeover-on-worker-stop.md#milestone-4-store) removes that condition.
-
 This sub-contract of [Publication ingest](./publication-ingest.md) defines
 preflight, blob upload, completion and build-token uploads. Ingest owns the
 shared HTTP authorization, attempt states and atomic visibility rules.

@@ -114,22 +114,32 @@ remain `Internal`; services decide eligibility, retry delays and runner
 outcomes. `BuildFailure` contains the failure causes of the 0.18.0 runner.
 Unrecognized CLI codes use `Exit`.
 `Builds::claim_build` locks an organization and one due or expired
-candidate. Start, reject or recover it before the same transaction commits.
-`Builds::claim_build`, `Builds::renew_build` and grant consumption take the
-same `dyn BuildClock` guard. They sample it after their ownership locks and
+candidate. Every running build counts towards the organization's limit of
+two. Start, reject, recover or take over the candidate before the transaction
+commits. `Builds::take_over_build` replaces the expired lease of a running
+publish attempt with a recorded sandbox. It returns the same attempt with
+its sandbox reference, original deadline and both stream offsets. The worker
+can record the sandbox and release a matching live lease through `Builds`.
+
+Claims, lease writes and grant consumption take the same `dyn BuildClock`
+guard. They sample it after their ownership locks and
 after each transaction retry. A claim rechecks its locked candidate. Renewal
 extends from that reading only while the stored expiry is strictly later.
-Attempt starts take fresh times under the claim locks. An expired owner cannot
-restore a lease after another start fills the organization's capacity.
-Every attempt write uses its lease; log writes use its operation ID and a
-permanent sequence counter. State changes bump checks without ending an active
+Attempt starts take fresh times under the claim locks. Log writes use the
+attempt operation ID and a permanent sequence counter.
+`BuildLogs::append_publish_log` also checks the range against the stream's
+stored offset and advances it with the append. A range conflict returns the
+current offset so the caller can read from that position.
+State changes bump checks without ending an active
 delivery claim. `BuildReads::build_history` pages both kinds in one statement;
 its caller supplies member access. Ready and expired publications keep history
 when terminal build pruning clears their nullable build link.
 `Builds::build_by_id` is a trusted outbox read; HTTP callers use the scoped
 `build` operation. PR observations retain nullable head/base repository IDs
 for query-only fork eligibility. Ingest resolves grants by digest and consumes
-them with their ready publication in one transaction. Completion calls
+them with their ready publication in one transaction. The build must be
+running on the grant's attempt and both deadlines must be in the future.
+Uploads can continue during a lease gap. Completion calls
 `BuildUploadGrants::lock_build_grant` before authorization or publication writes.
 The query locks the project, build, grant and completion publications in the
 [persistence order](../../docs/protocol/cloud/persistence-publication-storage.md#build-and-publication-lock-order).

@@ -8,7 +8,7 @@ use mkc_build_interface::error;
 use mkc_build_interface::log::{BuildLogChunk, BuildLogSink, BuildStream};
 use mkc_build_interface::outcome::BuildStep;
 use mkc_domain::ids::BuildId;
-use mkc_store_interface::build_log::NewBuildLogChunk;
+use mkc_store_interface::build_log::{BuildLogAppend, NewBuildLogChunk};
 use mkc_store_interface::build_state;
 use uuid::Uuid;
 
@@ -16,9 +16,11 @@ use crate::error::{Error, ErrorResultExt};
 use crate::transaction::Transactions;
 
 #[derive(Debug, thiserror::Error)]
-enum AttemptFailure {
+pub(super) enum AttemptFailure {
     #[error("[mkc-publications/build_worker] attempt lost its progress fence")]
     Lost,
+    #[error("[mkc-publications/build_worker] publish output offset changed to {current_offset}")]
+    PublishOffsetMismatch { current_offset: u64 },
 }
 
 pub(super) fn lost() -> Error {
@@ -43,8 +45,31 @@ pub(super) fn store_step(step: BuildStep) -> build_state::BuildStep {
 
 #[async_trait]
 impl BuildLogSink for AttemptSink {
-    async fn sandbox_acquired(&self, _operation: Uuid, _provider_ref: &str) -> error::Result<()> {
-        Ok(())
+    async fn sandbox_acquired(&self, operation: Uuid, provider_ref: &str) -> error::Result<()> {
+        if operation != self.operation {
+            return Err(error::Error::internal(AttemptFailure::Lost));
+        }
+        let transactions = self.transactions.clone();
+        let runtime = self.runtime.clone();
+        let id = self.build;
+        let lease = self.lease;
+        let provider_ref = provider_ref.to_owned();
+        let result = error::ErrorResultExt::context(
+            tokio::task::spawn_blocking(move || {
+                transactions.run(false, &mut |queries| {
+                    if !queries
+                        .record_build_sandbox(id, lease, &provider_ref, &|| runtime.now())
+                        .context("record owned build sandbox")?
+                    {
+                        return Err(lost());
+                    }
+                    Ok(())
+                })
+            })
+            .await,
+            "join build sandbox record",
+        )?;
+        error::ErrorResultExt::context(result, "persist build sandbox")
     }
 
     async fn step_started(&self, operation: Uuid, step: BuildStep) -> error::Result<()> {
@@ -79,6 +104,7 @@ impl BuildLogSink for AttemptSink {
         }
         let transactions = self.transactions.clone();
         let id = self.build;
+        let file_offsets = chunk.file_offsets;
         let chunk = NewBuildLogChunk {
             attempt_operation_id: chunk.attempt_operation_id,
             step: Some(store_step(chunk.step)),
@@ -92,16 +118,37 @@ impl BuildLogSink for AttemptSink {
         };
         let result = error::ErrorResultExt::context(
             tokio::task::spawn_blocking(move || {
+                let mut publish = None;
                 transactions.run(false, &mut |queries| {
-                    queries
-                        .append_build_log(id, &chunk)
-                        .context("append redacted build log")?;
+                    if let Some(offsets) = &file_offsets {
+                        publish = Some(
+                            queries
+                                .append_publish_log(id, &chunk, offsets.clone())
+                                .context("append redacted publish output")?,
+                        );
+                    } else {
+                        queries
+                            .append_build_log(id, &chunk)
+                            .context("append redacted build log")?;
+                    }
                     Ok(())
-                })
+                })?;
+                Ok::<_, Error>(publish)
             })
             .await,
             "join build log append",
         )?;
-        error::ErrorResultExt::context(result, "persist build log")
+        if let Some(BuildLogAppend::OffsetMismatch { current_offset }) =
+            error::ErrorResultExt::context(result, "persist build log")?
+        {
+            return Err(error::Error::internal(
+                AttemptFailure::PublishOffsetMismatch { current_offset },
+            ));
+        }
+        Ok(())
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/sink_persistence_tests.rs"]
+mod persistence_tests;

@@ -90,6 +90,9 @@ async fn real_worker_publishes_only_after_its_grant_upload_and_delivers_its_chec
             let upload = upload.clone();
             let result = publication_result.clone();
             Box::pin(async move {
+                sink.sandbox_acquired(request.attempt_operation_id, "sandbox-test-provider")
+                    .await
+                    .unwrap();
                 for step in [BuildStep::Checkout, BuildStep::Install, BuildStep::Publish] {
                     sink.step_started(request.attempt_operation_id, step)
                         .await
@@ -144,6 +147,14 @@ async fn real_worker_publishes_only_after_its_grant_upload_and_delivers_its_chec
                 .is_some()
         );
         assert_eq!(build.step.unwrap().as_str(), "publish");
+        assert_eq!(
+            build.sandbox_provider_ref.as_deref(),
+            Some("sandbox-test-provider")
+        );
+        assert_eq!(
+            (build.publish_stdout_offset, build.publish_stderr_offset),
+            (Some(1_310_720), Some(0))
+        );
         assert!(build.log_complete);
         assert_eq!(build.log_bytes, 1_048_576);
         assert_eq!(build.log_elided_bytes, 262_144);
