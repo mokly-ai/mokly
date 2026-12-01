@@ -63,13 +63,15 @@ test("before a valid handshake only the bounded message listener exists", () => 
   assert.equal(fixture.facts().trapped, 0);
 });
 
-test("the probe answers a host on an application scheme at its exact origin", () => {
-  const fixture = harness("?mokly-host=example-app%3A%2F%2Fshell");
-  fixture.send(encodeMessage(nonce, { type: "hello" }), "https://app.test");
-  assert.equal(fixture.messages.length, 0);
-  fixture.send(encodeMessage(nonce, { type: "hello" }), "example-app://shell");
-  assert.equal(fixture.messages.length, 1);
-  assert.equal(fixture.messages[0]!.origin, "example-app://shell");
+test("the probe answers a host of any scheme with an authority at its exact origin", () => {
+  for (const host of ["example-app://shell", "ftp://app.test"]) {
+    const fixture = harness(`?mokly-host=${encodeURIComponent(host)}`);
+    fixture.send(encodeMessage(nonce, { type: "hello" }), "https://app.test");
+    assert.equal(fixture.messages.length, 0, host);
+    fixture.send(encodeMessage(nonce, { type: "hello" }), host);
+    assert.equal(fixture.messages.length, 1, host);
+    assert.equal(fixture.messages[0]!.origin, host);
+  }
 });
 
 test("missing, duplicate, opaque and noncanonical host parameters remain inert", () => {
@@ -77,7 +79,6 @@ test("missing, duplicate, opaque and noncanonical host parameters remain inert",
     "",
     "?mokly-host=null",
     "?mokly-host=file%3A%2F%2F",
-    "?mokly-host=ftp%3A%2F%2Fapp.test",
     "?mokly-host=example-app%3A%2F%2Fshell%2F",
     "?mokly-host=https%3A%2F%2Fapp.test%2F",
     "?mokly-host=https%3A%2F%2Fframes.test",
