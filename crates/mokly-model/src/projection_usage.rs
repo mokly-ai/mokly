@@ -37,15 +37,6 @@ pub struct UsageOccurrence<'a> {
     pub direct: bool,
 }
 
-/// Group ordered uses by consumer and retain each group's first destination.
-pub fn group(uses: Vec<UsageOccurrence<'_>>) -> Vec<UsageRow> {
-    let mut rows = UsageAccumulator::default();
-    for occurrence in uses {
-        rows.add(occurrence);
-    }
-    rows.into_rows()
-}
-
 /// Accumulates uses by consumer in the order of each group's first use.
 #[derive(Default)]
 pub struct UsageAccumulator<'a> {
