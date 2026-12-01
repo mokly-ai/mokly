@@ -112,7 +112,11 @@ for (const mode of ["ready", "pending", "unavailable", "ended"] as const) {
           : mode === "ended" || (mode === "pending" && reads === 1)
             ? "pending"
             : "ready";
-      return Response.json({ revision: 1, views: [{ usage: { status } }] });
+      return Response.json({
+        schemaVersion: 5,
+        revision: 1,
+        entries: [{ path: "home", views: [{ usage: { status } }] }],
+      });
     }) as typeof fetch;
     const result = exampleReady(
       "http://fixture",
