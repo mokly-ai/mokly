@@ -4,9 +4,9 @@ use std::ffi::{OsStr, OsString};
 use std::path::Path;
 use std::process::Command;
 
-/// Request a fixed V8 heap growth factor of 1.5 in place of its adaptive factor.
+/// Request a fixed V8 heap growth factor of 1.75 in place of its adaptive factor.
 /// V8 still applies its minimum step and adds young-generation capacity.
-const HEAP_GROWTH_PERCENT: &str = "50";
+const HEAP_GROWTH_PERCENT: &str = "75";
 
 /// Apply the sidecar environment policy to a command.
 pub(crate) fn apply(

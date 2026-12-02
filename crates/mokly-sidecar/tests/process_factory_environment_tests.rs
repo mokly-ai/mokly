@@ -34,7 +34,7 @@ fn only_an_enabled_factory_requests_heap_growth_in_the_child_environment() {
         version: "test".into(),
     };
 
-    for (enabled, expected) in [(false, None), (true, Some("50"))] {
+    for (enabled, expected) in [(false, None), (true, Some("75"))] {
         let groups = Unimock::new(
             ProcessGroupsMock::configure
                 .some_call(matching!(_))

@@ -89,7 +89,7 @@ fn launched_sidecars_receive_their_commands_heap_requests() {
                 heap_growth(one_shot(&root), &root),
                 heap_growth(serve(&root), &root)
             ),
-            (Some("50".into()), None),
+            (Some("75".into()), None),
             "heap requests in the one-shot and Serve child environments"
         );
         return;

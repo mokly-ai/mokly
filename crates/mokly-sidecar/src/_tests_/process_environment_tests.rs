@@ -110,7 +110,7 @@ fn removes_inherited_mokly_values_and_keeps_other_environment() {
 #[test]
 fn heap_growth_request_replaces_the_inherited_value_only_when_enabled() {
     let name = OsStr::new("MOKLY_HEAP_GROWTH_PERCENT");
-    for (enabled, expected) in [(false, None), (true, Some(OsString::from("50")))] {
+    for (enabled, expected) in [(false, None), (true, Some(OsString::from("75")))] {
         let mut command = Command::new("node");
         command.env(name, "225");
         apply(

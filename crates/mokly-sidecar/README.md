@@ -304,8 +304,8 @@ inherited variable whose name starts with `MOKLY_`, matched without case on
 Windows, and `INIT_CWD`, `npm_package_json`, and `npm_config_local_prefix`.
 Then it sets `PWD` to that directory and `MOKLY_POSTCSS_PHASES=1`.
 `NodeFactory::with_heap_growth(true)` also sets
-`MOKLY_HEAP_GROWTH_PERCENT=50`. The sidecar uses a fixed V8 heap growth factor
-of 1.5 in place of V8's adaptive factor when Node supports the setting. V8
+`MOKLY_HEAP_GROWTH_PERCENT=75`. The sidecar uses a fixed V8 heap growth factor
+of 1.75 in place of V8's adaptive factor when Node supports the setting. V8
 still applies its minimum step and adds young-generation capacity. Resident
 memory still triggers recycling. The default leaves the value unset. Other
 environment values are inherited, and PostCSS children inherit this environment. The source directory
