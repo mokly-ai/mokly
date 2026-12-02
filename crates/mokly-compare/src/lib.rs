@@ -100,7 +100,9 @@ mod comparison_consumer;
 mod comparison_documents;
 mod comparison_error;
 mod comparison_pipeline;
+mod comparison_policy;
 mod comparison_preparation;
+mod comparison_read_limit;
 mod comparison_routes;
 mod comparison_slots;
 
@@ -132,6 +134,7 @@ pub mod base_retention;
 pub mod base_selection;
 pub mod base_sources;
 pub mod comparison;
+mod ignored_modules;
 pub mod install_inputs;
 
 pub mod lookup;
@@ -172,6 +175,7 @@ mod use_case_impact;
 pub mod source_failures;
 
 mod git_failures;
+mod git_hint;
 mod git_prefetch;
 
 mod owned_style_chain_source;

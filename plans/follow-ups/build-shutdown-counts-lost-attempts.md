@@ -15,7 +15,7 @@
   - The API process runs the build worker. A deploy or a restart stops the process. Today a running attempt then loses its worker.
   - A new lease lasts two minutes. When the lease expires, recovery treats the lost attempt as an infrastructure failure and counts it against the build's retry budget.
   - The requeue then waits a backoff of 60 to 480 seconds, and the fifth lost attempt fails the build.
-  - `docs/protocol/cloud/cloud-build-lifecycle.md:87-97` and `:140-144` state this counting rule.
+  - `docs/protocol/cloud/cloud-build-lifecycle.md:87-97` and `:146-150` state this counting rule.
   - The code registers Ctrl-C only, and the API pod has a 30-second termination grace period.
   - The review of `ea1ea2a8` reported this, and the user moved it to post-merge follow-up.
 - **Problem:** A routine restart uses up an attempt that the build did not fail, and the build waits for the lease to expire.
@@ -24,9 +24,12 @@
 - **Options:**
   - **A.** Change nothing. Lease recovery handles the attempt later. Effort: Small.
   - **B.** On shutdown, stop claiming builds, end the running attempts, and requeue them without counting the attempt. Effort: Medium.
-- **Left out:** Wait for running attempts to finish before shutdown. A build can run up to its 15-minute budget, longer than a rollout waits.
+- **Left out:** Wait for running attempts to finish before shutdown. An attempt can run up to its 30-minute budget, longer than a rollout waits.
 - **Wider fix:** None found.
 - **Previous examples:** None found.
+- **Related:**
+  - [build-worker-shares-api-process.md](./build-worker-shares-api-process.md): a shared trigger, because each API deploy stops the build worker in the API process. A separate build deployment, option B of that item, keeps the cause of this item, a shutdown with no requeue.
+  - [transaction-callbacks-keep-outer-state.md](./transaction-callbacks-keep-outer-state.md): the same file. Its option B moves the claim callback of `crates/mkc-publications/src/build_worker/claim.rs`, which holds the lines that this item points at.
 - **Recommendation:** B. The review recommended it, and the user chose to fix it after the merge.
 - **Action:** fix after merge, apply B, because the user moved the finding to post-merge follow-up. B changes the counting rule of `docs/protocol/cloud/cloud-build-lifecycle.md`, and the deferral chose no design. Before the implementation, ask the user to approve a retry-neutral shutdown rule, because condition 1 holds.
 

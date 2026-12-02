@@ -34,18 +34,24 @@ const MISSING = {
  */
 export function SideComparisonFrame({
   cell,
+  frameKey,
   document,
   side,
   sync,
   wording,
 }: {
   cell: ComparisonFrameCell;
+  /**
+   * The compared frame's key on the canvas, which every pane of the frame
+   * shares, so the panes are active together.
+   */
+  frameKey: string;
   document: PaneDocument | undefined;
   side: ComparisonSide;
   sync: ComparisonScrollSync;
   wording: Pick<EntryWording, "label">;
 }) {
-  const input = useCanvasFrameInput();
+  const input = useCanvasFrameInput(frameKey);
   return (
     <CanvasFrame
       focusVisible={input.focusVisible}
@@ -63,6 +69,7 @@ export function SideComparisonFrame({
               <ComparisonFrame
                 {...document}
                 canvasInput={input.listener}
+                forwardScroll={input.forwardScroll}
                 onMeasure={cell.onMeasure}
               />
             </ComparisonLayer>

@@ -100,13 +100,21 @@
 - **Done when:** Reads through the kept base, the selected captures included,
   run on render workers that foreground renders do not use. A test shows that
   a foreground render finishes while those jobs wait at the admission gate.
-- **Related:** `plans/follow-ups/css-bundling-global-pool.md` measures the
-  global Rayon pool that base stylesheet bundles start on the classification
-  thread. Both items come from the same admission gate. The base pool of this
-  item is one candidate direction there, because it would also hold the base
-  bundle loads. `plans/follow-ups/cold-start-base-overlap-memory.md` records a
-  closed cold-start overlap of base work. Like main, it captured only after
-  usage, so its capture did not compete with usage for render workers. Browser
-  requests during that capture can still meet this stall.
+- **Related:**
+  - `plans/follow-ups/css-bundling-global-pool.md` measures the global Rayon
+    pool that base stylesheet bundles start on the classification thread. Both
+    items come from the same admission gate. The base pool of this item is one
+    candidate direction there, because it would also hold the base bundle
+    loads. `plans/follow-ups/cold-start-base-overlap-memory.md` records a
+    closed cold-start overlap of base work. Like main, it captured only after
+    usage, so its capture did not compete with usage for render workers.
+    Browser requests during that capture can still meet this stall.
+  - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md):
+    the same Serve gate in `serve_gate.rs`, where base work waits for head
+    work.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its option
+    B removes the `prefetch_tasks` default that sends the early renders of
+    `CaptureWorkers` to its capture pool, and gives `CaptureWorkers` an
+    explicit body.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/ee7d8ea739bd103aacd001f8e75e5aa144929348/plans/stylesheet-bundle-performance.md?plain=1#L639).

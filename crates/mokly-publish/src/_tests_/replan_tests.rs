@@ -11,9 +11,8 @@ use crate::error::Error;
 use crate::exchange::{Client, Exchange};
 use crate::http::{Body, HttpMock, Step, TransportError};
 use crate::runtime::{ClockMock, ReporterMock};
-use crate::snapshot::Prepared;
 
-use super::support::{active, artifact, clock, plan, reporter, response, settings};
+use super::support::{active, clock, plan, prepared, reporter, response, settings};
 
 #[tokio::test]
 async fn a_lost_put_response_still_counts_after_an_expired_plan() {
@@ -57,11 +56,7 @@ async fn a_lost_put_response_still_counts_after_an_expired_plan() {
         reporter: reporter(),
     };
     let result = client
-        .publish(
-            &Prepared::new(&artifact(false)).unwrap(),
-            &settings(1),
-            &active(),
-        )
+        .publish(&prepared(false), &settings(1), &active())
         .await
         .unwrap();
     assert_eq!(result.uploaded, 4);
@@ -103,11 +98,7 @@ async fn local_expiry_uses_one_fresh_plan_then_fails_without_a_blob_attempt() {
     };
     assert!(matches!(
         client
-            .publish(
-                &Prepared::new(&artifact(false)).unwrap(),
-                &settings(1),
-                &active()
-            )
+            .publish(&prepared(false), &settings(1), &active())
             .await,
         Err(Error::Failed)
     ));
@@ -120,16 +111,15 @@ async fn local_expiry_uses_one_fresh_plan_then_fails_without_a_blob_attempt() {
 
 #[tokio::test]
 async fn completed_blob_progress_precedes_a_later_replan() {
-    let prepared = Prepared::new(&artifact(false)).unwrap();
+    let prepared = prepared(false);
     let missing = super::support::missing();
     let first = missing.iter().next().unwrap();
-    let completed = prepared.plan_files.len() - 1
-        + prepared
-            .ownership
-            .files
-            .iter()
-            .filter(|entry| &entry.sha256 == first)
-            .count();
+    let completed = 2 + prepared
+        .ownership
+        .files
+        .iter()
+        .filter(|entry| &entry.sha256 == first)
+        .count();
     let initial = plan(missing);
     let replanned = plan(BTreeSet::new());
     let events = Arc::new(std::sync::Mutex::new(Vec::new()));

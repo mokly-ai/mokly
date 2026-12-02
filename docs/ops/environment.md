@@ -218,17 +218,18 @@ rendered setting cannot go undocumented.
 | `MKC_STRIPE_API_ORIGIN`                                            | `local-only`                                                       | Local billing tests; defaults to Stripe's origin and the chart never sets it                                                                  |
 | `MKC_GITHUB_API_ORIGIN`, `MKC_GITHUB_WEB_ORIGIN`                   | `local-only`                                                       | Local development only; both together point the App at the recorded GitHub                                                                    |
 | `MKC_INGEST_WORKERS`                                               | `env:api@all`                                                      | Publication writes; integer default 8, chart range 1–32                                                                                       |
+| `MALLOC_ARENA_MAX`                                                 | `env:api@all`                                                      | Limits glibc to two allocator arenas in the API Deployment and preview-seed job                                                               |
 | `MKC_UPLOAD_MEMORY_BYTES`                                          | `env:api@all`                                                      | Process-wide upload bodies; positive integer bytes, default 536870912                                                                         |
 | `MKC_UPLOAD_BLOB_GZIP`                                             | `env:api@all`                                                      | Plan gzip Blob advertisement; strict boolean, default false                                                                                   |
 | `MKC_CATALOGUE_HOT_CACHE_BYTES`                                    | `env:catalogue@all`                                                | Verified-object LRU; nonnegative integer bytes, default 134217728, 0 disables                                                                 |
 | `MKC_MAILER`                                                       | `env:api@all`                                                      | Stable uses Postmark; PR uses logs                                                                                                            |
 | `MKC_BILLING`                                                      | `env:api@production,main-preview`                                  | Stable API billing mode; rendered only when `billing.enabled` is true                                                                         |
 | `POSTMARK_FROM`                                                    | `env:api@production,main-preview`                                  | Stable Postmark sender                                                                                                                        |
-| `MKC_PREVIEW_SIGN_IN_EMAIL`                                        | `env:api@preview-pr`                                               | PR preview sign-in account `preview@mokly.ai`; set together with the secret below                                                             |
-| `MKC_PREVIEW_SIGN_IN_PLAN`                                         | `env:api@preview-pr`                                               | `team` for PRs; optional `free` (default) or `team`; requires preview sign-in pair and capability                                             |
+| `MKC_PREVIEW_SIGN_IN_EMAIL`                                        | `env:api@preview-pr`                                               | PR preview sign-in account `preview@mokly.ai`; configures it alone, and the verifier below is optional                                        |
+| `MKC_PREVIEW_SIGN_IN_PLAN`                                         | `env:api@preview-pr`                                               | `team` for PRs; optional `free` (default) or `team`; requires the preview sign-in email and capability                                        |
 | `MKC_TRUSTED_PROXY_HOPS`, `MKC_TRUSTED_PROXY_CIDRS`                | `env:api@all`                                                      | Stable supplies 3 hops, PR 2; explicit allowlist                                                                                              |
 | `MKC_GITHUB_APP_ID`, `MKC_GITHUB_CLIENT_ID`, `MKC_GITHUB_APP_SLUG` | `env:api@production,main-preview`                                  | Rendered when stable `github.enabled` is true; PR GitHub configuration is disabled                                                            |
-| `MKC_E2B_BUILD_TEMPLATE`, `MKC_E2B_DEPLOYMENT_ID`                  | `env:api@production,main-preview`                                  | Released template ID and exclusive deployment inventory namespace; rendered when `builds.enabled`                                             |
+| `MKC_E2B_BUILD_TEMPLATE`, `MKC_E2B_DEPLOYMENT_ID`                  | `env:api@production,main-preview`                                  | Verified template build reference and exclusive deployment inventory namespace; rendered when `builds.enabled`                                |
 | `MKC_BUILDS_PER_PROCESS`                                           | `env:api@production,main-preview`                                  | Build attempt ceiling per API process; integer 1–16, default 4; rendered when `builds.enabled`                                                |
 | `MKC_E2B_DENIED_DESTINATIONS`                                      | `env:api@production,main-preview`                                  | Optional comma-separated IPs or CIDRs, at most 32; rendered only for an enabled build group with a nonempty list                              |
 | `EXPO_PUBLIC_MKC_API_ORIGIN`, `EXPO_PUBLIC_MKC_APP_ORIGIN`         | `env:app@all`                                                      | Required app image build arguments; runtime asserts the same values                                                                           |
@@ -253,15 +254,23 @@ workload-settings parity matrix.
 | `MKC_STRIPE_SECRET_KEY`, `MKC_STRIPE_WEBHOOK_SECRET`                              | Stable API CSI mount when `billing.enabled` is true                                            |
 | `MKC_GITHUB_CLIENT_SECRET`, `MKC_GITHUB_PRIVATE_KEY`, `MKC_GITHUB_WEBHOOK_SECRET` | Stable API CSI mount when `github.enabled` is true                                             |
 | `MKC_E2B_API_KEY`                                                                 | Stable API CSI mount of `e2b-api-key` when `builds.enabled` is true                            |
-| `MKC_PREVIEW_SIGN_IN_SECRET`                                                      | PR API only: `preview-sign-in` namespace Secret; set together with `MKC_PREVIEW_SIGN_IN_EMAIL` |
+| `MKC_PREVIEW_SIGN_IN_VERIFIER`                                                    | PR API only: optional `preview-sign-in` namespace Secret; requires `MKC_PREVIEW_SIGN_IN_EMAIL` |
+
+The preview sign-in verifier is the scrypt verifier of the preview password,
+which each deploy copies from `mkc-preview-sign-in-password`. A malformed
+verifier, one outside the bounds of
+[Preview sign-in](../protocol/cloud/preview-sign-in.md#verifier), or one
+without the email or the capability fails startup with a typed key-only
+error. Without it, the API accepts no password.
 
 The preview sign-in plan fails startup with a typed key-only error for an
-unknown value, a missing secret/email, or a missing capability. It applies only
+unknown value, a missing email, or a missing capability. It applies only
 when a new workspace's creator email matches the normalized preview email
 in the creation transaction. Existing plans do not change. Team defaults new
 projects to private and allows private uploads, with no subscription and no
 change to seat counting. Unconfigured billing still shows “Billing opens soon”.
-`scripts/cloud/dev-api.sh` also sets `MKC_PREVIEW_SIGN_IN_PLAN=team`.
+`scripts/cloud/dev-api.sh` also sets `MKC_PREVIEW_SIGN_IN_PLAN=team` and the
+verifier of its local preview password.
 
 The API resolves both runtime prices from the
 [Stripe billing catalogue's lookup keys](../protocol/cloud/billing-catalogue.md#runtime-resolution).
@@ -275,7 +284,8 @@ deployment cannot rely on clamping.
 overflowing values. The API shares one nonblocking weighted budget across all
 archive validation and raw or gzip Blob bodies. `MKC_UPLOAD_BLOB_GZIP` accepts
 only `true` or `false` and defaults to `false`; it controls Plan advertisement,
-while gzip decoding remains enabled on every receiver after Phase 1. The
+while gzip decoding remains enabled on every receiver after Phase 1. The chart
+value `api.uploadBlobGzip` sets it to `true` in every environment. The
 marker uses schema 3.
 Blob bytes have no schema wrapper.
 Uploads skip hashes with a database durability marker. Stable environments
@@ -284,8 +294,9 @@ delete their prefix only together with the namespace database. Browser and
 integration harnesses create a fresh local store and isolated database schema
 for each run, then remove both during teardown.
 
-The API application pool has eight Postgres connections with a five-second
-acquisition timeout. Each admitted upload serializes its short marker batches
+The API application pool has at most eight Postgres connections with a
+five-second acquisition timeout. The pool opens a connection only when a call
+needs one and closes each connection at most 90 seconds after its last call. Each admitted upload serializes its short marker batches
 through at most one connection regardless of worker count; object I/O remains
 parallel and outside transactions. The health reader keeps its separate
 single-connection pool.
@@ -317,20 +328,61 @@ release has one reviewable source for each number.
 
 ### API Upload Memory Sizing
 
-The API workload has a 1 GiB memory limit. The default 512 MiB upload budget
-covers retained decompressed file allocations across both admitted requests,
-including every shared writer and GCS request-body clone. It leaves 512 MiB of
-headroom for the two compressed request bodies (each capped at 100 MiB), their
-bounded channels and gzip buffers, at most 20,000 path/index records and typed
-artifact data, up to sixteen concurrent 64 KiB GCS response bodies at the
-default eight workers per admitted upload, database clients, the async runtime
-and the process baseline. File bodies are not copied for parallel puts.
-Capacity exhaustion returns retryable
-`upload-unavailable` immediately instead of borrowing from that headroom.
+These API limits are enforced:
+
+- The API Deployment has a 1.5 GiB (`1536Mi`) memory limit. API jobs, the
+  preview-seed job included, keep a 1 GiB limit.
+- The
+  [upload quotas](../protocol/cloud/publication-upload-validation.md#plan-archive-and-limits)
+  cap each plan request at 100 MiB compressed and 512 MiB decompressed, and
+  each file, the marker and the index included, at 64 MiB.
+- The process admits at most two plan requests at a time.
+- The default 512 MiB upload budget covers retained decompressed file
+  allocations across both admitted requests, including every shared writer and
+  GCS request-body clone. File bodies are not copied for parallel puts.
+  Capacity exhaustion returns retryable `upload-unavailable` immediately
+  instead of borrowing from the rest of the limit.
+- The process holds at most two parsed stored indexes at a time. Completion,
+  the screens API and GitHub check rendering share these two read slots. A
+  caller waits for a free slot, and its slot stays taken until it drops the
+  parsed index.
+
+The memory of each parse is not enforced. The table is a sizing estimate of
+about 1.4 GiB from the workloads measured on 2026-11-28: the real index and
+marker of `Firna-AI/conductive`, an index of 381,290 small screens with
+disabled Changes at the node quota, which took about 81 MiB of parsing, and a
+marker of 59,999 entries with 900-byte paths, which took about 70 MiB.
+
+| Memory use                                                                    | Size          |
+| ----------------------------------------------------------------------------- | ------------- |
+| Upload budget                                                                 | 512 MiB       |
+| Marker and index parsing of the two admitted plans                            | About 300 MiB |
+| Two stored-index reads, each with 64 MiB of bytes and about 81 MiB of parsing | About 290 MiB |
+| Two compressed plan bodies, each capped at 100 MiB                            | Up to 200 MiB |
+| Runtime and process baseline                                                  | About 100 MiB |
+
+The runtime row includes the bounded channels and gzip buffers, up to sixteen
+concurrent 64 KiB GCS response bodies at the default eight workers per
+admitted upload, database clients and the async runtime.
+
+Accepted index shapes can pass the parse estimate, as the
+[index parse item](../../plans/follow-ups/index-parse-copies-titles.md)
+records: a screen title of tens of MiB, whose parse holds two copies of it,
+many small screens that count toward the Changes totals at the node quota, and
+screens with long paths.
+
+Screen page replies are not yet inside the estimate above, as the
+[screen page memory item](../../plans/follow-ups/screen-page-memory-bound.md)
+records.
+
+The API Deployment and the preview-seed job set `MALLOC_ARENA_MAX=2`, which
+limits glibc to two allocator arenas. Freed parse memory then stays in arenas
+that later reads reuse. On 2026-11-28, eight parallel stored-index reads left
+631 MiB resident after they ended without this limit, and 166 MiB with it.
 
 ### Catalogue Memory Sizing
 
-The catalogue workload also has a 1 GiB memory limit. Its default 128 MiB hot
+The catalogue workload has a 1 GiB memory limit. Its default 128 MiB hot
 cache budget covers retained entries, fills and evicted objects still held by
 responses, leaving 896 MiB for concurrent uncached streams, compression,
 database clients, the async runtime and the process baseline. Set
@@ -410,8 +462,10 @@ The tables above define the [cloud build](../protocol/cloud/cloud-builds.md) set
 
 The environment's `MKC_MAIN_PREVIEW_APP_CONFIG` or `MKC_PRODUCTION_APP_CONFIG`
 JSON carries `builds`. Omit it or use exactly `{ "enabled": false }` before
-provisioning. To enable it, supply `enabled: true`, `template` (the released
-template ID, nonempty without surrounding whitespace) and `deploymentId`
+provisioning. To enable it, supply `enabled: true`, `template` (the verified
+build reference `TEMPLATE_ID:BUILD_ID` from the
+[template runbook](./build-template.md), nonempty without surrounding
+whitespace) and `deploymentId`
 (1–63 lowercase letters, digits or hyphens). The ID belongs only to builds and
 must differ across environments. Optional `perProcess` is an integer from
 1 through 16, default 4. Optional `deniedDestinations` is an array of up to

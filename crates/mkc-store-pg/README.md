@@ -15,7 +15,9 @@ transaction isolation and retry policy of the `Store` modes.
 ## What This Crate Does
 
 `PgStoreFactory::connect` opens a bounded connection pool and returns the
-store. `Store::transaction` runs the callback serializable and retries a
+store. The pool opens a connection only when a call needs one, up to eight, and
+closes each connection at most 90 seconds after its last call. `connect` opens
+one connection, so an unreachable database fails at startup. `Store::transaction` runs the callback serializable and retries a
 serialization or uniqueness failure with exponential backoff and jitter;
 `Store::read` runs read-only at READ COMMITTED; `Store::autocommit` runs one
 statement without a transaction envelope. A `Decision::Rollback` commits
@@ -48,9 +50,11 @@ ready-identity uniqueness, exact path-to-hash reads, one-use grants and
 incarnation-fenced collection. Blob rows are keyed by project and hash, so
 equal bytes in two projects have separate incarnations and durability, and
 every reference-releasing query locks the referenced blobs in one canonical
-order before its cascade runs. Releasing the files of a ready publication is
-refused, so a published catalogue keeps its file list until its project or
-workspace is deleted. The outbox queries return due events, optionally scoped
+order before its cascade runs. Reservation inserts or locks each blob row in
+the same order, at most 1,000 rows per statement. Releasing the files of a
+ready publication is refused, so a published catalogue keeps its file list
+until its project or workspace is deleted. The outbox queries return due
+events, optionally scoped
 to one project before the batch limit, and fence retries and requeues with a
 version. Retention candidates are unfinished attempts past their deadline and
 failed attempts past the age cutoff, never ready or expired rows. Retention and
@@ -87,8 +91,8 @@ lock, then counts live leases in a fresh statement and skips locked candidates.
 This enforces two live builds across that organization's projects at READ
 COMMITTED too. Call claim and start or recovery in one transaction; candidate
 reads alone do not reserve work after commit. Logs lock their build, allocate
-permanent sequences and retain the first 256 KiB plus a rolling tail within one
-MiB. Attempt cleanup never resets that counter. Upload consumption locks the
+permanent sequences and keep each chunk whole: a head of at most 256 KiB plus a
+rolling tail within one MiB. Attempt cleanup never resets that counter. Upload consumption locks the
 project, build, grant and completion publications in that order. Completion
 takes these locks before its first publication write. The project key-share
 lock covers the branch alias foreign key; publication locks also cover a ready
@@ -174,7 +178,7 @@ and provider calls stay in the service.
 
 ### Key Code
 
-- [connection.rs](./src/connection.rs) — `PgStoreFactory` and the pool of eight connections with a five-second acquisition wait; it implements the transaction, read and autocommit modes of `Store`.
+- [connection.rs](./src/connection.rs) — `PgStoreFactory` and the pool of up to eight connections with a five-second acquisition wait; it implements the transaction, read and autocommit modes of `Store`.
 - [transaction.rs](./src/transaction.rs) — one attempt: serializable for writes, READ COMMITTED read-only for reads; a `Decision::Rollback` is not an error, and a query error rolls back with its source kept.
 - [retry.rs](./src/retry.rs) — `Backoff`, eight attempts on serialization and uniqueness failures with base delays 5, 10, 20, 40, 80, 160 and 250 ms plus uniform jitter up to the delay.
 - [runtime.rs](./src/runtime.rs) — `Runtime`, the injected sleep and jitter the retry policy uses, and the native `SystemRuntime`.
@@ -192,11 +196,11 @@ and provider calls stay in the service.
 - [publication.rs](./src/publication.rs), [retention_candidates.sql](./src/retention_candidates.sql) and [garbage_candidates.sql](./src/garbage_candidates.sql) — the conditional lifecycle transitions; `expire_publication`, the historical transition that also deletes the publication's grants and screen selections and that no scheduled cleanup calls; `delete_failed_publication`; and the bounded reads of unfinished and failed attempts and collectible blobs, whose predicates match their partial indexes.
 - [github_retention.rs](./src/github_retention.rs), [github_oauth_retention.sql](./src/github_oauth_retention.sql) and [github_delivery_retention.sql](./src/github_delivery_retention.sql) — the bounded `GitHubRetention` deletes of expired OAuth flows and terminal webhook deliveries.
 - [publication_event.rs](./src/publication_event.rs) and [pending_publication_events.sql](./src/sql/pending_publication_events.sql) — the check-delivery outbox: due events with the optional project scope, version-fenced retries and requeues, the dead-letter count and the one-use grant queries.
-- [blob.rs](./src/blob.rs) — blob reservation, the project-scoped and exact lookups, the durability marker confirmation that keeps its first timestamp, and the fenced collection queries.
+- [blob.rs](./src/blob.rs) and [blob_reservation.rs](./src/blob_reservation.rs) — blob reservation, whose batch calls send at most 1,000 rows per statement in canonical order, the project-scoped and exact lookups, the durability marker confirmation that keeps its first timestamp, and the fenced collection queries.
 - [blob_locks.rs](./src/blob_locks.rs) — the canonical pre-lock queries: publication release, failed build upload pruning, and project and organization deletion lock every referenced blob in ascending project and hash order before their cascades run.
 - [build queries](./src/build/mod.rs), [log queries](./src/build_log/mod.rs) and [build_check.rs](./src/build_check.rs) — the build scheduling, claim, start, lease, supersession and outcome statements, the log appends with their locked per-build sequence allocator, and the build check state bumps, live claims and retry-fenced delivery outcomes.
 - [build schema tests](./src/_tests_/build_pg/schema_tests.rs) — check lifecycle constraints and undo dependent failure-cause migrations before checking the original build defaults.
-- [publication_screens.rs](./src/publication_screens.rs) — bulk insert of the validated screen/view selections and the indexed existence query that sharing uses, which compares `sha256(convert_to(screen_path, 'UTF8'))` with the trigger-filled `screen_hash` and the full path.
+- [publication_screens.rs](./src/publication_screens.rs) — inserts grouped screen views in batches of up to 1,000 rows. The sharing query compares `sha256(convert_to(screen_path, 'UTF8'))` with the trigger-filled `screen_hash` and checks the full path.
 - [viewer/branches.rs](./src/viewer/branches.rs) and [branches.sql](./src/viewer/branches.sql) — the `listBranches` union of the bound repository's `github_branches` observations with the project's publication branches, default first then bytewise name, with each branch's newest attempt and latest ready publication in the same statement.
 - [viewer/pull_requests.rs](./src/viewer/pull_requests.rs) and [pull_requests.sql](./src/viewer/pull_requests.sql) — the `listPullRequests` rows from the bound repository's `github_pull_requests`, open first then newest observation, with the same newest-attempt and latest-ready columns.
 - [viewer/newest_publication.rs](./src/viewer/newest_publication.rs) — the nullable newest-attempt columns that both reference lists fill through one lateral one-row probe per reference; [viewer/newest_build.rs](./src/viewer/newest_build.rs) holds the matching newest-build columns.

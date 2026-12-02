@@ -90,8 +90,10 @@ same-origin adapter's inspection even when published copies contain the inert
 script.
 No React, server module, cookie, network request, or host-specific integration is
 included in the IIFE. The built `client/frame-probe.js` stays within a
-**11 KiB (11,264 bytes) minified, uncompressed** script budget.
-Decision: 11 KiB, not 10 KiB, because the canvas input and the focus events need the room.
+**13 KiB (13,312 bytes) minified, uncompressed** script budget.
+Decision: 13 KiB, not 12 KiB, because the canvas input, the focus events, the
+measurement that keeps pages with many instances responsive, and the scroll
+and press forwarding of the canvas's active frame need the room.
 The budget excludes the separately bounded per-document inert metadata, which
 is not executable code.
 

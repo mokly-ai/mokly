@@ -146,17 +146,16 @@ fn prepare(
         .lock()
         .unwrap_or_else(|error| error.into_inner()) = Some(services.pool.clone());
     let drain: Arc<dyn Drain> = Arc::new(PoolDrain {
-        pool: services.pool,
+        pool: services.pool.clone(),
         stopped: Mutex::new(false),
     });
     let render: Arc<dyn BuildService> = Arc::new(CatalogueBuild {
         inputs: Some(captured.clone()),
         changes: changes_runtime::service(
-            services.runtime.clone(),
+            &services,
             captured.clone(),
             context.cancellation.clone(),
             pinned,
-            services.reporter.clone(),
             context.phases.clone(),
             options.common.base_install_scripts_override(),
         ),
@@ -173,7 +172,9 @@ fn prepare(
     let render = test_faults::render(render);
     let service: &dyn StaticBuild = &static_build::Builder {
         render,
-        assembler: Arc::new(CatalogueAssembler { tree }),
+        assembler: Arc::new(CatalogueAssembler {
+            tree: captured.clone(),
+        }),
         inputs: captured,
         cancellation: context.cancellation.clone(),
         drain: drain.clone(),

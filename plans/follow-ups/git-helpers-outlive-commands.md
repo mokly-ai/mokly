@@ -124,10 +124,15 @@
 - **Previous examples:** Commit `9c4dce18` of 2026-10-29, which reached `main`
   in `7d0682af`, narrowed the macOS limit of the base install page. Its first
   text claimed more than the owner does.
-- **Related:** `plans/follow-ups/macos-stop-mid-walk-orphans.md` holds
-  another macOS gap of the same owner, and it also reaches Git helpers. Both
-  items change the runtime words "except for the base install limits", so
-  one branch can apply both answers.
+- **Related:**
+  - `plans/follow-ups/macos-stop-mid-walk-orphans.md` holds
+    another macOS gap of the same owner, and it also reaches Git helpers. Both
+    items change the runtime words "except for the base install limits", so
+    one branch can apply both answers.
+  - `plans/follow-ups/macos-plain-group-test-timeout.md`: the same code. It
+    records a flaky macOS test in which a process of the process group
+    outlived a stop by more than 10 s. A change of the stop in `group.rs` for
+    that item also changes the stop of Git commands.
 - **Recommendation:** A. It makes the Git page true at Small effort, in the
   form that the runtime page already uses. C best protects the codebase,
   because one statement then covers every owned tree.

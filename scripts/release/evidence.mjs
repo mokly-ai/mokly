@@ -22,6 +22,7 @@ import {
   readGitIdentity,
   writeReleaseFile,
 } from "./evidence_record.mjs";
+import { selectEvidenceWhileCiRuns } from "./evidence_wait.mjs";
 
 const defaultExecute = promisify(execFile);
 
@@ -45,49 +46,52 @@ export async function runReleaseEvidence(options = {}) {
     execute,
     write,
   });
-  const candidateResult = await loadCandidates(
+  const input = {
     github,
-    identity.taggedCommit,
+    identity,
     repository,
-  );
-  if (candidateResult.outcome !== "applicable")
-    return await finishEvidence(candidateResult, identity, undefined, {
-      env,
-      repositoryRoot,
-      write,
-      writeOutput: options.writeOutput,
-    });
-
-  let last = {
-    outcome: "absent",
-    reason: "no applicable CI evidence was found",
+    repositoryRoot,
+    validateReports: options.validateReports ?? validateCiReports,
+    read: options.readReports ?? readReports,
+    discoverNode: options.discoverNodeFiles ?? discoverNodeFiles,
+    discoverBrowser: options.discoverBrowserFiles ?? discoverBrowserFiles,
   };
-  let selected;
-  for (const run of candidateResult.runs) {
-    selected = run;
-    const result = await evaluateCandidate({
-      github,
-      run,
-      identity,
-      repositoryRoot,
-      validateReports: options.validateReports ?? validateCiReports,
-      read: options.readReports ?? readReports,
-      discoverNode: options.discoverNodeFiles ?? discoverNodeFiles,
-      discoverBrowser: options.discoverBrowserFiles ?? discoverBrowserFiles,
-    });
-    if (result.outcome === "applicable") {
-      last = result;
-      break;
-    }
-    last = result;
-    if (result.outcome === "invalid") break;
-  }
-  return await finishEvidence(last, identity, selected, {
+  const { result, run } = await selectEvidenceWhileCiRuns({
+    github,
+    tagCommit: identity.taggedCommit,
+    repository,
+    select: () => selectEvidence(input),
+    now: options.now,
+    sleep: options.sleep,
+    log: options.log,
+  });
+  return await finishEvidence(result, identity, run, {
     env,
     repositoryRoot,
     write,
     writeOutput: options.writeOutput,
   });
+}
+
+async function selectEvidence(input) {
+  const candidates = await loadCandidates(
+    input.github,
+    input.identity.taggedCommit,
+    input.repository,
+  );
+  if (candidates.outcome !== "applicable")
+    return { result: candidates, run: undefined };
+  let result = {
+    outcome: "absent",
+    reason: "no applicable CI evidence was found",
+  };
+  let selected;
+  for (const run of candidates.runs) {
+    selected = run;
+    result = await evaluateCandidate({ ...input, run });
+    if (result.outcome !== "absent") break;
+  }
+  return { result, run: selected };
 }
 
 async function loadCandidates(github, tagCommit, repository) {

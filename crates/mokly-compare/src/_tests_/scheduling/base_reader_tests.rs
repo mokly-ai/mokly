@@ -23,6 +23,7 @@ use crate::error::Error;
 
 use super::control::Control;
 use super::inputs::{artifact, closure, route};
+use super::policy_support::ordered;
 use super::support::{captured, compare, source};
 
 fn reader(
@@ -126,7 +127,7 @@ fn failed_retained_restore_reads_through_the_reader_and_records_its_owned_failur
         Arc::new(AtomicBool::new(false)),
         Some(releases.clone()),
     ));
-    let error = compare(before.clone(), source(2, 1, control.clone())).unwrap_err();
+    let error = ordered(before.clone(), source(2, 1, control.clone())).unwrap_err();
     assert!(matches!(
         error,
         Error::Graph { source: GraphError::InputsChanged { path } }

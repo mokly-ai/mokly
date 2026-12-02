@@ -3,7 +3,9 @@
 This sub-contract of [Cloud build runner](./cloud-build-runner.md) defines the
 one-shot sandbox of each attempt, the output stream of its processes and the
 reconciliation of sandboxes that outlive their attempt. The runner defines the
-request, the outcomes, the template, the steps and the budgets.
+request, the outcomes, the steps and the budgets. The
+[template contract](./cloud-build-template.md) defines the template and its
+[swap file](./cloud-build-template.md#swap).
 
 ## Sandbox
 
@@ -13,12 +15,19 @@ no agent, `consumer` `SandboxConsumer::Runtime`, `deployment_id`
 `MKC_E2B_DEPLOYMENT_ID`, `profile` `build`, `network`
 `SandboxNetworkPolicy::Open` and `lifetime` `SandboxLifetime::OneShot` for the
 remaining attempt budget plus 120 seconds, at most 3600. The `build` profile
-uses `MKC_E2B_BUILD_TEMPLATE`, public egress, and denies `0.0.0.0/8`,
+uses `MKC_E2B_BUILD_TEMPLATE`, public egress, and denies
 `240.0.0.0/4`, `64:ff9b::/96` and `ff00::/8` plus every `MKC_E2B_DENIED_DESTINATIONS`
 entry, on top of the adapter's private, loopback, link-local (including
 metadata) and multicast list. It lists no IPv4-mapped IPv6 range: the adapter
 canonicalizes those to IPv4, so `::ffff:0:0/96` would deny all IPv4 egress,
 and the IPv4 entries already cover mapped destinations.
+It also lists no `0.0.0.0/8` range (decided 2026-11-24). E2B rejects every
+denied range that starts at `0.0.0.0`, except `0.0.0.0/0`, so a create that
+lists one fails. So no deny rule covers `0.0.0.1` to `0.255.255.255`: E2B's
+own default deny list leaves the range out too, because its firewall cannot
+encode it. Whether a build can reach an address in the range depends on
+routing outside the sandbox. The rejected alternative was 22 narrower ranges
+that cover `0.0.0.1` to `0.255.255.255`.
 The pinned adapter's built-in multicast rule covers IPv4 only; the build
 profile adds `ff00::/8` for IPv6. `mkc-build-sandbox::policy::denied_destinations`
 returns the profile rules as canonical, sorted, unique IPs and CIDRs. The
@@ -43,17 +52,24 @@ the warning. Reconciliation and the one-shot lifetime remove the sandbox.
 The runner drains every stream promptly into an in-memory buffer per stream
 and hands chunks to the sink off the reading task, so persistence never
 stalls the stream. It removes both token values from the bytes before any
-chunk leaves the buffer, holding back the last (longest value − 1) bytes until
-more output or the stream's end so a value split across events is still
-caught; each occurrence becomes `[redacted]`. Once a second has passed or the
-buffer holds 64 KiB, the runner cuts after the last newline within the first
-64 KiB, or at the limit when there is no such newline. At a limit cut it moves
-back at most three bytes, only when the suffix before the cut is a valid prefix
-of a UTF-8 sequence that the bytes after the cut could complete. Otherwise it
-cuts at the limit. Every cut makes progress while eligible bytes remain.
-One timer tick cuts one partial chunk; remaining bytes below the size limit
-wait for the next tick or stream end. An incomplete UTF-8 prefix waits for
-the next event, even at a timer cut.
+chunk leaves the buffer; each occurrence becomes `[redacted]`. It holds back
+only the longest end of the stream's bytes that is the start of a token value,
+until more output or the stream's end, so a value split across events is still
+caught. A line that ends with a newline or a carriage return is therefore never
+held back, because no token value holds either character.
+
+Decision: hold only a possible token start. Rejected: holding the last
+(longest value − 1) bytes, because the newest line then shows late and cut
+short.
+
+Once a second has passed or the buffer holds 64 KiB, the runner cuts after the
+last newline within the first 64 KiB, or at the limit when there is no such
+newline. At a limit cut it moves back at most three bytes, only when the suffix
+before the cut is a valid prefix of a UTF-8 sequence that the bytes after the
+cut could complete. Otherwise it cuts at the limit. Every cut makes progress
+while eligible bytes remain. One timer tick cuts one partial chunk; remaining
+bytes below the size limit wait for the next tick or stream end. An incomplete
+UTF-8 prefix waits for the next event, even at a timer cut.
 A finished stream drains completely, including an incomplete
 final sequence, with no chunk larger than 64 KiB. Apart from token redaction,
 invalid bytes reach the log unchanged; the API's display decoder replaces

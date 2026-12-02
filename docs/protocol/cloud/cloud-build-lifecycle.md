@@ -93,10 +93,16 @@ attempt first rechecks that the project can build, otherwise the build ends
 `failed` with `repository-unavailable`, and then `publishingAllowed`,
 otherwise it ends `failed` with `plan-required`. It then increments `attempt`, sets a
 fresh `attempt_operation_id`, a unique lease token, `lease_expires_at` two
-minutes ahead, `deadline_at` fifteen minutes ahead and `started_at`, deletes
+minutes ahead, `deadline_at` thirty minutes ahead and `started_at`, deletes
 earlier attempts' log chunks and resets the attempt log counters and `log_complete` (never `log_sequence`),
 inserts the attempt's upload grant, and bumps the check outbox. The upload
 token is generated before the transaction; only its digest is stored.
+
+Decision: each attempt has thirty minutes (the user's choice, 2026-11-28).
+Rejected: sixty minutes. A main-branch build of a large catalogue took eight to
+eleven minutes on the candidate build templates. One pull-request build of it
+took fifty-six minutes locally on four vCPU, so a large pull-request build can
+still reach the deadline.
 
 After the claim commits, the worker mints the attempt's Contents-read
 installation token. A GitHub 403 or 404 there means the installation no
@@ -144,6 +150,12 @@ returns the build to `queued` with
 `next_attempt_at` 60, 120, 240 and 480 seconds ahead after attempts one to
 four, clearing the lease; after the fifth attempt the build ends `failed`
 with `infrastructure`. Every transition bumps the check outbox.
+After each committed infrastructure retry or exhaustion, including one from
+lease recovery, the worker logs one warning. The warning holds the build ID,
+the attempt number, whether the build ended, and a safe reason. The reason
+holds only fixed failure text, rejected field names, exit codes, HTTP status
+codes, step names and recorded upload outcomes. It never holds a credential, a request value or
+provider response text.
 
 Finalization, including infrastructure requeue, follows the
 [build and publication lock order](./persistence-publication-storage.md#build-and-publication-lock-order).

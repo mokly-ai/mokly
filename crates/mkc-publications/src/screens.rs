@@ -15,7 +15,7 @@ pub struct CurrentScreen<'a> {
     pub path: EntryPath,
     /// Current authored title.
     pub title: &'a str,
-    /// Views with a current document, desktop before mobile and light before dark.
+    /// Distinct views with a current document, desktop before mobile and light before dark.
     pub views: Vec<&'a ViewAxes>,
 }
 
@@ -26,7 +26,12 @@ pub fn current(records: &[Screen]) -> Vec<CurrentScreen<'_>> {
         .filter_map(|row| {
             let path = row.path.parse().ok()?;
             let title = row.title.as_str();
-            let mut views: Vec<_> = row.views.iter().collect();
+            let mut views = Vec::new();
+            for view in &row.views {
+                if !views.contains(&view) {
+                    views.push(view);
+                }
+            }
             if views.is_empty() {
                 return None;
             }

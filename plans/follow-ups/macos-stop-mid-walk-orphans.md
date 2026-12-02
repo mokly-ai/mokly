@@ -164,9 +164,10 @@
       because `proc_listpids` with `PROC_PPID_ONLY` visits the list of zombies.
     - So the walk now finds an exited parent while its own parent is stopped
       and has not reaped it. No macOS run has confirmed this timing.
-    - `crates/mokly-platform/src/unix_group_members/system.rs` still passes 0
-      to `proc_pidinfo`. There a zombie member gives ESRCH, which counts as
-      not live before the zombie check at line 54.
+    - Since 2026-11-26, the group-member reader in
+      `crates/mokly-platform/src/unix_group_members/system.rs` uses the same
+      `bsd_info` reader as the walk, so it also reads a zombie member. It
+      counts that member as gone.
     - E adds one group read for each group leader that the walk finds.
     - The macOS limit then names an orphan outside the manager's process
       group when the walk finds no leader of the orphan's process group.
@@ -215,6 +216,13 @@
     item also reaches Git helpers. Both items change the runtime words
     "except for the base install limits", so one branch can apply both
     answers.
+  - On 2026-11-26, a group signal that macOS refuses started to reach each
+    live member of the group by its own identity, in
+    `crates/mokly-platform/src/unix_process_tree/outcome.rs`. That change
+    reaches only members of the manager's process group, so it does not
+    reach the orphan of this item.
+  - [managed-child-spawn-trampoline.md](./managed-child-spawn-trampoline.md): the same code. Its option A moves the subreaper call at `crates/mokly-platform/src/unix.rs:74` (`configure`) into a trampoline.
+  - [macos-plain-group-test-timeout.md](./macos-plain-group-test-timeout.md): the same code. It records a flaky macOS test in which a process of the process group outlived a stop by more than 10 s. Its suspected source is a stop signal that misses that process during its `exec`. A fix of either item must keep the case of the other.
 - **Recommendation:** A. It makes both pages true at Small effort, and each
   code option still leaves a case that the pages must name. C best protects
   the codebase, because it also narrows the recorded macOS limit.

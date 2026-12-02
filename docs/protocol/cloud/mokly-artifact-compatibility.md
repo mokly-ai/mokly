@@ -196,12 +196,12 @@ transport is a change to the viewer package and its protocol. See
 
 ## Frame Boundary
 
-Published pages use `mokly-viewer/client/frame-probe.js`, channel
-`mokly-frame-probe` and frame wire version 4. A viewer and a page with
-different frame wire versions reject each other's frame protocol, so pages
-that a Mokly release with an earlier frame wire version published do not
-work in the viewer. Republish such catalogues after the matching app
-deploys. Stored publications are not converted.
+Published pages use `mokly-viewer/client/frame-probe.js` on channel
+`mokly-frame-probe` at the [listed](../mokly-format-versions.md#version-inventory)
+wire version. The [earlier probe rules](../mokly-frame-probe-wire.md#earlier-probes)
+say which earlier pages run. For a rejected page, the viewer asks the reader to
+update Mokly and publish again.
+Republish such catalogues after the matching app deploys. Stored publications are not converted.
 
 The public index and detail readers gate versions and return copies.
 They do not validate content. The receiver checks the content, as

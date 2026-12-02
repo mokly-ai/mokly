@@ -26,6 +26,7 @@ import {
 import type { CanvasCommand } from "./canvas-keys.js";
 import {
   fitView,
+  panView,
   stageCentre,
   stepZoom,
   zoomAbout,
@@ -39,6 +40,11 @@ import {
 export interface CanvasStageHandle {
   /** Refit the stage, as the pill's Fit and Shift+1 do. */
   fit(): void;
+  /**
+   * Move the section by a distance in CSS pixels, as a drag does, such as
+   * for a wheel that a frame's document forwards.
+   */
+  panBy(dx: number, dy: number): void;
   /** Run the command of a key, from `canvasKeyCommand`. */
   run(command: CanvasCommand): void;
   /** Zoom in one step about the stage's centre. */
@@ -148,6 +154,7 @@ function commands(
     change((view, extent, stage) => stepZoom(view, extent, stage, "out"));
   return {
     fit,
+    panBy: (dx, dy) => change((view) => panView(view, dx, dy)),
     run: (command) => {
       if (command === "fit") fit();
       else if (command === "actual-size") zoomTo(1);

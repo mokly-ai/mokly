@@ -273,12 +273,16 @@
   `eviction_after_key_probing_renders_the_missing_input_and_keeps_exact_bytes`
   in `crates/mokly-graph/src/_tests_/prefetch_eviction_tests.rs` covers it.
 - **Related:**
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its
+    option B deletes the `prefetch_tasks` default body that option A here
+    edits.
   - `plans/follow-ups/restore-decoder-charge.md` records that compact restores
     run uncharged. Each extra restore of this item is one such restore. Neither
     fix replaces the other.
   - `plans/follow-ups/cold-start-base-overlap-memory.md` asks the user for a
     memory rule for early base work at cold start. Option B adds a bound of the
     same kind, so choose the two rules together.
+  - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: its option C wraps `prefetch_tasks`, which this item changes.
 - **Recommendation:** A. It bounds the lead with no memory outside the cache
   charge, keeps every protocol rule, and keeps the compact restore as its
   fallback. D best protects the codebase, at a Large cost and with a new bound.

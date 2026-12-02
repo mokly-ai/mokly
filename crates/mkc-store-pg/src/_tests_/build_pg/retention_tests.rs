@@ -1,5 +1,7 @@
 //! Terminal build retention, child cascades and failed upload reference release.
 
+use std::slice;
+
 use chrono::Duration;
 use diesel::prelude::*;
 use mkc_domain::blob::{BlobHash, BlobKey};
@@ -63,8 +65,8 @@ fn retention_deletes_failed_uploads_and_children_but_keeps_ready_and_expired_his
             q.insert_publication(&ready)?;
             q.insert_publication(&expired)?;
             q.insert_publication(&failed)?;
-            q.insert_blob(&content)?;
-            q.insert_publication_file(&file)?;
+            q.reserve_blobs(slice::from_ref(&content))?;
+            q.insert_publication_files(slice::from_ref(&file))?;
             q.fail_publication(failed.id, PublicationFailure::InvalidBundle)?;
             q.cancel_build(f.project.id, b.id, f.now)?;
             assert_eq!(q.prune_builds(f.now - Duration::seconds(1), 1000)?, 0);
@@ -77,7 +79,10 @@ fn retention_deletes_failed_uploads_and_children_but_keeps_ready_and_expired_his
                 assert!(q.publication(p.id)?.unwrap().build_id.is_none());
             }
             assert_eq!(
-                q.blob(f.project.id, &content.key.hash)?.unwrap().ref_count,
+                q.project_blobs(f.project.id, slice::from_ref(&content.key.hash))?
+                    .pop()
+                    .unwrap()
+                    .ref_count,
                 0
             );
             assert!(

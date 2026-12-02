@@ -73,6 +73,8 @@
 - **Wider fix:** A. One comparison then serves every root form that Windows
   supplies.
 - **Previous examples:** None found.
+- **Related:**
+  - [ancestor-churn-disables-durable-capture.md](./ancestor-churn-disables-durable-capture.md): the same ancestor witnesses of a captured compile, on every platform.
 - **Recommendation:** A. It meets the documented support of fixed NTFS and
   ReFS volumes with a small change in one comparison.
 - **Action:** fix after merge, apply A, because the defect fails closed and

@@ -125,6 +125,7 @@ The development server, on-demand rendering, the watcher, live controls, termina
 - [CLI Terminal Compatibility And Errors](./mokly-terminal-errors.md)
 - [CLI Terminal Output](./mokly-terminal-output.md)
 - [CLI Comparison Steps](./mokly-terminal-steps.md)
+- [CLI Progress](./mokly-terminal-progress.md)
 - [CLI Help And Version Bytes](./mokly-terminal-help.md)
 - [Component Controls](./mokly-component-controls.md)
 - [Mokly Build And Browse Runtime](./mokly-runtime.md)
@@ -217,6 +218,7 @@ The design catalogue that depicts the shell, its inventories, and the shared des
 
 The repository gate, remote verification, dependency audits, test rules, and the npm release contracts.
 
+- [CI Duration Budgets](./ci-duration-budgets.md)
 - [CI Suite Evidence](./ci-suite-evidence.md)
 - [CI Test Timing](./ci-test-timing.md)
 - [CI Verification](./ci-verification.md)

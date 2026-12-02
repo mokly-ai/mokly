@@ -108,6 +108,10 @@
     to match a dated user choice.
   - The shared template, `templates/follow-up.md:4` at commit `53aad7c`, sets
     the mixed field for every repository.
+- **Related:**
+  [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
+  the same code. Its option B adds a report mode to the listing helper, whose
+  list option B here changes.
 - **Recommendation:** B. It shows every pending choice at once,
   reads the field that is already the authority, and needs no migration.
   D best separates origin and approval state as data, but it is Large, and

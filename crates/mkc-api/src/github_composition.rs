@@ -66,7 +66,7 @@ impl GitHubComposer for GitHubComposition {
         });
         let publications = Arc::new(PublicationChecks {
             transactions: publishing.transactions.clone(),
-            files: publishing.files.clone(),
+            files: publishing.indexes.clone(),
             github: github.clone(),
             runtime: self.runtime.clone(),
             locations: publishing.locations.clone(),
@@ -99,7 +99,7 @@ impl GitHubComposer for GitHubComposition {
             }));
             result.reconciler = Some(Arc::new(SandboxBuildReconciler {
                 transactions: publishing.transactions.clone(),
-                backend: build_providers.backend,
+                lifecycle: build_providers.sandbox.lifecycle,
                 deployment_id: builds.deployment_id.clone(),
             }));
         }

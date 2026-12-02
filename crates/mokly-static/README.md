@@ -22,15 +22,20 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 `CatalogueAssembler` implements `dyn Assembler`. It consumes a render generation
 and the matching viewer package bytes, plus the command's retained `dyn ChangeState`. It omits only logical links that cannot cross the frame probe wire boundary.
 Other ranges and links stay inspectable. Frame probe failures carry a typed reason
-and the document route. It builds the canonical index and entry detail files
+and the document route. Assembly reads its documents through the generation's
+ordered comparison stream, so workers render a window of documents ahead of
+it while it writes each one in route order. It builds the canonical index and entry detail files
 with revision zero and no live capability, then writes the static deployment
 file after computing the deployment identity. The
 [format inventory](../../docs/protocol/mokly-format-versions.md) gives their
-versions. Every output file except the marker and the upload metadata enters
-the shared model `Inventory`. An admission failure returns the typed `Error`
-that names the rejected path. The shared model writer adds publication
-metadata when requested and
-writes the ownership marker last. Ready Changes supplies the base commit, the
+versions. `StageWriter` checks and writes each file into the private stage as
+assembly produces it. It retains the file path, size, and SHA-256 digest.
+Assembly verifies each public file against its first captured digest as it
+copies the file. An admission failure returns the typed `Error` that names
+the rejected path.
+`StageWriter::finish` writes the optional upload manifest and then the ownership
+marker. It returns an `Artifact` with the destination, ownership entries, and
+optional upload metadata. Ready Changes supplies the base commit, the
 generation root, detail-root reasons, each view's state, ignore ids, and
 evidence, the base side, workspace lists, and removed records from the same
 comparison result. The review result and the change snapshot stay private; no
@@ -43,10 +48,16 @@ before applying the comparison workspace projection.
 Each generation also holds a copy of each viewer face that the output
 delivers, at `snapshots/mokly-viewer/fonts/`, where the unchanged face address
 of a snapshot document resolves; the copies join the generation identity.
-The comparison inventory is finalized before deployment identity. Disabled or
-unavailable Changes writes no generation; both states remain explicit in the index.
+The writer fills a private pending directory within the stage and moves it to the
+generation's digest path with one exclusive rename. Deployment identity uses the
+recorded digests. Disabled or unavailable Changes writes no generation. Both
+states remain explicit in the index.
 Assembly trusts the typed index and detail records from the same build.
 Publication takes its base ref and commit from that same result.
+Assembly projects the workspace of each current detail as one task on the
+render workers, so the base views that different details read render at the
+same time. It applies the results in path order and returns the error of the
+earliest failed path.
 
 `OutputTransactions` implements `dyn Transactions` over injected `Files` and
 `mokly_platform::rename::Rename` boundaries. It accepts missing, empty, or owned output.
@@ -77,11 +88,11 @@ Output and reservation directories
 stay outside root membership. Explicit inputs beneath excluded directory names
 remain protected.
 
-Opaque CSS assets enter the final `Artifact` through digest-checked streams.
+Opaque CSS assets enter the stage through digest-checked streams.
 The existing per-file output bound is checked before allocating a payload.
-Only the final immutable output bytes remain; preparation and render caches
-hold asset metadata. A mismatch returns `InputsChanged` before inventory
-admission or installation. Publish consumes those same immutable bytes.
+Preparation and render caches hold asset metadata. A mismatch returns
+`InputsChanged` before output admission or installation. Publish verifies installed files against the
+finalized ownership entries.
 
 The CLI owns configuration, complete rendering, sidecar shutdown, and publish
 orchestration. The comparison engine supplies generation output at the same assembly boundary.
@@ -119,20 +130,34 @@ exercise retained recovery bytes through debug-only fault adapters.
 ### Key Code
 
 - [`src/assembly.rs`](./src/assembly.rs) defines `Assembler` and
-  `CatalogueAssembler`, which capture every document and reached resource of
-  a generation into one `Artifact`.
+  `CatalogueAssembler`, which assemble each document and reached resource
+  into the private stage.
+- [`src/assembly_views.rs`](./src/assembly_views.rs) renders the planned
+  documents through the ordered stream and writes them in route order.
+- [`src/comparison_details.rs`](./src/comparison_details.rs) applies the
+  comparison evidence and projects the workspace of every current detail on
+  the render workers.
 - [`src/changes.rs`](./src/changes.rs) defines `ChangeState`, the retained
   comparison state that assembly reads.
 - [`src/transaction.rs`](./src/transaction.rs) defines `Transactions`,
-  `Transaction`, and `OutputTransactions`, which reserve, stage, install, and
-  recover the output directory.
+  `Transaction`, and `OutputTransactions`, which reserve output, open the stage,
+  and install or recover the output directory.
+- [`src/stage_writer.rs`](./src/stage_writer.rs) defines `StageWriter`, which
+  admits and writes each file, records its digest, and writes the marker last.
+  `StageWriter::write_stream` copies public files through a bounded buffer.
 - [`src/filesystem.rs`](./src/filesystem.rs) defines `Files` and
   `SystemFiles`, the non-following filesystem boundary of the transaction.
+  `Files::create_file` opens a new file exclusively for streaming.
+- [`src/file_read.rs`](./src/file_read.rs) provides `open`, which opens a
+  regular file without following the final path component.
+  `open_root` and `open_confined` open the publication directory and its
+  relative files without following links.
 - [`src/identity.rs`](./src/identity.rs) provides `finalize`, which stamps the
-  deterministic deployment identity and admits the generated index and entry
-  detail files to the shared `Inventory`.
+  deployment identity from recorded digests and writes the index and entry
+  details.
 - [`src/fingerprint.rs`](./src/fingerprint.rs) defines `CapturedTree`, which
   records selected input digests and checks them before installation.
+  `InputTree::captured_digest` returns the first recorded digest for a path.
 - [`src/frame_probe.rs`](./src/frame_probe.rs) provides `inject`, which writes
   the frame probe metadata and script into a document head.
 - [`src/modules.rs`](./src/modules.rs) provides `validate`, which checks
