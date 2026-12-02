@@ -78,10 +78,13 @@ unavailable inspection. The
 ### Canvas input
 
 A mount with `canvasInput: true` forwards modified wheel input, WebKit
-pinches, canvas keys and document focus while it has a listener. Both
+pinches, presses, canvas keys and document focus while it has a listener. Both
 adapters do this while instance usage is pending or unavailable. The canvas
 keys are the zoom keys of the canvas, and Escape and the search keys of the
-shell. The
+shell. With `canvasScroll: true`, or after `canvasScroll(true)` on the
+mounted frame, the mount also forwards the plain wheel as `canvas-scroll` in
+place of the document's own scroll. A page that an earlier Mokly built with
+wire version 4 keeps its own scroll. The
 [canvas input contract](../../docs/protocol/mokly-frame-canvas-input.md)
 defines the reports and the keys that qualify.
 
@@ -156,8 +159,10 @@ of spelling them in source.
   `shell` argument, Escape or a search key. Only `probeRuntime` calls it.
 - `listenForCanvasInput` in [`src/internal.ts`](./src/internal.ts) runs the
   shared runtime on a same-origin document without an adapter. It takes a
-  document, a canvas event listener and an optional callback environment.
-  Call its cleanup to remove the listeners and cancel pending work.
+  document, a canvas event listener and an optional callback environment. It
+  returns a `CanvasInputForwarding`: `scroll(forward)` chooses whether the
+  plain wheel goes to the canvas, and `dispose` removes the listeners and
+  cancels pending work.
 - [`src/frame_adapter.ts`](./src/frame_adapter.ts) — the public
   `FrameAdapter`, `FrameMount`, `MountedFrame`, and `FrameEvent` types, which
   the built-in adapters implement and `@mokly/viewer` re-exports
@@ -186,14 +191,18 @@ of spelling them in source.
   origin. It requests instance box models and document content boxes from
   the probe.
 - [`src/adapters/earlier_probe.ts`](./src/adapters/earlier_probe.ts) — the
-  version 3 handshake and the check of its reply, through which
-  `postMessageAdapter` rejects a page from an earlier Mokly with `version`
+  version 4 and version 3 handshakes and the check of their replies. Through
+  them `postMessageAdapter` runs a version 4 session without the plain-wheel
+  forwarding, and rejects a version 3 page with `version`.
+- [`src/adapters/probe_events.ts`](./src/adapters/probe_events.ts) —
+  `probeFrameEvent`, which turns a validated probe event message into its
+  frame event
 - [`src/adapters/message_transport.ts`](./src/adapters/message_transport.ts)
   — `messageTransport`, the bounded request and reply state of one
   cross-origin session
 - [`src/adapters/frame_usage.ts`](./src/adapters/frame_usage.ts) —
-  `frameUsage` and `frameEvents`, which turn validated usage into frame probe
-  metadata and the allowed events
+  `frameUsage`, `frameEvents` and `wireEvents`, which turn validated usage
+  into frame probe metadata and the allowed events of a wire version
 - [`src/adapters/frame_mount.ts`](./src/adapters/frame_mount.ts) — `ownFrame`,
   which keeps one owner for each frame across adapter kinds, and
   `cancelFrameMount`

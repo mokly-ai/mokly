@@ -7,7 +7,10 @@
 
 /** What a layer document reports to its section controller. */
 export interface LayerDocumentEvents {
-  /** A reader action began in the document: pointer, wheel, touch or focus. */
+  /**
+   * A reader action began in the document: pointer, wheel, touch or focus.
+   * A wheel that the canvas takes is no action of the document.
+   */
   acted(): void;
   /** A resource loaded, a disclosure toggled or fonts finished loading. */
   changed(): void;
@@ -56,6 +59,12 @@ export function listenToLayerDocument(
     events.acted();
     events.keyed(event as KeyboardEvent);
   };
+  // A wheel that the canvas takes, the plain wheel of a frame that is not
+  // active, is cancelled and stops in the document's capture phase, so it
+  // never reaches this listener of the bubble phase and claims no scroll.
+  const wheeled = (event: Event) => {
+    if (!event.defaultPrevented) events.acted();
+  };
   const scrolled = (event: Event) => events.scrolled(event.target);
   const capture = { capture: true };
   const passive = { capture: true, passive: true };
@@ -64,7 +73,7 @@ export function listenToLayerDocument(
     [doc, "scroll", scrolled, passive],
     [doc, "keydown", keyed, capture],
     [doc, "pointerdown", pressed, passive],
-    [doc, "wheel", acted, passive],
+    [doc, "wheel", wheeled, { passive: true }],
     [doc, "touchstart", acted, passive],
     [doc, "focusin", acted, capture],
     [doc, "load", changed, capture],

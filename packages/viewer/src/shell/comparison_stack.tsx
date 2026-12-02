@@ -29,6 +29,7 @@ export function StackedComparisonFrame({
   after,
   before,
   cell,
+  frameKey,
   mode,
   onSplit,
   split,
@@ -37,12 +38,17 @@ export function StackedComparisonFrame({
   after: PaneDocument;
   before: PaneDocument;
   cell: ComparisonFrameCell;
+  /**
+   * The compared frame's key on the canvas, which every pane of the frame
+   * shares, so the panes are active together.
+   */
+  frameKey: string;
   mode: "difference" | "overlay" | "swipe";
   onSplit: (position: number) => void;
   split: number;
   sync: ComparisonScrollSync;
 }) {
-  const input = useCanvasFrameInput();
+  const input = useCanvasFrameInput(frameKey);
   return (
     <CanvasFrame
       focusVisible={input.focusVisible}
@@ -67,6 +73,7 @@ export function StackedComparisonFrame({
             <ComparisonFrame
               {...before}
               canvasInput={input.listener}
+              forwardScroll={input.forwardScroll}
               onMeasure={cell.onMeasure}
             />
           </ComparisonLayer>
@@ -74,6 +81,7 @@ export function StackedComparisonFrame({
             <ComparisonFrame
               {...after}
               canvasInput={input.listener}
+              forwardScroll={input.forwardScroll}
               onMeasure={cell.onMeasure}
             />
           </ComparisonLayer>

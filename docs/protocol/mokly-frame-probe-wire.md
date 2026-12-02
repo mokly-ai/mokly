@@ -133,17 +133,7 @@ the highlight mask and the package labels and to refresh host marker placement.
 Version 4 keeps every rule of [version 3](#wire-protocol-v3), and its
 `subscribe` request accepts five more event names. It adds requests for the
 box model of an instance and the content box of a document. Its envelope
-carries `version: 4`. Each peer accepts only its own version. A version 3 probe
-and a version 4 viewer reject each other's handshake.
-
-After each load, a version 4 adapter also sends the version 3 `hello` and then
-the version 3 `dispose`, both with the same nonce. A version 4 probe ignores
-them. A version 3 probe answers `ready` and then stops its work. A version 3
-`ready` with that nonce, from the exact frame and origin, rejects the pending
-mount with `version`. The adapter never runs a version 3 session. Decision (2026-11-27): the viewer names
-a page that an earlier Mokly built, so the reader knows to build it again.
-Support for the version 3 session was rejected, because the viewer would lose
-measurement and canvas input on those pages.
+carries `version: 4`.
 
 | Type              | Direction | Additional fields                                                             |
 | ----------------- | --------- | ----------------------------------------------------------------------------- |
@@ -189,6 +179,46 @@ messages.
 The probe sends at most one wheel, one pinch, and one focus or blur message per
 animation frame. It sends at most 60 wheel messages, 60 pinch messages, and
 60 focus or blur messages combined per second. It sends key events immediately.
+
+## Wire Protocol v5
+
+Version 5 keeps every rule of [version 4](#wire-protocol-v4). Its envelope
+carries `version: 5`. Its `subscribe` request accepts two more event names,
+`canvas-scroll` and `canvas-press`, and its list holds at most 12 unique
+names.
+
+| Type            | Direction | Additional fields                                            |
+| --------------- | --------- | ------------------------------------------------------------ |
+| `canvas-scroll` | F → H     | `deltaX: number`, `deltaY: number`, `deltaMode: 0 \| 1 \| 2` |
+| `canvas-press`  | F → H     | none                                                         |
+
+`deltaX` and `deltaY` are finite numbers in `[-1000000, 1000000]`. The probe
+reports both events under the
+[canvas input rules](./mokly-frame-canvas-input.md#scroll-and-press). It sends
+at most one scroll message per animation frame and at most 60 per second. It
+sends a press message immediately.
+
+### Earlier Probes
+
+After each load, a version 5 adapter sends the version 5 `hello`. Then it
+sends the version 4 `hello`, and then the version 3 `hello` and the version 3
+`dispose`, all with the same nonce. A probe ignores a message of another
+version. Only a `ready` with the mount's nonce, from the exact frame and
+origin, counts.
+
+- A version 4 `ready` starts a version 4 session. Every later message in both
+  directions carries `version: 4` and follows the version 4 rules. Its
+  subscription never names `canvas-scroll` or `canvas-press`, so the frame's
+  plain wheel keeps scrolling its document.
+- A version 3 `ready` rejects the pending mount with `version`. The version 3
+  probe has already stopped its work, because the `dispose` follows its
+  `hello`.
+
+Decision: the adapter runs a version 4 session, not a rejection, because a
+page that the released Mokly built then still works and loses only the
+plain-wheel pan. Decision: the adapter rejects a version 3 page and names it
+as built by an earlier Mokly, not a version 3 session, because that session
+would lose measurement and canvas input.
 
 ## Frame Probe Script
 
