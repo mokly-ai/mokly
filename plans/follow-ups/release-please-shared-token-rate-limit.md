@@ -26,5 +26,6 @@
 - **Left out:** A retry of the step: the limit stays spent for up to an hour, so a retry inside the run does not help. A GitHub App installation token stored in the secret: it expires after one hour. A scheduled job that refreshes the secret: it needs the App key and a credential that writes secrets, and GitHub can delay scheduled runs.
 - **Wider fix:** B, with one token step for each workflow that needs a token that starts checks. `.github/workflows/dependency-audit.yml:31` and `:52` read `DEPENDENCY_AUDIT_TOKEN` in the same way, and `docs/protocol/dependency-audit-update-pr.md:190-206` also accepts an installation token in a stored secret.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/release-changes-contract-fixture-bytes.md`: its option B pushes a fixture commit with `RELEASE_PLEASE_TOKEN`, so that CI starts on it. An option here that removes or changes the token conflicts with that option.
 - **Recommendation:** A. It needs no workflow change, follows the token that the protocol doc already prefers, and keeps the checks of the release pull request automatic. B best protects the codebase, because no long-lived token remains.
 - **Action:** ask the user, because each option needs a new credential or a changed secret in the GitHub settings, which only a maintainer can make.
