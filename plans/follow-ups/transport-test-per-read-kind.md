@@ -16,7 +16,7 @@
   - `docs/protocol/cloud/viewer-host.md:68-77`, section "Sources", requires Mokly Cloud's transport to read every file that the package reads itself with the catalogue cookie.
   - Mokly Cloud's transport is `viewerTransport` at `packages/app/src/viewer/catalogue-source.web.ts:200-210`. It ignores the read kind and the path, sends the cookie, and renews once after a 401.
   - Since 2026-12-02, `viewer-transport.test.ts` runs the success case and the renewal case for a comparison read and for a previous-version read, at lines 55-93. The second-401 case, the refused-renewal case, and the aborted case use only the comparison read. Each kind gets its cases by hand.
-  - Milestone 7 of `plans/element-inspection.md` adds reads of kind `"element-map"`, at `mokly-viewer/elements/{document key}.json` (`docs/protocol/mokly-element-map.md:159`, section "Routes"). No case covers that kind yet.
+  - Milestone 7 of `plans/element-inspection.md` adds reads of kind `"element-map"`, at `mokly-viewer/elements/{document key}.json` (`docs/protocol/mokly-element-map-routes.md:8`). No case covers that kind yet.
 - **Problem:** A new read kind gets no transport case unless someone adds one. A later transport change that treats that kind differently passes every test.
 - **Impact if no action:** A future read kind, such as the element maps, can lose the catalogue cookie in Mokly Cloud while every test passes.
 - **Root question:** How does Mokly Cloud prove that every read kind carries the catalogue cookie?

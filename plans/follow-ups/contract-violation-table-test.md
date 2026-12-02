@@ -3,7 +3,8 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-29, from PR #223 and its completed plan, the wider fix
-  that its first implementation review split off finding 11.
+  that its first implementation review split off finding 11. Updated on
+  2026-12-02 with the variants of the element map reader.
 - **Location:** `crates/mokly-model/src/read_contract.rs:7` and
   `crates/mokly-model/src/_tests_/public_contract_tests.rs:1`.
 - **Reason:** PR #223 fixed the finding itself, and no dated user choice
@@ -14,8 +15,8 @@
 - **Terms:**
   - **`ContractViolation`:** the enum in
     `crates/mokly-model/src/read_contract.rs:7`. Each variant names one
-    semantic rule that a decoded index, entry detail, or live descriptor
-    can break.
+    rule that a public payload can break: an index, an entry detail, a
+    live descriptor, or an element map.
   - **Rejected document:** a payload that breaks exactly one rule, so that
     the reader must return that one violation.
 - **Background:**
@@ -24,6 +25,14 @@
     `ContractViolation`.
   - On 2026-10-30 the enum had 59 variants. The tests under
     `crates/mokly-model/src/_tests_/` named 18 of them directly.
+  - On 2026-12-02 the element map reader `element_map::read` added seven
+    variants, so the enum has 66: `ElementMapSize`, `ElementShape`,
+    `ElementRows`, `ElementCount`, `ElementChecksum`, `ElementReference`,
+    and `ElementParent`. The test `shared_corpus_enforces_each_element_map_rule`
+    in `crates/mokly-model/src/_tests_/element_map_reader_tests.rs` reads at
+    least one rejected map for each of these rules from
+    `packages/viewer/tests/fixtures/element-maps/cases.json`. Its `shape`
+    rule accepts `ReadError::Invalid` as well as `ElementShape`.
   - A finding of the first implementation review of PR #223, on
     2026-10-27, was fixed in that pull request. Its text was not kept in
     the repository. The review then recorded this test for its class.
@@ -54,6 +63,10 @@
 - **Wider fix:** D. Each later variant then needs its own
   rejected document.
 - **Previous examples:** None found, as the review of PR #223 recorded.
+- **Related:** `plans/follow-ups/readers-keep-separate-version-gates.md`:
+  the same tests. Its option A can move the shared corpus case
+  `root-array` from `shape` to `version`, so the rejected document of
+  `ElementShape` in that case can change.
 - **Recommendation:** A. It is the test that the review proposed,
   and it gives every rule a rejected document without a new rejection. D
   best protects the codebase, but its exhaustive `match` adds a compile-time

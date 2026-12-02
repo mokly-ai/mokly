@@ -1,26 +1,29 @@
 # mokly-element-match
 
 `mokly-element-match` aligns the earlier and later element maps of one view.
-A host can use it to follow an element reference across builds. It depends on
-`mokly-model` for the map records and reader.
+A host can use it to follow an element reference across builds. The crate
+exports the `mokly-model` reader, checked map type, and read error.
 
 ## Responsibilities
 
 - Pair owner regions by kind, key, and placement, including the entry's own rows.
-- Return one result per earlier element in element-number order.
+- Return alignment results in earlier element-number order.
 - Keep scored guesses distinct from the matches based on anchors and unique identity.
 
 ## What This Crate Does
+
+`read(&[u8]) -> Result<CheckedElementMap, ReadError>` checks each map.
+`align(earlier: &CheckedElementMap, later: &CheckedElementMap) -> Result<Vec<ElementMatch>, AlignError>`
+returns one result per earlier element when it fits the work budget.
 
 `align` returns `Present` for a row in an anchored run. When unique equal runs
 cross, the alignment prefers ordered chains with the most rows without an
 identity pair, then the most rows overall. Runs shared by all best chains anchor.
 
 `PresentChanged` follows a single changed row between anchors when neither
-row has a conflicting reservation. Both rows need a known tag and the same
-known namespace. A tag change needs a unique id reservation, the same
-non-empty own text digest, or an immediate next anchor that is a child of
-both rows.
+row has a conflicting reservation. Both rows must share a namespace.
+A tag change needs a unique id reservation, the same non-empty own text
+digest, or an immediate next anchor that is a child of both rows.
 
 The alignment reserves pairs by unique non-empty id first, then unique text
 identity, then the rule for rows without own text. A text identity includes
@@ -61,24 +64,42 @@ for each subset of the four optional facts. For each tag, namespace, and
 fact combination, it uses the first two rows to preserve the best score and
 runner-up. Each earlier row needs at most 16 lookups and 32 score evaluations.
 
+One `align` call has a budget of 536,870,912 work units. A unit covers one
+step, such as a row visit, an integer comparison, or a candidate score.
+The call checks each charge before it does the work. When a charge would
+exceed the budget, it returns `AlignError::TooLarge`. The host can then show
+that it cannot follow the reference.
+
+| Stage                   | Work charged                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| String IDs              | One unit per UTF-8 byte of each string and region key, plus 32 per input slot. |
+| Regions and row setup   | Region and row visits, pairing lookups, and result and usage slots.            |
+| Anchors                 | Gap and run visits, row comparisons, index operations, and chain tree steps.   |
+| Identities and position | Row and identity visits, reservation index operations, and anchor windows.     |
+| Scoring                 | Row visits, subset entries, index operations, candidate scores, and claims.    |
+
+An ordered index operation costs `1 + floor(log2(max(1, n)))` units for `n` entries.
+An insertion allows for one more entry. A sort charges that rate for each
+entry. String interning charges for input slots before it reserves space
+and for each string's bytes before its lookup. IDs follow first use in
+each map's string table and region keys, with the earlier map first. The
+count uses input lengths, integer keys, and fixed traversal order. It
+stays the same across platforms.
+
 ## Quick Start
 
 ```rust
-use mokly_element_match::{ElementMatch, align};
-use mokly_model::{element_map, readers::ReadError};
+use mokly_element_match::{align, read};
 
-fn follow(
-    earlier_bytes: &[u8],
-    later_bytes: &[u8],
-    earlier_element: usize,
-) -> Result<Option<ElementMatch>, ReadError> {
-    let earlier = element_map::read(earlier_bytes)?;
-    let later = element_map::read(later_bytes)?;
-    Ok(align(&earlier, &later).get(earlier_element).copied())
-}
-# let map = br#"{"count":1,"regions":[],"rows":[[0,0,null,null,null,null,null,4116459851]],"schemaVersion":1,"strings":["p"],"tagChecksum":2974740797}"#;
-# assert_eq!(follow(map, map, 0)?, Some(ElementMatch::Present { element: 0 }));
-# Ok::<(), ReadError>(())
+# let earlier_bytes = br#"{"count":1,"regions":[],"rows":[[0,0,null,null,null,null,null,4116459851]],"schemaVersion":1,"strings":["p"],"tagChecksum":2974740797}"#;
+# let later_bytes = earlier_bytes;
+# let earlier_element = 0;
+let earlier = read(earlier_bytes)?;
+let later = read(later_bytes)?;
+let matches = align(&earlier, &later)?;
+let result = matches.get(earlier_element).copied();
+# assert_eq!(result, Some(mokly_element_match::ElementMatch::Present { element: 0 }));
+# Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ## Development
@@ -91,14 +112,13 @@ cargo test --doc -p mokly-element-match
 
 ### Key Code
 
-- [`src/alignment.rs`](./src/alignment.rs) defines `align` and `ElementMatch`
-  and applies each matching step in order.
-- [`src/regions.rs`](./src/regions.rs) pairs owner regions and groups their rows.
-- [`src/anchors.rs`](./src/anchors.rs) finds unambiguous runs of equal rows.
-- [`src/anchor_chain.rs`](./src/anchor_chain.rs) selects runs shared by all best
-  ordered chains.
-- [`src/identities.rs`](./src/identities.rs) reserves pairs by unique identity.
-- [`src/scoring.rs`](./src/scoring.rs) scores the remaining candidates.
+- `align` applies each matching step and returns `ElementMatch` results. [`src/alignment.rs`](./src/alignment.rs)
+- `Work` tracks the budget. The module defines `AlignError`. [`src/work.rs`](./src/work.rs)
+- One hash map assigns string IDs shared by both maps. [`src/strings.rs`](./src/strings.rs)
+- Region pairing groups rows by owner. [`src/regions.rs`](./src/regions.rs)
+- Anchor selection finds equal rows and runs shared by the best ordered chains. [`src/anchors.rs`](./src/anchors.rs), [`src/anchor_runs.rs`](./src/anchor_runs.rs), [`src/anchor_chain.rs`](./src/anchor_chain.rs)
+- Identity pairing reserves rows by unique identity. [`src/identities.rs`](./src/identities.rs)
+- Candidate indexing and scoring handle the remaining rows. [`src/candidate_index.rs`](./src/candidate_index.rs), [`src/scoring.rs`](./src/scoring.rs)
 
 ### Related Docs
 

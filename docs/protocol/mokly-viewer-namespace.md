@@ -27,7 +27,7 @@ fixed.
 
 The [shell delivery contract](./mokly-shell-delivery.md#routes) owns the
 first three rows and the stub routes `/`, `/view/<route>`, and `/404.html`; the
-[element map](./mokly-element-map.md#routes),
+[element map routes](./mokly-element-map-routes.md),
 [comparison serving](./mokly-comparison-serving.md),
 [removed previews](./mokly-removed-previews.md),
 [on-demand](./mokly-on-demand.md), and

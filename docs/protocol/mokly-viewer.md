@@ -48,13 +48,14 @@ relative to the embedding application.
 The viewer checks the version of every index, detail, and live descriptor
 under the [version gates](./mokly-viewer-namespace.md#version-gates), and it
 fences every detail under the rules below. It does not check the other
-content of a document of a supported version. It reads that content as
-[read model v9](./mokly-catalogue.md) and entry detail v4. Decision: a
-receiver checks the read model once, when it accepts an upload under the
-[upload check](./mokly-upload-validation.md#catalogue-content), and no viewer
-checks it. A check in every viewer either ships the core's readers, which add
-at least 350 KB gzip and slow the first read of a large index, or keeps a
-second copy of the rules, and the two copies drift.
+content of these documents of a supported version, and reads it as
+[read model v9](./mokly-catalogue.md) and entry detail v4. It checks each
+element map under the [map rules](./mokly-element-map.md#valid-maps).
+Decision: a receiver checks the read model once, when it accepts an upload
+under the [upload check](./mokly-upload-validation.md#catalogue-content), and
+no viewer checks it. A check in every viewer either ships the core's readers,
+which add at least 350 KB gzip and slow the first read of a large index, or
+keeps a second copy of the rules, and the two copies drift.
 
 `detail` supplies the entry detail v4 of one entry. The viewer calls it with the
 entry path, plus the `snapshotId` of a removed record, when it commits a

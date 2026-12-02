@@ -8,7 +8,7 @@
 
 - **Terms:**
   - **Removed detail:** the entry detail of a removed entry. It lives in the comparison generation that the index's `comparisonUrl` names.
-  - **`detail` source:** the prop of the `MoklyViewer` component through which a React host supplies entry details, in `docs/protocol/mokly-viewer.md:59-74`.
+  - **`detail` source:** the prop of the `MoklyViewer` component through which a React host supplies entry details, in `docs/protocol/mokly-viewer.md:60-75`.
 - **Background:**
   - On 2026-11-01 the user chose that a removed screen's preview takes its views from the removed detail that the route loads and fences. The preview no longer reads that detail itself.
   - `docs/protocol/mokly-removed-previews.md` states the rule. An embedded viewer takes that detail from its host's `detail` source, which the viewer calls with the entry path and the removed record's `snapshotId`.

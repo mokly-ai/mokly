@@ -3,7 +3,10 @@
 use mokly_model::element_map::{
     ElementMapV1, ElementRegion, ElementRow, ElementSource, FNV1A_OFFSET_BASIS, checksum_tag, fnv1a,
 };
+use mokly_model::output::validation::FILE_LIMIT;
 use mokly_model::versions::ELEMENT_MAP;
+
+use crate::{CheckedElementMap, read};
 
 pub(super) struct FixtureRow {
     tag: &'static str,
@@ -66,11 +69,14 @@ impl FixtureRow {
     }
 }
 
-pub(super) fn map(rows: &[FixtureRow]) -> ElementMapV1 {
+pub(super) fn map(rows: &[FixtureRow]) -> CheckedElementMap {
     map_with_regions(vec![], rows)
 }
 
-pub(super) fn map_with_regions(regions: Vec<ElementRegion>, rows: &[FixtureRow]) -> ElementMapV1 {
+pub(super) fn map_with_regions(
+    regions: Vec<ElementRegion>,
+    rows: &[FixtureRow],
+) -> CheckedElementMap {
     let mut strings: Vec<String> = Vec::new();
     let mut intern = |value: &str| {
         if let Some(index) = strings.iter().position(|existing| existing == value) {
@@ -98,12 +104,17 @@ pub(super) fn map_with_regions(regions: Vec<ElementRegion>, rows: &[FixtureRow])
             )
         })
         .collect();
-    ElementMapV1 {
+    checked(&ElementMapV1 {
         schema_version: ELEMENT_MAP,
         count: rows.len(),
         tag_checksum,
         strings,
         regions,
         rows: records,
-    }
+    })
+}
+
+pub(super) fn checked(map: &ElementMapV1) -> CheckedElementMap {
+    let bytes = map.encode_canonical(FILE_LIMIT).unwrap();
+    read(&bytes).unwrap()
 }

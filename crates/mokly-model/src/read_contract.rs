@@ -1,8 +1,8 @@
-//! Typed public payload contract failures shared by index, detail, and live readers.
+//! Typed public payload contract failures.
 
 use thiserror::Error;
 
-/// A specific semantic rule violated by a decoded public payload.
+/// A specific rule violated by a public payload.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Error)]
 pub enum ContractViolation {
     /// Invalid catalogue or deployment identity.
@@ -184,4 +184,25 @@ pub enum ContractViolation {
     /// Invalid recorded usage props.
     #[error("invalid recorded usage props")]
     UsageProps,
+    /// Element map exceeds the regular-file byte limit.
+    #[error("file size limit exceeded")]
+    ElementMapSize,
+    /// Element map has a value outside its format's shape.
+    #[error("invalid map shape")]
+    ElementShape,
+    /// Element map exceeds the row limit.
+    #[error("row limit exceeded")]
+    ElementRows,
+    /// Element map count differs from the number of rows.
+    #[error("count does not match rows")]
+    ElementCount,
+    /// Element map tag checksum differs from the checksum of its rows.
+    #[error("tag checksum does not match rows")]
+    ElementChecksum,
+    /// An element row refers to an absent string or region.
+    #[error("row references an absent string or region")]
+    ElementReference,
+    /// An element row names a parent that does not come before it.
+    #[error("parent must precede its child")]
+    ElementParent,
 }

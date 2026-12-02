@@ -20,7 +20,7 @@ fn inserted_distinct_rows_keep_unambiguous_repeated_rows_present() {
         row("footer"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Present { element: 1 },
             ElementMatch::Present { element: 2 },
@@ -29,7 +29,7 @@ fn inserted_distinct_rows_keep_unambiguous_repeated_rows_present() {
         ]
     );
     assert_eq!(
-        align(&later, &earlier),
+        align(&later, &earlier).unwrap(),
         [
             ElementMatch::Changed,
             ElementMatch::Present { element: 0 },
@@ -51,7 +51,7 @@ fn inserting_an_indistinguishable_row_leaves_that_reference_changed() {
         row("footer"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Present { element: 0 },
             ElementMatch::Changed,
@@ -75,7 +75,7 @@ fn swapped_sibling_text_follows_ids_before_digests() {
         row("footer"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Present { element: 0 },
             ElementMatch::Moved { element: 1 },
@@ -99,7 +99,7 @@ fn one_class_change_between_anchors_is_present_changed() {
             row("footer"),
         ]);
         assert_eq!(
-            align(&earlier, &later),
+            align(&earlier, &later).unwrap(),
             [
                 ElementMatch::Present { element: 0 },
                 ElementMatch::PresentChanged { element: 1 },
@@ -124,7 +124,7 @@ fn a_bracket_does_not_override_an_earlier_rows_unique_text_move() {
         row("button").class("new").text("Save"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Present { element: 0 },
             ElementMatch::Moved { element: 3 },
@@ -147,7 +147,7 @@ fn a_bracket_leaves_its_later_row_available_for_a_unique_text_move() {
         row("footer"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Present { element: 0 },
             ElementMatch::Changed,
@@ -161,14 +161,14 @@ fn a_bracket_leaves_its_later_row_available_for_a_unique_text_move() {
 fn a_changed_class_cannot_certify_a_textless_move() {
     let earlier = map(&[row("img").class("portrait")]);
     let later = map(&[row("img").class("diagram")]);
-    assert_eq!(align(&earlier, &later), [ElementMatch::Changed]);
+    assert_eq!(align(&earlier, &later).unwrap(), [ElementMatch::Changed]);
 }
 
 #[test]
 fn the_same_text_in_different_namespaces_cannot_certify_a_move() {
     let earlier = map(&[row("a").text("Help")]);
     let later = map(&[row("a").namespace(1).text("Help")]);
-    assert_eq!(align(&earlier, &later), [ElementMatch::Changed]);
+    assert_eq!(align(&earlier, &later).unwrap(), [ElementMatch::Changed]);
 }
 
 #[test]
@@ -176,7 +176,7 @@ fn a_textless_element_moves_past_siblings_that_stay_present() {
     let earlier = map(&[row("img").class("portrait"), row("header"), row("footer")]);
     let later = map(&[row("header"), row("footer"), row("img").class("portrait")]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Moved { element: 2 },
             ElementMatch::Present { element: 0 },
@@ -198,7 +198,7 @@ fn a_restyled_element_moving_past_a_run_follows_its_unique_text() {
         row("p").class("new").text("Save"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Moved { element: 2 },
             ElementMatch::Present { element: 0 },
@@ -222,7 +222,7 @@ fn crossing_runs_use_unique_identity_without_anchoring_either() {
         row("footer"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Present { element: 0 },
             ElementMatch::Moved { element: 2 },
@@ -237,7 +237,7 @@ fn an_id_match_leaves_its_target_unavailable_to_a_text_match() {
     let earlier = map(&[row("li").id("action").text("Old"), row("li").text("Save")]);
     let later = map(&[row("li").id("action").text("Save")]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [ElementMatch::Moved { element: 0 }, ElementMatch::Changed]
     );
 }
@@ -257,7 +257,7 @@ fn a_bracket_does_not_override_a_unique_id_pointing_elsewhere() {
         row("footer").id("other").class("new"),
     ]);
     assert_eq!(
-        align(&earlier, &later),
+        align(&earlier, &later).unwrap(),
         [
             ElementMatch::Moved { element: 1 },
             ElementMatch::Present { element: 0 },

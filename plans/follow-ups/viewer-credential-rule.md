@@ -38,7 +38,7 @@
     previous versions. With a transport, the host chooses the credentials of
     those reads. `docs/protocol/mokly-shell-fences.md`, section "Host
     Transport", states it.
-  - `docs/protocol/mokly-viewer.md:245` says that the viewer reads no
+  - `docs/protocol/mokly-viewer.md:246` says that the viewer reads no
     cookies. That stays true: the standalone shell sends its origin's cookies,
     but no viewer code reads them.
 - **Problem:** The README promises no ambient credentials, but the

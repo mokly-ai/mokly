@@ -1,11 +1,16 @@
 # Let the parser choose the plaintext point
 
-- **Severity:** Low. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Severity:** Low. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Fix after merge.
-- **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: user item 98, engine review 2 finding 2, with user decisions 98 B, 147 B, and the one-tokenizer decision.
+- **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: user item 98, engine review 2 finding 2, with user decisions 98 B, 147 B, and the one-tokenizer decision. Updated on 2026-12-02 with the rule for nested `noscript` end tags.
 - **Location:** `crates/mokly-html/src/normalization.rs:88`,
-  `crates/mokly-html/src/serialize.rs:50`, and
-  `crates/mokly-html/src/text_mode.rs:1`.
+  `crates/mokly-html/src/serialize.rs:51`,
+  `crates/mokly-html/src/text_mode.rs:1`,
+  `crates/mokly-html/src/foreign_content.rs:1`,
+  `crates/mokly-html/src/noscript_text.rs:1`,
+  `crates/mokly-html/src/noscript_tags.rs:1`, and
+  `docs/protocol/mokly-comparison-tree.md` (the plaintext and `noscript`
+  paragraphs).
 - **Reason:** On 2026-10-21 the user chose option B as work outside the merge
   of PR #199, and confirmed its serializer part on 2026-10-28.
 
@@ -17,16 +22,39 @@
   - **Repair id:** the private `data-mokly-normalize` attribute that
     normalization puts on elements, so that it can find each element again
     after a parse.
+  - **The rebuild:** the Rust rebuild of the Mokly core, the work of PR #199
+    and of the Rust rebuild plan.
 - **Background:** Normalization handles the plaintext point as follows.
   - `normalization::reparse` serializes a composed document and parses the
     bytes as a browser would. Then it restores Mokly's regions by repair id.
   - Text after a `plaintext` start tag must be written raw, and text before it
     escaped.
   - `serialize::document` predicts that point with its own text-mode rules in
-    `text_mode.rs`.
+    `text_mode.rs` and `foreign_content.rs`.
   - `reparse` checks the prediction: the parse must confirm the predicted
     `plaintext` element and each raw-text start by repair id.
   - Otherwise it serializes again with all text escaped and prediction off.
+  - `serialize::html` also predicts the plaintext point. It writes the served
+    bytes (`crates/mokly-graph/src/rendering.rs:70`), the frame probe page
+    (`crates/mokly-static/src/frame_probe.rs:109`), and the bytes of the
+    plaintext repair of the parse runner
+    (`crates/mokly-html/src/pipeline/runner.rs:54`).
+  - The same parser context of `text_mode.rs` serves two `noscript` rules.
+    The raw-text guard of `noscript_text.rs` escapes `</noscript` in raw text
+    inside an open HTML `noscript`. It reads the effective namespace and the
+    count of open HTML `noscript` elements.
+  - On 2026-12-02 Cal chose one serialization rule for nested `noscript` end
+    tags, and no new build warning. `docs/protocol/mokly-comparison-tree.md`
+    states it. Inside an HTML `noscript`, the served bytes hold no end tag of
+    an inner element named `noscript`, so browsers with and without scripts
+    end the outer element at the same point.
+  - That rule lives in `noscript_tags.rs` and in `following_closers` of
+    `serialize.rs`. It reads the same namespace and `noscript` count, the
+    count of open HTML `template` elements, and the end tags that enclose the
+    inner element. `noscript_tags.rs` holds its own copy of the HTML end-tag
+    rules (`html_end_rule` and `Closers::before`). Both serialization passes
+    of `reparse` apply the rule, the predicted pass and the escaped retry, so
+    it does not depend on the plaintext prediction.
 - **Problem:** The serializer still predicts the plaintext point instead of
   reading it from the parser. Four review findings and fixes of the rebuild
   found cases where the prediction and the parser disagreed. One example is
@@ -42,20 +70,28 @@
     Effort: Small.
   - **B.** Serialize first with all text escaped. Find the first HTML
     `plaintext` element in that parse by its repair id. Write raw text only
-    after it. Effort: Large.
+    after it. B keeps or replaces, with the same results, the effective
+    namespace and the open HTML `noscript` count that the raw-text guard
+    uses. It keeps or replaces in the same way the enclosing end-tag context
+    and the open HTML `template` count that the nested `noscript` rule uses
+    in both serialization passes. Effort: Large.
 - **Left out:** Only two approaches exist: predict the parser's choice and
   check it, or let the parser choose. A is the first, and B is the second.
-- **Wider fix:** B. The parser alone decides the text mode, so no copy of
-  its rules can drift.
+- **Wider fix:** B. The parser alone decides the plaintext point, so no copy
+  of the plaintext rules can drift. The `noscript` rules keep their own copy
+  of the parser context and of the end-tag rules.
 - **Previous examples:** The rebuild already moved the other text-mode
   choices to the parser. The source-identity redesign, which gives each
-  element its source position, landed in `dc4d8127`. On 2026-10-22 the
-  work under option B moved to the post-merge set. On 2026-10-26 the user
-  chose one tokenizer run for the catalogue checks and the tree. `3c90b1e1`
-  landed it, so html5ever's tree builder now chooses every text mode.
-- **Related:** `plans/follow-ups/nested-noscript-changes-element-numbers.md` changes the same `serialize.rs` and `text_mode.rs`, whose `noscript` guard option B here replaces. `plans/follow-ups/element-map-parser-copies-take-authored-source.md` changes the same `normalization::reparse`, and option B here adds a parse that its copy mark must survive.
-- **Recommendation:** B. The user chose it, and it removes the last place
-  where Mokly predicts a parser decision.
+  element its source position, landed on the branch of PR #239. On
+  2026-10-22 the work under option B moved to the post-merge set. On
+  2026-10-26 the user chose one tokenizer run for the catalogue checks and
+  the tree. PR #239 landed it too, so html5ever's tree builder now chooses
+  every text mode. PR #239 merged on 2026-10-28 as the squash commit
+  `02eec9371`.
+- **Related:** `plans/follow-ups/element-map-parser-copies-take-authored-source.md` changes the same `normalization::reparse`, and option B here adds a parse that its copy mark must survive. `plans/follow-ups/shadow-template-moves-in-final-reparse.md` and `plans/follow-ups/link-control-anchor-splits-inside-paragraph.md`: the same file. Both concern a parser repair of the parses that `normalization.rs` runs, and B here changes the passes of `reparse`. No option of the three depends on another.
+- **Recommendation:** B. The user chose it, and it removes the prediction of
+  the plaintext point, one of the places where Mokly predicts a parser
+  decision.
 - **Action:** fix after merge, apply B, because the user chose B on
   2026-10-21 as non-blocking work and confirmed its serializer part on
   2026-10-28.

@@ -1,14 +1,18 @@
-//! The element map reader's version and decoding contract.
+//! The element map reader's version, shape, and validity contract.
 
-use super::{ElementMapV1, ElementRow, read};
+use serde::Deserialize;
+
+use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
+
+use super::{CheckedElementMap, ElementMapV1, ElementRow, read};
 
 #[test]
 fn reads_a_version_one_map_from_bytes() {
     let bytes = br#"{"count":1,"regions":[],"rows":[[0,0,null,null,null,null,null,4116459851]],"schemaVersion":1,"strings":["p"],"tagChecksum":2974740797}"#;
     let decoded = read(bytes);
     assert_eq!(
-        decoded.as_ref().ok(),
+        decoded.as_ref().ok().map(CheckedElementMap::as_map),
         Some(&ElementMapV1 {
             schema_version: 1,
             count: 1,
@@ -47,29 +51,112 @@ fn returns_a_version_error_before_decoding_payload_fields() {
     );
 }
 
+#[derive(Deserialize)]
+struct Case {
+    name: String,
+    rule: Rule,
+    text: String,
+    expansion: Option<Expansion>,
+}
+
+#[derive(Deserialize)]
+struct Expansion {
+    text: String,
+    times: usize,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq)]
+#[serde(rename_all = "lowercase")]
+enum Rule {
+    Version,
+    Size,
+    Shape,
+    Rows,
+    Count,
+    Checksum,
+    Reference,
+    Parent,
+    Valid,
+}
+
 #[test]
-fn preserves_inconsistent_current_version_records() {
-    let bytes = br#"{"count":5,"regions":[],"rows":[[9,0,1,5,8,7,null,0]],"schemaVersion":1,"strings":[],"tagChecksum":0,"extra":true}"#;
-    let decoded = read(bytes);
-    assert_eq!(
-        decoded.as_ref().ok(),
-        Some(&ElementMapV1 {
-            schema_version: 1,
-            count: 5,
-            tag_checksum: 0,
-            strings: vec![],
-            regions: vec![],
-            rows: vec![ElementRow(
-                9,
-                0,
-                Some(1),
-                Some(5),
-                Some(8),
-                Some(7),
-                None,
-                0
-            )],
-        }),
-        "{decoded:?}"
-    );
+fn shared_corpus_enforces_each_element_map_rule() {
+    let cases: Vec<Case> = serde_json::from_str(include_str!(
+        "../../../../packages/viewer/tests/fixtures/element-maps/cases.json"
+    ))
+    .unwrap();
+    let mut failures = Vec::new();
+    for case in cases {
+        let text = match case.expansion {
+            Some(expansion) => {
+                case.text
+                    .replacen("@repeat@", &expansion.text.repeat(expansion.times), 1)
+            }
+            None => case.text,
+        };
+        let result = read(text.as_bytes()).map(|_| ());
+        if result_rule(&result) != Some(case.rule) {
+            failures.push(format!(
+                "{} expects {:?}, got {result:?}",
+                case.name, case.rule
+            ));
+        }
+    }
+    for (name, bytes) in [
+        (
+            "catalogue-home.json.txt",
+            include_bytes!(
+                "../../../../packages/viewer/tests/fixtures/element-maps/core/catalogue-home.json.txt"
+            )
+            .as_slice(),
+        ),
+        (
+            "catalogue-button-disabled.json.txt",
+            include_bytes!(
+                "../../../../packages/viewer/tests/fixtures/element-maps/core/catalogue-button-disabled.json.txt"
+            )
+            .as_slice(),
+        ),
+        (
+            "svg-noscript-template.json.txt",
+            include_bytes!(
+                "../../../../packages/viewer/tests/fixtures/element-maps/core/svg-noscript-template.json.txt"
+            )
+            .as_slice(),
+        ),
+    ] {
+        if let Err(error) = read(bytes) {
+            failures.push(format!("{name} expects Valid, got {error:?}"));
+        }
+    }
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
+}
+
+fn result_rule(result: &Result<(), ReadError>) -> Option<Rule> {
+    match result {
+        Ok(()) => Some(Rule::Valid),
+        Err(ReadError::Version {
+            boundary: "element map",
+            expected: 1,
+            ..
+        }) => Some(Rule::Version),
+        Err(ReadError::Invalid {
+            boundary: "element map",
+            ..
+        }) => Some(Rule::Shape),
+        Err(ReadError::Contract {
+            boundary: "element map",
+            message,
+        }) => match message {
+            ContractViolation::ElementMapSize => Some(Rule::Size),
+            ContractViolation::ElementShape => Some(Rule::Shape),
+            ContractViolation::ElementRows => Some(Rule::Rows),
+            ContractViolation::ElementCount => Some(Rule::Count),
+            ContractViolation::ElementChecksum => Some(Rule::Checksum),
+            ContractViolation::ElementReference => Some(Rule::Reference),
+            ContractViolation::ElementParent => Some(Rule::Parent),
+            _ => None,
+        },
+        _ => None,
+    }
 }

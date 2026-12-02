@@ -1,0 +1,31 @@
+# No rule when the later build lacks the map
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, found while the work budget of the alignment went into the element references contract.
+- **Location:** `docs/protocol/mokly-element-references.md` (sections "Following A Reference", "Results", and "Implementation"), `docs/protocol/mokly-element-map.md` (section "Element Numbers"), `plans/follow-ups/cloud-element-comments-alignment-step.md`.
+- **Reason:** Each option sets what a host shows the user for such a reference, and no requirement covers it, so the user chooses.
+
+- **Source:** Implementation.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Element reference:** what a host keeps of a chosen element: the scope fields of an instance reference (the entry path, the flow step when present, the viewport, and the colour scheme), the `documentKey` of its view, and the element number in the element map of that document key (`docs/protocol/mokly-element-references.md`, section "Element Reference").
+  - **Element map:** the JSON file `mokly-viewer/elements/{documentKey}.json` that lists the elements of one view by number.
+  - **Alignment:** the crate `crates/mokly-element-match`. It reads the map of the reference's build and the map of a later build of the same view, and gives the later element number of each earlier element.
+- **Background:**
+  - A host that keeps a reference across builds aligns the map of the reference's build with the map of the later build, and passes the later element number to the viewer. The references contract says that a host without the earlier map cannot follow a reference.
+  - On 2026-12-02 Cal chose two more cases in which the host shows that it cannot follow the reference: a pair with a map that breaks the rules of a valid map (`docs/protocol/mokly-element-map.md`, section "Valid Maps"), and an alignment call past its work budget, which gives the result `too-large`.
+  - A later build can lack the map in two ways. The later catalogue index can have no view for the reference's scope, for example when the screen, its viewport, or its colour scheme is gone. Or the view exists, but the core left out its map, because the view has more than 1,000,000 elements or its map exceeds the 64 MiB file limit (`docs/protocol/mokly-element-map.md`, section "Element Numbers").
+  - No host runs the alignment yet. Mokly Cloud's server is the first host, and `plans/follow-ups/cloud-element-comments-alignment-step.md` builds its step.
+- **Problem:** No rule says what a host shows for a reference when the later build has no view for its scope, or has the view but no map.
+- **Impact if no action:** The cloud comments step must invent the state, and two hosts can show different states for the same reference.
+- **Root question:** What does a host show for an element reference whose later build has no map to align with?
+- **Options:**
+  - **A.** Show that the host cannot follow the reference in both cases, as for a missing or broken earlier map. One state covers every case without a later result. A comment on a removed screen then reads as a host limit, not as a removed element. Effort: Small.
+  - **B.** Show that the element is gone from the later build when the later index has no view for the reference's scope, as the `missing` result does for an owner region without a pair. Show that the host cannot follow the reference when the view exists but has no map. Effort: Small.
+- **Left out:** A guess from the earlier map alone, because a later element number needs the later map. Leaving the state to each host, because it fails the goal of one state for each reference. Only two real approaches remain: one state for both cases, or one state for each case.
+- **Wider fix:** None. One rule in the references contract covers every host.
+- **Previous examples:** The rule of the references contract for a host without the earlier map.
+- **Related:** `plans/follow-ups/cloud-element-comments-alignment-step.md`: work that waits for the answer. That task builds the first host, and it must show one of these states.
+- **Recommendation:** B. A missing view means that the element is gone, while a missing map says nothing about the element.
+- **Action:** ask the user, because each option adds a state that a host shows the user, and no requirement covers it.

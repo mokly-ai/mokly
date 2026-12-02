@@ -56,7 +56,7 @@ every build. The separate `deploymentId` identifies every installed file
 except the ownership marker, the deployment file, and the publication metadata
 that `publish` declares. Identity-participating files
 include the stubs, the index, the details, the rendered documents, the
-[element maps](./mokly-element-map.md#routes), public files, CSS, client
+[element maps](./mokly-element-map-routes.md), public files, CSS, client
 modules, fonts, and every generation file. Publish declares
 only `mokly-upload.json` as publication metadata.
 

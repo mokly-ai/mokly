@@ -2,6 +2,8 @@
 
 use std::ops::Add;
 
+use crate::work::{AlignError, Work};
+
 /// Preserve rows without identity first, then maximize the number of rows.
 #[derive(Clone, Copy, Default, Eq, Ord, PartialEq, PartialOrd)]
 pub(super) struct Weight {
@@ -24,50 +26,57 @@ impl Add for Weight {
 /// Each run on a best chain occupies the span from its best prefix weight
 /// to that weight plus its own. It is shared when no other run on a best
 /// chain overlaps that span.
-pub(super) fn shared(runs: &[(usize, Weight)]) -> Vec<bool> {
+pub(super) fn shared(runs: &[(usize, Weight)], work: &mut Work) -> Result<Vec<bool>, AlignError> {
+    work.charge(runs.len())?;
     let mut later_positions: Vec<_> = runs.iter().map(|&(position, _)| position).collect();
+    work.sort(later_positions.len())?;
     later_positions.sort_unstable();
-    let ranks: Vec<_> = runs
-        .iter()
-        .map(|&(position, _)| later_positions.partition_point(|&other| other < position))
-        .collect();
+    let mut ranks = Vec::new();
+    for &(position, _) in runs {
+        work.lookup(later_positions.len())?;
+        ranks.push(later_positions.partition_point(|&other| other < position));
+    }
 
+    work.charge(runs.len() + 1)?;
     let mut best = PrefixMax::new(runs.len());
-    let before: Vec<_> = runs
-        .iter()
-        .zip(&ranks)
-        .map(|(&(_, weight), &rank)| {
-            let before = best.prefix(rank);
-            best.record(rank, before + weight);
-            before
-        })
-        .collect();
-    let best_weight = best.prefix(runs.len());
+    let mut before = Vec::new();
+    for (&(_, weight), &rank) in runs.iter().zip(&ranks) {
+        work.charge(1)?;
+        let prefix = best.prefix(rank, work)?;
+        best.record(rank, prefix + weight, work)?;
+        before.push(prefix);
+    }
+    let best_weight = best.prefix(runs.len(), work)?;
+    work.charge(best.nodes.len())?;
     best.nodes.fill(Weight::default());
 
     let mut spans = Vec::new();
     for (index, (&(_, weight), &rank)) in runs.iter().zip(&ranks).enumerate().rev() {
+        work.charge(1)?;
         let reverse_rank = runs.len() - 1 - rank;
-        let after = best.prefix(reverse_rank);
-        best.record(reverse_rank, weight + after);
+        let after = best.prefix(reverse_rank, work)?;
+        best.record(reverse_rank, weight + after, work)?;
         let through = before[index] + weight;
         if through + after == best_weight {
             spans.push((before[index], through, index));
         }
     }
+    work.sort(spans.len())?;
     spans.sort_unstable();
 
+    work.charge(runs.len())?;
     let mut shared = vec![false; runs.len()];
     let mut furthest_end = Weight::default();
     let mut spans = spans.into_iter().peekable();
     while let Some((start, end, index)) = spans.next() {
+        work.charge(1)?;
         shared[index] = start >= furthest_end
             && spans
                 .peek()
                 .is_none_or(|&(next_start, _, _)| end <= next_start);
         furthest_end = furthest_end.max(end);
     }
-    shared
+    Ok(shared)
 }
 
 /// Fenwick tree of maximum weights, with ranks numbered from zero.
@@ -83,20 +92,23 @@ impl PrefixMax {
     }
 
     /// The maximum for ranks strictly before `end`.
-    fn prefix(&self, mut end: usize) -> Weight {
+    fn prefix(&self, mut end: usize, work: &mut Work) -> Result<Weight, AlignError> {
         let mut best = Weight::default();
         while end > 0 {
+            work.charge(1)?;
             best = best.max(self.nodes[end]);
             end &= end - 1;
         }
-        best
+        Ok(best)
     }
 
-    fn record(&mut self, rank: usize, weight: Weight) {
+    fn record(&mut self, rank: usize, weight: Weight, work: &mut Work) -> Result<(), AlignError> {
         let mut index = rank + 1;
         while let Some(node) = self.nodes.get_mut(index) {
+            work.charge(1)?;
             *node = weight.max(*node);
             index += index.isolate_lowest_one();
         }
+        Ok(())
     }
 }

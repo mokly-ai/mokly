@@ -35,7 +35,7 @@ contains `..`, and the file for `a/b` and the directory for `a/b/c` coexist.
 The routes under `diffs/` belong to the
 [comparison serving contract](./mokly-comparison-serving.md), those under
 `components/` to the [component controls contract](./mokly-component-controls.md),
-those under `elements/` to the [element map contract](./mokly-element-map.md#routes),
+those under `elements/` to the [element map routes contract](./mokly-element-map-routes.md),
 and rendering on first request to the [on-demand contract](./mokly-on-demand.md).
 Every JSON route answers GET and HEAD with `application/json; charset=utf-8`,
 `X-Content-Type-Options: nosniff`, and `Vary: Accept-Encoding`. When the

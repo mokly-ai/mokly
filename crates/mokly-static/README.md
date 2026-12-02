@@ -30,7 +30,7 @@ file after computing the deployment identity. The
 [format inventory](../../docs/protocol/mokly-format-versions.md) gives their
 versions. `StageWriter` checks and writes each file into the private stage as
 assembly produces it. It retains the file path, size, and SHA-256 digest.
-The [element maps](../../docs/protocol/mokly-element-map.md#routes) of current
+The [element maps](../../docs/protocol/mokly-element-map-routes.md) of current
 views pass through the same writer. Their recorded digests enter the deployment
 identity and ownership inventory that publish reads.
 Assembly verifies each public file against its first captured digest as it

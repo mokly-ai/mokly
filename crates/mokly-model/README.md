@@ -80,9 +80,11 @@ Ready included entries carry it even when their usage workspace is unavailable.
 `ReadError::Contract` carries a typed `ContractViolation`. Version failures
 print the supplied integer or explain its absence.
 
-`element_map::read` reads map bytes. It checks the format number before it
-decodes the records. It returns `ReadError::Version` for another version.
-It decodes version 1 records as supplied.
+`element_map::read` checks the map's byte limit before it parses the JSON.
+It checks the format number before it decodes the records. It returns
+`ReadError::Version` for another version. A map that passes the
+[map rules](../../docs/protocol/mokly-element-map.md#valid-maps) gives a
+`CheckedElementMap`. Use its `as_map` method to borrow the records.
 
 Receivers use `readers::index_lenient` and `readers::detail_lenient` before
 accepting an upload. These readers check versions, known field types,
@@ -195,6 +197,9 @@ A snapshot test of canonical JSON shows the bytes through
 canonical, so the view still pins every byte. Tests of other crates enable it
 with the `test-support` feature in their dev-dependencies.
 
+The map reader tests read the shared corpus in
+[`packages/viewer/tests/fixtures/element-maps/`](../../packages/viewer/tests/fixtures/element-maps/README.md).
+
 ### Key Code
 
 - [`src/versions.rs`](./src/versions.rs) holds every independent format
@@ -212,8 +217,11 @@ with the `test-support` feature in their dev-dependencies.
 - [`src/deployment.rs`](./src/deployment.rs) defines `DeploymentFileV1`, the
   static deployment identity file.
 - [`src/element_map.rs`](./src/element_map.rs) defines `ElementMapV1`,
-  its tuple records, the `read` version gate, and the shared FNV-1a hash
-  functions. `ElementMapV1::encode_canonical` writes a map within a byte budget.
+  `CheckedElementMap`, the checked reader, and the shared FNV-1a hash functions.
+- [`src/element_map_validation.rs`](./src/element_map_validation.rs) checks
+  map rules that the wire types cannot express.
+- [`src/element_map_encoding.rs`](./src/element_map_encoding.rs) implements
+  `ElementMapV1::encode_canonical` with a byte limit.
 - [`src/routes.rs`](./src/routes.rs) derives the element map path from a
   document key and reads the key back from the path.
 - [`src/public_index.rs`](./src/public_index.rs) and

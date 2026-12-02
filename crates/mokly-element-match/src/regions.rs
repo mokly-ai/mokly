@@ -1,67 +1,100 @@
 //! Pair owner regions before comparing their rows.
 
+use std::collections::BTreeMap;
 use std::mem;
 
 use mokly_model::element_map::{ElementMapV1, ElementRegion, ElementRegionKind};
 
 use crate::identities::unique;
 use crate::rows::Row;
+use crate::strings::{self, StringId};
+use crate::work::{AlignError, Work};
 
-pub(super) struct RegionPair<'a> {
-    pub(super) earlier: Vec<Row<'a>>,
-    pub(super) later: Vec<Row<'a>>,
+pub(super) struct RegionPair {
+    pub(super) earlier: Vec<Row>,
+    pub(super) later: Vec<Row>,
 }
 
-pub(super) fn pairs<'a>(earlier: &'a ElementMapV1, later: &'a ElementMapV1) -> Vec<RegionPair<'a>> {
-    let mut old = group_rows(earlier);
-    let mut new = group_rows(later);
-    let earlier_keys = unique(earlier.regions.iter().map(key).zip(0..));
-    let later_keys = unique(later.regions.iter().map(key).zip(0..));
+pub(super) fn pairs(
+    earlier: &ElementMapV1,
+    later: &ElementMapV1,
+    work: &mut Work,
+) -> Result<Vec<RegionPair>, AlignError> {
+    let ids = strings::ids(earlier, later, work)?;
+    let (earlier_ids, later_ids) = ids.split_at(earlier.strings.len() + earlier.regions.len());
+    let (old_strings, old_owners) = earlier_ids.split_at(earlier.strings.len());
+    let (new_strings, new_owners) = later_ids.split_at(later.strings.len());
+    let mut old = group_rows(earlier, old_strings, work)?;
+    let mut new = group_rows(later, new_strings, work)?;
+    let earlier_keys = region_keys(&earlier.regions, old_owners, work)?;
+    let later_keys = region_keys(&later.regions, new_owners, work)?;
     let mut pairs = vec![RegionPair {
         earlier: old.entry,
         later: new.entry,
     }];
     for (key, earlier_index) in earlier_keys {
-        if let Some(earlier_index) = earlier_index
-            && let Some(&Some(later_index)) = later_keys.get(&key)
-            && let Some(earlier) = old.owned.get_mut(earlier_index)
-            && let Some(later) = new.owned.get_mut(later_index)
-        {
+        work.charge(1)?;
+        let Some(earlier_index) = earlier_index else {
+            continue;
+        };
+        work.lookup(later_keys.len())?;
+        if let Some(&Some(later_index)) = later_keys.get(&key) {
             pairs.push(RegionPair {
-                earlier: mem::take(earlier),
-                later: mem::take(later),
+                earlier: mem::take(&mut old.owned[earlier_index]),
+                later: mem::take(&mut new.owned[later_index]),
             });
         }
     }
-    pairs
+    Ok(pairs)
 }
 
-fn key(region: &ElementRegion) -> (u8, Option<&str>, usize) {
+type RegionKey = (u8, Option<StringId>, usize);
+
+fn region_keys(
+    regions: &[ElementRegion],
+    ids: &[StringId],
+    work: &mut Work,
+) -> Result<BTreeMap<RegionKey, Option<usize>>, AlignError> {
+    unique(
+        regions
+            .iter()
+            .zip(ids)
+            .map(|(region, &id)| key(region, id))
+            .zip(0..),
+        work,
+    )
+}
+
+fn key(region: &ElementRegion, id: StringId) -> RegionKey {
     let kind = match region.0 {
         ElementRegionKind::Root => 0,
         ElementRegionKind::Instance => 1,
         ElementRegionKind::Slot => 2,
     };
-    (kind, region.1.as_deref(), region.2)
+    (kind, region.1.as_ref().map(|_| id), region.2)
 }
 
-struct Groups<'a> {
-    entry: Vec<Row<'a>>,
-    owned: Vec<Vec<Row<'a>>>,
+struct Groups {
+    entry: Vec<Row>,
+    owned: Vec<Vec<Row>>,
 }
 
-fn group_rows(map: &ElementMapV1) -> Groups<'_> {
+fn group_rows(
+    map: &ElementMapV1,
+    strings: &[StringId],
+    work: &mut Work,
+) -> Result<Groups, AlignError> {
+    work.charge(map.regions.len() + map.rows.len())?;
     let mut groups = Groups {
         entry: Vec::new(),
         owned: vec![Vec::new(); map.regions.len()],
     };
     for (number, record) in map.rows.iter().enumerate() {
-        let row = Row::new(map, number, record);
-        if let Some(owner) = record.3.and_then(|region| groups.owned.get_mut(region)) {
-            owner.push(row);
-        } else {
-            groups.entry.push(row);
-        }
+        let group = match record.3 {
+            Some(region) => &mut groups.owned[region],
+            None => &mut groups.entry,
+        };
+        group.push(Row::new(strings, number, record));
     }
-    groups
+    Ok(groups)
 }
