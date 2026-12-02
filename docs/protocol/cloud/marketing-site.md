@@ -43,6 +43,36 @@ header, the menu and the home hero, and **Create an account** and **Start a
 [Site](./site.md#get-started) owns these rules and the link check's exception
 for application routes.
 
+## Signed-In Readers
+
+A signed-in reader who arrives at the home from outside the site goes to
+`/dashboard`, the product, instead of the marketing home. Neither the site nor
+the [origin router](./origin-router.md) can see the session cookie, so the app
+leaves a signal on the shared origin:
+
+- The app keeps the `localStorage` key `mokly.signed-in` with the value `1`
+  while its session state is signed in, and removes the key when the state
+  becomes signed out. A loading or failed session read keeps the key as it
+  is. The key holds no secret and no identity.
+- The home's blocking head script reads the key before the first paint. When
+  the value is `1`, the navigation is a new one, not Back, Forward or reload,
+  and the referrer is empty or from another origin, it hides the page and
+  replaces the address with `/dashboard`. Any other value, or storage that
+  throws, shows the home.
+- A link inside the site, the site's brand included, shows the home, so the
+  app's links to the site keep their meaning. Only `/` moves the reader. A
+  page that sends no referrer, such as an app landing with a `no-referrer`
+  policy, counts as an arrival from outside.
+- A key that outlives its session costs one step: `/dashboard` reads the
+  session, sends the reader to sign-in and removes the key.
+
+Decision: the site reads a key that the app writes, because the site stays
+free of cookies and API calls. A flag cookie that the Worker reads and an API
+call from the home were rejected, because each adds a cookie or a request to
+every visit. Redirecting every visit was rejected, because a signed-in reader
+could then never reach the home. The signal works only where the site and the
+app share an origin: production, not a PR site preview or local development.
+
 ## Public Repository Link
 
 The shared site header links **GitHub** directly to the public Mokly repository
@@ -83,6 +113,8 @@ for these links on web, native surfaces and the desktop shell.
 
 Sharing an origin does not relax the site's static boundary. Every site page
 loads scripts only from its own origin, sets no cookie and makes no API call.
+The home reads the signed-in key of [Signed-in readers](#signed-in-readers)
+and never writes it.
 Cloudflare Pages emits the `Content-Security-Policy` defined in
 [Site delivery](./site-delivery.md) from the checked-in `_headers` file, and a
 page that loads a script from another origin fails the site build. The Worker

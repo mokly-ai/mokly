@@ -101,46 +101,46 @@ Depends on: none
 
 State the signed-in redirect as a requirement on both sides of the origin.
 
-- [ ] Add a "Signed-In Readers" section to `docs/protocol/cloud/marketing-site.md`:
+- [x] Add a "Signed-In Readers" section to `docs/protocol/cloud/marketing-site.md`:
       the flag key and value, who writes and removes it, the home-only
       redirect on arrival from outside the site, and the production-only
       scope. Keep "sets no cookie and makes no API call" true.
-- [ ] Add the home check to the Scheme row, or a new row, of the island table
+- [x] Add the home check to the Scheme row, or a new row, of the island table
       in `docs/protocol/cloud/site-delivery-islands.md`, with the reason it
       runs in the head before the first paint.
-- [ ] Add the app's write and removal of the flag to "Session And Requests"
+- [x] Add the app's write and removal of the flag to "Session And Requests"
       in `docs/protocol/cloud/web-api-client.md`.
-- [ ] Update `apps/site/README.md` and `packages/app/README.md`.
+- [x] Update `apps/site/README.md` and `packages/app/README.md`.
 
 ## Milestone 2: App writes the signed-in flag
 
 Depends on: 1
 
-- [ ] Add `packages/app/src/session/signed-in-flag.ts`: write the flag for
+- [x] Add `packages/app/src/session/signed-in-flag.ts`: write the flag for
       `signed-in`, remove it for `signed-out`, keep it for `loading` and
       `error`. Guard a missing or throwing `localStorage`, as
       `navigation/last-opened.ts` does.
-- [ ] Call it in the `publish` step that `SessionProvider` in
+- [x] Call it in the `publish` step that `SessionProvider` in
       `packages/app/src/session/context.tsx` gives the session owner, before
       it sets the state.
-- [ ] Add a Node test for each session state and for throwing storage.
+- [x] Add a Node test for each session state and for throwing storage.
 
 ## Milestone 3: Site home redirect
 
 Depends on: 1
 
-- [ ] Add `apps/site/src/components/signed-in-island.js`: a self-contained
+- [x] Add `apps/site/src/components/signed-in-island.js`: a self-contained
       classic script that hides the root and replaces the address with
       `/dashboard` when the flag is `1`, the navigation type is `navigate`,
       and the referrer is empty or from another origin.
-- [ ] Emit it before the scheme island's source in the home's head script in
+- [x] Emit it before the scheme island's source in the home's head script in
       `apps/site/src/layouts/Site.astro`. Other routes keep the scheme island
       alone.
-- [ ] Add a `node:vm` test, as `apps/site/tests/scheme_island.test.ts` does,
+- [x] Add a `node:vm` test, as `apps/site/tests/scheme_island.test.ts` does,
       for: flag and no referrer, flag and another origin, flag and the site
       origin, Back, Forward and reload, no flag, another value, and throwing
       storage.
-- [ ] Add a built-output test that only the home's head script holds the
+- [x] Add a built-output test that only the home's head script holds the
       check.
 
 ## Milestone 4: Verification, commit, review, and pull request
@@ -150,9 +150,10 @@ Depends on: every other milestone
 - [ ] Run the targeted tests, `npm run site:build`, `npm run site:test`,
       `npm run site:browser`, the app tests, and the complete gate named in
       `AGENTS.md`.
-- [ ] Smoke-test in a browser on one origin: serve the built site preview, set
+- [x] Smoke-test in a browser on one origin: serve the built site preview, set
       the flag, open `/` from the address bar, and confirm the move to
       `/dashboard`; open `/` from a site link and confirm the home stays.
+      Log: `.context/signed-in-home-redirect/smoke.log`.
 - [ ] Commit with Conventional Commits and push the branch.
 - [ ] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,

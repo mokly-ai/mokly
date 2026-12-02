@@ -25,6 +25,11 @@ chrome and delivery. Product and account routes remain in `packages/app`.
   scripts. The footer's scheme control keeps the reader's choice in
   `localStorage`, and each page applies a kept choice before it first
   paints.
+- Send a signed-in reader who arrives at the home from outside the site to
+  the app's `/dashboard`, as
+  [Marketing site](../../docs/protocol/cloud/marketing-site.md#signed-in-readers)
+  says. The home reads the app's signed-in key in `localStorage` and never
+  writes it.
 
 ## What This Package Does
 
@@ -353,6 +358,7 @@ Pages project and attach the domain are in the
 - `src/components/Menu.astro` and `src/components/menu-dialog.ts` — the mobile header's menu control and the modal sheet it opens, with `closeOnBackdrop` where the browser lacks `closedby`.
 - `src/components/dialog-backdrop.ts` — `closeOnBackdrop`, which the menu, the tree sheet and docs search share. Each dialog has `closedby="any"`, and where the browser lacks it, `closeOnBackdrop` closes the dialog on a press that starts and ends outside the dialog's box. `tests/browser/menu.spec.ts` checks it in a page without `closedby`.
 - `src/components/Footer.astro`, `SchemeControl.astro` and `StatusBar.astro` — the footer frame of every page, the Light and Dark control in its brand column, and the depicted status bar under the frame.
+- `src/components/signed-in-island.js` — the signed-in island, a checked classic script that `src/layouts/Site.astro` emits before the scheme island in the home's head script only: when the app's `mokly.signed-in` key is `1`, the navigation is new and the referrer is empty or from another origin, it hides the root and replaces the address with `/dashboard`. `tests/signed_in_island.test.ts` runs this file in `node:vm`.
 - `src/components/scheme-island.js` — the scheme island, a checked classic script that `src/layouts/Site.astro` emits first in every page head: it applies `?scheme=` or the choice kept under `mokly.site.scheme` in `localStorage` before the first paint, and it runs the scheme control. `tests/scheme_island.test.ts` runs this file in `node:vm` against the stub page of `tests/helpers/scheme-island.ts`.
 - The shared Canvas parts, each documented in its own comment: `Icon.astro` with the `icons.ts` drawings, `Mark.astro`, `Brand.astro`, `Button.astro`, `Chip.astro`, `Kicker.astro`, `SectionBox.astro`, `FrameLabel.astro`, `Selection.astro`, `SizeTag.astro`, `Redline.astro`, `PageFrame.astro`, which frames a document with a `FrameLabel` and a `Selection` and, given `measure`, a size tag of the sheet, and `Avatar.astro`, `Presence.astro` and `Cursor.astro` with the people of `people.ts`, all under `src/components/`. A `Selection`, `SizeTag` or `Redline` that measures a part renders `Measurements.astro`, which loads the measurements island: `measurements-island.ts` calls `startMeasurements` of `measurements.ts`, and `tests/measurements.test.ts` runs it against a stub page.
 - `src/components/Panel.astro`, `PanelRow.astro` and `src/styles/panels.css` — the floating panel with its head, body and optional foot, and its 44px rows, which link with `href` and mark the current row with `aria-current`.
