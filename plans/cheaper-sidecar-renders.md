@@ -118,7 +118,7 @@ Depends on: 1, 2
 - [ ] Build Conductive PR #709 and `examples/basic` with `main` and with this branch. Compare the output trees, the standard output, and the distinct warnings byte for byte.
 - [ ] Time untimed Conductive builds of both arms in one machine, and record the peak memory and the lowest MemAvailable of each.
 - [x] Record a follow-up item for the broken splice of a rewritten link on a `<style>` element.
-- [ ] Record follow-up items for the remaining render costs that options C, D, H, and I name.
+- [x] Record follow-up items for the remaining render costs that options C, D, H, and I name.
 - [x] Record a follow-up item for option E, the core composition, which is outside this task.
 - [x] Record a follow-up item for the wider fix of option G: one shared one-pass splice helper in the sidecar.
 
