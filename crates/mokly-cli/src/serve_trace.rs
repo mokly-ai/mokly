@@ -218,6 +218,10 @@ mod cache_trace_tests;
 mod render_store_trace_tests;
 
 #[cfg(test)]
+#[path = "_tests_/build_render_store_tests.rs"]
+mod build_render_store_tests;
+
+#[cfg(test)]
 #[path = "_tests_/cache_codec_trace_tests.rs"]
 mod cache_codec_trace_tests;
 

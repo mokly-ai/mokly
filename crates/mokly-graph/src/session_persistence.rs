@@ -1,5 +1,6 @@
-//! Serve document identity and final-validation write admission.
+//! Document identity and final-validation write admission.
 
+use mokly_html::links::Reference;
 use mokly_model::catalogue::EntryContent;
 
 use crate::document_store::StoreKey;
@@ -7,6 +8,20 @@ use crate::planning;
 use crate::session::Session;
 
 impl Session {
+    /// Fragment links need the side's anchor inventory before the offer can proceed.
+    pub(crate) fn offer_captured_document(&self, route: &str, links: &[Reference]) {
+        if self
+            .state
+            .inputs
+            .persistence
+            .as_ref()
+            .is_some_and(|persistence| persistence.store.writes_during_capture())
+            && links.iter().all(|link| link.fragment.is_none())
+        {
+            self.offer_document(route);
+        }
+    }
+
     /// Probe the complete persistent identity without restoring the indexed document.
     pub(crate) fn has_stored_document(&self, route: &str) -> bool {
         self.state

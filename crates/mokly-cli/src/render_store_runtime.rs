@@ -1,7 +1,7 @@
-//! Serve-only optional document storage shares cache ownership and command lifetime.
+//! Optional document storage shares cache ownership and command lifetime.
 
-use std::path::Path;
-use std::sync::{Arc, Weak};
+use std::path::{Path, PathBuf};
+use std::sync::{Arc, OnceLock, Weak};
 
 use mokly_cli::cancellation::Cancellation;
 use mokly_cli::output::Mode;
@@ -18,7 +18,7 @@ use mokly_compare::render_store::{
 use mokly_compare::render_writer::{DocumentWriter, WriterLimits};
 use mokly_compare::render_writer_control::Startup;
 use mokly_compare::storage::SystemStorage;
-use mokly_git::control::{self, SystemClock};
+use mokly_git::control::{self, SystemClock, Token};
 use mokly_graph::cache::RenderCache;
 use mokly_graph::document_store::{ReadOutcome, StoreKey, StoreStats};
 use mokly_graph::write_activity::WriteReadiness;
@@ -28,6 +28,24 @@ use mokly_platform::locks::SystemLocks;
 use mokly_server::publication::Publications;
 use mokly_sidecar::workers::Diagnostics;
 
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(super) enum Lifetime {
+    Serve,
+    OneShot,
+}
+
+pub(super) type CommandDocuments = OnceLock<Arc<DocumentWriter>>;
+
+pub(super) fn finish(documents: &CommandDocuments, success: bool, cancellation: &dyn Cancellation) {
+    if let Some(writer) = documents.get() {
+        if success && !cancellation.requested() {
+            writer.finish();
+        } else {
+            writer.shutdown();
+        }
+    }
+}
+
 pub(super) fn store(
     repository: &Path,
     cancellation: Arc<dyn Cancellation>,
@@ -35,48 +53,71 @@ pub(super) fn store(
     reporter: Arc<dyn Reporter>,
     diagnostics: Arc<dyn Diagnostics>,
     mode: Mode,
+    lifetime: Lifetime,
 ) -> Arc<DocumentWriter> {
     let cancellation: Arc<dyn control::Cancellation> = Arc::new(CommandCancellation(cancellation));
     let backend: Arc<dyn DocumentBackend> = match SystemLocations.repository(repository) {
         Ok(root) => {
-            let disk = Arc::new(DiskCache {
-                root: root.clone(),
-                source_bytes: 2 * 1024 * 1024 * 1024,
-                dependency_bytes: 2 * 1024 * 1024 * 1024,
-                storage: Arc::new(SystemStorage {
-                    root,
-                    cancellation: cancellation.clone(),
-                    flush: Arc::new(SystemFlush),
-                }),
-                locks: Arc::new(SystemLocks),
-                clock: Arc::new(SystemClock::default()),
-                cancellation: cancellation.clone(),
-                reporter,
-            });
-            Arc::new(CachedDocuments::new(
-                Arc::new(RenderDisk::new(disk, CAPACITY)),
-                VERSION.into(),
-            ))
+            let active = disk(root.clone(), cancellation.clone(), reporter.clone());
+            let renders = RenderDisk::new(active, CAPACITY);
+            let documents = if lifetime == Lifetime::OneShot {
+                let cleanup = disk(root, Arc::new(Token::default()), reporter);
+                CachedDocuments::new(
+                    Arc::new(renders.with_command_leases(cleanup)),
+                    VERSION.into(),
+                )
+                .for_command()
+            } else {
+                CachedDocuments::new(Arc::new(renders), VERSION.into())
+            };
+            Arc::new(documents)
         }
         Err(_) => Arc::new(Unavailable),
     };
-    Arc::new(DocumentWriter::prepared(
+    let observer = Arc::new(Reported { diagnostics, mode });
+    let startup = Startup {
+        identity: Arc::new(ImageIdentity::new(Arc::new(SystemImage {
+            embedded: env!("MOKLY_NATIVE_BUILD").into(),
+            cancellation,
+        }))),
+        context: format!(
+            "{VERSION}:{}:{}",
+            std::env::consts::OS,
+            std::env::consts::ARCH
+        ),
+    };
+    let start = match lifetime {
+        Lifetime::Serve => DocumentWriter::prepared,
+        Lifetime::OneShot => DocumentWriter::one_shot,
+    };
+    Arc::new(start(
         backend,
         cache,
         WriterLimits::default(),
-        Arc::new(Reported { diagnostics, mode }),
-        Startup {
-            identity: Arc::new(ImageIdentity::new(Arc::new(SystemImage {
-                embedded: env!("MOKLY_NATIVE_BUILD").into(),
-                cancellation,
-            }))),
-            context: format!(
-                "{VERSION}:{}:{}",
-                std::env::consts::OS,
-                std::env::consts::ARCH
-            ),
-        },
+        observer,
+        startup,
     ))
+}
+
+fn disk(
+    root: PathBuf,
+    cancellation: Arc<dyn control::Cancellation>,
+    reporter: Arc<dyn Reporter>,
+) -> Arc<DiskCache> {
+    Arc::new(DiskCache {
+        root: root.clone(),
+        source_bytes: 2 * 1024 * 1024 * 1024,
+        dependency_bytes: 2 * 1024 * 1024 * 1024,
+        storage: Arc::new(SystemStorage {
+            root,
+            cancellation: cancellation.clone(),
+            flush: Arc::new(SystemFlush),
+        }),
+        locks: Arc::new(SystemLocks),
+        clock: Arc::new(SystemClock::default()),
+        cancellation,
+        reporter,
+    })
 }
 
 pub(super) fn bind(writer: &DocumentWriter, publications: Arc<dyn Publications>) {

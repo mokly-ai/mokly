@@ -11,7 +11,8 @@ use mokly_graph::document_store::{DocumentStore, OfferOutcome, ReadOutcome, Stor
 use mokly_graph::key::NodeKey;
 
 use crate::render_batch::Batch;
-use crate::render_pending::{Request, Shared, StoreObserver, StoreWarning};
+use crate::render_identity::NativeIdentity;
+use crate::render_pending::{PendingState, Request, Shared, StoreObserver, StoreWarning};
 use crate::render_segment::MAX_DOCUMENTS;
 use crate::render_segment_buffer::SegmentBuffer;
 use crate::render_store::DocumentBackend;
@@ -46,6 +47,7 @@ pub struct DocumentWriter {
     pub(crate) observer: Arc<dyn StoreObserver>,
     pub(crate) worker: Mutex<Option<JoinHandle<()>>>,
     pub(crate) startup: Option<Startup>,
+    pub(crate) one_shot: bool,
 }
 
 impl DocumentStore for DocumentWriter {
@@ -54,6 +56,9 @@ impl DocumentStore for DocumentWriter {
     }
     fn contains(&self, key: &StoreKey) -> bool {
         !self.shared.disabled.load(Ordering::Acquire) && self.backend.contains(key)
+    }
+    fn writes_during_capture(&self) -> bool {
+        self.one_shot
     }
     fn resume(&self) {
         self.shared.admission.resume();
@@ -76,7 +81,7 @@ impl DocumentStore for DocumentWriter {
         if pending.keys.contains(&request.key) {
             return OfferOutcome::Present;
         }
-        if pending.closed
+        if pending.state != PendingState::Open
             || self.shared.disabled.load(Ordering::Acquire)
             || pending.keys.len() >= self.limits.keys
             || request.bytes > self.limits.key_bytes.saturating_sub(pending.bytes)
@@ -106,7 +111,10 @@ impl DocumentStore for DocumentWriter {
             .pending
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        pending.closed = true;
+        if pending.state == PendingState::Stopped {
+            return;
+        }
+        pending.state = PendingState::Stopped;
         while let Some(request) = pending.queue.pop_front() {
             pending.release(&request);
             pending.stats.drops += 1;
@@ -173,6 +181,7 @@ pub(crate) fn run(
     limits: WriterLimits,
     observer: Arc<dyn StoreObserver>,
     idle: Option<Sender<()>>,
+    cancellation: Option<&dyn NativeIdentity>,
 ) {
     let waiting = || {
         if let Some(idle) = &idle {
@@ -181,7 +190,7 @@ pub(crate) fn run(
     };
     loop {
         let (epoch, closed, allowed) = shared.admission.status();
-        if closed {
+        if closed || cancellation.is_some_and(NativeIdentity::cancelled) {
             return;
         }
         if !allowed {
@@ -194,10 +203,10 @@ pub(crate) fn run(
                 .pending
                 .lock()
                 .unwrap_or_else(|error| error.into_inner());
-            if pending.closed {
-                return;
-            }
             if pending.queue.is_empty() {
+                if pending.state != PendingState::Open {
+                    return;
+                }
                 None
             } else {
                 let count = MAX_DOCUMENTS.min(pending.queue.len());
@@ -222,6 +231,7 @@ pub(crate) fn run(
                 requests: &requests,
                 cache: cache.clone(),
                 backend: backend.clone(),
+                cancellation,
                 limit: limits.segment_bytes,
                 written: 0,
                 bytes: 0,
@@ -265,3 +275,7 @@ mod render_writer_tests;
 #[cfg(test)]
 #[path = "_tests_/render_writer_state_tests.rs"]
 mod render_writer_state_tests;
+
+#[cfg(test)]
+#[path = "_tests_/one_shot_writer_tests.rs"]
+mod one_shot_writer_tests;

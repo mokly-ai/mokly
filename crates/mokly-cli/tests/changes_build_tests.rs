@@ -176,7 +176,7 @@ fn html_only_changes_need_neither_node_nor_an_extraction_cache() {
     );
     let output = run_with_node(
         root.path(),
-        &["build"],
+        &["build", "--debug-timings"],
         Some(&root.path().join("missing-node")),
     );
     assert_eq!(
@@ -187,6 +187,16 @@ fn html_only_changes_need_neither_node_nor_an_extraction_cache() {
     );
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("Changes ready · 1 change"), "{stdout}");
-    assert!(!stdout.contains("  cache "), "{stdout}");
-    assert!(output.stderr.is_empty());
+    assert_eq!(stdout.matches("Mokly cache: ").count(), 1, "{stdout}");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        stderr
+            .lines()
+            .all(|line| line.starts_with("[mokly:timing] ")),
+        "{stderr}"
+    );
+    assert!(
+        !stderr.contains("\"stage\":\"review.base-extraction\""),
+        "{stderr}"
+    );
 }

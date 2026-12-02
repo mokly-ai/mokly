@@ -83,7 +83,7 @@ pub struct Runtime {
 }
 
 impl Runtime {
-    /// Enable persistent documents only at the Serve composition root.
+    /// Share persistent documents across this command's head and base runtimes.
     pub fn with_document_store(mut self, store: Arc<dyn DocumentStore>) -> Self {
         self.document_store = Some(store);
         self

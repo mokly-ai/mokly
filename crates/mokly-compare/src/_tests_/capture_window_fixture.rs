@@ -6,13 +6,13 @@ use std::sync::{Arc, Mutex, mpsc};
 use mokly_catalogue::config_types::{Config, ResolvedConfig};
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_catalogue::preparation::PreparedCatalogue;
-use mokly_graph::cache::MemoryCache;
+use mokly_graph::cache::{MemoryCache, RenderCache};
 use mokly_graph::capture_window::CaptureConsumer;
 use mokly_graph::delivery_inputs::DeliveryInputs;
 use mokly_graph::graph::Graph;
 use mokly_graph::types::{RenderGeneration, RenderGraph};
 use mokly_graph::workers::{RenderWorkers, RenderWorkersMock, ThreadWorkers};
-use mokly_html::composition::{Composed, ComposerMock};
+use mokly_html::composition::{Composed, Composer, ComposerMock};
 use mokly_html::parse;
 use mokly_model::axes::ColorScheme;
 use mokly_model::catalogue::{CatalogueModel, EntryContent, ModelEntry};
@@ -50,7 +50,7 @@ impl CaptureConsumer for ReleaseAfter<'_> {
     }
 }
 
-fn body(length: usize, mut seed: u32) -> String {
+pub(super) fn body(length: usize, mut seed: u32) -> String {
     let mut body = String::with_capacity(length);
     for _ in 0..length {
         seed ^= seed << 13;
@@ -115,7 +115,24 @@ pub(super) fn fixture(controlled: bool) -> Fixture {
                 usage: CatalogueUsage::Unavailable, warnings: vec![], resources: vec![], components: vec![], links: vec![],
             })
         }))));
-    let entries: Vec<ModelEntry> = (0..4)
+    let generation = generation(
+        4,
+        DeliveryInputs::default(),
+        composer,
+        Arc::new(MemoryCache::new(0, 0)),
+        workers,
+    );
+    Fixture { generation, filled }
+}
+
+pub(super) fn generation(
+    count: usize,
+    inputs: DeliveryInputs,
+    composer: Arc<dyn Composer>,
+    cache: Arc<dyn RenderCache>,
+    workers: Arc<dyn RenderWorkers>,
+) -> Arc<dyn RenderGeneration> {
+    let entries: Vec<ModelEntry> = (0..count)
         .map(|index| {
             ModelEntry {
         metadata: serde_json::from_value(json!({
@@ -127,7 +144,7 @@ pub(super) fn fixture(controlled: bool) -> Fixture {
         })
         .collect();
     let graph = Graph {
-        inputs: DeliveryInputs::default(),
+        inputs,
         tree: Arc::new(Unimock::new(
             SourceTreeMock::digest
                 .each_call(matching!(_))
@@ -135,11 +152,11 @@ pub(super) fn fixture(controlled: bool) -> Fixture {
         )),
         composer,
         stylesheets: Arc::new(Unimock::new(())),
-        cache: Arc::new(MemoryCache::new(0, 0)),
+        cache,
         workers,
         version: "test".into(),
     };
-    let generation = graph
+    graph
         .prepare(
             ResolvedConfig {
                 input: Config::default(),
@@ -168,6 +185,5 @@ pub(super) fn fixture(controlled: bool) -> Fixture {
             },
             None,
         )
-        .unwrap();
-    Fixture { generation, filled }
+        .unwrap()
 }

@@ -1,4 +1,6 @@
-//! Exact stdout assertions allow the measured phase durations to vary.
+//! Exact stdout assertions allow phase durations and cache paths to vary.
+
+use std::path::Path;
 
 pub const RENDERING: &str =
     "Loading configuration…\nLoading configuration (<duration>)\nRendering catalogue…\n";
@@ -14,6 +16,12 @@ pub fn masked_stdout(stdout: &[u8]) -> String {
         {
             masked.push_str(label);
             masked.push_str(" (<duration>)\n");
+        } else if let Some(directory) = line
+            .strip_prefix("Mokly cache: ")
+            .and_then(|directory| directory.strip_suffix('\n'))
+        {
+            assert!(Path::new(directory).is_absolute(), "{line}");
+            masked.push_str("Mokly cache: <directory>\n");
         } else {
             masked.push_str(line);
         }

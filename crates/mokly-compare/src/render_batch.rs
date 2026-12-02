@@ -8,6 +8,7 @@ use mokly_graph::document_codec::EncodedView;
 use mokly_graph::export_memory::ExportObserver;
 
 use crate::render_admission::Admission;
+use crate::render_identity::NativeIdentity;
 use crate::render_memory::{ExportMemory, SegmentMemory};
 use crate::render_pending::{Request, Shared};
 use crate::render_segment_buffer::{Append, SegmentBuffer};
@@ -19,6 +20,7 @@ pub(crate) struct Batch<'a> {
     pub(crate) requests: &'a [Request],
     pub(crate) cache: Arc<dyn RenderCache>,
     pub(crate) backend: Arc<dyn DocumentBackend>,
+    pub(crate) cancellation: Option<&'a dyn NativeIdentity>,
     pub(crate) limit: usize,
     pub(crate) written: usize,
     pub(crate) bytes: usize,
@@ -51,7 +53,7 @@ impl CacheOperation for Batch<'_> {
         self.shared.memory(None, buffer.known_bytes());
         let memory: Arc<dyn ExportObserver> = Arc::new(ExportMemory(self.shared.clone()));
         for request in self.requests {
-            if !self.admission.ready() {
+            if !self.ready() {
                 return;
             }
             let mut encoder = Encode {
@@ -73,9 +75,13 @@ impl CacheOperation for Batch<'_> {
 }
 
 impl Batch<'_> {
+    fn ready(&self) -> bool {
+        !self.cancellation.is_some_and(NativeIdentity::cancelled) && self.admission.ready()
+    }
+
     #[tracing::instrument(name = "render.store.write", skip_all)]
     fn publish(&mut self, buffer: &mut SegmentBuffer) -> bool {
-        if !self.admission.ready() {
+        if !self.ready() {
             return false;
         }
         let Some(built) = buffer.finish(self.backend.version()) else {

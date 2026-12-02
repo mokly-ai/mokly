@@ -26,7 +26,22 @@ impl SegmentCache for RenderDisk {
         if !self.prepare()? {
             return Ok(RawRead::Contended);
         }
-        self.cache.raw_read(key, Kind::Renders, self.capacity, true)
+        let read = self
+            .cache
+            .raw_read(key, Kind::Renders, self.capacity, true)?;
+        match (read, &self.leases) {
+            (RawRead::Entry(mut entry), Some(leases)) => {
+                match leases.hold(&self.cache, key, entry.token) {
+                    Ok(true) => Ok(RawRead::Entry(entry)),
+                    Ok(false) => Ok(RawRead::Contended),
+                    Err(error) => {
+                        entry.maintenance.get_or_insert(error);
+                        Ok(RawRead::Entry(entry))
+                    }
+                }
+            }
+            (read, _) => Ok(read),
+        }
     }
     fn inspect(&self, key: &str) -> Result<RawRead> {
         if !self.prepare()? {
@@ -45,14 +60,29 @@ impl SegmentCache for RenderDisk {
             Sha256::digest(bytes).into(),
             Kind::Renders,
             self.capacity,
+            self.leases.as_ref(),
         )
+    }
+    fn retained_publication(&self, key: &str) -> Option<RecordToken> {
+        self.leases.as_ref()?.publication(key)
     }
     fn invalidate(&self, key: &str, token: Option<RecordToken>) -> Result<Mutation> {
         if !self.prepare()? {
             return Ok(Mutation::Skipped(SkipReason::Contended));
         }
+        if let Some(leases) = &self.leases {
+            leases.reject(key);
+        }
         self.cache
             .raw_invalidate(key, token, Kind::Renders, self.capacity)
+    }
+    fn finish(&self) -> Result<()> {
+        if let Some(leases) = &self.leases
+            && self.ready.load(Ordering::Acquire)
+        {
+            leases.release(self.capacity)?;
+        }
+        Ok(())
     }
 }
 
@@ -74,10 +104,7 @@ impl RenderDisk {
         else {
             return Ok(false);
         };
-        let mut records = self
-            .cache
-            .storage
-            .bundle_records(&namespace.join("entries"), self.capacity)?;
+        let mut records = self.cache.trim_render_entries(&namespace, self.capacity)?;
         let floor = records
             .iter()
             .filter_map(|record| record.receipt.as_ref())

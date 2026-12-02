@@ -11,10 +11,13 @@ use mokly_sidecar::bundle_store::RecordToken;
 use crate::bundle_cache_types::{Mutation, RawRead};
 use crate::cache::DiskCache;
 use crate::error::Result;
+use crate::render_leases::RenderLeases;
 use crate::render_segment_buffer::BuiltSegment;
 
 /// Fixed production disk bound, independent of the process render cache.
-pub const CAPACITY: u64 = 128 * 1024 * 1024;
+pub const CAPACITY: u64 = 2 * 1024 * 1024 * 1024;
+
+const SERVE_INDEX_LIMIT: usize = 16_384;
 
 /// A completed optional segment write.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -40,8 +43,16 @@ pub trait SegmentCache: Send + Sync {
     fn inspect(&self, key: &str) -> Result<RawRead>;
     /// Publish one bounded durable segment.
     fn replace(&self, key: &str, bytes: &[u8]) -> Result<Mutation>;
+    /// Find the publication of a segment held by the current command.
+    fn retained_publication(&self, _key: &str) -> Option<RecordToken> {
+        None
+    }
     /// Reject only the observed publication.
     fn invalidate(&self, key: &str, token: Option<RecordToken>) -> Result<Mutation>;
+    /// Release command leases and restore the retained bound.
+    fn finish(&self) -> Result<()> {
+        Ok(())
+    }
 }
 
 /// Host render kind, sharing existing storage, locks, and durability.
@@ -50,6 +61,7 @@ pub struct RenderDisk {
     pub(crate) capacity: u64,
     pub(crate) ready: AtomicBool,
     pub(crate) initial: Mutex<Option<Vec<String>>>,
+    pub(crate) leases: Option<RenderLeases>,
 }
 
 impl RenderDisk {
@@ -60,7 +72,14 @@ impl RenderDisk {
             capacity,
             ready: AtomicBool::new(false),
             initial: Mutex::new(None),
+            leases: None,
         }
+    }
+
+    /// Hold the entries used by one command, with a cache for final cleanup.
+    pub fn with_command_leases(mut self, cleanup: Arc<DiskCache>) -> Self {
+        self.leases = Some(RenderLeases::new(cleanup));
+        self
     }
 }
 
@@ -81,6 +100,10 @@ pub trait DocumentBackend: Send + Sync {
     fn version(&self) -> &str;
     /// Publish an already built segment while its fixed workspace remains charged.
     fn save(&self, segment: &BuiltSegment<'_>) -> WriteOutcome;
+    /// Release command-owned entries after the writer joins.
+    fn finish(&self) -> Result<()> {
+        Ok(())
+    }
 }
 
 /// Versioned segment reader with a process-local document index.
@@ -93,6 +116,8 @@ pub struct CachedDocuments {
     pub(crate) maintenance: Mutex<()>,
     pub(crate) faults: Mutex<VecDeque<EntryFault>>,
     pub(crate) enabled: AtomicBool,
+    pub(crate) index_limit: usize,
+    pub(crate) one_shot: bool,
 }
 
 #[derive(Clone)]
@@ -121,7 +146,16 @@ impl CachedDocuments {
             maintenance: Mutex::new(()),
             faults: Mutex::new(VecDeque::new()),
             enabled: AtomicBool::new(true),
+            index_limit: SERVE_INDEX_LIMIT,
+            one_shot: false,
         }
+    }
+
+    /// Index all stored keys a one-shot command can read back during assembly.
+    pub fn for_command(mut self) -> Self {
+        self.index_limit = usize::MAX;
+        self.one_shot = true;
+        self
     }
 }
 
@@ -145,6 +179,9 @@ impl DocumentBackend for CachedDocuments {
     }
     fn save(&self, segment: &BuiltSegment<'_>) -> WriteOutcome {
         self.save_segment(segment)
+    }
+    fn finish(&self) -> Result<()> {
+        self.cache.finish()
     }
 }
 

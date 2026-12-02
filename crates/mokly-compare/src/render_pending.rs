@@ -72,10 +72,17 @@ pub(crate) struct Pending {
     pub(crate) queue: VecDeque<Request>,
     pub(crate) keys: BTreeSet<StoreKey>,
     pub(crate) bytes: usize,
-    pub(crate) closed: bool,
+    pub(crate) state: PendingState,
     pub(crate) stats: StoreStats,
     pub(crate) strings: usize,
     pub(crate) active_capacity: usize,
+}
+
+#[derive(Clone, Copy, Eq, PartialEq)]
+pub(crate) enum PendingState {
+    Open,
+    Draining,
+    Stopped,
 }
 
 impl Pending {
@@ -127,7 +134,7 @@ impl Shared {
                 queue,
                 keys: BTreeSet::new(),
                 bytes,
-                closed: false,
+                state: PendingState::Open,
                 stats,
                 strings: 0,
                 active_capacity: 0,

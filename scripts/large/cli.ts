@@ -36,7 +36,10 @@ try {
     await warnUnignored(repository, fixture.root);
     process.stdout.write(
       JSON.stringify(
-        await benchmark(fixture, input.selected, input.sidecars, input),
+        await benchmark(fixture, input.selected, input.sidecars, {
+          ...input,
+          buildCacheStates: ["cold", "warm"],
+        }),
         null,
         2,
       ) + "\n",

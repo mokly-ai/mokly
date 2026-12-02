@@ -17,6 +17,7 @@ use mokly_publish::runtime;
 use mokly_publish::snapshot::Prepared;
 use mokly_sidecar::pool::SidecarPool;
 
+use crate::render_store_runtime::CommandDocuments;
 use crate::static_runtime::{self, Context, PublicationInput};
 
 pub(super) struct Output {
@@ -27,6 +28,7 @@ pub(super) struct Output {
     pub(super) pool: Arc<Mutex<Option<Arc<dyn SidecarPool>>>>,
     pub(super) phases: Arc<dyn Phases>,
     pub(super) cache: Arc<dyn RenderCache>,
+    pub(super) documents: Arc<CommandDocuments>,
 }
 impl StaticOutput for Output {
     fn build(
@@ -54,6 +56,7 @@ impl StaticOutput for Output {
             pool: self.pool.clone(),
             phases: self.phases.clone(),
             cache: self.cache.clone(),
+            documents: self.documents.clone(),
         };
         let publication = PublicationInput {
             identity: request.publication.clone(),

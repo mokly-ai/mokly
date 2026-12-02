@@ -96,6 +96,10 @@ pub trait DocumentStore: Send + Sync {
     fn contains(&self, _key: &StoreKey) -> bool {
         false
     }
+    /// Whether a capture may offer a document before the full side finishes.
+    fn writes_during_capture(&self) -> bool {
+        false
+    }
     /// Release optional writes after the first completed Changes publication.
     fn resume(&self) {}
     /// Read without bypassing the caller's current-side validation.

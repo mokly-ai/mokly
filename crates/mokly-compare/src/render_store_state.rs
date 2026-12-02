@@ -134,7 +134,7 @@ impl CachedDocuments {
                         start,
                     });
                     for document in header.documents {
-                        if entries.len() < 16_384 {
+                        if entries.len() < self.index_limit {
                             entries.entry(StoreKey(document.key)).or_insert_with(|| {
                                 SegmentPosition {
                                     segment: segment.clone(),

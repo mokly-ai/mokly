@@ -31,6 +31,7 @@ use mokly_static::filesystem::{Files, SystemFiles};
 use mokly_static::fingerprint::CapturedTree;
 use mokly_static::transaction::{OutputTransactions, Transaction, Transactions};
 
+use crate::render_store_runtime::CommandDocuments;
 #[cfg(debug_assertions)]
 use crate::test_faults;
 use crate::{changes_runtime, static_setup, viewer_assets};
@@ -43,6 +44,7 @@ pub(super) struct Context {
     pub(super) pool: Arc<Mutex<Option<Arc<dyn SidecarPool>>>>,
     pub(super) phases: Arc<dyn Phases>,
     pub(super) cache: Arc<dyn RenderCache>,
+    pub(super) documents: Arc<CommandDocuments>,
 }
 
 pub(super) struct PublicationInput {

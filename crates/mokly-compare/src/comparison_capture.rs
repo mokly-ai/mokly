@@ -178,3 +178,7 @@ mod capture_usage;
 #[cfg(test)]
 #[path = "_tests_/capture_usage_tests.rs"]
 mod capture_usage_tests;
+
+#[cfg(test)]
+#[path = "_tests_/one_shot_capture_store_tests.rs"]
+mod one_shot_capture_store_tests;

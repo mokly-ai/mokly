@@ -1,18 +1,20 @@
 //! Bounded stripe ownership and room reservation before bundle payload IO.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use mokly_platform::locks::FileLock;
 use mokly_sidecar::bundle_outcomes::SkipReason;
 
-use crate::bundle_cache_types::BundleReceipt;
+use crate::bundle_cache_types::{BundleReceipt, BundleRecord};
 use crate::cache::DiskCache;
 use crate::cache_lock::entry_lock_path;
 use crate::cache_types::Kind;
 use crate::error::Result;
+use crate::render_leases;
 
 /// Each stripe is attempted once, including eviction and stale-stage cleanup.
+#[derive(Default)]
 pub(crate) struct StripeGuards {
     attempted: BTreeMap<PathBuf, bool>,
     held: Vec<Box<dyn FileLock>>,
@@ -52,15 +54,37 @@ pub(crate) enum Reservation {
     Skipped(SkipReason),
 }
 
+pub(crate) struct ReservationBudget {
+    pub(crate) kind: Kind,
+    pub(crate) capacity: u64,
+    pub(crate) allow_held_overage: bool,
+}
+
 impl DiskCache {
-    pub(crate) fn raw_clean_trash(&self, namespace: &Path, capacity: u64) -> Result<bool> {
+    fn raw_records(
+        &self,
+        directory: &Path,
+        kind: Kind,
+        capacity: u64,
+    ) -> Result<Vec<BundleRecord>> {
+        let limit = if kind == Kind::Renders {
+            u64::MAX
+        } else {
+            capacity
+        };
+        self.storage.bundle_records(directory, limit)
+    }
+
+    pub(crate) fn raw_clean_trash(
+        &self,
+        namespace: &Path,
+        kind: Kind,
+        capacity: u64,
+    ) -> Result<bool> {
         let mut cleaned = true;
-        for record in self
-            .storage
-            .bundle_records(&namespace.join("trash"), capacity)?
-        {
+        for record in self.raw_records(&namespace.join("trash"), kind, capacity)? {
             self.check()?;
-            if record.bytes > capacity {
+            if kind != Kind::Renders && record.bytes > capacity {
                 cleaned = false;
             } else {
                 self.storage
@@ -70,64 +94,70 @@ impl DiskCache {
         Ok(cleaned)
     }
 
-    pub(crate) fn raw_reserve(
+    fn raw_clean_stages(
         &self,
         namespace: &Path,
-        key: &str,
-        needed: u64,
-        runtime_digest: [u8; 32],
-        kind: Kind,
-        capacity: u64,
-    ) -> Result<Reservation> {
-        let mut guards = StripeGuards::new(entry_lock_path(namespace, kind, key));
-        for record in self
-            .storage
-            .bundle_records(&namespace.join("staging"), capacity)?
-        {
+        budget: &ReservationBudget,
+        guards: &mut StripeGuards,
+    ) -> Result<()> {
+        let ReservationBudget { kind, capacity, .. } = *budget;
+        let staging = namespace.join("staging");
+        let trash = namespace.join("trash");
+        for record in self.raw_records(&staging, kind, capacity)? {
             if guards.acquire(self, namespace, kind, &record.key)? {
-                self.storage.bundle_retire(
-                    &namespace.join("staging").join(record.key),
-                    &namespace.join("trash"),
-                )?;
+                self.storage
+                    .bundle_retire(&staging.join(record.key), &trash)?;
             }
         }
-        if !self.raw_clean_trash(namespace, capacity)? {
-            return Ok(Reservation::Skipped(SkipReason::Capacity));
-        }
-        let Some(used) = self.raw_next_used(namespace, kind, capacity)? else {
-            return Ok(Reservation::Skipped(SkipReason::SequenceExhausted));
-        };
-        let mut entries = self
-            .storage
-            .bundle_records(&namespace.join("entries"), capacity)?;
-        if entries.iter().any(|record| record.bytes > capacity) {
-            return Ok(Reservation::Skipped(SkipReason::Capacity));
-        }
-        if entries.iter().any(|record| record.key == key) {
-            self.storage.bundle_retire(
-                &namespace.join("entries").join(key),
-                &namespace.join("trash"),
-            )?;
-            if !self.raw_clean_trash(namespace, capacity)? {
-                return Ok(Reservation::Skipped(SkipReason::Capacity));
-            }
-            entries.retain(|record| record.key != key);
-        }
-        let stages = self
-            .storage
-            .bundle_records(&namespace.join("staging"), capacity)?;
-        let staged = stages.iter().fold(0u64, |total, record| {
+        Ok(())
+    }
+
+    fn raw_staged_bytes(&self, namespace: &Path, kind: Kind, capacity: u64) -> Result<u64> {
+        let stages = self.raw_records(&namespace.join("staging"), kind, capacity)?;
+        Ok(stages.iter().fold(0, |total, record| {
             total.saturating_add(if record.receipt.is_some() {
                 record.bytes
             } else {
                 capacity
             })
-        });
+        }))
+    }
+
+    pub(crate) fn raw_retire_entry(&self, namespace: &Path, kind: Kind, key: &str) -> Result<bool> {
+        let _lease = if kind == Kind::Renders {
+            let Some(lease) = self.bundle_lock(&render_leases::lock_path(namespace, key), false)?
+            else {
+                return Ok(false);
+            };
+            Some(lease)
+        } else {
+            None
+        };
+        self.storage.bundle_retire(
+            &namespace.join("entries").join(key),
+            &namespace.join("trash"),
+        )?;
+        Ok(true)
+    }
+
+    fn raw_evict(
+        &self,
+        namespace: &Path,
+        budget: &ReservationBudget,
+        guards: &mut StripeGuards,
+        entries: &mut Vec<BundleRecord>,
+        reserved: u64,
+    ) -> Result<bool> {
+        let ReservationBudget {
+            kind,
+            capacity,
+            allow_held_overage,
+        } = *budget;
         let mut total = entries
             .iter()
-            .fold(needed.saturating_add(staged), |sum, record| {
-                sum.saturating_add(record.bytes)
-            });
+            .fold(reserved, |sum, record| sum.saturating_add(record.bytes));
+        let mut protected = 0u64;
+        let mut removed = BTreeSet::new();
         entries.sort_by(|left, right| {
             (
                 left.receipt.as_ref().map_or(0, |receipt| receipt.used),
@@ -138,22 +168,88 @@ impl DiskCache {
                     &right.key,
                 ))
         });
-        for record in entries {
+        for record in entries.iter() {
             if total <= capacity {
                 break;
             }
-            if guards.acquire(self, namespace, kind, &record.key)? {
-                self.storage.bundle_retire(
-                    &namespace.join("entries").join(record.key),
-                    &namespace.join("trash"),
-                )?;
-                if !self.raw_clean_trash(namespace, capacity)? {
-                    return Ok(Reservation::Skipped(SkipReason::Capacity));
+            if !guards.acquire(self, namespace, kind, &record.key)? {
+                continue;
+            }
+            if self.raw_retire_entry(namespace, kind, &record.key)? {
+                if !self.raw_clean_trash(namespace, kind, capacity)? {
+                    return Ok(false);
                 }
                 total = total.saturating_sub(record.bytes);
+                removed.insert(record.key.clone());
+            } else {
+                protected = protected.saturating_add(record.bytes);
             }
         }
-        if total > capacity {
+        entries.retain(|record| !removed.contains(&record.key));
+        Ok(
+            total <= capacity
+                || (allow_held_overage && total.saturating_sub(protected) <= capacity),
+        )
+    }
+
+    pub(crate) fn trim_render_entries(
+        &self,
+        namespace: &Path,
+        capacity: u64,
+    ) -> Result<Vec<BundleRecord>> {
+        let kind = Kind::Renders;
+        let budget = ReservationBudget {
+            kind,
+            capacity,
+            allow_held_overage: false,
+        };
+        let mut guards = StripeGuards::default();
+        self.raw_clean_stages(namespace, &budget, &mut guards)?;
+        self.raw_clean_trash(namespace, kind, capacity)?;
+        let staged = self.raw_staged_bytes(namespace, kind, capacity)?;
+        let mut entries = self.raw_records(&namespace.join("entries"), kind, capacity)?;
+        self.raw_evict(namespace, &budget, &mut guards, &mut entries, staged)?;
+        Ok(entries)
+    }
+
+    pub(crate) fn raw_reserve(
+        &self,
+        namespace: &Path,
+        key: &str,
+        needed: u64,
+        runtime_digest: [u8; 32],
+        budget: ReservationBudget,
+    ) -> Result<Reservation> {
+        let ReservationBudget { kind, capacity, .. } = budget;
+        let mut guards = StripeGuards::new(entry_lock_path(namespace, kind, key));
+        self.raw_clean_stages(namespace, &budget, &mut guards)?;
+        if !self.raw_clean_trash(namespace, kind, capacity)? {
+            return Ok(Reservation::Skipped(SkipReason::Capacity));
+        }
+        let Some(used) = self.raw_next_used(namespace, kind, capacity)? else {
+            return Ok(Reservation::Skipped(SkipReason::SequenceExhausted));
+        };
+        let mut entries = self.raw_records(&namespace.join("entries"), kind, capacity)?;
+        if kind != Kind::Renders && entries.iter().any(|record| record.bytes > capacity) {
+            return Ok(Reservation::Skipped(SkipReason::Capacity));
+        }
+        if entries.iter().any(|record| record.key == key) {
+            if !self.raw_retire_entry(namespace, kind, key)? {
+                return Ok(Reservation::Skipped(SkipReason::Contended));
+            }
+            if !self.raw_clean_trash(namespace, kind, capacity)? {
+                return Ok(Reservation::Skipped(SkipReason::Capacity));
+            }
+            entries.retain(|record| record.key != key);
+        }
+        let staged = self.raw_staged_bytes(namespace, kind, capacity)?;
+        if !self.raw_evict(
+            namespace,
+            &budget,
+            &mut guards,
+            &mut entries,
+            needed.saturating_add(staged),
+        )? {
             return Ok(Reservation::Skipped(SkipReason::Capacity));
         }
         let receipt = BundleReceipt {

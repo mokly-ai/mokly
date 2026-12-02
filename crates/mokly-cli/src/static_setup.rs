@@ -16,6 +16,7 @@ use mokly_static::modules;
 
 use crate::bundle_runtime::Reporting;
 use crate::render_runtime::Services;
+use crate::render_store_runtime::{self, Lifetime};
 use crate::static_runtime::Context;
 use crate::{changes_runtime, viewer_assets};
 
@@ -50,20 +51,22 @@ pub(super) fn setup(
     if let Err(source) = modules::validate(&viewer) {
         return Err(BuildError::Static { source });
     }
-    let services = match Services::new(
+    let diagnostics = Arc::new(RenderDiagnostics(context.phases.clone()));
+    let reporter = changes_runtime::reporter(
+        context.phases.clone(),
+        context.style.clone(),
+        context.redactor.clone(),
+    );
+    let mut services = match Services::new(
         tree.clone(),
         cwd,
         &config.repo_root,
         &options.common,
-        Arc::new(RenderDiagnostics(context.phases.clone())),
+        diagnostics.clone(),
         context.cancellation.clone(),
         context.cache.clone(),
         Reporting {
-            directory: changes_runtime::reporter(
-                context.phases.clone(),
-                context.style.clone(),
-                context.redactor.clone(),
-            ),
+            directory: reporter.clone(),
             mode: context.style.mode,
         },
         Some(context.phases.clone()),
@@ -76,6 +79,22 @@ pub(super) fn setup(
             });
         }
     };
+    let documents = context.documents.get_or_init(|| {
+        render_store_runtime::store(
+            &config.repo_root,
+            context.cancellation.clone(),
+            context.cache.clone(),
+            reporter,
+            diagnostics,
+            context.style.mode,
+            Lifetime::OneShot,
+        )
+    });
+    services.runtime = Arc::new(
+        (*services.runtime)
+            .clone()
+            .with_document_store(documents.clone()),
+    );
     Ok(Setup {
         services,
         viewer,

@@ -114,6 +114,7 @@ impl ServeServices {
             reporting.directory.clone(),
             diagnostics.clone(),
             reporting.mode,
+            render_store_runtime::Lifetime::Serve,
         );
         let services = match Services::new(
             tree.clone(),

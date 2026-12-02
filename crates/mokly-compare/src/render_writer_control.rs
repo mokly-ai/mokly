@@ -11,7 +11,7 @@ use mokly_graph::write_activity::{WriteActivity, WriteReadiness};
 use mokly_model::material::digest;
 
 use crate::render_identity::NativeIdentity;
-use crate::render_pending::{Shared, StoreObserver, StoreWarning};
+use crate::render_pending::{PendingState, Shared, StoreObserver, StoreWarning};
 use crate::render_store::DocumentBackend;
 use crate::render_writer::{self, DocumentWriter, WriterLimits};
 
@@ -31,6 +31,11 @@ impl Startup {
             format!("{}:{}:{image:?}", self.context.len(), self.context).as_bytes(),
         ))
     }
+}
+
+pub(crate) enum Preparation {
+    Serve(Startup),
+    OneShot(Startup),
 }
 
 impl DocumentWriter {
@@ -62,7 +67,32 @@ impl DocumentWriter {
         observer: Arc<dyn StoreObserver>,
         startup: Startup,
     ) -> Self {
-        Self::start(backend, cache, limits, observer, Some(startup), None)
+        Self::start(
+            backend,
+            cache,
+            limits,
+            observer,
+            Some(Preparation::Serve(startup)),
+            None,
+        )
+    }
+
+    /// Prepare the index before rendering and admit writes as they arrive.
+    pub fn one_shot(
+        backend: Arc<dyn DocumentBackend>,
+        cache: Arc<dyn RenderCache>,
+        limits: WriterLimits,
+        observer: Arc<dyn StoreObserver>,
+        startup: Startup,
+    ) -> Self {
+        Self::start(
+            backend,
+            cache,
+            limits,
+            observer,
+            Some(Preparation::OneShot(startup)),
+            None,
+        )
     }
 
     /// Start the writer. The writer thread owns `idle` and sends on it each
@@ -73,29 +103,51 @@ impl DocumentWriter {
         cache: Arc<dyn RenderCache>,
         limits: WriterLimits,
         observer: Arc<dyn StoreObserver>,
-        startup: Option<Startup>,
+        preparation: Option<Preparation>,
         idle: Option<Sender<()>>,
     ) -> Self {
+        let (startup, one_shot) = match preparation {
+            Some(Preparation::Serve(startup)) => (Some(startup), false),
+            Some(Preparation::OneShot(startup)) => (Some(startup), true),
+            None => (None, false),
+        };
         let shared = Arc::new(Shared::new(
             limits.keys,
             limits.key_bytes,
-            startup.is_some(),
+            startup.is_some() && !one_shot,
         ));
         observer.state(shared.stats());
+        if one_shot {
+            initialize(
+                startup.as_ref(),
+                &shared,
+                backend.as_ref(),
+                observer.as_ref(),
+            );
+        }
         let pending = shared.clone();
         let sink = observer.clone();
         let storage = backend.clone();
         let initializing = startup.clone();
+        let dispatch = tracing::dispatcher::get_default(Clone::clone);
         let worker = thread::Builder::new()
             .name("mokly-documents".into())
             .spawn(move || {
-                initialize(
-                    initializing.as_ref(),
-                    pending.as_ref(),
-                    storage.as_ref(),
-                    sink.as_ref(),
-                );
-                render_writer::run(pending, cache, storage, limits, sink, idle);
+                tracing::dispatcher::with_default(&dispatch, || {
+                    if !one_shot {
+                        initialize(
+                            initializing.as_ref(),
+                            &pending,
+                            storage.as_ref(),
+                            sink.as_ref(),
+                        );
+                    }
+                    let cancellation = initializing
+                        .as_ref()
+                        .filter(|_| one_shot)
+                        .map(|startup| startup.identity.as_ref());
+                    render_writer::run(pending, cache, storage, limits, sink, idle, cancellation);
+                })
             });
         let (worker, unavailable) = match worker {
             Ok(worker) => (Some(worker), false),
@@ -114,12 +166,34 @@ impl DocumentWriter {
             observer,
             worker: Mutex::new(worker),
             startup,
+            one_shot,
         }
     }
 
     /// Join the already stopped writer at its command lifetime boundary.
     pub fn shutdown(&self) {
         self.stop();
+        self.join(false);
+    }
+
+    /// Finish admitted work before joining the writer and releasing command leases.
+    pub fn finish(&self) {
+        {
+            let mut pending = self
+                .shared
+                .pending
+                .lock()
+                .unwrap_or_else(|error| error.into_inner());
+            if pending.state == PendingState::Open {
+                pending.state = PendingState::Draining;
+                self.shared.emit(pending.stats, self.observer.as_ref());
+            }
+        }
+        self.shared.admission.notify();
+        self.join(true);
+    }
+
+    fn join(&self, drained: bool) {
         let worker = self
             .worker
             .lock()
@@ -127,6 +201,15 @@ impl DocumentWriter {
             .take();
         if let Some(worker) = worker {
             let _ = worker.join();
+            if drained {
+                self.stop();
+            }
+            if self.one_shot
+                && self.backend.finish().is_err()
+                && !self.shared.disabled.swap(true, Ordering::AcqRel)
+            {
+                self.observer.warning(StoreWarning::Directory);
+            }
         }
     }
 }

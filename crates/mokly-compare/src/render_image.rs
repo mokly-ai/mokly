@@ -24,7 +24,7 @@ pub trait ImageSource: Send + Sync {
 pub struct SystemImage {
     /// Unique native build identity embedded by the native build script.
     pub embedded: String,
-    /// Lifetime of this Serve command.
+    /// Lifetime of the command that uses the store.
     pub cancellation: Arc<dyn Cancellation>,
 }
 

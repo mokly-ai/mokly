@@ -14,7 +14,7 @@ use mokly_graph::key::NodeKey;
 use crate::render_pending::TraceStoreObserver;
 use crate::render_store::DocumentBackend;
 use crate::render_writer::{DocumentWriter, WriterLimits};
-use crate::render_writer_control::Startup;
+use crate::render_writer_control::{Preparation, Startup};
 
 /// A writer and the signals that its thread sends each time that it is idle.
 pub(crate) struct IdleWriter {
@@ -37,7 +37,7 @@ impl IdleWriter {
             cache,
             limits,
             Arc::new(TraceStoreObserver),
-            startup,
+            startup.map(Preparation::Serve),
             Some(sender),
         ));
         Self { store, idle }

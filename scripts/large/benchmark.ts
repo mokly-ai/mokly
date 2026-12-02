@@ -11,13 +11,12 @@ import {
 } from "./acceptance_build.js";
 import { browse } from "./browse.js";
 import { browserMeasurement } from "./browser_measurement.js";
-import { buildLiveness } from "./build_liveness.js";
 import type { LivenessTimer } from "./build_liveness.js";
+import { measureBuild } from "./build_measurement.js";
 import { changes } from "./changes.js";
 import { comparisonProfile } from "./comparison_profile.js";
-import { inputProfile } from "./input_profile.js";
 import { DEFAULT_MEMORY_STOP_KIB } from "./memory.js";
-import { start, stop, waitFor } from "./process.js";
+import { start, waitFor } from "./process.js";
 import { renderStorePreparation } from "./render_store.js";
 import { prepareWarmSeed, type WarmSeedResult } from "./render_store_seed.js";
 import { finishRun } from "./run_output.js";
@@ -27,6 +26,7 @@ import { WATCH_BROWSER_TIMEOUT_MS, watch } from "./watch.js";
 import type { WatchMeasurement } from "./watch.js";
 
 export type Scenario = "build" | "serve" | "changes" | "watch" | "startup";
+type BuildCacheState = "cold" | "warm";
 export const scenarios: readonly Scenario[] = [
   "build",
   "serve",
@@ -51,6 +51,7 @@ export async function benchmark(
     sidecarTimeoutMs?: number;
     buildChanges?: boolean;
     buildDeadlineMs?: number;
+    buildCacheStates?: readonly BuildCacheState[];
     acceptanceForFixture?: (
       fixture: PreparedFixture,
     ) => Promise<AcceptanceBuild>;
@@ -117,6 +118,7 @@ export async function benchmark(
     results,
   };
   let active: Scenario | undefined;
+  let activeBuildState: BuildCacheState | undefined;
   const completedEdits: WatchMeasurement[] = [];
   try {
     const accept = options.acceptanceForFixture ?? acceptanceForFixture;
@@ -128,50 +130,41 @@ export async function benchmark(
       : undefined;
     for (const scenario of selected) {
       active = scenario;
+      activeBuildState = undefined;
       process.stderr.write(`Benchmark ${scenario}: starting\n`);
       if (scenario === "build") {
-        const beginning = performance.now();
-        const running = start(
-          [
-            cli,
-            "build",
-            ...common,
-            "--strict",
-            ...comparisonArguments(
-              fixture.baseline,
-              options.buildChanges !== false,
-            ),
-          ],
-          fixture.root,
-          memoryStopKiB,
-          options.sidecarTimeoutMs,
-          { environment, onOutputLine: () => liveness.line() },
-        );
-        renderStore.observe(running, "build");
-        const liveness = buildLiveness(
-          running,
-          fixture.root,
-          options.buildDeadlineMs ?? 300_000,
-          () => stop(running),
-          options.buildLivenessTimer,
-        );
-        try {
-          await liveness.wait();
-          if (running.child.signalCode !== null)
-            throw new Error("Build exceeded the harness liveness deadline");
-          const memory = await running.finishMemory();
+        const args = [
+          cli,
+          "build",
+          ...common,
+          "--strict",
+          ...comparisonArguments(
+            fixture.baseline,
+            options.buildChanges !== false,
+          ),
+        ];
+        for (const state of options.buildCacheStates ?? [undefined]) {
+          activeBuildState = state;
+          if (state === "cold" && (!emptyCacheRoot || results.length > 0))
+            await renderStore.cold(scenario);
+          const name = state ? `build-${state}` : scenario;
+          const measurement = await measureBuild({
+            root: fixture.root,
+            name,
+            args,
+            memoryStopKiB,
+            sidecarTimeoutMs: options.sidecarTimeoutMs,
+            deadlineMs: report.buildDeadlineMs,
+            livenessTimer: options.buildLivenessTimer,
+            environment,
+            observe: renderStore.observe,
+          });
           results.push({
             scenario,
+            ...(state ? { state } : {}),
             status: "measured",
             ...(acceptanceBuild ? { acceptanceBuild } : {}),
-            elapsedMs: performance.now() - beginning,
-            ...memory,
-            inputProfile: inputProfile(running.timings, memory.observations),
-          });
-        } finally {
-          liveness.finish();
-          await finishRun(fixture.root, "build", running).catch((error) => {
-            if (!liveness.expired) throw error;
+            ...measurement,
           });
         }
         continue;
@@ -265,6 +258,7 @@ export async function benchmark(
     )
       results.push({
         scenario: active,
+        ...(activeBuildState ? { state: activeBuildState } : {}),
         status: "failed",
         reason: error instanceof Error ? error.message : String(error),
         ...(active === "watch" ? { completedEdits } : {}),

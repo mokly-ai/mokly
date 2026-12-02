@@ -135,9 +135,10 @@ impl DiskCache {
         if current.is_some() && current != token {
             return Ok(Mutation::Skipped(SkipReason::Changed));
         }
-        self.storage
-            .bundle_retire(&target, &namespace.join("trash"))?;
-        self.raw_clean_trash(&namespace, capacity)?;
+        if !self.raw_retire_entry(&namespace, kind, key)? {
+            return Ok(Mutation::Skipped(SkipReason::Contended));
+        }
+        self.raw_clean_trash(&namespace, kind, capacity)?;
         Ok(Mutation::Invalidated)
     }
 }

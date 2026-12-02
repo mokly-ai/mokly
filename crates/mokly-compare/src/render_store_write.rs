@@ -17,6 +17,14 @@ impl CachedDocuments {
         if !self.enabled.load(Ordering::Acquire) {
             return WriteOutcome::Skipped;
         }
+        let command_guard = if self.one_shot {
+            let Ok(guard) = self.maintenance.try_lock() else {
+                return WriteOutcome::Skipped;
+            };
+            Some(guard)
+        } else {
+            None
+        };
         let bytes = built.bytes();
         let segment = digest(bytes);
         let header_digest = built.header_digest;
@@ -24,23 +32,27 @@ impl CachedDocuments {
         match self.cache.replace(&segment, bytes) {
             Ok(Mutation::Written) => {
                 let mut fault = false;
-                if let Ok(_maintenance) = self.maintenance.try_lock() {
+                if let Some(_maintenance) =
+                    command_guard.or_else(|| self.maintenance.try_lock().ok())
+                {
                     fault = match self.initialize() {
                         Ok(Some(fault)) => fault,
                         Ok(None) | Err(Error::Cancelled) => false,
                         Err(_) => true,
                     };
-                    let publication = match self.cache.inspect(&segment) {
-                        Ok(RawRead::Entry(entry)) if entry.bytes == bytes.len() as u64 => {
-                            Some(entry.token)
+                    let publication = self.cache.retained_publication(&segment).or_else(|| {
+                        match self.cache.inspect(&segment) {
+                            Ok(RawRead::Entry(entry)) if entry.bytes == bytes.len() as u64 => {
+                                Some(entry.token)
+                            }
+                            Err(Error::Cancelled) => None,
+                            Err(_) => {
+                                fault = true;
+                                None
+                            }
+                            _ => None,
                         }
-                        Err(Error::Cancelled) => None,
-                        Err(_) => {
-                            fault = true;
-                            None
-                        }
-                        _ => None,
-                    };
+                    });
                     if let (Some(index), Some(token)) = (self.index.load_full(), publication) {
                         let mut index = index.as_ref().clone();
                         let segment = Arc::new(SegmentIdentity {
@@ -52,7 +64,9 @@ impl CachedDocuments {
                         });
                         for document in built.positions.iter().flatten() {
                             let key = String::from_utf8_lossy(&document.key).into_owned();
-                            if index.len() < 16_384 || index.contains_key(&StoreKey(key.clone())) {
+                            if index.len() < self.index_limit
+                                || index.contains_key(&StoreKey(key.clone()))
+                            {
                                 index.insert(
                                     StoreKey(key),
                                     SegmentPosition {

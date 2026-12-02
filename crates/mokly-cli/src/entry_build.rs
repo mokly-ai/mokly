@@ -13,6 +13,7 @@ use mokly_cli::redaction::Redactor;
 
 use crate::interrupts::Interrupts;
 use crate::one_shot::{Lines, command_output};
+use crate::render_store_runtime::{self, CommandDocuments};
 use crate::static_runtime::{self, Context};
 use crate::terminal::Terminal;
 use crate::{command_diagnostics, render_runtime, serve_trace};
@@ -65,8 +66,14 @@ pub(super) fn run(
         pool: interrupts.pool.clone(),
         phases: lines.clone(),
         cache,
+        documents: Arc::new(CommandDocuments::new()),
     };
     let result = static_runtime::run(&cwd, options, &context, None);
+    render_store_runtime::finish(
+        &context.documents,
+        result.is_ok(),
+        context.cancellation.as_ref(),
+    );
     lines.clear();
     match result {
         Ok((artifact, root)) => {

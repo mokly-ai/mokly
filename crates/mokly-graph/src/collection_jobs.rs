@@ -40,11 +40,15 @@ impl ComparisonTask for Jobs<'_> {
                 if let Some(observer) = &self.observer {
                     observer.rendered();
                 }
-                let view = Ok(session_collection::view(route, &input));
+                let view = session_collection::view(route, &input);
+                self.session.offer_captured_document(route, &view.links);
                 let encoded = Some(self.session.check_cancelled().and_then(|()| {
                     EncodedComparisonDocument::encode(route, input, self.encoder.as_ref())
                 }));
-                Completed { view, encoded }
+                Completed {
+                    view: Ok(view),
+                    encoded,
+                }
             }
             Err(error) => Completed {
                 view: Err(error),

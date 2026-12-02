@@ -1,0 +1,109 @@
+//! A command's result controls the pending keys while the current write finishes.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, mpsc};
+use std::thread;
+
+use mokly_graph::cache::{Artifact, MemoryCache, RenderCache};
+use mokly_graph::document_store::{DocumentStore, OfferOutcome, StoreKey};
+use mokly_graph::key::NodeKey;
+use mokly_html::composition::Composed;
+use mokly_model::usage::CatalogueUsage;
+use unimock::{MockFn, Unimock, matching};
+
+use crate::render_pending::StoreObserverMock;
+use crate::render_store::DocumentBackendMock;
+use crate::render_store::WriteOutcome;
+
+use super::{DocumentWriter, WriterLimits};
+
+fn end_command(success: bool) -> (usize, usize) {
+    let cache = Arc::new(MemoryCache::new(256 * 1024 * 1024, 128 * 1024 * 1024));
+    let artifact = Arc::new(Artifact {
+        bytes: b"document".to_vec(),
+        content_type: "text/html".into(),
+        fragment: None,
+        document: Some(Composed {
+            tree: vec![],
+            usage: CatalogueUsage::Unavailable,
+            warnings: vec![],
+            resources: vec![],
+            components: vec![],
+            links: vec![],
+        }),
+    });
+    let first = NodeKey("first".into());
+    let last = NodeKey("last".into());
+    for key in [&first, &last] {
+        cache.insert(key.clone(), artifact.clone());
+    }
+    let (saving, started) = mpsc::channel();
+    let (release, released) = mpsc::channel();
+    let pause = Mutex::new(Some(released));
+    let backend = Arc::new(Unimock::new((
+        DocumentBackendMock::version
+            .each_call(matching!())
+            .returns("current"),
+        DocumentBackendMock::save
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, batch| {
+                if let Some(released) = pause.lock().unwrap().take() {
+                    saving.send(()).unwrap();
+                    let _ = released.recv();
+                }
+                WriteOutcome::Written(batch.documents())
+            })),
+    )));
+    let (idle, waiting) = mpsc::channel();
+    let ending = Arc::new(AtomicBool::new(false));
+    let signal = ending.clone();
+    let (sealed, stopped) = mpsc::channel();
+    let observer = Arc::new(Unimock::new(
+        StoreObserverMock::state
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, _| {
+                if signal.swap(false, Ordering::SeqCst) {
+                    sealed.send(()).unwrap();
+                }
+            })),
+    ));
+    let writer = DocumentWriter::start(
+        backend,
+        cache,
+        WriterLimits::default(),
+        observer,
+        None,
+        Some(idle),
+    );
+    waiting.recv().unwrap();
+    assert_eq!(
+        writer.offer(StoreKey::new(&first, "build"), first),
+        OfferOutcome::Queued
+    );
+    started.recv().unwrap();
+    assert_eq!(
+        writer.offer(StoreKey::new(&last, "build"), last),
+        OfferOutcome::Queued
+    );
+    ending.store(true, Ordering::SeqCst);
+    thread::scope(|scope| {
+        scope.spawn(|| {
+            if success {
+                writer.finish();
+            } else {
+                writer.shutdown();
+            }
+        });
+        stopped.recv().unwrap();
+        release.send(()).unwrap();
+    });
+    let stats = writer.stats();
+    assert_eq!((stats.queued, stats.active), (0, 0));
+    (stats.writes, stats.drops)
+}
+
+#[test]
+fn cancelled_command_discards_its_queue_and_successful_command_finishes_it() {
+    assert_eq!(end_command(false), (1, 1));
+    assert_eq!(end_command(true), (2, 0));
+}

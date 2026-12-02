@@ -32,6 +32,7 @@ mod render_batch;
 mod render_disk;
 pub mod render_identity;
 pub mod render_image;
+mod render_leases;
 mod render_memory;
 pub mod render_pending;
 mod render_segment;
