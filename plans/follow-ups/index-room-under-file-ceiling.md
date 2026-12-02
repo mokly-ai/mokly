@@ -29,7 +29,7 @@
   - `docs/protocol/mokly-catalogue-serialization.md:24-32` requires compact JSON for the index and every entry detail.
   - `visual` at `crates/mokly-model/src/projection_records.rs:47` writes `propSchema`, `props` and `controls` into each screen, component and variant record of the index. `docs/protocol/mokly-catalogue-delivery.md:42-43` requires these fields on component parents.
   - The Rust detail reader checks each entry detail against the parent schemas of the index. `UsageSchemas::new` at `crates/mokly-model/src/usage_schemas.rs:24-36` reads them, and `crates/mokly-model/src/detail_context.rs:24` calls it.
-  - The receiver accepts index version 9 only, in `crates/mkc-mokly-contract/src/index.rs:28-43`, and so does the viewer, in `packages/viewer/src/catalogue/index_reader.ts:11`. `docs/protocol/mokly-format-versions.md:7` lists that version.
+  - The receiver accepts index version 10 only, in `crates/mkc-mokly-contract/src/index.rs:28-43`, and so does the viewer, in `packages/viewer/src/catalogue/index_reader.ts:11`. `docs/protocol/mokly-format-versions.md:7` lists that version.
 - **Problem:**
   - On 2026-11-28 the index of `Firna-AI/conductive` at commit `3371d05f2`, built with `@mokly/mokly` 0.21.0, was 48,728,724 bytes with two-space indentation. That file was 4.4 MB with gzip at level 6.
   - The same index was 20.8 MB when re-encoded as compact JSON. The 67.1 MB ceiling is about 3.2 times that size.
@@ -45,7 +45,7 @@
     - The pages that state 64 MiB change, and so does the decision of 2026-11-28 in `docs/protocol/cloud/publication-upload-validation.md`.
     - The marker format caps `size` at 67108864, so B can also need a new marker version.
   - **C.** Keep 64 MiB. Move `controls`, `propSchema` and `props` out of each index record, for example into the entry details. Effort: Large.
-    - It needs a new index version, because the receiver and the viewer read version 9 only.
+    - It needs a new index version, because the receiver and the viewer read version 10 only.
     - It changes the Rust writer `visual`, the viewer reader and the receiver in one change.
     - The Rust detail reader needs another source for the parent schemas.
     - The format version list and the component fields of the protocol pages change with it.

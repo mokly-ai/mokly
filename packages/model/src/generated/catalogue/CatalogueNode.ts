@@ -13,7 +13,7 @@ path: string,
  */
 title: string,
 /**
- * Own document, page, or use-case path.
+ * Own page path.
  */
 index?: string,
 /**
@@ -33,14 +33,6 @@ children: Array<CatalogueNode>, } | { "kind": "entry",
  */
 path: string,
 /**
- * Present as true exactly on hidden index folders.
- */
-hidden?: True,
-/**
- * Authored folder child order, only on an index folder.
- */
-order?: Array<string>,
-/**
- * Variants in authored order, then index-folder members.
+ * Variants in authored order.
  */
 children?: Array<CatalogueNode>, };

@@ -23,9 +23,10 @@ interface ComponentNavigationDefinition {
 /**
  * Action and Toolbar mirror the real example registrations. Help hint and Badge
  * are synthetic component-explorer fixtures with the saved Default state their
- * mockups depict. A variant row links to the Canvas artboard that shows that
- * variant, as the variant bar does. No artboard shows the other variants, so
- * their rows are depictions. The parent row opens the parent's own page.
+ * mockups depict. The catalogue lists no variants, so each variant row only
+ * marks its parent's row and gives Inspect its target: a Canvas artboard that
+ * shows that variant, or a depiction when no artboard shows it. The parent row
+ * opens the parent's own page.
  */
 export const COMPONENT_NAVIGATION = {
   action: {
@@ -70,7 +71,7 @@ export const COMPONENT_NAVIGATION = {
   ComponentNavigationDefinition
 >;
 
-/** Component-variant rows for one disclosed parent, in authored order. */
+/** Component-variant rows of one parent, in authored order. */
 export function componentVariantRows(
   identity: ComponentNavigationIdentity,
   depth: number,
@@ -80,7 +81,6 @@ export function componentVariantRows(
     depth,
     kind: "variant" as const,
     label: variant.title,
-    variantParentKind: "component" as const,
     ...("to" in variant ? { to: variant.to } : {}),
   }));
 }

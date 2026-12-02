@@ -31,15 +31,16 @@
     `hello`. Two static imports loaded it:
     - `export-name-cache.ts:1`, which `describe.ts` imports. `export-order.ts`
       and `stories.ts` import only its type.
-    - `pnp-json.ts:3`, through `sidecar.ts:10`, `session.ts:9`,
+    - `pnp-json.ts:3`, through `sidecar.ts:16`, `session.ts:9`,
       `bundle.ts:32`, `resolution-evidence.ts:22`, `pnp-inputs.ts:16`, and
       `pnp-locations.ts:9`. `pnp-json.ts:13` to line 19 already loads
       `@babel/traverse` lazily, only for a JavaScript-form PnP state.
   - On 2026-11-27, #596 added a third static import chain.
     `bundle-recipe.ts:6` and line 7 import `@babel/parser` and
     `@babel/traverse` for `usesRuntimeRequire`. The chain runs through
-    `sidecar.ts:10`, `session.ts:9`, and `bundle.ts:20`. So the sidecar now
-    also loads `@babel/traverse` before `hello`.
+    `sidecar.ts:16`, `session.ts:9`, and `bundle.ts:20`. `sidecar.ts:16`
+    imports `session.js` with a top-level `await import` before `hello`. So
+    the sidecar now also loads `@babel/traverse` before `hello`.
   - `postcss-context.ts:1` and line 2 load the parser and traverse only for
     PostCSS work. The forked PostCSS worker reaches them through
     `postcss-worker.ts`, `postcss-loader.ts`, and `postcss-module.ts`. The

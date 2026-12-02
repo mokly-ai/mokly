@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-26, from the branch `calummoore/ci-speed-product-hot-spots-found-by-slow-o47c`, review finding 7 and its check.
-- **Location:** `crates/mokly-source-interface/src/tree.rs:89` (`SourceTree::hint_projections`), `crates/mokly-graph/src/source_snapshot.rs:117`, `crates/mokly-cli/src/cancelled_work.rs:47`, `crates/mokly-render/src/sources.rs:141`.
+- **Location:** `crates/mokly-source-interface/src/tree.rs:89` (`SourceTree::hint_projections`), `crates/mokly-graph/src/source_snapshot.rs:117`, `crates/mokly-cli/src/cancelled_work.rs:49`, `crates/mokly-render/src/sources.rs:141`.
 - **Reason:** The branch had ended its fix rounds, and the strongest option adds a build error, which needs the user's approval.
 
 - **Terms:**

@@ -8,7 +8,7 @@
 - **Location:** `crates/mokly-compare/src/projection_removed.rs:91` and
   line 99, `crates/mokly-graph/src/session.rs:191` and line 207,
   `crates/mokly-graph/src/session_render.rs:150-153`,
-  `crates/mokly-server/src/comparison_graph.rs:205-214`,
+  `crates/mokly-server/src/comparison_graph.rs:205-214`, and
   `CapturedGeneration::render` in
   `crates/mokly-compare/src/capture_generation.rs` and `capture_with_bound` in
   `crates/mokly-compare/src/comparison_capture.rs`.
@@ -71,7 +71,7 @@
       `crates/mokly-server/src/comparison_graph.rs:205-214`.
     - Complete base validation walks every closure before the comparison
       starts. The capture jobs run at
-      `crates/mokly-graph/src/session_collection.rs:72`.
+      `crates/mokly-graph/src/session_collection.rs:64-78`.
   - The performance task of 2026-11-16 that found this path required equal
     public output, errors, input change order, and capture memory bounds.
 - **Problem:** Each kept base view of a removed entry decompresses and
@@ -126,7 +126,14 @@
 - **Related:**
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its option B changes `capture_with_bound` and `CapturedGeneration::render`, which this item names.
   - `plans/follow-ups/detail-view-match-copies.md`: it moves the view match at `projection_removed.rs:97` that this item's function holds.
-  - `plans/follow-ups/capture-restores-skip-cancel-check.md`: the same loop of `projection_removed::details`, whose reads can start after cancellation. Its option B adds a cancellation check at the start of `CapturedGeneration::comparison_document`, which this item names, and its option A adds one before each read of this loop. Its recommended option D reads the base through a checking reader, which checks the loop whatever read it uses. Options B, C, and D here move the loop to a usage read, which the check of its option B does not cover. Neither item waits for the other.
+  - `plans/follow-ups/capture-restores-skip-cancel-check.md`: the same loop of
+    `projection_removed::details`, whose reads can start after cancellation.
+    Its option A checks before each read in that loop. Its option B checks at
+    the start of `CapturedGeneration::comparison_document`, which this item
+    names. Its recommended option D uses a checking reader that covers the
+    loop with any read. Options B, C, and D here move the loop to a usage read,
+    which the check of its option B does not cover. Neither item waits for
+    the other.
 - **Recommendation:** C. It removes the restore and keeps every check and
   error of the current reads. B is simpler, and it gives a base without a
   capture the checks of a captured base. Choose B if the user accepts that

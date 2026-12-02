@@ -55,7 +55,7 @@ test("a failed catalogue read shows its failure state, and Try again installs th
 });
 
 for (const [boundary, path, version, supported] of [
-  ["catalogue", "/mokly-viewer/index.json", 7, 9],
+  ["catalogue", "/mokly-viewer/index.json", 9, 10],
   ["detail", `/mokly-viewer/entries/${WELCOME}.json`, 2, 4],
 ] as const)
   test(`an unsupported ${boundary} version shows the compatible-viewer headline`, async ({

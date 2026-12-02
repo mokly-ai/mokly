@@ -1,13 +1,14 @@
 # Static comparisons can mix two deployments
 
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
-- **Kind:** Needs decision.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from finding 1 of round 1 of the implementation
   review of the branch `calummoore/comparison-copies-by-reference-nvrk`, and
   its finding check. Corrected on 2026-12-02 after round 2 of that review:
   option D names the requests that start after its check, option A needs a
   fresh deployment read, option G watches the later loads, and the fence
-  clause of the static delivery page is the guarantee that the options keep.
+  clause of the static delivery page is the guarantee that the options keep. On
+  2026-12-02 the user chose option C, as its own change.
 - **Location:** `packages/viewer/src/shell/comparison_request.ts:44` and
   `:81`, `packages/viewer/src/shell/comparison_selection.ts:105-110`,
   `packages/viewer/src/shell/comparison_documents.ts:130`,
@@ -15,10 +16,8 @@
   `packages/viewer/src/shell/comparison_deployment_check.ts:22`,
   `docs/protocol/mokly-comparison-panes.md:52-55`, and
   `docs/protocol/mokly-export-delivery.md:19-21`.
-- **Reason:** Each fix adds a deployment read, a field of a wire format, or a
-  change of the static hosting contract to keep the fence guarantee of
-  `docs/protocol/mokly-export-delivery.md:19-21`, and the options have real
-  trade-offs.
+- **Reason:** On 2026-12-02 the user chose option C as its own change, which
+  needs its own plan and two user decisions first.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -100,6 +99,34 @@
   - The Current stage frames have the same gap on `origin/main`, which
     [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md)
     records.
+  - On 2026-12-02 the user chose option C as its own change, so that each
+    static deployment keeps its own fixed addresses. The plan of that change
+    first asks the user two questions:
+    - The form of C. A separate origin for each deployment needs a host that
+      serves each deployment at its own immutable origin. It need not change
+      the output layout. A deployment folder inside the output puts the
+      documents and resources of each deployment under its own folder, so it
+      changes the output layout.
+    - The version rule: what an earlier viewer gets when it reads the new
+      layout. An earlier viewer is the `@mokly/viewer` of an earlier release
+      that reads a catalogue of a later CLI. Examples are a viewer that a
+      React host pins and the viewer that a desktop app bundles. It reads
+      current documents under `static/mokly-generated/` at the origin root.
+      So when C moves files, as a deployment folder does, an earlier viewer
+      requests paths that the new layout does not hold. The user chooses one
+      of two answers.
+      - A new index version. An earlier viewer then rejects the catalogue
+        with its version error before it reads a file. Mokly Cloud reads
+        only catalogue v9 and answers HTTP 426 to other versions, under
+        `docs/protocol/mokly-format-versions.md:80-85`, so its gate changes
+        too.
+      - The layout rule of `docs/protocol/mokly-format-versions.md`
+        (Comparison Generation Layout), which takes no number. An earlier
+        viewer then reads the new layout, and each request for a moved file
+        fails. The rule records a user decision of 2026-12-01. That decision
+        rejected a new number, because the viewer then rejects stored
+        publications, and Mokly Cloud refuses or cannot show uploads from
+        released CLIs.
 - **Problem:** When a host that replaces files in place replaces them after
   the deployment check answers, the pane fetch can read the replacement
   HTML. The viewer accepts that HTML with the comparison evidence of the old
@@ -199,16 +226,19 @@
     same loader, `packages/viewer/src/shell/comparison_documents.ts:129-133`,
     where one missing pane document fails the whole row. That item decides
     which before snapshots exist. Neither item waits for the other.
-- **Recommendation:** D. It closes the race for each request that ends
-  before its check, with no change of a wire format or a hosting contract.
-  C protects best, because it binds every request to one deployment.
-- **Action:** ask the user, because the options have real trade-offs and
-  none is clearly best: D adds a deployment read that the request rules of
-  `docs/protocol/mokly-shell-fences.md:14-16` do not list and leaves later
-  requests open, G adds a read for each later load, B and E change a wire
-  format, F copies every pane resource, and C changes the static hosting
-  contract.
-- **Done when:** The fix of the option that the user chooses is merged. The
-  status line of `docs/protocol/mokly-export-delivery.md` no longer names the
-  comparison panes, or names only the pane requests that the chosen option
-  leaves open.
+  - [generation-layout-requirement.md](./generation-layout-requirement.md):
+    it asks which result an earlier viewer gets when a later layout omits or
+    moves files. The deployment-folder form of C moves the documents and
+    their resources, and the plan of C asks the user the version rule above.
+    Neither item waits for the other.
+- **Recommendation:** C. The user chose C on 2026-12-02: each deployment
+  keeps its own fixed addresses, so an open tab reads only the files of its
+  own deployment, also in a request that starts after any check. The agent
+  had recommended D, which closes only the requests that end before its
+  check.
+- **Action:** fix after merge, apply C, because the user chose it on
+  2026-12-02, and its change starts with a plan that asks the user which form
+  of C to build and which version rule an earlier viewer gets.
+- **Done when:** C is merged. The status line of
+  `docs/protocol/mokly-export-delivery.md` no longer names the comparison
+  panes.

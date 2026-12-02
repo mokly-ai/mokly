@@ -2,9 +2,10 @@
  * A component's compare across its sibling variants on the copied comparison
  * output, under the variant navigation, selected comparison and comparison
  * panes contracts. A variant set compares each row whose shown views are
- * eligible, and an added variant's row keeps its current frames. Navigation
- * to a sibling variant keeps the mode and the rows' comparisons; on an added
- * sibling's route the set still offers its modes while another row compares.
+ * eligible, and an added variant's row keeps its current frames. Opening a
+ * sibling variant from Inspect keeps the mode and the rows' comparisons; on
+ * an added sibling's route the set still offers its modes while another row
+ * compares.
  * While a mode stays chosen, Inspect shows the current frames, so Props shows
  * their controls without a comparison line, and the comparison leaves
  * highlighting alone.
@@ -16,11 +17,10 @@ import { comparisonSection, paneFrame } from "./comparison_sections.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
   awaitRoutedDetail,
-  chooseFilter,
   chooseMode,
   comparisonFrames,
+  inspectVariant,
   modeButton,
-  navRow,
   showMode,
 } from "./comparison_ui.js";
 import {
@@ -39,10 +39,15 @@ function highlightSwitch(page: Page): Locator {
   });
 }
 
-/** Open a sibling variant through its catalogue row, which Changes lists. */
+/**
+ * Open a sibling variant through its row in Inspect's Variants list, because
+ * the catalogue lists no variants.
+ */
 async function openSibling(page: Page, path: string): Promise<void> {
-  await chooseFilter(page, "changed");
-  await navRow(page, path).click();
+  await openPanelTab(page, "Inspect");
+  const row = inspectVariant(page, path);
+  await revealInPanel(page, row);
+  await row.click();
   await awaitRoutedDetail(page, path);
 }
 

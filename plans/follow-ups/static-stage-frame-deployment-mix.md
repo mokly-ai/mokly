@@ -1,12 +1,14 @@
 # Current stage frames can mix two deployments
 
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
-- **Kind:** Outside the scope.
+- **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from round 1 of the implementation review of the
   branch `calummoore/comparison-copies-by-reference-nvrk`: an outside-scope
   note of the check of finding 1, which found the same race in the
   comparison panes. Updated on 2026-12-02 after round 2 of that review: the
-  status line of the static delivery page links this item.
+  status line of the static delivery page links this item. On 2026-12-02
+  the user chose option C of static-pane-deployment-mix.md as its own change.
+  That option is the same change as option C here.
 - **Location:** `packages/viewer/src/shell/canvas_live_frame.tsx:135`,
   `packages/viewer/src/shell/canvas_use_case_frame.tsx:99`,
   `packages/viewer/src/shell/canvas_reading.tsx:70`,
@@ -17,8 +19,9 @@
   `packages/viewer/src/shell/data_detail_loader.ts:66-69` and `:74-82`,
   `docs/protocol/mokly-shell-fences.md:12-19`, and
   `docs/protocol/mokly-export-delivery.md:19-21`.
-- **Reason:** The gap is on `origin/main` at `41d89192c`, outside the scope of
-  the branch that found it.
+- **Reason:** On 2026-12-02 the user chose option C of
+  static-pane-deployment-mix.md as its own change, which needs its own plan
+  and two user decisions first.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -78,6 +81,8 @@
   - `tests/browser/static_deployment.spec.ts:92` tests the reload of a
     navigation that meets another deployment. No test replaces the
     deployment while a stage frame loads.
+  - The gap is on `origin/main` at `41d89192c`, outside the scope of the
+    branch that found it.
   - Before the branch `calummoore/comparison-copies-by-reference-nvrk`, the
     comparison panes read only the files of the comparison generation, which
     never change, so only the stage frames had this gap. Since that branch,
@@ -85,6 +90,36 @@
     [static-pane-deployment-mix.md](./static-pane-deployment-mix.md) records
     the race of the panes. The harm is the same in both items: a page of
     another deployment beside the evidence of the old one.
+  - On 2026-12-02 the user chose option C of
+    [static-pane-deployment-mix.md](./static-pane-deployment-mix.md) as its
+    own change, so that each static deployment keeps its own fixed addresses.
+    That option is the same change as option C here. The plan of that change
+    first asks the user two questions:
+    - The form of C. A separate origin for each deployment needs a host that
+      serves each deployment at its own immutable origin. It need not change
+      the output layout. A deployment folder inside the output puts the
+      documents and resources of each deployment under its own folder, so it
+      changes the output layout.
+    - The version rule: what an earlier viewer gets when it reads the new
+      layout. An earlier viewer is the `@mokly/viewer` of an earlier release
+      that reads a catalogue of a later CLI. Examples are a viewer that a
+      React host pins and the viewer that a desktop app bundles. It reads
+      current documents under `static/mokly-generated/` at the origin root.
+      So when C moves files, as a deployment folder does, an earlier viewer
+      requests paths that the new layout does not hold. The user chooses one
+      of two answers.
+      - A new index version. An earlier viewer then rejects the catalogue
+        with its version error before it reads a file. Mokly Cloud reads
+        only catalogue v9 and answers HTTP 426 to other versions, under
+        `docs/protocol/mokly-format-versions.md:80-85`, so its gate changes
+        too.
+      - The layout rule of `docs/protocol/mokly-format-versions.md`
+        (Comparison Generation Layout), which takes no number. An earlier
+        viewer then reads the new layout, and each request for a moved file
+        fails. The rule records a user decision of 2026-12-01. That decision
+        rejected a new number, because the viewer then rejects stored
+        publications, and Mokly Cloud refuses or cannot show uploads from
+        released CLIs.
 - **Problem:** When a host that replaces files in place replaces them while a
   Current stage frame loads, the frame can show the page of the new
   deployment. The shell keeps the index and the details of the old
@@ -175,14 +210,19 @@
     the same file, `packages/viewer/src/shell/canvas_live_frame.tsx`. That
     item changes the props of the frame note, not the loads of the frame.
     Neither item waits for the other.
-- **Recommendation:** A. It closes the window after the first load and after
-  each navigation, as option D of static-pane-deployment-mix.md does for the
-  panes, with no change of a wire or a hosting contract. C protects best.
-- **Action:** ask the user, because each fix adds a deployment read that the
-  request rules of `docs/protocol/mokly-shell-fences.md:12-17` do not allow,
-  a frame probe field, or a change of the hosting contract, and the options
-  have real trade-offs.
-- **Done when:** The fix of the option that the user chooses is merged. The
-  status line of `docs/protocol/mokly-export-delivery.md` no longer names the
-  frames of the Current stage, or names only the frame requests that the
-  chosen option leaves open.
+  - [generation-layout-requirement.md](./generation-layout-requirement.md):
+    it asks which result an earlier viewer gets when a later layout omits or
+    moves files. The deployment-folder form of C moves the documents and
+    their resources, and the plan of C asks the user the version rule above.
+    Neither item waits for the other.
+- **Recommendation:** C. On 2026-12-02 the user chose option C of
+  [static-pane-deployment-mix.md](./static-pane-deployment-mix.md) for the
+  comparison panes, as its own change. C here is the same change, so it
+  closes both gaps. The agent had recommended A.
+- **Action:** fix after merge, apply C, because the user chose it on
+  2026-12-02 for the panes, and that change starts with a plan that asks the
+  user which form of C to build and which version rule an earlier viewer
+  gets.
+- **Done when:** C is merged. The status line of
+  `docs/protocol/mokly-export-delivery.md` no longer names the frames of the
+  Current stage.

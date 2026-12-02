@@ -129,7 +129,7 @@
     - `serve-sidecar-prestart.md:7` and line 26 cite lines 75 and 119 for
       `acquire` and `spawn`. `Pool::acquire` is now at
       `crates/mokly-sidecar/src/pool_leases.rs:16`, and `Pool::spawn` at
-      `crates/mokly-sidecar/src/pool.rs:120`.
+      `crates/mokly-sidecar/src/pool.rs:122`.
     - `sidecar-loaded-state-selection.md:10` and line 41 cite line 171 for
       the slot that goes back to the idle queue when its request ends. That
       push is now in `Pool::release`, at line 215.

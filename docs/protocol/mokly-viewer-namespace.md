@@ -12,7 +12,7 @@ fixed.
 
 | Path below `mokly-viewer/`                                   | Purpose                                                         | Where         |
 | ------------------------------------------------------------ | --------------------------------------------------------------- | ------------- |
-| `index.json`                                                 | the catalogue index v9                                          | Serve, output |
+| `index.json`                                                 | the catalogue index v10                                         | Serve, output |
 | `deployment.json`                                            | the deployment file v1                                          | output only   |
 | `entries/<entry path>.json`                                  | one entry detail v4 per current entry                           | Serve, output |
 | `diffs/generations/<generation>/entries/<entry path>.json`   | the entry detail v4 of a removed entry                          | Serve, output |
@@ -90,7 +90,7 @@ viewer that does not know a layout can request a pane document that the layout
 omits. It then shows the comparison failure, not the
 [version failure](#compatibility-failure).
 
-Index v9 carries identity-only entries: no layout prefix, per-entry route,
+Index v10 carries identity-only entries: no layout prefix, per-entry route,
 `documentPath`, or `fragmentPath`. A reader derives every file from the
 entry's path, viewport, and scheme through the artifact path contract. The
 index carries no `usage` and no `resourceEvidence`. The detail carries them.

@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use icu_collator::{Collator, CollatorBorrowed};
 use icu_locale_core::locale;
 
+use crate::axes::EntryKind;
 use crate::canonical::compare_utf16;
 use crate::catalogue::{CatalogueModel, FolderRecord, ModelEntry};
 use crate::paths::title_from_slug;
@@ -122,35 +123,39 @@ impl Tree<'_> {
         });
     }
 
+    /// An entry node with its variants, or a folder node. A folder's own page,
+    /// of any kind, is its first child, so an entry never holds folder members.
+    /// A screen or component that is the only member of a folder without a
+    /// folder record stands alone, so a component in its own directory adds no
+    /// level.
     fn node(&self, path: &str, mut members: Vec<CatalogueNode>) -> CatalogueNode {
         let entry = self.entries.get(path).copied();
         let folder = self.folders.get(path).copied();
-        let hidden = folder
-            .filter(|folder| folder.hidden == Some(true))
-            .map(|_| True);
-        let order = folder.and_then(|folder| folder.order.clone());
         if let Some(entry) = entry {
-            let mut variants: Vec<_> = self
+            let variants: Vec<_> = self
                 .variants
                 .get(path)
                 .into_iter()
                 .flatten()
                 .map(|path| leaf(path))
                 .collect();
-            variants.append(&mut members);
-            if !entry.metadata.is_index
-                || matches!(entry.content.kind().as_str(), "screen" | "component")
-            {
-                return CatalogueNode::Entry {
-                    path: path.into(),
-                    hidden,
-                    order,
-                    children: (!variants.is_empty()).then_some(variants),
-                };
+            let own = CatalogueNode::Entry {
+                path: path.into(),
+                children: (!variants.is_empty()).then_some(variants),
+            };
+            let visual = matches!(
+                entry.content.kind(),
+                EntryKind::Screen | EntryKind::Component
+            );
+            if !entry.metadata.is_index || visual && members.is_empty() && folder.is_none() {
+                return own;
             }
-            members = vec![leaf(path)];
-            members.append(&mut variants);
+            members.insert(0, own);
         }
+        let hidden = folder
+            .filter(|folder| folder.hidden == Some(true))
+            .map(|_| True);
+        let order = folder.and_then(|folder| folder.order.clone());
         let title = folder
             .and_then(|folder| folder.title.clone())
             .or_else(|| entry.map(|entry| entry.metadata.title.clone()))
@@ -179,8 +184,6 @@ impl Tree<'_> {
 fn leaf(path: &str) -> CatalogueNode {
     CatalogueNode::Entry {
         path: path.into(),
-        hidden: None,
-        order: None,
         children: None,
     }
 }

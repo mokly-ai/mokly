@@ -8,7 +8,7 @@ import {
 import { nextFrameGeneration } from "../src/shell/frame_source_hook.js";
 import { frameSource } from "../src/shell/stage_sources.js";
 
-import { detailFixture } from "./catalogue_v9_fixture.js";
+import { detailFixture } from "./catalogue_v10_fixture.js";
 import { flush } from "./data_fakes.js";
 import {
   changeHomeUsage,

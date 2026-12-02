@@ -90,8 +90,8 @@ variants. Component variants use slugs such as
 The catalogue uses slug-derived titles and default order for Design, Site,
 Flows, Product, Account, Recovery, Settings and Viewer. It needs no
 `_folder.json` records for these folders.
-A folder that owns an index screen/component uses that entry's title and
-renders as an entry row in its own section; its record cannot set `title`.
+A folder that owns an index screen or component takes that entry's title. The
+folder stays a folder row, and the entry is its first child row.
 The callback index has the title `Sign-in link · Pending`.
 
 Folder records, the packaged `defineFolder` carrier and `movedFrom` hints
