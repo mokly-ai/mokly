@@ -72,9 +72,14 @@ works region by region:
 2. Inside each pair of regions, it anchors runs of equal rows first. Two rows
    are equal when their tag, namespace, `id`, `class`, and text digest are
    equal. A source location does not count, so a line shift changes no row.
-3. It accepts one changed row between two anchors as the same element.
-4. It pairs each remaining row with a unique `id` in both regions, and then
-   each remaining row with a unique tag and text digest in both regions.
+3. It reserves available pairs with a non-empty `id` unique in both regions.
+   It then reserves available pairs with a text identity unique in both
+   regions. It accepts one changed row between two anchors when neither row
+   has a reservation that points elsewhere.
+4. It uses the reservations for the remaining rows. A text identity requires
+   the same tag, namespace, and digest of non-empty own text. A remaining row
+   without own text can pair when its tag and namespace occur once among
+   such rows in each region, and its `id` and class agree.
 5. Last, it scores the remaining candidates of each row. It accepts the best
    candidate only when its score reaches the minimum and leads the next score
    by at least the lead.
@@ -91,8 +96,8 @@ Each element of the earlier map gets exactly one result:
 - `present`: a row of an anchored run. The result names the later element.
 - `present-changed`: the one changed row between two anchors. The result
   names the later element.
-- `moved`: a pair by a unique `id`, or by a unique tag and text digest. The
-  result names the later element.
+- `moved`: a pair by a unique `id`, a unique text identity, or the rule for
+  rows without own text. The result names the later element.
 - `matched`: the scored guess. The result names the later element and gives
   its integer score, and a host shows it as a guess.
 - `changed`: no later element, while the owner region has a pair.

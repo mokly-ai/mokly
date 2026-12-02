@@ -11,6 +11,7 @@ use axum::http::{HeaderMap, Method, StatusCode};
 use flate2::read::GzDecoder;
 use mokly_model::namespace::viewer;
 use mokly_model::{readers, routes};
+use serde_json::Value;
 use tokio::sync::oneshot;
 use unimock::{MockFn, Unimock, matching};
 
@@ -237,7 +238,7 @@ async fn preview_json_get_and_head_negotiate_gzip() {
     ));
     let path = "static/data.json";
     let preview = previews
-        .insert(
+        .prepare(
             PreviewDocument {
                 elements: None,
                 files: [(path.into(), encode(&["preview"]))].into(),
@@ -248,10 +249,9 @@ async fn preview_json_get_and_head_negotiate_gzip() {
             1,
         )
         .unwrap();
-    let path = format!(
-        "/{}",
-        viewer(&format!("components/renders/{}/{path}", preview.render_id))
-    );
+    let response: Value = serde_json::from_slice(&previews.insert(preview).unwrap()).unwrap();
+    let id = response["renderId"].as_str().unwrap();
+    let path = format!("/{}", viewer(&format!("components/renders/{id}/{path}")));
     let mut app = application(publications());
     app.previews = previews;
     let router = router(app);

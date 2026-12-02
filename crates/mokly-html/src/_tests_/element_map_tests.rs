@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_model::axes::{ColorScheme, Viewport};
-use mokly_model::element_map::{ElementRegion, ElementRegionKind, ElementRow, ElementSource};
+use mokly_model::element_map::{
+    ElementMapV1, ElementRegion, ElementRegionKind, ElementRow, ElementSource, MAX_ELEMENTS,
+};
 use mokly_model::usage::{CatalogueUsage, ComponentInputOwner};
 use unimock::{MockFn, Unimock, matching};
 
@@ -13,7 +15,7 @@ use crate::fragment::{Fragment, FragmentRendererMock};
 use crate::tree::{Node, Region, RegionKind, element};
 use crate::{controls, links, normalization, parse, regions, support};
 
-use super::{build, element_number};
+use super::build;
 
 const EMPTY_TEXT: u32 = 2_166_136_261;
 
@@ -27,7 +29,7 @@ fn body_numbers_preserve_foreign_names_and_skip_only_html_inert_content() {
         "<noscript><g>foreign noscript</g></noscript></svg>",
         "<math><mi>π</mi></math></DIV><div id=''>tail</div></body>",
     ))));
-    let map = build(&document).unwrap();
+    let map = build(&document, MAX_ELEMENTS).unwrap();
     assert_eq!(map.count, 12);
     assert_eq!(map.tag_checksum, 118_410_882);
     assert_eq!(
@@ -105,7 +107,7 @@ fn regions_keep_dom_parent_and_own_text_while_the_nearest_range_owns_each_row() 
         &[],
         vec![element("body", &[], vec![root, outside])],
     )]);
-    let map = build(&document).unwrap();
+    let map = build(&document, MAX_ELEMENTS).unwrap();
     assert_eq!(
         map.regions,
         [
@@ -171,7 +173,7 @@ fn callback_link_control_has_no_source_but_authored_html_keeps_its_start_tag() {
     )
     .unwrap();
     normalization::composed(&mut document, entry, &catalogue).unwrap();
-    let map = build(&document).unwrap();
+    let map = build(&document, MAX_ELEMENTS).unwrap();
     assert_eq!(
         map.strings,
         ["main", "start", "panel", "specs/home.screen.html", "a"]
@@ -183,9 +185,26 @@ fn callback_link_control_has_no_source_but_authored_html_keeps_its_start_tag() {
 }
 
 #[test]
-fn one_million_elements_use_every_number_and_the_next_element_has_none() {
-    assert_eq!(element_number(999_999), Some(999_999));
-    assert_eq!(element_number(1_000_000), None);
+fn the_builder_returns_the_complete_map_at_the_element_limit_and_none_above_it() {
+    let at_limit = composed(parse::html(DeliveredHtml::document("<main><i></i></main>")));
+    let above_limit = composed(parse::html(DeliveredHtml::document(
+        "<main><i></i><b></b></main>",
+    )));
+    assert_eq!(
+        build(&at_limit, 2),
+        Some(ElementMapV1 {
+            schema_version: 1,
+            count: 2,
+            tag_checksum: 1_082_810_073,
+            strings: vec!["main".into(), "i".into()],
+            regions: vec![],
+            rows: vec![
+                ElementRow(0, 0, None, None, None, None, None, EMPTY_TEXT),
+                ElementRow(1, 0, Some(0), None, None, None, None, EMPTY_TEXT),
+            ],
+        })
+    );
+    assert_eq!(build(&above_limit, 2), None);
 }
 
 #[test]
@@ -193,11 +212,11 @@ fn ready_empty_body_has_an_empty_map_and_pending_usage_has_none() {
     let mut document = composed(parse::html(DeliveredHtml::document(
         "<title>Only head</title>",
     )));
-    let map = build(&document).unwrap();
+    let map = build(&document, MAX_ELEMENTS).unwrap();
     assert_eq!((map.count, map.tag_checksum), (0, EMPTY_TEXT));
     assert!(map.rows.is_empty());
     document.usage = CatalogueUsage::Pending;
-    assert_eq!(build(&document), None);
+    assert_eq!(build(&document, MAX_ELEMENTS), None);
 }
 
 fn composed(mut tree: Vec<Node>) -> Composed {

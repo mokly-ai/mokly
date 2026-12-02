@@ -2,46 +2,65 @@
 
 use std::collections::BTreeMap;
 
+use crate::regions::RegionPair;
 use crate::rows::{Row, Signature};
 
-pub(super) struct Identities<K> {
-    earlier: BTreeMap<K, Option<usize>>,
-    later: BTreeMap<K, Option<usize>>,
+/// Available pairs by unique identity, with one reservation per endpoint.
+#[derive(Default)]
+pub(super) struct Reservations {
+    earlier: BTreeMap<usize, usize>,
+    later: BTreeMap<usize, usize>,
 }
 
-impl<K: Ord> Identities<K> {
-    pub(super) fn new<'a>(
-        earlier: &[Row<'a>],
-        later: &[Row<'a>],
-        key: impl Fn(Signature<'a>) -> Option<K>,
-    ) -> Self {
-        let indices = |rows: &[Row<'a>]| {
-            unique(
-                rows.iter()
-                    .filter_map(|row| key(row.signature).map(|key| (key, row.number))),
-            )
-        };
-        Self {
-            earlier: indices(earlier),
-            later: indices(later),
+impl Reservations {
+    /// Check uniqueness across the whole region and give available ID pairs priority.
+    pub(super) fn new(pair: &RegionPair<'_>, available: impl Fn(usize, usize) -> bool) -> Self {
+        let mut reserved = Self::default();
+        for (earlier, later) in
+            pairs_by(pair, Signature::id).chain(pairs_by(pair, Signature::text_identity))
+        {
+            let (earlier, later) = (earlier.number, later.number);
+            if available(earlier, later)
+                && !reserved.earlier.contains_key(&earlier)
+                && !reserved.later.contains_key(&later)
+            {
+                reserved.earlier.insert(earlier, later);
+                reserved.later.insert(later, earlier);
+            }
         }
+        reserved
     }
 
-    pub(super) fn pairs(&self) -> impl Iterator<Item = (usize, usize)> + '_ {
-        self.earlier.iter().filter_map(|(key, &earlier)| {
-            let later = self.later.get(key).copied().flatten();
-            earlier.zip(later)
-        })
+    pub(super) fn pairs(self) -> impl Iterator<Item = (usize, usize)> {
+        self.earlier.into_iter()
     }
 
-    pub(super) fn conflicts(&self, key: Option<K>, earlier: usize, later: usize) -> bool {
-        key.and_then(|key| {
-            let earlier = self.earlier.get(&key).copied().flatten();
-            let later = self.later.get(&key).copied().flatten();
-            earlier.zip(later)
-        })
-        .is_some_and(|pair| pair != (earlier, later))
+    pub(super) fn conflicts(&self, earlier: usize, later: usize) -> bool {
+        self.earlier
+            .get(&earlier)
+            .is_some_and(|&reserved| reserved != later)
+            || self
+                .later
+                .get(&later)
+                .is_some_and(|&reserved| reserved != earlier)
     }
+}
+
+/// Find each pair whose key occurs once on both sides of a region.
+pub(super) fn pairs_by<'rows, 'map, K: Ord>(
+    pair: &'rows RegionPair<'map>,
+    key: impl Fn(Signature<'map>) -> Option<K>,
+) -> impl Iterator<Item = (&'rows Row<'map>, &'rows Row<'map>)> {
+    let indices = |rows: &'rows [Row<'map>]| {
+        unique(
+            rows.iter()
+                .filter_map(|row| key(row.signature).map(|key| (key, row))),
+        )
+    };
+    let later = indices(&pair.later);
+    indices(&pair.earlier)
+        .into_iter()
+        .filter_map(move |(key, earlier)| earlier.zip(later.get(&key).copied().flatten()))
 }
 
 /// Retain a key with no value after its second occurrence.

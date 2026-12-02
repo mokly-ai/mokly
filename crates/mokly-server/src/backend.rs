@@ -9,7 +9,6 @@ use mokly_catalogue::diagnostic::Warning;
 use mokly_graph::cache::Artifact;
 use mokly_graph::types::RenderGeneration;
 use mokly_model::data::Props;
-use mokly_model::element_map::ElementMapV1;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::asset_streams::{AssetRequest, AssetStreams, Capture};
@@ -31,8 +30,8 @@ pub struct PreviewDocument {
     pub document: String,
     /// Rendered usage, always ready.
     pub usage: CatalogueUsage,
-    /// Map of the temporary document when available.
-    pub elements: Option<ElementMapV1>,
+    /// Canonical map bytes of the temporary document, when available.
+    pub elements: Option<Arc<[u8]>>,
 }
 
 /// Graph work; HTTP runs IO outside its event loop.

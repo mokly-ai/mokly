@@ -7,6 +7,9 @@ use ts_rs::TS;
 use crate::readers::ReadError;
 use crate::versions::ELEMENT_MAP;
 
+/// Maximum number of elements in a complete element map.
+pub const MAX_ELEMENTS: usize = 1_000_000;
+
 /// A numbered view of the elements under one document's body.
 #[derive(Clone, Debug, Eq, PartialEq, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]

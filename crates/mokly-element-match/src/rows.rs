@@ -1,6 +1,6 @@
 //! Resolve row values independently of the order of the string tables.
 
-use mokly_model::element_map::{ElementMapV1, ElementRow};
+use mokly_model::element_map::{ElementMapV1, ElementRow, FNV1A_OFFSET_BASIS};
 
 #[derive(Clone, Copy, Debug)]
 pub(super) struct Row<'a> {
@@ -44,7 +44,15 @@ impl<'a> Signature<'a> {
         self.id.filter(|id| !id.is_empty())
     }
 
-    pub(super) fn tag_and_text(self) -> Option<(&'a str, u32)> {
-        self.tag.map(|tag| (tag, self.text))
+    pub(super) fn text(self) -> Option<u32> {
+        (self.text != FNV1A_OFFSET_BASIS).then_some(self.text)
+    }
+
+    pub(super) fn text_identity(self) -> Option<((&'a str, u8), u32)> {
+        self.tag_and_namespace().zip(self.text())
+    }
+
+    pub(super) fn textless_tag(self) -> Option<(&'a str, u8)> {
+        self.tag_and_namespace().filter(|_| self.text().is_none())
     }
 }

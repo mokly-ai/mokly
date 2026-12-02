@@ -13,11 +13,9 @@ use mokly_model::versions::ELEMENT_MAP;
 use crate::composition::Composed;
 use crate::tree::{Element, Node, RegionKind};
 
-const MAX_ELEMENTS: usize = 1_000_000;
-
 /// Build the map of a normalized screen or component view with ready usage.
 /// A view that exceeds the element limit has no map.
-pub fn build(document: &Composed) -> Option<ElementMapV1> {
+pub fn build(document: &Composed, element_limit: usize) -> Option<ElementMapV1> {
     let CatalogueUsage::Ready { ranges, .. } = &document.usage else {
         return None;
     };
@@ -29,7 +27,7 @@ pub fn build(document: &Composed) -> Option<ElementMapV1> {
         regions: Vec::new(),
         rows: Vec::new(),
     };
-    number_body(&mut map, body(&document.tree))?;
+    number_body(&mut map, body(&document.tree), element_limit)?;
     map.count = map.rows.len();
     map.regions = region_table(ranges);
     Some(map)
@@ -62,7 +60,7 @@ struct OpenElement {
 }
 
 /// Region frames inherit the open element, since a region is transparent to the DOM.
-fn number_body<'a>(map: &mut ElementMapV1, nodes: &'a [Node]) -> Option<()> {
+fn number_body<'a>(map: &mut ElementMapV1, nodes: &'a [Node], element_limit: usize) -> Option<()> {
     let mut strings = HashMap::new();
     let mut open: Vec<OpenElement> = Vec::new();
     let mut frames = vec![Frame {
@@ -83,7 +81,10 @@ fn number_body<'a>(map: &mut ElementMapV1, nodes: &'a [Node]) -> Option<()> {
         let owner = frame.region;
         match node {
             Node::Element(element) => {
-                let number = element_number(map.rows.len())?;
+                let number = map.rows.len();
+                if number >= element_limit {
+                    return None;
+                }
                 let mut intern = |value: &'a str| {
                     *strings.entry(value).or_insert_with(|| {
                         let index = map.strings.len();
@@ -141,10 +142,6 @@ fn number_body<'a>(map: &mut ElementMapV1, nodes: &'a [Node]) -> Option<()> {
         }
     }
     Some(())
-}
-
-fn element_number(count: usize) -> Option<usize> {
-    (count < MAX_ELEMENTS).then_some(count)
 }
 
 fn namespace(element: &Element) -> u8 {

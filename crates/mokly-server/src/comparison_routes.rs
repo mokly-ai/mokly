@@ -75,7 +75,9 @@ pub(crate) async fn route(
     Some(match result {
         Ok(Some(file)) => {
             let mut response = if response::is_json(&file.content_type) {
-                JsonBody::Whole(file.bytes).uncached_response(headers).await
+                JsonBody::Whole(file.bytes)
+                    .temporary_response(headers)
+                    .await
             } else {
                 response::bytes(StatusCode::OK, &file.content_type, file.bytes)
             };

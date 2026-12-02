@@ -152,6 +152,31 @@ fn map_numbers_the_foster_parented_body_and_serializes_canonical_json() {
     assert_eq!(artifact.elements.as_deref(), Some(expected.as_bytes()));
 }
 
+#[test]
+fn the_map_encoder_omits_a_map_one_byte_above_the_file_budget() {
+    let document = Composed {
+        tree: vec![element("html", &[], vec![element("body", &[], vec![])])],
+        usage: CatalogueUsage::Ready {
+            instances: vec![],
+            slots: vec![],
+            ranges: vec![],
+        },
+        warnings: vec![],
+        resources: vec![],
+        components: vec![],
+        links: vec![],
+    };
+    let expected = b"{\"count\":0,\"regions\":[],\"rows\":[],\"schemaVersion\":1,\"strings\":[],\"tagChecksum\":2166136261}\n";
+    assert_eq!(
+        rendering::encode_elements(&document, 1, expected.len()).as_deref(),
+        Some(expected.as_slice())
+    );
+    assert_eq!(
+        rendering::encode_elements(&document, 1, expected.len() - 1),
+        None
+    );
+}
+
 fn catalogue(entry: &ModelEntry) -> PreparedCatalogue {
     PreparedCatalogue {
         javascript: Default::default(),

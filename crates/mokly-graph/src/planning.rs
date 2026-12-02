@@ -43,9 +43,10 @@ pub(crate) fn documents(
             Ok(digest) => digest,
             Err(_) => return Err(invalid(path, format!("could not read entry source {path}"))),
         };
+        let identity = format!("{path}:{digest}");
         sources.insert(
             path.clone(),
-            key(NodeKind::EntrySource, &[digest.as_bytes()]),
+            key(NodeKind::EntrySource, &[identity.as_bytes()]),
         );
     }
     let mut component_keys = BTreeMap::new();

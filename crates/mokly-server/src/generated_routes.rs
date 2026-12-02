@@ -9,6 +9,7 @@ use crate::application::Application;
 use crate::asset_response;
 use crate::error::ServerError;
 use crate::json_delivery::JsonBody;
+use crate::publication::Delivery;
 use crate::snapshot::Snapshot;
 use crate::{response, validator};
 
@@ -67,10 +68,12 @@ pub(crate) async fn route(
 /// Render a current visual view and deliver its canonical map when available.
 pub(crate) async fn element_map(
     app: &Application,
-    snapshot: &Arc<Snapshot>,
+    delivery: &Delivery,
+    path: &str,
     key: &str,
     headers: &HeaderMap,
 ) -> Response {
+    let snapshot = &delivery.snapshot;
     let Some((route, _)) = snapshot
         .document_keys
         .iter()
@@ -84,7 +87,12 @@ pub(crate) async fn element_map(
         .await;
     app.publisher.completed(snapshot.clone(), route.clone());
     match result {
-        Ok(Some(bytes)) => JsonBody::Whole(bytes).uncached_response(headers).await,
+        Ok(Some(bytes)) => {
+            delivery
+                .gzip
+                .response(path, headers, JsonBody::Whole(bytes))
+                .await
+        }
         Ok(None) => response::missing(),
         Err(error) => document_failed(app, &error),
     }

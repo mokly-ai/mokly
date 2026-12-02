@@ -2,6 +2,7 @@
 
 use mokly_model::element_map::{ElementRegion, ElementRegionKind};
 
+use crate::alignment::align_with_score_count;
 use crate::fixtures::{map, map_with_regions, row};
 use crate::{ElementMatch, align};
 
@@ -151,4 +152,24 @@ fn equal_local_names_in_different_namespaces_do_not_score() {
     let earlier = map(&[row("a").namespace(1).class("link").text("Before")]);
     let later = map(&[row("a").class("link").text("After")]);
     assert_eq!(align(&earlier, &later), [ElementMatch::Changed]);
+}
+
+#[test]
+fn quadrupling_tied_candidates_keeps_score_evaluations_near_linear() {
+    let [small, large] = [32, 128].map(|size| {
+        let earlier = map(&(0..size)
+            .map(|_| row("li").class("item").text("Pending"))
+            .collect::<Vec<_>>());
+        let later = map(&(0..size)
+            .map(|_| row("li").class("item").text("Complete"))
+            .collect::<Vec<_>>());
+        let (matches, count) = align_with_score_count(&earlier, &later);
+        assert_eq!(matches, vec![ElementMatch::Changed; size]);
+        count
+    });
+    assert!(small > 0);
+    assert!(
+        large * 2 <= small * 9,
+        "score counts grew from {small} to {large}"
+    );
 }

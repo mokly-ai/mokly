@@ -28,6 +28,17 @@ fn inserted_distinct_rows_keep_unambiguous_repeated_rows_present() {
             ElementMatch::Present { element: 5 },
         ]
     );
+    assert_eq!(
+        align(&later, &earlier),
+        [
+            ElementMatch::Changed,
+            ElementMatch::Present { element: 0 },
+            ElementMatch::Present { element: 1 },
+            ElementMatch::Changed,
+            ElementMatch::Present { element: 2 },
+            ElementMatch::Present { element: 3 },
+        ]
+    );
 }
 
 #[test]
@@ -76,14 +87,100 @@ fn swapped_sibling_text_follows_ids_before_digests() {
 
 #[test]
 fn one_class_change_between_anchors_is_present_changed() {
-    let earlier = map(&[row("header"), row("button").class("old"), row("footer")]);
-    let later = map(&[row("header"), row("button").class("new"), row("footer")]);
+    for label in ["", "Save"] {
+        let earlier = map(&[
+            row("header"),
+            row("button").class("old").text(label),
+            row("footer"),
+        ]);
+        let later = map(&[
+            row("header"),
+            row("button").class("new").text(label),
+            row("footer"),
+        ]);
+        assert_eq!(
+            align(&earlier, &later),
+            [
+                ElementMatch::Present { element: 0 },
+                ElementMatch::PresentChanged { element: 1 },
+                ElementMatch::Present { element: 2 },
+            ],
+            "{label:?}"
+        );
+    }
+}
+
+#[test]
+fn a_bracket_does_not_override_an_earlier_rows_unique_text_move() {
+    let earlier = map(&[
+        row("header"),
+        row("button").class("old").text("Save"),
+        row("footer"),
+    ]);
+    let later = map(&[
+        row("header"),
+        row("button").text("Cancel"),
+        row("footer"),
+        row("button").class("new").text("Save"),
+    ]);
     assert_eq!(
         align(&earlier, &later),
         [
             ElementMatch::Present { element: 0 },
-            ElementMatch::PresentChanged { element: 1 },
+            ElementMatch::Moved { element: 3 },
             ElementMatch::Present { element: 2 },
+        ]
+    );
+}
+
+#[test]
+fn a_bracket_leaves_its_later_row_available_for_a_unique_text_move() {
+    let earlier = map(&[
+        row("header"),
+        row("button").text("Cancel"),
+        row("footer"),
+        row("button").class("old").text("Save"),
+    ]);
+    let later = map(&[
+        row("header"),
+        row("button").class("new").text("Save"),
+        row("footer"),
+    ]);
+    assert_eq!(
+        align(&earlier, &later),
+        [
+            ElementMatch::Present { element: 0 },
+            ElementMatch::Changed,
+            ElementMatch::Present { element: 2 },
+            ElementMatch::Moved { element: 1 },
+        ]
+    );
+}
+
+#[test]
+fn a_changed_class_cannot_certify_a_textless_move() {
+    let earlier = map(&[row("img").class("portrait")]);
+    let later = map(&[row("img").class("diagram")]);
+    assert_eq!(align(&earlier, &later), [ElementMatch::Changed]);
+}
+
+#[test]
+fn the_same_text_in_different_namespaces_cannot_certify_a_move() {
+    let earlier = map(&[row("a").text("Help")]);
+    let later = map(&[row("a").namespace(1).text("Help")]);
+    assert_eq!(align(&earlier, &later), [ElementMatch::Changed]);
+}
+
+#[test]
+fn a_unique_unchanged_textless_element_can_move_past_its_siblings() {
+    let earlier = map(&[row("img").class("portrait"), row("header"), row("footer")]);
+    let later = map(&[row("header"), row("footer"), row("img").class("portrait")]);
+    assert_eq!(
+        align(&earlier, &later),
+        [
+            ElementMatch::Moved { element: 2 },
+            ElementMatch::Moved { element: 0 },
+            ElementMatch::Moved { element: 1 },
         ]
     );
 }

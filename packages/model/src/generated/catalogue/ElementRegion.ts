@@ -3,4 +3,4 @@
 import type { ElementRegionKind } from "./ElementRegionKind.js";
 
 // prettier-ignore
-export type ElementRegion = [ElementRegionKind, string | null, number];
+export type ElementRegion = readonly [kind: ElementRegionKind, key: string | null, placement: number];

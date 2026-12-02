@@ -53,8 +53,13 @@ parse at build time, because the composed tree is already the parse of the
 served bytes.
 
 A view with more than 1,000,000 elements gets no map, because the wire bounds
-each element number. The build reports no warning for such a view. Decision:
-no warning, because a new warning fails `build --strict`.
+each element number. A view whose map exceeds the 64 MiB
+[regular-file limit](./mokly-export.md#assembly-and-installation) gets no map
+in any delivery path. Serve, build, and publication continue to deliver the view
+when its map exceeds a limit. The build reports no warning for an omitted
+map. Decision: a map that exceeds a limit is left out, not an error, because a
+view without a map is already normal. Decision: no warning, because a new
+warning fails `build --strict`.
 
 ## Format
 
@@ -181,8 +186,8 @@ files of the output.
 
 A temporary render of the
 [component controls](./mokly-component-controls.md#rendering-boundary)
-carries the map of its temporary document in its response, beside its usage,
-so element inspection works on edited props too.
+carries the map of its temporary document beside its usage when the map fits
+the preview budget.
 
 ## Reads
 

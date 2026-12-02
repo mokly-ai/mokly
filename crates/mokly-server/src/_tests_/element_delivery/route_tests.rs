@@ -1,6 +1,5 @@
 //! Public map requests use the current render routes and JSON response rules.
 
-use std::collections::BTreeMap;
 use std::io::Read;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -8,66 +7,24 @@ use std::sync::{Arc, Mutex};
 use axum::http::{HeaderMap, Method, StatusCode};
 use flate2::read::GzDecoder;
 use mokly_graph::error::GraphError;
-use mokly_graph::key::NodeKey;
-use mokly_graph::types::{DocumentPlan, RenderGenerationMock};
+use mokly_graph::types::RenderGenerationMock;
 use mokly_model::axes::{ColorScheme, Viewport};
 use mokly_model::routes;
 use serde_json::{Value, json};
-use unimock::{Clause, MockFn, Unimock, matching};
+use unimock::{MockFn, Unimock, matching};
 
 use crate::delivery_support::{body, request, router};
 use crate::diagnostics::DiagnosticsMock;
 use crate::error::ServerError;
 use crate::publication::{FixedPublication, Publications, SharedPublication};
-use crate::publication_support::{ready, snapshot};
-use crate::snapshot::Snapshot;
+use crate::publication_support::ready;
 
-use super::support::{MAP, application, artifact, documents};
+use super::support::{
+    COMPONENT, COMPONENT_MAP, MAP, SCREEN, application, artifact, projected_origin,
+};
 
-const VIEW: &str = "screen-0/index.mobile.html";
-
-fn origin(render: impl Clause) -> Arc<Snapshot> {
-    let mut origin = snapshot(1, Arc::new(Unimock::new(())));
-    let snapshot = Arc::make_mut(&mut origin);
-    let page = &snapshot.index.pages[0];
-    let document = &snapshot.index.documents[0];
-    let plans: BTreeMap<_, _> = [
-        (
-            VIEW.into(),
-            &snapshot.index.screens[0].visual.views[0].document_key,
-            Some(Viewport::Mobile),
-        ),
-        (
-            routes::document(&page.entry.path, ColorScheme::Light),
-            &page.document_key,
-            None,
-        ),
-        (
-            routes::document(&document.entry.path, ColorScheme::Light),
-            &document.document_keys[0].document_key,
-            None,
-        ),
-    ]
-    .into_iter()
-    .enumerate()
-    .map(|(entry, (route, key, viewport))| {
-        snapshot.document_keys.insert(route.clone(), key.clone());
-        (
-            route.clone(),
-            DocumentPlan {
-                route,
-                key: NodeKey(key.clone()),
-                resource_key: key.clone(),
-                entry,
-                viewport,
-                color_scheme: ColorScheme::Light,
-                stylesheets: vec![],
-            },
-        )
-    })
-    .collect();
-    Arc::make_mut(&mut snapshot.generation).documents = documents(plans, render);
-    origin
+fn screen_route() -> String {
+    routes::view(SCREEN, Viewport::Mobile, ColorScheme::Light)
 }
 
 fn map_url(key: &str) -> String {
@@ -83,13 +40,71 @@ fn json_headers(headers: &HeaderMap) {
 }
 
 #[tokio::test]
-async fn map_get_and_head_share_json_headers_and_publish_rendered_usage() {
-    let origin = origin(
+async fn each_published_view_key_selects_its_own_map() {
+    let component = routes::view(COMPONENT, Viewport::Mobile, ColorScheme::Light);
+    let origin = projected_origin(
         RenderGenerationMock::render
-            .each_call(matching!((route) if *route == VIEW))
+            .each_call(matching!(_))
+            .answers_arc(Arc::new(move |_, route: &str| {
+                let map = if route == component {
+                    COMPONENT_MAP
+                } else {
+                    MAP
+                };
+                Ok(artifact(Some(map)))
+            })),
+    );
+    let screen_key = &origin.index.screens[0].visual.views[0].document_key;
+    let component_key = &origin.index.components[0].visual.views[0].document_key;
+    assert_ne!(screen_key, component_key);
+    let app = router(application(
+        Arc::new(FixedPublication::new(origin.clone())),
+        Unimock::new(()),
+    ));
+    for (key, expected) in [(screen_key, MAP), (component_key, COMPONENT_MAP)] {
+        let response = request(&app, Method::GET, &map_url(key), &[]).await;
+        assert_eq!(response.status(), StatusCode::OK, "{key}");
+        assert_eq!(body(response).await, expected, "{key}");
+    }
+}
+
+#[tokio::test]
+async fn two_gzip_map_requests_share_one_encoding_in_a_fixed_publication() {
+    let origin = projected_origin(
+        RenderGenerationMock::render
+            .each_call(matching!((route) if *route == screen_route()))
             .answers(&|_, _| Ok(artifact(Some(MAP)))),
     );
-    let url = map_url(&origin.document_keys[VIEW]);
+    let url = map_url(&origin.index.screens[0].visual.views[0].document_key);
+    let app = router(application(
+        Arc::new(FixedPublication::new(origin)),
+        Unimock::new(()),
+    ));
+    let read = async || {
+        let response = request(&app, Method::GET, &url, &[("accept-encoding", "gzip")]).await;
+        assert_eq!(response.status(), StatusCode::OK);
+        assert_eq!(response.headers()["content-encoding"], "gzip");
+        body(response).await
+    };
+    let first = read().await;
+    let second = read().await;
+    assert!(std::ptr::eq(first.as_ptr(), second.as_ptr()));
+    let mut identity = Vec::new();
+    GzDecoder::new(first.as_ref())
+        .read_to_end(&mut identity)
+        .unwrap();
+    assert_eq!(identity, MAP);
+}
+
+#[tokio::test]
+async fn map_get_and_head_share_json_headers_and_publish_rendered_usage() {
+    let view = screen_route();
+    let origin = projected_origin(
+        RenderGenerationMock::render
+            .each_call(matching!((route) if *route == screen_route()))
+            .answers(&|_, _| Ok(artifact(Some(MAP)))),
+    );
+    let url = map_url(&origin.document_keys[&view]);
     let publications = Arc::new(SharedPublication::new(origin));
     let mut subscription = publications.subscribe();
     let app = router(application(publications.clone(), Unimock::new(())));
@@ -124,7 +139,7 @@ async fn map_get_and_head_share_json_headers_and_publish_rendered_usage() {
     }
     assert_eq!(subscription.updates.recv().await.unwrap().revision, 2);
     assert_eq!(
-        publications.current().detail("screen-0").unwrap().views[0].usage,
+        publications.current().detail(SCREEN).unwrap().views[0].usage,
         ready()
     );
 }
@@ -133,7 +148,8 @@ async fn map_get_and_head_share_json_headers_and_publish_rendered_usage() {
 async fn unknown_nonvisual_and_mapless_keys_return_identity_404() {
     let renders = Arc::new(Mutex::new(Vec::new()));
     let counted = renders.clone();
-    let origin = origin(
+    let view = screen_route();
+    let origin = projected_origin(
         RenderGenerationMock::render
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, route: &str| {
@@ -147,7 +163,7 @@ async fn unknown_nonvisual_and_mapless_keys_return_identity_404() {
         origin.index.documents[0].document_keys[0]
             .document_key
             .clone(),
-        origin.document_keys[VIEW].clone(),
+        origin.document_keys[&view].clone(),
     ];
     let app = router(application(
         Arc::new(FixedPublication::new(origin)),
@@ -167,19 +183,20 @@ async fn unknown_nonvisual_and_mapless_keys_return_identity_404() {
         let result: Value = serde_json::from_slice(&body(response).await).unwrap();
         assert_eq!(result["code"], "not-found");
     }
-    assert_eq!(*renders.lock().unwrap(), [VIEW]);
+    assert_eq!(*renders.lock().unwrap(), [view]);
 }
 
 #[tokio::test]
 async fn a_failed_map_render_returns_an_identity_render_failure() {
-    let origin = origin(
+    let view = screen_route();
+    let origin = projected_origin(
         RenderGenerationMock::render
-            .some_call(matching!((route) if *route == VIEW))
+            .some_call(matching!((route) if *route == screen_route()))
             .returns(Err(GraphError::InputsChanged {
                 path: PathBuf::from("private.html"),
             })),
     );
-    let url = map_url(&origin.document_keys[VIEW]);
+    let url = map_url(&origin.document_keys[&view]);
     let diagnostics = Unimock::new(DiagnosticsMock::failed.some_call(matching!(_)).answers(
         &|_, error| {
             assert!(matches!(error, ServerError::Render { .. }));

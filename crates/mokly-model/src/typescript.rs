@@ -47,10 +47,10 @@ pub fn generate() -> String {
 /// Generate the catalogue and public wire type modules.
 pub fn catalogue_modules() -> BTreeMap<String, String> {
     let mut modules = TypeModules::default();
+    modules.add_readonly::<ElementMapV1>(element_map_tuple_labels);
     modules.add::<CatalogueModel>();
     modules.add::<CatalogueReadModel>();
     modules.add::<DeploymentFileV1>();
-    modules.add::<ElementMapV1>();
     modules.add::<EntryDetailV4>();
     modules.add::<LiveDescriptorV3>();
     modules.add::<CatalogueChangeSnapshotV4>();
@@ -64,4 +64,22 @@ pub fn catalogue_modules() -> BTreeMap<String, String> {
         *capability = capability.replacen(header, &format!("{header}{import}"), 1);
     }
     files
+}
+
+fn element_map_tuple_labels(name: &str) -> &'static [&'static str] {
+    match name {
+        "ElementRow" => &[
+            "tag",
+            "namespace",
+            "parent",
+            "region",
+            "id",
+            "className",
+            "source",
+            "text",
+        ],
+        "ElementRegion" => &["kind", "key", "placement"],
+        "ElementSource" => &["path", "line", "column"],
+        _ => &[],
+    }
 }

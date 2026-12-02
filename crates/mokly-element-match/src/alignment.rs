@@ -3,7 +3,7 @@
 use mokly_model::element_map::ElementMapV1;
 
 use crate::anchors;
-use crate::identities::Identities;
+use crate::identities::{Reservations, pairs_by};
 use crate::regions::{self, RegionPair};
 use crate::rows::Signature;
 use crate::scoring;
@@ -21,7 +21,7 @@ pub enum ElementMatch {
         /// Later element number.
         element: usize,
     },
-    /// A pair with a unique id or a unique tag and text digest.
+    /// A pair with a unique identity or an unchanged, unique textless signature.
     Moved {
         /// Later element number.
         element: usize,
@@ -41,6 +41,14 @@ pub enum ElementMatch {
 
 /// Align two maps of one view, with results in earlier element-number order.
 pub fn align(earlier: &ElementMapV1, later: &ElementMapV1) -> Vec<ElementMatch> {
+    align_with_score_count(earlier, later).0
+}
+
+/// Align and report how many candidate scores the final stage evaluates.
+pub(super) fn align_with_score_count(
+    earlier: &ElementMapV1,
+    later: &ElementMapV1,
+) -> (Vec<ElementMatch>, usize) {
     let pairs = regions::pairs(earlier, later);
     let mut alignment = Alignment {
         results: vec![ElementMatch::Missing; earlier.rows.len()],
@@ -49,8 +57,10 @@ pub fn align(earlier: &ElementMapV1, later: &ElementMapV1) -> Vec<ElementMatch> 
     for pair in &pairs {
         alignment.record_certain(pair);
     }
+    let mut score_count = 0;
     for pair in &pairs {
-        let guesses = scoring::guesses(pair, &alignment.results, &alignment.used);
+        let (guesses, evaluated) = scoring::guesses(pair, &alignment.results, &alignment.used);
+        score_count += evaluated;
         for guess in guesses {
             alignment.record(
                 guess.earlier,
@@ -61,7 +71,7 @@ pub fn align(earlier: &ElementMapV1, later: &ElementMapV1) -> Vec<ElementMatch> 
             );
         }
     }
-    alignment.results
+    (alignment.results, score_count)
 }
 
 struct Alignment {
@@ -97,14 +107,23 @@ impl Alignment {
                 );
             }
         }
-        let ids = Identities::new(&pair.earlier, &pair.later, Signature::id);
-        self.record_changed_between_anchors(pair, &anchors, &ids);
-        for (earlier, later) in ids.pairs() {
+        let reserved = Reservations::new(pair, |earlier, later| {
+            self.results.get(earlier) == Some(&ElementMatch::Changed)
+                && self.used.get(later) == Some(&false)
+        });
+        self.record_changed_between_anchors(pair, &anchors, &reserved);
+        for (earlier, later) in reserved.pairs() {
             self.record(earlier, ElementMatch::Moved { element: later });
         }
-        let text = Identities::new(&pair.earlier, &pair.later, Signature::tag_and_text);
-        for (earlier, later) in text.pairs() {
-            self.record(earlier, ElementMatch::Moved { element: later });
+        for (earlier, later) in pairs_by(pair, Signature::textless_tag) {
+            if earlier.signature == later.signature {
+                self.record(
+                    earlier.number,
+                    ElementMatch::Moved {
+                        element: later.number,
+                    },
+                );
+            }
         }
     }
 
@@ -112,7 +131,7 @@ impl Alignment {
         &mut self,
         pair: &RegionPair<'_>,
         anchors: &[(usize, usize)],
-        ids: &Identities<&str>,
+        reserved: &Reservations,
     ) {
         for bounds in anchors.windows(2) {
             if let &[(old_before, new_before), (old_after, new_after)] = bounds
@@ -121,8 +140,7 @@ impl Alignment {
                 && let Some(earlier) = pair.earlier.get(old_before + 1)
                 && let Some(later) = pair.later.get(new_before + 1)
                 && earlier.signature != later.signature
-                && !ids.conflicts(earlier.signature.id(), earlier.number, later.number)
-                && !ids.conflicts(later.signature.id(), earlier.number, later.number)
+                && !reserved.conflicts(earlier.number, later.number)
             {
                 self.record(
                     earlier.number,

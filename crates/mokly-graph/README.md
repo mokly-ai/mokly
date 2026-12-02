@@ -69,8 +69,10 @@ holds the guidance for the lookup, the miss, the handoff, and the shared finish.
 A JavaScript document key includes the render input keys of the definitions
 that it renders, so an edit moves only the keys whose module closures it
 reaches. Markdown document keys include no render input key.
-Document keys include component paths and element names. Logical links depend
-on their destination routes, including use-case first steps. An unresolved
+Entry source keys include the repository-relative POSIX path and the file
+digest. Document keys include the source keys of the HTML components they
+render, along with component catalogue paths and element names. Logical links
+depend on their destination routes, including use-case first steps. An unresolved
 link substitution inside a component depends on the routing inventory,
 including when a prop reaches it through another component. One immutable
 routing inventory serves each generation. Opaque entries share its complete

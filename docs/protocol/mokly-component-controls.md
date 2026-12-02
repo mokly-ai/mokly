@@ -133,9 +133,10 @@ overridden, and no second renderer or React resolution exists.
 A successful response returns an opaque render id, the revision, a sandboxed
 preview URL beneath `/mokly-viewer/components/renders/<render-id>/`, the
 validated props, the view's usage from the composed tree, and the
-[element map](./mokly-element-map.md) of the temporary document, or null for
-a view that gets no map; render
-resources resolve beneath that prefix through the same adapter as Browse.
+[element map](./mokly-element-map.md) of the temporary document. The
+`elements` field is null for a view without a map and when adding the map
+would exceed the 32 MiB preview budget. Render resources resolve beneath the
+preview URL prefix through the same adapter as Browse.
 Malformed or expired ids are rejected. The response never enters the
 catalogue model, the index, a detail, or a publication.
 
@@ -224,9 +225,10 @@ the watch set, or a publication. Content-addressed fragments may use the bounded
 fragment cache. Reading public assets is allowed; generated asset bytes stay in
 the same memory bundle as their document and are served through its render id.
 At most sixteen bundles and 32 MiB of encoded document, metadata, and resource
-bytes are kept; a result over the budget is rejected, and a bundle expires after
-five minutes. A valid but expired id returns 410 without an unbounded expired-id
-table; a malformed or foreign id returns 404. Eviction never reuses an id, and a
+bytes are kept. Serve rejects a result if its size still exceeds the budget
+after Serve omits the map. A bundle expires after five minutes. A valid but
+expired id returns 410 without an unbounded expired-id table. A malformed or
+foreign id returns 404. Eviction never reuses an id, and a
 page may re-render its current validated props after expiry. Every memory
 response uses `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`, and
 a fixed validated MIME type.

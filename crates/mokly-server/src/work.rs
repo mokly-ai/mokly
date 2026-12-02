@@ -13,11 +13,12 @@ use tokio::sync::Semaphore;
 
 use crate::asset_streams::{AssetResult, SharedAsset};
 use crate::assets::{File, Stylesheet};
-use crate::backend::{Documents, PreviewDocument};
+use crate::backend::Documents;
 use crate::background_dispatch::Dispatch;
 use crate::diagnostics::Diagnostics;
 use crate::error::Result;
 use crate::foreground::Foreground;
+use crate::preview::{PreparedPreview, PreviewStore};
 use crate::priority::Priority;
 use crate::render_request::Rejection;
 use crate::revision::RenderLease;
@@ -28,6 +29,25 @@ use crate::work_page::Page;
 pub fn parallelism(available: usize) -> u32 {
     available.clamp(1, 8) as u32
 }
+
+/// Validated input for one temporary render against a pinned publication.
+pub struct PreviewJob {
+    /// Documents of the requested publication.
+    pub documents: Arc<dyn Documents>,
+    /// Edit owner used to coalesce work.
+    pub page_id: String,
+    /// View route for the validated props.
+    pub route: String,
+    /// Complete validated props.
+    pub props: Props,
+    /// Revision that the response reports.
+    pub revision: u64,
+    /// Validity of the publication while work is queued.
+    pub lease: Arc<dyn RenderLease>,
+    /// Store that prepares the response and later admits the bundle.
+    pub previews: Arc<dyn PreviewStore>,
+}
+
 /// Injectable HTTP worker scheduler.
 #[cfg_attr(test, unimock::unimock(api = WorkMock))]
 #[async_trait]
@@ -68,16 +88,9 @@ pub trait Work: Send + Sync {
         path: String,
     ) -> Result<Option<SharedAsset>>;
     /// Coalesce a page's work and bound admission and duration.
-    /// The render runs on a blocking thread, outside the HTTP event loop, behind eight
-    /// server-wide queue tickets, and fails after ten seconds.
-    async fn preview(
-        &self,
-        documents: Arc<dyn Documents>,
-        page: String,
-        route: String,
-        props: Props,
-        lease: Arc<dyn RenderLease>,
-    ) -> std::result::Result<PreviewDocument, Rejection>;
+    /// The render and response encoding run on a blocking thread behind eight
+    /// server-wide queue tickets. The job fails after ten seconds.
+    async fn preview(&self, job: PreviewJob) -> std::result::Result<PreparedPreview, Rejection>;
     /// Stop admission and wait for active blocking graph calls.
     async fn stop(&self);
 }
@@ -181,16 +194,8 @@ impl Work for Workers {
     ) -> Result<Option<SharedAsset>> {
         self.authored_delivery(documents, path).await
     }
-    async fn preview(
-        &self,
-        documents: Arc<dyn Documents>,
-        page_id: String,
-        route: String,
-        props: Props,
-        lease: Arc<dyn RenderLease>,
-    ) -> std::result::Result<PreviewDocument, Rejection> {
-        self.preview_delivery(documents, page_id, route, props, lease)
-            .await
+    async fn preview(&self, job: PreviewJob) -> std::result::Result<PreparedPreview, Rejection> {
+        self.preview_delivery(job).await
     }
     async fn stop(&self) {
         self.closed.store(true, Ordering::SeqCst);

@@ -20,12 +20,12 @@ tagChecksum: number,
 /**
  * Unique strings in order of first use.
  */
-strings: Array<string>,
+strings: ReadonlyArray<string>,
 /**
  * Regions in usage range order.
  */
-regions: Array<ElementRegion>,
+regions: ReadonlyArray<ElementRegion>,
 /**
  * Elements in tree order.
  */
-rows: Array<ElementRow>, };
+rows: ReadonlyArray<ElementRow>, };

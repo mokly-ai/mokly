@@ -4,15 +4,12 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 use std::time::Duration;
 
-use mokly_model::data::Props;
-
 use tokio::sync::{Notify, OwnedSemaphorePermit, Semaphore};
 
-use crate::backend::{Documents, PreviewDocument};
 use crate::error::{InternalError, ServerError};
+use crate::preview::PreparedPreview;
 use crate::render_request::Rejection;
-use crate::revision::RenderLease;
-use crate::work::Workers;
+use crate::work::{PreviewJob, Workers};
 
 /// Replace queued edits without consuming another global queue ticket.
 pub(crate) struct Page {
@@ -41,12 +38,17 @@ impl Workers {
     /// Schedule one temporary render under its page's edit sequence.
     pub(crate) async fn preview_delivery(
         &self,
-        documents: Arc<dyn Documents>,
-        page_id: String,
-        route: String,
-        props: Props,
-        lease: Arc<dyn RenderLease>,
-    ) -> std::result::Result<PreviewDocument, Rejection> {
+        job: PreviewJob,
+    ) -> std::result::Result<PreparedPreview, Rejection> {
+        let PreviewJob {
+            documents,
+            page_id,
+            route,
+            props,
+            revision,
+            lease,
+            previews,
+        } = job;
         if !lease.valid() {
             return Err(Rejection::StaleRevision);
         }
@@ -114,8 +116,8 @@ impl Workers {
                     let _page = page_guard;
                     let _permit = permit;
                     let _page_permit = page_permit;
-                    let documents = documents;
-                    documents.preview(&route, &props)
+                    let preview = documents.preview(&route, &props)?;
+                    previews.prepare(preview, &props, revision)
                 })
             })
             .await;

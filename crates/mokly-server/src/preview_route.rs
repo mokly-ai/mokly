@@ -6,10 +6,10 @@ use axum::http::{HeaderMap, Method, StatusCode};
 use axum::response::Response;
 
 use crate::application::Application;
-use crate::json_delivery::JsonBody;
+use crate::json_delivery::{CONTENT_TYPE, JsonBody};
 use crate::preview::Lookup;
 use crate::render_request::{self, Rejection, RenderRequest};
-use crate::snapshot;
+use crate::work::PreviewJob;
 use crate::{response, security};
 
 /// Serve a resource from one temporary preview bundle.
@@ -19,7 +19,9 @@ pub(crate) async fn file(app: &Application, rest: &str, headers: &HeaderMap) -> 
     };
     match app.previews.get(id, path) {
         Lookup::File(file) if response::is_json(&file.content_type) => {
-            JsonBody::Whole(file.bytes).uncached_response(headers).await
+            JsonBody::Whole(file.bytes)
+                .temporary_response(headers)
+                .await
         }
         Lookup::File(file) => response::bytes(StatusCode::OK, &file.content_type, file.bytes),
         Lookup::Expired => response::error(
@@ -80,28 +82,25 @@ pub(crate) async fn render(app: &Application, request: Request) -> Response {
     };
     let result = app
         .work
-        .preview(
-            snapshot.documents.clone(),
-            request.page_id,
-            validated.route,
-            validated.props.clone(),
-            snapshot.lease.clone(),
-        )
+        .preview(PreviewJob {
+            documents: snapshot.documents.clone(),
+            page_id: request.page_id,
+            route: validated.route,
+            props: validated.props,
+            revision: request.revision,
+            lease: snapshot.lease.clone(),
+            previews: app.previews.clone(),
+        })
         .await;
-    if app.publications.current().index.revision != snapshot.index.revision
-        || app.publications.current().index.deployment_id != snapshot.index.deployment_id
+    let current = app.publications.current();
+    if current.index.revision != snapshot.index.revision
+        || current.index.deployment_id != snapshot.index.deployment_id
     {
         return response::reject(Rejection::StaleRevision);
     }
     match result {
-        Ok(preview) => match app
-            .previews
-            .insert(preview, &validated.props, request.revision)
-        {
-            Ok(response) => {
-                let file = snapshot::encode(&response);
-                response::bytes(StatusCode::OK, &file.content_type, file.bytes)
-            }
+        Ok(preview) => match app.previews.insert(preview) {
+            Ok(bytes) => response::bytes(StatusCode::OK, CONTENT_TYPE, bytes),
             Err(rejection) => response::reject(rejection),
         },
         Err(rejection) => response::reject(rejection),

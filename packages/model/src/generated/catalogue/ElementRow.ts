@@ -3,4 +3,4 @@
 import type { ElementSource } from "./ElementSource.js";
 
 // prettier-ignore
-export type ElementRow = [number, 0 | 1 | 2, number | null, number | null, number | null, number | null, ElementSource | null, number];
+export type ElementRow = readonly [tag: number, namespace: 0 | 1 | 2, parent: number | null, region: number | null, id: number | null, className: number | null, source: ElementSource | null, text: number];

@@ -13,6 +13,8 @@ use mokly_html::{
 use mokly_model::axes::Viewport;
 use mokly_model::canonical;
 use mokly_model::catalogue::{EntryContent, ModelEntry};
+use mokly_model::element_map::MAX_ELEMENTS;
+use mokly_model::output::validation::FILE_LIMIT;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::cache::Artifact;
@@ -71,9 +73,7 @@ pub(crate) fn finish(
         entry.content,
         EntryContent::Screen { .. } | EntryContent::Component { .. }
     ) {
-        element_map::build(&document)
-            .and_then(|map| canonical::to_string(&map).ok())
-            .map(|json| Arc::from(json.into_bytes()))
+        encode_elements(&document, MAX_ELEMENTS, FILE_LIMIT)
     } else {
         None
     };
@@ -84,6 +84,17 @@ pub(crate) fn finish(
         fragment: None,
         content_type: "text/html; charset=utf-8".into(),
     }))
+}
+
+/// Encode a complete map only when it fits both limits.
+pub(crate) fn encode_elements(
+    document: &Composed,
+    element_limit: usize,
+    byte_limit: usize,
+) -> Option<Arc<[u8]>> {
+    let map = element_map::build(document, element_limit)?;
+    let json = canonical::to_string(&map).ok()?;
+    (json.len() <= byte_limit).then(|| Arc::from(json.into_bytes()))
 }
 
 fn check_anchors(nodes: &[Node], anchors: &BTreeSet<String>, route: &str) -> Result<()> {

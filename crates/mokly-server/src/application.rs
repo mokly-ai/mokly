@@ -148,7 +148,7 @@ async fn route(app: &Application, request: Request, stop: watch::Receiver<bool>)
         return response::bytes(status, "text/html; charset=utf-8", snapshot.stub.clone());
     }
     if let Some(key) = routes::element_map_key(&path) {
-        return generated_routes::element_map(app, snapshot, key, request.headers()).await;
+        return generated_routes::element_map(app, &delivery, &path, key, request.headers()).await;
     }
     if let Some(file) = snapshot.files.get(&path) {
         let body = file.body(snapshot.index.revision);
