@@ -32,10 +32,8 @@
   - Mokly has no run-time check of the React version. The sidecar already
     reads the React version for its recipe, at `bundle-recipe.ts:141-145`,
     but no message names the React range.
-  - The review of the branch found the same conflict for the new optional
-    `vite` peer `^8.1.6`, and the user decides that case on its own. One
-    option of that case declares every optional peer with the range `*`,
-    React included. No follow-up item records that case.
+  - On 2026-12-02 the user chose answer B for `vite`. The optional `vite`
+    peer uses `*`, and the adapter names `^8.1.6` as its tested range.
 - **Problem:**
   - In a project that has React 18, `npm install --save-dev @mokly/mokly`
     stops with `ERESOLVE`. An offline probe on 2026-12-01 with npm 11.19.1
@@ -89,15 +87,15 @@
 - **Wider fix:** B, applied to every optional peer of the package. One rule
   then keeps npm from applying the range of an optional feature to every
   project.
-- **Previous examples:** The same review found the same conflict for the
-  optional `vite` peer, at `packages/mokly/package.json:53`, which the
-  release check requires at `scripts/release/manifest.mjs:232`. npm then
-  stopped with `ERESOLVE` in a project on Vite 7.3.1.
+- **Previous examples:** The same review found that an optional `vite` peer
+  of `^8.1.6` made npm stop with `ERESOLVE` in a project on Vite 7.3.1.
+  The release check at `scripts/release/manifest.mjs:232` now requires
+  the `vite` peer in `packages/mokly/package.json:53` to use `*`.
 - **Related:**
   - [vite-version-range-ci.md](./vite-version-range-ci.md): the same peer
-    declarations and the same release check. Its answer ties the floor test
-    of Vite to the peer range `^8.1.6`. If the wider fix here gives `vite`
-    the range `*`, that floor test must read the range from code.
+    declarations and the same release check. The Vite floor test reads
+    the `testedViteRange` constant in
+    `packages/mokly/src/sidecar/load-storybook-main.ts`.
   - [docs-landing-installs-react-for-everyone.md](./docs-landing-installs-react-for-everyone.md):
     a weak link. It decides the install steps of the docs landing, which
     must agree with the install guide that A and B change.

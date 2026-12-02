@@ -53,8 +53,9 @@
     PostCSS plugins, at `node.js:30526` and `build.js:5731`.
   - The lightningcss transformer gives the resolver the file of each URL, at
     `node.js:31432`. So this problem is on the default transformer only.
-  - Mokly supports `vite ^8.1.6`, at `packages/mokly/package.json:53`. An
-    upstream fix in PostCSS Modules or Vite reaches only later Vite releases.
+  - Mokly supports Vite `^8.1.6`, as `testedViteRange` in
+    `packages/mokly/src/sidecar/load-storybook-main.ts` states. An upstream
+    fix in PostCSS Modules or Vite reaches only later Vite releases.
   - Each scoped name `mokly_<hash>_<local>` takes its hash from the logical
     path of the file that holds the rule, at
     `packages/mokly/src/sidecar/vite-css-hooks.ts:26`. So the name tells

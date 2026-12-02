@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
 import path from "node:path";
 
 import { detail, SidecarError } from "./errors.js";
+import { testedViteRange } from "./load-storybook-main.js";
 import type { ModulePaths } from "./module-paths.js";
 import { inside, logical } from "./path-scope.js";
 import { viteFile, viteName } from "./vite-urls.js";
@@ -162,21 +162,5 @@ function viteDetail(
 }
 
 function viteVersion(version: string | undefined): string {
-  return version ? ` (Vite ${version}; tested range ${testedViteRange()})` : "";
-}
-
-function testedViteRange(): string {
-  const manifest: unknown = JSON.parse(
-    readFileSync(new URL("../../package.json", import.meta.url), "utf8"),
-  );
-  const peers =
-    manifest && typeof manifest === "object" && "peerDependencies" in manifest
-      ? manifest.peerDependencies
-      : undefined;
-  return peers &&
-    typeof peers === "object" &&
-    "vite" in peers &&
-    typeof peers.vite === "string"
-    ? peers.vite
-    : "not declared";
+  return version ? ` (Vite ${version}; tested range ${testedViteRange})` : "";
 }

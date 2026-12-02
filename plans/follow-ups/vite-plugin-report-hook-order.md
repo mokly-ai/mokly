@@ -123,7 +123,7 @@
     it, because Vite reads some files in native code.
   - A patch of Vite's plugin context classes is not a real choice. Vite does
     not export them, so the patch depends on private code across the
-    supported `^8.1.6` range.
+    adapter's tested Vite range, `^8.1.6`.
   - Vite's container-wide `watchFiles` set, at `node.js:8832`, is not a real
     choice. It only grows, and it mixes the reports of every module.
   - D does not replace the protected-import resolver of the first Mokly

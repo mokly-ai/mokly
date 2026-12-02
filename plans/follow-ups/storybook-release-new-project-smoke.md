@@ -54,13 +54,12 @@
     adapter cases again at Vite 8.1.6. Mokly's messages name `^10.6.2` as
     the tested Storybook range. A new project installs the newest Storybook
     10 and Vite 8 releases, which no Mokly test ran.
-  - At the branch head, `packages/mokly/package.json` declares React and
-    React DOM `>=19.0.0` and `vite` `^8.1.6` as optional peer dependencies.
-    On 2026-12-01 a review of the branch found that npm stops the install
-    with `ERESOLVE` in a project that pins Vite 7.3.1, also when the
-    catalogue does not use the adapter, and it asked the user whether the
-    package keeps the `vite` range. Read `packages/mokly/package.json` at
-    the released version before the run.
+  - `packages/mokly/package.json` declares React and React DOM `>=19.0.0` as
+    optional peers. The optional `vite` peer uses `*`, as the user chose on
+    2026-12-02 after a review found that the constrained peer stopped an
+    esbuild project on Vite 7.3.1 with `ERESOLVE`. The Vite adapter names
+    `^8.1.6` as its tested range. Read `packages/mokly/package.json` at the
+    released version before the run.
   - A push to `main` creates or updates one release pull request. Its merge
     publishes ten packages at one version: `@mokly/mokly`, its five
     platform packages, `@mokly/ui`, `@mokly/model`, `@mokly/frame`, and
@@ -143,7 +142,7 @@
     options for the newest release of each range would automate a part of
     this run.
   - `plans/follow-ups/react-optional-peers-block-react-18.md` shares a file:
-    the optional peer ranges of `packages/mokly/package.json` can make npm
+    the React peer ranges of `packages/mokly/package.json` can make npm
     stop with `ERESOLVE`. Step 3 records such a conflict.
   - `plans/follow-ups/bookfolio-catalogue-smoke.md` is the same kind of
     post-merge run. Both can run on one release.

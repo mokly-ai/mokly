@@ -43,12 +43,12 @@ needed and how to write it.
   tooling change. It is not a runtime dependency of any published package.
 
 - `vite-floor` 8.1.6 is an exact development alias of `vite`. Its version is
-  the floor of the published `vite` peer range of `@mokly/mokly`, and the
-  Vite-dependent adapter tests run a second time against it. Vite 8.1.6 is
-  the earliest Vite 8 release with no known advisory. Raise the alias pin and
-  the floor of the published range together. When a later advisory reaches
-  the pinned floor, the daily and release audits fail, and the pin and the
-  floor must then move together to a patched release. Decision: a floor of
+  the floor of the [supported Vite range](./mokly-vite-adapter.md#loading-vite)
+  that Mokly names in its messages. The Vite-dependent adapter tests run a
+  second time against the alias. Vite 8.1.6 is the earliest Vite 8 release with
+  no known advisory. Raise the alias pin and the floor together. When a later
+  advisory reaches the pinned floor, the daily and release audits fail, and
+  the pin and the floor must move to a patched release. Decision: a floor of
   Vite 8.0.0 was rejected, because its advisories fail the audit and no
   reviewed exception can cover an aliased package.
 

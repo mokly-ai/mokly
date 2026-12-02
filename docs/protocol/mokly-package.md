@@ -24,10 +24,12 @@ exact coordinated `@mokly/viewer` version. It declares `react` and `react-dom` `
 dependencies, needed only when screens or components are written in React; an HTML-only catalogue
 runs without them. The [sidecar start rules](./mokly-sidecar-pool.md#sidecar-pool) say when a
 catalogue starts the sidecar.
-It also declares `vite` `^8.1.6` as an optional peer dependency, needed only for the
-[Vite adapter](./mokly-vite-adapter.md#loading-vite). The shim requires a version in the
-[supported Node range](#node-support) and rejects another version with an actionable error before it
-starts the binary. It resolves the platform package for the current platform, requires its version
+It also declares `vite` as an optional peer dependency with no version range. The
+[Vite adapter](./mokly-vite-adapter.md#loading-vite) names its supported range in its messages.
+Decision: Use an unconstrained peer so projects that compile with esbuild can install Mokly with any Vite version.
+The shim requires a version in the [supported Node range](#node-support) and
+rejects another version with an actionable error before it starts the binary.
+It resolves the platform package for the current platform, requires its version
 to equal the CLI package version, and runs the binary with inherited standard streams; it never
 falls back to a JavaScript implementation. The binary owns every command and every file write under
 the [Rust core architecture](../architecture/rust-core.md), and it starts the

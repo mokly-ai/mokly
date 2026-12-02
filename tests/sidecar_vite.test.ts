@@ -5,11 +5,13 @@ import path from "node:path";
 import test from "node:test";
 
 import type { BundleResult } from "../packages/mokly/src/generated/sidecar/BundleResult.js";
+import { testedViteRange } from "../packages/mokly/src/sidecar/load-storybook-main.js";
 
 import {
   noViteProject,
   viteFiles,
   viteFixture,
+  viteTestVersion,
 } from "./fixtures/vite/support.js";
 import { reviewFixture } from "./fixtures/vite_review.js";
 import type { ReviewFixture } from "./fixtures/vite_review.js";
@@ -223,8 +225,7 @@ test("Vite evaluation keeps the version when the runner fails before any module 
   });
   await assert.rejects(fixture.sidecar.call("describe", { generation }), {
     code: "bundle-failed",
-    message:
-      /^Vite evaluation: could not resolve vite\/module-runner under the selected dependency policy \(Vite [^;]+; tested range [^)]+\)$/,
+    message: `Vite evaluation: could not resolve vite/module-runner under the selected dependency policy (Vite ${viteTestVersion("vite")}; tested range ${testedViteRange})`,
   });
   await fixture.sidecar.call("shutdown");
 });

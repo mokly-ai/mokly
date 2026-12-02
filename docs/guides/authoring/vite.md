@@ -7,10 +7,9 @@ order: 13
 
 ## Enable the adapter
 
-Install Vite 8 in the project that contains `mokly.config.json`.
-Vite is an optional peer dependency of `@mokly/mokly`.
-Its peer range names the oldest Vite 8 release that Mokly supports.
-If npm reports a peer conflict for `vite`, update Vite to a newer Vite 8 release.
+Install Vite in the project that contains `mokly.config.json`.
+The adapter supports Vite 8.1.6 and later Vite 8 releases.
+Vite is an optional peer dependency of `@mokly/mokly` with no version range.
 Mokly uses the project's installation.
 
 ```sh
@@ -250,7 +249,7 @@ For example, add this rule to `mokly.config.json` if your Vite config reads
 ## Build errors
 
 If Mokly cannot load the project's `vite` package, the build fails.
-The error names `vite`. Check that the project installs a Vite 8 release in the peer range of `@mokly/mokly`.
+The error names `vite`. Check that the project installs a supported Vite 8 release.
 
 When Vite cannot transform or resolve a JavaScript module, the error names
 the module and the plugin.

@@ -12,6 +12,8 @@
   - `packages/mokly/package.json:53`, `scripts/release/manifest.mjs:232`,
     `package-lock.json:26226`, `.github/workflows/ci.yml:165`, and the section
     "Loading Vite" of `docs/protocol/mokly-vite-adapter.md`, for Vite.
+  - `testedViteRange` in `packages/mokly/src/sidecar/load-storybook-main.ts`
+    and `tests/sidecar_vite_version_ranges.test.ts`, the Vite floor check.
   - For Storybook, lines at commit `3d4b495db`:
     `packages/mokly/src/sidecar/load-storybook-main.ts:17`,
     `testedStorybookRange`, and `:51`, the failure message of a `main.*`
@@ -30,12 +32,12 @@
 - **Source:** Review.
 - **Category:** Test.
 - **Terms:**
-  - **Peer range:** The versions of `vite` that `@mokly/mokly` names in its
-    optional peer dependency, `^8.1.6`.
+  - **Vite range:** The Vite versions that Mokly names as tested, `^8.1.6`,
+    in `testedViteRange` of `packages/mokly/src/sidecar/load-storybook-main.ts`.
   - **Storybook range:** The Storybook versions that Mokly names as tested,
     `^10.6.2`, in `testedStorybookRange` of
     `packages/mokly/src/sidecar/load-storybook-main.ts`.
-  - **Floor:** The oldest version of a range: Vite 8.1.6 for the peer range,
+  - **Floor:** The oldest version of a range: Vite 8.1.6 for the Vite range,
     and Storybook 10.6.2 for the Storybook range.
   - **Newest end:** The newest published release inside a range.
   - **Release smoke:** The release check in
@@ -44,16 +46,15 @@
 - **Background:**
   - Mokly ships no Vite. It loads the project's own Vite, because the
     plugins of the setup must run in that Vite. The section "Loading Vite" of
-    `docs/protocol/mokly-vite-adapter.md` says that the optional peer
-    dependency names the supported range and that CI tests that range.
-  - An orchestrator design call of 2026-11-18 says the same, and it says that
-    Mokly adds no version check. The protocol also rejects a version check,
-    because it adds a new error.
+    `docs/protocol/mokly-vite-adapter.md` says that the optional peer has no
+    version range. Mokly names the supported range in its Vite diagnostics.
+  - An orchestrator design call of 2026-11-18 says that Mokly adds no version
+    check. The protocol rejects a version check because it adds a new error.
   - CI installs Vite 8.3.8 from the one workspace lockfile, at
     `package-lock.json:26226`. The runtime matrix of the viewer job, at
     `.github/workflows/ci.yml:165`, varies Node only. The release check at
-    `scripts/release/manifest.mjs:232` only compares the declared range with
-    a second literal.
+    `scripts/release/manifest.mjs:232` requires the optional Vite peer to use
+    `*`.
   - The guide `docs/guides/authoring/vite.md:17` tells users to install
     `vite@^8`, which gives the newest Vite 8. No workflow moves the lockfile
     past 8.3.8. The daily dependency audit updates only packages with
@@ -73,10 +74,12 @@
     `scripts/release/smoke_consumer.mjs:26`.
   - On 2026-11-30 track H ran the floor tests at Vite 8.0.0, with the same
     output as at 8.3.8. The dependency audit then failed on the advisories of
-    Vite 8.0.0. On 2026-12-01 the user chose that the published peer range
-    becomes `^8.1.6`, and that the floor tests run against Vite 8.1.6 from the
-    alias `"vite-floor": "npm:vite@8.1.6"`. The pin and the floor move
-    together. `docs/protocol/dependency-maintenance-choices.md` states it.
+    Vite 8.0.0. On 2026-12-01 the user chose Vite 8.1.6 as the floor and the
+    alias `"vite-floor": "npm:vite@8.1.6"` for the floor tests. On 2026-12-02
+    the user chose `*` for the optional peer and kept `^8.1.6` as the tested
+    range. The floor test compares the installed `vite-floor` to the minimum
+    of `testedViteRange`. The pin and the floor move together, as described in
+    `docs/protocol/dependency-maintenance-choices.md`.
   - The user excluded a new CI job in a similar case for older Git. See
     `plans/follow-ups/older-git-compatibility-ci.md`.
   - Mokly also loads the project's own Storybook. Design call 13 of the
@@ -85,7 +88,7 @@
     supported Storybook range, and that it adds no version check. The section
     "Failures" of `docs/protocol/mokly-storybook-main.md` states it.
   - `testedStorybookRange` at `load-storybook-main.ts:17` is `^10.6.2`. The
-    failure message of a `main.*` read, at line 51, and of a Storybook setup
+    failure message of a `main.*` read in `loadMain` and of a Storybook setup
     load, at `storybook-vite.ts:159`, give the installed Storybook version
     and then `(tested ^10.6.2)`.
   - `docs/protocol/mokly-storybook-main.md:105-107` says that the message names
@@ -108,8 +111,8 @@
   - On 2026-11-29 the branch `calummoore/storybook-track-h-storybook-setup-on-mc34`
     changed `docs/guides/authoring/storybook.md` to say that Mokly's tests use
     one Storybook 10.6 release. The guide test
-    `tests/guides_versions.test.ts:20` allows no full version literal in a
-    guide other than Mokly's own version.
+    `tests/guides_versions.test.ts` checks that the guides use only Mokly's
+    own version and the Vite floor.
   - On 2026-12-01 the same branch moved the test of the newest end of each
     supported range from its plan into this item. The render test of the two
     frameworks is done. So this item holds the open work of testing the
@@ -137,9 +140,10 @@
     registry or a cache, nothing ties that release to the declared floor, and
     A does not test the newest end. Effort: Medium.
   - **B.** Limit each declared range to the versions that the project tests.
-    Update the peer declaration, the release check, and the published
-    documentation together. This reduces consumer compatibility. A cap at the
-    newest tested minor, such as `~8.3.0`, is a form of B. npm can then
+    Constrain the Vite peer in place of `*`, which reverses the user's choice
+    of 2026-12-02. Update the range constant, the release check, and the
+    published documentation together. This reduces consumer compatibility. A
+    cap at the newest tested minor, such as `~8.3.0`, is a form of B. npm can then
     refuse an install with a peer conflict for each newer Vite 8. For
     Storybook, `testedStorybookRange` and the two messages then name the
     locked release in place of `^10.6.2`. The sentence at
@@ -154,7 +158,7 @@
   - **D.** Test the floor through an npm alias in the workspace lockfile, as
     the repository does for pnpm 11 and 12:
     - Add a root development dependency such as
-      `"vite-floor": "npm:vite@8.0.0"`.
+      `"vite-floor": "npm:vite@8.1.6"`.
     - Link it as `vite` in a per-test `node_modules`, as
       `tests/fixtures/vite_node_peers.ts` builds one.
     - Run these adapter tests a second time: config loading, the module
@@ -162,7 +166,7 @@
       whose result depends on Vite APIs or internals.
     - Check the output, not only a compile.
     - Add one assertion that ties the alias version to the floor of the
-      declared range.
+      tested Vite range.
     - For Storybook, the floor is the locked release today. The same helper
       can tie the floor of `testedStorybookRange` to the installed Storybook
       version, so that the floor cannot drift when the lockfile moves.
@@ -203,16 +207,16 @@
     never tests workflow YAML literals.
   - Add a runtime version check. It verifies no version, and the protocol,
     the design call of 2026-11-18, and design call 13 reject it.
-  - A one-time check at Vite 8.0.0 as the fix. It cannot catch a later
-    change. Run it once as the first step of A, B, or D, because no record
-    shows that the current code passes at 8.0.0.
-  - Drop the claim that CI tests the range, and keep `^8.0.0`. It fails the
-    goal, because a release can still fail with a declared version.
+  - A one-time check at the Vite floor as the fix. It cannot catch a later
+    change.
+  - Drop the claim that CI tests the range, and keep the current support
+    ranges. It fails the goal, because a release can still fail with a
+    supported version.
   - Join Vite's ecosystem CI. It depends on the Vite team, and it tests
     unreleased Vite code, not the published range.
   - A `storybook` peer range in `@mokly/mokly`. It tests no version, and npm
     can refuse an install with a peer conflict.
-- **Wider fix:** D, built as one range helper for the Vite peer range and the
+- **Wider fix:** D, built as one range helper for the tested Vite range and the
   Storybook range. C prevents the class only if its profiles read the
   declared range and the registry at run time. As written, C uses fixed
   profiles. E or F still covers the newest end of each range.
@@ -240,9 +244,8 @@
     Mokly's tests to cover that release. This item decides how the tests
     cover a Storybook release.
   - [react-optional-peers-block-react-18.md](./react-optional-peers-block-react-18.md):
-    the same peer declarations and release check. Its wider fix gives each
-    optional peer the range `*`, so the floor test here must then read the Vite
-    range from code.
+    the same peer declarations and release check. The optional Vite peer
+    already uses `*`, and the floor test reads the tested range from code.
   - [storybook-release-new-project-smoke.md](./storybook-release-new-project-smoke.md):
     the same cause. Its post-merge run tries the published package with the
     newest Storybook 10 and Vite releases in a new project, which CI does not
@@ -267,7 +270,7 @@
   H applies it. The Vite part of D is built with the floor 8.1.6 that the
   user chose on 2026-12-01. The newest end of each range still waits for the
   user, with options E and F.
-- **Done when:** CI tests the newest release of the `vite` peer range and of
+- **Done when:** CI tests the newest release of the tested Vite range and of
   the tested Storybook range, as the answer for the newest end chooses. The
   status lines of `docs/protocol/mokly-vite-adapter.md`,
   `docs/protocol/mokly-vite-adapter-storybook.md`, and

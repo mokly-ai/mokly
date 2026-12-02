@@ -1,6 +1,6 @@
 # Vite Adapter
 
-Status: A Vite diagnostic still cuts a path at a `)`, and it can keep an absolute path that `:`, `=`, or `|` joins to a path under a known root. The [path boundary item](../../plans/follow-ups/story-reason-path-boundaries.md) gives the rewrite one path-end rule. CI tests only two releases of the `vite` peer range: its floor, Vite 8.1.6, and Vite 8.3.8 of the lockfile. No test runs a newer Vite 8 release. The [version range item](../../plans/follow-ups/vite-version-range-ci.md) decides how CI tests the newest release of the range.
+Status: A Vite diagnostic still cuts a path at a `)`, and it can keep an absolute path that `:`, `=`, or `|` joins to a path under a known root. The [path boundary item](../../plans/follow-ups/story-reason-path-boundaries.md) gives the rewrite one path-end rule. CI tests the supported range `^8.1.6` at its floor and at the locked release, Vite 8.3.8. No test runs a newer Vite 8 release. The [version range item](../../plans/follow-ups/vite-version-range-ci.md) decides how CI tests the newest release of the range.
 
 This page extends the [sidecar bundling contract](./mokly-sidecar.md#bundling)
 and the [module source rules](./mokly-sidecar-modules.md). It defines the Vite
@@ -40,8 +40,8 @@ Each side reads the field from its own configuration.
 `vite` resolves from the side's configuration directory through the side's
 selected installation, as React does under the
 [bundling rules](./mokly-sidecar.md#bundling). Mokly ships no Vite.
-`@mokly/mokly` declares an optional peer dependency on `vite` that names the
-supported range. CI tests that range, and it runs the Vite-dependent adapter cases again at its floor.
+`@mokly/mokly` declares `vite` as an optional peer with no version range. Mokly
+names `^8.1.6` as the supported range. CI tests its floor and the locked release.
 
 When the side cannot load `vite`, `bundle` fails with `bundle-failed`, and its
 message names `vite`, as for a missing
