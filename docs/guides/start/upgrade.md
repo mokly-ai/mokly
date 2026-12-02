@@ -164,12 +164,33 @@ subpaths and exports:
   `ShellResizing` keeps `navigation`.
 - `SavedPropsPanel` of `@mokly/ui/controls-panel` no longer takes `current`,
   `currentHref`, or `onCurrent`, and it draws no Switch to Current action.
+- `NavigationList` of `@mokly/ui/catalogue-tree`. A `NavigationLeaf` no longer
+  takes `list`, because the catalogue tree lists no variants. Inspect's
+  Variants list opens them.
 
 ## Republish hosted catalogues
 
 Rebuild and republish every hosted catalogue with the matching viewer and
 receiver. A hosted service that stores catalogues from an earlier release
 must reset them. The upload exchange is unchanged.
+
+## Upgrade to frame wire version 5
+
+The frame probe can now forward the plain wheel and each press of a page to
+the host, so the wheel over a frame that the reader has not clicked pans the
+canvas. These changes move its wire version from 4 to 5. Version 5 adds the
+`canvas-scroll` and `canvas-press` events, and a subscription holds at most 12
+names. `postMessageAdapter` still shows pages that the previous release built.
+Their frames always scroll their own page, because those pages cannot forward
+the plain wheel.
+
+- Rebuild and republish each hosted catalogue with this release, so that its
+  frames pan the canvas.
+- Update each custom frame adapter that sends wire messages to the frame
+  probe. Use version 5.
+- `FrameMount.canvasScroll` and `MountedFrame.canvasScroll(forward)` are new
+  and optional. A custom adapter without them keeps the plain wheel in the
+  page.
 
 ## Upgrade to frame wire version 4
 
@@ -263,3 +284,22 @@ unreadable file does not change viewer state.
 - Update the viewer and each receiver that validates catalogue versions before
   you deploy a catalogue with these shapes. Mokly Cloud must accept index
   version 9 before it stores a publication of this release.
+
+## Upgrade to catalogue index 10
+
+A folder with its own page now stays a folder row, also when that page is a
+screen or component. When a screen or component is its folder's own page and
+the folder's only member, its row takes the folder's place, unless a folder
+record names the folder. A folder record can set `title` for such a folder.
+The catalogue tree lists no variants. Open a variant from Inspect's Variants
+list.
+
+- `readCatalogueIndex` reads index version 10 only. In the index tree, an
+  entry node holds only its variants. It never holds a folder member, `hidden`,
+  or `order`. A folder's own page is that folder node's first child.
+- `NavigationList` of `@mokly/ui/catalogue-tree` is removed, as the section
+  on `@mokly/ui` imports above says.
+- Update each receiver that validates catalogue versions before you deploy a
+  catalogue of this release. Mokly Cloud accepts index version 10 only.
+- Rebuild and republish every hosted catalogue, because a published index 9
+  catalogue no longer opens in this viewer.

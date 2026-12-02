@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { validMessage } from "../packages/frame/dist/probe/frame_messages.js";
 import {
-  validMessage,
   encodeMessage,
   type MessageBody,
 } from "../packages/frame/dist/probe/schema.js";
@@ -62,7 +62,7 @@ const messages: MessageBody[] = [
 ];
 const wire = (body: object) => ({
   channel: "mokly-frame-probe",
-  version: 4,
+  version: 5,
   nonce,
   ...body,
 });
@@ -107,7 +107,7 @@ test("probe rejects malformed envelopes before parsing and counts UTF-8 bytes", 
   assert.equal(boundedJson(`"${"é".repeat(131071)}"`), "é".repeat(131071));
 });
 
-test("probe subscribe accepts ten unique names and rejects unknown and duplicate names", () => {
+test("probe subscribe accepts twelve unique names and rejects unknown and duplicate names", () => {
   const events = [
     "hover",
     "click",
@@ -119,6 +119,8 @@ test("probe subscribe accepts ten unique names and rejects unknown and duplicate
     "canvas-key",
     "canvas-focus",
     "canvas-blur",
+    "canvas-scroll",
+    "canvas-press",
   ];
   const subscribe = (names: string[]) =>
     validMessage(wire({ type: "subscribe", requestId: 1, events: names }));

@@ -92,14 +92,11 @@ while the base side renders from the base commit's sources; the
   inset pill starting at the row's indent (`--mbk-indent`), so guides stay
   visible; the active row reads in ink on the soft accent, with its icon in
   the accent.
-- A screen or component with variants keeps its link row and adds a 16px
-  chevron disclosure button at the row's trailing edge that toggles a list of
-  its variant rows one indent step deeper, each with the variant icon — an
-  outline of the parent's kind over a second, partially drawn outline, muted
-  like the screen icon so only the flow icon takes the accent. The row and its button
-  share one hover/selected pill, and the button rotates its chevron while
-  open. The Changes filter shows only changed rows and marks the parent only
-  when a variant changed, never for a changed folder member. The mark is a
+- The tree lists no variants. A screen or component with variants is one
+  link row, which is the active row while one of its variants shows.
+  Inspect's Variants list opens the variants. The Changes filter shows only
+  changed rows, and a parent's row stands for its changed and removed
+  variants, never for a changed folder member. The mark is a
   6px accent dot at the row's trailing edge, on the active row too; no edge,
   rail, or border marks a row. Beside the dot the
   row carries the visually hidden word `Changed`, which assistive technology
@@ -109,8 +106,8 @@ while the base side renders from the base commit's sources; the
   [variant contract](./mokly-variants.md) owns the behavior. The
   catalogue-navigation component's `variants`, `changed-variants`,
   `folder-screen` and `changed-member` variants are its owning mockups, the
-  last two for a folder screen listing its members, and
-  `design/canvas/outcomes/removed-variant` depicts a removed variant under its
+  last two for a folder screen that is its folder's first row, and
+  `design/canvas/outcomes/removed-variant` depicts a removed variant of a
   surviving parent.
 - Catalogue-link navigation opens the active section and every folder on the active
   row's path and scrolls that row into view. Search and Changes filtering may

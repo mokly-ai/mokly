@@ -39,7 +39,7 @@ const CHANGES_FILTER = { view: "changes", search: "", tags: [] } as const;
 /**
  * The routed entry's place among the entries that the Changes filter lists,
  * or nothing while Changes is not ready and for an entry that the filter does
- * not list, such as an unmodified container row. A removed entry matches its
+ * not list, such as the unmodified parent of a changed variant. A removed entry matches its
  * row by its path and, when the route names one, by its snapshot.
  */
 export function changePosition(
@@ -70,16 +70,12 @@ export function changePosition(
 /**
  * A node's leaf rows in the built tree's row order: a folder's children in
  * order; a row, then its variants, which end with the removed variants
- * attached to it, then its members, each with the rows that it holds.
+ * attached to it.
  */
 function treeRows(node: NavNode): NavLeafNode[] {
   return node.kind === "group"
     ? node.children.flatMap(treeRows)
-    : [
-        node,
-        ...(node.variants ?? []),
-        ...(node.members ?? []).flatMap(treeRows),
-      ];
+    : [node, ...(node.variants ?? [])];
 }
 
 /** The entry of one listed row, at the address that its catalogue row links. */

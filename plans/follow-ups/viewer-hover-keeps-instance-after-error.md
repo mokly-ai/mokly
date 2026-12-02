@@ -17,7 +17,7 @@
 - **Options:**
   - **A.** On an unowned frame error, send `onInstanceHover` a null hover when the last hover named an instance. It adds one piece of state per session in the viewer. Effort: Small.
   - **B.** Report unowned frame errors through `onError`. The probe sends an error on each failing pointer frame, so this can call `onError` up to 60 times per second, and the old hover stays. Effort: Small.
-  - **C.** In the probe tick, send a null hover when the hit test fails. The tick sends no other hover in that frame, so the one-hover rule holds. It needs probe bytes. Since #633 on 2026-12-01, the probe has 37 free bytes under its cap. Effort: Small.
+  - **C.** In the probe tick, send a null hover when the hit test fails. The tick sends no other hover in that frame, so the one-hover rule holds. Measure the built probe to see whether the change fits under the 13,312-byte cap. Effort: Small.
 - **Left out:** None.
 - **Wider fix:** C. Every host of the frame adapters gets the null hover, not only the viewer.
 - **Previous examples:** The pull request of `calummoore/page-unresponsive-3p0k` made a pointer exit send its null hover even when the kept measurement failed.
@@ -25,7 +25,7 @@
   - `plans/follow-ups/probe-error-withholds-geometry.md`: the same failing tick. C would change the same `catch`.
   - `plans/follow-ups/viewer-label-click-shares-boxes.md`: its fix also edits `host_bridge_events.ts`.
   - `plans/follow-ups/probe-highlight-double-measurement.md`: its option A changes which errors reach `host_bridge_events.ts`.
-  - [probe-clip-reads-every-ancestor.md](./probe-clip-reads-every-ancestor.md): it also needs probe bytes from the same 37 free bytes.
-  - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): a shared cost, the probe bytes under the 12,288-byte cap. Its fixes probably need a cap above 12,288 bytes, because its option A alone costs about 55 bytes.
-- **Recommendation:** A. It fixes the host state without probe bytes. C needs probe bytes, and nobody has counted whether they fit in the 37 free bytes. B leaves the hover on.
+  - [probe-clip-reads-every-ancestor.md](./probe-clip-reads-every-ancestor.md): it also needs probe bytes under the same cap.
+  - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): its option A adds an estimated 55 bytes under the same cap.
+- **Recommendation:** A. It clears the viewer's hover without changing the probe's events. C changes the events that all adapter hosts receive and needs a byte count. B leaves the hover on.
 - **Action:** fix after merge, apply A, because it is outside that branch's diff.

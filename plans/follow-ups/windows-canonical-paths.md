@@ -96,6 +96,9 @@
   [ignored-module-path-spelling.md](./ignored-module-path-spelling.md) has
   the same class in the same file, `crates/mokly-git/src/disk.rs`: two
   spellings of one path compare unequal, there for Unicode and case.
+  [git-scratch-inside-checkout.md](./git-scratch-inside-checkout.md) uses the
+  same mechanism: its option F adds a `disallowed-methods` rule to the same
+  root `clippy.toml`, so one approval of a lint can cover both.
 - **Recommendation:** B. It keeps all canonicalization on `dunce`, gives a
   reason text for each new call, and stops a repeat of the npm failure.
 - **Action:** ask the user, because B adds a lint, and the 2026-10-28 answer

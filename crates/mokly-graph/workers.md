@@ -10,7 +10,8 @@ workers, the completion of a miss, and the shared finish.
 
 `schedule_comparison_tasks` runs a caller's `ComparisonTask` once for every
 index on the generation's render workers. It returns when every index has run.
-The caller sizes each of these calls by `comparison_parallelism`.
+The workers run at most `comparison_parallelism` indexes at once, so one call
+can pass every index. Each task bounds what it keeps for its index.
 
 `schedule_comparison_stream` runs a `ComparisonTask` as one ordered stream. Its
 `ComparisonConsumer` admits each index into a slot that the caller owns. The
@@ -37,13 +38,19 @@ Wrappers forward `comparison_parallelism`, `capture_parallelism`,
 `schedule_comparison_stream` to their inner generation. A capture wrapper and
 a checking wrapper keep these forwards too. `RenderWorkers` wrappers forward
 `comparison_parallelism`, `capture_parallelism`, `capture_window`,
-`prefetch_tasks`, `comparison_tasks`, and `comparison_stream` in the same way.
-Without these forwards, the comparison runs one view at a time. A scheduled
+`early_render_workers`, `capture_observer`, `prefetch_tasks`, `comparison_tasks`,
+and `comparison_stream` in the same way.
+The `early_render_workers` forward preserves the inner worker selection for an
+early-render batch. The `None` default of `capture_observer` reports no render
+count.
+Without the scheduling forwards, the comparison runs one view at a time. A scheduled
 task still calls the wrapper's own methods, so the wrapper's checks stay
 active. A wrapper that checks capture inputs wraps the `ComparisonEncoder` of
 `ComparisonCollector::encoder`, so its checks run on the worker before the
-encoding. It forwards `ComparisonCollector::remaining`, so the waiting views
-keep the same byte bound. `RenderKeys::build_with_workers` also runs one key
+encoding. It forwards `ComparisonCollector::remaining` and
+`ComparisonCollector::may_keep`, so the waiting views keep the same byte bound
+and a view that the inner collector can never keep still frees its slot.
+`RenderKeys::build_with_workers` also runs one key
 job for each exporting module through `comparison_tasks` on the shared render
 workers. Without the `comparison_tasks` forward, the key calculation runs one
 module at a time.

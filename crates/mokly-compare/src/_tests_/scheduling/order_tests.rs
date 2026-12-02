@@ -7,6 +7,7 @@ use mokly_graph::error::GraphError;
 use crate::error::Error;
 
 use super::control::Control;
+use super::policy_support::ordered;
 use super::support::{captured, compare, source};
 
 fn error_path(error: Error) -> String {
@@ -81,7 +82,7 @@ fn an_earlier_error_leaves_a_later_deferred_base_source_unread() {
             has_deferred: true,
             ..Default::default()
         });
-        let error = compare(
+        let error = ordered(
             captured(
                 source(1, if rolling { 6 } else { 2 }, control.clone()),
                 &[0],

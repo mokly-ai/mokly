@@ -20,5 +20,6 @@
 - **Left out:** No change, because the engineer must then rerun the CLI. Print every result before its checks, because B shows the same output only when a check fails.
 - **Wider fix:** B. One helper serves every CLI check.
 - **Previous examples:** Three other failure messages in `publication_smoke_cli.py` already show the full output.
+- **Related:** `plans/follow-ups/publication-smoke-timeout-loses-output.md`: the same code. Its options A and D give the CLI child processes of the publication smoke their own limits and step names. The helper `cli_result` of option B here can then print what the CLI printed before such a limit.
 - **Recommendation:** B. It shows the output for every CLI check, and it keeps passing runs out of the log.
 - **Action:** ask the user, because the deleted item left this choice to the user.

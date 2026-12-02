@@ -7,6 +7,7 @@ use mokly_graph::types::RenderGeneration;
 use serde::Serialize;
 
 use crate::comparison::Engine;
+use crate::comparison_policy::UncapturedPreparation;
 use crate::comparison_types::{Comparison, ComparisonRequest, ComparisonResult};
 use crate::error::Result;
 use crate::reuse_budget::Resident;
@@ -149,9 +150,13 @@ impl Comparison for Attempt {
         };
         let mut collection = Collection::new(self.shared.resident.clone(), previous, fence);
         collection.work.accepted_bytes = accepted_bytes;
-        let result = self
-            .engine
-            .compare_reusing(request, before, after, Some(&mut collection));
+        let result = self.engine.compare_reusing(
+            request,
+            before,
+            after,
+            Some(&mut collection),
+            UncapturedPreparation::Ordered,
+        );
         collection.work.retained_bytes = self.shared.resident.bytes();
         collection.work.peak_bytes = self.shared.resident.peak();
         collection.work.validation_fact_bytes = self.shared.resident.fact_bytes();

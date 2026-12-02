@@ -123,7 +123,7 @@ with these exceptions, which are the only ways a path has children:
 A directory and a file that derive one path, such as `billing/invoice/` and
 `billing/invoice.mockup.tsx`, are a [duplicate path](#diagnostics), because the
 file's children could only be variants and the directory's members could not
-be. Nesting is otherwise unlimited: a directory below an index screen's folder
+be. Nesting is otherwise unlimited: a directory below an index entry's folder
 is an ordinary folder.
 
 ## URLs

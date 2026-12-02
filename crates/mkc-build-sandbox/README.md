@@ -26,16 +26,17 @@ Command display quotes only empty values or values with characters outside
 Git reads its installation token from a workload-owned 0600 file. Only
 publish receives the upload token. The runner follows the contract's fetch
 ladder and lockfile order. An installed CLI must report a SemVer at or above
-`MIN_MOKLY_VERSION` (0.18.0). Without a local CLI it runs the newest npm release,
+`MIN_MOKLY_VERSION` (0.25.0). Without a local CLI it runs the newest npm release,
 `@mokly/mokly@latest`, through `npm exec`. The receiver accepts upload envelope
-3, ownership marker 3 and catalogue index 9.
+3, ownership marker 3 and catalogue index 10.
 The runner creates no worktree files before install. Its credential file stays
 under `/home/user`. The configuration path ends in `.json`, such as
 `mokly.config.json`. The CLI builds in a private directory outside the
 worktree. The consumer must ignore install and build output.
 Dirty files fail publish with `git-uncommitted`.
 
-Each stream has a 64 MiB cap. Redaction retains possible split-token prefixes.
+Each stream has a 64 MiB cap. Redaction holds only the longest trailing prefix
+that could continue as a token in the next event.
 Chunks end at newlines or the 64 KiB limit. A limit cut moves back at most
 three bytes for a valid UTF-8 prefix that can be completed. Invalid bytes
 stay unchanged, each cut makes progress, and finished streams drain in full.

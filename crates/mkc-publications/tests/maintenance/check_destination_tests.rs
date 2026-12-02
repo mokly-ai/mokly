@@ -1,5 +1,6 @@
 //! Check destinations retain both retired slug claims after a rename.
 
+use std::slice;
 use std::sync::{Arc, Mutex};
 
 use bytes::Bytes;
@@ -45,9 +46,9 @@ fn a_minted_check_destination_resolves_after_both_slugs_are_renamed() {
     store
         .transaction(&mut Callback(&mut |queries| {
             queries.insert_publication(&publication)?;
-            queries.insert_blob(&stored)?;
+            queries.reserve_blobs(slice::from_ref(&stored))?;
             assert!(queries.mark_blob_stored(&stored.key)?);
-            queries.insert_publication_file(&reference)?;
+            queries.insert_publication_files(slice::from_ref(&reference))?;
             assert!(queries.ready_publication(publication.id, Changes::NoComparison)?);
             Ok(())
         }))

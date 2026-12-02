@@ -158,7 +158,7 @@ including the Mokly 0.18.0 failure codes.
 The worker matches typed `MoklyCliCode` values from `mkc-build-interface`.
 `git-uncommitted` fails with `uncommitted-changes`. `upload-failed` retries as
 an infrastructure failure. Unknown codes fail with `exit`.
-The unsupported-version check names the 0.18.0 minimum.
+The unsupported-version check names the 0.25.0 minimum.
 A test binds every mapped code and result to
 the public CLI's `cli-errors.json` fixture. The scheduler and REST request
 path use the domain fork rule that reference reads also use. The output-limit
@@ -167,7 +167,7 @@ Build uploads reserve a cleanup event UUID v7 before admission. Cancellation,
 supersession, finalization and recovery use that ID in their shared cleanup query.
 Upload cleanup follows the [attempt-ending rule](../../docs/protocol/cloud/publication-ingest.md#ending-build-attempts).
 `BuildChecksWorker` claims each outbox row immediately before delivery. It
-shares immutable index 9 publication rendering, including pure moves and
+shares immutable index 10 publication rendering, including pure moves and
 current screen-path links, through `CheckRenderer`; publication
 events with a build link skip provider delivery. `BuildCheckRerequests`
 schedules only eligible failed, timed-out or cancelled current heads.
@@ -254,7 +254,7 @@ supersession, finalization, infrastructure requeue and expired-lease recovery
 in both orders. Database gates and observed lock waits select each order.
 The build fixture helper adapts the shared released export and removes its
 comparison files for current-only tests. The shared test adapter under `mkc-api/tests/github` keeps envelope 3 and
-index 9 in each Plan. It updates identity and marker digests for build and
+index 10 in each Plan. It updates identity and marker digests for build and
 preview-seed exchanges.
 
 ### Key Code
@@ -265,7 +265,7 @@ preview-seed exchanges.
 - [completion.rs](./src/completion.rs) — the completion request: resolves the attempt in the released order, checks pending blobs, reloads the stored catalogue index and runs the ready transaction.
 - [stored_index.rs](./src/stored_index.rs) — `StoredIndexReader` and `BoundedStoredIndexReader`, which load accepted indexes for completion, the viewer and check delivery under two process-wide read slots, and hold each slot until its parsed index is dropped.
 - [completion_outcome.rs](./src/completion_outcome.rs) — `Outcome` and `decide`, the one decision the fast check and the ready transaction both take from the attempt's own row, so a repeated completion never treats its own upload as another winner.
-- [reservation/reserve.rs](./src/reservation/reserve.rs) — the reservation transaction: authorizes the envelope, finds the ready winner of a replay, and reserves blob rows and paths in canonical hash-then-path order.
+- [reservation/reserve.rs](./src/reservation/reserve.rs) — the reservation transaction: authorizes the envelope, finds the ready winner of a replay, and reserves the blob rows and the paths of every declared file in canonical hash-then-path order with set-based calls; the doc comment of `reserve_candidates` states the order of its checks and writes.
 - [reservation/finish.rs](./src/reservation/finish.rs) — the ready transaction: rereads the attempt, requires every referenced blob to be durable, and commits the state, Changes totals, screen selections, branch alias and ready event together.
 - [lifecycle.rs](./src/lifecycle.rs) — `close_unfinished`, which fails an unfinished attempt and releases its files only when its own conditional update closed it.
 - [blob_writer.rs](./src/blob_writer.rs) — `BlobWriter` and `ParallelBlobWriter`, the bounded parallel puts with per-put operation deadlines and batched durability-marker transactions.

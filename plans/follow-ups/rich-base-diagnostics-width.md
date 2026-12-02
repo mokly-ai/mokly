@@ -7,8 +7,8 @@
   the problem outside the scope of its first review.
 - **Location:** `crates/mokly-cli/src/changes_output.rs:99` to line 126,
   `crates/mokly-cli/src/one_shot/phases.rs:93` to line 106,
-  `docs/protocol/mokly-terminal-output.md:51` to line 59,
-  `docs/protocol/mokly-terminal-errors.md:150` to line 163, and
+  `docs/protocol/mokly-terminal-output.md:52` to line 60,
+  `docs/protocol/mokly-terminal-errors.md:154` to line 167, and
   `crates/mokly-cli/tests/changes_build_tests.rs:91` to line 126.
 - **Reason:** The mismatch is older than the branch that found it. Its review
   found it outside the diff.
@@ -26,7 +26,7 @@
     `review.baseInstallScripts` and `--base-install-scripts`. After a private
     base install with lifecycle scripts off, it is the last detail line.
   - **Width rule:** the paragraph at
-    `docs/protocol/mokly-terminal-output.md:51` to line 59. It cuts each rich
+    `docs/protocol/mokly-terminal-output.md:52` to line 60. It cuts each rich
     line at the terminal width and exempts only recovery paths and the rich
     hint line of an error.
   - **Rich hint line:** the last line of a rich error block, which holds the
@@ -45,7 +45,7 @@
     location indent, and does not cut any line.
   - The text before each heading message takes 71 columns for
     `build-invalid`. The scripts hint line has 176 columns.
-  - The hint rule at `docs/protocol/mokly-terminal-errors.md:150` to line 163
+  - The hint rule at `docs/protocol/mokly-terminal-errors.md:154` to line 167
     gives the scripts hint to every base failure in every command, as one
     complete sentence.
   - On 2026-10-29 the user chose that rich output shows the whole scripts
@@ -105,8 +105,8 @@
     `:187`, and `:189`, `build_output.rs:32`, `one_shot/phases.rs:87`,
     `changes_output.rs:85`, `publish_errors.rs:185`, and
     `serve_progress.rs:242`. Three protocol rules change:
-    `docs/protocol/mokly-terminal-output.md:51` to line 59,
-    `docs/protocol/mokly-terminal-errors.md:52` to line 54, and
+    `docs/protocol/mokly-terminal-output.md:52` to line 60,
+    `docs/protocol/mokly-terminal-errors.md:54` to line 56, and
     `docs/protocol/mokly-build-warnings.md:115` to line 117. F also keeps the
     whole rich hint line of an error, which the user's choice of 2026-10-29
     requires. Effort: Medium.
@@ -117,13 +117,13 @@
     `docs/protocol/mokly-terminal-errors.md:54` to line 56. Every option
     keeps them.
   - The scripts hint is a separate detail line. Source:
-    `docs/protocol/mokly-terminal-errors.md:154` to line 156. Every option
+    `docs/protocol/mokly-terminal-errors.md:158` to line 160. Every option
     keeps it.
   - The scripts hint line is never cut. Source:
-    `docs/protocol/mokly-terminal-errors.md:153` to line 154, and the user's
+    `docs/protocol/mokly-terminal-errors.md:157` to line 158, and the user's
     choice of 2026-10-29. Every option keeps it.
   - Plain output does not change. Source:
-    `docs/protocol/mokly-terminal-output.md:25` to line 26. Every option
+    `docs/protocol/mokly-terminal-output.md:26` to line 27. Every option
     keeps it.
   - Each base diagnostic shows in full in rich mode. Source: the code at
     `crates/mokly-cli/src/changes_output.rs:115` to line 124 and its test. It
@@ -131,7 +131,7 @@
     it.
 - **Left out:**
   - Cut every rich detail, the scripts hint too. It breaks the hint rule at
-    `docs/protocol/mokly-terminal-errors.md:153` to line 156, which the
+    `docs/protocol/mokly-terminal-errors.md:157` to line 160, which the
     user's choice of 2026-10-29 keeps.
   - Print the base commit once as a header line, then cut shorter lines. It
     breaks `docs/protocol/mokly-base-preparation.md:91` to line 92, because
@@ -147,6 +147,10 @@
   that rich mode cut the scripts hint in Serve and in a failed `build` or
   `publish`. The fix that the user chose on 2026-10-29 added the rich hint
   line of an error to the exception of the width rule.
+- **Related:** `plans/follow-ups/unused-discovery-summary-formatter.md`
+  deletes the wrapper `changes_output::summary` at
+  `crates/mokly-cli/src/changes_output.rs:62` to `:65`. That moves the lines
+  of `changes_output.rs` that this item cites, so check them again after it.
 - **Recommendation:** A. It is the smallest option that makes the contract
   match the full diagnostics on `origin/main`. E best protects the codebase.
 - **Action:** ask the user, because A changes the width rule for each base

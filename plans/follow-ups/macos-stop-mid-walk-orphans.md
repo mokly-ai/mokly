@@ -78,7 +78,7 @@
     manager a subreaper. An orphan then moves to the manager, and a later pass
     of the walk finds it.
   - The Git runner, at `crates/mokly-git/src/system.rs:72`, and the render
-    sidecar, at `crates/mokly-sidecar/src/process_factory.rs:111`, attach the
+    sidecar, at `crates/mokly-sidecar/src/process_factory.rs:121`, attach the
     same owner of process trees. So the same macOS gap reaches their trees.
   - `docs/protocol/mokly-runtime.md:227` to line 228 makes an exception only
     for "the base install limits". That exception does not cover a Git or
@@ -222,6 +222,7 @@
     reaches only members of the manager's process group, so it does not
     reach the orphan of this item.
   - [managed-child-spawn-trampoline.md](./managed-child-spawn-trampoline.md): the same code. Its option A moves the subreaper call at `crates/mokly-platform/src/unix.rs:74` (`configure`) into a trampoline.
+  - [macos-plain-group-test-timeout.md](./macos-plain-group-test-timeout.md): the same code. It records a flaky macOS test in which a process of the process group outlived a stop by more than 10 s. Its suspected source is a stop signal that misses that process during its `exec`. A fix of either item must keep the case of the other.
 - **Recommendation:** A. It makes both pages true at Small effort, and each
   code option still leaves a case that the pages must name. C best protects
   the codebase, because it also narrows the recorded macOS limit.

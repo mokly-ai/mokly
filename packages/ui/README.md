@@ -154,9 +154,8 @@ closed panel out. `renderChip` draws each chip through the host's own
 component, so that the design catalogue records each chip.
 
 `CatalogueNavigation` renders the column around `CatalogueTree`, which draws
-plain records that the host builds: sections, folders, entries, and the
-variants and members of an entry's list, each with its keys, label, depth,
-address, and open, hidden, and changed states. Each disclosure choice reaches
+plain records that the host builds: sections, folders, and entry rows, each
+with its keys, label, depth, address, and open, hidden, and changed states. Each disclosure choice reaches
 `onDisclosure` with its key and its new open state, and the resize separator
 reports widths through `onWidth` and `onWidthCommit`. A double click restores
 `startingWidth`, 252px by default, or asks a host that passes `onWidthReset`
@@ -236,15 +235,16 @@ holds one section, with the zoom pill at the bottom centre of its stage. The
 canvas keeps its view, the zoom and the position of the section, itself, so a
 pan or a zoom renders the canvas alone and not the host's tree. The host
 reaches the view through the `CanvasStageHandle` that `ref` receives: `fit`,
-`zoomIn`, `zoomOut`, `zoomTo`, `zoomAt`, and `run`, which runs the command
-that `canvasKeyCommand` gives for a key. `zoomAt` multiplies the zoom by a
-factor about a point of the page, which keeps its place, for a wheel or a
-pinch that a frame's document forwards. The host listens for the keys where
+`zoomIn`, `zoomOut`, `zoomTo`, `zoomAt`, `panBy`, and `run`, which runs the
+command that `canvasKeyCommand` gives for a key. `zoomAt` multiplies the zoom
+by a factor about a point of the page, which keeps its place, for a wheel or a
+pinch that a frame's document forwards. `panBy` moves the section by a
+distance, as a drag does, for the plain wheel that a frame forwards. The host listens for the keys where
 they belong, such as on a whole document or on one root, and a later control,
 such as a dock's Fit, uses the same handle. `wheelZoom` gives the zoom after a
 wheel distance, at the canvas's own rate, and `wheelPixels` counts a wheel's
 lines and pages in pixels as the canvas's own wheel does, for a host that
-zooms the canvas from input that it receives elsewhere. The host passes the
+zooms or pans the canvas from input that it receives elsewhere. The host passes the
 section as
 `section`, a `CanvasSection` without its reading size, and names it with
 `fitKey`: a new name fits the canvas again, a fitted canvas refits when its
@@ -582,8 +582,8 @@ override the desktop layout rules.
   line, the foot of the comparison base, and the resize separator with its
   drag and keys
 - [`src/catalogue-tree/catalogue-tree.tsx`](./src/catalogue-tree/catalogue-tree.tsx)
-  — `CatalogueTree`: the sections, folders, entry rows with their changed
-  mark, and entry lists, drawn from the records of `tree-records.ts`
+  — `CatalogueTree`: the sections, folders, and entry rows with their changed
+  mark, drawn from the records of `tree-records.ts`
 - [`src/tag-picker/tag-picker.tsx`](./src/tag-picker/tag-picker.tsx) —
   `TagPicker`: the tag button of the search field and its picker, with the
   roving focus of the chips, Escape, and the focus return

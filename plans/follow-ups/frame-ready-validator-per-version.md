@@ -6,7 +6,7 @@
 - **Location:** `packages/frame/src/adapters/earlier_probe.ts`, `packages/frame/src/probe/schema.ts`.
 - **Category:** Code structure.
 
-- **Background:** `postMessageAdapter` accepts a version 4 `ready` through the wire schema, and a version 3 `ready` through its own check in `earlier_probe.ts`. Both checks test the channel, the nonce, and the exact fields.
+- **Background:** `postMessageAdapter` accepts a version 5 `ready` through the wire schema, and a version 4 or version 3 `ready` through its own check in `earlier_probe.ts`. The wire schema's `envelope` already takes the version as a parameter, for the version 4 session. Both checks test the channel, the nonce, and the exact fields.
 - **Problem:** The two checks can drift apart. A test now covers the version 3 check, but nothing keeps the two in step.
 - **Impact if no action:** A later change to one check can accept a reply that the other rejects.
 - **Root question:** How can every wire version share one rule for the envelope of a reply?

@@ -9,10 +9,12 @@ use mokly_graph::background::{BackgroundRead, BackgroundWorker};
 use mokly_graph::cache::Artifact;
 use mokly_graph::capture_window::CaptureConsumer;
 use mokly_graph::closure::Closure;
+use mokly_graph::collection::CaptureObserver;
 use mokly_graph::comparison_stream::ComparisonConsumer;
 use mokly_graph::error::{GraphError, Result};
 use mokly_graph::workers::{
-    ArtifactWorker, ComparisonTask, DocumentWorker, RenderWorkers, StylesheetWorker, ValidatedView,
+    ArtifactWorker, ComparisonTask, DocumentWorker, RenderWorkers, StylesheetWorker, ThreadWorkers,
+    ValidatedView,
 };
 use mokly_model::runtime_diagnostic::{RuntimeCode, RuntimeDiagnostic};
 use mokly_source_interface::error::SourceError;
@@ -148,6 +150,9 @@ fn check(cancellation: &dyn Cancellation) -> Result<()> {
 }
 
 impl RenderWorkers for CancellableWorkers {
+    fn capture_observer(&self) -> Option<Arc<dyn CaptureObserver>> {
+        self.inner.capture_observer()
+    }
     fn capture_window(
         &self,
         limit: usize,
@@ -158,6 +163,9 @@ impl RenderWorkers for CancellableWorkers {
     }
     fn capture_parallelism(&self) -> usize {
         self.inner.capture_parallelism()
+    }
+    fn early_render_workers(&self, limit: usize) -> Option<ThreadWorkers> {
+        self.inner.early_render_workers(limit)
     }
     fn prefetch_tasks(&self, count: usize, task: &dyn ComparisonTask) {
         self.inner.prefetch_tasks(count, task);

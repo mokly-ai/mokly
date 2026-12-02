@@ -27,6 +27,15 @@ pub struct PoolOptions {
     pub timeout_ms: Option<u64>,
 }
 
+/// Which limits recycle a sidecar after a completed request.
+#[derive(Clone, Copy, Debug)]
+pub enum Recycling {
+    /// Apply both the render count and resident memory limits.
+    RenderCountAndMemory,
+    /// Apply only the resident memory limit.
+    MemoryOnly,
+}
+
 #[cfg(test)]
 #[path = "_tests_/pool_options_tests.rs"]
 mod pool_options_tests;

@@ -98,8 +98,8 @@ export function linkViolations(catalogue: ServedCatalogue): string[] {
 }
 
 /**
- * Keyboard stops that open nothing: on design screens, only the depicted
- * variant disclosure is an enabled button, and only a link takes a tab stop.
+ * Keyboard stops that open nothing: on design screens, no button is enabled,
+ * and only a link takes a tab stop.
  */
 export function keyboardStopViolations(catalogue: ServedCatalogue): string[] {
   const violations: string[] = [];
@@ -109,8 +109,7 @@ export function keyboardStopViolations(catalogue: ServedCatalogue): string[] {
       const tabindex = attribute(element, "tabindex");
       if (
         element.tagName === "button" &&
-        attribute(element, "disabled") === undefined &&
-        !hasClass(element, "mbk-nav-variants-toggle")
+        attribute(element, "disabled") === undefined
       )
         violations.push(`${label(view)}: button "${accessibleName(element)}"`);
       else if (

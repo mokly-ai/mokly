@@ -44,6 +44,7 @@ function target() {
   const calls: unknown[][] = [];
   const handle: CanvasStageHandle = {
     fit: () => calls.push(["fit"]),
+    panBy: (dx, dy) => calls.push(["panBy", dx, dy]),
     run: (command) => calls.push(["run", command]),
     zoomAt: (factor, x, y) => calls.push(["zoomAt", factor, x, y]),
     zoomIn: () => calls.push(["zoomIn"]),
@@ -92,6 +93,27 @@ test("a forwarded wheel zooms about its point in the frame at the canvas's wheel
   ]);
 });
 
+test("the forwarded plain wheel of a frame that is not active pans the canvas at the canvas's wheel rate", () => {
+  const { calls, control } = target();
+  for (const [deltaX, deltaY, deltaMode] of [
+    [3, 40, 0],
+    [-2, 3, 1],
+    [1, -1, 2],
+  ] as const)
+    routeFrameInput(
+      control,
+      { type: "canvas-scroll", deltaX, deltaY, deltaMode },
+      frame(),
+    );
+  // The canvas moves against the wheel, as its own wheel moves it. Lines
+  // count 16 pixels and pages the canvas's height.
+  assert.deepEqual(calls, [
+    ["panBy", -3, -40],
+    ["panBy", 32, -48],
+    ["panBy", -600, 600],
+  ]);
+});
+
 test("a forwarded pinch zooms by its scale about its point, and a key runs its command", () => {
   const { calls, control } = target();
   routeFrameInput(
@@ -118,6 +140,7 @@ function canvasAt(zoom: number) {
   const calls: (readonly [string, number | string])[] = [];
   const handle: CanvasStageHandle = {
     fit: () => calls.push(["fit", ""]),
+    panBy: () => calls.push(["panBy", ""]),
     run: (command) => calls.push(["run", command]),
     zoomAt: (factor) => calls.push(["zoomAt", factor]),
     zoomIn: () => calls.push(["zoomIn", ""]),

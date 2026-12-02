@@ -1,4 +1,4 @@
-/** Public read model v9, entry detail v4, deployment file v1 and live descriptor v3 shapes. */
+/** Public read model v10, entry detail v4, deployment file v1 and live descriptor v3 shapes. */
 
 import type {
   CatalogueComponent,

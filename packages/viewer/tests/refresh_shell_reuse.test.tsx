@@ -5,7 +5,7 @@ import { act, fireEvent, within } from "@testing-library/react";
 
 import type { EntryDetailV4 } from "@mokly/model";
 
-import { detailFixture } from "./catalogue_v9_fixture.js";
+import { detailFixture } from "./catalogue_v10_fixture.js";
 import { flush } from "./data_fakes.js";
 import { richDetails } from "./reader_unknown_fixtures.js";
 import {

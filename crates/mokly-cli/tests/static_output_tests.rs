@@ -12,6 +12,11 @@ use mokly_model::readers;
 use mokly_model::usage::CatalogueUsage;
 use tempfile::TempDir;
 
+#[path = "process_support/progress.rs"]
+mod progress;
+
+use progress::{RENDERING, masked_stdout};
+
 fn copy(source: &Path, destination: &Path) {
     fs::create_dir_all(destination).unwrap();
     for entry in fs::read_dir(source).unwrap() {
@@ -46,6 +51,7 @@ fn build(root: &Path, output: &str) {
         .args(["build", "--no-changes", "--strict", "--out", output])
         .env("PATH", "")
         .env("MOKLY_OUTPUT", "plain")
+        .env_remove("MOKLY_PROGRESS")
         .env_remove("MOKLY_NODE_EXECUTABLE")
         .current_dir(root)
         .output()
@@ -56,8 +62,14 @@ fn build(root: &Path, output: &str) {
         String::from_utf8_lossy(&result.stderr)
     );
     assert!(result.stderr.is_empty());
-    assert!(
-        String::from_utf8_lossy(&result.stdout).starts_with(&format!("Built Mokly to {output} ("))
+    let files = inventory(&root.join(output)).len();
+    assert_eq!(
+        masked_stdout(&result.stdout),
+        format!(
+            "{RENDERING}Rendering catalogue (<duration>)\nWriting static output…\n\
+             Built Mokly to {output} ({files} files).\n\
+             Deploy this directory at your site's root with your hosting provider.\n"
+        )
     );
 }
 
@@ -151,6 +163,7 @@ fn output_is_config_relative_and_unowned_destination_is_preserved() {
                 out,
             ])
             .env("MOKLY_OUTPUT", "plain")
+            .env_remove("MOKLY_PROGRESS")
             .current_dir(root.path())
             .output()
             .unwrap()

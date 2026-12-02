@@ -39,6 +39,17 @@ test("the handle zooms by a factor about a point of the page", () => {
   assert.notEqual(placed(container), "translate(330px, 16px)");
 });
 
+test("the handle pans the section by a distance and keeps the zoom", () => {
+  const handle = createRef<CanvasStageHandle>();
+  const { container } = render(
+    <CanvasStage canvasRef={laidOut} ref={handle} section={SECTION} />,
+  );
+  assert.equal(placed(container), "translate(330px, 16px)");
+  act(() => handle.current?.panBy(-30, 40));
+  assert.equal(placed(container), "translate(300px, 56px)");
+  assert.equal(zoomText(), "38%");
+});
+
 test("a wheel distance counts pixels, lines of 16 pixels, or pages", () => {
   assert.equal(wheelPixels(-40, 0, 600), -40);
   assert.equal(wheelPixels(-3, 1, 600), -48);
