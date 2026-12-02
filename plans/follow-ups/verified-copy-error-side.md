@@ -32,5 +32,6 @@
   - `plans/follow-ups/asset-copies-retain-payloads.md`: it routes opaque assets, and the comparison public files that the embed scan does not parse, through the streaming stage write, so those copies would get the same wrong path until this item lands. A file that the scan parses keeps an ordinary write.
   - `plans/follow-ups/authored-file-failure-answer.md`: the same Serve cause. Its options split a temporary-storage failure from a source-read failure for the verified copies of generated assets, which is this item's Serve half. One branch can do both.
   - `plans/follow-ups/finalized-artifact-mutation.md`: the same file, `crates/mokly-static/src/stage_writer.rs`.
+  - `plans/follow-ups/empty-tmpdir-puts-scratch-in-checkout.md`: the same function, `TemporaryAssets::capture` in `crates/mokly-server/src/asset_streams.rs`. That item fixes where the copy goes when `TMPDIR` is empty. The two fixes do not depend on each other.
 - **Recommendation:** C. It fixes the stage writer and Serve in one shared change.
 - **Action:** fix after merge, apply C, because the rule defers a rare product bug that is not High, and C reaches Serve outside the branch.

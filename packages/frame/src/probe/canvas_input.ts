@@ -5,6 +5,7 @@ import type { ProbeSubscription } from "./runtime_types.js";
 type CanvasKeyEvent = Extract<FrameEvent, { type: "canvas-key" }>;
 type CanvasWheel = Extract<FrameEvent, { type: "canvas-wheel" }>;
 type CanvasPinch = Extract<FrameEvent, { type: "canvas-pinch" }>;
+type CanvasScroll = Extract<FrameEvent, { type: "canvas-scroll" }>;
 
 /**
  * Map keys outside editable controls, including controls in another realm.
@@ -51,27 +52,55 @@ export function canvasKey(
 
 type WebKitGesture = MouseEvent & { scale: number };
 
+/**
+ * The wheel, scroll and pinch input of a document, batched for one report of
+ * a wheel or a scroll and one of a pinch per animation frame. A wheel with ⌘
+ * or Ctrl zooms the canvas. A plain wheel, while forwarded, pans it in place
+ * of the document's own scroll.
+ */
 export function canvasPointerInput(
   doc: Document,
   schedule: () => void,
-  emit: (event: CanvasWheel | CanvasPinch) => void,
+  emit: (event: CanvasWheel | CanvasPinch | CanvasScroll) => void,
 ) {
   const options = { capture: true, passive: false };
-  const wheels: CanvasWheel[] = [];
+  let wheels: (CanvasWheel | CanvasScroll)[] = [];
   let pinch: CanvasPinch | undefined;
   let previousScale = 0;
+  let zooming = false;
+  let panning = false;
 
+  // A wheel with ⌘ or Ctrl zooms, while subscribed. A plain wheel pans while
+  // forwarded, and the page's own wheel code does not hear it either. Shift
+  // turns a vertical pan horizontal, as on the canvas. A wheel adds to the
+  // last batch of its kind and mode, and starts a new batch otherwise.
   const wheel = (event: WheelEvent) => {
-    if (!event.ctrlKey && !event.metaKey) return;
-    const { deltaMode, deltaY, clientX: x, clientY: y } = event;
-    if (deltaMode !== 0 && deltaMode !== 1 && deltaMode !== 2) return;
+    const zoom = event.ctrlKey || event.metaKey;
+    const { deltaMode, deltaX, deltaY, clientX: x, clientY: y } = event;
+    if (
+      !(zoom ? zooming : panning) ||
+      (deltaMode !== 0 && deltaMode !== 1 && deltaMode !== 2)
+    )
+      return;
     event.preventDefault();
+    if (!zoom) event.stopPropagation();
+    const swap = event.shiftKey && !deltaX;
+    const next: CanvasWheel | CanvasScroll = zoom
+      ? { type: "canvas-wheel", deltaY, deltaMode, x, y }
+      : {
+          type: "canvas-scroll",
+          deltaX: swap ? deltaY : deltaX,
+          deltaY: swap ? 0 : deltaY,
+          deltaMode,
+        };
     const last = wheels.at(-1);
-    if (last?.deltaMode === deltaMode) {
-      last.deltaY += deltaY;
-      last.x = x;
-      last.y = y;
-    } else wheels.push({ type: "canvas-wheel", deltaY, deltaMode, x, y });
+    if (last?.type === next.type && last.deltaMode === deltaMode) {
+      wheels.pop();
+      next.deltaY += last.deltaY;
+      if (next.type === "canvas-scroll")
+        next.deltaX += (last as CanvasScroll).deltaX;
+    }
+    wheels.push(next);
     schedule();
   };
   const gesture = (event: Event) => {
@@ -90,7 +119,8 @@ export function canvasPointerInput(
   return {
     __flush() {
       let next = wheels.shift();
-      while (next && !next.deltaY) next = wheels.shift();
+      while (next && !next.deltaY && !(next as CanvasScroll).deltaX)
+        next = wheels.shift();
       const gesture = pinch;
       pinch = undefined;
       if (wheels.length) schedule();
@@ -108,8 +138,16 @@ export function canvasPointerInput(
         for (const name of names) doc[method](name, listener, options);
         return !enabled;
       };
-      if (toggle("canvas-wheel", ["wheel"], wheel as EventListener))
-        wheels.length = 0;
+      zooming = events.includes("canvas-wheel");
+      panning = events.includes("canvas-scroll");
+      wheels = wheels.filter(({ type }) =>
+        type === "canvas-wheel" ? zooming : panning,
+      );
+      doc[zooming || panning ? "addEventListener" : "removeEventListener"](
+        "wheel",
+        wheel as EventListener,
+        options,
+      );
       if (
         toggle(
           "canvas-pinch",

@@ -70,6 +70,10 @@
 - **Related:** [windows-canonical-paths.md](./windows-canonical-paths.md)
   asks for a lint against the standard canonicalize, which returns the
   verbatim form. Both items have the same cause.
+  [git-scratch-inside-checkout.md](./git-scratch-inside-checkout.md) relies
+  on `inside_repository` in `crates/mokly-compare/src/locations.rs`: its
+  option D keeps the Git scratch in the cache stage, which that check keeps
+  outside the repository.
 - **Recommendation:** B. One helper keeps the two checks on one rule with a
   small change.
 - **Action:** fix after merge, apply B, because it changes

@@ -11,7 +11,7 @@ import { unregisterDom } from "./dom_teardown.js";
 test("a frame with two documents keeps its focus glow while either shows keyboard focus", (t) => {
   GlobalRegistrator.register();
   t.after(unregisterDom);
-  const { result, unmount } = renderHook(() => useCanvasFrameInput());
+  const { result, unmount } = renderHook(() => useCanvasFrameInput("frame"));
   try {
     const before = document.createElement("iframe");
     const after = document.createElement("iframe");

@@ -56,6 +56,15 @@ resource "google_container_cluster" "this" {
   secret_manager_config {
     enabled = true
   }
+  # Autopilot cannot turn off Managed Service for Prometheus. Collect only the
+  # free system metrics: the kube state, cAdvisor and kubelet packages bill as
+  # Prometheus samples, and no autoscaler, alert or runbook reads them.
+  monitoring_config {
+    enable_components = ["SYSTEM_COMPONENTS"]
+    managed_prometheus {
+      enabled = true
+    }
+  }
   depends_on = [google_project_iam_member.nodes]
 }
 output "name" {

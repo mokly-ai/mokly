@@ -100,9 +100,11 @@
   but changes the recorded build trigger.
 - **Previous examples:** None found.
 - **Related:**
+  - `plans/follow-ups/installed-docs-link-unshipped-pages.md` adds a link
+    rewrite next to the docs-copy filter at `packages/mokly/scripts/build.mjs:44`.
   - [mixed-case-public-html.md](./mixed-case-public-html.md): another part of
     the same file, `crates/mokly-server/src/assets.rs`, whose `content_type`
-    at line 139 that item can move to a shared function. There is no shared
+    at line 138 that item can move to a shared function. There is no shared
     cause or fix, so neither item waits for the other.
 - **Recommendation:** B. It detects incomplete runtime output under the existing
   dev-preparation requirement. Its wider package-build work affects effort, not

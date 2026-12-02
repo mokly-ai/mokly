@@ -124,15 +124,14 @@
     - The postMessage adapter needs a new wire version. The wire rejects
       unknown keys, under `docs/protocol/mokly-frame-probe-wire.md:56-57`,
       and the probe sends `ready` with no fields, at
-      `packages/frame/src/probe/index.ts:63`. Each peer accepts only its own
-      version, under `mokly-frame-probe-wire.md:136-137`. So pages that an
-      earlier release built lose cross-origin inspection in the new viewer,
-      unless the change keeps two versions.
+      `packages/frame/src/probe/index.ts:63`. To keep cross-origin inspection
+      for pages from earlier releases, the adapter needs to support their
+      wire versions. The [earlier probe rules](../../docs/protocol/mokly-frame-probe-wire.md#earlier-probes)
+      give the example of version 5 supporting version 4.
     - The probe must send the key, so it needs probe bytes. The probe budget
-      is 12,288 bytes, under `docs/protocol/mokly-frame-probe.md:93-94`, and
-      the built probe has 12,251 bytes, in
-      `crates/mkc-mokly-contract/fixtures/inventory.json`. So 37 bytes are
-      free, and a higher budget changes a protocol rule.
+      is 13,312 bytes, under `docs/protocol/mokly-frame-probe.md:94`. The
+      active frame change in #642 built a 12,580-byte probe, which left 732
+      bytes under the cap. A higher budget changes a protocol rule.
     - The bytes of every current document change once. It binds the
       document, not its resources. It also covers the first load. Effort:
       Medium.
@@ -169,9 +168,9 @@
     corrects the READMEs that misstate the rule. Neither item waits for the
     other.
   - [probe-clip-reads-every-ancestor.md](./probe-clip-reads-every-ancestor.md):
-    option B here needs probe bytes from the same 37 free bytes under the
-    budget. Neither item waits for the other, but the first fix can use up
-    the bytes of the second.
+    option B here also needs probe bytes under the same cap. Each fix can
+    proceed on its own. The first fix can reduce the bytes available for
+    the second.
   - [canvas-frame-note-single-prop.md](./canvas-frame-note-single-prop.md):
     the same file, `packages/viewer/src/shell/canvas_live_frame.tsx`. That
     item changes the props of the frame note, not the loads of the frame.

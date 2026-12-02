@@ -7,8 +7,10 @@ use std::sync::Arc;
 
 use mokly_cli::cancellation::Cancellation;
 use mokly_cli::cancelled_work::CancellableWorkers;
-use mokly_cli::capture_workers::{CaptureWorkers, PoolCaptureCapacity};
+use mokly_cli::capture_workers::{CaptureWorkers, CountedWorkers, PoolCaptureCapacity};
 use mokly_cli::grammar::{Common, SidecarSource};
+use mokly_cli::render_counts::CaptureCounts;
+use mokly_cli::static_build::Phases;
 use mokly_cli::version::VERSION;
 use mokly_compare::cache_types::Reporter;
 use mokly_compare::node_executable::{NodeExecutable, SystemNodeExecutable};
@@ -57,6 +59,7 @@ pub(super) struct Services {
     pub(super) runtime: Arc<Runtime>,
     pub(super) pool: Arc<dyn CommandPool>,
     pub(super) reporter: Arc<dyn Reporter>,
+    pub(super) counts: Option<Arc<CaptureCounts>>,
 }
 
 impl Services {
@@ -73,6 +76,7 @@ impl Services {
         cancellation: Arc<dyn Cancellation>,
         cache: Arc<dyn RenderCache>,
         reporting: Reporting,
+        phases: Option<Arc<dyn Phases>>,
     ) -> Result<Self> {
         let clock = Arc::new(SystemClock::new());
         let size = common.sidecars.and_then(NonZeroUsize::new).expect(
@@ -126,12 +130,30 @@ impl Services {
             capture: workers,
             capacity: Arc::new(PoolCaptureCapacity { pool: pool.clone() }),
         });
+        let (workers, counts) = capture_reporting(workers, phases);
         let runtime = runtime(tree, pool.clone(), workers, cancellation, cache);
         Ok(Self {
             runtime,
             pool,
             reporter,
+            counts,
         })
+    }
+}
+
+fn capture_reporting(
+    workers: Arc<dyn RenderWorkers>,
+    phases: Option<Arc<dyn Phases>>,
+) -> (Arc<dyn RenderWorkers>, Option<Arc<CaptureCounts>>) {
+    if let Some(phases) = phases {
+        let counts = Arc::new(CaptureCounts::new(phases));
+        let workers = Arc::new(CountedWorkers {
+            inner: workers,
+            counts: counts.clone(),
+        });
+        (workers, Some(counts))
+    } else {
+        (workers, None)
     }
 }
 

@@ -8,7 +8,7 @@
 - **Location:** `crates/mokly-model/src/versions.rs:15-16`,
   `crates/mokly-model/src/typescript.rs:57`,
   `crates/mokly-model/README.md:10-11` and `:198-199`,
-  `packages/frame/src/probe/schema.ts:112`, `:121`, and `:297`, and
+  `packages/frame/src/probe/schema.ts:112`, `:121`, and `:164`, and
   `docs/protocol/mokly-format-versions.md:13`.
 - **Reason:** The branch that found it changes the comparison generation, not
   the version module or the frame probe.
@@ -26,10 +26,11 @@
   - `crates/mokly-model/src/versions.rs:15-16` defines
     `pub const FRAME_PROBE_WIRE: u32 = 3;`, with the comment "Frame probe
     message envelope version."
-  - The wire version is 4. `packages/frame/src/probe/schema.ts` fixes it in
-    the `Message` type at line 112, requires it at line 121, and writes it
-    at line 297. `docs/protocol/mokly-format-versions.md:13` lists the frame
-    probe wire envelope as version 4.
+  - The wire version is 5. `packages/frame/src/probe/schema.ts` defines
+    `WIRE_VERSION` at line 112 and uses it as the default for `envelope` at
+    line 121 and `encodeMessage` at line 164.
+    `docs/protocol/mokly-format-versions.md:13` lists the frame probe wire
+    envelope as version 5.
   - The dead-code checks of the `git-commit` skill, on 2026-12-02:
     - A search of the repository for `FRAME_PROBE_WIRE` finds only its
       definition.
@@ -43,8 +44,9 @@
       `src/versions.rs` holds every one. No protocol doc names the constant.
   - On 2026-11-04, commit `7058b0dde` (#286) renamed `INSPECTOR_WIRE`, value
     2, to `FRAME_PROBE_WIRE`, value 3, with wire version 3. Commit
-    `6d4f4f6cf` (#488) moved the wire to version 4 on 2026-11-24 and left
-    the constant at 3.
+    `6d4f4f6cf` (#488) moved the wire to version 4 on 2026-11-24. Commit
+    `30f5f86d7` (#642) moved it to version 5 on 2026-12-02. Both changes
+    left the Rust constant at 3.
   - Six other constants of the module have no Rust reader either:
     `NAVIGATION_DISCLOSURE`, `EXPORT_TRANSACTION`, `PROCESS_OWNER`,
     `BROWSER_MODULE_INVENTORY`, `TIMING_RECORD`, and `VERIFICATION_REPORT`.
@@ -55,7 +57,7 @@
     marker version 2 as a literal. Nobody checked the owner and the value of
     each one.
 - **Problem:** `FRAME_PROBE_WIRE` says 3, while the frame probe wire is
-  version 4. No code reads the constant, so no test or check sees the
+  version 5. No code reads the constant, so no test or check sees the
   difference.
 - **Impact if no action:** A Rust reader or an external receiver that trusts
   the constant gets the wrong wire version. The next wire change leaves the
@@ -63,7 +65,7 @@
 - **Root question:** Where does the frame probe wire version live, so that
   it cannot disagree with the wire?
 - **Options:**
-  - **A.** Set `FRAME_PROBE_WIRE` to 4. It then agrees with the format
+  - **A.** Set `FRAME_PROBE_WIRE` to 5. It then agrees with the format
     inventory and the README. Nothing ties it to `schema.ts`, so a later
     wire change can leave it behind again, as #488 did. Effort: Small.
   - **B.** Delete `FRAME_PROBE_WIRE`, and say in
@@ -76,12 +78,11 @@
     `packages/model/src/generated/catalogue/Namespace.ts`, from
     `crates/mokly-model/src/namespace.rs:16-20` and
     `crates/mokly-model/src/typescript.rs:57`. Let
-    `packages/frame/src/probe/schema.ts` use the generated constant at lines
-    112, 121, and 297. `@mokly/frame` already depends on `@mokly/model`. One
+    `packages/frame/src/probe/schema.ts` use the generated constant for
+    `WIRE_VERSION`. `@mokly/frame` already depends on `@mokly/model`. One
     source then holds the number, and the exported constant stays. The Rust
-    core becomes the source of a number that only TypeScript reads. The probe
-    bundle has 37 bytes free under its 12,288-byte cap, so a value import
-    must cost no bytes there. Effort: Small.
+    core becomes the source of a number that only TypeScript reads. Measure
+    the bundle after the import to check the 13,312-byte cap. Effort: Small.
   - **D.** Do B for every constant that no Rust code reads, and state the
     rule in `crates/mokly-model/README.md`: `versions` holds only the
     numbers that the Rust core reads or writes. Delete each copy of a number
@@ -100,7 +101,7 @@
 - **Related:**
   - [frame-ready-validator-per-version.md](./frame-ready-validator-per-version.md):
     the same wire version check in `packages/frame/src/probe/schema.ts`. Its
-    option A gives the envelope check the version as a parameter, and C here
+    option A shares the version-aware envelope check, and C here
     gives the current version one source. One branch can do both. Neither
     item waits for the other.
 - **Recommendation:** C, in place of the first recommendation B. The

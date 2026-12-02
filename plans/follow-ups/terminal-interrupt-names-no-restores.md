@@ -8,7 +8,7 @@
   `calummoore/comparison-copies-by-reference-nvrk`: the head read of
   `same_document` is not a queued job, so option A does not wait for its
   check.
-- **Location:** `docs/protocol/mokly-terminal-errors.md:64`.
+- **Location:** `docs/protocol/mokly-terminal-errors.md:68`.
 - **Reason:** The wording changes a requirement of a protocol doc, which needs
   the user's decision.
 
@@ -21,17 +21,17 @@
   - Render-key job: `ExporterKeys::run` in
     `crates/mokly-graph/src/render_exporters.rs`, which computes the key of a
     module's inputs during graph preparation.
-- **Background:** `docs/protocol/mokly-terminal-errors.md:64` says: "The first
+- **Background:** `docs/protocol/mokly-terminal-errors.md:68` says: "The first
   interrupt cancels source reads, graph preparation, and queued renders, then
   drains the sidecar pool." The queued jobs of a build and their checks today:
   `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs`) checks
   background, closure, document, stylesheet, and validation jobs. Queued
   restores check in their task: the comparison at
-  `crates/mokly-compare/src/comparison_slots.rs:98-99`, and static assembly in
+  `crates/mokly-compare/src/comparison_slots.rs:102-103`, and static assembly in
   `crates/mokly-static/src/assembly_views.rs` since commit `d2155653a`
   (#639, 2026-12-01).
   Collection jobs check through `Session::input`
-  (`crates/mokly-graph/src/collection_jobs.rs:35`), and prefetch jobs at
+  (`crates/mokly-graph/src/collection_jobs.rs:69`), and prefetch jobs at
   `crates/mokly-graph/src/session_prefetch.rs:26-29`. Render-key jobs have no
   check (`render_exporters.rs:49-63`). Graph preparation stops at its next
   checkpoint, such as `crates/mokly-graph/src/planning.rs:37`, so render-key

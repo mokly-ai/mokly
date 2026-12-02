@@ -13,7 +13,7 @@ use mokly_cli::cancellation::BuildCancellation;
 use mokly_cli::grammar::{Build, Common};
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
-use mokly_cli::static_build::{Phase, Phases};
+use mokly_cli::static_build::{Phase, Phases, RenderCount};
 use mokly_compare::comparison::Engine;
 use mokly_compare::comparison_steps::Step;
 use mokly_compare::comparison_types::{Comparison, ComparisonRequest, ComparisonResult};
@@ -74,6 +74,7 @@ impl Session {
                 ),
                 mode: Mode::Plain,
             },
+            Some(Arc::new(ProbeDiagnostics)),
         )
         .unwrap();
         let catalogue: Arc<dyn CatalogueBuilder> = Arc::new(Builder {
@@ -85,7 +86,7 @@ impl Session {
         let service = CatalogueBuild {
             inputs: None,
             changes: changes_runtime::service(
-                services.runtime.clone(),
+                &services,
                 Arc::new(Unimock::new(
                     InputTreeMock::verify
                         .each_call(matching!())
@@ -103,7 +104,6 @@ impl Session {
                     cancellation.clone(),
                 )
                 .unwrap(),
-                services.reporter.clone(),
                 Arc::new(ProbeDiagnostics),
                 common.base_install_scripts_override(),
             ),
@@ -189,6 +189,7 @@ impl Phases for ProbeDiagnostics {
         assert!(matches!(phase, Phase::Comparing(_)));
     }
     fn step(&self, _: Step) {}
+    fn render_count(&self, _: RenderCount) {}
     fn diagnostic(&self, message: &str) {
         eprintln!("{message}");
     }

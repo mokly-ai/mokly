@@ -1,11 +1,12 @@
 //! Publish validates clean checkout, configuration, and private build allocation.
 
 use std::fs;
-use std::path::Path;
-use std::process::{Command, Output};
-
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
 #[cfg(windows)]
 use std::os::windows::fs::OpenOptionsExt;
+use std::path::Path;
+use std::process::{Command, Output};
 
 fn git(directory: &Path, args: &[&str]) {
     let output = Command::new("git")
@@ -34,25 +35,37 @@ fn checkout() -> tempfile::TempDir {
     directory
 }
 
-fn run(directory: &Path, args: &[&str], mode: &str) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_mokly"))
+fn publish_command(directory: &Path, args: &[&str], mode: &str) -> Command {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_mokly"));
+    command
         .current_dir(directory)
         .arg("publish")
         .args(args)
         .env("MOKLY_OUTPUT", mode)
+        .env_remove("MOKLY_PROGRESS")
         .env_remove("MOKLY_SIDECARS")
         .env_remove("MOKLY_ENDPOINT")
         .env_remove("MOKLY_TOKEN")
-        .env_remove("GITHUB_ACTIONS")
-        .output()
-        .unwrap()
+        .env_remove("GITHUB_ACTIONS");
+    command
+}
+
+fn run(directory: &Path, args: &[&str], mode: &str) -> Output {
+    publish_command(directory, args, mode).output().unwrap()
 }
 
 #[test]
 fn clean_current_only_publish_reports_one_directory_then_the_real_build_failure() {
     let directory = checkout();
-    for mode in ["plain", "rich"] {
-        let output = run(
+    let temporary = tempfile::tempdir().unwrap();
+    #[cfg(unix)]
+    let temporary_root = dunce::canonicalize(temporary.path()).unwrap();
+    for (mode, progress, expected) in [
+        ("plain", None, Some("Loading configuration…\n")),
+        ("plain", Some("redraw"), Some("Loading configuration…\r\n")),
+        ("rich", None, None),
+    ] {
+        let mut command = publish_command(
             directory.path(),
             &[
                 "--endpoint=https://example.com/plan?x=1=2",
@@ -62,6 +75,11 @@ fn clean_current_only_publish_reports_one_directory_then_the_real_build_failure(
             ],
             mode,
         );
+        command.envs(["TMPDIR", "TMP", "TEMP"].map(|variable| (variable, temporary.path())));
+        if let Some(progress) = progress {
+            command.env("MOKLY_PROGRESS", progress);
+        }
+        let output = command.output().unwrap();
         assert_eq!(output.status.code(), Some(1));
         let error = String::from_utf8(output.stderr).unwrap();
         assert!(error.contains("[mokly/config-invalid]"), "{error}");
@@ -72,16 +90,29 @@ fn clean_current_only_publish_reports_one_directory_then_the_real_build_failure(
             .filter_map(|line| line.strip_prefix("Mokly publish build: "))
             .collect();
         assert_eq!(directories.len(), 1);
-        let path = directories[0];
-        let path = Path::new(path);
+        let path = Path::new(directories[0]);
+        let private_directory = path.parent().unwrap();
         assert!(path.is_absolute());
         assert_eq!(path.file_name().unwrap(), "site");
         assert!(!path.exists());
-        assert!(path.parent().unwrap().is_dir());
+        assert!(private_directory.is_dir());
         assert!(!path.to_string_lossy().starts_with(r"\\?\"));
         assert!(!path.starts_with(directory.path()));
         assert_eq!(fs::read_dir(directory.path()).unwrap().count(), 2);
-        fs::remove_dir(path.parent().unwrap()).unwrap();
+        #[cfg(unix)]
+        let permissions = fs::metadata(private_directory).unwrap().permissions();
+        fs::remove_dir(private_directory).unwrap();
+        #[cfg(unix)]
+        assert_eq!(permissions.mode() & 0o777, 0o700);
+        let name = private_directory.file_name().unwrap().to_string_lossy();
+        assert!(name.starts_with("mokly-publish-"));
+        #[cfg(unix)]
+        assert_eq!(private_directory.parent().unwrap(), temporary_root);
+        let plain_progress = line
+            .split_once('\n')
+            .filter(|_| mode == "plain")
+            .map(|(_, progress)| progress);
+        assert_eq!(plain_progress, expected, "{mode}, {progress:?}");
     }
 }
 
@@ -132,17 +163,14 @@ fn endpoint_and_token_environment_fallbacks_are_checked_before_build() {
             .unwrap()
             .contains("without credentials or a fragment")
     );
+    let publish_args = [
+        "--endpoint=https://example.com/plan",
+        "--token=secret",
+        "--repository=example.com/team/project",
+        "--no-changes",
+    ];
     let empty = tempfile::tempdir().unwrap();
-    let output = run(
-        empty.path(),
-        &[
-            "--endpoint=https://example.com/plan",
-            "--token=secret",
-            "--repository=example.com/team/project",
-            "--no-changes",
-        ],
-        "plain",
-    );
+    let output = run(empty.path(), &publish_args, "plain");
     assert_eq!(output.status.code(), Some(1));
     assert!(output.stdout.is_empty());
     assert_eq!(
@@ -150,16 +178,7 @@ fn endpoint_and_token_environment_fallbacks_are_checked_before_build() {
         "[mokly/git-failed] Publish requires a Git checkout with a committed HEAD.\n"
     );
     git(empty.path(), &["init", "-q"]);
-    let unborn = run(
-        empty.path(),
-        &[
-            "--endpoint=https://example.com/plan",
-            "--token=secret",
-            "--repository=example.com/team/project",
-            "--no-changes",
-        ],
-        "plain",
-    );
+    let unborn = run(empty.path(), &publish_args, "plain");
     assert!(unborn.stdout.is_empty());
     assert_eq!(
         String::from_utf8(unborn.stderr).unwrap(),

@@ -80,11 +80,18 @@ export function canvasPlans(path: string): CanvasFramePlan[] {
 export function fakeAdapter(measure?: () => Promise<Box | null>) {
   const calls = { measures: 0, mounts: 0 };
   const mounts: FrameMount[] = [];
+  // Each mount's later choices of whether its document forwards the wheel.
+  const scrolls: boolean[][] = [];
   const adapter: FrameAdapter = {
     async mount(_frame, view) {
       calls.mounts += 1;
       mounts.push(view);
+      const choices: boolean[] = [];
+      scrolls.push(choices);
       const mounted: MountedFrame = {
+        canvasScroll: async (forward) => {
+          choices.push(forward);
+        },
         dispose: () => undefined,
         highlight: async () => undefined,
         listInstanceBoundaries: async () => [],
@@ -102,7 +109,7 @@ export function fakeAdapter(measure?: () => Promise<Box | null>) {
       return mounted;
     },
   };
-  return { adapter, calls, mounts };
+  return { adapter, calls, mounts, scrolls };
 }
 
 /** Render a node in a live shell on `path`, whose frames mount through `adapter`. */
