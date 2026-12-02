@@ -18,9 +18,9 @@ that process and finishes the attempt. A stopping pod hands off its attempts at
 once, so a deploy stays fast. The same path covers crashes, out-of-memory
 kills, autoscaler scale-down and node upgrades, while the sandbox lives.
 
-This change does not cover a lost sandbox. That build retries as today. It
-does not make a retry free of the five-attempt limit:
-`plans/follow-ups/build-shutdown-counts-lost-attempts.md` stays open for that.
+A build that loses its sandbox follows the usual retry rules. A clean stop
+requeues a run before takeover without charging an attempt, as Decision 3
+records.
 
 Contract owners:
 
@@ -344,6 +344,7 @@ The merge with `main` is recorded in
 - [x] Review the Decision 3 change once. Record each finding as a
       follow-up item, as Cal asked on 2026-12-02.
 - [ ] Run the complete gate again on the Decision 3 change.
+      The merge resolutions are in `.context/build-takeover-on-worker-stop/merge2-resolutions.md`.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
 - [ ] Open the pull request. Its description gives the decisions and the

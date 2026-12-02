@@ -50,9 +50,11 @@ ready-identity uniqueness, exact path-to-hash reads, one-use grants and
 incarnation-fenced collection. Blob rows are keyed by project and hash, so
 equal bytes in two projects have separate incarnations and durability, and
 every reference-releasing query locks the referenced blobs in one canonical
-order before its cascade runs. Releasing the files of a ready publication is
-refused, so a published catalogue keeps its file list until its project or
-workspace is deleted. The outbox queries return due events, optionally scoped
+order before its cascade runs. Reservation inserts or locks each blob row in
+the same order, at most 1,000 rows per statement. Releasing the files of a
+ready publication is refused, so a published catalogue keeps its file list
+until its project or workspace is deleted. The outbox queries return due
+events, optionally scoped
 to one project before the batch limit, and fence retries and requeues with a
 version. Retention candidates are unfinished attempts past their deadline and
 failed attempts past the age cutoff, never ready or expired rows. Retention and
@@ -88,7 +90,8 @@ Build persistence serializes claims and starts through an organization row
 lock. It counts every running build in a fresh statement and skips locked
 candidates. The limit of two applies across the organization's projects at
 READ COMMITTED. Start, take over or recover the claimed row in the same
-transaction. Takeover replaces the expired lease of a running publish step
+transaction. A candidate read alone reserves no work after commit.
+Takeover replaces the expired lease of a running publish step
 that has launch intent for its attempt operation. The attempt, grant,
 deadline and log stay. Sandbox recording, launch intent and lease release
 use the matching live lease.
@@ -96,12 +99,13 @@ The clean-stop requeue locks the project and build before reading the lease
 clock. It restores the attempt count, deletes the unused grant and attempt
 log, and bumps the check. It keeps the permanent log sequence.
 
-Logs lock their build, allocate permanent sequences and retain the first
-256 KiB plus a rolling tail within one MiB. A publish append checks the
-operation ID and the current stream offset. The insert and offset update
-share a SQL statement. A range conflict returns the persisted offset for
-that stream. A new attempt clears the sandbox reference and starts both
-offsets at zero while preserving the permanent sequence counter.
+Logs lock their build and allocate permanent sequences. Each chunk stays
+whole, with up to 256 KiB in the head and up to 768 KiB in the rolling
+tail. A publish append checks the operation ID and the current stream offset.
+The insert and offset update share a SQL statement. A range conflict returns
+the persisted offset for that stream. A new attempt clears the sandbox
+reference and starts both offsets at zero. Attempt cleanup preserves the
+permanent sequence counter.
 
 Upload consumption locks the
 project, build, grant and completion publications in that order. Completion
@@ -209,7 +213,7 @@ and provider calls stay in the service.
 - [publication.rs](./src/publication.rs), [retention_candidates.sql](./src/retention_candidates.sql) and [garbage_candidates.sql](./src/garbage_candidates.sql) — the conditional lifecycle transitions; `expire_publication`, the historical transition that also deletes the publication's grants and screen selections and that no scheduled cleanup calls; `delete_failed_publication`; and the bounded reads of unfinished and failed attempts and collectible blobs, whose predicates match their partial indexes.
 - [github_retention.rs](./src/github_retention.rs), [github_oauth_retention.sql](./src/github_oauth_retention.sql) and [github_delivery_retention.sql](./src/github_delivery_retention.sql) — the bounded `GitHubRetention` deletes of expired OAuth flows and terminal webhook deliveries.
 - [publication_event.rs](./src/publication_event.rs) and [pending_publication_events.sql](./src/sql/pending_publication_events.sql) — the check-delivery outbox: due events with the optional project scope, version-fenced retries and requeues, the dead-letter count and the one-use grant queries.
-- [blob.rs](./src/blob.rs) — blob reservation, the project-scoped and exact lookups, the durability marker confirmation that keeps its first timestamp, and the fenced collection queries.
+- [blob.rs](./src/blob.rs) and [blob_reservation.rs](./src/blob_reservation.rs) — blob reservation, whose batch calls send at most 1,000 rows per statement in canonical order, the project-scoped and exact lookups, the durability marker confirmation that keeps its first timestamp, and the fenced collection queries.
 - [blob_locks.rs](./src/blob_locks.rs) — the canonical pre-lock queries: publication release, failed build upload pruning, and project and organization deletion lock every referenced blob in ascending project and hash order before their cascades run.
 - [build queries](./src/build/mod.rs), [log queries](./src/build_log/mod.rs) and [build_check.rs](./src/build_check.rs) — the build scheduling, claim, start, lease, supersession and outcome statements, the log appends with their locked per-build sequence allocator, and the build check state bumps, live claims and retry-fenced delivery outcomes.
 - [build schema tests](./src/_tests_/build_pg/schema_tests.rs) — check lifecycle constraints and undo dependent failure-cause migrations before checking the original build defaults.

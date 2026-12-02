@@ -1,0 +1,37 @@
+# A cancelled capture advances the render count
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`, finding 56 of review round 2.
+- **Location:** `crates/mokly-graph/src/collection_jobs.rs:40` to `:46` (the job reports before its cancellation check), `crates/mokly-graph/src/collection.rs:11` to `:14` (`CaptureObserver`), `crates/mokly-cli/src/_tests_/render_counts_tests.rs:91` (the interrupt test), `crates/mokly-cli/src/_tests_/render_count_support.rs:250` (a test helper that reports from a mocked task), and `docs/protocol/mokly-terminal-progress.md:24` to `:27` (the count rule).
+- **Reason:** The extra count shows only between an interrupt and its cancellation error, and the fix does not get harder after the merge.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Render count:** the count of rendered documents that `mokly build` and `mokly publish` show while they render, such as `3120 of 11030 documents`.
+  - **Capture job:** the job of `crates/mokly-graph` that reads the input of one document for the head or the base capture and encodes it for the comparison.
+- **Background:**
+  - `docs/protocol/mokly-terminal-progress.md` says: "A document that fails to render or that an interrupt cancels does not count."
+  - `Jobs::run` in `crates/mokly-graph/src/collection_jobs.rs` calls `observer.rendered()` as soon as the input of a document is `Ok`. Only then does it call `self.session.check_cancelled()`, before it encodes the document.
+  - So a document whose input read returns after an interrupt still advances the count. The capture then fails with a cancellation error.
+  - The first interrupt stops the sidecar pool, which turns an in-flight render into a cancellation error. So the late document is usually a cache hit or an early render that had already finished.
+  - Commit `7281122a8` moved the count into the graph so that a failed render does not count. It placed the report before the post-render cancellation check.
+- **Problem:** A probe interrupted the second of three documents before its renderer returned. The capture failed, but the count advanced from `1 of 3` to `2 of 3`.
+- **Screenshot:** None, because the count shows only for a moment between an interrupt and its error, and the probe is the evidence.
+- **Impact if no action:** Until its error line, a cancelled build can show a count that includes a document that the capture rejected.
+- **Root question:** Which documents should count as complete when an interrupt arrives during rendering?
+- **Options:**
+  - **A.** Call the observer after the existing post-render cancellation check, only when the job stores an encoded document (`Some(Ok(_))`). Add a test whose composer returns a document after the cancellation request, in the interrupt test of `render_counts_tests.rs`. Effort: Small.
+  - **B.** Make the report take a value that only a kept capture input has: the encoded document that the job already makes. Then neither a failed render nor a late document can report. Update the test helpers that report from mocked tasks, which must then build an encoded document. Effort: Medium.
+  - **C.** Let `CancellableWorkers::capture_observer` in `crates/mokly-cli/src/cancelled_work.rs` wrap the observer and ignore each report after the cancellation request. A second place then holds the rule, and the graph still reports late documents. Effort: Small.
+- **Left out:**
+  - Counting at the ordered collector, because the count must update as documents finish, not in route order.
+  - Counting at the renderer or the sidecar pool, because cache hits and finished early renders never reach them, so the count could not reach its total.
+  - A contract that lets a late document count, because the rule of the progress contract stays.
+- **Wider fix:** B. The report can follow only a kept input, so the class cannot come back.
+- **Previous examples:** The failed-render case of the same class, fixed in commit `7281122a8`.
+- **Related:**
+  - `plans/follow-ups/capture-totals-use-extra-handoff.md`: the same code, how a capture job gets and calls its observer. Do both in one branch, so that the observer interface changes once.
+  - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: the same class, capture work that goes on after an interrupt. Its option C changes the `capture_window` forward of `CancellableWorkers` in `crates/mokly-cli/src/cancelled_work.rs`, and option C here changes `capture_observer` in the same file.
+- **Recommendation:** B. It removes the wrong case instead of checking for it, and the class has now occurred twice.
+- **Action:** fix after merge, apply B, because this Rare product bug is Low, and its fix does not get harder after the merge.

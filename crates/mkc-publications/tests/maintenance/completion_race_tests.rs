@@ -1,5 +1,6 @@
 //! Repeated completions of one upload publish it once and never release its files.
 
+use std::slice;
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Barrier, Mutex, mpsc};
 use std::thread;
@@ -73,9 +74,9 @@ fn overlapping_completions_of_one_upload_publish_it_once_and_keep_its_files() {
         .transaction(&mut Callback(&mut |queries| {
             queries.insert_token(&token)?;
             queries.insert_publication(&upload)?;
-            queries.insert_blob(&stored)?;
+            queries.reserve_blobs(slice::from_ref(&stored))?;
             assert!(queries.mark_blob_stored(&stored.key)?);
-            queries.insert_publication_file(&index)
+            queries.insert_publication_files(slice::from_ref(&index))
         }))
         .unwrap();
     let files = Arc::new(Unimock::new(

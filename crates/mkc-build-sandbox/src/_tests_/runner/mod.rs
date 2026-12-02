@@ -17,6 +17,7 @@ mod publish_detach_tests;
 mod publish_launch_tests;
 mod publish_ownership_tests;
 mod publish_poll_tests;
+mod publish_progress_tests;
 mod publish_script;
 mod publish_stall_tests;
 mod publish_tests;

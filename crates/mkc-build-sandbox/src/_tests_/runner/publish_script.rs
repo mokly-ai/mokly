@@ -108,6 +108,7 @@ pub(super) fn mocks(
         request.upload_endpoint.as_str().into(),
     );
     envs.insert("MOKLY_TOKEN".into(), UPLOAD.into());
+    envs.insert("MOKLY_PROGRESS".into(), "redraw".into());
     (
         SandboxFilesMock::write_file
             .next_call(matching!(_))

@@ -58,21 +58,28 @@ The output of the publish command comes from its
 section applies to that output as to a stream.
 The runner drains every stream promptly into an in-memory buffer per stream
 and hands chunks to the sink off the reading task, so persistence never
-stalls the stream. It removes both token values from the bytes before any
-chunk leaves the buffer. It also removes each text in the format of an upload
-token, which is `mkb_` and 64 lowercase hex digits. It removes each text in the
-format of a GitHub installation token, which starts with `ghs_`. So a resumed
-run, which knows neither value, still removes both tokens. The runner holds back the last bytes that could
-still start a match until more output or the stream's end, so a match split
-across events is still caught. Each match becomes `[redacted]`. Once a second has passed or the
-buffer holds 64 KiB, the runner cuts after the last newline within the first
-64 KiB, or at the limit when there is no such newline. At a limit cut it moves
-back at most three bytes, only when the suffix before the cut is a valid prefix
-of a UTF-8 sequence that the bytes after the cut could complete. Otherwise it
-cuts at the limit. Every cut makes progress while eligible bytes remain.
-One timer tick cuts one partial chunk; remaining bytes below the size limit
-wait for the next tick or stream end. An incomplete UTF-8 prefix waits for
-the next event, even at a timer cut.
+stalls the stream. The runner replaces each token value with `[redacted]`
+before any chunk leaves the buffer. It holds back
+only trailing bytes that could continue a token. This catches matches split
+across reads. A newline or carriage return ends a candidate, so redaction
+does not delay a line that ends with either character.
+
+It also matches the upload token format, `mkb_` followed by 64 lowercase hex
+digits, and the GitHub installation token format, `ghs_` followed by letters,
+digits, dots, underscores, or hyphens. A resumed run redacts both formats.
+
+Decision: hold only a possible token start. Rejected: holding the last
+(longest token length − 1) bytes, because the newest line then shows late and
+cut short.
+
+Once a second has passed or the buffer holds 64 KiB, the runner cuts after the
+last newline within the first 64 KiB, or at the limit when there is no such
+newline. At a limit cut it moves back at most three bytes, only when the suffix
+before the cut is a valid prefix of a UTF-8 sequence that the bytes after the
+cut could complete. Otherwise it cuts at the limit. Every cut makes progress
+while eligible bytes remain. One timer tick cuts one partial chunk; remaining
+bytes below the size limit wait for the next tick or stream end. An incomplete
+UTF-8 prefix waits for the next event, even at a timer cut.
 A verified end drains completely, including an incomplete UTF-8 sequence.
 A forced stop emits only classified bytes and discards incomplete token
 candidates and held-back value prefixes. Detach leaves uncommitted bytes for

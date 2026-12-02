@@ -15,6 +15,7 @@ use crate::background::{BackgroundRead, BackgroundWorker};
 use crate::cache::Artifact;
 use crate::capture_window::{self, CaptureConsumer};
 use crate::closure::Closure;
+use crate::collection::CaptureObserver;
 use crate::comparison_stream::{self, ComparisonConsumer};
 use crate::error::{GraphError, InternalError, Result};
 use crate::types::ComparisonDocument;
@@ -103,6 +104,10 @@ impl fmt::Debug for dyn StylesheetWorker + '_ {
 /// Worker scheduling is an injectable runtime boundary.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = RenderWorkersMock))]
 pub trait RenderWorkers: Send + Sync {
+    /// Create an observer for the next capture pass, when progress is enabled.
+    fn capture_observer(&self) -> Option<Arc<dyn CaptureObserver>> {
+        None
+    }
     /// Run a bounded capture window and join every admitted task before returning.
     fn capture_window(
         &self,
@@ -128,9 +133,9 @@ pub trait RenderWorkers: Send + Sync {
     fn background(&self, route: &str, worker: &dyn BackgroundWorker) -> Result<BackgroundRead> {
         worker.read(route)
     }
-    /// Complete the bounded indexed batch before returning. Results and errors
-    /// remain with the supplied task, including cancellation checks. Pure preparation
-    /// jobs can submit all indexes when they retain only finished results.
+    /// Complete every submitted index before returning. The workers run at most
+    /// their capacity at once. Results, errors, and cancellation checks remain with
+    /// the supplied task, which bounds the state that each index keeps.
     fn comparison_tasks(&self, count: usize, task: &dyn ComparisonTask) {
         for index in 0..count {
             task.run(index);

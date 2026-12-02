@@ -80,7 +80,7 @@ fn cap_preserves_first_256_kib_and_newest_tail_with_exact_elision_counts() {
 }
 
 #[test]
-fn uneven_chunk_crossing_head_boundary_splits_without_losing_bytes() {
+fn oversized_for_head_chunk_stays_whole_and_closes_the_head() {
     let Some(f) = fixture() else {
         return;
     };
@@ -95,19 +95,34 @@ fn uneven_chunk_crossing_head_boundary_splits_without_losing_bytes() {
                 q.append_build_log(b.id, &chunk(a.operation_id, vec![2; 65536], f.now))?;
             }
             let stored = q.build(f.project.id, b.id)?.unwrap();
-            assert_eq!(stored.log_head_sequence, 5);
-            assert_eq!(stored.log_sequence, 6);
+            assert_eq!(stored.log_head_sequence, 4);
+            assert_eq!(stored.log_sequence, 5);
             assert_eq!(stored.log_bytes, 262149);
             let first = q.build_log(f.project.id, b.id, 0, 100)?.unwrap();
-            assert_eq!(first.chunks.len(), 5);
+            assert_eq!(
+                first.chunks.iter().map(|c| c.sequence).collect::<Vec<_>>(),
+                [1, 2, 3, 4]
+            );
             assert_eq!(
                 first.chunks.iter().map(|c| c.bytes.len()).sum::<usize>(),
-                262144
+                196613
             );
             let last = q
                 .build_log(f.project.id, b.id, first.next_after, 100)?
                 .unwrap();
-            assert_eq!(last.chunks[0].bytes, vec![2; 5]);
+            assert_eq!(last.chunks[0].sequence, 5);
+            assert_eq!(last.chunks[0].bytes, vec![2; 65536]);
+
+            assert!(q.append_build_log(b.id, &chunk(a.operation_id, b"small".to_vec(), f.now))?);
+            let tail = q
+                .build_log(f.project.id, b.id, first.next_after, 100)?
+                .unwrap();
+            assert_eq!(tail.head_sequence, 4);
+            assert_eq!(
+                tail.chunks.iter().map(|c| c.sequence).collect::<Vec<_>>(),
+                [5, 6]
+            );
+            assert_eq!(tail.chunks[1].bytes, b"small");
             Ok(())
         }))
         .unwrap();

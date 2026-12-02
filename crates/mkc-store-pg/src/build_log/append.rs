@@ -1,10 +1,11 @@
-//! Atomic sequence allocation and byte-exact retained head with a rolling tail.
+//! Atomic sequence and offset updates with whole chunks in the retained log.
 
 use std::ops::Range;
 
 use diesel::prelude::*;
 use diesel::sql_types::{BigInt, Binary, Nullable, Text, Timestamptz, Uuid as SqlUuid};
 use mkc_db::schema::build::builds;
+use mkc_db::schema::build_output::build_log_chunks;
 use mkc_domain::ids::BuildId;
 use mkc_store_interface::build_log::{BuildLogAppend, NewBuildLogChunk};
 use mkc_store_interface::build_state::{BuildStep, BuildStream};
@@ -14,6 +15,8 @@ use crate::build::row::Row;
 use crate::queries::PgQueries;
 
 use super::row::ByteCount;
+
+const HEAD_BYTES: i64 = 262_144;
 
 #[derive(Debug, thiserror::Error)]
 #[error("[mkc-store-pg/build_log] log chunk must contain 1 through 65536 bytes")]
@@ -45,26 +48,21 @@ impl PgQueries<'_> {
         let Some(row) = row else {
             return Ok(BuildLogAppend::AttemptMismatch);
         };
-        let head_bytes = diesel::sql_query(
-            "SELECT COALESCE(sum(octet_length(bytes)), 0)::bigint AS bytes
-            FROM build_log_chunks WHERE build_id = $1 AND sequence <= $2",
-        )
-        .bind::<SqlUuid, _>(id.0)
-        .bind::<BigInt, _>(row.log_head_sequence)
-        .get_result::<ByteCount>(self.connection)
-        .context("read retained log head size")?
-        .bytes;
         let size = i64::try_from(chunk.bytes.len()).context("encode log chunk size")?;
-        let split = usize::try_from((262_144 - head_bytes).clamp(0, size))
-            .context("encode retained head split")?;
-        let (head, tail) = chunk.bytes.split_at(split);
+        let tail = build_log_chunks::table
+            .filter(build_log_chunks::build_id.eq(id.0))
+            .filter(build_log_chunks::sequence.gt(row.log_head_sequence));
+        // With no tail, all retained bytes belong to the head.
+        let is_head = row.log_bytes + size <= HEAD_BYTES
+            && !diesel::select(diesel::dsl::exists(tail))
+                .get_result::<bool>(self.connection)
+                .context("check for retained log tail chunks")?;
         let appended = diesel::sql_query(include_str!("append.sql"))
             .bind::<SqlUuid, _>(id.0)
             .bind::<SqlUuid, _>(chunk.attempt_operation_id)
             .bind::<Nullable<Text>, _>(chunk.step.map(|step| step.as_str()))
             .bind::<Text, _>(chunk.stream.as_str())
-            .bind::<Binary, _>(head)
-            .bind::<Binary, _>(tail)
+            .bind::<Binary, _>(chunk.bytes.as_slice())
             .bind::<Timestamptz, _>(chunk.created_at)
             .bind::<Nullable<BigInt>, _>(start)
             .bind::<Nullable<BigInt>, _>(end)
@@ -80,10 +78,10 @@ impl PgQueries<'_> {
                 .context("decode current publish offset")?;
             return Ok(BuildLogAppend::OffsetMismatch { current_offset });
         }
-        let head_sequence = if head.is_empty() {
-            row.log_head_sequence
-        } else {
+        let head_sequence = if is_head {
             row.log_sequence + 1
+        } else {
+            row.log_head_sequence
         };
         let elided = diesel::sql_query(include_str!("elide.sql"))
             .bind::<SqlUuid, _>(id.0)

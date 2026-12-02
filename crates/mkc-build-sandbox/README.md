@@ -41,6 +41,7 @@ The runner reports the sandbox provider reference to the sink before checkout.
 A short Node launcher passes the remaining attempt budget to the publish
 supervisor after the worker commits launch intent. The supervisor runs the CLI
 in its own process group with the original arguments, cwd, and environment.
+The publish environment sets `MOKLY_PROGRESS=redraw`.
 At the end of the budget it stops the group. It writes both output files,
 a heartbeat, and an atomic exit or timeout record outside the worktree.
 After an ambiguous launcher reply, the runner polls for the heartbeat or
@@ -57,8 +58,8 @@ the same bounded terminal record reader as the first worker.
 
 Each stream has a 64 MiB cap. Redaction matches the two credential values,
 the `mkb_` upload token format, and the `ghs_` GitHub installation token
-format. It retains possible split-token prefixes and discards them on a
-forced stop.
+format. It holds only trailing bytes that may continue a token in the next
+read. A forced stop discards incomplete token candidates.
 Chunks end at newlines or the 64 KiB limit. A limit cut moves back at most
 three bytes for a valid UTF-8 prefix that can be completed. Invalid bytes
 stay unchanged, each cut makes progress, and finished streams drain in full.

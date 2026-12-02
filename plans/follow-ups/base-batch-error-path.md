@@ -100,6 +100,10 @@
     it too, and after a failed batch the prefetch pays it twice.
   - [base-batch-byte-limit.md](./base-batch-byte-limit.md) concerns the same
     batch code. Its batch helper can hold the split of D.
+  - [git-scratch-inside-checkout.md](./git-scratch-inside-checkout.md)
+    concerns the same batches. Its option D makes each batch directory inside
+    the cache stage, in place of the system temporary directory. The two
+    changes do not depend on each other.
 - **Recommendation:** C. One retry owner gives every caller the required
   per-file fallback without repeated caller loops. The record previously
   recommended E because it treated Large effort as blocked. D changes the stated

@@ -1,5 +1,7 @@
 //! Blob durability queries fence incarnations and report pending references.
 
+use std::slice;
+
 use chrono::Utc;
 use mkc_domain::blob::{BlobHash, BlobKey};
 use mkc_store_interface::store::Callback;
@@ -21,10 +23,11 @@ fn stored_marking_is_incarnation_fenced_non_deleting_and_idempotent() {
     let mut first_timestamp = None;
     db.store
         .transaction(&mut Callback(&mut |queries| {
-            queries.insert_blob(&blob)?;
+            queries.reserve_blobs(slice::from_ref(&blob))?;
             assert!(
                 queries
-                    .blob(blob.project_id, &blob.key.hash)?
+                    .project_blobs(blob.project_id, slice::from_ref(&blob.key.hash))?
+                    .pop()
                     .unwrap()
                     .stored_at
                     .is_none()
@@ -32,7 +35,8 @@ fn stored_marking_is_incarnation_fenced_non_deleting_and_idempotent() {
             assert!(!queries.mark_blob_stored(&wrong_incarnation)?);
             assert!(queries.mark_blob_stored(&blob.key)?);
             first_timestamp = queries
-                .blob(blob.project_id, &blob.key.hash)?
+                .project_blobs(blob.project_id, slice::from_ref(&blob.key.hash))?
+                .pop()
                 .unwrap()
                 .stored_at;
             Ok(())
@@ -46,7 +50,8 @@ fn stored_marking_is_incarnation_fenced_non_deleting_and_idempotent() {
             assert!(queries.mark_blob_stored(&blob.key)?);
             assert_eq!(
                 queries
-                    .blob(blob.project_id, &blob.key.hash)?
+                    .project_blobs(blob.project_id, slice::from_ref(&blob.key.hash))?
+                    .pop()
                     .unwrap()
                     .stored_at,
                 Some(first_timestamp)
@@ -69,11 +74,23 @@ fn pending_hashes_are_sorted_distinct_and_shrink_after_partial_marking() {
 
     db.store
         .transaction(&mut Callback(&mut |queries| {
-            queries.insert_blob(&first)?;
-            queries.insert_blob(&second)?;
-            queries.insert_publication_file(&file(&publication, "one.txt", &first))?;
-            queries.insert_publication_file(&file(&publication, "duplicate.txt", &first))?;
-            queries.insert_publication_file(&file(&publication, "two.txt", &second))?;
+            queries.reserve_blobs(slice::from_ref(&first))?;
+            queries.reserve_blobs(slice::from_ref(&second))?;
+            queries.insert_publication_files(slice::from_ref(&file(
+                &publication,
+                "one.txt",
+                &first,
+            )))?;
+            queries.insert_publication_files(slice::from_ref(&file(
+                &publication,
+                "duplicate.txt",
+                &first,
+            )))?;
+            queries.insert_publication_files(slice::from_ref(&file(
+                &publication,
+                "two.txt",
+                &second,
+            )))?;
             assert_eq!(queries.pending_publication_blobs(publication.id)?, expected);
             assert!(queries.mark_blob_stored(&first.key)?);
             assert_eq!(
@@ -103,14 +120,23 @@ fn identical_hashes_are_scoped_to_projects_and_exact_incarnations() {
 
     db.store
         .transaction(&mut Callback(&mut |queries| {
-            queries.insert_blob(&first)?;
-            queries.insert_blob(&second)?;
-            queries.insert_publication_file(&file(&first_publication, "same.txt", &first))?;
-            queries.insert_publication_file(&file(&second_publication, "same.txt", &second))?;
+            queries.reserve_blobs(slice::from_ref(&first))?;
+            queries.reserve_blobs(slice::from_ref(&second))?;
+            queries.insert_publication_files(slice::from_ref(&file(
+                &first_publication,
+                "same.txt",
+                &first,
+            )))?;
+            queries.insert_publication_files(slice::from_ref(&file(
+                &second_publication,
+                "same.txt",
+                &second,
+            )))?;
 
             assert_eq!(
                 queries
-                    .blob(first.project_id, &first.key.hash)?
+                    .project_blobs(first.project_id, slice::from_ref(&first.key.hash))?
+                    .pop()
                     .unwrap()
                     .key,
                 first.key
@@ -152,10 +178,18 @@ fn reserved_blob_lookup_reads_only_the_publications_own_project_row() {
 
     db.store
         .transaction(&mut Callback(&mut |queries| {
-            queries.insert_blob(&first)?;
-            queries.insert_blob(&second)?;
-            queries.insert_publication_file(&file(&first_publication, "a.txt", &first))?;
-            queries.insert_publication_file(&file(&second_publication, "b.txt", &second))?;
+            queries.reserve_blobs(slice::from_ref(&first))?;
+            queries.reserve_blobs(slice::from_ref(&second))?;
+            queries.insert_publication_files(slice::from_ref(&file(
+                &first_publication,
+                "a.txt",
+                &first,
+            )))?;
+            queries.insert_publication_files(slice::from_ref(&file(
+                &second_publication,
+                "b.txt",
+                &second,
+            )))?;
             assert!(queries.mark_blob_stored(&second.key)?);
 
             let reserved = queries

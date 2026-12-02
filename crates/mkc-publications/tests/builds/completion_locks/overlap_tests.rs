@@ -1,5 +1,6 @@
 //! Every ending overlaps the complete ready write, observations, event and consumption.
 
+use std::slice;
 use std::sync::mpsc;
 use std::thread;
 use std::time::{Duration, Instant};
@@ -111,8 +112,9 @@ fn completion_first(ending: Ending) {
         );
         assert_eq!(q.publication_files(id).unwrap().len(), 1);
         assert_eq!(
-            q.blob(f.project.id, &upload.blob.key.hash)
+            q.project_blobs(f.project.id, slice::from_ref(&upload.blob.key.hash))
                 .unwrap()
+                .pop()
                 .unwrap()
                 .ref_count,
             1
@@ -187,8 +189,9 @@ fn ending_first(ending: Ending) {
                 .is_empty()
         );
         assert_eq!(
-            q.blob(f.project.id, &upload.blob.key.hash)
+            q.project_blobs(f.project.id, slice::from_ref(&upload.blob.key.hash))
                 .unwrap()
+                .pop()
                 .unwrap()
                 .ref_count,
             0

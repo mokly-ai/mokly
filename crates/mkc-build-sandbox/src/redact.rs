@@ -34,7 +34,6 @@ impl Redacted {
 pub(crate) struct Redactor {
     secrets: Vec<Vec<u8>>,
     pending: Vec<u8>,
-    hold: usize,
     /// Length of a GitHub token whose end is still pending.
     github_bytes: usize,
 }
@@ -50,16 +49,13 @@ impl Redactor {
     pub(crate) fn new(tokens: [&str; 2]) -> Self {
         let mut secrets: Vec<_> = tokens
             .into_iter()
+            .filter(|token| !token.is_empty())
             .map(|token| token.as_bytes().to_vec())
             .collect();
         secrets.sort_by_key(|value| Reverse(value.len()));
-        let hold = secrets
-            .first()
-            .map_or(0, |secret| secret.len().saturating_sub(1));
         Self {
             secrets,
             pending: Vec::new(),
-            hold,
             github_bytes: 0,
         }
     }
@@ -79,10 +75,6 @@ impl Redactor {
 
     fn scan(&mut self, scan: Scan) -> Redacted {
         let complete = scan == Scan::Complete;
-        let safe = match scan {
-            Scan::Streaming => self.pending.len().saturating_sub(self.hold),
-            Scan::Complete | Scan::Forced => self.pending.len(),
-        };
         let mut output = Redacted::default();
         let mut index = 0;
         if self.github_bytes > 0 {
@@ -92,21 +84,18 @@ impl Redactor {
                 output.replace(mem::take(&mut self.github_bytes));
             }
         }
-        while index < safe {
+        while index < self.pending.len() {
             let remaining = &self.pending[index..];
-            if scan == Scan::Forced
-                && self
-                    .secrets
-                    .iter()
-                    .any(|secret| secret.len() > remaining.len() && secret.starts_with(remaining))
-            {
-                break;
-            }
             let exact = self
                 .secrets
                 .iter()
-                .find(|secret| !secret.is_empty() && remaining.starts_with(secret))
+                .find(|secret| {
+                    remaining.starts_with(secret) || (!complete && secret.starts_with(remaining))
+                })
                 .map_or(0, Vec::len);
+            if exact > remaining.len() {
+                break;
+            }
             let length = match format_match(remaining, complete) {
                 FormatMatch::Length(length) => length.max(exact),
                 FormatMatch::Pending => break,

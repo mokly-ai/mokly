@@ -23,6 +23,6 @@
 - **Left out:** None. The site, the cloud doc and the package contract are the three places that can change.
 - **Wider fix:** C. One title rule in the package contract removes the local exception.
 - **Previous examples:** On the branch of the closed cloud PR #39, in the old repository `mokly-ai/mokly-cloud`, commit `065c9fc0` fixed the comment and commit `c26368dc` fixed the sentence with the option A text. Commit `9a4ed003` added the current sentence, and commit `6a27c76b` added the allowlist titles.
-- **Related:** None open. `plans/follow-ups/site-reference-omits-upload-exchange.md` changed the same code, and the cloud pull request #94 deleted it on 2026-11-03. The closed branch of that item rewrote the comment in `reference.ts` to the option A rule.
+- **Related:** `plans/follow-ups/installed-docs-link-unshipped-pages.md` changes how the package copies the docs that `reference.ts` reads, and the same section of `docs/protocol/mokly-guides.md`. `plans/follow-ups/site-reference-omits-upload-exchange.md` changed the same code, and the cloud pull request #94 deleted it on 2026-11-03. The closed branch of that item rewrote the comment in `reference.ts` to the option A rule.
 - **Recommendation:** C. The guide contract is now in this repository, so C costs about as much as A, and it removes the local exception. The first recommendation was A, when C needed a release of another repository.
 - **Action:** ask the user, because condition 1 holds: options A and C change the title requirement, and the closed PR #39 left that choice open.

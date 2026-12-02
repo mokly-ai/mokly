@@ -12,7 +12,7 @@ use crate::comparison_address::address;
 use crate::comparison_consumer::Consumer;
 use crate::comparison_error::CompareResult;
 use crate::comparison_routes::ViewRoutes;
-use crate::comparison_views::{PairViews, UsageView};
+use crate::comparison_views::{InstanceLink, PairViews, UsageView};
 use crate::error::Result;
 use crate::reuse_probes::Probes;
 
@@ -34,7 +34,7 @@ pub(crate) fn collect(
                 entry: address(entry),
                 component: matches!(entry.content, EntryContent::Component { .. }),
                 key: routes.key,
-                usage,
+                instances: InstanceLink::of(&usage),
             });
         }
         if let (Some(entry), Some(usage)) = (consumer.current, head) {
@@ -43,7 +43,7 @@ pub(crate) fn collect(
                 entry: address(entry),
                 component: matches!(entry.content, EntryContent::Component { .. }),
                 key: routes.key,
-                usage,
+                instances: InstanceLink::of(&usage),
             });
         }
         Ok(())

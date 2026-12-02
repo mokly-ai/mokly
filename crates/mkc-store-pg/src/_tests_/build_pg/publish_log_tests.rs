@@ -91,3 +91,40 @@ fn concurrent_publish_writers_commit_one_range_and_return_the_winning_offset() {
         );
     });
 }
+
+#[test]
+fn publish_redraw_crossing_the_log_head_stays_whole_and_advances_the_raw_offset() {
+    let Some(f) = fixture() else { return };
+    let b = f.build("main", 1);
+    f.schedule(&b);
+    let a = attempt(f.now);
+    let mut connection = f.connection();
+    rc(&mut connection, |q| {
+        q.start_build(b.id, &a).unwrap().unwrap();
+        for size in [65_536, 65_536, 65_536, 65_535] {
+            assert!(
+                q.append_build_log(b.id, &chunk(a.operation_id, vec![b'x'; size], f.now))
+                    .unwrap()
+            );
+        }
+        let progress = "é [redacted]\r".as_bytes();
+        let mut redraw = chunk(a.operation_id, progress.to_vec(), f.now);
+        redraw.step = Some(BuildStep::Publish);
+        assert_eq!(
+            q.append_publish_log(b.id, &redraw, 0..72).unwrap(),
+            BuildLogAppend::Appended
+        );
+        let stored = q.build_by_id(b.id).unwrap().unwrap();
+        assert_eq!(
+            (
+                stored.log_head_sequence,
+                stored.log_sequence,
+                stored.publish_stdout_offset
+            ),
+            (4, 5, Some(72)),
+        );
+        let log = q.build_log(f.project.id, b.id, 4, 100).unwrap().unwrap();
+        assert_eq!(log.chunks.len(), 1);
+        assert_eq!(log.chunks[0].bytes, progress);
+    });
+}

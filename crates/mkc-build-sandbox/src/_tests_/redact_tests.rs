@@ -32,6 +32,10 @@ fn longest_token_wins_when_values_share_a_prefix() {
     let mut bytes = redactor.push(b"secret-longsecret", false).bytes;
     bytes.extend(redactor.push(&[], true).bytes);
     assert_eq!(bytes, b"[redacted][redacted]");
+
+    let mut redactor = Redactor::new(["secret", "secret-long"]);
+    assert_eq!(redactor.push(b"secret", false).bytes, b"");
+    assert_eq!(redactor.push(b"-long\n", false).bytes, b"[redacted]\n");
 }
 
 #[test]
@@ -55,16 +59,55 @@ fn redacts_unknown_formats_across_reads_and_preserves_near_matches() {
 }
 
 #[test]
-fn short_streams_and_non_utf8_bytes_are_retained_until_final_flush() {
-    let mut redactor = Redactor::new(["installation-token", "upload-token"]);
-    assert!(redactor.push(b"\xffhello", false).bytes.is_empty());
-    assert_eq!(redactor.push(&[], true).bytes, b"\xffhello");
-}
-
-#[test]
 fn truncation_keeps_classified_bytes_and_discards_a_held_value_prefix() {
     let mut redactor = Redactor::new(["arbitrary-installation-value", "other-upload-value"]);
     let mut bytes = redactor.push(b"safe output arbitrary-inst", false).bytes;
     bytes.extend(redactor.truncate().bytes);
     assert_eq!(bytes, b"safe output ");
+}
+
+#[test]
+fn short_streams_and_non_utf8_bytes_are_released_immediately() {
+    let mut redactor = Redactor::new(["installation-token", "upload-token"]);
+    assert_eq!(redactor.push(b"\xffhello", false).bytes, b"\xffhello");
+    assert_eq!(redactor.push(&[], true).bytes, b"");
+}
+
+#[test]
+fn line_ending_in_a_newline_is_released_immediately() {
+    let mut redactor = Redactor::new(["installation-token", "upload-token"]);
+    assert_eq!(
+        redactor.push(b"complete line\n", false).bytes,
+        b"complete line\n"
+    );
+}
+
+#[test]
+fn line_ending_in_a_carriage_return_is_released_immediately() {
+    let mut redactor = Redactor::new(["installation-token", "upload-token"]);
+    assert_eq!(redactor.push(b"progress\r", false).bytes, b"progress\r");
+}
+
+#[test]
+fn longest_possible_token_start_is_held_until_it_completes() {
+    let mut redactor = Redactor::new(["upload-token", "load-secret"]);
+    assert_eq!(redactor.push(b"before uploa", false).bytes, b"before ");
+    assert_eq!(
+        redactor.push(b"d-token after", false).bytes,
+        b"[redacted] after"
+    );
+}
+
+#[test]
+fn held_token_start_is_released_when_the_next_bytes_break_it() {
+    let mut redactor = Redactor::new(["installation-token", "upload-token"]);
+    assert_eq!(redactor.push(b"before uploa", false).bytes, b"before ");
+    assert_eq!(redactor.push(b"ding\n", false).bytes, b"uploading\n");
+}
+
+#[test]
+fn unfinished_token_start_is_released_at_stream_end() {
+    let mut redactor = Redactor::new(["installation-token", "upload-token"]);
+    assert_eq!(redactor.push(b"before uploa", false).bytes, b"before ");
+    assert_eq!(redactor.push(&[], true).bytes, b"uploa");
 }

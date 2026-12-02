@@ -10,6 +10,11 @@ mod parallel;
 
 use diagnostic_support::fixture::{Fixture, fixture, write};
 
+#[path = "process_support/progress.rs"]
+mod progress;
+
+use progress::{RENDERING, masked_stdout};
+
 fn run(root: &Fixture, cwd: &Path) -> Output {
     root.command()
         .args(["build", "--strict", "--no-changes", "--sidecars", "1"])
@@ -21,7 +26,7 @@ fn run(root: &Fixture, cwd: &Path) -> Output {
 fn failure(root: &Fixture, expected: &str) {
     let output = run(root, root.path());
     assert_eq!(output.status.code(), Some(1));
-    assert!(output.stdout.is_empty());
+    assert_eq!(masked_stdout(&output.stdout), RENDERING);
     assert_eq!(String::from_utf8(output.stderr).unwrap(), expected);
 }
 

@@ -72,7 +72,10 @@ async fn offsets_cover_only_emitted_bytes_and_exit_drains_both_files() {
     );
     assert_eq!(
         ranges(BuildStream::Stderr),
-        [(Some(0..25), final_stderr.as_slice())]
+        [
+            (Some(0..13), stderr.as_slice()),
+            (Some(13..25), b"stderr tail\n".as_slice()),
+        ]
     );
     let system = ranges(BuildStream::System);
     assert_eq!(system[2..], [

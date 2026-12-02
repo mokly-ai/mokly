@@ -8,10 +8,10 @@ use mkc_domain::blob::{BlobHash, BlobKey};
 use mkc_domain::ids::{ProjectId, PublicationId};
 use mkc_store_interface::blob::{Blob, Blobs, PublicationFile};
 use mkc_store_interface::error::{Error, ErrorResultExt, Result};
-use uuid::Uuid;
 
-use crate::blob_locks;
+use crate::blob_rows::{BlobRow, FileRow, file_dto};
 use crate::queries::PgQueries;
+use crate::{blob_locks, blob_reservation};
 
 /// A ready publication serves its catalogue from its file list, so only an
 /// unfinished, failed or expired publication may release it.
@@ -19,65 +19,9 @@ use crate::queries::PgQueries;
 #[error("[mkc-store-pg/blob] a ready publication keeps its file list until it expires")]
 struct ReadyPublicationFiles;
 
-#[derive(Queryable, QueryableByName, Selectable, Insertable)]
-#[diesel(table_name = blobs)]
-struct BlobRow {
-    project_id: Uuid,
-    hash: String,
-    incarnation: Uuid,
-    size: i64,
-    content_type: String,
-    ref_count: i64,
-    deleting: bool,
-    unreferenced_at: Option<DateTime<Utc>>,
-    stored_at: Option<DateTime<Utc>>,
-}
-
-impl BlobRow {
-    fn dto(self) -> Result<Blob> {
-        Ok(Blob {
-            project_id: self.project_id.into(),
-            key: BlobKey {
-                hash: self.hash.parse().context("decode stored blob hash")?,
-                incarnation: self.incarnation,
-            },
-            size: self.size,
-            content_type: self.content_type,
-            ref_count: self.ref_count,
-            deleting: self.deleting,
-            unreferenced_at: self.unreferenced_at,
-            stored_at: self.stored_at,
-        })
-    }
-}
-
-type FileRow = (Uuid, Uuid, String, String, String, Uuid, i64);
-
-fn file_dto(row: FileRow) -> Result<PublicationFile> {
-    Ok(PublicationFile {
-        publication_id: row.0.into(),
-        project_id: row.1.into(),
-        path: row.2,
-        key: BlobKey {
-            hash: row.3.parse().context("decode indexed blob hash")?,
-            incarnation: row.5,
-        },
-        content_type: row.4,
-        size: row.6,
-    })
-}
-
 impl Blobs for PgQueries<'_> {
-    fn blob(&mut self, project: ProjectId, hash: &BlobHash) -> Result<Option<Blob>> {
-        blobs::table
-            .filter(blobs::project_id.eq(project.0))
-            .filter(blobs::hash.eq(hash.as_str()))
-            .select(BlobRow::as_select())
-            .first(self.connection)
-            .optional()
-            .context("read content reservation")?
-            .map(BlobRow::dto)
-            .transpose()
+    fn project_blobs(&mut self, project: ProjectId, hashes: &[BlobHash]) -> Result<Vec<Blob>> {
+        blob_reservation::project_blobs(self.connection, project, hashes)
     }
 
     fn blob_by_key(&mut self, key: &BlobKey) -> Result<Option<Blob>> {
@@ -92,36 +36,12 @@ impl Blobs for PgQueries<'_> {
             .transpose()
     }
 
-    fn insert_blob(&mut self, blob: &Blob) -> Result<()> {
-        diesel::insert_into(blobs::table)
-            .values(BlobRow {
-                project_id: blob.project_id.0,
-                hash: blob.key.hash.to_string(),
-                incarnation: blob.key.incarnation,
-                size: blob.size,
-                content_type: blob.content_type.clone(),
-                ref_count: 0,
-                deleting: false,
-                unreferenced_at: blob.unreferenced_at,
-                stored_at: None,
-            })
-            .execute(self.connection)
-            .context("reserve new content incarnation")?;
-        Ok(())
+    fn reserve_blobs(&mut self, blobs: &[Blob]) -> Result<()> {
+        blob_reservation::reserve_blobs(self.connection, blobs)
     }
 
-    fn insert_publication_file(&mut self, file: &PublicationFile) -> Result<()> {
-        diesel::insert_into(publication_files::table)
-            .values((
-                publication_files::publication_id.eq(file.publication_id.0),
-                publication_files::project_id.eq(file.project_id.0),
-                publication_files::path.eq(&file.path),
-                publication_files::blob_hash.eq(file.key.hash.as_str()),
-                publication_files::content_type.eq(&file.content_type),
-            ))
-            .execute(self.connection)
-            .context("reserve publication file reference")?;
-        Ok(())
+    fn insert_publication_files(&mut self, files: &[PublicationFile]) -> Result<()> {
+        blob_reservation::insert_publication_files(self.connection, files)
     }
 
     fn publication_file(

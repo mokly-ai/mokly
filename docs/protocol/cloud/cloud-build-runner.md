@@ -89,7 +89,7 @@ starts through `run_process`. Every other process runs through
 `/workspace/repo`, `C` is `/home/user/.mokly-git-credentials` and `B` is the
 base branch. Every step's environment is `CI=1`, `NO_COLOR=1`,
 `FORCE_COLOR=0`, `GIT_TERMINAL_PROMPT=0` and
-`COREPACK_ENABLE_DOWNLOAD_PROMPT=0`; publish adds its two variables.
+`COREPACK_ENABLE_DOWNLOAD_PROMPT=0`; publish adds its three variables.
 
 | Step       | Process (cwd)                                                                                                                                                                                                                                                                                                                                             |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -144,15 +144,19 @@ Otherwise it runs `<that path> publish --config
 `npm exec --yes --package=@mokly/mokly@latest -- mokly publish` with the same
 arguments. `--config` names the project's JSON configuration file.
 `<mode>` is `--no-changes` or `--base origin/B`. The environment
-adds `MOKLY_ENDPOINT` (the upload endpoint) and `MOKLY_TOKEN` (the upload
-token). The runner never runs bare `npx mokly`, which can resolve the
-unregistered unscoped `mokly` name. A fixed release pin and the workspace CLI
-were rejected for this fallback. It must use the newest published release.
+adds `MOKLY_ENDPOINT` (the upload endpoint), `MOKLY_TOKEN` (the upload
+token) and `MOKLY_PROGRESS=redraw`. The runner never runs bare `npx mokly`,
+which can resolve the unregistered unscoped `mokly` name. A fixed release pin
+and the workspace CLI were rejected for this fallback. It must use the newest
+published release.
 Accepted risk: if npm publishes a release whose cloud deploy fails, the
 fallback CLI can be newer than the running cloud until the next deploy. The
 [build toolchain checks](./repository-layout.md#build-toolchain-checks) also
 validate the version in the failure sentence.
-In CI mode the CLI keeps the counted result line, such as
+In CI mode a CLI release that reads `MOKLY_PROGRESS` prints progress lines that
+redraw in place, as [CLI progress](../mokly-terminal-progress.md#redraw-mode)
+defines. An older supported release ignores the variable and prints no progress
+lines. Each release keeps the counted result line, such as
 `Published Mokly catalogue. 3 files uploaded, 41 unchanged.`, and the viewer
 URL. A replay prints `Mokly catalogue already published for this commit.`
 and the existing viewer URL.
@@ -188,12 +192,16 @@ the [publish-step rule](./cloud-builds.md#claims-leases-and-retries).
 
 The attempt deadline is absolute, also across a takeover. Each streamed
 process receives the remaining time as its deadline, capped at 3600 seconds.
+If no time remains, the streamed step ends as `TimedOut` with the deadline budget.
 Idle budgets count time without stdout or stderr bytes. They are two minutes
 for checkout and five minutes for install, bounded by the process deadline.
-Publish has no idle budget. Its supervisor measures the remaining attempt
-budget, stops the process group at expiry, and records the result. Workers
-allow the [poll loop's record grace](./cloud-build-takeover.md#poll-loop)
-for file reads and output delivery.
+The supervisor uses the remaining budget to stop the publish process group
+at expiry and records the result. The [poll loop's grace](./cloud-build-takeover.md#poll-loop)
+covers file reads and output delivery.
+
+Decision: publish keeps no idle budget. Rejected: an idle budget, because
+older CLIs print no progress and graph preparation can stay quiet for minutes.
+
 `stdout_limit` and `stderr_limit` are 64 MiB. A stream outcome maps as
 follows: `Completed` with an exit code continues or fails the step,
 `IdleTimeout` and `DeadlineExpired` are `TimedOut`, overflow is

@@ -1,5 +1,7 @@
 //! File references and observable row locks for lock-order regression tests.
 
+use std::slice;
+
 use diesel::prelude::*;
 use mkc_domain::blob::{BlobHash, BlobKey};
 use mkc_store_interface::blob::{Blob, PublicationFile};
@@ -30,15 +32,15 @@ pub(super) fn upload(f: &Fixture, build: &NewBuild, bytes: &[u8]) -> (Publicatio
     f.store
         .transaction(&mut Callback(&mut |q| {
             q.insert_publication(&p)?;
-            q.insert_blob(&blob)?;
-            q.insert_publication_file(&PublicationFile {
+            q.reserve_blobs(slice::from_ref(&blob))?;
+            q.insert_publication_files(slice::from_ref(&PublicationFile {
                 publication_id: p.id,
                 project_id: build.project_id,
                 path: "index.html".into(),
                 key: blob.key.clone(),
                 size: blob.size,
                 content_type: blob.content_type.clone(),
-            })
+            }))
         }))
         .unwrap();
     (p, blob)

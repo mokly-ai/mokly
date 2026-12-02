@@ -73,11 +73,13 @@ pub struct BuildLogWindow {
 /// Query-only log append and reads.
 #[unimock::unimock(api = BuildLogsMock)]
 pub trait BuildLogs {
-    /// Append under the one-MiB cap; split at the first-256-KiB head boundary.
+    /// Append one whole chunk under the one-MiB cap: to the head of at most
+    /// 256 KiB while it fits and no chunk follows the head, else after it.
     /// Serializes on the build row and allocates from its atomic counter.
     /// Returns false for an absent or replaced attempt, including late writers.
     fn append_build_log(&mut self, build: BuildId, chunk: &NewBuildLogChunk) -> Result<bool>;
-    /// Append supervised publish output and advance its offset in the same statement.
+    /// Append one whole publish chunk under the same retention limits.
+    /// The same statement advances the offset by the chunk's raw file bytes.
     /// The half-open file range must start at the stored offset, with null meaning zero.
     /// Like streamed output, this uses the last operation ID fence after an attempt ends.
     fn append_publish_log(
