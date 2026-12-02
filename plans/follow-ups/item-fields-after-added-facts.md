@@ -62,6 +62,15 @@
     branch, and
     [experiment-records-related-lines.md](./experiment-records-related-lines.md)
     records missing **Related** lines.
+  - A later case, from round 2 of the review of the branch
+    `calummoore/comparison-copies-by-reference-nvrk` on 2026-12-02: a change
+    of that branch added to `plans/follow-ups/viewer-credential-rule.md` the
+    user decision of 2026-11-12, which keeps same-origin credentials for the
+    standalone shell. The item kept a Recommendation that omitting every
+    credential costs nothing in behaviour, an option that covered only live
+    Serve requests, and the Kind, the Reason, and the Action of a question
+    that the user had answered. It told the reader to check its options again
+    in place of a fix. The same review rewrote every field of the item.
 - **Problem:** A change that adds facts to an item can leave its other fields,
   its causes, and its links out of date, and no rule asks the writer to check
   them.
@@ -85,10 +94,12 @@
     both ends of each link. Effort: Small.
 - **Left out:** A check over item text, because the `testing` skill says
   plans never get a test apart from the link check.
-- **Wider fix:** C. It keeps the rule of B and adds the step that finds a
-  return entry that the writer missed. On 2026-12-02 the pairing rule of
-  "Writing an item" was in force, and a branch still added seven one-way
-  links. Neither of its two item checks found all of them.
+- **Wider fix:** C. It keeps B's shared rule for every writer who adds a fact
+  to an item. The rule means reviews do not have to find the same gaps again.
+  C also adds the step that finds a return entry that the writer missed. On
+  2026-12-02 the pairing rule of "Writing an item" was in force, and a branch
+  still added seven one-way links. Neither of its two item checks found all of
+  them.
 - **Previous examples:** On 2026-11-22,
   `plans/follow-ups/serve-edit-background-pass-split.md` missed the cuts of
   its own branch, and
@@ -98,6 +109,9 @@
   **Related** links without a return entry. Its review found them, and
   neither of its two item checks found all of them. A scan of that day found
   139 one-way **Related** links among the open items, the seven included.
+  On 2026-12-02,
+  `plans/follow-ups/viewer-credential-rule.md` kept fields that its added
+  decision contradicted, as **Background** says.
 - **Related:**
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md):
     another rule for "Keeping an item current", for lists of code places. The

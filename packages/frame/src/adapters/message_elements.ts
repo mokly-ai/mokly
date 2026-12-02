@@ -1,8 +1,8 @@
 import type { FrameErrorCode, MountedFrame } from "../frame_adapter.js";
-import type { ElementRequest } from "../probe/schema.js";
+import type { ElementRequest, Message } from "../probe/schema.js";
 
 import { FrameError } from "./frame_error.js";
-import type { messageTransport } from "./message_transport.js";
+import type { messageTransport, Request } from "./message_transport.js";
 
 type ElementMethods = Pick<
   MountedFrame,
@@ -13,10 +13,51 @@ type ElementMethods = Pick<
   | "pickElements"
 >;
 
+export function elementPickState() {
+  const starts = new Set<number>();
+  let activeStart = 0;
+  const reset = () => {
+    activeStart = 0;
+    starts.clear();
+  };
+  return {
+    get couldBeActive() {
+      return activeStart !== 0 || starts.size > 0;
+    },
+    sent(request: Request, requestId: number) {
+      if (request.type !== "pick-elements") return;
+      if (request.active) starts.add(requestId);
+      else reset();
+    },
+    replied(type: Request["type"], requestId: number, reply?: Message) {
+      if (starts.delete(requestId) && reply?.type !== "error")
+        activeStart = Math.max(activeStart, requestId);
+      // An element reply can use invalid-boundary for a map mismatch.
+      if (
+        reply?.type === "error" &&
+        requestId >= activeStart &&
+        (reply.code === "unavailable" ||
+          (reply.code === "invalid-boundary" &&
+            (type === "list" ||
+              type === "highlight" ||
+              type === "scroll-to" ||
+              type === "measure")))
+      )
+        activeStart = 0;
+    },
+    ended() {
+      // A later start may still be in flight when a pick-end event arrives.
+      activeStart = 0;
+    },
+    reset,
+  };
+}
+
 /** The element methods of a negotiated version 5 session. */
 export function messageElements(
   transport: ReturnType<typeof messageTransport>,
   inspectionFailure: () => FrameErrorCode | undefined,
+  pick: ReturnType<typeof elementPickState>,
 ) {
   const checkUsage = (initial?: FrameErrorCode) => {
     const current = inspectionFailure();
@@ -37,10 +78,12 @@ export function messageElements(
     checkUsage();
   };
   const stop = () =>
-    transport.request(
-      { type: "pick-elements", active: false },
-      { acceptErrorReply: true },
-    );
+    pick.couldBeActive
+      ? transport.request(
+          { type: "pick-elements", active: false },
+          { acceptErrorReply: true },
+        )
+      : undefined;
   const methods: ElementMethods = {
     checkElements: ({ count, tagChecksum }) =>
       acknowledge({ type: "check-elements", count, tagChecksum }),
@@ -75,11 +118,11 @@ export function messageElements(
     async pickElements(active) {
       if (active) return acknowledge({ type: "pick-elements", active });
       const initial = inspectionFailure();
-      const reply = await stop().catch((error: unknown) =>
+      const reply = await stop()?.catch((error: unknown) =>
         rejectRequest(error, initial),
       );
       checkUsage(initial);
-      if (reply.type === "error") throw new FrameError(reply.code);
+      if (reply?.type === "error") throw new FrameError(reply.code);
     },
   };
   return { methods, stop };

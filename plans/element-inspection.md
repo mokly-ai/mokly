@@ -1715,10 +1715,22 @@ milestone merges" to the merge into `main`, because a release ships only
 from `main`. Milestone 12 checks the latest release before that pull
 request.
 
-The latest release is 0.24.0, so this milestone uses version 5. In a
-version 4 session, the mount omits all five element methods and keeps
-component inspection. Its hover and click events omit `element`. Each click
-has an instance key.
+The latest release was 0.24.0 when this milestone was built, so it used
+version 5. In a version 4 session, the mount omits all five element methods
+and keeps component inspection. Its hover and click events omit `element`.
+Each click has an instance key.
+
+On 2026-12-02 at 20:30 UTC, the tag of release 0.25.0 took wire version 5
+without the element messages. Its npm publish failed in Release run
+46964053526, and a retry ships the same tag, so the orchestrator counts the
+tag as the release. So under the design call above, the element messages
+move to version 6, and a version 5 session keeps component inspection
+without element inspection, as a version 4 session does. This also fixes
+review item 102 for pages from before this milestone: Mokly Cloud stores
+pages that the CLI of `main` published with a version 5 probe that has no
+element messages. Item 102 keeps its wider question open with Cal: how a
+later change of host messages in one release window avoids the same
+problem.
 
 - [x] Add the element requests and events to `packages/frame/src/probe/schema.ts`
       and `packages/frame/src/probe/values.ts`, in the wire version of the
@@ -1751,6 +1763,21 @@ has an instance key.
       `mokly-frame-probe.md`, `mokly-frame-adapter.md`, and
       `mokly-frame-elements.md` under `docs/protocol`.
 - [x] Regenerate the cloud contract fixtures, which hold the probe bytes.
+- [ ] Move the element messages to wire version 6, because the tag of
+      release 0.25.0 holds version 5 without them. The adapter sends the version 6
+      `hello` first, and it keeps version 5 as an earlier session without
+      the element methods, beside versions 4 and 3. Add the section "Wire
+      Protocol v6" and the version 5 session to
+      `docs/protocol/mokly-frame-probe-wire.md`, and update
+      `docs/protocol/mokly-frame-elements.md`,
+      `docs/protocol/mokly-format-versions.md`, and
+      `docs/protocol/cloud/mokly-artifact-compatibility.md`. Add the section
+      "Upgrade to frame wire version 6" to `docs/guides/start/upgrade.md`
+      with the `external docs implementor`, and check
+      `docs/ops/mokly-release-cutover.md`. Update the frame tests, the
+      browser specs, and the follow-up items that name version 5 for the
+      element messages. Raise the probe budget under decision 4 if the probe
+      grows, and regenerate the cloud contract fixtures.
 
 Evidence: `.context/element-inspection/m6/` holds `build.log`, `fixtures.log`,
 `fixtures-check.log`, `probe-bytes.log`, `budget-overflow.log`, `item-91-green.log`,
@@ -2180,6 +2207,8 @@ Depends on: every other milestone
       and the follow-up items that the change adds.
 
 Evidence for the v10 merge is in `.context/element-inspection/merge-main-2026-12-02b.md`.
+Evidence for the comparison copies and 0.25.0 merge is in
+`.context/element-inspection/merge-main-2026-12-02c.md`.
 
 ## Post-merge follow-up (non-blocking)
 

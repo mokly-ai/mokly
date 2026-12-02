@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { frameView, instanceKey } from "../../../tests/helpers/fake_frame.js";
+import { FrameError } from "../dist/adapters/frame_error.js";
 import type { FrameEvent } from "../dist/frame_adapter.js";
 import type { Message } from "../dist/probe/schema.js";
 
@@ -170,15 +171,26 @@ test("element requests require ready usage and time out through the mount transp
 });
 
 test("an element stop reaches the frame and still reports unavailable usage", async (t) => {
-  const fake = await mounted({ status: "unavailable" });
+  const fake = await mounted();
   t.after(fake.mounted.dispose);
+  const picked = fake.mounted.pickElements!(true);
+  fake.send({ type: "ack", requestId: 1 }, fake.sessionNonce);
+  await picked;
+
+  const post = t.mock.method(fake.frame.contentWindow!, "postMessage", () => {
+    throw new FrameError("unavailable");
+  });
+  await assert.rejects(fake.mounted.updateUsage!({ status: "unavailable" }), {
+    code: "unavailable",
+  });
+  post.mock.restore();
   const before = fake.posts.length;
 
   const stopped = assert.rejects(fake.mounted.pickElements!(false), {
     code: "unavailable",
   });
   fake.send(
-    { type: "error", requestId: 1, code: "invalid-boundary" },
+    { type: "error", requestId: 5, code: "invalid-boundary" },
     fake.sessionNonce,
   );
   await stopped;
@@ -194,21 +206,23 @@ test("an element stop reaches the frame and still reports unavailable usage", as
         version: 5,
         nonce: fake.sessionNonce,
         type: "pick-elements",
-        requestId: 1,
+        requestId: 5,
         active: false,
       },
     ],
   );
 });
 
-test("a ready-to-ready usage update sends an element stop and accepts its error reply", async (t) => {
+test("a ready-to-ready usage update stops a pending element pick and accepts the stop's error reply", async (t) => {
   const fake = await mounted();
   t.after(fake.mounted.dispose);
+  const picking = fake.mounted.pickElements!(true);
   const before = fake.posts.length;
   const updated = fake.mounted.updateUsage!(frameView.usage);
   const messages = fake.posts
     .slice(before)
     .map(({ data }) => JSON.parse(data) as Message);
+  fake.send({ type: "ack", requestId: 1 }, fake.sessionNonce);
   for (const message of messages) {
     if (!("requestId" in message) || message.requestId === null) continue;
     const { requestId } = message;
@@ -219,7 +233,7 @@ test("a ready-to-ready usage update sends an element stop and accepts its error 
       fake.sessionNonce,
     );
   }
-  await updated;
+  await Promise.all([picking, updated]);
 
   assert.deepEqual(
     messages.find(({ type }) => type === "pick-elements"),
@@ -228,8 +242,13 @@ test("a ready-to-ready usage update sends an element stop and accepts its error 
       version: 5,
       nonce: fake.sessionNonce,
       type: "pick-elements",
-      requestId: 1,
+      requestId: 2,
       active: false,
     },
   );
+  const after = fake.posts.length;
+  const idleStop = fake.mounted.pickElements!(false);
+  fake.expire();
+  await idleStop;
+  assert.equal(fake.posts.length, after);
 });

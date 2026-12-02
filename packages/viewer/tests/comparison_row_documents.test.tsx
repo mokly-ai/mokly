@@ -12,12 +12,13 @@ import { GlobalRegistrator } from "@happy-dom/global-registrator";
 import { act, renderHook } from "@testing-library/react";
 
 import { snapshotViewPath } from "../src/navigation/routes.js";
-import type { ComparisonEnvironment } from "../src/shell/comparison_context.js";
+import type {
+  ComparisonDelivery,
+  ComparisonEnvironment,
+} from "../src/shell/comparison_context.js";
+import type { ComparisonRowDocuments } from "../src/shell/comparison_documents.js";
 import type { ComparisonGenerations } from "../src/shell/use_comparison.js";
-import {
-  useComparisonDocuments,
-  type ComparisonRowDocuments,
-} from "../src/shell/use_comparison_documents.js";
+import { useComparisonDocuments } from "../src/shell/use_comparison_documents.js";
 
 import {
   ACTION,
@@ -55,13 +56,20 @@ function sides(
   ];
 }
 
+function row(
+  entry: string,
+  addresses: readonly string[],
+): ComparisonRowDocuments {
+  return { entry, documents: addresses.map((address) => ({ address })) };
+}
+
 /** A host whose snapshot documents wait for the test. */
-function documentHost() {
+function documentHost(delivery: ComparisonDelivery = { kind: "live" }) {
   const requests: { address: string; answer(): void; signal: AbortSignal }[] =
     [];
   const environment: ComparisonEnvironment = {
     baseUrl: ORIGIN,
-    delivery: () => ({ kind: "live" }),
+    delivery: () => delivery,
     fetch: (input, init) =>
       new Promise<Response>((resolve) => {
         const url = String(input);
@@ -118,8 +126,8 @@ test("a change to one row's documents aborts only that row's running presentatio
   const view = renderDocuments(host.environment, {
     generations,
     rows: [
-      { addresses: sides(action.url, ACTION), entry: ACTION },
-      { addresses: sides(outline.url, OUTLINE), entry: OUTLINE },
+      row(ACTION, sides(action.url, ACTION)),
+      row(OUTLINE, sides(outline.url, OUTLINE)),
     ],
   });
   try {
@@ -128,8 +136,8 @@ test("a change to one row's documents aborts only that row's running presentatio
     view.rerender({
       generations,
       rows: [
-        { addresses: sides(action.url, ACTION), entry: ACTION },
-        { addresses: sides(outline.url, OUTLINE, "dark"), entry: OUTLINE },
+        row(ACTION, sides(action.url, ACTION)),
+        row(OUTLINE, sides(outline.url, OUTLINE, "dark")),
       ],
     });
     assert.deepEqual(
@@ -153,15 +161,15 @@ test("a row whose request failed reads failed, also when the rows do not list it
   const failed = { message: UNAVAILABLE, status: "failed" };
   const view = renderDocuments(host.environment, {
     generations,
-    rows: [{ addresses: sides(action.url, ACTION), entry: ACTION }],
+    rows: [row(ACTION, sides(action.url, ACTION))],
   });
   try {
     assert.deepEqual(view.result.current.get(OUTLINE), failed);
     view.rerender({
       generations,
       rows: [
-        { addresses: sides(action.url, ACTION), entry: ACTION },
-        { addresses: sides(outline.url, OUTLINE), entry: OUTLINE },
+        row(ACTION, sides(action.url, ACTION)),
+        row(OUTLINE, sides(outline.url, OUTLINE)),
       ],
     });
     assert.deepEqual(view.result.current.get(OUTLINE), failed);
@@ -186,25 +194,25 @@ test("a renewing row loads no new document until its renewal ends, and keeps sho
   });
   const view = renderDocuments(host.environment, {
     generations: new Map([[ACTION, action]]),
-    rows: [{ addresses: light, entry: ACTION }],
+    rows: [row(ACTION, light)],
   });
   try {
     await answer(host.requests);
     view.rerender({
       generations: renewing,
-      rows: [{ addresses: light, entry: ACTION }],
+      rows: [row(ACTION, light)],
     });
     assert.equal(view.result.current.get(ACTION)?.status, "ready");
     view.rerender({
       generations: renewing,
-      rows: [{ addresses: both, entry: ACTION }],
+      rows: [row(ACTION, both)],
     });
     await act(flush);
     assert.equal(host.requests.length, 2);
     assert.equal(view.result.current.get(ACTION)?.status, "loading");
     view.rerender({
       generations: new Map([[ACTION, action]]),
-      rows: [{ addresses: both, entry: ACTION }],
+      rows: [row(ACTION, both)],
     });
     assert.deepEqual(
       host.requests.slice(2).map((request) => request.address),
@@ -220,15 +228,16 @@ test("a renewing row loads no new document until its renewal ends, and keeps sho
 test("Inspect aborts the running presentations and keeps the accepted ones for the return", async (t) => {
   GlobalRegistrator.register();
   t.after(unregisterDom);
-  const host = documentHost();
+  const host = documentHost({ kind: "pinned", comparisonUrl: action.url });
   const generations = new Map([
     [ACTION, action],
     [OUTLINE, outline],
   ]);
-  const rows = [
-    { addresses: [address(action.url, "after", ACTION)], entry: ACTION },
-    { addresses: [address(outline.url, "after", OUTLINE)], entry: OUTLINE },
-  ];
+  const actionAfter =
+    "https://catalogue.test/static/mokly-generated/components/action/index.desktop.html";
+  const outlineAfter =
+    "https://catalogue.test/static/mokly-generated/components/action/outline/index.desktop.html";
+  const rows = [row(ACTION, [actionAfter]), row(OUTLINE, [outlineAfter])];
   const view = renderDocuments(host.environment, { generations, rows });
   try {
     await answer(host.requests.slice(0, 1));
@@ -239,7 +248,7 @@ test("Inspect aborts the running presentations and keeps the accepted ones for t
     assert.equal(view.result.current.get(ACTION)?.status, "ready");
     assert.deepEqual(
       host.requests.slice(2).map((request) => request.address),
-      [address(outline.url, "after", OUTLINE)],
+      [outlineAfter],
     );
   } finally {
     view.unmount();

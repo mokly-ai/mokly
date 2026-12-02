@@ -32,5 +32,7 @@
 - **Left out:** A process-wide memo, because the architecture rules forbid a hidden global. A memo field on `Engine` in `mokly-compare`, because C reaches the same scans through the existing `ParsedCssCache` and keeps the `Engine` test literals.
 - **Wider fix:** D. A generation that gets the shared render cache cannot miss the memo, also on a new runtime path.
 - **Previous examples:** `MemoryParsedCss` in `crates/mokly-css/src/parsed_cache.rs` shares parsed sheets by digest across paths and sides.
+- **Related:**
+  - [mixed-case-public-html.md](./mixed-case-public-html.md): the same `urls` of `crates/mokly-graph/src/resource_edges.rs`. Each of its options except A changes which files `urls` parses. Neither item waits for the other.
 - **Recommendation:** B after A shows a gain. The orchestrator's call needs the measurement, and the parse path is the only site with a profile share. D best protects the codebase.
 - **Action:** fix after merge, apply B, because the orchestrator's call of 2026-11-18 needs a measured gain first, and these sites lie outside the files of that branch.

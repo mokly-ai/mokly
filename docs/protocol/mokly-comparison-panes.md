@@ -25,9 +25,14 @@ Serve, the static build, and embedded viewers with either adapter use one
 presentation path for every pane document. Once a compared row's generation
 is established, the viewer fetches every document that the row's shown frames
 need, before reporting ready.
-Each address must be on the configured source origin beneath
-`snapshots/before/` or `snapshots/after/` of that immutable generation: the
-root that the row's live selection redirected to, or the pinned `comparisonUrl`.
+Each address must be on the configured source origin. A before address is
+beneath `snapshots/before/` of the row's immutable generation: the root that
+the row's live selection redirected to, or the advertised `comparisonUrl`. In
+live delivery, an after address is beneath `snapshots/after/` of the row's
+selected generation. In pinned delivery, an after address is a current
+document beneath `static/mokly-generated/` at the source origin root, and so
+is the address that the before pane of a view with `sameDocument: true`
+fetches.
 The GET carries the comparison's abort signal and uses the comparison
 credential rule: `credentials: "omit"` for pinned delivery and
 `credentials: "same-origin"` for live delivery. The standalone shell sends
@@ -36,12 +41,30 @@ credential rule: `credentials: "omit"` for pinned delivery and
 viewer whose host gives a [host transport](./mokly-shell-fences.md#host-transport)
 passes the read to the transport instead, and keeps every check below.
 
-The entry detail addresses panes by entry identity, view axes, and view
-state. The viewer derives each side's
-`snapshots/<side>/mokly-generated/<viewRoute(...)>` address from the entry's
-path, and the before side from the detail's `before` path, which names a
-[moved](./mokly-moves.md) entry's previous path; no entry route or snapshot
-path travels in the index or the details.
+The entry detail addresses panes by entry identity, view axes, view state, and
+the view's `sameDocument` marker. The viewer derives each snapshot address
+`snapshots/<side>/mokly-generated/<viewRoute(...)>` from the entry's path, and
+the before side from the detail's `before` path, which names a
+[moved](./mokly-moves.md) entry's previous path. In pinned delivery, the viewer
+derives the after address from the entry's path and the view axes through the
+current document path `static/mokly-generated/<viewRoute(...)>`. No entry
+route or snapshot path travels in the index or the details. Each pane presents
+its document against a presentation address. That address takes the place of
+the document address in the address resolution below. The presentation
+address of a pane is the address of its document, except for the before pane
+of a view with `sameDocument: true` in pinned delivery. So the resources of a
+current document in an after pane resolve to the current files under
+`static/`.
+
+A marked view is a view with `sameDocument: true` under the
+[entry detail rule](./mokly-shell-delivery.md#entry-detail). In pinned
+delivery, the before pane of a marked view fetches the view's current
+document. Its presentation address is the view's before snapshot address, so
+the resources of that document resolve on the before side. The viewer fetches
+the current document once for both panes of the view. The frame's
+`data-mokly-preview-source` names the fetched address. The viewer applies the
+marker only to a view that has both sides, in an entry whose `before` path
+equals its path. In live delivery, the marker changes nothing.
 
 Acceptance, parsing, and transformation follow the
 [removed previews contract](./mokly-removed-previews.md#frames-and-lifecycle)
@@ -51,14 +74,18 @@ MIME essence `text/html`, and the counted body at most 64 MiB. The body is
 parsed without scripting; `<base>` elements and `<meta http-equiv="refresh">`
 directives are removed, no `<base>` is added, relative addresses are replaced
 with absolute ones resolved against the effective base, and the doctype and
-every other node are otherwise serialized unchanged. The
+every other node are otherwise serialized unchanged. A current document keeps
+the [frame probe](./mokly-frame-probe.md#publication-boundary) script,
+template, and link attributes. They get no edit beyond that address
+resolution, and they stay inert because the pane frame runs no script. The
 result is assigned to `srcdoc`, never `src`, on a frame with exactly
 `sandbox="allow-same-origin"`, no script permission and `scrolling="no"`, so
 the document has the viewer's origin in every host while scripts, forms,
 popups, downloads, top navigation and user scrolling of the frame stay
 disabled. The frame carries `data-mokly-comparison-frame`, never the
 removed-preview marker `data-mokly-preview-frame`, and
-`data-mokly-preview-source` with the requested snapshot address. A `srcdoc`
+`data-mokly-preview-source` with the requested address of the fetched
+document. A `srcdoc`
 document renders in no-quirks mode; both versions of a comparison share that
 mode, so they stay comparable with each other even where one differs from its
 original presentation, which is accepted.
@@ -174,7 +201,9 @@ the failure only when every shown row failed. A row's Try again fetches that
 row again, and Refresh and the canvas's Try again fetch every compared row
 again; the viewer presents the fetched documents anew.
 
-Presentations are cached per address for each compared row's loaded comparison.
+Each compared row's loaded comparison shares one fetch of a document between
+the panes that present it. It caches one presentation for each fetched address
+and presentation address.
 Mode, compared frame, viewport and scheme switches keep each row's comparison
 and its cache, after live delivery renews the row's generation as
 [selected comparisons](./mokly-selected-comparisons.md) require, and present
@@ -191,15 +220,15 @@ generations.
 ## Embedded Fetch Set
 
 An embedded viewer may fetch, on the source origin, every path beneath the
-advertised generation's `snapshots/before/` and `snapshots/after/` directories
-once a comparison is selected, under the CORS, `credentials: "omit"`,
-`nosniff`, and `text/html` rules of the
-[static delivery contract](./mokly-export-delivery.md), or through its host
-transport. The host CORS
-requirement of that contract covers `mokly-viewer/diffs/generations/**`, which
-holds the pane documents. A `srcdoc` document inherits the embedding
-document's Content Security Policy; an embedded host must allow the artifact
-origin and generated inline styles for the resources a pane document needs.
+advertised generation's `snapshots/before/` directory and the current
+documents beneath `static/mokly-generated/` once a comparison is selected,
+under the CORS, `credentials: "omit"`, `nosniff`, and `text/html` rules of the
+[static delivery contract](./mokly-export-delivery.md). An embedded viewer can
+also use its host transport for these reads. The CORS rule covers
+`mokly-viewer/diffs/generations/**` and `static/mokly-generated/<route>`.
+A `srcdoc` document inherits the embedding document's Content Security Policy.
+The host must allow the artifact origin and generated inline styles for the
+resources a pane document needs.
 No comparison document is fetched until a reader selects a diff mode.
 
 ## Design References

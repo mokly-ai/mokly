@@ -25,7 +25,7 @@ use crate::assembly_support::{assembler, config, request};
 use crate::changes::ChangeState;
 use crate::stage_support::{active, writer};
 
-use super::support::{artifact, catalogue, result_with};
+use super::support::{artifact, catalogue, comparison};
 
 struct Ready(ComparisonResult);
 
@@ -114,7 +114,7 @@ fn generation(
         RenderGenerationMock::render
             .each_call(matching!(_))
             .answers_arc(Arc::new(move |_, route: &str| {
-                let mut rendered = artifact(true);
+                let mut rendered = artifact();
                 Arc::make_mut(&mut rendered).elements = maps[route].clone();
                 Ok(rendered)
             })),
@@ -178,7 +178,7 @@ pub(super) fn build(line: usize) -> (CatalogueReadModel, Ownership, Vec<File>) {
         1,
     );
     let before = generation(vec![(entry("old", screen), Some(7))], 100);
-    let mut result = result_with(before, current.clone());
+    let mut result = comparison(before, current.clone());
     result.entries[0].kind = EntryKind::Screen;
     let removed = &mut result.snapshot.removed_entries[0];
     removed.entry = EntryRecord::Screen {

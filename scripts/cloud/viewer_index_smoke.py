@@ -42,8 +42,10 @@ def index_screens(api, project, token, _files):
     for path in ["removed", "Account/Gone", "move-before", "reused", "variant-target/saved", "a" * 2049]:
         api.call("GET", root + "/share?" + urllib.parse.urlencode({"catalogueScreen": path}), expected=400)
     publication = root.rsplit("/", 1)[1]
-    for side, path in [("before", "Account/Kept"), ("after", "account/kept")]:
-        prefix = index["comparisonUrl"] + "snapshots/" + side + "/mokly-generated/" + path + "/"
+    # The before side keeps the original case in the generation. The after side
+    # of a build is the current page, so its case is the current path's.
+    for prefix in [index["comparisonUrl"] + "snapshots/before/mokly-generated/Account/Kept/",
+                   "static/mokly-generated/account/kept/"]:
         assert api.sql(f"SELECT count(*) FROM publication_files WHERE publication_id='{publication}' AND path LIKE '{prefix}%'") == "4"
     print("PASS index screens: current identities, ordering, four views, excluded removed/component entries and original case evidence")
     moved_paths(api, project, token, files, index)

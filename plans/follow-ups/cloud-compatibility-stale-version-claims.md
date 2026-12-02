@@ -20,5 +20,5 @@
 - **Wider fix:** None. The `documentation` skill already requires that a doc change with the behaviour, and the version inventory of `docs/protocol/mokly-format-versions.md` holds the current numbers.
 - **Previous examples:** `plans/follow-ups/changelog-0140-names-old-formats.md`, wrong format versions in `CHANGELOG.md:653`.
 - **Recommendation:** A. It makes the decision match the receiver.
-- **Related:** `plans/follow-ups/unsupported-version-message-blames-service.md` also omits the marker gate. `plans/follow-ups/receiver-read-model-validation.md` names the same protocol section.
+- **Related:** `plans/follow-ups/unsupported-version-message-blames-service.md` also omits the marker gate. `plans/follow-ups/receiver-read-model-validation.md` names the same protocol section. [publish-proof-needs-compatible-release.md](./publish-proof-needs-compatible-release.md) ties the publish proof to the same section.
 - **Action:** fix after merge, apply A, because the discrepancy is older than the branch that found it and the code establishes the gates.

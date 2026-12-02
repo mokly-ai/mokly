@@ -74,9 +74,9 @@
   - Dropping the `PrefetchGuard` calls `cancel_and_join`, at
     `session_prefetch.rs:55` to line 79. It stops new early renders, joins the
     thread, and clears the flights of the session.
-  - The early window and the ordered window both run on the base capture pool,
-    through `prefetch_tasks` and `Session::schedule_capture_window` at
-    `crates/mokly-graph/src/session.rs:136`.
+  - In Serve, both windows run on the base capture pool, through
+    `prefetch_tasks` and `Session::schedule_capture_window` at
+    `crates/mokly-graph/src/session.rs:172-179`.
   - That pool has as many threads as the smaller of the comparison parallelism
     and the sidecar limit, at `serve_capture_workers.rs:25` to line 27. Each
     window limit is at most that size, at
@@ -91,14 +91,14 @@
     `crates/mokly-graph/src/collection_jobs.rs:192`. A result that can never
     fit that room, at its report, while it waits, or at its turn, frees its slot
     at once.
-  - `docs/protocol/mokly-base-preparation.md:72` to line 74 require early
+  - `docs/protocol/mokly-base-preparation.md:69` to line 73 require early
     renders to start at once, with a limit from one to the sidecar capacity. By
-    line 75 to line 78, the capture takes each result at the view's turn and
+    line 74 to line 77, the capture takes each result at the view's turn and
     waits for a running early render.
-  - By line 23 of that page, memory use stays bounded independently of
-    repository size. By line 187 to line 189, each early render ends before its
+  - By line 22 of that page, memory use stays bounded independently of
+    repository size. By lines 187 and 188, each early render ends before its
     classification ends.
-  - By `docs/protocol/mokly-comparison-serving.md:41` to line 46, the base
+  - By `docs/protocol/mokly-comparison-serving.md:50` to line 53, the base
     capture has its own 256 MiB bound beside the render cache. By
     `docs/protocol/mokly-comparison-capture.md:34` to line 38, the capture
     window takes the smaller of the worker count and the sidecar capacity. The
@@ -215,7 +215,7 @@
     - The budget is a new memory bound, and the option includes its protocol
       change. A new bound needs a user decision.
     - The capture bound cannot hold the pins, because `remaining` in
-      `crates/mokly-graph/src/collection.rs:20` gives its room only later.
+      `crates/mokly-graph/src/collection.rs:24-28` gives its room only later.
   - **C.** Pin untaken early results inside the full tier, up to a pinned share
     of its bound. When the share is full, no further early render starts.
     Effort: Large.
@@ -238,26 +238,26 @@
 - **Left out:**
   - A strong `Arc` in every flight. It keeps every untaken result outside the
     cache charge, up to all listed views, such as 2,410 here. It breaks the
-    bounded memory rule at `docs/protocol/mokly-base-preparation.md:23`.
+    bounded memory rule at `docs/protocol/mokly-base-preparation.md:22`.
   - A larger render cache. It adds memory against the 2% limit of the series,
     and the decision at `docs/protocol/mokly-runtime.md:61` rejected a larger
     bound that still thrashes.
   - A pin only near the capture cursor, with no admission. Results that complete
     far ahead are the evicted ones, so it fails the goal.
   - A capture out of route order. It can change which views a full capture bound
-    keeps, and the window at `docs/protocol/mokly-comparison-capture.md:34`
+    keeps, and the window at `docs/protocol/mokly-comparison-capture.md:34-38`
     uses route order.
   - Early renders inside the capture window. The decision at
-    `docs/protocol/mokly-base-preparation.md:79` and line 80 rejected it,
+    `docs/protocol/mokly-base-preparation.md:78` and line 79 rejected it,
     because listed views would wait for the rest of preparation.
   - Change nothing. It keeps the re-reads that the user deferred to this item.
 - **Assumptions:** All options share these, unless a line says otherwise.
   - Output stays equal, and a compact restore stays a correct fallback. Source:
-    `docs/protocol/mokly-comparison-capture.md:61` and `cache.md:69`.
+    `docs/protocol/mokly-comparison-capture.md:61-62` and `cache.md:69`.
   - Early renders start at once, and between one and the sidecar capacity run.
     The capture takes each result at the view's turn. Source:
-    `docs/protocol/mokly-base-preparation.md:72` to line 78.
-  - No early result outlives its classification. Source: line 187 to line 189
+    `docs/protocol/mokly-base-preparation.md:69` to line 77.
+  - No early result outlives its classification. Source: lines 187 and 188
     of that page.
   - Memory does not grow beyond the step 1 runtime. Source: the 2% limit of the
     user decision of 2026-11-19, and the exception of 2026-11-21.
@@ -269,7 +269,7 @@
     4 on `main`. Measure the busy time of each pool thread, and the waits for
     running early renders. Repeat cold pairs, because the pairs differ in sign.
   - A wider window for jobs that need no sidecar changes the decision at
-    `docs/protocol/mokly-comparison-capture.md:47`, so it needs a user decision.
+    `docs/protocol/mokly-comparison-capture.md:47-49`, so it needs a user decision.
 - **Wider fix:** D. It removes the class by structure, because the handoff no
   longer depends on an entry that the cache can evict. A also bounds the lead
   for every early-render window, but other cache pressure can still evict.

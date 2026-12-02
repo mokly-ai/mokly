@@ -7,6 +7,7 @@ import type { CatalogueReadModel } from "@mokly/viewer";
 
 import { readCatalogueIndex } from "../../packages/viewer/src/catalogue/index_reader.js";
 
+import { PANE_DOCUMENT_URL } from "./comparison_frames.js";
 import { staticRequests } from "./static_delivery_assertions.js";
 
 /** Read metadata outside the browser's request recorder. */
@@ -28,11 +29,18 @@ export async function deliveryIndex(
 export function deliveryRequests(page: Page, missing: readonly string[] = []) {
   const traffic = staticRequests(page, missing);
   const heads: string[] = [];
+  const paneDocuments: string[] = [];
   page.on("request", (request) => {
     if (request.method() === "HEAD") heads.push(request.url());
+    if (
+      request.resourceType() === "fetch" &&
+      PANE_DOCUMENT_URL.test(request.url())
+    )
+      paneDocuments.push(request.url());
   });
   return {
     urls: traffic.urls,
+    paneDocuments,
     assert() {
       traffic.assert();
       expect(heads, "copied generations never renew").toEqual([]);

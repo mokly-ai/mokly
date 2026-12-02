@@ -51,5 +51,7 @@
 - **Related:**
   - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): the same function. Its fix changes how `measure` gets the boxes of each range, and A runs that work for up to 8,193 boxes. With boxes that do not overlap, the count of A does not depend on that fix.
   - [probe-error-withholds-geometry.md](./probe-error-withholds-geometry.md) and [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md): the same code. Their **Background** cites `box_budget.ts:1-11` and `inspection.ts:33-34`, which option B here rewrites. When B lands, update those citations.
+  - [frame-element-lists-exceed-message-cap.md](./frame-element-lists-exceed-message-cap.md): the same code. Its option D gives the element list its own total of 1,792 boxes in `box_budget.ts` and moves the element pair that the background here describes.
+  - [frame-instance-lists-exceed-message-cap.md](./frame-instance-lists-exceed-message-cap.md): the same total. Its options B and D change the 8,192-box total of the instance list that the pair of A pins, and its option C keeps it.
 - **Recommendation:** B. One operation prevents omission of the separate total check. The two-key test covers budget placement and acceptance at the limit.
 - **Action:** fix after merge, apply B, because the remaining gap is older than this branch and the combined operation changes both list producers.

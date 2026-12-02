@@ -14,7 +14,10 @@ cutover from 0.14.
    committed checkout of the deployed commit. Use the publish command below.
 3. Run the [publish proof](./deploy.md#publish-proof).
 
-The upgrade needs no database reset. Existing publications keep their bytes.
+A frame upgrade changes no index or entry detail format, so it needs no
+database reset. A deploy that also changes one of these formats follows the
+reset that [Deployment](./deploy.md#mokly-release-cutover) gives that change,
+in place of the recovery rules below. Existing publications keep their bytes.
 Under the
 [Mokly Changes](../protocol/cloud/mokly-artifact-compatibility.md#mokly-changes)
 decision, the cloud converts no stored publication.
@@ -25,14 +28,31 @@ index version and the entry detail version of that publication. The
 names the versions that the app and the receiver read. The
 [format list](../protocol/mokly-format-versions.md#version-inventory) defines
 each format and its version. Every other stored publication shows the
-[version failure card](../protocol/cloud/viewer-host.md#version-failure). The
-card stays until a CLI that writes the app's formats publishes the catalogue
-again.
+[version failure card](../protocol/cloud/viewer-host.md#version-failure).
 
 A stored publication that opens keeps the frame probe of the CLI that
 published it. When that probe uses an earlier wire version, its pages run
 under the [earlier probe rules](../protocol/mokly-frame-probe-wire.md#earlier-probes).
-Element inspection needs a new publication that writes the element maps.
+Element inspection needs a publication that writes the element maps.
+
+A stored publication that shows the card, or that has no element maps, needs
+a new publication. These recovery rules apply:
+
+- A stored publication keeps its bytes and its address, under the
+  [publication policy](../protocol/cloud/retention.md#publication-policy).
+  So its address still shows the card, or still has no element inspection,
+  also after **Reload**.
+- Only a commit with no ready publication for the same project and config
+  path gives a new publication, under the
+  [idempotency rules](../protocol/cloud/publication-ingest.md#idempotency-and-concurrent-uploads).
+  A run for a commit that has one prints
+  `Mokly catalogue already published for this commit` and returns the old
+  publication. When the old publication still shows the card or has no
+  element maps, publish a new commit of the same branch.
+- The new publication moves the branch address and the pull request address
+  to it, under
+  [entry and resolution](../protocol/cloud/viewer-address-state.md#entry-and-resolution).
+  Readers of an older address open it from History or **View latest**.
 
 The steps below apply only to environments that still need the earlier
 0.18 format cutover from 0.14. Republish with the workspace CLI after that

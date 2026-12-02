@@ -125,17 +125,15 @@ test(
       assert.ok(detail.views.some((view) => view.state === "changed"));
       const prefix = built.index.comparisonUrl!.slice(0, -1);
       const output = await files(built.output);
-      for (const side of ["before", "after"]) {
+      for (const [root, text] of [
+        [`${prefix}/snapshots/before/`, /Before/u],
+        ["static/", /After/u],
+      ] as const) {
         const asset = [...output].find(
-          ([file]) =>
-            file.startsWith(`${prefix}/snapshots/${side}/`) &&
-            file.endsWith("asset.svg"),
+          ([file]) => file.startsWith(root) && file.endsWith("asset.svg"),
         );
         assert.ok(asset);
-        assert.match(
-          asset[1].toString(),
-          side === "before" ? /Before/u : /After/u,
-        );
+        assert.match(asset[1].toString(), text);
       }
     } finally {
       await fs.rm(root, { recursive: true, force: true });

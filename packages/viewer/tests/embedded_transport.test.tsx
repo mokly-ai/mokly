@@ -3,6 +3,8 @@ import { test, type TestContext } from "node:test";
 
 import { act, fireEvent, render } from "@testing-library/react";
 
+import { currentDocumentPath } from "@mokly/model";
+
 import {
   DEPLOYMENT_PATH,
   entryDetailPath,
@@ -14,7 +16,7 @@ import type {
   ViewerSelection,
   ViewerTransport,
 } from "../src/host/types.js";
-import { snapshotViewPath } from "../src/navigation/routes.js";
+import { snapshotViewPath, viewRoute } from "../src/navigation/routes.js";
 import { MoklyViewer } from "../src/viewer/component.js";
 
 import { fakeAdapter, ORIGIN, registerDom } from "./canvas_frame_fixture.js";
@@ -114,12 +116,12 @@ async function embed(t: TestContext, transport: ViewerTransport) {
     ),
   ];
   const generation = new URL(index.comparisonUrl!, ORIGIN);
-  const addresses = (viewport: "mobile" | "desktop") =>
-    (["before", "after"] as const).map(
-      (side) =>
-        new URL(snapshotViewPath(side, HOME, viewport, "light"), generation)
-          .href,
-    );
+  const addresses = (viewport: "mobile" | "desktop") => [
+    new URL(snapshotViewPath("before", HOME, viewport, "light"), generation)
+      .href,
+    new URL(currentDocumentPath(viewRoute(HOME, viewport, "light")), ORIGIN)
+      .href,
+  ];
   return { addresses, element, errors, fetches, panes, press, view };
 }
 
