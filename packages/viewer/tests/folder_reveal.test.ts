@@ -42,13 +42,18 @@ const hierarchy = treeHierarchy(entries, [
     { index: "guide" },
   ),
   f("billing", "Billing", [
-    e("billing/invoice", [
-      e("billing/invoice/overdue"),
-      e("billing/invoice/history"),
-      f("billing/invoice/archive", "Archive", [
-        e("billing/invoice/archive/old"),
-      ]),
-    ]),
+    f(
+      "billing/invoice",
+      "Invoice",
+      [
+        e("billing/invoice", [e("billing/invoice/overdue")]),
+        f("billing/invoice/archive", "Archive", [
+          e("billing/invoice/archive/old"),
+        ]),
+        e("billing/invoice/history"),
+      ],
+      { index: "billing/invoice" },
+    ),
   ]),
   f("kit", "Kit", [f("kit/parts", "Parts", [e("kit/parts/chip")])]),
 ]);
@@ -90,13 +95,13 @@ test("crumbs under a screen index use its title and link, and components reveal 
   ]);
 });
 
-test("revealing a folder opens its section, ancestors, and any list it is listed in", () => {
+test("revealing a folder opens its section and ancestors, also below a screen index", () => {
   assert.deepEqual(
     folderRevealPath(sections, "specs", "billing/invoice/archive")?.keys,
     [
       "section:specs",
       "folder:specs:billing",
-      "variants:billing/invoice",
+      "folder:specs:billing/invoice",
       "folder:specs:billing/invoice/archive",
     ],
   );
@@ -109,9 +114,9 @@ test("revealing a folder opens its section, ancestors, and any list it is listed
     ],
   );
   assert.equal(folderRevealPath(sections, "specs", "kit/parts"), undefined);
-  assert.equal(
-    folderRevealPath(sections, "specs", "billing/invoice"),
-    undefined,
+  assert.deepEqual(
+    folderRevealPath(sections, "specs", "billing/invoice")?.keys,
+    ["section:specs", "folder:specs:billing", "folder:specs:billing/invoice"],
   );
 });
 

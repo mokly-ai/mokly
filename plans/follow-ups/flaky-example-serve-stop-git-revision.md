@@ -85,7 +85,8 @@
   - Only two approaches are real, because before a source is named, work can only repeat the shard or add evidence to the next failure.
 - **Wider fix:** None. The cause is unknown, so no class of failure is known yet.
 - **Previous examples:** The deleted item `browser-host-cleanup-failure.md`, at the permalink above, recorded the same cleanup failure before PR #322 kept its inner errors.
-- **Related:** None.
+- **Related:**
+  - `plans/follow-ups/flaky-serve-binary-kill-sigint.md`: the same `stop` in `scripts/verification/serve-process.mjs` and the same Node worker. That item records a failed stop in another test, where the SIGINT of `stop` ended the Node worker. Its option C changes `stop` for both items. Neither item waits for the other.
 - **Recommendation:** B. The first recommendation was A, before the repetitions of 2026-11-19. All 21 clean runs gave no failure to study. B makes the next CI failure show the exit code and signal of `server.stop()`. A stays the only option that fixes the failure. It still needs a reproducible failure or a named source.
 - **Action:** fix after merge, apply A when a CI failure gives the exit code and the signal, because the user chose B on 2026-11-26 to get that evidence first.
 - **Applied:** On 2026-11-26, `tests/browser/hosts.ts` started to name the exit code and the signal in the error, for example `Example Serve did not stop cleanly, exit code 1, signal null:`. `tests/browser_host_parent_death.test.ts` checks that text. A SIGKILL from the 10-second stop guard of `scripts/verification/serve-process.mjs` shows as `signal SIGKILL`.

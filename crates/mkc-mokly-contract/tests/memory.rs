@@ -78,7 +78,7 @@ fn structured_version_allocations() {
 fn ignored_changes_allocations() {
     let ignored = "{},".repeat(199_999);
     let document = format!(
-        r#"{{"schemaVersion":9,"changesStatus":"disabled","comparisonUrl":null,
+        r#"{{"schemaVersion":10,"changesStatus":"disabled","comparisonUrl":null,
         "components":[],"documents":[],"pages":[],"useCases":[],"removedEntries":[],
         "screens":[{{"path":"screen","title":"Screen","views":[],
         "changes":{{"extra":[{ignored}{{}}],"status":"disabled"}}}}]}}"#
@@ -163,7 +163,7 @@ fn measured(bytes: &[u8], artifact: ArtifactKind, limit: Limit, maximum: usize) 
 /// Construct the original multi-million-entry attack without counting input creation.
 fn many_files(size: usize, artifact: ArtifactKind) -> Vec<u8> {
     let mut bytes = match artifact {
-        ArtifactKind::Index => br#"{"schemaVersion":9,"screens":["#.to_vec(),
+        ArtifactKind::Index => br#"{"schemaVersion":10,"screens":["#.to_vec(),
         _ => br#"{"schemaVersion":3,"files":["#.to_vec(),
     };
     let entry = br#""a","#;
@@ -184,7 +184,7 @@ fn many_files(size: usize, artifact: ArtifactKind) -> Vec<u8> {
 fn many_keys(size: usize, width: usize, artifact: ArtifactKind) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(size);
     bytes.extend_from_slice(match artifact {
-        ArtifactKind::Index => br#"{"schemaVersion":9,"screens":[],"extra":{"#,
+        ArtifactKind::Index => br#"{"schemaVersion":10,"screens":[],"extra":{"#,
         _ => br#"{"schemaVersion":3,"files":[],"extra":{"#,
     });
     let mut digits = vec![b'0'; width.max(1)];

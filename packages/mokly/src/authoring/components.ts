@@ -6,7 +6,7 @@ import type { InstanceDraft } from "../generated/sidecar/InstanceDraft.js";
 import type { SlotDraft } from "../generated/sidecar/SlotDraft.js";
 import { SidecarError, detail } from "../sidecar/errors.js";
 
-import { copyData, digest, encodeData, reviewMaterialKey } from "./data.js";
+import { copyData, digest, encodeProps } from "./data.js";
 import { validateDestination } from "./links.js";
 import type { AuthoringRuntime, DefinitionData, Owner } from "./runtime.js";
 import { wrapperBrand } from "./runtime.js";
@@ -93,6 +93,8 @@ export function componentWrapper(definition: object, data: DefinitionData) {
       session.sourceRoot,
       session.dependencyRoots,
     );
+    // One encoding gives the wire props and the material key of both records.
+    const encoded = encodeProps(normalized);
     session.instances.push({
       regionId: region,
       key,
@@ -101,13 +103,8 @@ export function componentWrapper(definition: object, data: DefinitionData) {
       owner: inputOwner(parent),
       ...(parent.slotKey ? { slotKey: parent.slotKey } : {}),
       order,
-      props: Object.fromEntries(
-        Object.entries(normalized).map(([name, value]) => [
-          name,
-          encodeData(value),
-        ]),
-      ) as InstanceDraft["props"],
-      propsKey: reviewMaterialKey(normalized),
+      props: encoded.props as InstanceDraft["props"],
+      propsKey: encoded.key,
       ...(source ? { source } : {}),
     });
     const render = data.input.render as (
@@ -132,7 +129,7 @@ export function componentWrapper(definition: object, data: DefinitionData) {
       React.Fragment,
       null,
       session.boundary(
-        `mokly-instance:start id="${region}" path="${registered.path}" instance="${key}" props="${reviewMaterialKey(normalized)}"`,
+        `mokly-instance:start id="${region}" path="${registered.path}" instance="${key}" props="${encoded.key}"`,
       ),
       React.createElement(
         runtime.contexts.owner.Provider,

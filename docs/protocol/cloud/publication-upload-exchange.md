@@ -24,7 +24,7 @@ depend on its order. Permitted PAX metadata does not add a namespace entry.
 [Publication upload validation](./publication-upload-validation.md) defines
 the archive limits, the schema 3 marker, the hosting policy and the index
 checks, all applied to the declared catalogue.
-Cloud builds use this same upload envelope 3, ownership marker 3 and index 9
+Cloud builds use this same upload envelope 3, ownership marker 3 and index 10
 contract with their attempt token.
 [Build uploads](./publication-ingest.md#build-uploads) defines that token's
 scope and deadline.

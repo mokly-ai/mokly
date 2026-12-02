@@ -7,8 +7,9 @@ const component = "example/components/action";
 const variant = `${component}/disabled`;
 const componentPath = `/view/${component}/`;
 const variantPath = `/view/${variant}/`;
-const variantRow =
-  'a[data-nav-row][data-route="example/components/action/disabled/index.html"]';
+/** The set's row, which is also the current row of its variant's route. */
+const componentRow =
+  'a[data-nav-row][data-route="example/components/action/index.html"]';
 const fragment = "react-native-stylesheet";
 
 test("sequential search editing preserves spaces and typed tag terms", async ({
@@ -40,20 +41,17 @@ test("a direct Serve URL restores its variant entry and fragment after refresh",
   await expectInitialVariantEntry(page);
 });
 
-test("a history navigation to a variant entry scrolls its row back into view", async ({
+test("a history navigation to a variant entry scrolls its parent's row back into view", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 620 });
   await page.goto(variantPath);
-  await page
-    .locator(
-      'a[data-nav-row][data-route="example/components/action/index.html"]',
-    )
-    .click();
+  const row = page.locator(componentRow);
+  await expect(row).toHaveAttribute("aria-current", "page");
+  await row.click();
   await expect(page).toHaveURL(new RegExp(`${componentPath}$`, "u"));
   const pane = page.locator("[data-mokly-nav-scroll]");
-  const row = page.locator(variantRow);
-  await moveOutsidePane(pane, variantRow);
+  await moveOutsidePane(pane, componentRow);
   expect(await rowIsInsidePane(pane, row)).toBe(false);
 
   await page.goBack();

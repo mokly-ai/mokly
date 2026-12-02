@@ -27,3 +27,4 @@
 - **Impact if no action:** Nobody knows whether installed shells show previews. A catalogue that an earlier CLI published keeps the frame error in the shell.
 - **Needs:** Both releases, the Mokly Cloud build of the smoke repository, and a Mac or Linux machine with the installed shell.
 - **Done when:** The installed desktop shell shows the screen frames of a smoke repository publication that the released CLI made.
+- **Related:** [desktop-release-before-layout-release.md](./desktop-release-before-layout-release.md): a weak link. It uses the same two release pull requests for the same class of cause: a viewer change reaches desktop installs only through a desktop release. The release steps here are done, because commit `b267fde0e` is in `v0.24.0` and in `desktop-v0.4.1`, so the orders of the two tasks do not conflict. The check of an installed shell here can run with that task. Neither item waits for the other.

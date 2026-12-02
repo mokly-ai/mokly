@@ -1,23 +1,13 @@
-/** The records of leaf rows and of the entry lists that they disclose. */
+/** The records of leaf rows. */
 
-import type {
-  NavigationLeaf,
-  NavigationLink,
-  NavigationRow,
-} from "@mokly/ui/catalogue-tree";
+import type { NavigationLeaf } from "@mokly/ui/catalogue-tree";
 
 import { entryRoute, viewHref } from "../navigation/routes.js";
 
 import type { NavigationContext } from "./context.js";
-import {
-  navLeafVisible,
-  navNodeVisible,
-  navigationFiltering,
-  variantDisclosureKey,
-  type NavigationSelection,
-} from "./nav_model.js";
+import { navNodeVisible, type NavigationSelection } from "./nav_model.js";
 import { navRowPresentation } from "./nav_moves.js";
-import type { NavLeafNode, NavSectionNode } from "./nav_tree.js";
+import type { NavLeafNode } from "./nav_tree.js";
 import type { ShellState } from "./store_state.js";
 
 /**
@@ -27,8 +17,6 @@ import type { ShellState } from "./store_state.js";
 export interface NavRowsSource {
   activeId: string | undefined;
   context: NavigationContext;
-  /** Resolves a package-owned identifier in the shell root. */
-  identifier: (value: string) => string;
   state: Pick<ShellState, "disclosures" | "filterBaseline"> & {
     selection: NavigationSelection;
   };
@@ -43,116 +31,47 @@ export function filterOpen(
   return baseline ? Boolean(baseline[key]) : undefined;
 }
 
-/** One row link, for a leaf or for one of the variants that it holds. */
-function navLink(
+/**
+ * An entry row. The tree lists no variants, so the row stands for them: it is
+ * the current row while one of its variants is open, it carries their changed
+ * mark, and it stays visible while one of them matches the filters, such as a
+ * changed variant under Changes. Inspect's Variants list opens them.
+ */
+export function navLeaf(
   node: NavLeafNode,
   depth: number,
-  hidden: boolean,
   source: NavRowsSource,
-): NavigationLink {
+): NavigationLeaf {
   const { activeId, context, state } = source;
   const { changed, changedVariants, label } = navRowPresentation(
     node,
     state.selection.view === "changes",
     context,
   );
-  return {
-    changed,
-    changedVariants,
-    current: node.entryId === activeId,
-    depth,
-    entry: node.entryId,
-    hidden,
-    href: `${viewHref(node.entryId)}${
-      node.snapshotId ? `?snapshot=${node.snapshotId}` : ""
-    }`,
-    index: node.index === true,
-    key: node.key,
-    kind: node.entryKind,
-    label,
-    removed: node.key.startsWith("removed:"),
-    removedPage: node.removedPage === true,
-    removedVariant: node.removedVariant === true,
-    route: entryRoute(node.entryId),
-    tags: node.tags ?? [],
-  };
-}
-
-/**
- * A leaf row. An entry that owns variants, or a folder's own screen or
- * component with other members, discloses a list: the variants, then the
- * `members` rows. The store's disclosure decides whether the list is open,
- * except while search or Changes filters the tree: then the list is open
- * when it holds a match.
- */
-export function navLeaf(
-  node: NavLeafNode,
-  depth: number,
-  sectionId: NavSectionNode["id"],
-  source: NavRowsSource,
-  members: readonly NavigationRow[],
-): NavigationLeaf {
-  const { context, state } = source;
-  const { selection } = state;
-  const variants = node.variants ?? [];
-  const memberNodes = node.members ?? [];
-  const parentId = node.entryId;
-  if (
-    (variants.length === 0 && memberNodes.length === 0) ||
-    !parentId ||
-    !listShows(node, selection.view, context)
-  ) {
-    const hidden = !navLeafVisible(node, selection, context);
-    return { kind: "leaf", link: navLink(node, depth, hidden, source) };
-  }
-  const key = variantDisclosureKey(parentId);
+  const current =
+    node.entryId === activeId ||
+    (node.variants ?? []).some((variant) => variant.entryId === activeId);
   return {
     kind: "leaf",
-    link: navLink(node, depth, false, source),
-    list: {
-      disclosure: key,
-      filterOpen: filterOpen(state, key),
-      hidden: !navNodeVisible(node, selection, context),
-      id: source.identifier(`mb-nav-variants-${sectionId}-${parentId}`),
-      open: navigationFiltering(selection)
-        ? variants.some((variant) =>
-            navLeafVisible(variant, selection, context),
-          ) ||
-          memberNodes.some((member) =>
-            navNodeVisible(member, selection, context),
-          )
-        : Boolean(state.disclosures[key]),
-      rows: members,
-      title: node.title,
-      variants: variants.map((variant) =>
-        navLink(
-          variant,
-          depth + 1,
-          !navLeafVisible(variant, selection, context),
-          source,
-        ),
-      ),
+    link: {
+      changed,
+      changedVariants,
+      current,
+      depth,
+      entry: node.entryId,
+      hidden: !navNodeVisible(node, state.selection, context),
+      href: `${viewHref(node.entryId)}${
+        node.snapshotId ? `?snapshot=${node.snapshotId}` : ""
+      }`,
+      index: node.index === true,
+      key: node.key,
+      kind: node.entryKind,
+      label,
+      removed: node.key.startsWith("removed:"),
+      removedPage: node.removedPage === true,
+      removedVariant: node.removedVariant === true,
+      route: entryRoute(node.entryId),
+      tags: node.tags ?? [],
     },
   };
-}
-
-/**
- * Whether an entry's list holds a row that the selected filter can show,
- * before search narrows it. All lists no removed row, so a current parent
- * whose variants are all removed has no list there. Changes keeps every
- * list, so that parent still opens one.
- */
-function listShows(
-  node: NavLeafNode,
-  view: "all" | "changes",
-  context: NavigationContext,
-): boolean {
-  if (view === "changes") return true;
-  const all = { view, search: "", tags: [] };
-  return (
-    (node.variants ?? []).some((variant) =>
-      navLeafVisible(variant, all, context),
-    ) ||
-    (node.members ?? []).some((member) => navNodeVisible(member, all, context))
-  );
 }

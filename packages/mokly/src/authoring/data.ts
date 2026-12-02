@@ -84,13 +84,29 @@ export function encodeData(value: unknown): unknown {
   if (typeof value === "string" || typeof value === "boolean")
     return [typeof value, value];
   if (Array.isArray(value)) return ["array", value.map(encodeData)];
-  const data = value as Record<string, unknown>;
-  return [
-    "object",
-    Object.keys(data)
-      .sort()
-      .map((key) => [key, encodeData(data[key])]),
-  ];
+  return ["object", encodeEntries(value as Record<string, unknown>)];
+}
+
+/** The tagged value of each key of plain data, in UTF-16 key order. */
+function encodeEntries(data: Record<string, unknown>): [string, unknown][] {
+  return Object.keys(data)
+    .sort()
+    .map((key) => [key, encodeData(data[key])]);
+}
+
+/**
+ * The wire props and the material key of props that `copyData` already
+ * copied, from one encoding. The key equals `reviewMaterialKey` of the props.
+ */
+export function encodeProps(props: Record<string, unknown>): {
+  props: Record<string, unknown>;
+  key: string;
+} {
+  const entries = encodeEntries(props);
+  return {
+    props: Object.fromEntries(entries),
+    key: digest(["object", entries]),
+  };
 }
 
 export function digest(value: unknown): string {

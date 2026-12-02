@@ -1,8 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
-import { snapshotViewPath } from "../../packages/viewer/src/navigation/routes.js";
-
 import { bandFacts, refreshButton } from "./comparison_band.js";
+import { pinnedPaneAddress, PANE_DOCUMENT_URL } from "./comparison_frames.js";
 import { scrollTogether } from "./comparison_scroll.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
@@ -13,9 +12,6 @@ import {
 } from "./comparison_ui.js";
 import { responseFailure } from "./shell_error_allowances.js";
 import { chooseViewport, openPanelTab } from "./workspace_actions.js";
-
-/** Every pane document of a comparison generation, without subresources. */
-const DOCUMENTS = "**/mokly-viewer/diffs/generations/*/snapshots/**/*.html";
 
 async function open(page: Page, width: number): Promise<void> {
   await page.setViewportSize({ width, height: 1000 });
@@ -159,21 +155,27 @@ test("the switch stays while a comparison loads and after it fails", async ({
   allowBrowserError,
 }) => {
   const index = await comparisonIndex(request, baseURL);
+  const generation = new URL(index.comparisonUrl, baseURL).href;
   // The compare loads the documents of the Light and the Dark frame.
   for (const side of ["before", "after"] as const)
-    for (const scheme of ["light", "dark"] as const)
-      allowBrowserError(
-        responseFailure(
-          baseURL!,
-          `/${index.comparisonUrl}${snapshotViewPath(side, comparisonPaths.changed, "desktop", scheme)}`,
-          500,
-        ),
+    for (const scheme of ["light", "dark"] as const) {
+      const address = pinnedPaneAddress(
+        generation,
+        side,
+        comparisonPaths.changed,
+        "desktop",
+        scheme,
       );
+      allowBrowserError(
+        responseFailure(baseURL!, new URL(address).pathname, 500),
+      );
+    }
   let release = (): void => undefined;
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route(DOCUMENTS, async (route) => {
+  await page.route(PANE_DOCUMENT_URL, async (route) => {
+    if (route.request().resourceType() !== "fetch") return route.continue();
     await held;
     await route.fulfill({ status: 500, body: "unavailable" });
   });

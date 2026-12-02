@@ -8,7 +8,7 @@ import type { CatalogueReadModel, EntryChangeReason } from "@mokly/model";
 import type { ShellCatalogueRoutedEntry } from "../src/catalogue/scoped_types.js";
 import { shownReasons } from "../src/shell/public_reasons.js";
 
-import { indexFixture, shellModelFixture } from "./catalogue_v9_fixture.js";
+import { indexFixture, shellModelFixture } from "./catalogue_v10_fixture.js";
 
 const HOME = "product/browse/home";
 const ACTION = "components/action";

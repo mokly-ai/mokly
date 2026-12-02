@@ -123,16 +123,20 @@ Comparison resources under `mokly-viewer/diffs/**` use `no-store` on every URL.
 
 The app fetches `mokly-viewer/index.json` and each entry detail it needs.
 A current entry's detail is `mokly-viewer/entries/<path>.json`.
-Index 9 `comparisonUrl` is null or
+Index 10 `comparisonUrl` is null or
 `mokly-viewer/diffs/generations/<64 lowercase hex>/`, without a leading slash;
 resolve it from the catalogue origin root. A removed entry's
 detail is `entries/<path>.json` inside that generation.
-Comparison panes and removed screen previews read
-`snapshots/<side>/mokly-generated/<path>/index.<viewport>[.dark].html`
-inside that generation. The before side of a move uses the detail's `before`
-path, which names the previous path. Removed pages and documents
-fetch `previews/<path>/index.json` there, with `schemaVersion: 3`, `baseRef`,
-`baseCommit` and `path`, then their historical
+Removed screen previews and before panes read
+`snapshots/before/mokly-generated/<path>/index.<viewport>[.dark].html`
+inside that generation. After panes read the current document
+`static/mokly-generated/<path>/index.<viewport>[.dark].html` from the
+catalogue origin root. The before pane of a view with `sameDocument: true`
+reads that current document too, under the
+[pane contract](../mokly-comparison-panes.md#presentation). The before side of
+a move uses the detail's `before` path, which names the previous path.
+Removed pages and documents fetch `previews/<path>/index.json` there, with
+`schemaVersion: 3`, `baseRef`, `baseCommit` and `path`, then their historical
 `snapshots/before/mokly-generated/<path>/index[.dark].html` and referenced
 resources. The standalone shell reads the index, the details and
 `mokly-viewer/deployment.json` from the same origin. These are

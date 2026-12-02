@@ -20,7 +20,7 @@ import {
   rawDetailFixtures,
   rawIndexFixture,
   shellModelFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_v10_fixture.js";
 
 const SCREEN = "product/browse/home/empty";
 const SHARED = "Changed components that this screen uses affect its preview.";

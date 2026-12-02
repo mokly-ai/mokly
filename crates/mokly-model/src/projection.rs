@@ -199,6 +199,7 @@ pub fn pending_details(
                         state: None,
                         ignored_ids: None,
                         resource_evidence: None,
+                        same_document: None,
                     })
                 })
                 .collect();

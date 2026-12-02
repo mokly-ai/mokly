@@ -200,6 +200,11 @@
     not count it inside `graph.prepare`.
   - [macos-serve-timing.md](./macos-serve-timing.md): it reads the same timing
     records on macOS. Its stage list can add the sub-stages of B or C.
+  - [mixed-case-public-html.md](./mixed-case-public-html.md): another part of
+    the same file, `crates/mokly-graph/src/planning_resources.rs`, where
+    lines 60-62 read edges only from lowercase `.css`, `.html`, and `.htm`
+    names. There is no shared cause or fix, so neither item waits for the
+    other.
 - **Recommendation:** B. No option is clearly best until a split names the
   work inside `graph.prepare.documents`, and B names it without a product
   change. D best protects the codebase, at Large effort.

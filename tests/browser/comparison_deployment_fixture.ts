@@ -41,29 +41,22 @@ export async function comparisonDeployments(
   const next = path.join(root, "next");
   const indexes: { deploymentId: string; comparisonUrl: string | null }[] = [];
   for (const [offset, directory] of [site, next].entries()) {
-    if (offset === 1 && options.changeGeneration)
+    const base =
+      offset === 1 && options.changeGeneration ? "HEAD" : "fixture-base";
+    if (offset === 1) {
       await fs.appendFile(
-        path.join(source, "specs/screens/stable.screen.html"),
-        "\n<p>New comparison content</p>\n",
+        path.join(source, "specs/screens/changed.screen.html"),
+        "\n<p>New head content</p>\n",
       );
-    if (offset === 1)
       await fs.appendFile(
         path.join(viewer, "shell.css"),
         "\n/* Next viewer deployment */\n",
       );
+    }
     const output = path.join(source, `.context/build-${offset}`);
     const result = await runCaptured(
       binary,
-      [
-        "build",
-        "--out",
-        output,
-        "--base",
-        "fixture-base",
-        "--strict",
-        "--sidecars",
-        "1",
-      ],
+      ["build", "--out", output, "--base", base, "--strict", "--sidecars", "1"],
       {
         cwd: source,
         env: {

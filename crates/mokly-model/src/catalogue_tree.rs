@@ -61,15 +61,8 @@ fn shallow(node: &CatalogueNode) -> CatalogueNode {
             order: order.clone(),
             children: vec![],
         },
-        CatalogueNode::Entry {
-            path,
-            hidden,
-            order,
-            children,
-        } => CatalogueNode::Entry {
+        CatalogueNode::Entry { path, children } => CatalogueNode::Entry {
             path: path.clone(),
-            hidden: hidden.clone(),
-            order: order.clone(),
             children: children.as_ref().map(|_| vec![]),
         },
     }
@@ -105,16 +98,8 @@ impl fmt::Debug for CatalogueNode {
                     )?;
                     (children.as_slice(), "] }")
                 }
-                CatalogueNode::Entry {
-                    path,
-                    hidden,
-                    order,
-                    children,
-                } => {
-                    write!(
-                        output,
-                        "Entry {{ path: {path:?}, hidden: {hidden:?}, order: {order:?}, children: "
-                    )?;
+                CatalogueNode::Entry { path, children } => {
+                    write!(output, "Entry {{ path: {path:?}, children: ")?;
                     if let Some(children) = children {
                         output.write_str("Some([")?;
                         (children.as_slice(), "]) }")

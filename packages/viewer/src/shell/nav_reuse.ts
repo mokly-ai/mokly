@@ -59,7 +59,7 @@ function navigationFields(entry: ShellCatalogueRoutedEntry) {
   };
 }
 
-/** Keep unchanged sections, folders, entries and variant lists. */
+/** Keep unchanged sections, folders, entries and their variants. */
 export function reuseSections(
   held: readonly NavSectionNode[],
   next: readonly NavSectionNode[],
@@ -104,9 +104,6 @@ function reuseLeaf(held: NavLeafNode, next: NavLeafNode): NavLeafNode {
             reuseLeaf,
           ),
         }
-      : {}),
-    ...(next.members
-      ? { members: reuseNodes(held.members ?? [], next.members) }
       : {}),
   });
 }
