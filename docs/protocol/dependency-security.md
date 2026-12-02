@@ -202,26 +202,27 @@ The current maintenance choices are:
   `undici` 7.30.1 and `ws` 8.21.0. `@cloudflare/vitest-plugin` 1.8.4 pins the
   same Wrangler. Update the pin in a reviewed tooling change after static URL,
   header, preview cleanup, origin-router tests, and live dependency-audit
-  checks pass. A `ws` 8.23.1 override scoped to `miniflare` selects the
-  release that fixes GHSA-37g9-w4hg-h9qr. Remove that scope when Miniflare
-  accepts `ws` 8.23.0 or newer.
+  checks pass. A `ws` 8.23.1 override scoped to `miniflare` fixes
+  GHSA-37g9-w4hg-h9qr until Miniflare accepts `ws` 8.23.0 or newer.
 
-- `minimatch` 11.0.10 is an override scoped to `eslint`,
-  `@typescript-eslint/typescript-estree`, `@google-automations/git-file-utils`,
-  and `code-suggester`. Packages under these parents declare `minimatch` 10
-  or 3. Every `minimatch` release from 10.0.0 to 11.0.7 has an advisory, such
-  as GHSA-c859-jr93-m5j4, and no current release of these packages accepts
-  11.0.8 or newer. The `code-suggester` scope reaches its `glob` 7, which
-  cannot use `minimatch` 11, but `code-suggester` never loads `glob`. Remove a
-  scope when, without it, every `minimatch` under its parent resolves to
-  11.0.8 or newer.
+- `minimatch` 11.0.10 is an override scoped to `code-suggester`. Every
+  `minimatch` release from 10.0.0 to 11.0.7 has an advisory. The scope reaches
+  its `glob` 7, which cannot use `minimatch` 11, but `code-suggester` never
+  loads `glob`. Remove the scope when, without it, every `minimatch` under
+  `code-suggester` resolves to 11.0.8 or newer.
 
-- `eslint-plugin-import-x` shares hoisted `minimatch` 10.2.6 with private
-  cloud tools. Private-app exceptions cover GHSA-g3hv-75wg-m249 and
-  GHSA-c859-jr93-m5j4 at this location. The plugin cannot load `minimatch` 11,
-  which removed its imported `makeRe` export. Remove these records only after
-  every affected parent accepts a fixed release or the vulnerable install
-  disappears.
+- Hoisted `minimatch` 10.2.6 serves Expo fingerprinting, the Expo `glob` 13
+  copies, `app-builder-lib`, and `eslint-plugin-import-x` 4.17.1. None of them
+  accepts `minimatch` 11, and no `minimatch` 10 release fixes
+  GHSA-g3hv-75wg-m249 or GHSA-c859-jr93-m5j4. Private-app exceptions cover both
+  advisories at this location. Remove these records only after every affected
+  parent accepts a fixed release or the vulnerable install disappears.
+
+- `tar` 7.5.24 is the exact fixture packer of the
+  [pinned toolchains](./cloud/repository-layout.md#pinned-toolchains).
+  `app-builder-lib` and `node-gyp` share it and accept only `tar` 7, so
+  private-app exceptions through `packages/desktop` cover the advisories that
+  only `tar` 8 fixes. Move to `tar` 8 when both parents accept it.
 
 - `release-please` 17.6.0 is an exact development pin. The repository's
   release configuration checks use its real manifest parser, changelog
