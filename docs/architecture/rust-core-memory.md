@@ -1,7 +1,5 @@
 # Rust Core Memory Bounds
 
-Status: `build` and `publish` do not hold render store entries above the store bound yet. The [stage 1 render store milestone](../../plans/remote-render-cache.md#milestone-3-stage-1-the-render-store-in-build-and-publish) adds that hold.
-
 Continuation of the [Rust core architecture](./rust-core.md).
 
 - Comparison data lives in the core, outside the sidecar's JavaScript heap. A

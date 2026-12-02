@@ -21,8 +21,10 @@ other crate depends on it.
   its key and its freshness checks hold.
 - Start the early renders of a fresh base, and end them with their
   classification.
-- Compose one rendering runtime, sidecar pool, bundle store, and render cache
-  per command, and the render store in Serve.
+- Compose one rendering runtime, sidecar pool, bundle store, render cache, and
+  render store per command.
+- Finish the held render store writes of a successful `build` or `publish`,
+  and drop them after a failure or a cancellation.
 
 ## What This Crate Does
 
@@ -83,12 +85,14 @@ stops. When `SystemLocations` gives no cache location, the pool gets a store
 whose first call reports a store fault, and the store then stays off. The
 store prints the entry warning and the directory warning of the
 [cache warnings contract](../../docs/protocol/mokly-terminal-cache.md#cache-warnings)
-through the command's diagnostics. The bundle cache and the base caches share
-one announcement of the cache directory in each command. In `build` and
-`publish`, they share one `OnceReporter`, which `render_runtime` returns for
-the Changes of the command. Their terminal owner holds that line while the
-head renders, under the
-[cache directory rule](../../docs/protocol/mokly-terminal-cache.md#cache-directory).
+through the command's diagnostics. The bundle cache, the render store, and the
+base caches share one announcement of the cache directory in each command. In
+`build` and `publish`, they share one `OnceReporter`, which `render_runtime`
+returns for the Changes of the command. Their terminal owner holds that line
+from the configuration phase, in which the render store opens, until the head
+rendering passes validation or the next phase starts. The
+[cache directory rule](../../docs/protocol/mokly-terminal-cache.md#cache-directory)
+owns that line.
 In Serve, the `ServeDirectory` of the bundle cache
 and the base cache notice of each comparison attempt share one flag.
 `ServeDirectory` does not depend on a comparison attempt. Both write through
@@ -104,12 +108,12 @@ preparation to `serveEdit`. Those preparations capture no reuse evidence and
 offer nothing to the bundle cache. The base side of Serve, `build`, and
 `publish` keep the `full` mode.
 
-Serve also composes the
+Every command also composes the
 [render store](../../docs/protocol/mokly-render-store.md). `render_store_runtime`
 builds one `DocumentWriter` over the `renders` kind at the same cache location,
 with the `CAPACITY` bound, and `Runtime::with_document_store` gives it to the
-head and base graphs. The writer reads the native build identity and indexes
-the store while Serve starts. `serve_changes` calls `resume` after each
+head and base graphs. In Serve, the writer reads the native build identity and
+indexes the store while Serve starts. `serve_changes` calls `resume` after each
 completed Changes result, so the store writes nothing before the first one.
 `render_store_runtime::bind` gives the writer the Changes status of the current
 publication as its `WriteReadiness`. The sidecar gate and pool, the rebuilds,
@@ -117,7 +121,18 @@ the head-return worker, and the server's work, captures, and Changes reference
 probes each hold a lease of the writer's `WriteActivity` while they run. So the writer starts new work only
 while Serve is idle. The writer prints the cache warnings through the command's
 diagnostics, and its state reaches `--debug-timings` as `render.store` records.
-`build` and `publish` compose no render store.
+
+In `build` and `publish`, `static_setup` opens the store once per command with
+the `OneShot` lifetime, after the rendering services exist and before the head
+renders. `DocumentWriter::one_shot` prepares the identity and the index on
+that thread, and the writer then starts each write at once, with no wait for
+Changes or idle work. The store holds each entry that the command reads or
+writes until the command ends, also above its bound. `CommandDocuments` keeps
+the writer for the whole command, so `publish` keeps it through the upload.
+When the command ends, `render_store_runtime::finish` drains the held writes
+of a success and drops them after a failure or a cancellation. In both cases
+the writer joins, and the store releases the held entries and tries once,
+without a wait, to evict back to its bound.
 
 Serve validates an HTML, JavaScript, or mixed catalogue before it reserves a
 loopback port, then serves it through `mokly-server` under the
@@ -267,7 +282,9 @@ cache, and captures the head once during the build check under its separate
 256 MiB bound. It computes Changes unless `--no-changes` is set. After output
 admission, it pins the selected base before catalogue validation and
 rendering. Changes, the static index, the generation writer, and publication
-metadata read the captured head and the same comparison result.
+metadata read the captured head and the same comparison result. A view that
+the head capture drops comes from the render cache, then from the render
+store, and renders again only when neither holds it.
 Viewer modules are validated before consumer rendering. Invalid package
 scripts retain their path and parser position in a viewer-package failure.
 `mokly-static` writes the output through its exclusive output transaction. The
@@ -366,12 +383,20 @@ changed.
   of one command over a `DiskCache` that the command's cancellation stops,
   and maps each store outcome to its warning lines.
 - [`src/render_store_runtime.rs`](./src/render_store_runtime.rs) composes the
-  render store of Serve: the paused `DocumentWriter` over the `renders` kind,
-  its `Startup` identity, its warning lines, and the binding of its
-  `WriteReadiness` to the current Changes status.
+  render store of every command: the `DocumentWriter` over the `renders` kind,
+  paused in the `Serve` lifetime and immediate in the `OneShot` lifetime, its
+  `Startup` identity, its warning lines, and the binding of its
+  `WriteReadiness` to the current Changes status in Serve. `CommandDocuments`
+  keeps the writer of a `build` or `publish`, and `finish` drains or drops its
+  held writes. [`src/entry_build.rs`](./src/entry_build.rs) and
+  [`src/entry_publish.rs`](./src/entry_publish.rs) call `finish` with the
+  result of the command.
+- [`src/static_setup.rs`](./src/static_setup.rs) composes the rendering
+  services of `build` and `publish` and opens their render store before the
+  head renders.
 - [`src/changes_runtime.rs`](./src/changes_runtime.rs) composes the Changes
   service of `build` and `publish`. Its `reporter` gives the one-shot
-  `OnceReporter` that the bundle store shares.
+  `OnceReporter` that the bundle store and the render store share.
 - [`src/cache_directory.rs`](./src/cache_directory.rs) defines
   `ServeDirectory`, the cache directory announcement of the bundle cache and
   the render store in Serve. It writes through `Terminal::cache_notice` of
@@ -449,7 +474,8 @@ changed.
   terminal owner of `build` and `publish`.
   [`src/one_shot/phases.rs`](./src/one_shot/phases.rs) reports the phases,
   the warnings, and the Changes result, and holds the cache directory line
-  while the head renders. [`src/one_shot/progress.rs`](./src/one_shot/progress.rs)
+  from the configuration phase until the head rendering passes validation or
+  the next phase starts. [`src/one_shot/progress.rs`](./src/one_shot/progress.rs)
   owns the progress timer and upload round updates.
   [`src/one_shot/counts.rs`](./src/one_shot/counts.rs) formats counts for the
   spinner and schedules plain updates. [`src/one_shot/mode.rs`](./src/one_shot/mode.rs)

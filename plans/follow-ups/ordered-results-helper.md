@@ -56,7 +56,6 @@
 - **Related:**
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: its
     stop skip after a failed `consume` can live in this helper.
-  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its option C removes the assembly stream reads that option B here moves onto the helper.
   - `plans/follow-ups/indexed-results-helper.md`: the same kind of typed
     helper, for the indexed tasks. Design both together.
   - `plans/follow-ups/page-write-window-head-of-line.md`: its recommended

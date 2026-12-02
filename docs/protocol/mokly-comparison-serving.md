@@ -1,7 +1,5 @@
 # Comparison Generation And Serving
 
-Status: `build` and `publish` do not read the render store yet, so a view that their captures drop renders again. The [stage 1 render store milestone](../../plans/remote-render-cache.md#milestone-3-stage-1-the-render-store-in-build-and-publish) adds the reads.
-
 ## Generation And Serving
 
 A comparison generation is an immutable set of files under

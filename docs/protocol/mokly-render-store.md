@@ -1,6 +1,6 @@
 # Render Store
 
-Status: The sidecar release thread and finite file response bodies do not pause the writer yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them. `build` and `publish` do not read or write the store yet, and no command holds its entries above the bound yet. The [stage 1 render store milestone](../../plans/remote-render-cache.md#milestone-3-stage-1-the-render-store-in-build-and-publish) adds both.
+Status: The sidecar release thread and finite file response bodies do not pause the writer yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them. `build` and `publish` do not offer a document that renders again while they write their output yet, and a `build` or `publish` that ends while another process changes the store does not evict back to the bound yet. The [stage 1 render store milestone](../../plans/remote-render-cache.md#milestone-3-stage-1-the-render-store-in-build-and-publish) adds both.
 
 The render store keeps the complete documents that `mokly serve`, `mokly build`,
 and `mokly publish` render, so that a later command reuses them instead of

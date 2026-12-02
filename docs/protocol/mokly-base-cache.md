@@ -1,7 +1,5 @@
 # Base Preparation Cache
 
-Status: `build` and `publish` do not hold render entries above the namespace bound yet. The [stage 1 render store milestone](../../plans/remote-render-cache.md#milestone-3-stage-1-the-render-store-in-build-and-publish) adds that exception.
-
 The [base preparation contract](./mokly-base-preparation.md) defines source
 conversion and dependency selection. This page defines their retained storage.
 It also defines the bundle cache of compiled JavaScript, which both comparison

@@ -99,8 +99,9 @@
     projection cheaper, which B also affects.
   - `plans/follow-ups/skip-equal-before-snapshots.md`: it changes
     `Consumer::consume` in `comparison_consumer.rs`, which B extends.
-  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: the same cause,
-    a capture that drops views, for the head side.
+  - Commit `2252c571e` fixed the same cause for the head side: `build` and
+    `publish` now read a view that a capture drops back from the render store
+    when the store holds it, also for the base usage read of this item.
   - `plans/follow-ups/indexed-results-helper.md`: with B, the projection reads
     no base view, so its tasks become cheap, and the helper keeps the
     stylesheet scheduler as its main caller.

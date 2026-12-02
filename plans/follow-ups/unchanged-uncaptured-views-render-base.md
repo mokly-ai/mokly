@@ -19,9 +19,8 @@
   - **A.** Keep the base render of each uncaptured view. Effort: Small.
   - **B.** Let the base capture keep the 32-byte codec identity of each view that it drops, charged against its bound. A worker reads the head document of an uncaptured view and computes its identity. Equal identities send the view to the equal-document path. The base closure comes from a closure walk of that document on the base side, through a new `RenderGeneration` method in `mokly-graph`, so the base document never renders. The walk reads base sources, so it runs under the base side bound. A changed view keeps its base render. Effort: Large.
   - **C.** As B, but keep the base closure of each dropped view too, so that no base walk runs. The closure charge is most of the capture charge today, so the capture keeps fewer documents. Effort: Large.
-- **Left out:** An equal document key as the proof, because on Conductive #709 the slow views have different document keys on the two sides although their output is equal. A disk store for the views that a capture drops, because `plans/follow-ups/head-capture-overflow-renders-twice.md` holds that choice.
-- **Wider fix:** The disk-backed capture of `plans/follow-ups/head-capture-overflow-renders-twice.md` removes every second render, also this one.
+- **Left out:** An equal document key as the proof, because on Conductive #709 the slow views have different document keys on the two sides although their output is equal. A disk store for the views that a capture drops, because commit `2252c571e` already reads such a view back from the render store in `build` and `publish`.
+- **Wider fix:** None, because commit `2252c571e` fixed the wider problem: `build` and `publish` now read a view that a capture drops back from the render store when the store holds it, also on the base side.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/head-capture-overflow-renders-twice.md`: its disk-backed capture would make this item unnecessary.
 - **Recommendation:** B. It removes half of the sidecar renders of the phase for unchanged views at a cost of 32 bytes for each dropped view.
 - **Action:** fix after merge, apply B, because it needs a `mokly-graph` method and a new retained fact in the base capture, which need their own review.

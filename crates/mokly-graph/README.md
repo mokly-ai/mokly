@@ -15,7 +15,8 @@ writes no files.
 - Encode documents losslessly for the compact tier, the comparison capture,
   and the render store, and identify their exact codec input.
 - Read stored documents after a render cache miss and offer fresh documents
-  through an injected render store, without waiting for a write.
+  through an injected render store, without waiting for a write. A store that
+  writes during captures gets each view as soon as the view's checks allow.
 - Define the activity and memory boundaries that pause and measure the writer
   of the render store.
 - Render all views through an injected worker pool. A Serve background view
@@ -134,6 +135,16 @@ keeps only cross-view facts, and it records them, the warnings, and the
 aggregate failures at each view's turn. Inputs stay provisional until the final
 anchor and output-name checks succeed. Apart from the capture bound, the window
 holds at most one transient input or finished view for each render worker.
+
+A capture offers its fresh views to the injected `DocumentStore`. When
+`DocumentStore::writes_during_capture` holds, as for the store of `build` and
+`publish`, the worker offers a view without a fragment link as soon as its
+closure walk passes, before it encodes the view. A view with a fragment link
+needs the anchors of its side, so the capture offers it only after the whole
+side passes, as every capture does for a store that does not write during
+captures. A view that the capture then drops can come back from the store
+instead of rendering again, because each later read of the generation looks up
+the render cache, then the store.
 
 `RenderGeneration::uncached_documents` lists the routes whose document keys no
 cache tier or prepared render-store index holds. Its store probe uses the full

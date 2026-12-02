@@ -169,11 +169,10 @@
   - [serve-edit-background-pass-split.md](./serve-edit-background-pass-split.md):
     a shared cost, the warm Serve background pass, whose window the pool size
     bounds. That item left the default pool size to this item.
-  - [head-capture-overflow-renders-twice.md](./head-capture-overflow-renders-twice.md):
-    a shared cost, the second renders of the JavaScript views that neither the
-    head capture nor the render cache holds. Since #639, the sidecar capacity
-    limits how many of them render at once. The default limit bounds that
-    capacity. Memory admission can hold it below that limit.
+  - Commit `2252c571e` fixed the problem of a shared cost, the second renders
+    of the JavaScript views that neither the head capture nor the render cache
+    holds: `build` and `publish` now read such a view back from the render
+    store when the store holds it.
   - [conductive-cloud-build-time-check.md](./conductive-cloud-build-time-check.md):
     a shared cost, the build time of Conductive at `3371d05f2`. That task
     compares CLI 0.23.0 with 0.24.0 or later on the 4-vCPU template

@@ -1,7 +1,5 @@
 # Static Build
 
-Status: `build` and `publish` do not read or write the render store yet. The [stage 1 render store milestone](../../plans/remote-render-cache.md#milestone-3-stage-1-the-render-store-in-build-and-publish) adds it.
-
 ## Scope
 
 `mokly build` validates the catalogue, renders every view in memory or reads it

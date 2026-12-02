@@ -93,9 +93,10 @@
   `output.stage` spans. It also records one managed cloud build interval of
   conductive with the new release and its build reference.
 - **Related:**
-  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: the
-    `output.stage` span of step 2 gives the cloud cost of the second renders
-    that its option A keeps.
+  - Commit `2252c571e` fixed the problem of the second renders that the
+    `output.stage` span of step 2 holds: `build` and `publish` now read a view
+    that the head capture drops back from the render store when the store
+    holds it.
   - `plans/follow-ups/runner-base-install-not-measured.md` and
     `plans/follow-ups/production-ingest-timing-not-reviewed.md`: the same kind
     of measurement on a real repository build.

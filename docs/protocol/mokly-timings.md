@@ -1,6 +1,6 @@
 # Startup Diagnostics And Scale Fixtures
 
-Status: Writer resumes do not emit the required store state record yet. The [writer resume state item](../../plans/follow-ups/render-store-resume-state-record.md) adds it. `build` and `publish` do not write `render.store` records yet, the 2 GiB render store bound is not in force yet, and the `build` scenario does not record a warm run yet. The [stage 1 render store milestone](../../plans/remote-render-cache.md#milestone-3-stage-1-the-render-store-in-build-and-publish) adds them. No command writes the `cache.*` spans yet. The [stage 2 cache exchange milestone](../../plans/remote-render-cache.md#milestone-5-stage-2-the-cache-exchange-in-mokly-publish) adds them.
+Status: Writer resumes do not emit the required store state record yet. The [writer resume state item](../../plans/follow-ups/render-store-resume-state-record.md) adds it. No command writes the `cache.*` spans yet. The [stage 2 cache exchange milestone](../../plans/remote-render-cache.md#milestone-5-stage-2-the-cache-exchange-in-mokly-publish) adds them.
 
 ## Opt-In Timings
 

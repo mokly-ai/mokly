@@ -30,8 +30,10 @@ boundary, which this crate implements. `mokly-render` renders both sides. `mokly
 - Store source, dependency, bundle, and render caches outside the repository.
 - Implement the sidecar's bundle store over the bounded `bundles` kind.
 - Implement the render store of `mokly-graph` over the bounded render kind,
-  with one writer outside the render path.
+  with one writer outside the render path for Serve, `build`, and `publish`.
 - Bound cache bytes, retain active leases, and evict the least used entries.
+  A `build` or `publish` holds the render entries that it reads or writes
+  until it ends, above the bound when needed.
 - Compare all package manifests and lockfiles before dependency selection.
 - Install base dependencies with scripts disabled by default, a deadline, and a
   size bound. The working-tree configuration or CLI can opt into scripts.
@@ -118,15 +120,30 @@ owns the entry format, the fault classes, the locks, and the bound.
 
 `RenderDisk` implements `SegmentCache` over the `renders` kind of the same
 namespace. It shares the receipts, the durable publication, the stripes, and
-the eviction of the bundle kind, under its own fixed bound,
+the eviction of the bundle kind, under its own fixed bound of 2 GiB,
 `render_store::CAPACITY`. `CachedDocuments` implements `DocumentBackend` over
 it. Each entry is one segment of at most 64 documents and 2 MiB, keyed by the
-digest of its bytes. A process inventories the kind once, checks each whole
-segment, and indexes at most 16,384 documents, from the most recently used
-segment down. Each read then checks the identity of its segment and the digest
-of its document. An access counter under the namespace lock orders the
-segments, so a read scans no entries. Only a segment publication scans the
-kind, to make room under the bound.
+digest of its bytes. A process inventories the kind once, evicts it back to
+the bound, and checks each whole segment. Serve then indexes at most 16,384
+documents, from the most recently used segment down.
+`CachedDocuments::for_command` lifts that limit for `build` and `publish`, so
+they index every stored document. Each read then checks the identity of its
+segment and the digest of its document. An access counter under the namespace
+lock orders the segments, so a read scans no entries. A segment publication
+scans the kind to make room under the bound.
+
+`RenderDisk::with_command_leases` gives the render kind of a `build` or
+`publish` the command leases of the private `render_leases` module. The
+command holds a shared lease on each segment that it reads or publishes until
+it ends. Eviction, a replacement, and the removal of a rejected entry take
+that lease exclusively, so they skip a held segment. When held segments leave
+no room, a publication of the command still proceeds, and the store passes its
+bound. `DocumentBackend::finish` releases the leases after the writer joins,
+and then evicts the kind back to the bound through a `DiskCache` that no
+command cancellation stops, so a failed or cancelled command also cleans up. A
+namespace lock that another process holds skips that eviction, and a later
+open or publication evicts instead.
+
 `DocumentWriter` implements the `DocumentStore` of `mokly-graph`. It admits
 only keys, under the bounds of `WriterLimits`. `DocumentWriter::activity` gives
 the `WriteActivity` whose leases Serve work holds while it runs, and
@@ -140,21 +157,33 @@ The state records carry the known capacities and the charges of the writer's
 buffers in `StoreMemory`.
 `DocumentWriter::prepared` starts that thread with its writes paused. The
 thread first prepares the native identity of its `Startup` and the index, and
-`resume` then releases the writes. `ImageIdentity` reads the identity once
+`resume` then releases the writes. Serve uses this start.
+`DocumentWriter::one_shot` starts the writer of a `build` or `publish`. It
+prepares the identity and the index on the calling thread before the command
+renders, and it admits each write at once. Through
+`DocumentStore::writes_during_capture`, it lets a capture offer a view before
+the whole side passes validation, under the offer rule of `mokly-graph`. The
+writer stops at a command cancellation before each encode and each save.
+`DocumentWriter::finish` drains the writes that a successful command holds,
+and `DocumentWriter::shutdown` drops them. For a one-shot writer, both join
+the writer and then call `DocumentBackend::finish`, and a failure there gives
+the directory warning once. `ImageIdentity` reads the identity once
 through `SystemImage`. On Linux, it digests the embedded build nonce and the
 running image through `/proc/self/exe`, and it gives no identity when the image
 changes during the read. On other targets, it digests the nonce alone.
 The [render store contract](../../docs/protocol/mokly-render-store.md) owns the
 identity, the read rules, the entry format, the fault classes, and the bound.
 
-`entry_lock_path` in `cache_lock.rs` maps each kind and key to its lock file in
-one place. The bundle and render kinds use 256 fixed stripes, selected by the
-first byte of the key. The source and dependency kinds keep one lock file for
-each key, because their callers wait for locks and hold long leases. A shared
-stripe there could make a build wait for an unrelated lease, or for its own. The
-stripe layout is fixed for the `bundles` and `renders` directories, because
-every release must use the same lock file for an entry. A later layout needs a
-new directory.
+`entry_lock_path` in `cache_lock.rs` maps each kind and key to its entry lock
+file in one place. The bundle and render kinds use 256 fixed stripes, selected
+by the first byte of the key. The command leases of the render kind use one
+more lock file for each segment, `locks/lease-<key>.lock`, from
+`render_leases::lock_path`. The source and dependency kinds keep one lock file
+for each key, because their callers wait for locks and hold long leases. A
+shared stripe there could make a build wait for an unrelated lease, or for its
+own. The stripe layout is fixed for the `bundles` and `renders` directories,
+because every release must use the same lock file for an entry. A later layout
+needs a new directory.
 
 `DependencyTiers` implements `dyn Dependencies`. `InputReader` and
 `WorkingInputs` read manifests and lockfiles from the base blobs and from the
@@ -213,11 +242,13 @@ so each view also gets the 32-byte identity of its codec input.
 left for the views that wait for their turn. Each waiting view and each kept
 view holds its identity, and the capture budget charges it. The render cache
 keeps no identity. Inputs that do not fit the capture budget, and kept views
-that fail to restore, read from their side's source.
+that fail to restore, read from their side's source. The source reads the
+render cache, then the render store, and renders again only when neither holds
+the document.
 A usage read of a kept view returns its retained usage without a restore, so
 it needs no source fallback. Serve head reads use the bounded render cache and
-render again on the head root only when neither cache tier holds the document.
-Build head reads use the head capture. Each result holds at most one base
+the render store, and render again on the head root only when neither holds
+the document. Build head reads use the head capture. Each result holds at most one base
 capture, and a build result also holds one head capture. A result that reuses
 a kept base reads that capture and adds no second base capture. The
 [comparison serving contract](../../docs/protocol/mokly-comparison-serving.md)
@@ -621,8 +652,13 @@ dependencies, and no test uses the internet.
   compilation digest.
 - [`src/render_store.rs`](./src/render_store.rs) defines `RenderDisk`,
   `SegmentCache`, `CachedDocuments`, `DocumentBackend`, `WriteOutcome`, and
-  `CAPACITY`, the render kind and its document backend. The private
-  [`src/render_disk.rs`](./src/render_disk.rs) runs the one inventory.
+  `CAPACITY`, the render kind and its document backend.
+  `RenderDisk::with_command_leases` and `CachedDocuments::for_command` set up
+  the store of a `build` or `publish`. The private
+  [`src/render_disk.rs`](./src/render_disk.rs) runs the one inventory, which
+  evicts back to the bound, and takes the command lease of each read. The
+  private [`src/render_leases.rs`](./src/render_leases.rs) holds the command
+  leases and releases them before the final eviction.
   [`src/render_store_state.rs`](./src/render_store_state.rs) prepares the
   index from that inventory and handles entry and store faults.
   [`src/render_store_read.rs`](./src/render_store_read.rs) reads one position
@@ -650,9 +686,13 @@ dependencies, and no test uses the internet.
   [`src/render_memory.rs`](./src/render_memory.rs) updates the `StoreMemory` of
   the state records.
 - [`src/render_writer_control.rs`](./src/render_writer_control.rs) defines
-  `Startup` and `DocumentWriter::prepared`, the paused writer start that
-  prepares the identity and the index, and `DocumentWriter::activity` and
-  `DocumentWriter::bind_readiness`.
+  `Startup`, `DocumentWriter::prepared`, the paused writer start of Serve,
+  which prepares the identity and the index on the writer thread, and
+  `DocumentWriter::one_shot`, the writer start of `build` and `publish`, which
+  prepares them before the command renders. It also defines
+  `DocumentWriter::activity`, `DocumentWriter::bind_readiness`,
+  `DocumentWriter::finish`, which drains the held writes, and
+  `DocumentWriter::shutdown`, which drops them.
 - [`src/render_identity.rs`](./src/render_identity.rs) defines
   `NativeIdentity`, the native build identity that the writer prepares, and
   [`src/render_image.rs`](./src/render_image.rs) defines `ImageIdentity`,

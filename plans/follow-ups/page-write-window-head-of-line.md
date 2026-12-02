@@ -84,9 +84,10 @@
   "because one slow view then stops new starts". Commit `77021d88c` (#452)
   added the sliding capture window for that reason.
 - **Related:**
-  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: it describes
-    the same second renders at `assembly_views.rs:87`, and its fixes remove
-    most of them, so this loss would shrink.
+  - Commit `2252c571e` fixed the problem of the second renders at
+    `assembly_views.rs:87`: the page-write stream now reads a view that the
+    head capture drops back from the render store when the store holds it, so
+    fewer of its views render.
   - `plans/follow-ups/ordered-results-helper.md`: it keeps index order in a
     shared stream helper, which conflicts with B's completion-order writes.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: it changes
