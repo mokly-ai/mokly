@@ -237,12 +237,12 @@ for each worker, like the stream.
 
 Depends on: none
 
-- [ ] Add a red unit test: the projection of static output schedules its
+- [x] Add a red unit test: the projection of static output schedules its
       details on the generation's task scheduler and keeps the result of the
       sequential projection when the tasks finish in another order.
-- [ ] Add a red unit test: the first failed detail in path order returns
+- [x] Add a red unit test: the first failed detail in path order returns
       its error, whatever order the tasks finish in, and later details skip.
-- [ ] Implement design call 1, option A, in
+- [x] Implement design call 1, option A, in
       `crates/mokly-static/src/comparison_details.rs`.
 - [ ] Update the `mokly-static` README.
 - [ ] Record design call 1, option E, and design call 2, option D, as
