@@ -555,7 +555,7 @@ core's real output runs against both readers.
 ### 16. No rule names the component of slot content
 
 - **Severity:** Medium. **Effort:** Small.
-- **Source:** Design. The brainstorm of option I of decision 8 raised it on 2026-12-02, as the first root question of its item 16. The options check of 2026-12-02 ran on it.
+- **Source:** Design. The brainstorm of option I of decision 8 raised it on 2026-12-02, as the first root question of its item 16. The options check of 2026-12-02 ran on it, and a second options check of the same day read it after the split.
 - **Category:** Docs or spec.
 - **Location:** decision 7 of this plan, `docs/protocol/mokly-viewer-element-selection.md:13-20` and `:110-117`, `docs/protocol/mokly-component-inspector-design.md:105-117`, and `docs/protocol/mokly-component-usage-records.md:19-22`.
 - **Terms:**
@@ -621,7 +621,7 @@ core's real output runs against both readers.
 - **Previous examples:** The design call of 2026-12-01 in the design section "Viewer": Escape follows the path that the Selection section draws. Decision 7's option F of 2026-12-01.
 - **Related:** Decision 16 holds the first root question of the same brainstorm item: it shapes the tree that B follows, and C's "component that holds it" is its measure. Decision 15: under its C, the Layers tree replaces the path that Escape follows today. Decision 14: under B, Escape follows the tree wherever the tree lives. On a frame without element details, B and C climb component rows in the order of the open note "nested from its usage". The open note on the active frame, in the design section "Browse and Inspect", applies to every step-up Escape.
 - **Recommendation:** C, changed from B by the second options check. Under decision 7's D, the first click selects the innermost component, so Escape usually starts on a nested component. From there B needs a median of 5 presses to clear on the example's product views and 11 on the design mockups, and C needs 1 and 2, while it still climbs out of every nested component. B is the option if Cal wants Escape to follow the tree row by row, and E can join C.
-- **Action:** ask the user, because B changes the built rule that Escape clears a selected component. Decision 7 left Escape for nested components to Cal.
+- **Action:** ask the user, because C changes the built rule that Escape clears a selected component. Decision 7 left Escape for nested components to Cal.
 
 ### 18. A full page load opens Inspect
 
