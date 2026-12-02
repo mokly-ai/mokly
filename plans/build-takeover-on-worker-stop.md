@@ -341,7 +341,7 @@ The merge with `main` is recorded in
       claim started after the stop. Update the lifecycle page and the
       deploy runbook, and delete
       `plans/follow-ups/build-shutdown-counts-lost-attempts.md`.
-- [ ] Review the Decision 3 change once. Record each finding as a
+- [x] Review the Decision 3 change once. Record each finding as a
       follow-up item, as Cal asked on 2026-12-02.
 - [ ] Run the complete gate again on the Decision 3 change.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
