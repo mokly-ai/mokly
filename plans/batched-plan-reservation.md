@@ -12,6 +12,7 @@ This change sends the reservation as set-based statements of at most 1,000 rows.
 - **User design calls, 2026-12-02:** keep the canonical blob lock order of `docs/protocol/cloud/persistence-publication-storage.md`. Chunk the statements at about 1,000 rows. Do not change `crates/mkc-publications/src/reservation/mod.rs` or `finish.rs`, because workspace 435 changes them. Expect no protocol change.
 - **User goal, 2026-12-02:** with a release API, local Postgres, a proxy that adds about 2.2 ms to each round trip, and a synthetic plan of 26,070 files with their own hashes plus the 48.7 MB Conductive index, the plan request ends in under 10 s. Measure 11,030 and 60,000 files too.
 - The items below hold the design calls of this plan. Each passed the decision test of the `decisions-and-findings` skill, so none waits for the user. The options check of 2026-12-02 is merged into each item. It changed the recommendations of items 1 and 4.
+- **Design call, 2026-12-02, from the implementation:** `reserve_blobs` receives a new row for every hash, built from the hash's first path, also when the snapshot read found a row. The read row still decides the checks, the keys of the paths and the pending list. Reason: Postgres checks the proposed row against the blob constraints before `ON CONFLICT` takes over, and the snapshot row of a referenced blob has no `unreferenced_at`, so it fails `(ref_count = 0) = (unreferenced_at IS NOT NULL)` as a proposed row with a zero count. A new row also gives every inserted row a fresh incarnation, which keeps the retention rule that a new incarnation has a new object key. The rejected alternative was a default `unreferenced_at` in the statement, which would let a row that the collector deleted after the snapshot come back with its old incarnation until the path insert fails.
 
 Contract owners:
 
@@ -132,11 +133,11 @@ Depends on: 1
 
 The store interface gains three batch calls. The Postgres store implements them with the statements of items 1 and 3, and keeps the single-row calls.
 
-- [ ] Add the red Postgres tests of the three calls, with stub bodies that return wrong values. See them fail on their assertions. They cover chunk boundaries, unsorted input, existing and new rows, and the reference counts.
-- [ ] Add a lock-order test of `reserve_blobs` in both directions: an existing lower hash held by another transaction, and a new lower hash that another transaction is inserting. Without a timeout or a sleep, it shows that the call takes no higher row before it gets the lower one.
-- [ ] Add a race test: the collector deletes a row after the reservation's snapshot read and before its reserve step. The attempt fails with a serialization failure that the store retries, and no path references the deleted row.
-- [ ] Implement the three calls in a new `crates/mkc-store-pg` module. Move the row mappings out of `blob.rs`, which is near the file cap.
-- [ ] Update the store interface and store READMEs.
+- [x] Add the red Postgres tests of the three calls, with stub bodies that return wrong values. See them fail on their assertions. They cover chunk boundaries, unsorted input, existing and new rows, and the reference counts.
+- [x] Add a lock-order test of `reserve_blobs` in both directions: an existing lower hash held by another transaction, and a new lower hash that another transaction is inserting. Without a timeout or a sleep, it shows that the call takes no higher row before it gets the lower one.
+- [x] Add a race test: the collector deletes a row after the reservation's snapshot read and before its reserve step. The attempt fails with a serialization failure that the store retries, and no path references the deleted row.
+- [x] Implement the three calls in a new `crates/mkc-store-pg` module. Move the row mappings out of `blob.rs`, which is near the file cap.
+- [x] Update the store interface and store READMEs.
 
 ## Milestone 3: Reservation uses the batch calls
 
@@ -144,17 +145,17 @@ Depends on: 2
 
 `reserve_candidates` in `crates/mkc-publications/src/reservation/reserve.rs` reads every hash, checks each in hash order, reserves every blob row, and attaches every path, with one call each.
 
-- [ ] Add the red unit test of the batched calls. See it fail on its assertion.
-- [ ] Change `reserve_candidates`. Keep `mod.rs` and `finish.rs` unchanged.
-- [ ] Move the reservation mocks of the existing unit tests to the batch calls, with every assertion kept.
-- [ ] Update the publications README.
+- [x] Add the red unit test of the batched calls. See it fail on its assertion.
+- [x] Change `reserve_candidates`. Keep `mod.rs` and `finish.rs` unchanged.
+- [x] Move the reservation mocks of the existing unit tests to the batch calls, with every assertion kept.
+- [x] Update the publications README.
 
 ## Milestone 4: Verification, commit, review, and pull request
 
 Depends on: 2, 3
 
-- [ ] Prove that the reserved rows and the answers to the CLI stay the same for the same plans, on `main` and on the branch. Save the proof under `.context/batched-upload-plan/`.
-- [ ] Measure 11,030, 26,070 and 60,000 files on the branch with the method of the baseline. The goal is under 10 s at 26,070 files. The baseline is `.context/batched-upload-plan/reports/baseline-main.txt`, and the statement costs are in `.context/batched-upload-plan/measure/explain.txt`.
+- [x] Prove that the reserved rows and the answers to the CLI stay the same for the same plans, on `main` and on the branch. Save the proof under `.context/batched-upload-plan/`. Evidence: `.context/batched-upload-plan/reports/equivalence-main-vs-branch.txt`.
+- [x] Measure 11,030, 26,070 and 60,000 files on the branch with the method of the baseline. The goal is under 10 s at 26,070 files. Evidence: `.context/batched-upload-plan/reports/series-branch.txt` and `.context/batched-upload-plan/reports/repeat-series.txt`. The baseline is `.context/batched-upload-plan/reports/baseline-main.txt`, and the statement costs are in `.context/batched-upload-plan/measure/explain.txt`.
 - [ ] Run the targeted tests, the repository suite and the complete gate named in `AGENTS.md`.
 - [ ] Commit with Conventional Commits and push the branch.
 - [ ] Review the complete local diff against `origin/main` with the `implementation-review` skill after the push. Report the findings, then apply the fix rule: fix the `fix now` findings, record follow-up items under `plans/follow-ups/` for the rest, re-review once, and report.
