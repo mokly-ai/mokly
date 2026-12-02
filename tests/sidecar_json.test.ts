@@ -183,11 +183,13 @@ function sortedGetters(trace: string[]) {
   return value;
 }
 
-class ReversedArray extends Array<unknown> {
-  *[Symbol.iterator]() {
+/** An array subclass whose prototype gives a reversed iterator. */
+class ReversedArray extends Array<unknown> {}
+Object.defineProperty(ReversedArray.prototype, Symbol.iterator, {
+  value: function* (this: unknown[]) {
     for (let index = this.length - 1; index >= 0; index--) yield this[index];
-  }
-}
+  },
+});
 
 test("sidecar JSON reads arrays, proxies, and getters as the original encoder", () => {
   const cases: {

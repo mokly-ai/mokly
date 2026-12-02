@@ -56,6 +56,18 @@ A paired replay runs each request on two dists in one process, in alternating or
 - A walk that proves a value safe for the native `JSON.stringify` gains nothing: the instance, slot, and marker records have unsorted keys, so the walk falls back at once.
 - 9.8% of the render time is about 127 s of the 1,301 s of sidecar time. The build saves 32 s when the 4 CPUs are its only limit, and about 105 s when each render is on its critical path. So the estimate for the whole build is 2.4% to 7.8%. Only a whole-build measurement on the template settles it.
 
+## Acceptance
+
+Cal's official check of `a92e815bc`, 2026-12-02: E2B `mokly-build-v11`, untimed `mokly build --base 9d94cdcc` of Conductive #709. Both arms used the release core of `deb0bcc13`, the control with `main`'s `mokly/dist` and the candidate with this branch's dist, both in each sandbox.
+
+| Sandbox | Order | `main`  | Branch | Change        | Lowest MemAvailable | Max swap  | Output digest |
+| ------- | ----- | ------- | ------ | ------------- | ------------------- | --------- | ------------- |
+| 1       | AB    | 987 s   | 921 s  | −66 s (−6.7%) | 1,387 → 1,356 MiB   | 0 → 1 MiB | equal         |
+| 2       | BA    | 1,050 s | 964 s  | −86 s (−8.2%) | 1,302 → 1,474 MiB   | 1 → 1 MiB | equal         |
+| 3       | AB    | 813 s   | 784 s  | −29 s (−3.6%) | 1,293 → 1,287 MiB   | 1 → 1 MiB | equal         |
+
+The mean is −60 s (−6.1%), shorter in 3 of 3 pairs, against a bar of at least 3% with every pair shorter. The digest covers all 11,645 output files. The lowest MemAvailable is 45 MiB higher on the mean.
+
 ## Decisions
 
 ### 1. Which byte-neutral render work leaves each render
@@ -129,19 +141,21 @@ Evidence: `.context/later-gains/tests/break-checks-json.txt` and `targeted-1.txt
 
 Depends on: 1, 2
 
-- [ ] Run the randomized comparisons of the reader and the encoder once. Save their output under `.context/later-gains/`.
-- [ ] Replay the recorded Conductive requests against the dist of `main` and of this branch, paired. Save the frame hashes and the times.
-- [ ] Build Conductive PR #709 and `examples/basic` with `main` and with this branch. Compare the output trees, the standard output, and the distinct warning and diagnostic lines byte for byte.
-- [ ] Confirm that each tested dist holds the code that it claims.
+- [x] Run the randomized comparisons of the reader and the encoder once. Save their output under `.context/later-gains/`.
+- [x] Replay the recorded Conductive requests against the dist of `main` and of this branch, paired. Save the frame hashes and the times.
+- [x] Build Conductive PR #709 and `examples/basic` with `main` and with this branch. Compare the output trees, the standard output, and the distinct warning and diagnostic lines byte for byte.
+- [x] Confirm that each tested dist holds the code that it claims.
 - [x] Rewrite `plans/follow-ups/sidecar-render-later-gains.md` into the decision item of the style `Scope` element: its measured gain, its `$ACTION_KEY` risk, a guarded option, and the decoder's measured non-gain.
+
+Evidence: `.context/later-gains/proofs/out/` and `.context/later-gains/replays/paired-branch1-full/`.
 
 ## Milestone 4: Verification, commit, review, and pull request
 
 Depends on: every other milestone
 
 - [ ] Run the targeted tests, the repository suite, and the complete gate named in `AGENTS.md`.
-- [ ] Commit with Conventional Commits and push the branch. Send the SHA to Cal for the official E2B check.
-- [ ] Review the complete local diff against `origin/main` with the `implementation-review` skill after the push. Report the findings, then apply the fix rule: fix the `fix now` findings, record follow-up items under `plans/follow-ups/` for the rest, re-review once, and report.
+- [x] Commit with Conventional Commits and push the branch. Send the SHA to Cal for the official E2B check.
+- [x] Review the complete local diff against `origin/main` with the `implementation-review` skill after the push. Report the findings, then apply the fix rule: fix the `fix now` findings, record follow-up items under `plans/follow-ups/` for the rest, re-review once, and report.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the plan".
 - [ ] Open the pull request. Its description gives the decisions and the design calls of this plan with their dates, a permalink to this plan, and the follow-up items that the change adds.
 - [ ] Wait for CI with the `ci-wait.sh` script of the `finish-work` skill. Send the pull request link and the SHA to Cal.
