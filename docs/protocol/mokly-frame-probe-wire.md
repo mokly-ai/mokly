@@ -1,6 +1,6 @@
 # Frame Probe Handshake And Wire Protocol
 
-Status: Version 5 carries no element messages until [Milestone 6 of the element inspection plan](../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5).
+Status: Version 5 carries no element messages until [Milestone 6 of the element inspection plan](../../plans/element-inspection.md#milestone-6-frame-probe-element-messages).
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines how `postMessageAdapter` mounts a frame on a separate origin and

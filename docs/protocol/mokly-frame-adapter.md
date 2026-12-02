@@ -1,6 +1,6 @@
 # Viewer Frame Adapter
 
-Status: `postMessageAdapter` reports no `element` and no click without an instance key yet. [Milestone 6 of the element inspection plan](../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5) adds them.
+Status: `postMessageAdapter` reports no `element` and no click without an instance key yet. [Milestone 6 of the element inspection plan](../../plans/element-inspection.md#milestone-6-frame-probe-element-messages) adds them.
 
 ## Public Interface
 

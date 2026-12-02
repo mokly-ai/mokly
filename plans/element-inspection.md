@@ -222,6 +222,9 @@ minified, uncompressed bytes.
 - On 2026-12-02, the second review fix of Milestone 5 raised the budget to
   15,104 bytes under the same rule. The cover check that walks the browser's
   hit stack made the probe 15,002 bytes.
+- On 2026-12-02, the merge of `main` with pull request #642 raised the
+  budget to 15,360 bytes under the same rule. The probe with the canvas pan
+  over inactive frames and the element inspection is 15,339 bytes.
 - The live presence plan states the older 11,264-byte budget. Whichever change
   lands second raises the budget again, under the same rule.
 
@@ -1098,20 +1101,28 @@ Serve and the static build use this adapter.
 Evidence: `.context/element-inspection/checks/m5-orchestrator.log` and
 `.context/element-inspection/m5-serve-result.json`.
 
-## Milestone 6: Frame probe wire version 5
+## Milestone 6: Frame probe element messages
 
-Depends on: 5
+Depends on: 5, 14
 
-Carry the element messages across origins.
+Carry the element messages across origins. The frame's part of the Inspect
+mode of decision 8 waits for decisions 13 and later.
 
-- [ ] Add version 5 to `packages/frame/src/probe/schema.ts` and
-      `packages/frame/src/probe/values.ts`, and delete version 4.
+Design call (2026-12-02): pull request #642 on `main` took wire version 5
+for the canvas pan over inactive frames, and keeps a version 4 session for a
+page that an earlier Mokly built. The element messages go into the first wire
+version that no release has shipped when this milestone merges: version 5
+while no release has shipped it, else version 6. The adapter keeps every
+earlier session that the wire page keeps, and such a session gets no element
+inspection, as a version 4 session gets no plain-wheel pan.
+
+- [ ] Add the element requests and events to `packages/frame/src/probe/schema.ts`
+      and `packages/frame/src/probe/values.ts`, in the wire version of the
+      design call above. Keep the earlier sessions of
+      `docs/protocol/mokly-frame-probe-wire.md`, section "Earlier Probes".
 - [ ] Add the element requests and events to the probe and to
       `postMessageAdapter`, with the element pick rule and the measurement
       of a list of elements.
-- [ ] Move the earlier-version check in
-      `packages/frame/src/adapters/earlier_probe.ts` from version 3 to
-      version 4.
 - [ ] Raise the budget in `packages/frame/tests/probe_budget.test.ts` to the
       measured size of the built probe, rounded up to the next 256 bytes, as
       decision 4 chose. Add new private names to
@@ -1119,12 +1130,15 @@ Carry the element messages across origins.
 - [ ] Remove the repeated size check from `tests/probe_inert.test.ts` under
       the removal rule of the `testing` skill, because
       `packages/frame/tests/probe_budget.test.ts` covers it.
-- [ ] Update the frame tests and the browser specs that name version 4.
-- [ ] Update the follow-up items that name wire version 4, such as step 4 of
-      `plans/follow-ups/probe-nested-range-candidate-search.md`, and the items
-      that name the size check of `tests/probe_inert.test.ts` as a budget check.
-- [ ] Add an "Upgrade to frame wire version 5" section to the shipped guide
-      `docs/guides/start/upgrade.md`, beside its version 4 section, with the
+- [ ] Update the frame tests and the browser specs for the new messages and
+      for each kept earlier session.
+- [ ] Update the follow-up items that name the latest wire version, such as
+      step 4 of `plans/follow-ups/probe-nested-range-candidate-search.md`,
+      and the items that name the size check of `tests/probe_inert.test.ts`
+      as a budget check.
+- [ ] When the element messages take a new wire version, add its "Upgrade to
+      frame wire version" section to the shipped guide
+      `docs/guides/start/upgrade.md`, beside the version 5 section, with the
       `external docs implementor`.
 - [ ] Regenerate the cloud contract fixtures, which hold the probe bytes.
 
@@ -1251,6 +1265,65 @@ Show private comparisons and previous versions as the mockups draw them.
       describe the overlay. Branch: `calummoore/element-inspection-host-transport-m10-cin5`.
 - [x] Smoke-test a private comparison and a private previous version in the
       local cloud stack of `npm run dev:cloud`. Branch: `calummoore/element-inspection-host-transport-m10-cin5`.
+
+## Milestone 13: Answers of 2026-12-02 in the Rust core
+
+Depends on: 3, 9
+
+Apply Cal's answers of 2026-12-02 to the open review items of the core maps
+branch, and the Rust side of decision 9.
+
+- [ ] Review item 46, option E: one alignment call gets a work budget that
+      every stage charges, with the strings of both maps first mapped to
+      shared integer ids and their bytes charged. Past the budget, `align`
+      returns a typed "too large" result. Document both in
+      `docs/protocol/mokly-element-references.md`. Delete
+      `plans/follow-ups/alignment-call-has-no-work-bound.md`.
+- [ ] Decision 9, option E: list the rules of a valid map once in
+      `docs/protocol/mokly-element-map.md`, check them in a Rust reader in
+      `mokly-model`, and test the reader with one corpus of broken maps and
+      of the core's real output, which the viewer's reader of Milestone 7
+      also runs.
+- [ ] Review item 44: `align` takes a map that the Rust reader checked.
+      Delete `plans/follow-ups/alignment-invalid-owner-gives-certain-match.md`.
+- [ ] Review item 3, option B: give the serializer one rule for nested
+      `noscript` end tags, and test both scripting modes. Delete
+      `plans/follow-ups/nested-noscript-changes-element-numbers.md`.
+- [ ] Update the related follow-up items that these answers change, and
+      regenerate the cloud contract fixtures if their bytes change.
+
+## Milestone 14: The element pick under a box limit
+
+Depends on: 5
+
+Apply Cal's answer of 2026-12-02 to finding 81 of the Milestone 5 review.
+
+- [ ] Option D: in the shared runtime, read the element from the browser's
+      hit test before the instance read. During an element pick, a box limit
+      of the instance read gives the pick's hover and click `key: null` and
+      empty `boxes`, and the frame sends no `limit` event. A click on any
+      numbered element reports it and stops its default action. A usage or
+      marker failure still ends the pick.
+- [ ] Write both changed rules in `docs/protocol/mokly-frame-elements.md`,
+      section "Element Pick", and in the reuse rule of
+      `docs/protocol/mokly-frame-probe-wire.md`.
+- [ ] Add runtime tests for hover and click with targets outside and inside
+      an instance that passes each of the three box limits. Delete
+      `plans/follow-ups/element-pick-ends-on-instance-box-limit.md`.
+
+## Milestone 15: Answered follow-up items
+
+Depends on: none
+
+Apply Cal's answers of 2026-12-02 to two follow-up items that the review of
+the host transport branch raised.
+
+- [ ] Option A of `plans/follow-ups/product-style-rules-without-a-writer.md`:
+      delete the product style rules that no code writes, with a recorded
+      search for each, and delete the item.
+- [ ] Option B of `plans/follow-ups/related-lines-name-deleted-items.md`: fix
+      the stale references to deleted items, check the follow-up references
+      in `tests/markdown_links.test.ts`, and delete the item.
 
 ## Milestone 12: Verification, commit, review, and pull request
 

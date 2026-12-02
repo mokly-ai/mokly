@@ -1,6 +1,6 @@
 # Frame Probe
 
-Status: The probe has no element support yet. [Milestone 6 of the element inspection plan](../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5) adds it and raises the budget under the rule below.
+Status: The probe has no element support yet. [Milestone 6 of the element inspection plan](../../plans/element-inspection.md#milestone-6-frame-probe-element-messages) adds it and raises the budget under the rule below.
 
 The frame probe is the in-frame script of the cross-origin
 [frame adapter](./mokly-frame-adapter.md). The

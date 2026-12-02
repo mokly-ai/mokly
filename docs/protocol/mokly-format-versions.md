@@ -1,6 +1,6 @@
 # Combined Path And Output Format Versions
 
-Status: The viewer reads no element map until [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer). Frame wire version 5 carries no element messages until [Milestone 6](../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5).
+Status: The viewer reads no element map until [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer). Frame wire version 5 carries no element messages until [Milestone 6](../../plans/element-inspection.md#milestone-6-frame-probe-element-messages).
 
 ## Version Inventory
 
