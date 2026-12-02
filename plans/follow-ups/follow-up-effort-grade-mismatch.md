@@ -79,6 +79,8 @@
 - **Related:**
   - `plans/follow-ups/follow-up-code-lists-go-stale.md`: another rule for the shared `plans` skill from the same review. The two can change the skill in one pull request.
   - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: it changes the same skill pages.
+  - `plans/follow-ups/follow-up-pointer-form.md`: the same template. Its option B changes the **Location** placeholder of `skills/plans/templates/follow-up.md`, whose grade line option B here changes.
+  - `plans/follow-ups/follow-up-status-line-step.md`: the same template. Its option C changes the **Done when** placeholder.
 - **Recommendation:** B. It fixes the 15 open items and prevents new cases
   with one sentence. C best protects the scores, but it changes a shared
   script.

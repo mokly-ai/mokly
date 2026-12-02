@@ -57,6 +57,8 @@
 - **Previous examples:** none outside these records.
 - **Related:**
   - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: it changes the same skill pages.
+  - `plans/follow-ups/follow-up-pointer-form.md`: the same template. Its option B changes the **Location** placeholder of `skills/plans/templates/follow-up.md`, to which option A here adds a kind.
+  - `plans/follow-ups/follow-up-status-line-step.md`: the same template. Its option C changes the **Done when** placeholder.
 - **Recommendation:** A. It keeps the records where speed work looks first,
   and it stops them from counting as open work.
 - **Action:** ask the user, because option A changes the shared `plans`

@@ -36,5 +36,7 @@
   - `plans/follow-ups/query-parsers-bypass-contract-types.md`, same class. Its task stayed outside the follow-up list until the plans migration, as the previous examples above say.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same code. Its option B adds a report mode to `follow-ups.sh`, whose list options B and D here change.
   - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: it changes the same skill pages.
+  - `plans/follow-ups/follow-up-status-line-step.md`: the same page, `references/follow-up-items.md`. Its option B adds a step to "Adding an item".
+  - `plans/follow-ups/partial-fix-narrows-item.md`: the same section, "Working on an item". Its option B adds a rule for a branch that fixes part of an item, and option C here tells the branch that fixes an item to move each open choice to its own item first.
 - **Recommendation:** D. It fixes the rules and the score where every repository reads them.
 - **Action:** ask the user, because condition 6 holds: the item is about process, and the change lives in the shared skills repository.

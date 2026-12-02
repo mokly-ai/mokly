@@ -113,6 +113,19 @@
     the same code. Its option B adds a report mode to the listing helper,
     whose list option B here changes.
   - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: it changes the same skill pages.
+  - `plans/follow-ups/follow-up-pointer-form.md`: the same template. Its
+    option B changes the **Location** placeholder of
+    `skills/plans/templates/follow-up.md`, whose **Kind** field options C and
+    D here change.
+  - `plans/follow-ups/follow-up-status-line-step.md`: the same section,
+    "Adding an item" of `skills/plans/references/follow-up-items.md`. Its
+    option B adds a step there.
+  - `plans/follow-ups/multi-pull-request-plan-milestones.md`: the same file,
+    `skills/plans/SKILL.md`. Its option B changes the sections "Milestones"
+    and "Completion boundary".
+  - `plans/follow-ups/partial-fix-narrows-item.md`: the same page,
+    `skills/plans/references/follow-up-items.md`. Its option B adds a rule to
+    "Working on an item".
 - **Recommendation:** B. It shows every pending choice at once,
   reads the field that is already the authority, and needs no migration.
   D best separates origin and approval state as data, but it is Large, and

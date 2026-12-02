@@ -32,28 +32,39 @@
     `crates/mokly-compare/src/comparison.rs:39` and
     `crates/mokly-compare/src/comparison_reuse.rs:120`. It reads both sides of
     every paired view.
-- **Background:** With Changes, `mokly build` and `mokly publish` project the
-  workspace of every entry detail after the page writes, in
-  `crates/mokly-static/src/comparison_details.rs`. The projection runs one
-  task for each detail on the render workers. For each paired view whose head
-  usage is ready, it reads the base usage to list the caller props that
-  changed, the `inputChanges` of the detail. This read gets a base view that
-  the 256 MiB base capture does not keep from the render cache, then from the
-  render store, the on-disk store of rendered documents. It renders the view
-  again only when neither holds it. Stage 1 of `plans/remote-render-cache.md`
-  added the render store read to `build` and `publish`. Before stage 1, such a
-  view rendered again unless the render cache held it. Serve projects its
-  details through the same code, at
-  `crates/mokly-server/src/changes_detail.rs:82` and
-  `crates/mokly-server/src/comparison_metadata.rs:55`. The view comparison
-  already holds every usage of both sides, from
-  `crates/mokly-compare/src/comparison_consumer.rs:213-228` to
-  `affected::collect` at `crates/mokly-compare/src/comparison.rs:219`.
-  Another build measured the stage 1 branch before its last fixes, on
-  2026-12-02: conductive at `9c2f1198a` with Changes against `3371d05f2`,
-  with an empty render store, on a development computer with 4 vCPU and
-  7.76 GiB. It made 15,114 sidecar renders, against 47,158 with mokly `main`
-  at `0af02ed9a`. That record gives no count for the base usage reads alone.
+- **Background:**
+  - With Changes, `mokly build` and `mokly publish` project the workspace of
+    every entry detail after the page writes, in
+    `crates/mokly-static/src/comparison_details.rs`. The projection runs one
+    task for each detail on the render workers. For each paired view whose
+    head usage is ready, it reads the base usage to list the caller props
+    that changed, the `inputChanges` of the detail.
+  - This read gets a base view that the 256 MiB base capture does not keep
+    from the render cache, then from the render store, the on-disk store of
+    rendered documents. It renders the view again only when neither holds it.
+    Stage 1 of `plans/remote-render-cache.md` added the render store read to
+    `build` and `publish`. Before stage 1, such a view rendered again unless
+    the render cache held it.
+  - Serve projects its details through the same code, at
+    `crates/mokly-server/src/changes_detail.rs:82` and
+    `crates/mokly-server/src/comparison_metadata.rs:55`. The view comparison
+    already holds every usage of both sides, from
+    `crates/mokly-compare/src/comparison_consumer.rs:213-228` to
+    `affected::collect` at `crates/mokly-compare/src/comparison.rs:219`.
+  - Another build measured the stage 1 branch before its last fixes, on
+    2026-12-02: conductive at `9c2f1198a` with Changes against `3371d05f2`,
+    with an empty render store, on a development computer with 4 vCPU and
+    7.76 GiB. It made 15,114 sidecar renders, against 47,158 with mokly
+    `main` at `0af02ed9a`. That record gives no count for the base usage
+    reads alone.
+  - A CLI contains stage 1 when its `mokly build --debug-timings` writes
+    `render.store` records.
+  - No span of `docs/protocol/mokly-timings.md` times these reads alone.
+    `comparison_details::current` runs them inside the `output.stage` span,
+    after the page writes (`crates/mokly-static/src/assembly.rs:151`). #652,
+    which recorded the 96.2 s below, does not name the span that timed them.
+    So a new time measurement needs its own timer around
+    `comparison_details::current`.
 - **Problem:** The projection reads again each base view that the base capture
   dropped, although the view comparison already read its usage.
   Conductive pull request #709 at `fa86dd8b1` with the base `9d94cdcc` has
@@ -128,6 +139,15 @@
     stylesheet scheduler as its main caller.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: its option C
     adapts the same projection code in `comparison_details.rs`.
+  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: the same cause,
+    a capture that drops views, for the head side. A dropped view renders
+    again there when the render store does not hold it.
+  - `plans/follow-ups/serve-skips-offers-of-rerendered-views.md`: the same
+    cause in Serve. Serve's projection reads each base view that its capture
+    dropped through the same code, and Serve never offers a view that renders
+    again outside a capture. So such a view can render again in each later
+    classification. Its option A offers the view after its checks, and B here
+    removes the read.
 - **Recommendation:** B. It removes the second read of each dropped base view,
   5,882 base documents in the measurement before stage 1, and the comparison
   already holds both usages, so only the changed props stay longer.

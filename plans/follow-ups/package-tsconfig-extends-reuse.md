@@ -295,6 +295,13 @@
     its option E is the same kind of esbuild observer as I. Each item can
     merge alone.
   - [marked-scope-read-reuse.md](./marked-scope-read-reuse.md): the same configuration chain. A cache of scope reads changes nothing for a package `extends`, because that file gets no scope read result.
+  - [render-store-key-checkout-paths.md](./render-store-key-checkout-paths.md):
+    the same inputs. Each `extends` target that the sidecar reads enters
+    `metadataIdentity`, the store key part for the compilation inputs that no
+    render input key covers. Option C of that item names each such input with
+    a logical name. An absolute target that B, F, or G records here, outside
+    the source root and the dependency roots, has no logical name. So under
+    that option, its views leave the reuse of stored documents.
 - **Recommendation:** G. It gives captured reuse and removes the marked stale
   output, also after a base change, and a lookup-order miss costs only
   reuse. With F, a parity miss gives complete but wrong evidence, so every

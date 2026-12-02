@@ -5,8 +5,10 @@
 - **Added:** 2026-11-17, from `calummoore/mokly-comparison-reuse-1see`, a
   problem outside the scope that the options check of the proof-cost item
   found.
-- **Location:** `crates/mokly-graph/src/session_render.rs:67-74` and
-  `:76-115`, `crates/mokly-graph/src/session.rs:214-216`,
+- **Location:** `crates/mokly-graph/src/session_render.rs:184-196`
+  (`Session::closure_job`) and lines 197-200 (`Session::artifact`, which
+  runs `Session::finish_artifact` at lines 93-147),
+  `crates/mokly-graph/src/session.rs:204-206` (`Session::closure`),
   `crates/mokly-compare/src/comparison_resources.rs:43` and `:48`,
   `crates/mokly-compare/src/move_fingerprint.rs:18`,
   `crates/mokly-server/src/comparison_capture.rs:177`, and
@@ -91,6 +93,12 @@
   - `removed-detail-usage-restore.md` notes the second walk in its option
     B, under a different root question: removed-entry usage without a
     document restore.
+  - `plans/follow-ups/serve-skips-offers-of-rerendered-views.md`: a shared
+    cost in `session_render.rs`. Its option A adds a closure walk to the
+    comparison read of a view that Serve renders again. When Serve also reads
+    the closure of that view, the closure read walks it twice more, as this
+    item says. Option C here, one kept walk for each document key, could also
+    serve the comparison read.
 - **Recommendation:** B, after a later branch shows that each caller still
   catches an input change between the two walks. Otherwise keep A.
 - **Action:** ask the user, because B removes a failure path for inputs that

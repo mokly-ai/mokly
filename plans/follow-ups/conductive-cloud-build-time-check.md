@@ -20,9 +20,10 @@
   - Head capture: the bounded in-memory store of rendered views that
     `mokly build` and `mokly publish` fill once before they write output.
     Assembly reads a view that does not fit its 256 MiB bound from the render
-    cache, the in-memory cache of rendered documents. With a CLI that has the
-    render store, it then reads the render store. The view renders again only
-    when none of them holds it.
+    cache, the in-memory cache of rendered documents. With a CLI whose `build`
+    and `publish` read the render store, it then reads the render store.
+    Releases from 0.20.0 to 0.24.0 read that store only in Serve. The view
+    renders again only when none of them holds it.
   - Render store: the on-disk store of rendered documents in the user's cache
     directory, under `docs/protocol/mokly-render-store.md`. A fresh sandbox
     starts with an empty store.
@@ -136,6 +137,11 @@
   - `plans/follow-ups/page-write-window-head-of-line.md`: a shared cost. The
     page-write stream whose window that item changes runs inside the
     `output.stage` span that step 2 records.
+  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: the
+    `output.stage` span of step 2 holds the second renders of the views that
+    the render store does not hold, which its option E accepts. The span also
+    holds the file writes and the restore of the kept views, so it bounds
+    their cloud cost and does not measure it alone.
   - `plans/follow-ups/runner-base-install-not-measured.md` and
     `plans/follow-ups/production-ingest-timing-not-reviewed.md`: the same kind
     of measurement on a real repository build.

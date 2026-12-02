@@ -43,12 +43,13 @@
     - `marked-scope-read-reuse.md` timed its scope reads with timers around `mapped.accept` and `mapped.finish`. Those calls also select candidate paths, stage lookups, and check staged files.
     - `probe-nested-range-candidate-search.md` pointed to the section "Wire Protocol v3" for its `hello` and `list` messages. The probes of both measured commits accept only the version 4 envelope. Since #642 of 2026-12-02, the probe accepts only the version 5 envelope (`packages/frame/src/probe/schema.ts:112`).
     - `default-sidecar-count.md` said that a limit of one sidecar for each physical core halves the default limit on a host with 2 threads per core. On Linux, `sysinfo` counts the cores of the whole host. `available_parallelism()` also applies the affinity mask and the CPU quota of the process. So such a limit can also raise the default limit.
-    - `default-sidecar-count.md` and the "Views that the head capture drops
-      render twice" item said the default pool size sets the time of assembly's
-      second renders. The render cache, sidecar capacity, and memory admission
-      also bound those renders. Stage 1 of `plans/remote-render-cache.md`
-      closed the second item. `build` and `publish` can now read a dropped view
-      from the render store.
+    - `default-sidecar-count.md` and `head-capture-overflow-renders-twice.md`
+      said the default pool size sets the time of assembly's second renders.
+      The render cache, sidecar capacity, and memory admission also bound
+      those renders. Stage 1 of `plans/remote-render-cache.md` narrowed the
+      second item. `build` and `publish` now read a dropped view back from the
+      render store when the store holds it, so a view still renders twice when
+      the store does not hold it.
   - The first commit of #645 wrote the first three of these problems and the claim of the fifth. Round 1 did not report them. The fix of a pointer that the item check asked for wrote the third. The fixes of round 1 wrote the fourth. They only reworded the claim of the fifth in both items, from "sets their cost" to "sets their wall time", and kept it without its conditions.
   - The fix of round 2 then ran one item check with the five conditions in its prompt, as option B asks. That check read the new text before the commit. It reported six facts of the new text that the code or a source contradicts. One was a count of `sidecar.spawn` records, which counts each span twice, because each span writes a `start` and an `end` record.
 - **Problem:** Point 2 of the item check does not test the conditions of a copied claim. On 2026-12-01 the checks missed the wrong unit, operation, or scope of four claims that they read. The two review rounds of the same branch found twelve such problems.
@@ -67,6 +68,11 @@
 - **Previous examples:**
   - The twelve problems of 2026-12-01 that **Background** lists.
   - On 2026-11-22, [item-fields-after-added-facts.md](./item-fields-after-added-facts.md) recorded that `plans/follow-ups/core-rss-retained-free-pages.md` gave a cause whose probe ran before the event that the cause names.
+  - On 2026-12-02, commit `750148f8e` of `calummoore/remote-cache-feature-jkjb` added [render-cache-downloads-cost-egress.md](./render-cache-downloads-cost-egress.md) with a copied measurement used outside its scope. It took the 145 s between a cold and a warm `mokly build --base --debug-timings` of conductive as the upper bound of the time that a remote cache saves a cloud build.
+    - The cold run deleted the whole Mokly cache: the sources, the installs, the bundles, and the rendered documents. The claim was only about rendered documents.
+    - The run used `build`, not `publish`, with a CLI from before the fix commit `e8981eaa9`, and the warm run repeated the same commit pair.
+    - The item said that a fetch costs about eight times the saving, and the plan said seven, from two different estimates of the saving.
+    - No item check read the item before its commit. Round 1 of the review of 2026-12-02 found it. The fix compares one document, 62,971 bytes against 11 to 12 ms of sandbox time, and keeps the 145 s only as an example with its conditions.
 - **Related:**
   - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same page. Its option B also changes the follow-up template and the prompt of the item check.
   - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md): the same page. Its option B also edits placeholders of `skills/plans/templates/follow-up.md`, which option C here changes.
@@ -80,5 +86,10 @@
   - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same page. Its option B changes a placeholder of `skills/plans/templates/follow-up.md`, as option C here does.
   - [closed-experiment-record-kind.md](./closed-experiment-record-kind.md): the same page. Its option A adds the kind "Closed experiment record" to `skills/plans/templates/follow-up.md`, whose placeholders option C here changes.
   - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md): the same page. Its option C adds a rule to `skills/plans/references/follow-up-items.md`, which option C here also changes.
+  - [render-cache-downloads-cost-egress.md](./render-cache-downloads-cost-egress.md): an example of this class from 2026-12-02, which **Previous examples** describes.
+  - [partial-fix-narrows-item.md](./partial-fix-narrows-item.md): the same class, a claim that passes its evidence. Its option B adds a question to the prompt of "Checking new items", which option B here also changes.
+  - [follow-up-status-line-step.md](./follow-up-status-line-step.md): the same page. Its option B adds a question to the prompt of "Checking new items".
+  - [follow-up-pointer-form.md](./follow-up-pointer-form.md): the same template, `skills/plans/templates/follow-up.md`. Its option B changes the placeholder of **Location**, and option C here adds fields to the placeholders of the same template.
+  - [head-capture-overflow-renders-twice.md](./head-capture-overflow-renders-twice.md): an example of this class, which **Background** describes. Its earlier claim, that the default pool size sets the time of the second renders of assembly, lost its conditions: the render cache, the sidecar capacity, and the memory admission.
 - **Recommendation:** C. The new writing rule gives the extended check the conditions that it compares with each source.
 - **Action:** ask the user, because C changes the shared skills of every repository that uses them.

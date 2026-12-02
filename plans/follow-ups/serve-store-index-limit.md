@@ -4,15 +4,21 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from the branch `calummoore/remote-cache-feature-jkjb`,
   the documentation check of stage 1 of the remote render cache, item 2.
-- **Location:** `crates/mokly-compare/src/render_store.rs:20` and `:149-156`,
-  the limit `SERVE_INDEX_LIMIT` and `CachedDocuments::for_command`;
-  `crates/mokly-compare/src/render_store_state.rs:137` and
-  `crates/mokly-compare/src/render_store_write.rs:57-67`, where the index
-  fills and where each write copies it; `crates/mokly-cli/src/render_store_runtime.rs:63-72`,
-  where `build` and `publish` lift the limit;
-  `crates/mokly-compare/src/_tests_/render_store_boundary_tests.rs:213-218`,
-  the test of the limit; `docs/protocol/mokly-render-store.md`, sections
-  "Reads", "Bound And Eviction", and "Restarts And Deletion".
+- **Location:**
+  - `crates/mokly-compare/src/render_store.rs:26` and `:211-215`, the limit
+    `SERVE_INDEX_LIMIT` and `CachedDocuments::for_command`.
+  - `crates/mokly-compare/src/render_store_state.rs:145`, in
+    `CachedDocuments::initialize`, where the index fills, and
+    `crates/mokly-compare/src/render_store_write.rs:57`, in `save_segment`,
+    where each write copies it.
+  - `crates/mokly-compare/src/render_store.rs:61`, in `one_shot_store`, which
+    `render_store_runtime::store` of `crates/mokly-cli` calls, where `build`
+    and `publish` lift the limit.
+  - `crates/mokly-compare/src/_tests_/render_store_boundary_tests.rs:213-218`,
+    in `a_full_startup_index_keeps_recent_positions_and_the_newest_duplicate`,
+    the test of the limit.
+  - `docs/protocol/mokly-render-store.md`, sections "Reads", "Bound And
+    Eviction", and "Restarts And Deletion".
 - **Reason:** No option is clearly best before someone measures the index
   memory of a full 2 GiB store, and the options change protocol text.
 
@@ -38,10 +44,18 @@
   - One-shot commands index every stored document, so their index has no
     bound. Each store write copies the whole index, so the old and the new
     index are in memory together for a moment.
-  - The catalogue `Firna-AI/conductive` stored about 62,971 bytes for each
-    view in one measurement of 2026-12-02. At that size a full 2 GiB store
-    holds about 34,000 documents, and at the 14 KiB of smaller catalogues
-    about 150,000.
+  - On 2026-12-02, one cold head pass stored the catalogue
+    `Firna-AI/conductive` at `9c2f1198a`, with
+    `mokly build --no-changes --debug-timings`. The CLI was a release build
+    at `2252c571e`, on a development computer with 4 vCPU and 7.76 GiB, and
+    the run started with the cache directory deleted. The pass stored 6,535
+    documents in 433,495,095 bytes, about 66,300 bytes each, and its writer
+    dropped 349 more. At that size a full 2 GiB store holds about 32,400
+    documents.
+  - #394 of 2026-11-20, commit `104123bb7`, measured a smaller catalogue: a
+    cold Serve pass of the 1,508-view catalogue `mokly-cloud` stored 1,494
+    documents in about 21 MiB, about 14 KiB each. At that size a full 2 GiB
+    store holds about 150,000 documents.
 - **Problem:** Serve does not see stored documents beyond the first 16,384,
   so it renders them again. The one-shot index grows with the store, and
   nobody has measured the memory of one index entry. No timing record reports
@@ -64,11 +78,17 @@
     index is a miss, so a `build` or `publish` that stores more than the
     index holds renders some views again, which "Bound And Eviction" says it
     must not. Effort: Medium.
+  - **D.** Replace only the Serve limit with the byte bound of C, stated in
+    the page, and keep the one-shot index unbounded when the measure of B
+    shows a small index. A byte bound fits the index of Serve to its memory
+    at every document size. Cost: a one-shot command keeps an index that
+    grows with the store, and Serve still misses each key past the bound.
+    Effort: Medium.
 - **Left out:** A store read without an index, because a stored entry holds a
   batch of documents and the disk has no map from a key to its entry, so each
   read would scan entries.
-- **Wider fix:** C, for Serve only, since B shows the one-shot index cost. A
-  byte bound holds for every document size.
+- **Wider fix:** D. A byte bound holds for every document size, and B gives
+  the cost of the one-shot index that D keeps.
 - **Previous examples:** The decision of "Bound And Eviction" rejected a fixed
   count of entries for the store itself, because document sizes vary.
 - **Related:**
@@ -76,7 +96,25 @@
     startup index loop in `render_store_state.rs`.
   - `plans/follow-ups/serve-ready-delta-after-snapshot-reads.md`: the same
     index snapshot code. Option B adds index work to what it measures.
+  - `plans/follow-ups/render-lease-stripes-hold-neighbours.md`: it changes the
+    same "Bound And Eviction" section, for the hold of `build` and `publish`.
+  - `plans/follow-ups/graph-cache-probe-contention-text.md`: the same store
+    index. It corrects the code guide on when the probe of the index gives no
+    hit.
+  - `plans/follow-ups/render-eviction-unmeasured-entries.md`: the same
+    section, "Bound And Eviction" of `docs/protocol/mokly-render-store.md`.
+    That item changes how eviction counts an entry whose size it cannot
+    measure under the byte bound of the store. C and D here add a byte bound
+    for the index to the same section.
+  - `plans/follow-ups/serve-skips-offers-of-rerendered-views.md`: the same
+    status line. The status line of `docs/protocol/mokly-render-store.md`
+    names both items in one sentence, so the fix of each narrows that
+    sentence and keeps the part of the other.
 - **Recommendation:** B. It keeps the reuse rule for every command when the
-  measured index is small, and it gives the numbers that C needs otherwise.
+  measured index is small, and it gives the numbers that C or D needs
+  otherwise.
 - **Action:** ask the user, because no option is clearly best before the
   measure, and each option changes protocol text.
+- **Done when:** The chosen option is in the code and in
+  `docs/protocol/mokly-render-store.md`, and the status line of that page,
+  which links this item, no longer names the store index limit.

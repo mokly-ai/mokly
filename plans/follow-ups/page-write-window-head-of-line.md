@@ -33,9 +33,11 @@
   - **Capture window:** `capture_window::parallel` in
     `crates/mokly-graph/src/capture_window.rs`. It starts a new view when a
     slot frees. The limit is the smaller of the worker count and the sidecar
-    capacity (`crates/mokly-cli/src/capture_workers.rs:64-69`). The capture
-    frees a slot when it drops its encoded input as too large for the room
-    left in the window.
+    capacity (`crates/mokly-cli/src/capture_workers.rs:64-69`). After a view
+    completes, the capture frees its slot when it drops the encoded input of
+    the view, or when the encoded inputs that wait for their turn fit in the
+    bytes left in the capture bound (`Jobs::release` in
+    `crates/mokly-graph/src/collection_jobs.rs:185`).
 - **Background:** `docs/protocol/mokly-export.md:131` holds at most twice the
   worker count of rendered views in assembly.
   `docs/protocol/mokly-comparison-capture.md:73-79` makes the output read
@@ -116,6 +118,17 @@
   - `plans/follow-ups/conductive-cloud-build-time-check.md`: a shared cost.
     Its step 2 records the `output.stage` span, which holds the page-write
     stream.
+  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: it owns the
+    second renders of this stream at `assembly_views.rs:87`, of the views that
+    the render store does not hold. Its fixes remove some or all of them, so
+    the loss here would shrink.
+  - `plans/follow-ups/assembly-fallback-skips-closure-walk.md`: the same
+    stream. `crates/mokly-static/src/assembly.rs:91` calls
+    `assembly_views::write`, which reads each view through
+    `CapturedGeneration::render` at `assembly_views.rs:87`. Option A of that
+    item fails the build inside this stream when a view that renders again
+    fails its closure walk. Option B here changes how the stream returns a
+    failure, so the two changes must agree.
 - **Recommendation:** B. It removes the block for the output with fewer held
   views and no byte budget. D also needs a view comparison measurement first.
 - **Action:** ask the user, because each option that removes the block

@@ -14,7 +14,7 @@
     every document plan, pages and Markdown documents included.
   - `crates/mokly-cli/src/serve_warnings.rs:80`: each attempt after a
     successful one clears the set of printed warnings.
-  - `crates/mokly-graph/src/session_render.rs:73` (`Session::finish_artifact`):
+  - `crates/mokly-graph/src/session_render.rs:99` (`Session::finish_artifact`):
     a background read of a route without a viewport keeps no walk record.
 - **Reason:** The code lies outside the diff of the branch that found it, and
   on 2026-11-22 the performance orchestrator asked to rank it with the other

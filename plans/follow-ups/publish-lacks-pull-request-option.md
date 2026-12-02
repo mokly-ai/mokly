@@ -27,6 +27,7 @@
 - **Left out:** Emulate the GitHub Actions variables in the runner. Decision 6 of the cloud builds work rejected it.
 - **Wider fix:** None.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/render-cache-default-branch-writes.md`: the problem here causes the cost of its option D. That option lets an ordinary project token write only the render cache scope of a pull request, so feature branches outside GitHub Actions lose the reuse of their own earlier runs. Option B here would give them that pull request scope too.
 - **Recommendation:** B. Every continuous integration system then gets the number into the envelope, and the cloud can drop its special rule once older CLIs leave the supported range.
 - **Action:** ask the user, because B adds a public CLI option, a change at the CLI boundary that no requirement covers.
 

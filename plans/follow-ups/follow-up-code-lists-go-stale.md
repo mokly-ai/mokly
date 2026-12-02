@@ -60,6 +60,14 @@
     the same class, item text that a later change makes stale. One pull
     request can change "Keeping an item current" for both items.
   - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same page, `skills/plans/references/follow-up-items.md`. Its option C changes "Writing an item" and "Checking new items" for copied claims that lose their conditions.
+  - [follow-up-pointer-form.md](./follow-up-pointer-form.md): the same class,
+    item text that a later code change makes stale, for the line pointers of
+    an item. Its option B names each code place by file and symbol.
+  - [follow-up-status-line-step.md](./follow-up-status-line-step.md): the same
+    page. Its option B adds a step to "Adding an item".
+  - [partial-fix-narrows-item.md](./partial-fix-narrows-item.md): the same
+    page. Its option B adds a rule to "Working on an item" and a question to
+    the prompt of "Checking new items".
 - **Recommendation:** B. One sentence keeps such lists checkable.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.

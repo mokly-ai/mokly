@@ -86,9 +86,10 @@
     until that render ends, at `prefetch_state.rs:96` to line 103.
   - The ordered capture already bounds its waiting results. The charge of each
     encoded result that can still fit joins the queue at its completion report,
-    at `crates/mokly-graph/src/collection_jobs.rs:152-157`. Its consumer keeps
-    a worker slot until the queued charge fits the room left, at
-    `crates/mokly-graph/src/collection_jobs.rs:185-195`. A result that can never
+    at `crates/mokly-graph/src/collection_jobs.rs:152-157`, in `Jobs::report`.
+    Its consumer keeps a worker slot until the queued charge fits the room
+    left, at `crates/mokly-graph/src/collection_jobs.rs:185-195`, in
+    `Jobs::release`. A result that can never
     fit that room, at its report, while it waits, or at its turn, frees its slot
     at once.
   - `docs/protocol/mokly-base-preparation.md:72` to line 74 require early

@@ -4,7 +4,8 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #222 and its completed plan, which put the
   problem outside the scope of its first review.
-- **Location:** `crates/mokly-graph/src/session_render.rs:145`,
+- **Location:** `crates/mokly-graph/src/session_render.rs:231`
+  (`ClosureObserver::observe` of `Session`),
   `crates/mokly-cli/src/serve_watch.rs:266`, and
   `crates/mokly-cli/src/serve_watch_events.rs:17` and line 52.
 - **Reason:** The gap exists on `origin/main` outside the diff of PR #222,
@@ -20,7 +21,7 @@
 - **Background:**
   - Watched Serve renders documents on demand. When a render reaches a
     resource, `ClosureObserver::observe` in
-    `crates/mokly-graph/src/session_render.rs:145` reads and digests the
+    `crates/mokly-graph/src/session_render.rs:231` reads and digests the
     file. It records the digest under the document's resource key.
   - It then reports the path to the watch layer. `WatchedInputs::observe`
     in `crates/mokly-cli/src/serve_watch.rs:266` queues the path.

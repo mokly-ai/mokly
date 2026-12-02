@@ -159,6 +159,11 @@
   - [store-served-startup-head-slots.md](./store-served-startup-head-slots.md):
     the same code, the write activity lease of the maintenance worker. Its
     fill of head slots adds no owner, because it holds that existing lease.
+  - [serve-skips-offers-of-rerendered-views.md](./serve-skips-offers-of-rerendered-views.md):
+    its option A relies on the idle gate of Serve's writer, which this item
+    finishes. The status lines of `docs/protocol/mokly-render-store.md` and
+    `docs/architecture/rust-core.md` name both items, so the fix of each
+    removes only its own sentence from those lines.
 - **Recommendation:** A. It uses the existing controller at each complete
   owner, keeps every output and scheduling rule, and adds no counter, gate,
   or lint.

@@ -12,7 +12,7 @@
   `crates/mokly-cli/src/changes_base.rs:174` to line 181,
   `crates/mokly-graph/src/types.rs:111`,
   `crates/mokly-graph/src/document_composition.rs:16`,
-  `crates/mokly-graph/src/session_render.rs:52`,
+  `crates/mokly-graph/src/session_render.rs:47` (`Session::raw`),
   `crates/mokly-graph/src/temporary.rs:114`,
   `docs/protocol/mokly-export.md:166`, and
   `docs/protocol/mokly-base-preparation.md:69`.
@@ -70,7 +70,7 @@
     `crates/mokly-graph/src/types.rs:111`. `admit` is a provided method, so a
     new policy can override it and skip `check`.
   - Every base callback passes the composition function. Two paths reach
-    it: `Session::raw` at `crates/mokly-graph/src/session_render.rs:52`, and
+    it: `Session::raw` at `crates/mokly-graph/src/session_render.rs:47`, and
     temporary documents at `crates/mokly-graph/src/temporary.rs:114`.
   - Today a failed check returns a `BasePreparationError`. `Changes` gives a
     recorded base source failure precedence over it.

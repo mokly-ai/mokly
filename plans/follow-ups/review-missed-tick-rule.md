@@ -57,6 +57,11 @@
   repository that uses the skill.
 - **Previous examples:** The implementation review and its re-review of
   2026-10-28, which the background describes. No other case was found.
+- **Related:**
+  - `plans/follow-ups/partial-fix-narrows-item.md`: the same skill. Its
+    option C asks the shared `implementation-review` skill to check each
+    follow-up item that a branch deletes, and option C here adds a rule to the
+    same skill.
 - **Recommendation:** C. The plan already proves the work, so a missed tick
   needs a tick, not a finding.
 - **Action:** ask the user, because the coordinator kept this choice for the

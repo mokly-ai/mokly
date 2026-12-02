@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** Low. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-11-21, from the branch `calummoore/mokly-render-store-read-lock-rofg`, the cloud acceptance of product commit `4ab7e9da749e4abd303fbf1adaf826583287ece8`.
-- **Location:** `crates/mokly-cli/src/entry_serve.rs:43` (`ServeTiming::start`) and line 236 (`timing.ready()`), `crates/mokly-compare/src/render_writer_control.rs:89` to line 99 (`DocumentWriter::start`, the `mokly-documents` thread) and line 134 to line 172 (`initialize`), `crates/mokly-compare/src/render_store_state.rs:16` to line 44 and line 99 to line 160, and `crates/mokly-compare/src/render_image.rs:32` to line 57.
+- **Location:** `crates/mokly-cli/src/entry_serve.rs:43` (`ServeTiming::start`) and line 236 (`timing.ready()`), `crates/mokly-compare/src/render_writer_control.rs:140` to line 174 (`DocumentWriter::start`, the `mokly-documents` thread) and line 245 to line 283 (`initialize`), `crates/mokly-compare/src/render_store_state.rs:16` to line 44 and line 107 to line 168 (`CachedDocuments::initialize`), and `crates/mokly-compare/src/render_image.rs:32` to line 57.
 - **Reason:** No scan, lookup, batch copy, or store wait moved onto the ready path. Cloud child-span traces must identify the measured cost.
 
 - **Terms:**
@@ -42,3 +42,4 @@
   - The delta is real in a span that does not follow the store preparation, or it also shows in the static build. An item for that span and its owner replaces this one.
 - **Related:**
   - [eager-base-warm-readiness-cost.md](./eager-base-warm-readiness-cost.md): a shared cost: eager base preparation also slows the warm `serve.ready` span. The two tasks cannot share rounds, because every arm of that task holds the snapshot reads of #456.
+  - [serve-store-index-limit.md](./serve-store-index-limit.md): the same index code. Its option B can lift the limit of 16,384 documents in the index that Serve builds in its store preparation, so a run after that change measures more index work.

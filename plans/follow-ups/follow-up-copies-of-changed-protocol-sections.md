@@ -48,5 +48,8 @@
   - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md): the same code. Its options B and D change the list of `follow-ups.sh`, which option B here extends.
   - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): the same code. Its option B changes the list of `follow-ups.sh`, which option B here extends.
   - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same code. Its option C changes the score of `follow-ups.sh`, which option B here extends.
+  - [follow-up-pointer-form.md](./follow-up-pointer-form.md): the same class, item text that a later change makes stale. Its option B names each doc place by a link to its heading, as option C here does for a copied rule. It also changes "Writing an item".
+  - [follow-up-status-line-step.md](./follow-up-status-line-step.md): the same page. Its option B adds a step to "Adding an item" and a question to the prompt of "Checking new items".
+  - [partial-fix-narrows-item.md](./partial-fix-narrows-item.md): the same page. Its option B adds a rule to "Working on an item" and a question to the prompt of "Checking new items".
 - **Recommendation:** B. It finds the copies to check at each change, without a manual search.
 - **Action:** ask the user, because B changes two rules and a script of the shared skills of every repository that uses them.

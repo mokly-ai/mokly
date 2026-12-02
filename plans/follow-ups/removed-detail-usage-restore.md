@@ -6,8 +6,11 @@
   `calummoore/mokly-base-usage-without-restore-g972`, a new problem that the
   options check of its plan found.
 - **Location:** `crates/mokly-compare/src/projection_removed.rs:91` and
-  line 99, `crates/mokly-graph/src/session.rs:192` and line 211,
-  `crates/mokly-graph/src/session_render.rs:158-161`,
+  line 99, `crates/mokly-graph/src/session.rs:192`
+  (`Session::comparison_document`) and line 201 (`Session::render`),
+  `crates/mokly-graph/src/session_render.rs:65`
+  (`Session::read_comparison_document`), line 93
+  (`Session::finish_artifact`), and lines 197-200 (`Session::artifact`),
   `crates/mokly-server/src/comparison_graph.rs:207` and line 212, and
   `CapturedGeneration::render` in
   `crates/mokly-compare/src/capture_generation.rs` and `capture_with_bound` in
@@ -59,14 +62,24 @@
     stayed on `render`.
   - On a base without a capture, `render` checks more than
     `comparison_document`:
-    - `Session::render` at `crates/mokly-graph/src/session.rs:211` runs the
-      document job at `crates/mokly-graph/src/session_render.rs:158-161` on
-      the render worker pool. The job walks the public closure of the view
-      again and checks the links. It wraps a closure or link failure in
-      `GraphError::Attempt` with the document warnings.
+    - `Session::render` at `crates/mokly-graph/src/session.rs:201` runs the
+      document job, `Session::artifact` at
+      `crates/mokly-graph/src/session_render.rs:197-200`, on the render
+      worker pool. The job calls `Session::finish_artifact` at line 93. It
+      walks the public closure of the view again, at line 109, and checks the
+      links, at line 123. It wraps a closure or link failure in
+      `GraphError::Attempt` with the document warnings, at lines 112-115 and
+      124-127.
     - `Session::comparison_document` at
-      `crates/mokly-graph/src/session.rs:192` checks only the links. It
-      returns a link failure without that wrapper.
+      `crates/mokly-graph/src/session.rs:192` calls
+      `Session::read_comparison_document` at
+      `crates/mokly-graph/src/session_render.rs:65`. In Serve, that read
+      checks only the links. It returns a link failure without that wrapper.
+    - In `build` and `publish`, the same read also walks the closure of a
+      composition that it renders fresh, before its link check at line 76. A
+      read from the render cache or the render store gets no walk. When the
+      walk fails, lines 70-73 return the composition for that read only, with
+      no link check and no error.
     - `FrozenResources` checks the document digest on both reads, at
       `crates/mokly-server/src/comparison_graph.rs:207` and line 212.
     - Complete base validation walks every closure before the comparison
@@ -89,8 +102,10 @@
     view then returns its retained usage. A captured base keeps its source
     reads, because its `render` already reads `comparison_document`. A base
     without a capture loses the second closure walk and the
-    `GraphError::Attempt` wrapper of a link failure. Its checks then match the
-    checks of a captured base. Effort: Small.
+    `GraphError::Attempt` wrapper of a link failure. In `build` and `publish`,
+    it also loses the error of a failed walk of a fresh composition, because
+    `Session::read_comparison_document` returns that composition with no
+    error. Its checks then match the checks of a captured base. Effort: Small.
   - **C.** Add a second usage read to `RenderGeneration`, with a default that
     reads `render`. A capture answers it with its `comparison_usage` read,
     because its `render` already reads `comparison_document`. Wrappers that
@@ -128,6 +143,9 @@
   - `plans/follow-ups/input-changes-from-view-comparison.md`: the same kind of second base read, for the input changes of current details. It reads again the usage of each base view that the base capture dropped, and its option B must weigh the recorded call of 2026-11-16 that **Left out** names here.
   - `plans/follow-ups/unchanged-uncaptured-views-render-base.md`: the same base capture and its source reads. It removes the base read of an unchanged view that the capture drops, where this item removes the restore of a kept view that a removed detail reads only for its usage.
   - `plans/follow-ups/duplicate-head-closure-walk.md`: the same closure walk of the document job in `session_render.rs`. That item drops the second walk of each closure read. Option B here drops the walk that `render` repeats on a base without a capture.
+  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its option B, a disk capture, changes `capture_with_bound` and `CapturedGeneration::render`, which this item names.
+  - `plans/follow-ups/assembly-fallback-skips-closure-walk.md`: the same code. That item owns the walk-failure path of `Session::read_comparison_document`, which `CapturedGeneration::render` reaches for a view that the capture dropped. Its options change what that path returns, which options B, C, and D here compare with `render`.
+  - `plans/follow-ups/serve-skips-offers-of-rerendered-views.md`: the same code. Its option A adds the closure walk of a fresh composition to `Session::read_comparison_document` in Serve, so it changes the Serve checks that options B, C, and D here compare with `render`.
 - **Recommendation:** C. It removes the restore and keeps every check and
   error of the current reads. B is simpler, and it gives a base without a
   capture the checks of a captured base. Choose B if the user accepts that

@@ -6,8 +6,9 @@
   first-edit warm sidecars plan, branch
   `calummoore/mokly-first-edit-warm-sidecars-8npz`.
 - **Location:** `crates/mokly-sidecar/src/pool_affinity.rs:76-78`, line 79,
-  lines 80-83, and lines 92-97, the B rank at line 19 and line 36,
-  `crates/mokly-sidecar/src/pool.rs:220`, and
+  lines 80-83, and lines 92-97, in `acquire`, the B rank in `loaded` at
+  line 19 and in `matching` at line 36,
+  `crates/mokly-sidecar/src/pool.rs:220`, in `Pool::release`, and
   `docs/protocol/mokly-sidecar-root-scheduling.md`, sections Roots And The
   Warm Head Process and Generation Affinity.
 - **Reason:** C and D change the replacement rule and need their own
@@ -33,14 +34,16 @@
     replaces an idle process. The new process loads and evaluates its
     generations again.
   - A request without a PostCSS context affinity takes an idle process in its
-    own root first, at `pool_affinity.rs:79`. While a return pass has
-    candidates, a base request prefers such a process that already left the
-    pass, at lines 76-78. Then it takes an empty slot, at lines 80-83. Then it
-    takes the oldest idle process other than the warm head process, at lines
-    92-97. The warm head process comes last. A slot goes to the back of the
-    idle queue when its request ends, at `pool.rs:220`.
+    own root first, in `acquire` at `pool_affinity.rs:79`. While a return pass
+    has candidates, a base request prefers such a process that already left
+    the pass, at lines 76-78. Then it takes an empty slot, at lines 80-83.
+    Then it takes the oldest idle process other than the warm head process,
+    at lines 92-97. The warm head process comes last. A slot goes to the back
+    of the idle queue when its request ends, in `Pool::release` at
+    `pool.rs:220`.
   - Option B, below, now ranks the idle processes of one root by the
-    generation state that a call needs, at `pool_affinity.rs:19` and line 36.
+    generation state that a call needs, in `loaded` at `pool_affinity.rs:19`
+    and in `matching` at line 36.
     When no idle process holds the generation, a head request still takes the
     first idle head process in queue order. It does not prefer a process that
     already loaded the runtime packages, such as React.
@@ -57,17 +60,20 @@
     process before its warm-up ends still loads the runtime packages and
     evaluates the generation from a cold start.
   - Serve keeps a base capture of at most 256 MiB, at
-    `crates/mokly-compare/src/capture_weight.rs:9`. Serve reads a view outside
-    it through the kept base: from the render cache, then from the render
-    store, the on-disk store of rendered documents
-    (`docs/protocol/mokly-render-store.md:16-18`). It renders the view again
+    `crates/mokly-compare/src/capture_weight.rs:9`,
+    `DEFAULT_BASE_CAPTURE_BYTES`. Serve reads a view outside it through the
+    kept base: from the render cache, then from the render store, the on-disk
+    store of rendered documents (`docs/protocol/mokly-render-store.md:16-18`,
+    section "Stored Documents"). It renders the view again
     only when neither holds it, and that render needs a base process. After
     the return pass, such a render can replace a head process that the next
     edit needs.
   - Stage 1 of `plans/remote-render-cache.md` gave `build` and `publish` the
-    same store reads, so they read a view that a capture drops back from the
-    render store when the store holds it. That fixed the same kind of cause in
-    the head capture of a build.
+    same store reads. They read a view that a capture drops back from the
+    render store only when the store holds it. A dropped view that the store
+    does not hold still renders again, as
+    `plans/follow-ups/head-capture-overflow-renders-twice.md` records for the
+    head capture of a build.
   - The options check of 2026-11-18 named this wider policy as the wider fix
     of the class "a process choice destroys loaded state that a later request
     needs". It graded the policy Large, because it needs its own tests and
@@ -161,6 +167,18 @@
   - [eager-claim-slot-ranking.md](./eager-claim-slot-ranking.md): the same
     ranking in `pool_affinity.rs`. Its option A makes eager base calls use the
     ordinary rank, so the answer to this item applies to eager calls too.
+  - [head-capture-overflow-renders-twice.md](./head-capture-overflow-renders-twice.md):
+    the same kind of cause in the head capture of `build` and `publish`, with
+    the bound in the same `capture_weight.rs`. A view that a capture drops
+    renders again when the render store does not hold it. Its option B, a disk
+    capture, could serve Serve's base capture too.
+  - [serve-skips-offers-of-rerendered-views.md](./serve-skips-offers-of-rerendered-views.md):
+    the same renders in Serve. Serve never offers a view that renders again
+    outside a capture, so a base view that the capture dropped can render
+    again in each later classification. Each such render needs a base
+    process and can replace a head process, as **Background** says. Its
+    option A offers that view after its checks, which removes most of these
+    renders.
 - **Recommendation:** D. One ranking keeps the useful state of both roots,
   where the warm head process rule helps only the first head call after an
   edit. B now covers the choice inside one root only.

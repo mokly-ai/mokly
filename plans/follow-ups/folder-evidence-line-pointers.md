@@ -13,12 +13,16 @@
   pointers into `crates/mokly-sidecar/src/pool.rs`. Widened on 2026-12-01
   by the perf follow-up refresh on branch `calummoore/perf-follow-ups-uoil`,
   which recorded 13 more stale pointers in 7 items from its fresh checks and
-  its review.
+  its review. Widened on 2026-12-02 by round 1 of the review of branch
+  `calummoore/remote-cache-feature-jkjb`. Its finding checks recorded 3 more
+  stale line pointers in 2 items, and its follow-up agent recorded 2 commit
+  names in 1 item that do not resolve. The item check of the fixes of that
+  review recorded 11 more stale references in 5 items on the same day.
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
-  `plans/follow-ups/fallback-keys-checkout-folder.md:10`, line 72, and line
-  74,
+  `plans/follow-ups/fallback-keys-checkout-folder.md:10`, lines 38, 72, 74,
+  and 171,
   `plans/follow-ups/jsconfig-resolution-input.md:13`, lines 53, 59, and 70,
   `plans/follow-ups/marked-package-entry-targets.md:10`, lines 11, 78, 79,
   99, and 102,
@@ -29,9 +33,16 @@
   `plans/follow-ups/macos-stop-mid-walk-orphans.md:14` and line 77,
   `plans/follow-ups/config-repeated-key-evidence.md:6` and line 17,
   `plans/follow-ups/eager-claim-slot-ranking.md:8`,
-  `plans/follow-ups/background-walk-records-from-kept-facts.md:9`,
-  `plans/follow-ups/release-cleanup-replace-helper.md:7`, and
-  `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, and 70.
+  `plans/follow-ups/release-cleanup-replace-helper.md:7`,
+  `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, and 70,
+  `plans/follow-ups/authored-asset-generation-race.md:7` and line 27,
+  `plans/follow-ups/early-base-capture-evicted-results.md:219`,
+  `plans/follow-ups/duplicate-head-closure-walk.md:12` and line 15,
+  `plans/follow-ups/static-evidence-callback-boundary.md:13`, lines 14, 39,
+  and 70,
+  `plans/follow-ups/base-cache-lock-file-growth.md:8`, lines 32 and 56,
+  `plans/follow-ups/workspace-pane-mockup-lacks-role.md:6`, and
+  `plans/follow-ups/document-other-scheme-change-mark.md:7`.
 - **Reason:** The workspace orchestrator chose on 2026-11-20 to record these
   pointers and not to fix them in the folder evidence branch, because the
   fix adds a scope round of about thirty minutes before the final gate.
@@ -40,7 +51,7 @@
 - **Category:** Docs or spec.
 - **Terms:**
   - **Line pointer:** a `path:line` code span in a follow-up item under
-    `plans/follow-ups/` that names a place in the code.
+    `plans/follow-ups/` that names a place in the code or in a doc.
   - **Frozen check:** the read-only check of 2026-11-20 below. It ran on the
     frozen source of the folder evidence branch, against the merge base
     `a2f61eb53`, before the branch merged `origin/main` at `a16a623e6`.
@@ -123,15 +134,23 @@
   - The warm edit bundle change of 2026-11-22 added the source digest
     boundary to `crates/mokly-sidecar/src/pool.rs`. Its review found 4
     pointers into that file, in 2 items, that were already wrong at its merge
-    base `249fa1aa5` and moved further with it. The two items now use the
-    current locations.
-    - `serve-sidecar-prestart.md:7-8` and lines 37-38 cite `acquire` and
-      `spawn`. `Pool::acquire` is at
+    base `249fa1aa5` and moved further with it. Their targets at the head of
+    that change:
+    - `serve-sidecar-prestart.md:7` and line 26 cite lines 75 and 119 for
+      `acquire` and `spawn`. `Pool::acquire` is now at
       `crates/mokly-sidecar/src/pool_leases.rs:16`, and `Pool::spawn` at
-      `crates/mokly-sidecar/src/pool.rs:125`.
-    - `sidecar-loaded-state-selection.md:10` and line 41 now cite
-      `crates/mokly-sidecar/src/pool.rs:220`. `Pool::release` pushes the slot
-      to the back of the idle queue there.
+      `crates/mokly-sidecar/src/pool.rs:122`.
+    - `sidecar-loaded-state-selection.md:10` and line 41 cite line 171 for
+      the slot that goes back to the idle queue when its request ends. That
+      push is now in `Pool::release`, at line 215.
+    - Resolved on 2026-12-01: the perf follow-up refresh re-anchored the 2
+      pointers of `serve-sidecar-prestart.md`, as the next record says. They
+      need no fix.
+    - Resolved on 2026-12-02: the branch
+      `calummoore/remote-cache-feature-jkjb` re-anchored the 2 pointers of
+      `sidecar-loaded-state-selection.md`, now at its lines 11 and 43. They
+      cite `crates/mokly-sidecar/src/pool.rs:220` in `Pool::release`, with
+      the symbol beside them. They need no fix.
   - On 2026-12-01, the perf follow-up refresh on branch
     `calummoore/perf-follow-ups-uoil` re-anchored 11 recorded pointers, with
     a symbol beside each. They were the 7 pointers of
@@ -162,9 +181,12 @@
       `eager_claim`. #479 added lines above it, and the `eligible` choice is
       now at line 34.
     - `background-walk-records-from-kept-facts.md:9` cites
-      `crates/mokly-graph/src/session_render.rs:60-62` for `finish_artifact`.
-      `Session::finish_artifact` started at line 59 at that commit.
-      It now starts at line 67.
+      `crates/mokly-graph/src/session_render.rs:55` for `finish_artifact`.
+      `Session::finish_artifact` now starts at line 59.
+    - Resolved on 2026-12-02: the branch `calummoore/remote-cache-feature-jkjb`
+      re-anchored the pointer of `background-walk-records-from-kept-facts.md:9`
+      on `Session::finish_artifact`, with the symbol beside it. That pointer
+      needs no fix.
   - The fresh checks of the links of the same refresh found 5 more stale
     pointers, at `main` commit `cced4990a`:
     - `release-cleanup-replace-helper.md:7` cites
@@ -177,6 +199,64 @@
     - `render-store-idle-work-owners.md:12` and line 70 cite
       `crates/mokly-server/src/work.rs:146` for `authored`. Line 146 is in
       `generated`, and `authored` starts at line 163.
+  - The finding checks of round 1 of the review of branch
+    `calummoore/remote-cache-feature-jkjb` found 3 more stale line pointers in
+    2 items on 2026-12-02, at its commit `d50477642`. The cited source lines
+    did not change since `main` commit `0af02ed9a`:
+    - `authored-asset-generation-race.md:7` and line 27 cite
+      `crates/mokly-server/src/backend.rs:186` for the `contains_public_file`
+      check. Line 186 is in `preview`. The check is in
+      `GraphDocuments::authored_request`, at lines 178 and 179.
+    - `early-base-capture-evicted-results.md:219` cites `remaining` at
+      `crates/mokly-graph/src/collection.rs:20`. `ComparisonCollector::remaining`
+      is at line 26. The check found this pointer at line 213 of the item.
+  - The follow-up agent of the same review found 2 commit names in 1 item
+    that do not resolve:
+    - `fallback-keys-checkout-folder.md:38` and line 171 name commit
+      `337a645c`, which does not resolve in this repository. The commit that
+      keys render environments without the checkout folder is `3378cb3ba`.
+  - The item check of the fixes of the same review, and the fixes of its
+    reports, found 11 more stale references in 5 items on 2026-12-02, at the
+    branch commit `f5754f8d5`. The branch did not move these cited lines, so
+    `main` has the same stale references:
+    - `duplicate-head-closure-walk.md:12` cites
+      `crates/mokly-compare/src/comparison_resources.rs:43` and `:48` for the
+      closure reads of the compared views. They are now at lines 47 and 55,
+      `before.closure` and `after.closure` in `comparison_resources::closures`.
+      Line 43 reads a retained recipe.
+    - `duplicate-head-closure-walk.md:15` cites
+      `crates/mokly-server/src/comparison_graph.rs:202-208` for
+      `FrozenResources::closure`. It is now at lines 237 to 243.
+    - `static-evidence-callback-boundary.md:13` and line 70 cite
+      `crates/mokly-graph/src/types.rs:111` for
+      `RenderGeneration::prefetch_comparison`. It is now at line 132. Line 111
+      is `read_background`.
+    - `static-evidence-callback-boundary.md:14` and line 39 cite
+      `crates/mokly-graph/src/document_composition.rs:16` for the function
+      that composes each document. `document_composition::document` is now at
+      line 17. Line 16 is blank.
+    - `base-cache-lock-file-growth.md:8` and line 32 cite
+      `crates/mokly-platform/src/locks.rs:40` to line 59 for `acquire`. It is
+      now at lines 48 to 67.
+    - `base-cache-lock-file-growth.md:56` cites
+      `crates/mokly-compare/src/cache.rs:38` to line 52 for `DiskCache::lock`.
+      It is now at lines 39 to 53.
+    - `workspace-pane-mockup-lacks-role.md:6` cites
+      `packages/app/src/settings/panes/workspace-pane.tsx:228-241` for the
+      role fact of the app. These lines hold the save control and the projects
+      section. The role fact is at line 167, and its loading placeholder at
+      line 227.
+    - The same item line cites
+      `docs/mockups/src/screens/product/settings/workspace-pane.tsx:73-100`
+      for the drawn facts. These lines hold the error state and the screen
+      export. `docs/mockups/src/screens/product/settings/workspace-form.tsx`
+      now draws the facts: Plan at line 81, Slug at line 83, and GitHub
+      accounts at line 95.
+    - `document-other-scheme-change-mark.md:7` cites
+      `docs/protocol/mokly-viewer-appearance.md:57-60` for the change mark of
+      another scheme. That range never held the whole rule. The rule spans
+      lines 55 to 61, and the page did not change since commit `6d4f4f6cf`
+      added the item.
   - The workspace orchestrator's call of 2026-11-20: record these pointers,
     so that one later change updates the line references together. A fix in
     the folder evidence branch was rejected, because it adds a scope round
@@ -186,9 +266,18 @@
     class: a doc that contradicts the changed code gets fixed, and a change
     that removes or renames a name searches `docs/`, `plans/`, and every
     `README.md` for it.
-- **Problem:** The record listed 51 moved line pointers in 16 follow-up items.
-  Of these, 38 came from the earlier checks and 13 from the 2026-12-01 refresh.
-  The Background records the pointers that later changes fixed.
+  - That rule does not cover a line that moves while its name stays.
+    `plans/follow-ups/follow-up-pointer-form.md` proposes a rule of the shared
+    skills for that case.
+- **Problem:** 64 item lines in 21 follow-up items hold a stale reference, as
+  the **Location** lists:
+  - On 61 lines, a line pointer cites a code or doc place that moved.
+  - On 1 line, a range never held its whole rule.
+  - On 2 lines, a commit name does not resolve.
+  - Before 2026-12-02 the record listed 51 line pointers in 16 items: 38 from
+    the earlier checks and 13 from the 2026-12-01 refresh. The branch
+    `calummoore/remote-cache-feature-jkjb` fixed 3 of them. Its review and
+    its item check added 16 stale references, as the Background records.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
@@ -204,13 +293,18 @@
     resolve, but a reader opens the wrong lines. Effort: Small.
 - **Left out:**
   - A proposal to the shared skills repository, such as anchors on a file
-    and a symbol: the `documentation` skill already holds the wider rule for
-    docs drift, so this item proposes no other wider fix.
+    and a symbol, because `plans/follow-ups/follow-up-pointer-form.md` holds
+    it. The `documentation` skill searches `plans/` for a name that a change
+    removes or renames, as the Background says, but no rule covers a line
+    that moves.
   - A repository check that resolves each line pointer under `plans/`: it is
     a new gate, so it needs the user. It also cannot tell a moved target from
     a line that still exists.
-- **Wider fix:** None. The shared `documentation` skill is the wider rule in
-  force for this class.
+- **Wider fix:** None in this item. For a name that a change removes or
+  renames, the `documentation` skill holds the wider rule, as the Background
+  says. For a line that moves while its name stays,
+  `plans/follow-ups/follow-up-pointer-form.md` holds the wider fix, a rule of
+  the shared skills that waits for the user.
 - **Previous examples:**
   - Commit `6e02b32dd` of 2026-11-01 re-anchored line pointers in
     `plans/follow-ups/nested-own-preview-matches.md` after code moved.
@@ -221,6 +315,38 @@
     the seven pointers that it moved, with a symbol beside each.
   - On 2026-11-20, #410 re-anchored two stale pointers with a symbol beside
     each.
+  - On 2026-12-02, the branch `calummoore/remote-cache-feature-jkjb`
+    re-anchored pointers with a symbol beside each. Its own commits had moved
+    most of them:
+    - Its review fixes re-anchored the pointers that commit `750148f8e` had
+      shifted in four items: `early-base-capture-evicted-results.md`,
+      `background-walk-records-from-kept-facts.md`,
+      `watch-resource-attach-gap.md`, and the `Session::contains_public_file`
+      pointer of `authored-asset-generation-race.md`.
+    - The fixes of its item check re-anchored 9 pointers in 5 items that
+      commit `750148f8e` had written and commit `049aee8d7` had then moved:
+      `duplicate-head-closure-walk.md`,
+      `serve-pass-rereads-unchanged-pages.md`,
+      `static-evidence-callback-boundary.md`,
+      `native-html-head-usage-overhead.md`, and
+      `removed-detail-usage-restore.md`.
+    - The same fixes put the symbol beside the pointers of
+      `sidecar-loaded-state-selection.md`. They also re-anchored the render
+      writer pointers that the branch had moved in
+      `render-writer-test-waits-without-exit.md`,
+      `serve-ready-delta-after-snapshot-reads.md`, and
+      `render-store-inventory-cancel-drops-fault.md`.
+    - They re-anchored two pointers of `base-cache-lock-file-growth.md`: the
+      `Lease` pointer, which the branch had moved, and the entry lock of
+      `DiskCache::build`, which was already wrong on `main`.
+- **Related:**
+  - `plans/follow-ups/follow-up-pointer-form.md`: the wider fix of this class.
+    Under its option B, a code place has a file and a symbol and no line, so
+    the fix of this item drops each stale line in place of a new anchor.
+  - `plans/follow-ups/confined-inputs-line-references.md`: the same class. It
+    records two line ranges of `docs/protocol/mokly-sidecar-postcss.md` that
+    moved under `plans/follow-ups/confined-postcss-inputs.md`. Its option B
+    replaces them with links to the section anchors.
 - **Recommendation:** B. It fixes the remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator

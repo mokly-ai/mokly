@@ -80,19 +80,30 @@
     worker count is the number of logical CPUs that the process can use, at
     `crates/mokly-cli/src/render_runtime.rs:138-140` (`Services::with_profile`). A
     lower default limit does not change it. Assembly reads a view that the
-    head capture does not hold from the render cache, then from the render
-    store when the CLI has one. It renders the view again only when neither
-    holds it. The sidecar capacity limits how many JavaScript views render at
+    head capture does not hold from the render cache. Then it reads the
+    render store, when the `build` and `publish` of the CLI read that store,
+    as stage 1 below adds. On 2026-12-02 no release did: releases from 0.20.0
+    read the store only in Serve. Assembly renders the view again only when
+    neither holds it. The sidecar capacity limits how many JavaScript views render at
     once. Memory admission can hold that capacity below the default limit. So
     a lower default limit can slow the assembly of a large catalogue whose head
     capture drops views that the render store does not hold.
   - Stage 1 of `plans/remote-render-cache.md` makes `build` and `publish` read
     the render store after a render cache miss, and offer each document that
-    they render to the store. A later run then reads each unchanged view from
-    the store in place of rendering it. A run that starts with an empty store
-    reads back a view that its head capture drops when the store holds it. No
-    release contained stage 1 on 2026-12-02. All the measurements of this item
-    were taken before stage 1.
+    they render to the store. A later run then reads each unchanged view that
+    the store holds in place of rendering it. The store holds only the offers
+    that its writer accepts. `DocumentWriter::offer` drops an offer when the
+    pending lock is busy or the pending set is full
+    (`crates/mokly-compare/src/render_writer.rs:76-90`).
+  - On 2026-12-02, a cold and then a warm `mokly build --no-changes` of
+    Conductive at `9c2f1198a`, with a release build of stage 1 at
+    `2252c571e`, ran on a development computer with 4 vCPU and 7.76 GiB. The
+    cold run dropped 349 offers, and the warm run still made 524 sidecar
+    renders.
+  - A run that starts with an empty store reads back a view that its head
+    capture drops when the store holds it. No release contained stage 1 on
+    2026-12-02. All the other measurements of this item were taken before
+    stage 1.
 - **Problem:** Machines with many logical CPUs and enough free memory still
   start one sidecar per logical CPU under load. Memory admission stops growth
   only when the memory estimate runs short. On the example catalogue of
@@ -194,6 +205,11 @@
     a shared cost, the renders of the page-write stream of assembly. The
     sidecar capacity, which the default limit bounds, limits how many of them
     render at once, and that item changes the window that starts them.
+  - [head-capture-overflow-renders-twice.md](./head-capture-overflow-renders-twice.md):
+    a shared cost, the second renders of the JavaScript views that the head
+    capture drops and the render store does not hold. The sidecar capacity
+    limits how many of them render at once. The default limit bounds that
+    capacity, and memory admission can hold it below that limit.
   - [conductive-cloud-build-time-check.md](./conductive-cloud-build-time-check.md):
     a shared cost, the build time of Conductive at `3371d05f2`. That task
     compares CLI 0.23.0 with 0.24.0 or later on the 4-vCPU template

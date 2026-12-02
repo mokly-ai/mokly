@@ -90,6 +90,13 @@
     the same page, `skills/plans/references/follow-up-items.md`. One pull
     request can change that page for both items.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): another change to "Keeping an item current" in the shared `plans` skill.
+  - [follow-up-pointer-form.md](./follow-up-pointer-form.md): the same
+    section, "Writing an item", which its option B changes for the code and
+    doc places of an item.
+  - [follow-up-status-line-step.md](./follow-up-status-line-step.md): the same
+    page. Its option B adds a step to "Adding an item".
+  - [partial-fix-narrows-item.md](./partial-fix-narrows-item.md): the same
+    page. Its option B adds a rule to "Working on an item".
 - **Recommendation:** B. One rule covers every case of the reviews of one
   change.
 - **Action:** ask the user, because B changes the shared skills of every

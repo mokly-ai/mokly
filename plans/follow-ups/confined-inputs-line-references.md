@@ -56,6 +56,14 @@
     a shared wider fix. Its option B lists the items that cite a changed
     line range of a protocol page, such as the moved lines of
     `confined-postcss-inputs.md`. It names this item as a previous example.
+  - [follow-up-pointer-form.md](./follow-up-pointer-form.md): the same class
+    and the same fix. Its option B, a rule of the shared skills, names each doc
+    place of an item by a link to its heading, as option B here does for two
+    ranges. It names this item as a previous example.
+  - [folder-evidence-line-pointers.md](./folder-evidence-line-pointers.md):
+    the same class. That item records the stale line pointers into code of
+    other items, so that one later change fixes them together. This item
+    records two stale line ranges into a protocol page.
 - **Recommendation:** B. The item then follows the page by construction.
 - **Action:** fix after merge, apply B, because the text is in another
   follow-up item, outside the diff that found it.

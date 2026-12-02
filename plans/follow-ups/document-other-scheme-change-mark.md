@@ -34,5 +34,10 @@
 - **Wider fix:** A.
 - **Previous examples:** The screen's scheme marks on the Frames filter of
   Milestone 12.
+- **Related:** `plans/follow-ups/follow-up-status-line-step.md`: this item is
+  an example of its class. `docs/protocol/mokly-viewer-appearance.md` has no
+  status line that links this item, although the viewer does not meet the
+  rule of lines 55 to 61, and this item has no **Done when** that names the
+  page. The review of 2026-12-02 found the gap outside its scope.
 - **Recommendation:** A. It builds the requirement in force.
 - **Action:** fix after merge, apply A, because the page already requires it.

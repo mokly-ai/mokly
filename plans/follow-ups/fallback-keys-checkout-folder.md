@@ -179,6 +179,10 @@
     the PostCSS module, one resolved form. That fix removed the renderer
     trigger of this fallback. It covers neither the linked preview nor the
     folder in the fallback key, so this item stays open.
+  - `plans/follow-ups/render-store-key-checkout-paths.md`: the same class, a
+    key that depends on the checkout path. There, `metadataIdentity` names its
+    inputs by their paths relative to the source root, so a checkout and a
+    base extraction of one commit get different store keys.
 - **Recommendation:** A, with the three conditions. It is the only Medium
   option that removes the folder from the fallback key for every trigger. B
   is wider but Large, and C leaves any later unnamed case folder-dependent.

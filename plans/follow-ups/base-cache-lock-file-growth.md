@@ -7,7 +7,8 @@
   this problem outside the scope of that change.
 - **Location:** `crates/mokly-platform/src/locks.rs:40` to line 59,
   `crates/mokly-compare/src/cache_lock.rs:9`,
-  `crates/mokly-compare/src/cache.rs:63` and `:102`,
+  `crates/mokly-compare/src/cache.rs:63` and `:103`, the entry lock of
+  `DiskCache::build`,
   `crates/mokly-compare/src/cache_maintenance.rs:45`, `:82`, and `:97`,
   `crates/mokly-compare/src/cache_transient.rs:34`, and the section "Cache
   Location And Ownership" of `docs/protocol/mokly-base-cache.md`.
@@ -55,7 +56,7 @@
     - `DiskCache::lock`, at `crates/mokly-compare/src/cache.rs:38` to line 52,
       waits for a held lock.
     - A lease keeps its shared lock while a preparation uses the files, at
-      `Lease` in `crates/mokly-compare/src/cache_types.rs:63` to line 69.
+      `Lease` in `crates/mokly-compare/src/cache_types.rs:72` to line 77.
     - With a fixed lock set, a build would wait for the lease of an unrelated
       key that shares its lock, until cancellation.
     - `acquire` opens a new handle for each attempt. So a process also
@@ -98,6 +99,10 @@
   - [base-cache-lock-wait.md](./base-cache-lock-wait.md): the same lock code
     and its waits. A fix of either item must keep the rules of the other. Each
     item can merge alone.
+  - [render-lease-stripes-hold-neighbours.md](./render-lease-stripes-hold-neighbours.md):
+    a safe deletion of lock files here would allow one lock file for each
+    entry that a command of the render store holds. That item leaves such
+    files out for the reason of this item.
 - **Recommendation:** A. The growth is slow, it costs no run time, and deleting
   the cache removes it. B is the only bounded fix, and it needs a new lock
   lifetime protocol. B best protects the codebase.

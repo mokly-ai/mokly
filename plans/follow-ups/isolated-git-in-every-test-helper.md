@@ -264,6 +264,10 @@
     same child environment. It moves the `HOME` of fixture generation into
     the fixture root. It asks whether a child step needs the Git
     configuration of the real home.
+  - [cli-integration-tests-use-host-cache.md](./cli-integration-tests-use-host-cache.md):
+    a shared wider fix. Its option A adds one launcher of the `mokly` binary
+    for all CLI integration tests, with a home from `Cache` for each command.
+    The Git environment of option B here can go into the same launcher.
 - **Recommendation:** B. One launcher fixes the 19 calls and the Mokly runs
   from tests, and it stops new copies. The 2026-10-28 answer named one shared
   helper the structural fix. C best protects the codebase, but it needs the

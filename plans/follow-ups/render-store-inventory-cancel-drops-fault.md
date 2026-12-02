@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-25, from branch `calummoore/ci-speed-fix-rust-flaky-tests-3snr`, review, outside the scope.
-- **Location:** `crates/mokly-compare/src/render_store_state.rs:121-124`.
+- **Location:** `crates/mokly-compare/src/render_store_state.rs:129-132`, in `CachedDocuments::initialize`.
 - **Reason:** The code is on `main` already and the flaky-test branch only reaches it through the save path.
 
 - **Source:** Review.
@@ -22,5 +22,6 @@
 - **Left out:** None.
 - **Wider fix:** C. Faults that are recorded at once cannot be lost by an early return.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/serve-store-index-limit.md`: the same code, the startup index loop of `CachedDocuments::initialize`. Its options change the limit of the index that this loop fills, and option B here changes the early return of the same loop.
 - **Recommendation:** B. It is a small, local change with a direct test.
 - **Action:** fix after merge, apply B, because it is outside the scope of the flaky-test branch.
