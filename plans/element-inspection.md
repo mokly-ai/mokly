@@ -1732,6 +1732,9 @@ element messages. Item 102 keeps its wider question open with Cal: how a
 later change of host messages in one release window avoids the same
 problem.
 
+The version and compatibility rules here supersede the earlier version 5
+design in "Frames" and the design calls of Milestone 2.
+
 - [x] Add the element requests and events to `packages/frame/src/probe/schema.ts`
       and `packages/frame/src/probe/values.ts`, in the wire version of the
       design call above. Keep the earlier sessions of
@@ -1763,7 +1766,7 @@ problem.
       `mokly-frame-probe.md`, `mokly-frame-adapter.md`, and
       `mokly-frame-elements.md` under `docs/protocol`.
 - [x] Regenerate the cloud contract fixtures, which hold the probe bytes.
-- [ ] Move the element messages to wire version 6, because the tag of
+- [x] Move the element messages to wire version 6, because the tag of
       release 0.25.0 holds version 5 without them. The adapter sends the version 6
       `hello` first, and it keeps version 5 as an earlier session without
       the element methods, beside versions 4 and 3. Add the section "Wire
@@ -1784,6 +1787,8 @@ Evidence: `.context/element-inspection/m6/` holds `build.log`, `fixtures.log`,
 `typecheck-final.log`, `lint.log`, `format.log`, `fetch.log`, `source-length.log`,
 `markdown-links.log`, `frame-node.log`, `node-repeat.log`, `browser-regressions.log`,
 and `browser-repeat.log`.
+
+Wire version 6 evidence is in `.context/element-inspection/m6/wire-v6/checks.txt`.
 
 ## Milestone 7: Element selection in the viewer
 

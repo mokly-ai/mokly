@@ -121,10 +121,6 @@ measurement, its boxes or its error, until the next geometry event, `list`, or
 result. Decision: reuse, not a new measurement for each pointer frame, because
 one measurement of a page with many instances can take longer than a frame.
 
-During an [element pick](./mokly-frame-elements.md#element-pick), an instance
-box limit leaves the pick active. The pick sends `hover` and `click` with
-`key: null` and `boxes: []` and the frame suppresses the `limit` event.
-
 Inspection data contains keys and boxes only, plus range
 ids and the bounded control/navigation metadata above: never consumer text,
 HTML, prop values, source paths, selectors, or arbitrary attributes. Labels come
@@ -203,43 +199,45 @@ reports both events under the
 at most one scroll message per animation frame and at most 60 per second. It
 sends a press message immediately.
 
-The [element messages](./mokly-frame-elements.md#wire-messages) extend
-this envelope with element requests and replies and fields for pointer events.
+## Wire Protocol v6
 
-### Earlier Probes
+Version 6 keeps the messages and rules of [version 5](#wire-protocol-v5).
+Its envelope carries `version: 6`. It adds requests and replies for element
+inspection. Hover and click can carry `element`. A click can carry
+`key: null` with empty boxes when it carries `element`. See
+[element messages](./mokly-frame-elements.md#wire-messages) and
+[element pick](./mokly-frame-elements.md#element-pick).
 
-After each load, a version 5 adapter sends the version 5 `hello`. Then it
-sends the version 4 `hello`, and then the version 3 `hello` and the version 3
-`dispose`, all with the same nonce. A probe ignores a message of another
-version. Only a `ready` with the mount's nonce, from the exact frame and
-origin, counts.
+## Earlier Probes
 
-- A version 4 `ready` starts a version 4 session. Every later message in both
-  directions carries `version: 4` and follows the version 4 rules. Its
-  subscription never names `canvas-scroll` or `canvas-press`, so the frame's
-  plain wheel keeps scrolling its document. The mount omits all five
-  [element methods](./mokly-frame-elements.md#public-interface). Hover and
-  click omit `element`, and every click has an instance key.
+After each load, the adapter sends `hello` for versions 6, 5, 4, and 3 in
+that order, followed by the version 3 `dispose`. All use the same nonce. A
+probe ignores messages of another version. Only a `ready` with the mount's
+nonce, from the exact frame and origin, counts.
+
+- A version 6 `ready` starts a session with element inspection.
+- A version 5 `ready` starts a version 5 session with canvas scroll and press.
+- A version 4 `ready` starts a version 4 session. Its subscription omits
+  `canvas-scroll` and `canvas-press`, so the plain wheel scrolls the document.
 - A version 3 `ready` rejects the pending mount with `version`. The version 3
   probe has already stopped its work, because the `dispose` follows its
   `hello`.
 
-Decision: the adapter runs a version 4 session because pages that an earlier
-Mokly built keep component inspection and their own scroll. Decision: the
-adapter rejects a version 3 page and names it
-as built by an earlier Mokly, not a version 3 session, because that session
-would lose measurement and canvas input.
+Every message after `ready` uses the version of that session. Versions 5 and 4
+keep component inspection and omit the five
+[element methods](./mokly-frame-elements.md#public-interface). Hover and click
+omit `element`. Each click has an instance key.
+
+The adapter runs earlier sessions to preserve component inspection. It rejects
+a version 3 page and names it as built by an earlier Mokly, because a version 3
+session would lose measurement and canvas input.
 
 ## Frame Probe Script
 
-Static injection, inert document metadata, the rule that the script draws
-nothing, and the script budget are defined by the
-[frame probe contract](./mokly-frame-probe.md).
-They do not change the handshake, the wire messages, or the same-origin adapter.
+The [frame probe contract](./mokly-frame-probe.md) defines script delivery,
+inert metadata, presentation, and the size budget.
 
 ## Related Docs
 
-- [Viewer frame adapter](./mokly-frame-adapter.md)
-- [Frame probe](./mokly-frame-probe.md)
 - [Frame package](./mokly-frame-package.md)
 - [Frame link navigation](./mokly-frame-link-navigation.md)

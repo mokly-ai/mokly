@@ -69,6 +69,10 @@ define the cross-origin session, and the
 [frame link navigation contract](../../docs/protocol/mokly-frame-link-navigation.md)
 defines the navigation events that the host resolves.
 
+Version 6 sessions offer the five element methods. Versions 5 and 4 keep
+component inspection under the
+[earlier probe rules](../../docs/protocol/mokly-frame-probe-wire.md#earlier-probes).
+
 ### Usage updates
 
 The viewer's [`stage_sources.ts`](../viewer/src/shell/stage_sources.ts)

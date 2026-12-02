@@ -162,7 +162,7 @@
       `packages/frame/src/probe/index.ts:63`. To keep cross-origin inspection
       for pages from earlier releases, the adapter needs to support their
       wire versions. The [earlier probe rules](../../docs/protocol/mokly-frame-probe-wire.md#earlier-probes)
-      give the example of version 5 supporting version 4.
+      give the example of version 6 supporting versions 5 and 4.
     - The probe needs bytes to send the key. Build and measure it under the
       [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints).
       The active frame change in #642 built a 12,580-byte probe. That left

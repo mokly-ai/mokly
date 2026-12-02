@@ -53,7 +53,7 @@ export function elementPickState() {
   };
 }
 
-/** The element methods of a negotiated version 5 session. */
+/** The element methods of a negotiated version 6 session. */
 export function messageElements(
   transport: ReturnType<typeof messageTransport>,
   inspectionFailure: () => FrameErrorCode | undefined,

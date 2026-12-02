@@ -116,7 +116,7 @@ export const validFrameMessage = (
       return messageFields(value, 1, true) && validBoundaries(value.boundaries);
     case "element-boundaries":
       return (
-        version === 5 &&
+        version === 6 &&
         messageFields(value, 1, true) &&
         validElementBoundaries(value.boundaries)
       );
@@ -129,7 +129,7 @@ export const validFrameMessage = (
       );
     case "hover":
     case "click": {
-      const hasElement = version === 5 && Object.hasOwn(value, "element");
+      const hasElement = version === 6 && Object.hasOwn(value, "element");
       return (
         messageFields(value, hasElement ? 3 : 2) &&
         (!hasElement || elementNumber(value.element)) &&
@@ -174,14 +174,14 @@ export const validFrameMessage = (
       return messageFields(value, 1) && typeof value.visible === "boolean";
     case "canvas-scroll":
       return (
-        version === 5 &&
+        version >= 5 &&
         messageFields(value, 3) &&
         coordinate(value.deltaX, -1000000) &&
         coordinate(value.deltaY, -1000000) &&
         deltaMode(value.deltaMode)
       );
     case "canvas-press":
-      return version === 5 && messageFields(value, 0);
+      return version >= 5 && messageFields(value, 0);
     case "error":
       return (
         messageFields(value, 2) &&

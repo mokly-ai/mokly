@@ -111,13 +111,10 @@ export type HostMessage = Message & {
     | "subscribe"
     | ElementRequest["type"];
 };
-/**
- * A wire version that a host speaks: 5, the probe's own, and 4, which a page
- * that the released Mokly built still speaks.
- */
-export type WireVersion = 4 | 5;
+/** The current and earlier wire versions supported in a mounted session. */
+export type WireVersion = 4 | 5 | 6;
 /** The wire version of this probe. */
-export const WIRE_VERSION = 5;
+export const WIRE_VERSION = 6;
 export type Message = MessageBody & {
   channel: "mokly-frame-probe";
   version: WireVersion;
@@ -151,7 +148,7 @@ export const validHostMessage = (
         ? !value.keys.length
         : value.mode === "highlight" || value.mode === "pick")
     );
-  if (version === 5 && type === "check-elements")
+  if (version === 6 && type === "check-elements")
     return (
       shape(value, 7) &&
       boundedInteger(value.count, MAX_ELEMENT_COUNT) &&
@@ -159,7 +156,7 @@ export const validHostMessage = (
     );
   if (!shape(value, 6)) return false;
   if (type === "scroll-to" || type === "measure") return key(value.key);
-  if (version === 5) {
+  if (version === 6) {
     if (type === "list-elements")
       return uniqueList(value.elements, 1024, elementNumber);
     if (type === "measure-element" || type === "scroll-to-element")

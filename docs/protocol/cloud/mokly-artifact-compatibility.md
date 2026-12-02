@@ -101,7 +101,7 @@ versions. The cloud uses them together.
 | Entry detail                           | 4                              | The receiver's content check and the app's viewer                     |
 | Static deployment file                 | 1                              | Served unchanged; the receiver parses none                            |
 | Element map                            | 1                              | Served unchanged; the receiver parses none; the app's viewer reads it |
-| Frame probe wire envelope              | 5                              | Packaged frame adapter and probe with element inspection              |
+| Frame probe wire envelope              | 6                              | Packaged frame adapter and probe with element inspection              |
 | Removed page/document preview metadata | 3                              | Packaged removed-preview reader                                       |
 | Historical snapshot identity domain    | `mokly-historical-snapshot-v3` | Package-generated 64 lowercase hex identity                           |
 
@@ -200,11 +200,12 @@ viewer's documented exports. See
 
 ## Frame Boundary
 
-Published pages use `mokly-viewer/client/frame-probe.js` on channel
+New publications use `mokly-viewer/client/frame-probe.js` on channel
 `mokly-frame-probe` at the [listed](../mokly-format-versions.md#version-inventory)
-wire version. The [earlier probe rules](../mokly-frame-probe-wire.md#earlier-probes)
-say which earlier pages run. For a rejected page, the viewer asks the reader to
-update Mokly and publish again.
+wire version. A published page needs wire version 6 and an element map for
+element inspection. Supported earlier pages keep component inspection under
+the [earlier probe rules](../mokly-frame-probe-wire.md#earlier-probes).
+For a rejected page, the viewer asks the reader to update Mokly and publish again.
 Republish such catalogues after the matching app deploys. Stored publications are not converted.
 
 The public index and detail readers gate versions and return copies.

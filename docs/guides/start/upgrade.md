@@ -174,6 +174,19 @@ Rebuild and republish every hosted catalogue with the matching viewer and
 receiver. A hosted service that stores catalogues from an earlier release
 must reset them. The upload exchange is unchanged.
 
+## Upgrade to frame wire version 6
+
+Frame wire version 6 lets Mokly inspect individual HTML elements in previews
+hosted on a separate origin. The viewer still opens version 5 previews with
+component inspection and canvas scrolling.
+
+- To inspect elements in a hosted catalogue, rebuild and publish it with a
+  version of Mokly that writes frame wire version 6. On Mokly Cloud, publish
+  a new commit if the old commit already has a publication. Existing
+  publication links keep opening the previous build.
+- If you wrote a custom adapter that sends messages directly to the frame
+  probe, use version 6 for the new previews.
+
 ## Upgrade to frame wire version 5
 
 The frame probe can now forward the plain wheel and each press of a page to

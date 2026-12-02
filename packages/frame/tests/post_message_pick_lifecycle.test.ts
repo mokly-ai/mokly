@@ -16,7 +16,7 @@ const outcome = (operation: Promise<void>) =>
     },
   );
 
-test("usage updates and idle stops send only messages an older version 5 probe answers", async (t) => {
+test("usage updates and idle stops send no pick stop on an idle version 6 mount", async (t) => {
   const fake = await mounted({ status: "pending" });
   t.after(fake.mounted.dispose);
   const before = fake.posts.length;
@@ -27,7 +27,7 @@ test("usage updates and idle stops send only messages an older version 5 probe a
     assert.ok(validHostMessage(request, fake.sessionNonce));
     return request;
   });
-  // This probe predates element inspection and drops requests it does not know.
+  // A stop would be an extra request that this idle mount did not need.
   for (const request of requests) {
     if (request.type === "highlight" || request.type === "subscribe")
       fake.send(
