@@ -81,21 +81,46 @@ Terms used below:
 
 ### What the writer reads
 
-The writer of workspace 443 reads three kinds of document, one at a time:
+The writer of workspace 443 (Milestone 6 at `2b3abade3`) reads in route
+order, one document at a time:
 
-1. Each before document, to write it or to compare its bytes. On Conductive
-   most of these documents miss the base capture and the render cache, so
-   each one is a sidecar render.
-2. The head document of each eligible view, to compare its bytes with the
-   before document and set `sameDocument`. Most of these documents also miss
-   the head capture and the render cache.
-3. Each deferred route that a before document embeds, at the end.
+1. Each before document, to write it, to compare its bytes, and to collect
+   the routes that it embeds. On Conductive most of these documents miss the
+   base capture and the render cache, so each one is a sidecar render.
+2. The head document of each eligible view, page, and Markdown document, to
+   compare its bytes with the before document. A view with equal bytes gets
+   `sameDocument`. Most of these documents also miss the head capture and the
+   render cache.
+
+It defers the write of each equal document that no earlier document embeds.
+It keeps the bytes of a deferred document in a 16 MiB buffer and spills the
+rest into a scratch folder of the private stage. At the end it writes each
+deferred document that a before document or an authored public HTML file
+embeds, and it removes the scratch folder. On Conductive #709 the 6,868 before
+documents hold 342.6 MiB, so the scan spills about 327 MiB. In `publish` the
+private stage is in the `/tmp` memory disk.
 
 The view comparison (`review.compare-views`) already holds both documents of
 every compared view, at the same time. So it can record each fact that the
-writer needs, without a render. Decision 1 chooses which facts it records.
-Under the recommended option D, the writer reads only the before documents
-that it writes, and the equal documents that can embed another document.
+writer needs, without a render. Decision 1 chose option D. The writer keeps
+the eligibility rules of workspace 443, and it takes the byte equality from
+`same_document` instead of a head read. Each before route then takes one of
+three paths, decided before any read:
+
+- **Write:** the route is not an equal document under those rules. The
+  writer renders it, collects its embedded routes, and writes it.
+- **Inspect:** the route is an equal document with `before_frames`. The
+  writer renders it and collects its embedded routes. It writes it when an
+  earlier document embeds it, and defers it with its bytes otherwise, as
+  workspace 443 does.
+- **Skip:** the route is an equal document without `before_frames`. The
+  writer reads nothing and defers the route without bytes. It holds no
+  frame element, so it embeds nothing.
+
+At the end the writer writes each deferred route that a before document or an
+authored public HTML file embeds. It renders a deferred route without bytes at
+that time. On Conductive #709 every route takes the Skip path, so the writer
+renders nothing and spills nothing.
 
 ### Parallel reads
 
@@ -152,6 +177,10 @@ These are my calls, made on 2026-12-02 under the decision test.
    faces, the removed previews, and the details in their present order and on
    the calling thread. They took about 7 s of the 200 s span on Conductive, so
    a parallel read of them has little gain.
+4. The parallel reads come after the fewer reads: Milestone 2 depends on
+   Milestone 4. So no parallel head read is built and then removed. Under
+   option D the parallel reads cover only the Write and Inspect paths and the
+   deferred routes that a document embeds.
 
 ## Decisions
 
@@ -305,12 +334,12 @@ comparison generation reads no head document.
 
 ## Milestone 2: The writer reads in parallel
 
-Depends on: 1
+Depends on: 4
 
 The writer reads the documents that it renders through the ordered stream of
 the before generation, in two passes, with the error mapping, the deferral,
-and the memory bound of the design. It still reads every document that the
-writer of workspace 443 reads.
+and the memory bound of the design. It reads the same documents as after
+Milestone 4.
 
 - [ ] Write the tests first and see each one fail: route order when renders
       finish out of order, the first error in route order for every
@@ -354,7 +383,7 @@ Depends on: 1
 
 ## Milestone 4: The writer reads only what it needs
 
-Depends on: 2, 3
+Depends on: 3
 
 - [ ] Write the tests first: for an equal view, a different view, a
       stylesheet-only change, a component markup change, a moved entry, a
@@ -362,9 +391,11 @@ Depends on: 2, 3
       element, an embedded document, and a route without a comparison record,
       assert the exact before reads, no head read, the generation files, and
       the markers.
-- [ ] The writer takes the marker and the deferral from `same_document`, and
-      it renders an equal document only when `before_frames` is set or
-      another before document embeds it.
+- [ ] The writer keeps the eligibility rules of workspace 443 and takes the
+      byte equality from `same_document`, so it sets the markers and picks the
+      Write, Inspect, or Skip path of each route before any read. The deferral
+      of `comparison_deferred.rs` also holds routes without bytes, and the
+      writer renders such a route at the end only when a document embeds it.
 - [ ] Move the marker tests of workspace 443 in
       `crates/mokly-static/src/_tests_/comparison/` to the comparison facts,
       with every assertion. Remove
