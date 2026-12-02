@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review round 2, finding 92, with a new problem of its check and of the check of finding 91.
-- **Location:** `packages/mokly/src/sidecar/story-use-refs.ts:55-98`, the `match` and `find` methods, `packages/mokly/src/sidecar/story-use.ts:260-280`, the `forBody` method, `docs/protocol/mokly-story-component-uses.md`, section "Explicit Refs", `docs/guides/authoring/storybook.md`, section "JSX that records no use", design call I17 of track I in `plans/storybook-support.md`, and `tests/sidecar_story_component_refs.test.ts:171-183`, the `ambiguousProjected` and `retry` cases.
+- **Location:** `packages/mokly/src/sidecar/story-use-refs.ts:55-98`, the `match` and `find` methods, `packages/mokly/src/sidecar/story-use.ts:260-280`, the `forBody` method, `docs/protocol/mokly-story-component-uses.md`, section "Explicit Refs", which states design call I17 of track I, `packages/mokly/src/sidecar/README.md:1446-1453`, the entry of `story-use-refs.ts`, `docs/guides/authoring/storybook.md`, section "JSX that records no use", and `tests/sidecar_story_component_refs.test.ts:171-183`, the `ambiguousProjected` and `retry` cases.
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option changes the explicit-ref rule of the story uses page, the Storybook guide, and design call I17, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -30,7 +30,8 @@
     explicit `ref` in the ref lookup. The instrumented body takes the one
     record whose props equal its own props, key by key. This is design call
     I17 of track I, of 2026-11-28. Since 2026-11-30, the first answer for
-    each props object holds for the whole render.
+    each props object holds for the whole render. The section "Explicit
+    Refs" of the story uses page states both rules.
   - `find` counts each candidate with equal props whose type has a story. It
     does not check whether the type of the candidate matches the body that
     runs. A second match gives no use, at `story-use-refs.ts:94`.
@@ -38,13 +39,15 @@
     type matches the body, through `BodyBindings.matches`. The use carries a
     slot, or its type has a story. This is the `forBody` rule. The ref path
     applies the body check only after `find` has counted.
-  - Three texts state the explicit-ref rule. None of them limits the count to
-    one component:
+  - Two texts state the explicit-ref rule, and the sidecar README describes
+    it. None of them limits the count to one component:
     - The section "Explicit Refs" of the story uses page: a use records
       nothing when "Another use has the same `ref` value and equal props."
     - The Storybook guide: a compiled `forwardRef` use "has no record if it
       shares that ref and equal props with another use."
-    - Design call I17: "No match, or more than one, records no use."
+    - The entry of `story-use-refs.ts` in
+      `packages/mokly/src/sidecar/README.md:1446-1453`: "No match, or more
+      than one, gives no use."
   - The decision of the section "Explicit Refs" says that a wrong instance
     is worse than a missing one. It also says that a missing instance keeps
     its output in the comparison that contains it.
@@ -91,12 +94,13 @@
   how does each `forwardRef` body then find its own invocation?
 - **Options:**
   - **A.** Filter the candidates with the existing body check before the
-    count. Add the pass-through reproduction. A changes the three rule texts
-    too, but its first text did not say so. Effort: Small.
+    count. Add the pass-through reproduction. A changes the two rule texts
+    and the README entry too, but its first text did not say so. Effort:
+    Small.
   - **B.** Require the expected body in the matcher API. Apply the type check
     and the ambiguity check together, and scope the cached answers to the
-    body. Add the pass-through reproduction. B changes the three rule texts
-    too. Effort: Small.
+    body. Add the pass-through reproduction. B changes the two rule texts
+    and the README entry too. Effort: Small.
   - **C.** Use the copy-safe carrier of
     [story-uses-with-empty-refs.md](./story-uses-with-empty-refs.md), its
     option C or E. No body then matches by ref and props. C fixes the
@@ -107,7 +111,8 @@
     - The matcher takes the body. It applies the body check and "carries a
       slot or has a story" before it counts.
     - Key the first answer by the props object and the body.
-    - Change the three rule texts to "another use of the same component".
+    - Change the section "Explicit Refs", the Storybook guide, and the README
+      entry to "another use of the same component".
     - Test the pass-through case, the same case inside a story container,
       and the first case of the empty-refs item on both compilers. The
       existing `ambiguous` case keeps two equal uses of one component
@@ -169,6 +174,6 @@
   protects the codebase best, because it also fixes the order case and the
   container case, but it waits for the empty-refs item.
 - **Action:** ask the user, because D changes the explicit-ref rule from
-  "another use" to "another use of the same component". The story uses page,
-  the Storybook guide, and design call I17 state that rule, and no recorded
-  user decision covers the change.
+  "another use" to "another use of the same component". The section "Explicit
+  Refs" of the story uses page and the Storybook guide state that rule, and no
+  recorded user decision covers the change.

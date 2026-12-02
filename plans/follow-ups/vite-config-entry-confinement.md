@@ -150,12 +150,14 @@
     a new rejection, which needs the user. It is not part of this item.
 - **Wider fix:** D. Every config entry goes through `bundleViteConfig`, so
   no caller can skip the check.
-- **Previous examples:** Design call D32 of the Storybook support plan, made
-  on 2026-11-25, applies the same order to PostCSS config candidates: a
+- **Previous examples:** Design call D32 of the Storybook work, made on
+  2026-11-25, applies the same order to PostCSS config candidates. A
   candidate outside the source root and the selected dependency roots is not
-  an input, and Vite does not load it. The core's check of the optional file
-  at `crates/mokly-catalogue/src/config_inputs.rs:197-198` also runs before
-  the file runs.
+  an input, and Vite does not load it. The section "Inputs And Serve" of
+  `docs/protocol/mokly-vite-adapter-inputs.md` states that rule. The core's
+  check of the optional file at
+  `crates/mokly-catalogue/src/config_inputs.rs:197-198` also runs before the
+  file runs.
 - **Related:**
   - `plans/follow-ups/vite-config-modules-own-url.md`: the same code. Its
     option D replaces the esbuild bundle of `bundleViteConfig` with Node

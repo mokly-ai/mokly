@@ -31,7 +31,7 @@
   - The instrumented body of a `forwardRef` component takes the one candidate
     with a story whose props equal its own props, key by key. No match, or
     more than one, records no use. See `find`. This is design call I17 of
-    track I, of 2026-11-28, in `plans/storybook-support.md`.
+    track I, of 2026-11-28.
   - The review of 2026-11-30 changed I17. The first answer for each props
     object holds for the whole render, a miss included, because a second
     answer would change the hook order. `match` keeps that answer, at

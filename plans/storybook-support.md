@@ -245,9 +245,6 @@ milestone.
 The work of pull request #626, track H, found these problems. Each file holds
 the full item and its recommended option. They block no milestone.
 
-- [renderer-route-folder-path.md](follow-ups/renderer-route-folder-path.md):
-  a Storybook folder path that the route form rejects, such as
-  `packages/@acme/ui/.storybook`, fails the build.
 - [vite-output-two-checkouts.md](follow-ups/vite-output-two-checkouts.md):
   no check catches output that depends on the checkout folder.
 - [flaky-serve-binary-kill-sigint.md](follow-ups/flaky-serve-binary-kill-sigint.md)
@@ -4772,7 +4769,7 @@ changes only its own lines of this plan.
   answer requires a route that names the graph, and the folder path names it
   with the route rules in force and no new kind of segment. Changed on
   2026-12-01 by answer D of
-  [renderer-route-folder-path.md](follow-ups/renderer-route-folder-path.md):
+  [renderer-route-folder-path.md](https://github.com/mokly-ai/mokly/blob/5d195856cf1d1b30f7212b677b7c65c307c10c65/plans/follow-ups/renderer-route-folder-path.md):
   each folder segment that the portable segment rule rejects takes the
   escaped form of design call H24, and each other segment stays as it was.
 - H20. Made on 2026-11-30 for answer F of decision 18e-6. When two Storybook
@@ -4800,7 +4797,7 @@ changes only its own lines of this plan.
   before", and the single renderer stylesheet of that time came from the
   first folder's setup, so it gave no link either.
 - H24. Made on 2026-12-01 for answer D of
-  [renderer-route-folder-path.md](follow-ups/renderer-route-folder-path.md).
+  [renderer-route-folder-path.md](https://github.com/mokly-ai/mokly/blob/5d195856cf1d1b30f7212b677b7c65c307c10c65/plans/follow-ups/renderer-route-folder-path.md).
   In the folder part of the renderer route of a later graph, a segment whose
   route form fails the portable segment rule is written as `x~` and the
   lowercase hexadecimal of the UTF-8 bytes of the source segment, such as
@@ -5028,7 +5025,7 @@ Depends on: 30
       to the installed Storybook version. Update the package page, the release
       manifest check, and the security page with the range. Branch: `calummoore/storybook-track-h-storybook-setup-on-mc34`.
 - [x] Under answer D of
-      [renderer-route-folder-path.md](follow-ups/renderer-route-folder-path.md),
+      [renderer-route-folder-path.md](https://github.com/mokly-ai/mokly/blob/5d195856cf1d1b30f7212b677b7c65c307c10c65/plans/follow-ups/renderer-route-folder-path.md),
       escape each folder segment of a later graph's renderer route that the
       portable segment rule rejects, in the form of design call H24. Test the
       folders `packages/@acme/ui/.storybook` and one with a space, an

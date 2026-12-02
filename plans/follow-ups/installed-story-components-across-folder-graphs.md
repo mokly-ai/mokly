@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review round 2, the check of finding 95.
-- **Location:** `packages/mokly/src/sidecar/vite-evaluate.ts:177-207`, the `runInlinedModule` and `runExternalModule` methods of the evaluator in `replayGraph`, `packages/mokly/src/sidecar/vite-declaring-exports.ts:11-40`, the `viteDeclaringExports` function, `packages/mokly/src/sidecar/registry-paths.ts:25-43`, the `DeclaringPathIndex` class, `packages/mokly/src/sidecar/story-registration-inputs.ts:27-90`, the `storyRegistrationInputs` function, `packages/mokly/src/sidecar/story-components.ts:132-158`, the `matches` method, `docs/protocol/mokly-vite-adapter-folder-graphs.md`, section "One Entry For Each Value", and design call I21 of track I in `plans/storybook-support.md`.
+- **Location:** `packages/mokly/src/sidecar/vite-evaluate.ts:177-207`, the `runInlinedModule` and `runExternalModule` methods of the evaluator in `replayGraph`, `packages/mokly/src/sidecar/vite-declaring-exports.ts:11-40`, the `viteDeclaringExports` function, `packages/mokly/src/sidecar/registry-paths.ts:25-43`, the `DeclaringPathIndex` class, `packages/mokly/src/sidecar/story-registration-inputs.ts:27-90`, the `storyRegistrationInputs` function, `packages/mokly/src/sidecar/story-components.ts:132-158`, the `matches` method, `docs/protocol/mokly-vite-adapter-folder-graphs.md`, section "One Entry For Each Value", and `docs/protocol/mokly-sidecar-definitions.md`, section "Story Registrations", which states design call I21 of track I.
 - **Reason:** Only a setup with two or more Storybook folders and a story whose meta names an installed component meets the bug. The fix costs the same after the merge.
 
 - **Source:** Review.
@@ -80,10 +80,10 @@
       as the section "One Entry For Each Value" defines it.
     - Keep the fallback of design call I21 for a value with no known origin.
       Under Vite, B gives an installed component an identity from its export
-      keys in place of that fallback. Update design call I21 and the identity
-      rule in the section "Story Registrations" of
-      `docs/protocol/mokly-sidecar-definitions.md`. Both name an installed
-      component as one with no known module.
+      keys in place of that fallback. Update the identity rule in the section
+      "Story Registrations" of `docs/protocol/mokly-sidecar-definitions.md`,
+      which holds design call I21. It names an installed component as one with
+      no known module.
     - Add a Vite case with two Storybook folders and an installed story
       component.
     - Effort: Medium.

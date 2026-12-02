@@ -82,10 +82,11 @@
   - An authored dynamic import has the same shape. A shared module can
     import a module dynamically that compiles in one folder graph and fails
     in another, while no render of the second graph calls the import.
-  - The user chose answer B of decision 18e of the Storybook support plan on
+  - The user chose answer B of decision 18e of the Storybook work on
     2026-11-27: one folder graph for each Storybook folder. Under it, the
     catalogue renderer runs in each graph that renders a React screen or
-    component.
+    component. The sections "Folder Graphs" and "The Graph Of Each File" of
+    `docs/protocol/mokly-vite-adapter-folder-graphs.md` state it.
 - **Problem:** A failed fetch that only a dynamic import reaches fails the
   whole `bundle`, also when no render of that graph calls the import. The
   direct fix covers only the renderer, which Mokly adds itself.

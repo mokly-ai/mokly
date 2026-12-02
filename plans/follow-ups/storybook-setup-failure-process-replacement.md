@@ -33,10 +33,10 @@
     generation and folder. Each later story render of that generation and
     folder fails with its error, and the stories of other folders still
     render, at lines 57-60.
-  - A design call of 2026-11-20 in the Storybook support plan set the first
-    part: one active setup in each sidecar, and a hook that threw does not
-    run again for its generation. A design call of 2026-11-25 gave each
-    setup its Storybook folder too.
+  - A design call of 2026-11-20 in the Storybook work set the first part of
+    these rules. Each sidecar keeps one active setup, and a hook that threw
+    does not run again for its generation. A design call of 2026-11-25 gave
+    each setup its Storybook folder too.
   - The decision at lines 65-70 keeps one active setup in a sidecar, because
     a setup changes globals that the whole process shares. One active setup
     for each folder was rejected.

@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 304, with the new problem of its check. Review round 2 of the same milestone added the options F, G, and H, the type-only export case, and the wrong comment, from finding 553 and the re-check of finding 304.
-- **Location:** `packages/mokly/src/sidecar/export-name-cache.ts:75-98`, the `orderedNames` function, which reads only `Identifier` declarators at line 89 and the `id` of each other declaration at lines 90-95. `packages/mokly/src/sidecar/export-order.ts:3`, the comment, and `:4-18`, the `orderedExports` function. `packages/mokly/src/sidecar/story-reader.ts:89-114`, where `readStories` selects the included stories in that order. `packages/mokly/src/sidecar/stories.ts:69`, where the first story becomes the parent, and `:18-46`, the `withStorybookIds` function. `packages/mokly/src/sidecar/story-ids.ts:28-69`, the `storyIds` function, which caches the IDs, `:71-109`, the `indexedIds` function, which parses a stories file with Storybook's indexer, and `:111-127`, the `indexedTitle` function. `packages/mokly/src/sidecar/vite-declaring-exports.ts:130-170`, the `bindingNames` function. `packages/mokly/src/sidecar/README.md:85`. `tests/sidecar_export_order.test.ts:9-52`, `tests/sidecar_storybook.test.ts:59`, and `tests/sidecar_storybook_exports.test.ts:129`. `docs/protocol/mokly-storybook.md:87-96`, section "The Entry And Its Variants". `docs/guides/authoring/storybook.md:47` and `:281`.
+- **Location:** `packages/mokly/src/sidecar/export-name-cache.ts:75-98`, the `orderedNames` function, which reads only `Identifier` declarators at line 89 and the `id` of each other declaration at lines 90-95. `packages/mokly/src/sidecar/export-order.ts:3`, the comment, and `:4-18`, the `orderedExports` function. `packages/mokly/src/sidecar/story-reader.ts:89-114`, where `readStories` selects the included stories in that order. `packages/mokly/src/sidecar/stories.ts:69`, where the first story becomes the parent, and `:18-46`, the `withStorybookIds` function. `packages/mokly/src/sidecar/story-ids.ts:28-69`, the `storyIds` function, which caches the IDs, `:71-109`, the `indexedIds` function, which parses a stories file with Storybook's indexer, and `:111-127`, the `indexedTitle` function. `packages/mokly/src/sidecar/vite-declaring-exports.ts:130-170`, the `bindingNames` function. `packages/mokly/src/sidecar/README.md:85`. `tests/sidecar_export_order.test.ts:9-52`, `tests/sidecar_storybook.test.ts:59`, and `tests/sidecar_storybook_exports.test.ts:129`. `docs/protocol/mokly-storybook.md:91-100`, section "The Entry And Its Variants". `docs/guides/authoring/storybook.md:47` and `:281`.
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option F changes the source-order rule of `docs/protocol/mokly-storybook.md`, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -24,7 +24,7 @@
     declaration.
 - **Background:**
   - The first included story in source order is the parent page, under
-    `docs/protocol/mokly-storybook.md:87-96`. On 2026-11-06 the user chose
+    `docs/protocol/mokly-storybook.md:91-100`. On 2026-11-06 the user chose
     this rule, because it matches Storybook's docs page. The guide states
     the same order at `docs/guides/authoring/storybook.md:47` and `:281`, and
     the sidecar README at `packages/mokly/src/sidecar/README.md:85`.
@@ -161,7 +161,7 @@
       failure appears. This also covers a file without a default export,
       which `parse()` rejects with `NoMetaError` and Mokly reads today, as
       the test at `tests/sidecar_storybook_exports.test.ts:129` shows.
-    - Change "source order" to the new order in `mokly-storybook.md:87`, in
+    - Change "source order" to the new order in `mokly-storybook.md:91`, in
       the guide at lines 47 and 281, and in the sidecar README at line 85.
     - This also covers an authored `__namedExportsOrder`. For the probe
       file, the parent stays `Alpha`.

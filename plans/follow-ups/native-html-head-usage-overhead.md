@@ -183,6 +183,8 @@
 - **Previous examples:**
   - In step 4, two fixes moved native views off the staged path. The four-pair first Changes median was +548.3 ms at `2772eca02`, +431.2 ms at `33b63f5aa`, and +292.0 ms at `969133546`. These are separate samples.
   - `plans/follow-ups/compact-copies-after-preparation.md` records a large React usage pass that ran 2.4 s slower with identical work counts. Its cause stayed unproven.
+- **Related:**
+  - [shared-target-folder-stale-paths.md](./shared-target-folder-stale-paths.md): work that its answer changes. Its option D sets `build.build-dir` in `.cargo/config.toml`, so Cargo keeps the intermediate output of each checkout in a build folder that `CARGO_TARGET_DIR` does not move. Step 2 of the reproduction above gives each arm a separate `CARGO_TARGET_DIR`. Under D, check that each arm also gets its own build folder. Neither item waits for the other.
 - **Recommendation:** B. It is clearly the best next attribution step, because no code optimization has measured support yet. It first checks that the delay still exists on the merged tree. D best keeps later native costs visible.
 - **Action:** fix after merge, apply B, because the performance orchestrator accepted this cost for this pull request, and a measured split must come before a choice among C, E, and F.
 

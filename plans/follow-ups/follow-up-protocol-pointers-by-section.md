@@ -147,6 +147,12 @@
     and [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md):
     other changes to the template `skills/plans/templates/follow-up.md`. One
     pull request to the skills repository can carry all three.
+  - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
+    [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
+    options that interact. They record the older problems of 16 of the 17
+    items of B: moved code pointers, more wrong protocol pointers, missing
+    links, and stale facts. Their option C points to the protocol rules in
+    the form of B here. One pass over these items can apply both.
 - **Recommendation:** E. One rule and one small pass give each protocol
   pointer of these items a target that the link test checks and that a
   status line cannot move. F converts every item at once, but it costs more

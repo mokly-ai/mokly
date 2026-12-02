@@ -24,8 +24,6 @@
     packages of the workspace.
   - `tests/sidecar_vite_storybook.test.ts:172`, the render test of the
     `react-vite` and `nextjs-vite` frameworks.
-  - The open TODO "Test the supported Storybook range in CI" of Milestone 32
-    in `plans/storybook-support.md`, which waits for this item.
 - **Reason:** The newest end of each range needs the user's choice between
   a release smoke and a scheduled job.
 
@@ -75,16 +73,17 @@
     `scripts/release/smoke_consumer.mjs:26`.
   - On 2026-11-30 track H ran the floor tests at Vite 8.0.0, with the same
     output as at 8.3.8. The dependency audit then failed on the advisories of
-    Vite 8.0.0. Under answer B of track H decision 2 of
-    `plans/storybook-support.md`, of 2026-12-01, the published peer range
-    became `^8.1.6`, and the floor tests run against Vite 8.1.6 from the alias
-    `"vite-floor": "npm:vite@8.1.6"`.
+    Vite 8.0.0. On 2026-12-01 the user chose that the published peer range
+    becomes `^8.1.6`, and that the floor tests run against Vite 8.1.6 from the
+    alias `"vite-floor": "npm:vite@8.1.6"`. The pin and the floor move
+    together. `docs/protocol/dependency-maintenance-choices.md` states it.
   - The user excluded a new CI job in a similar case for older Git. See
     `plans/follow-ups/older-git-compatibility-ci.md`.
   - Mokly also loads the project's own Storybook. Design call 13 of the
-    Storybook support plan, made on 2026-11-06, says that Mokly loads
-    `main.*` and Storybook's presets with Storybook's own loaders, that its
-    CI tests a supported Storybook range, and that it adds no version check.
+    Storybook work, made on 2026-11-06, says that Mokly loads `main.*` and
+    Storybook's presets with Storybook's own loaders, that its CI tests a
+    supported Storybook range, and that it adds no version check. The section
+    "Failures" of `docs/protocol/mokly-storybook-main.md` states it.
   - `testedStorybookRange` at `load-storybook-main.ts:17` is `^10.6.2`. The
     failure message of a `main.*` read, at line 51, and of a Storybook setup
     load, at `storybook-vite.ts:159`, give the installed Storybook version
@@ -111,10 +110,10 @@
     one Storybook 10.6 release. The guide test
     `tests/guides_versions.test.ts:20` allows no full version literal in a
     guide other than Mokly's own version.
-  - The same branch split the range TODO of Milestone 32 of
-    `plans/storybook-support.md`. The render test of the two frameworks is
-    done. The TODO "Test the supported Storybook range in CI" waits for this
-    item.
+  - On 2026-12-01 the same branch moved the test of the newest end of each
+    supported range from its plan into this item. The render test of the two
+    frameworks is done. So this item holds the open work of testing the
+    supported Storybook range in CI.
 - **Problem:**
   - CI tests Vite 8.3.8, and it runs the config resolution, CSS transform,
     and recipe replay cases of the adapter again at the floor, Vite 8.1.6. No
@@ -244,6 +243,11 @@
     the same peer declarations and release check. Its wider fix gives each
     optional peer the range `*`, so the floor test here must then read the Vite
     range from code.
+  - [storybook-release-new-project-smoke.md](./storybook-release-new-project-smoke.md):
+    the same cause. Its post-merge run tries the published package with the
+    newest Storybook 10 and Vite releases in a new project, which CI does not
+    test. The options for the newest end here would automate a part of that
+    run.
 - **Design call:** D for the floor. The working agent of the branch that
   found this item chose it on 2026-11-25. It waits until after the merge,
   because it adds a second Vite to the lockfile. D adds no CI job and no
@@ -260,6 +264,11 @@
   best: E makes the release check stricter, and F adds a scheduled job. The
   same answer applies to the Storybook range.
 - **Answer:** On 2026-11-30 the user chose D for the floor of each range. Track
-  H applies it. The Vite part of D is built with the floor 8.1.6 of answer B
-  of track H decision 2 of `plans/storybook-support.md`, of 2026-12-01. The
-  newest end of each range still waits for the user, with options E and F.
+  H applies it. The Vite part of D is built with the floor 8.1.6 that the
+  user chose on 2026-12-01. The newest end of each range still waits for the
+  user, with options E and F.
+- **Done when:** CI tests the newest release of the `vite` peer range and of
+  the tested Storybook range, as the answer for the newest end chooses. The
+  status lines of `docs/protocol/mokly-vite-adapter.md`,
+  `docs/protocol/mokly-vite-adapter-storybook.md`, and
+  `docs/protocol/mokly-storybook-main.md` then no longer name this case.

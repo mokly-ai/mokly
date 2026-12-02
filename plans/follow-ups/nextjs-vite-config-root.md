@@ -4,9 +4,9 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-29, from the branch
   `calummoore/storybook-track-h-storybook-setup-on-mc34`, track H of the
-  Storybook support plan: the options check of
-  [track H decision 1](../storybook-support.md#track-h-decision-1-nextfont-in-nextjs-code-under-vite)
-  listed it outside the scope of that decision. Updated the same day for
+  Storybook support plan: the options check of track H decision 1, on
+  `next/font` in Next.js code under Vite, listed it outside the scope of that
+  decision. Updated the same day for
   finding 205 of round 1 of the implementation review of that branch, whose
   fix names the directory that option B uses. Updated again the same day for
   round 2 of that review: finding 304 links this item from the status line
@@ -66,7 +66,8 @@
   the `next/font` decision that the check reviewed, and its test needs a
   package folder with an env file and no `nextConfigPath` or a relative one.
 
-- **Source:** Review: the options check of track H decision 1, on 2026-11-29.
+- **Source:** Review: the options check of the decision on `next/font` in
+  Next.js code under Vite, on 2026-11-29.
 - **Category:** Product bug.
 - **Terms:**
   - **Vite adapter:** the optional compile path that compiles a catalogue's
@@ -144,11 +145,12 @@
     font module that the plugin serves for `next/font` calls
     `document.getElementById` (`dist/index.js:239`), and Node has no
     `document`. So a story that imported a Google font failed with
-    `document is not defined`. On 2026-11-30 the user answered track H
-    decision 1 of the Storybook support plan with option E. Commit
-    `aa2307144` built it: in Vite's server environment, the font module has a
-    server form, its CSS reaches each document through style collection, and
-    each `next/font/local` file is a delivered asset.
+    `document is not defined`. On 2026-11-30 the user chose how `next/font`
+    works under the adapter: a server form of the font module gives the font
+    CSS to style collection, and it imports each `next/font/local` file as a
+    Mokly asset. Commit `aa2307144` built that choice in Vite's server
+    environment. So the font CSS reaches each document through style
+    collection, and each `next/font/local` file is a delivered asset.
   - At commit `3d4b495db`, `frameworkPreset` hides `root` and the PostCSS
     search path from the preset's `viteFinal`, and it adds them back after
     (lines 132 and 143 of `storybook-vite-presets.ts`). So the preset repairs
@@ -250,9 +252,10 @@
   Mokly. The branch that applies B keeps C in a new item, because C needs a
   release of another project.
 - **Previous examples:**
-  - Design call H10 of the Storybook support plan, made on 2026-11-28, is the
-    same class. It set the Vite root of a setup with a Storybook folder to the
-    parent of that folder. That rule also holds for `app()`, the setup that
+  - A design call of 2026-11-28 on the branch
+    `calummoore/storybook-track-h-storybook-setup-on-mc34` is the same class.
+    It set the Vite root of a setup with a Storybook folder to the parent of
+    that folder. That rule also holds for `app()`, the setup that
     loads the Vite config of that parent. Before it, the root was the
     configuration directory. The rule is at
     `docs/protocol/mokly-vite-adapter.md:77-79`.
@@ -265,13 +268,6 @@
   - `plans/follow-ups/nextjs-vite-global-window.md`: the same plugin package.
     Its option C and option C of this item can be one contribution to
     `vite-plugin-storybook-nextjs`.
-  - Track H decision 1 of the Storybook support plan, under the heading
-    "Track H decision 1: `next/font` in Next.js code under Vite" of
-    `plans/storybook-support.md`, decides how `next/font` works under the
-    adapter. On 2026-11-30 the user chose its option E: the server form of
-    the font module imports each local font file as an asset. Commit
-    `aa2307144` built it, and its server form builds the local font paths
-    from `dir`, so A and B keep them right.
   - `plans/follow-ups/vite-version-range-ci.md`: work that waits for the
     answer. Option C here needs Mokly's tests to cover a new Storybook
     release, and that item decides how the tests cover a Storybook release.
@@ -294,6 +290,14 @@
   - [nextjs-dotenv-other-node-env.md](./nextjs-dotenv-other-node-env.md): the
     same `refreshNextEnv` function. That item decides which dotenv names the
     read hook accepts under each `NODE_ENV`.
+  - [test-fixture-file-url-paths.md](./test-fixture-file-url-paths.md):
+    options that interact. That item gives each test fixture a native path to
+    its own files, and its option C adds one fixture helper for it. The test
+    of B here starts from the font fixture, which builds its absolute
+    `nextConfigPath` with `fileURLToPath`. Build each file path of the new
+    fixture in the same way, or with that helper when it lands first. Each
+    option there keeps an absolute `nextConfigPath`, so B here does not change
+    those tests.
 - **Recommendation:** B. At Small effort, the plugins read the project of the
   folder's parent in both cases, which the protocol already names as the
   root of the setup, and no project changes its `main.*`. C best protects

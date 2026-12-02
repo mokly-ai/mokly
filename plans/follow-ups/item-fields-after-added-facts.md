@@ -159,6 +159,10 @@
     another rule for the shared skills from the same review of 2026-12-01,
     for the line pointers of an item into a protocol page. One pull request
     to the skills repository can carry both.
+  - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
+    [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
+    a later case of the class. They record 31 missing **Related** links and
+    stale fields in 16 items and more, which option B here prevents.
 - **Recommendation:** D. One change to the skills keeps both the fields of an
   item and the status lines that link it true. E keeps the lines short, but
   each reader of the page then needs the item.

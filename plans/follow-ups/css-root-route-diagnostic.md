@@ -4,8 +4,8 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch
   `calummoore/storybook-track-h-storybook-setup-on-mc34`, track H of the
-  [Storybook support plan](../storybook-support.md), while it applied the
-  answer of 2026-12-01 to `plans/follow-ups/renderer-route-folder-path.md`.
+  Storybook support plan, while it applied the answer of 2026-12-01 to
+  `plans/follow-ups/renderer-route-folder-path.md`.
   The primary orchestrator asked to record it, because `main` has the same
   gap.
 - **Location:**
@@ -62,8 +62,8 @@
   rare product bug of Medium severity, and its fix lies outside the files
   that the Storybook branch changes.
 
-- **Source:** Implementation: track H, the answer of 2026-12-01 to
-  `plans/follow-ups/renderer-route-folder-path.md`.
+- **Source:** Implementation: track H, the user's answer of 2026-12-01 on
+  the renderer route of a later folder graph.
 - **Category:** Product bug.
 - **Terms:**
   - **Portable segment rule:** the check that each segment of a route, the
@@ -131,10 +131,14 @@
     `git show origin/main:crates/mokly-render/src/failures.rs`. On `main`,
     the describe step bundles the roots in `class_maps` of
     `crates/mokly-render/src/bundle.rs`.
-  - The answer of 2026-12-01 to
-    `plans/follow-ups/renderer-route-folder-path.md` escapes only the
-    Storybook folder segments of a route. A root module path that fails the
-    portable segment rule still fails with `CssError::RootRoute`.
+  - The renderer route of a later folder graph first showed this gap for a
+    Storybook folder path, such as `packages/@acme/ui/.storybook`. On
+    2026-12-01 the user chose to escape each folder segment of that route
+    that the portable segment rule rejects, as `x~` and the hexadecimal of
+    its bytes. The section "Routes And Ownership" of
+    `docs/protocol/mokly-imported-styles.md` states the escape. A root module
+    path that fails the portable segment rule still fails with
+    `CssError::RootRoute`.
   - No test checks the terminal text of a root route failure in the describe
     step or the graph step. A read of the code shows the failure.
 - **Impact if no action:** An author whose root module path has a space, a
@@ -200,12 +204,6 @@
   `RenderError::diagnostic`. The `RootRoute` gap dates from commit
   `d935e6a66` of 2026-10-25, which rebuilt the backend in Rust.
 - **Related:**
-  - `plans/follow-ups/renderer-route-folder-path.md`: the same code. That
-    item found this gap for a Storybook folder path, and its option B gave
-    `RenderError::diagnostic` an arm. The user chose its option D on
-    2026-12-01, which escapes each folder segment that the portable segment
-    rule rejects. That answer removes the Storybook folder case. The root
-    module case stays, so this item stays when that item closes.
   - `plans/follow-ups/route-naming-strategy-review.md`: the same cause. Its
     options B and D give every source path a route, so a root module could
     no longer fail the portable segment rule. Its answer can remove the root

@@ -23,11 +23,13 @@
     framework, the addons, and `main.*`. Storybook applies them in order to
     compute fields such as `stories`.
 - **Background:**
-  - Decision 20 of the Storybook plan, which the user answered on
-    2026-11-20, chose to run `main.*` with Storybook's loader, so that Mokly
-    reads every form of `stories`.
-  - Design call 13 of that plan says that Mokly loads `main.*` and
-    Storybook's presets with Storybook's loaders.
+  - Decision 20 of the Storybook work chose to run `main.*` with Storybook's
+    loader, so that Mokly reads every form of `stories`. The user answered it
+    on 2026-11-20.
+  - Design call 13 of the same work, made on 2026-11-06, says that Mokly
+    loads `main.*` and Storybook's presets with Storybook's loaders. The
+    section "The Main File" of `docs/protocol/mokly-storybook-main.md` states
+    that rule.
   - Storybook 10.6.2 accepts `stories` as an array, or as a function that
     receives the entries of earlier presets and returns the final list.
   - Mokly reads the `stories` field of the loaded module directly. A

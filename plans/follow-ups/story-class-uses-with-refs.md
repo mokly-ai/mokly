@@ -50,7 +50,9 @@
   another ref value.
 - **Wider fix:** C. It covers every class use whose props differ from its
   siblings.
-- **Previous examples:** Design call I17, the `forwardRef` lookup by ref.
+- **Previous examples:** Design call I17 of track I, of 2026-11-28, gives the
+  `forwardRef` lookup by ref. The section "Explicit Refs" of
+  `docs/protocol/mokly-story-component-uses.md` states it.
 - **Related:**
   - [story-uses-with-empty-refs.md](./story-uses-with-empty-refs.md) asks how
     `forwardRef` uses keep their records through the props copy of React,

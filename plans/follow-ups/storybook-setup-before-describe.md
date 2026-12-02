@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 303, with the two new problems of its check and the new problem of the check of finding 301. Review round 2 of the same milestone added option E and the conflict with the process replacement, from the re-check of finding 303.
-- **Location:** `packages/mokly/src/sidecar/describe.ts:207-218`, the loop that describes each stories file, and `:31`, which answers with the cached definitions. `packages/mokly/src/sidecar/stories.ts:56-85`, in the `describeStoryFile` function, which stores the data keys of each story at line 84, and `:140-168`, the `storyProps` function. `packages/mokly/src/sidecar/story-reader.ts:67`, where `readStories` finds the folder, `:144`, where it composes each story for `describe`, and `:169-174`, where it reads the hooks with `previewSetupHooks`. `packages/mokly/src/sidecar/story-render.ts:110-153`, the `prepareStory` function, which runs `setupStories` at line 118 and removes the omitted data keys at lines 123-125. `packages/mokly/src/sidecar/story-setup.ts:36-69`, the `setupStories` function. `crates/mokly-sidecar/src/pool_preparation.rs:204-214`, where a process runs `describe` before its first render. `crates/mokly-sidecar/src/methods.rs:41`, the `Describe` request, and `packages/mokly/src/generated/sidecar/DescribeParams.ts`, its generated type. `packages/mokly/src/sidecar/README.md:60-70`, `:77-95`, and `:142-155`, the entries of `describe.ts`, `story-reader.ts`, and `story-render.ts`. `docs/protocol/mokly-storybook.md:98-111`, section "The Entry And Its Variants", and `:116-139`, section "Args And Props". `docs/protocol/mokly-storybook-setup.md:11-16` and `:40-61`, section "Setup Before Render". `docs/guides/authoring/storybook.md`, section "Loaders and hooks".
+- **Location:** `packages/mokly/src/sidecar/describe.ts:207-218`, the loop that describes each stories file, and `:31`, which answers with the cached definitions. `packages/mokly/src/sidecar/stories.ts:56-85`, in the `describeStoryFile` function, which stores the data keys of each story at line 84, and `:140-168`, the `storyProps` function. `packages/mokly/src/sidecar/story-reader.ts:67`, where `readStories` finds the folder, `:144`, where it composes each story for `describe`, and `:169-174`, where it reads the hooks with `previewSetupHooks`. `packages/mokly/src/sidecar/story-render.ts:110-153`, the `prepareStory` function, which runs `setupStories` at line 118 and removes the omitted data keys at lines 123-125. `packages/mokly/src/sidecar/story-setup.ts:36-69`, the `setupStories` function. `crates/mokly-sidecar/src/pool_preparation.rs:204-214`, where a process runs `describe` before its first render. `crates/mokly-sidecar/src/methods.rs:41`, the `Describe` request, and `packages/mokly/src/generated/sidecar/DescribeParams.ts`, its generated type. `packages/mokly/src/sidecar/README.md:60-70`, `:77-95`, and `:142-155`, the entries of `describe.ts`, `story-reader.ts`, and `story-render.ts`. `docs/protocol/mokly-storybook.md:102-116`, section "The Entry And Its Variants", and `:125-148`, section "Args And Props". `docs/protocol/mokly-storybook-setup.md:11-16` and `:40-61`, section "Setup Before Render". `docs/guides/authoring/storybook.md`, section "Loaders and hooks".
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option C runs the setup at `describe`, which the setup page sentence states but the code never did, and it needs a new rule for a hook error at `describe`. Its options also conflict with the process replacement of `storybook-setup-failure-process-replacement.md`, so the user decides both items together.
 
 - **Source:** Review.
@@ -27,10 +27,10 @@
   - Each story render makes the preview's `beforeAll` setup active, composes
     the story again, and removes each stored key that the request leaves
     out, at `story-render.ts:118-125`.
-  - The rule of `docs/protocol/mokly-storybook.md:101-104`: each story renders
+  - The rule of `docs/protocol/mokly-storybook.md:105-109`: each story renders
     with its own non-data args and exactly the data props of its render
-    request. A design call of 2026-11-23 in the Storybook support plan gives
-    this rule. It reads two user choices of 2026-11-06 as a need that each
+    request. A design call of 2026-11-23 in the Storybook work gives this
+    rule. It reads two user choices of 2026-11-06 as a need that each
     story renders as in Storybook: the first story in source order is the
     parent page, and Mokly follows the composed argTypes of each story.
   - `describe` composes the stories with no setup, or under a setup that an
@@ -121,7 +121,7 @@
       story loop of `describe` becomes asynchronous.
     - Effort: Medium.
   - **D.** Keep the render code. Change the rule at
-    `mokly-storybook.md:101-104`: the classification at `describe` decides
+    `mokly-storybook.md:105-109`: the classification at `describe` decides
     which args are props, and a render removes or replaces only those keys.
     Also limit the setup page sentence at lines 42-44 to the composition of
     a render. Cost: a user cannot edit an arg that the setup adds. It
@@ -156,7 +156,9 @@
 - **Previous examples:**
   [mokly-parameter-getters-run-early.md](./mokly-parameter-getters-run-early.md),
   of 2026-11-25: a getter of the `mokly` parameter runs at `describe`
-  without the setup. Its option E is C here.
+  without the setup. Its option E makes the setup active before `describe`
+  reads the stories. C and E here both do that: C in every `describe`, and E
+  only in the `describe` whose reply the catalogue keeps.
 - **Related:**
   - [storybook-setup-failure-process-replacement.md](./storybook-setup-failure-process-replacement.md):
     options that conflict. Its options C, D, and E replace the process after
@@ -185,8 +187,11 @@
     `describe` must not stop the build, so the listing rules of that item
     must say what such an error gives.
   - [mokly-parameter-getters-run-early.md](./mokly-parameter-getters-run-early.md):
-    the same option. Its option E is C here, so one answer of C settles both.
-    There it fixes only a getter that needs the setup.
+    the same option. Its option E makes the setup active before `describe`
+    reads the stories, and C and E here both match it: C in every `describe`,
+    and E only in the `describe` whose reply the catalogue keeps. So an answer
+    of C or E here also settles its option E. There it fixes only a getter
+    that needs the setup.
   - [screen-renders-skip-story-setup.md](./screen-renders-skip-story-setup.md):
     the same question of when the setup is active. Its option A makes the
     setup active before every render of a generation.

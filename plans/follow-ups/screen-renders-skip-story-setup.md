@@ -59,9 +59,10 @@
   scheduling.
 - **Wider fix:** A. One rule for every render of a generation removes the
   dependence on the render order.
-- **Previous examples:** On 2026-11-20 the Storybook support plan decided that
-  each sidecar keeps at most one active setup, for the same class: two loaded
-  generations kept two setups on the shared globals.
+- **Previous examples:** On 2026-11-20 a design call of the Storybook work
+  decided that each sidecar keeps at most one active setup. The call answered
+  the same class of problem: two loaded generations kept two setups on the
+  shared globals.
 - **Related:**
   - [storybook-setup-failure-process-replacement.md](./storybook-setup-failure-process-replacement.md):
     the same setup record. Its option E adds a rule for a `beforeAll` hook

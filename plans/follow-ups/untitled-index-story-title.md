@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`: a new problem outside the scope that the check of finding 455 found.
-- **Location:** `packages/mokly/src/sidecar/story-reader.ts:271-285`, the `entryTitle` function, whose file fallback is at line 283. On `origin/main`, the same fallback is at `packages/mokly/src/sidecar/stories.ts:63-67`. `tests/sidecar_storybook.test.ts:104`, the test of untitled stories files. `docs/protocol/mokly-storybook.md:156-162`, section "Names, Tags, And The Description". `docs/protocol/mokly-paths.md:62-63`, the index rule. `docs/protocol/mokly-folders.md:89-92`, section "Titles". `docs/guides/authoring/storybook.md`, section "Add a stories file". `node_modules/storybook/dist/preview/runtime.js:35503-35511`, the `sanitize2` function of Storybook's `autoTitle.ts`.
+- **Location:** `packages/mokly/src/sidecar/story-reader.ts:271-285`, the `entryTitle` function, whose file fallback is at line 283. On `origin/main`, the same fallback is at `packages/mokly/src/sidecar/stories.ts:63-67`. `tests/sidecar_storybook.test.ts:104`, the test of untitled stories files. `docs/protocol/mokly-storybook.md:165-174`, section "Names, Tags, And The Description". `docs/protocol/mokly-paths.md:62-63`, the index rule. `docs/protocol/mokly-folders.md:89-92`, section "Titles". `docs/guides/authoring/storybook.md`, section "Add a stories file". `node_modules/storybook/dist/preview/runtime.js:35503-35511`, the `sanitize2` function of Storybook's `autoTitle.ts`.
 - **Reason:** The fallback is on `origin/main` before this branch, so the problem is outside the scope of its review. Each fix changes the title rule of `docs/protocol/mokly-storybook.md`, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -18,11 +18,11 @@
 - **Background:**
   - Without a meta `title`, the entry's title is the display name of the
     meta's component, else the component's name, else the slug of the file
-    name, under `docs/protocol/mokly-storybook.md:156-162`. The slug is the
+    name, under `docs/protocol/mokly-storybook.md:165-174`. The slug is the
     file name up to its first dot, under
     `docs/protocol/mokly-entry-modules.md:69-72`.
   - The same paragraph gives the decision: "the catalogue shows the names of
-    Storybook's sidebar", at line 162. On 2026-11-06 the user chose
+    Storybook's sidebar", at lines 173-174. On 2026-11-06 the user chose
     Storybook's story names, tags, and description for the catalogue, and
     paths that stay derived from the file. That choice rejected paths from
     Storybook's titles and from its automatic titles, so the rejection
@@ -87,5 +87,5 @@
   it keeps the first-dot rule of other file names, which the guide states.
 - **Action:** ask the user, because A changes the title rule of
   `docs/protocol/mokly-storybook.md`, and no recorded user decision covers
-  that change. The decision at line 162 supports A, but the title rule
+  that change. The decision at lines 173-174 supports A, but the title rule
   names the slug.

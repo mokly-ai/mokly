@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 453, its option D, with the new problem of its check.
-- **Location:** `packages/mokly/src/sidecar/vite-assets.ts:9-15`, the `viteAssetFile` function. `packages/mokly/src/sidecar/asset-imports.ts:39` and `:58`, where `.txt` has an asset type only with a `file` loader. `node_modules/vite/dist/node/chunks/node.js:756`, the `KNOWN_ASSET_TYPES` list of Vite 8.3.8. `crates/mokly-catalogue/src/config_warnings.rs:134-148`, the `vite-replaced-setting` warning for loader keys. `docs/protocol/mokly-imported-assets.md:33-34`, `:48-53`, `:62-66`, and `:97-100`. `docs/protocol/mokly-document-safety.md:65-66`, the URL policy. `docs/guides/authoring/styles.md`, section "Loader choices", and `docs/guides/authoring/vite.md`, section "Module settings". `tests/sidecar_vite_assets.test.ts`.
+- **Location:** `packages/mokly/src/sidecar/vite-assets.ts:9-15`, the `viteAssetFile` function. `packages/mokly/src/sidecar/asset-imports.ts:39` and `:58`, where `.txt` has an asset type only with a `file` loader. `node_modules/vite/dist/node/chunks/node.js:756`, the `KNOWN_ASSET_TYPES` list of Vite 8.3.8. `crates/mokly-catalogue/src/config_warnings.rs:134-148`, the `vite-replaced-setting` warning for loader keys. `docs/protocol/mokly-imported-assets.md:33-34`, `:48-53`, `:62-66`, and `:97-100`. `docs/protocol/mokly-document-safety.md:70-71`, the URL policy. `docs/guides/authoring/styles.md`, section "Loader choices", and `docs/guides/authoring/vite.md`, section "Module settings". `tests/sidecar_vite_assets.test.ts`.
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option D changes the protocol decision that leaves `.txt` out of the asset types, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -33,7 +33,7 @@
     `?url` `.txt` import a URL. In the `serve` command of Mokly's setup, that
     URL is root-absolute, such as `/notes.txt`.
   - The URL policy rejects a root-absolute URL in `href` and `src`, under
-    `docs/protocol/mokly-document-safety.md:65-66`.
+    `docs/protocol/mokly-document-safety.md:70-71`.
   - Under the adapter, Mokly ignores each `moduleResolution.loaders` key
     except `.css` and `.module.css`. It warns `vite-replaced-setting` with
     the advice "Remove those keys, or move them to the Vite setup.", at

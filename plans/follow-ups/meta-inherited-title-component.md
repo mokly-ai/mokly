@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 2 of `plans/storybook-support.md`: the new problem of the check of finding 503 outside the scope.
-- **Location:** `packages/mokly/src/sidecar/story-reader.ts:75-76`, where `readStories` keeps the raw meta and makes the meta view, `:85`, where it reads the entry title from the raw meta, `:165`, where it returns the component of the raw meta, `:179-190`, the `enumerableStoryMeta` function, and `:271-285`, the `entryTitle` function. `packages/mokly/src/sidecar/story-ids.ts:18-25`, the `storybookTitle` function. `packages/mokly/src/sidecar/stories.ts:112-117`, where the component registers as the story component of the entry. `tests/sidecar_storybook_exports.test.ts:154-209`, the tests of inherited meta fields. `docs/protocol/mokly-storybook.md:113-114`, section "The Entry And Its Variants", and `:156-162`, section "Names, Tags, And The Description".
+- **Location:** `packages/mokly/src/sidecar/story-reader.ts:75-76`, where `readStories` keeps the raw meta and makes the meta view, `:85`, where it reads the entry title from the raw meta, `:165`, where it returns the component of the raw meta, `:179-190`, the `enumerableStoryMeta` function, and `:271-285`, the `entryTitle` function. `packages/mokly/src/sidecar/story-ids.ts:18-25`, the `storybookTitle` function. `packages/mokly/src/sidecar/stories.ts:112-117`, where the component registers as the story component of the entry. `tests/sidecar_storybook_exports.test.ts:154-209`, the tests of inherited meta fields. `docs/protocol/mokly-storybook.md:118-119`, section "The Entry And Its Variants", and `:165-174`, section "Names, Tags, And The Description".
 - **Reason:** The review that found this gap covered only the fixes of an earlier review, and these two reads of the raw meta were in the code before those fixes.
 
 - **Source:** Review.
@@ -31,7 +31,7 @@
     segment of `storybookTitle`, else the name of the component, else the
     slug of the file.
   - The entry's title is the last segment of the meta `title`, under
-    `docs/protocol/mokly-storybook.md:156-162`. The decision there says that
+    `docs/protocol/mokly-storybook.md:165-174`. The decision there says that
     the catalogue shows the names of Storybook's sidebar.
   - Each other render of the meta's `component` records an instance of the
     entry, under lines 113-114. `describeStoryFile` registers that component,

@@ -207,10 +207,12 @@
     the error of an unreadable selected file names the file. This item
     decides whether an unreadable later candidate fails a read. Neither
     waits for the other.
-  - `plans/follow-ups/story-id-override-missing-from-guide.md`: design call
-    G9, which the **Background** above describes, leaves out the literal
-    `parameters.__id` override. That item adds it. Neither waits for the
-    other.
+  - `plans/follow-ups/story-id-override-missing-from-guide.md`: the design
+    call of 2026-11-28 on a failed link-only read, which the **Background**
+    above describes, leaves out the literal `parameters.__id` override. The
+    section "Failures" of `docs/protocol/mokly-storybook-main.md` gives those
+    ids through the id rules, the override included. That item adds the
+    override to the Storybook guide. Neither waits for the other.
   - `plans/follow-ups/storybook-discovery-reads-framework.md`: the same
     class of cause and the same sections "Failures" and "Inputs". There an
     unused `framework` field decides the outcome of a read before discovery,

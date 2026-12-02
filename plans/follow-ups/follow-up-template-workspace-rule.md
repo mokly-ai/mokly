@@ -46,9 +46,15 @@
   `plans/follow-ups/light-sidecar-entry.md` name workspace numbers in their
   bodies.
 - **Related:**
-  [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
-  another rule for the shared `plans` skill from the same reviews. The two can
-  change the skill in one pull request.
+  - [item-fields-after-added-facts.md](./item-fields-after-added-facts.md):
+    another rule for the shared `plans` skill from the same reviews. The two
+    can change the skill in one pull request.
+  - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
+    the same code, the template `templates/follow-up.md` of the shared `plans`
+    skill. B here changes the placeholders of the body and of the
+    **Reason**. Option D there changes the **Location** slot, which asks for
+    "Each file path and line". One pull request to the skills repository can
+    carry both changes. Neither item waits for the other.
 - **Recommendation:** B. One phrase makes the template match the rule.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.

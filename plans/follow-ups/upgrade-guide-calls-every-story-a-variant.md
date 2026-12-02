@@ -35,7 +35,7 @@
     makes the first included story in source order the parent page. Each
     other included story is a variant.
   - The user chose this on 2026-11-06, in the brainstorm of the Storybook
-    support plan, because it matches the docs page of Storybook. Commit
+    work, because it matches the docs page of Storybook. Commit
     `ff85f9580`, "feat(storybook): render the first included story as the
     parent page", of 2026-11-23, applied it on the branch
     `calummoore/mokly-storybook-integration`. That commit did not change the

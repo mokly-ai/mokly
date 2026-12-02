@@ -150,6 +150,13 @@
     a weak link. It covers the same `uses_with_unplaced_slots` method and the
     rule of a transparent region, on which the impact of this item depends.
     Neither item waits for the other.
+  - [slot-marker-free-text.md](./slot-marker-free-text.md): the same code,
+    `slotRegion` at `packages/mokly/src/authoring/supplied-slots.ts:74-102`.
+    The fix here changes how a class phase places the slots that
+    `slotRegion` marks, and option E there changes the marker that
+    `slotRegion` writes. The status line of
+    `docs/protocol/mokly-story-component-uses.md` names both items. Neither
+    item waits for the other.
 - **Recommendation:** E. It covers the constructor,
   `getDerivedStateFromProps`, and `UNSAFE_componentWillMount` with one class
   hook that two other items also need. If the user chooses option C of

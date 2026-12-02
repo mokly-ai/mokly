@@ -11,7 +11,8 @@
 - **Location:** Lines at commit `1532fd291`:
   - `docs/protocol/mokly-vite-adapter-folder-graphs.md:218-220`, the second
     bullet of the section "Limits", which states one copy of a shared
-    module's code for each graph.
+    module's code for each graph. Later protocol edits moved this bullet to
+    lines 208-210.
   - `packages/mokly/src/sidecar/vite-graph.ts:32-52`, `walk` in `walkVite`.
     Line 37 keys each fetch record by the import URL and the importer, and
     line 41 stores the full result of Vite. Lines 53-72 walk the deferred
@@ -84,8 +85,8 @@
     the recipe size rule." Such a module is a module that several graphs
     load. The status line of that page says that the recipe holds one copy
     for each module that imports it, in each graph.
-  - Decision 18e of the Storybook support plan gives each Storybook folder
-    its own graph. The user chose its option B on 2026-11-27. That option
+  - Decision 18e of the Storybook work gives each Storybook folder its own
+    graph. The user chose its option B on 2026-11-27. That option
     named this cost: "The compiled recipe holds one copy of a shared
     module's code for each graph that loads it. A recipe above the 64 MiB
     frame limit fails with `bundle-failed`. The spike did not measure recipe

@@ -9,7 +9,7 @@
   where the virtual entry imports the selected preview file.
   `packages/mokly/src/sidecar/bundle.ts:211-216`, where the bundle keeps the
   selected preview path in its capture state, not in the generation.
-  `docs/protocol/mokly-sidecar.md:202`, the `bundle-failed` row of the
+  `docs/protocol/mokly-sidecar.md:228`, the `bundle-failed` row of the
   fail-closed rules.
 - **Reason:** The code is older than the branch that found it, and that branch
   did not change the bundle evaluation.

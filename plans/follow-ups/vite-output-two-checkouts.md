@@ -49,9 +49,9 @@
       commit with equal installed dependencies give equal document keys.
       Builds of both checkouts with the same options and base commit give
       the same `deploymentId`.
-  - Design call 26 of `plans/storybook-support.md`, made on 2026-11-18,
-    applies the same reason to the failure reason that Mokly shows for a
-    story that cannot render: the text holds no absolute path.
+  - Design call 26 of the Storybook work, made on 2026-11-18, applies the
+    same reason to a story that cannot render. The failure reason that Mokly
+    shows for it holds no absolute path.
     `docs/protocol/mokly-storybook-failures.md:152-155` states it as a
     decision.
   - The font plugin of `@storybook/nextjs-vite` names each `next/font/local`
@@ -189,6 +189,19 @@
     option B changes the directory from which Mokly builds the path of each
     local font. D then shows whether the font names and files still do not
     depend on the checkout folder.
+  - [test-fixture-file-url-paths.md](./test-fixture-file-url-paths.md): a
+    weak link, the same font fixture, `fontFixture` in
+    `tests/fixtures/storybook_vite_fonts.ts`. That item converts each
+    `URL.pathname` that a test fixture gives as a file path. When D here
+    names one of its two folders with a space or a non-ASCII letter, D also
+    finds that class. Neither item waits for the other.
+  - [fixture-undeclared-package-imports.md](./fixture-undeclared-package-imports.md):
+    options that interact, the same harness. D here makes both folders with
+    `consumer`, which links the whole workspace `node_modules` at
+    `tests/helpers/mokly_serve.ts:37`, so both folders share the installed
+    dependencies. Option D there replaces that link with links to the
+    declared packages only. Both folders must then still get the same
+    packages, also `next`, which no manifest declares directly.
 - **Recommendation:** D. One fixture covers the outputs that hold a path or
   a hash of one, a local font, a CSS Module, and an asset, on the compile
   path where the font names came from. F best protects the codebase, at

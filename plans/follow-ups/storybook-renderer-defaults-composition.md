@@ -123,8 +123,13 @@
     esbuild path, as React is, and a retained worker keeps an old copy of
     such a peer.
   - [fixture-undeclared-package-imports.md](./fixture-undeclared-package-imports.md):
-    a weak link. The esbuild test of A loads `storybook/test`, which no
-    manifest declares directly.
+    options that interact, the same `storybook/test` import. A here keeps
+    `storybook` external on the esbuild path, so each compiled fixture then
+    loads `storybook/test` from the installed packages. No manifest declares
+    `storybook` directly. Option D there gives compiled fixtures only the
+    declared packages, so D must declare `storybook`, or the esbuild test of
+    A fails. D already lists `storybook` among the imports that it declares
+    or replaces, so neither item waits for the other.
 - **Recommendation:** A. It removes the second copy where Mokly adds it, and
   it gives a story and the setup one `storybook/test`, at the same Medium
   effort as B. It adds no second list of Storybook's sources that Mokly

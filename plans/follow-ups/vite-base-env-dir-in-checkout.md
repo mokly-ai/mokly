@@ -9,7 +9,9 @@
   `packages/mokly/src/sidecar/vite-base-env.ts:31`, and the section "The Base
   Side" of `docs/protocol/mokly-vite-adapter-inputs.md`.
 - **Reason:** The case needs an `envDir` that a config sets to an absolute
-  path inside the working checkout, which is a rare setup.
+  path inside the working checkout, which is a rare setup. The review that
+  found it had used both fix rounds, and the outcome rules send only a High
+  and Common bug to the user for a third round.
 
 - **Source:** Review.
 - **Category:** Product bug.

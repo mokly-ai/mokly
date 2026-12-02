@@ -4,9 +4,9 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-29, from the branch
   `calummoore/storybook-track-h-storybook-setup-on-mc34`, track H of the
-  Storybook support plan: the options check of
-  [track H decision 1](../storybook-support.md#track-h-decision-1-nextfont-in-nextjs-code-under-vite)
-  listed it outside the scope of that decision.
+  Storybook support plan: the options check of track H decision 1, on
+  `next/font` in Next.js code under Vite, listed it outside the scope of that
+  decision.
 - **Location:**
   - `node_modules/vite-plugin-storybook-nextjs/dist/index.js`, version
     10.6.2: line 582 sets `isServerEnvironment`, line 492 passes
@@ -31,7 +31,8 @@
 - **Reason:** Option A changes how Storybook's merged setup compiles the
   project's own modules, so it waits for a user decision.
 
-- **Source:** Review: the options check of track H decision 1, on 2026-11-29.
+- **Source:** Review: the options check of the decision on `next/font` in
+  Next.js code under Vite, on 2026-11-29.
 - **Category:** Product bug.
 - **Terms:**
   - **Vite adapter:** the optional compile path that compiles a catalogue's
@@ -49,17 +50,26 @@
     configuration names, whose default export can change Storybook's setup
     for Mokly.
 - **Background:**
-  - Decision 1 of the Storybook support plan, which the user answered on
-    2026-11-06, keeps the server render. Mokly renders each story and screen
-    to static HTML in Node, with no DOM emulator.
-  - Decision 17 of the same plan, which the user answered on 2026-11-06,
-    loads Storybook's merged setup for every JavaScript entry of a catalogue
-    with a Storybook folder. So stories compile as in their own Storybook.
-  - Mokly already changes that setup for the Node render. Design call 20 of
-    2026-11-06 removes Storybook's browser-only plugins. Design call S1 of
+  - On 2026-11-06 the user chose to keep the server render of stories.
+    Mokly renders each story and screen to static HTML in Node, with no DOM
+    emulator. The user rejected a DOM emulator and a browser capture of
+    stories.
+  - On 2026-11-06 the user also chose that a catalogue with a Storybook
+    folder loads Storybook's merged setup for every JavaScript entry. So
+    stories compile as in their own Storybook. The section "Storybook's
+    Merged Setup" of `docs/protocol/mokly-vite-adapter-storybook.md` states
+    the rule.
+  - Mokly already changes that setup for the Node render. A design call of
+    2026-11-06 removes Storybook's browser-only plugins. A design call of
     2026-11-27 removes the define of the whole `import.meta.env` object of
-    Storybook's env plugin for Vite's server environment. The Storybook setup
-    page states both changes.
+    Storybook's env plugin for Vite's server environment. The sections
+    "Storybook's Merged Setup" and "Storybook Env Values" of the same page
+    state both changes.
+  - On 2026-11-30 the user chose how `next/font` works under the adapter:
+    Mokly gives the font module of this plugin a server form, and the font
+    CSS reaches each document through style collection. Commit `aa2307144`
+    built it. The user did not choose a server form inside this plugin, so
+    option C of this item shares no contribution with a font change.
   - The plugin compiles each project module outside `node_modules` with SWC
     (`dist/index.js:598`). It passes `globalWindow: !isServerEnvironment`
     (line 492). `isServerEnvironment` is `false` unless `process.env.VITEST`
@@ -125,7 +135,7 @@
     line 830, and gives Node versions of its Next.js mocks
     (`chunk-XHWJRXAB.js:16-18` and `:89-92`). So more of the compile differs
     from the folder's own Storybook than with A.
-  - A global `window` or a DOM emulator in the render: decision 1 rejected a
+  - A global `window` or a DOM emulator in the render: the user rejected a
     DOM emulator on 2026-11-06. A global `window` also sends libraries such
     as Emotion down their browser path in every render.
   - Remove the plugin's SWC plugin in the optional file: Next's own SWC
@@ -133,21 +143,16 @@
 - **Wider fix:** C. It removes the browser compile where it starts, for every
   user of the plugin, and Mokly then needs no private detail. A is the
   structural fix inside Mokly.
-- **Previous examples:** Design call 20, in `storybookBrowserPlugins` at
-  `packages/mokly/src/sidecar/storybook-vite-plugins.ts:5-16`. Design call
-  S1, in `storybookEnvPlugin` at lines 19 to 54 of the same file. Track H
-  decision 1: the font module of the same plugin read `document` in Node,
-  until commit `aa2307144` gave it a server form.
+- **Previous examples:** The removal of Storybook's browser-only plugins, in
+  `storybookBrowserPlugins` at
+  `packages/mokly/src/sidecar/storybook-vite-plugins.ts:5-16`. The removal of
+  the whole `import.meta.env` define, in `storybookEnvPlugin` at lines 19 to
+  54 of the same file. The font module of the same plugin read `document` in
+  Node, until commit `aa2307144` gave it a server form.
 - **Related:**
   - `plans/follow-ups/nextjs-vite-config-root.md`: the same plugin package.
     Its option C and option C of this item can be one contribution to
     `vite-plugin-storybook-nextjs`.
-  - Track H decision 1 of the Storybook support plan decides how
-    `next/font` works under the adapter. On 2026-11-30 the user chose its
-    option E: Mokly gives the font module a server form, and the font CSS
-    reaches each document through style collection. The user did not choose
-    its option G, a server form inside this plugin, so option C of this item
-    shares no contribution with a font change.
   - `plans/follow-ups/vite-version-range-ci.md`: work that waits for the
     answer. Option C here needs Mokly's tests to cover a new Storybook
     release, and that item decides how the tests cover a Storybook release.
@@ -156,5 +161,6 @@
   path of Mokly already gives. C best protects the codebase, but it waits
   for a release of another project, so a Mokly branch cannot apply it alone.
 - **Action:** ask the user, because A compiles the project's modules
-  differently from their own Storybook, which decision 17 requires, and no
-  user decision covers that change.
+  differently from their own Storybook, against the user's choice of
+  2026-11-06 that stories compile as in their own Storybook, and no user
+  decision covers that change.

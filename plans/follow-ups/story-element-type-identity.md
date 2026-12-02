@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review round 2, finding 89, its wider fix: option E, with option C as the fallback.
-- **Location:** `packages/mokly/src/sidecar/story-element-props.ts:52-80`, the `typeName` function, `packages/mokly/src/sidecar/story-components.ts:62-66`, the `declaredName` method, `docs/protocol/mokly-story-component-recorded-props.md`, sections "Value Forms" and "Element Type Names", `docs/protocol/mokly-story-component-changes.md`, sections "Inputs Of A Use" and "Transparent Regions", and design call I18 of track I in `plans/storybook-support.md`.
+- **Location:** `packages/mokly/src/sidecar/story-element-props.ts:52-80`, the `typeName` function, `packages/mokly/src/sidecar/story-components.ts:62-66`, the `declaredName` method, `docs/protocol/mokly-story-component-recorded-props.md`, sections "Value Forms" and "Element Type Names", which state design call I18 of track I, and `docs/protocol/mokly-story-component-changes.md`, sections "Inputs Of A Use" and "Transparent Regions".
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option changes the canonical form of a supplied element, the type name rule of the recorded props page, and design call I18, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -56,9 +56,10 @@
     result of a `memo` or `forwardRef` call.
   - Only a top-level declaration of a repository-owned module has a declared
     name. The transform records it through `mark` or `binding`. Design call
-    I13 of track I limits these declarations. Since 2026-11-30, they include a
-    top-level `let` or `var` binding and a top-level assignment to such a
-    binding. They do not include an assignment to an object member.
+    I13 of track I, of 2026-11-28, limits these declarations. Since
+    2026-11-30, they include a top-level `let` or `var` binding and a
+    top-level assignment to such a binding. They do not include an
+    assignment to an object member.
 - **Problem:** After option D, two kinds of supplied type still record one
   name for two components. A swap of one for the other then gives equal props
   digests.
@@ -97,19 +98,20 @@
       declared name, and the module path for a default export.
     - It reads the declared name of each object in the chain before it
       follows a Mokly element.
-    - Update the type name rule, design call I18, and the sidecar README. Add
-      swaps of `forwardRef`, `memo`, and default export types to the content
-      test on both compilers.
+    - Update the type name rule of the section "Element Type Names", which
+      holds design call I18, and the sidecar README. Add swaps of
+      `forwardRef`, `memo`, and default export types to the content test on
+      both compilers.
     - Fix round 2 of 2026-11-30 applied D. Effort: Small.
   - **E.** Record the declaring module of each repository component type in
     its canonical form, next to its name. For an installed type, record its
     package export from an index of installed exports. A moved component file
     then changes the props digests of its uses. This changes the canonical
-    form, the section "Element Type Names", and design call I18. E changes the
-    props digest of each use with supplied elements once, so each catalogue
-    that a release publishes before E adds to that cost. Under esbuild, no
-    index of installed exports exists, so two installed types with one name
-    still collide. Effort: Medium.
+    form of the sections "Value Forms" and "Element Type Names", which hold
+    design call I18. E changes the props digest of each use with supplied
+    elements once, so each catalogue that a release publishes before E adds to
+    that cost. Under esbuild, no index of installed exports exists, so two
+    installed types with one name still collide. Effort: Medium.
   - **F.** Extend D to members. The transform also records a declared name,
     such as `Tabs.Panel`, for a top-level assignment of a component to a
     member. F leaves the types with one name and the installed types without
@@ -170,6 +172,7 @@
   which C alone does not cover. Option C of the implementation proof item
   protects the codebase best, because it covers every caller input that Mokly
   does not record.
-- **Action:** ask the user, because E changes the canonical form, the section
-  "Element Type Names", and design call I18. No recorded user decision covers
-  that change. C changes the section "Transparent Regions".
+- **Action:** ask the user, because E changes the canonical form of the
+  sections "Value Forms" and "Element Type Names", which hold design call I18.
+  No recorded user decision covers that change. C changes the section
+  "Transparent Regions".

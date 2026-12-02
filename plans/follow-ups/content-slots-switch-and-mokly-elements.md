@@ -18,9 +18,9 @@
   - **Mokly element:** a React element of a Mokly type that renders the
     original content inside Mokly's markers. A parent that checks
     `child.type` sees the Mokly element.
-  - **Compiled component:** a component that a repository-owned module
-    defines at its top level, under a name or as its default export. Mokly
-    instruments its body, so it keeps its own type.
+  - **Compiled component:** a component that Mokly compiles, under the rule of
+    the section "Rendering" of the story uses page. Mokly instruments its
+    body, so it keeps its own type.
   - **Declared slot:** a prop that a `defineComponent` wrapper names in its
     `slots` list. A wrapper takes React content only through such props.
 - **Background:**
@@ -68,9 +68,17 @@
     because a wrapper takes React content only through declared slots.
   - The docs do not name the fourth kind either. Its author action is to
     create the element during the render, not at module level.
-  - Design call I13 of 2026-11-28 limits the compiled components. Mokly
-    compiles only a component that a repository-owned module defines at its
-    top level, under a name or as its default export.
+  - Design call I13 of 2026-11-28, changed on 2026-11-30, limits the compiled
+    components. Mokly compiles only a component that a repository-owned module
+    defines at its top level, under a name or as its default export. A
+    top-level `let` or `var` binding, a value inside a TypeScript-only
+    assertion such as `as` or `satisfies`, and a top-level assignment to such
+    a binding count as top-level definitions too. The section "Rendering" of
+    `docs/protocol/mokly-story-component-uses.md` states this rule.
+  - The guard part of I13 is in the section "Class Renders" of the same page.
+    A class instance that already has its own `render` accessor, or its own
+    `render` that is neither configurable nor writable, stays unchanged. It
+    renders as in the product, and its use records nothing.
 - **Problem:** A component that checks the types of its children can still
   render differently from the product when its stories entry sets
   `contentSlots: false`. The author must find which kind of Mokly element
@@ -98,11 +106,11 @@
   - **D.** One helper records the original of each Mokly element, and a
     receiver with `contentSlots: false` restores the originals. A restored
     element writes no markers, so it records no use and no slot placement in
-    that receiver. D covers all four kinds. This changes the Rendering rule
-    and design call I14. Effort: Medium.
-  - **E.** Instrument top-level object members as components too. This
-    changes design call I13. It covers only part of the first kind. Effort:
-    Large.
+    that receiver. D covers all four kinds. This changes the Rendering rule,
+    which holds design call I14. Effort: Medium.
+  - **E.** Instrument top-level object members as components too. This changes
+    the rule of the section "Rendering", which holds design call I13. It
+    covers only part of the first kind. Effort: Large.
   - **F.** Give a render warning when a receiver with `contentSlots: false`
     gets a Mokly element. This adds a warning. Effort: Medium.
 - **Left out:**
@@ -140,5 +148,6 @@
   fourth kind to the three pages. Say that the third kind has no author
   action, and give the action of the fourth kind.
 - **Action:** ask the user, because D changes the Rendering rule of the story
-  uses page, and no recorded user decision covers that change. E changes
-  design call I13, and F adds a warning.
+  uses page, and no recorded user decision covers that change. E changes the
+  rule of the section "Rendering", which holds design call I13, and F adds a
+  warning.

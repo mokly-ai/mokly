@@ -101,6 +101,10 @@
   - [docs-landing-installs-react-for-everyone.md](./docs-landing-installs-react-for-everyone.md):
     a weak link. It decides the install steps of the docs landing, which
     must agree with the install guide that A and B change.
+  - [storybook-release-new-project-smoke.md](./storybook-release-new-project-smoke.md):
+    the same file, the optional peer ranges of `packages/mokly/package.json`.
+    Its post-merge run installs the released package in a new Storybook
+    project and records each peer conflict, such as `ERESOLVE`.
 - **Recommendation:** B. It restores the install that the guide promises, and
   it keeps a clear message for a React screen on an old React. C best
   protects the separation over time.

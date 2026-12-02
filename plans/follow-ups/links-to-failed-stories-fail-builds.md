@@ -54,9 +54,9 @@
     `docs/protocol/mokly-storybook-failures.md` states it. Each failed view
     gives one `story-render-failed` build warning.
   - The user chose the failure rule on 2026-11-06, in the brainstorm of the
-    Storybook support plan. A story that cannot render gives a warning and an
-    error document in place of the story, so that reviewers see each failed
-    story in place.
+    Storybook work. A story that cannot render gives a warning and an error
+    document in place of the story, so that reviewers see each failed story
+    in place.
   - Section "Changes" of the failures page says: "A failed view on the base
     side does not make Changes unavailable."
   - `docs/protocol/mokly-link-validation.md:42-43` says that a base commit
@@ -135,3 +135,6 @@
   of link validation, a requirement in force, and no user decision covers it.
   Each other option also changes the fragment rule or narrows the failure
   rule, which the user chose on 2026-11-06.
+- **Done when:** A logical link to a fragment in a view of a failed story
+  behaves as the answer chooses, and a test shows it. The status line of
+  `docs/protocol/mokly-storybook-failures.md` then no longer names this case.

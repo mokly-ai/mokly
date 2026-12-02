@@ -9,7 +9,7 @@
   `crates/mokly-graph/src/imported_assets.rs:29`,
   `crates/mkc-mokly-contract/src/paths.rs:82-86`,
   `docs/protocol/mokly-imported-styles.md` section "Routes And Ownership",
-  `docs/protocol/mokly-imported-styles-assets.md:62`, and
+  `docs/protocol/mokly-imported-styles-assets.md:66-73`, the asset route,, and
   `docs/protocol/mokly-moves.md:76-82`.
 - **Reason:** The user chose F on 2026-11-28 to unblock track E, and asked
   for a high-priority re-review of the whole route strategy, because the route
@@ -34,21 +34,22 @@
     directories, and Serve and the caches key files by route.
   - Mokly Cloud treats each path segment that starts with a dot as private,
     and GitHub Pages skips paths that start with `.` or `_`.
-  - Track E decision 1, answer F: each segment that starts with a dot is
-    written in a form that starts with a letter, such as `dot-storybook` for
-    `.storybook`, in every generated route. No route that worked before
-    changes. Mokly's own `node_modules/.mokly-roots/` segment becomes
+  - On 2026-11-28 the user chose, for now, that each segment that starts
+    with a dot is written in a form that starts with a letter, such as
+    `dot-storybook` for `.storybook`, in every generated route. No route that
+    worked before changes. Mokly's own `node_modules/.mokly-roots/` segment becomes
     `dot-mokly-roots`.
-  - Answer F of decision 18e-7 of the Storybook support plan, which the user
-    chose on 2026-11-30, adds one route form under the Vite adapter. When the
+  - On 2026-11-30 the user chose one more route form under the Vite adapter,
+    for the stylesheets that several folder graphs link. When the
     roots name several Storybook folders, each folder graph after the first
     that renders a screen or a component delivers its renderer stylesheet at
     `styles/{folder path}/{renderer module path}.css`, with both paths in the
     route form, such as `styles/packages/ui/dot-storybook/src/renderer.tsx.css`.
     The first such graph keeps the route of the renderer module.
-  - Design call H24 of the Storybook support plan, made on 2026-12-01 for the
-    user's answer D of `plans/follow-ups/renderer-route-folder-path.md`, adds
-    one escape to the folder part of that later-graph route. A folder segment
+  - On 2026-12-01 the user chose to escape the folder part of that
+    later-graph route, and a design call of track H of the same date set the
+    form of the escape. The section "Routes And Ownership" of
+    `docs/protocol/mokly-imported-styles.md` states both rules. A folder segment
     whose route form fails the portable segment rule at its position is
     written as `x~` and the lowercase hexadecimal of the UTF-8 bytes of the
     source segment, such as `x~4061636d65` for `@acme`. So
@@ -60,7 +61,10 @@
     name, and the route collision check fails a build where two folders then
     give one route. The function `paths::escape_segment` in
     `crates/mokly-css/src/paths.rs` writes the escape, so option D below can
-    reuse it. The renderer module path and every other route keep answer F.
+    reuse it. Option B below would replace that later-graph route. The answer
+    here should also choose a bounded form for a long escaped segment, or
+    record the host limit. The renderer module path and every other route
+    keep the `dot-` form of 2026-11-28.
   - An escaped segment is twice as long as its source in bytes, plus 2. So a
     rejected folder segment of more than 126 bytes gives a route segment of
     more than 255 bytes, the file name limit of common file systems such as
@@ -81,7 +85,7 @@
     assets with `no-cache` and a SHA-256 `ETag`
     (`docs/protocol/cloud/catalogue-delivery.md:39-41`). A comparison
     generation already has a content-addressed folder.
-- **Problem:** Answer F keeps source paths in routes. Outside the folder part
+- **Problem:** The `dot-` form of 2026-11-28 keeps source paths in routes. Outside the folder part
   of a later-graph renderer route, a file whose name has a space, a non-ASCII
   letter, or a Windows device name still fails the build, and a real
   `dot-storybook` folder beside `.storybook` collides. An escaped segment can
@@ -95,12 +99,13 @@
   works on every host, and Changes, moves, and caches keep a stable identity
   for each file?
 - **Options:**
-  - **A.** Keep answer F: source-path routes, with leading dots written as
-    `dot-`, and the escape of design call H24 only in the folder part of a
-    later-graph renderer route. No route that works today changes. Rejected
-    names outside that folder part still fail, and a rejected folder segment
-    of more than 126 bytes fails at the file name limit of the host. Effort:
-    Small, because track E builds F and track H builds the escape.
+  - **A.** Keep the `dot-` form of 2026-11-28: source-path routes, with
+    leading dots written as `dot-`, and the `x~` escape of 2026-12-01 only in
+    the folder part of a later-graph renderer route. No route that works today
+    changes. Rejected names outside that folder part still fail, and a
+    rejected folder segment of more than 126 bytes fails at the file name
+    limit of the host. Effort: Small, because track E builds the `dot-` form
+    and track H builds the escape.
   - **B.** Flat names with a path hash, such as
     `styles/preview.tsx-3f9a1c7b.css` and `assets/logo-9c0d1e2f.svg`. Every
     file name works, and routes stay stable for Changes and the caches. Every
@@ -116,7 +121,7 @@
     new mechanism. Effort: Large.
   - **D.** Keep source-path routes, and escape every segment that the portable
     rule rejects, such as dots, spaces, and non-ASCII letters, in one
-    reversible form. The `x~` escape of design call H24 and
+    reversible form. The `x~` escape of 2026-12-01 and
     `paths::escape_segment` can be that form. Every file name works, names
     get hard to read, and a few routes that work today change. A long
     rejected name passes the file name limit of the host in its escaped form,
@@ -135,16 +140,9 @@
   - The `.mokly-roots` segment that Mokly Cloud rejects, which track E records
     in `plans/follow-ups/mokly-roots-route-is-private-in-cloud.md` on its
     branch.
-  - Design call H24 of 2026-12-01, the `x~` escape of the folder part of a
+  - The design call of 2026-12-01 on the `x~` escape of the folder part of a
     later-graph renderer route, described in the background.
 - **Related:**
-  - `plans/follow-ups/renderer-route-folder-path.md`: the same route form.
-    The renderer route of each later folder graph copies the Storybook folder
-    path. The user chose its option D on 2026-12-01, and track H builds it
-    with the escape of design call H24, so that item closes when track H
-    merges. Option D here can reuse that escape for every route. Option B
-    here would replace that route. The answer here should also choose a
-    bounded form for a long escaped segment, or record the host limit.
   - `plans/follow-ups/css-root-route-diagnostic.md`: the same cause. A root
     module whose path fails the portable segment rule fails the build, and
     the terminal shows that failure inside an internal error wrapper. Options

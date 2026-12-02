@@ -94,8 +94,9 @@
   Emotion apart from the ordinary React runtime. The test "jsxImportSource
   captures the Emotion registry beside its JSX runtime", at
   `tests/sidecar_style_wrappers.test.ts:47`, shows it. Design call I17 of
-  track I in `plans/storybook-support.md`, of 2026-11-28, handles the same
-  props copy for `forwardRef` components.
+  track I, of 2026-11-28, handles the same props copy for `forwardRef`
+  components. The section "Explicit Refs" of
+  `docs/protocol/mokly-story-component-uses.md` states its rule.
 - **Related:**
   - [story-uses-with-empty-refs.md](./story-uses-with-empty-refs.md) has the
     same cause: a `for...in` props copy drops the hidden invocation prop.

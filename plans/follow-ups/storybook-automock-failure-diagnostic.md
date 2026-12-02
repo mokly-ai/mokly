@@ -65,8 +65,10 @@
   - The decision in force, in the same protocol section: Storybook's own
     mock rules apply, and a Mokly copy of `sb.mock()` was rejected.
   - A new build warning under the adapter fails a `--strict` build. Design
-    call H12 of the Storybook support plan, made on 2026-11-29, gives no
-    warning for the `sb.mock()` calls of an `app()` setup for that reason.
+    call H12 of the Storybook work, made on 2026-11-29, gives no warning for
+    the `sb.mock()` calls of an `app()` setup for that reason. The section
+    "Mocks" of `docs/protocol/mokly-vite-adapter-storybook-mocks.md` states
+    that rule.
   - A `diagnostic` event is not a build warning, so `--strict` does not
     count it. The section "Inputs And Serve" of
     `docs/protocol/mokly-vite-adapter-inputs.md` uses it for skipped setup

@@ -55,7 +55,8 @@
     ```
 
   - On 2026-11-19 the user chose that every numbered use gives this warning,
-    in decision 19 of the Storybook support plan.
+    in decision 19 of the Storybook work. The section "Numbered Ids" of
+    `docs/protocol/mokly-instance-ids.md` states it.
 - **Problem:**
   - A component can render the same supplied story child twice with
     `cloneElement` and different labels. Both clones carry the same slot and
@@ -107,8 +108,8 @@
     `--strict` build. Effort: Medium.
   - **D.** Record nothing for a placement whose inputs differ from an earlier
     placement with the same key, as the ref path does. D can copy the rule of
-    design call I17 that keeps the first answer for each props object.
-    Effort: Medium.
+    design call I17 of track I, as changed on 2026-11-30, that keeps the first
+    answer for each props object. Effort: Medium.
 - **Left out:**
   - Keep one record for different inputs. It loses evidence.
   - Remove the conflict check of the core. It also accepts inconsistent
@@ -148,6 +149,12 @@
     props then places one slot twice, and the rule here decides that
     repeated placement. Until this item has an answer, two such placements
     with different inputs stop the build.
+  - [slot-marker-free-text.md](./slot-marker-free-text.md): a weak link, the
+    same function, `slotRegion` in
+    `packages/mokly/src/authoring/supplied-slots.ts`. Its line 84 starts the
+    fresh set of used ids of each placement, which the rule here changes.
+    Option E there changes the slot marker that `slotRegion` writes, at
+    line 87. Neither item waits for the other.
 - **Recommendation:** C. With A or B, every `--strict` build of such a screen
   still fails on a warning that the author cannot clear. A `cloneElement` key
   never reaches the id.

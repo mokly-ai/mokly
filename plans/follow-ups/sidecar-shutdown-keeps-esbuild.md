@@ -4,9 +4,8 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-30, from the branch
   `calummoore/storybook-track-h-storybook-setup-on-mc34`, track H of the
-  [Storybook support plan](../storybook-support.md), while it built the
-  `next/font` server form of answer E of track H decision 1 in commit
-  `aa2307144`.
+  Storybook support plan, while it built the `next/font` server form of
+  answer E of track H decision 1 in commit `aa2307144`.
 - **Location:**
   - `packages/mokly/src/sidecar.ts:70`, where the request loop stops after
     the `shutdown` reply, and `:86-97`, which destroys the input, disposes

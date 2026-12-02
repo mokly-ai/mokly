@@ -70,10 +70,14 @@
   - [bundle-recipe-query-suffix.md](bundle-recipe-query-suffix.md) has the
     same cause: a metafile input name that holds more than its path. One
     branch can fix both items with option C of each.
-  - Decisions C1 and C2 of the Storybook support plan, answered on
-    2026-11-23, set the `file` loader rule and the loader order. They
-    change the value of an import, not its module name, so they do not
-    cover this problem.
+  - Decisions C1 and C2 of the Storybook work, answered on 2026-11-23, set
+    the `file` loader rule and the loader order. A `file` loader gives an
+    asset import for a file with an asset type or the extension `.txt`, and
+    it fails for every other file. On the esbuild path, an import attribute
+    wins over every loader, except for a CSS import. The section
+    "Imported Types" of `docs/protocol/mokly-imported-assets.md` states both
+    rules. They change the value of an import, not its module name, so they
+    do not cover this problem.
   - [file-loader-token-wording.md](file-loader-token-wording.md) corrects the
     term **Asset import** of this item: the import gives the component an
     asset token, not a URL. Neither item waits for the other.

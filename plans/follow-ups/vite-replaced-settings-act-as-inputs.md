@@ -274,6 +274,12 @@
     `main.*` before discovery, and E here changes the input of its
     `postcss` term. Its option D gives the expanded configuration a type,
     the same kind of fix as F here. Neither waits for the other.
+  - [data-url-error-advice.md](./data-url-error-advice.md): options that
+    interact. Its option D chooses the advice of the data URL message from
+    the active configuration, so it names the `dataurl` loader only when the
+    default compiler has one. E here builds the active inputs of the selected
+    compiler, and D there can read that record. Neither item waits for the
+    other.
 - **Recommendation:** E, with the two conditions of the wider fix. It keeps
   every replaced setting out of the compiler inputs at one place, and it
   keeps the warning on the authored field. Choose F, the typed form, when

@@ -254,3 +254,11 @@
     it records the stale module selections that the durable check keeps out
     of the bundle cache. A narrower witness rule from this task must still
     keep them out.
+  - [shared-target-folder-stale-paths.md](./shared-target-folder-stale-paths.md):
+    the same rule. The test isolation above keeps the durable capture
+    fixtures under `target/durable-capture-fixtures` of the checkout, also
+    when `CARGO_TARGET_DIR` names another folder. A `mokly-test-support`
+    library that another checkout compiled into a shared target folder keeps
+    the folder of that checkout, so its fixtures go there. That item decides
+    how each checkout uses only its own compiled units. Neither item waits for
+    the other.

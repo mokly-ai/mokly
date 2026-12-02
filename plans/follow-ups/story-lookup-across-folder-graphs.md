@@ -21,7 +21,8 @@
     definition, or the `component` of a stories meta.
 - **Background:**
   - On 2026-11-27 the user chose one folder graph for each Storybook folder,
-    in decision 18e of the Storybook support plan.
+    in decision 18e of the Storybook work. The section "Folder Graphs" of
+    `docs/protocol/mokly-vite-adapter-folder-graphs.md` states it.
   - The section "One Entry For Each Value" of
     `docs/protocol/mokly-vite-adapter-folder-graphs.md` gives the match rule.
     A copy of a registered value matches its entry when any of its keys is

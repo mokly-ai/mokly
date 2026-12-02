@@ -330,3 +330,6 @@ and use a test role with CREATEDB permission.` `cloud-openapi`
 - **Action:** ask the user, because H changes the database rule of
   `docs/protocol/ci-verification.md`, and its Conductor part needs an
   organization admin.
+- **Answer:** On 2026-11-24 the user chose not to pursue this item for now.
+  It stays as the record of the tools and services that a fresh workspace
+  needs for the complete gate, so read it before a gate run on a new machine.

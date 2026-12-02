@@ -95,7 +95,7 @@
       reported file, the file list and the file contents of each reported
       directory, and its private read evidence are unchanged. No rule makes
       the lookups of another request an input of a stylesheet.
-    - `docs/protocol/mokly-vite-adapter-folder-graphs.md:110-113` says that
+    - `docs/protocol/mokly-vite-adapter-folder-graphs.md:118-122` says that
       each directory and `package.json` that the package lookup of an owner
       alias probes, present or absent, is a compile input. It also says that
       a `package.json` input uses the requested path and its state at lookup

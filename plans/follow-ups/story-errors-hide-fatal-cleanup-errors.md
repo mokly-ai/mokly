@@ -143,3 +143,7 @@
   of `docs/protocol/mokly-storybook-setup.md`, and no user decision covers
   that change. Option E instead changes the rule of section "Failed Views" of
   `docs/protocol/mokly-storybook-failures.md`.
+- **Done when:** The render keeps the error that the answer chooses when a
+  `beforeEach` cleanup or a loader raises an error of Mokly's own code after
+  another failure, and a test shows it. The status line of
+  `docs/protocol/mokly-storybook-failures.md` then no longer names this case.

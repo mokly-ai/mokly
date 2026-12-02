@@ -7,8 +7,8 @@
   finding check of finding 140 found. Updated on 2026-11-29 from the branch
   `calummoore/storybook-track-h-storybook-setup-on-mc34`, track H of the
   Storybook support plan, with the evaluation case that the options check of
-  [track H decision 1](../storybook-support.md#track-h-decision-1-nextfont-in-nextjs-code-under-vite)
-  found outside the scope of that decision. The update widened the root
+  track H decision 1, on `next/font` in Next.js code under Vite, found
+  outside the scope of that decision. The update widened the root
   question from the name of the module to the file to change, because the
   evaluation case already has a fixed label. It also raised the likelihood
   from Rare to Common, and it changed the recommendation from A to B.
@@ -100,8 +100,9 @@
     239), and Node has no `document`.
   - A trace of 2026-11-29 with a story that imported a Google font gave
     `Story render failed bundle-failed virtual module: document is not defined`.
-    On 2026-11-30 the user answered track H decision 1 of the Storybook
-    support plan with option E, a server form of the font module. Commit
+    On 2026-11-30 the user chose how `next/font` works under the adapter: a
+    server form of the font module gives the font CSS to style collection,
+    and it imports each `next/font/local` file as a Mokly asset. Commit
     `aa2307144` built it, so this failure is gone for the font module of the
     plugin release 10.6.2.
   - The server form applies only when `serverFontSource` finds the module
@@ -109,6 +110,9 @@
     `packages/mokly/src/sidecar/storybook-vite-next-fonts.ts:141-193`. Else it
     returns at line 152 or line 169, line 72 keeps the browser form, and the
     failure comes back.
+  - So this item does not decide how the `next/font` failure of the plugin
+    release 10.6.2 reads. Other virtual modules still need its rule, and so
+    does a font module of another plugin release that keeps the browser form.
 - **Problem:** A failure in the virtual module of a plugin names no file that
   the author can open. A transform or resolution failure, or a message that
   names a virtual id, says "entry module", so the author looks at Mokly's
@@ -168,12 +172,6 @@
     on the esbuild path, where a failed evaluation names every input file.
     The Vite path already names the first module, so the fixes share no
     code.
-  - Track H decision 1, answered with option E on 2026-11-30: commit
-    `aa2307144` built its server form of the font module, which removed the
-    `next/font` evaluation failure for the plugin release 10.6.2. So this
-    item does not decide how that failure reads. Other virtual modules still
-    need it, and so does a font module of another plugin release that keeps
-    the browser form.
   - `plans/follow-ups/storybook-preset-outside-roots.md` and
     `plans/follow-ups/vite-server-close-failures.md`: weak links. Their new
     messages follow the rule of `docs/protocol/mokly-vite-adapter.md:157-158`

@@ -60,6 +60,14 @@
   - On 2026-11-28 the branch that found this item made each stylesheet link
     read the route that registration gave its source. So A or C below changes
     the route in one place.
+  - The renderer route of a later folder graph copies the Storybook folder
+    path, such as `dot-storybook`, through `route` and `route_segment` in
+    `crates/mokly-css/src/paths.rs` and the route of `Compiler::prepare` at
+    `crates/mokly-css/src/compiler.rs:56`. So C below also changes that
+    route. Since the user's answer of 2026-12-01, its folder part writes a
+    segment as `x~` and the hexadecimal of its source bytes only when its
+    route form fails the portable segment rule. Under C, `.storybook` gives
+    `dot.storybook`, which passes the rule, so the two fixes compose.
 - **Problem:**
   - A CSS `url()` can read a file named `.svg`, which passes the SVG
     extension check. Its route ends in `dot-svg`, so Serve and Mokly Cloud
@@ -142,15 +150,6 @@
   - `plans/follow-ups/route-naming-strategy-review.md`: the same route rule.
     B here is the broad renaming of that item, so one answer settles both. A
     or C here changes only the spelling of the current route form.
-  - `plans/follow-ups/renderer-route-folder-path.md`: the same code, `route`
-    and `route_segment` in `crates/mokly-css/src/paths.rs` and the route of
-    `Compiler::prepare` at `crates/mokly-css/src/compiler.rs:56`. The
-    renderer route of a later folder graph copies the Storybook folder path,
-    such as `dot-storybook`, so C here also changes that route. The user
-    chose option D there on 2026-12-01: the folder part writes a segment as
-    `x~` and the hexadecimal of its source bytes only when its route form
-    fails the portable segment rule. Under C, `.storybook` gives
-    `dot.storybook`, which passes the rule, so the two fixes compose.
 - **Recommendation:** C. It keeps every extension without a special case,
   costs the same as A, and changes only routes that the `dot-` form added.
   The rule to prefer graceful handling puts C and A above D and E, because

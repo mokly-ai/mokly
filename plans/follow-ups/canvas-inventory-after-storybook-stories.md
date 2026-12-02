@@ -11,8 +11,6 @@
   - `examples/basic/README.md:173-175`, the same totals.
   - `docs/protocol/mokly-shell-design-catalogue.md:32-64`, the section
     "Depicted Branches" and its table.
-  - `docs/protocol/mokly-shell-design.md:155-157`, the order of the Details
-    rows.
 - **Reason:** The branch that found it may edit only the component and
   controls design pages. So the orchestrator of the Storybook support plan
   edits these pages after that branch merges into
@@ -58,23 +56,20 @@
     `docs/protocol/mokly-shell-design-catalogue.md` names each depicted branch
     of its own: its change, its Changes count, and its Canvas states. It has
     no row for the stories branch.
-  - `docs/protocol/mokly-shell-design.md:155-157` gives the order of the
-    Details rows of Inspect: "Path, Source, Address, Moved from, Schemes,
-    Changed views, Tags, Related docs, Dependencies and Used by".
   - The stories mockups draw a Story row directly after Source, then a
     Storybook row. The section "Storybook Stories" of
     `docs/protocol/mokly-component-design.md` gives these rows.
-  - The shell does not draw these two rows yet. The status line of
-    `docs/protocol/mokly-component-design.md` says so. It links the plan
-    milestone that adds them, "Milestone 28: The Storybook link in the shell"
-    of `plans/storybook-support.md`.
-- **Problem:** The family totals, the folder summary, the branch table, and
-  the order of the Details rows describe the catalogue before the stories
-  folder.
-- **Impact if no action:** Readers get obsolete totals, an incomplete list of
-  the depicted branches, and an incomplete order of the Details rows.
-- **Root question:** How do readers find the complete set of Canvas designs,
-  their depicted branches, and the Details rows?
+  - Commit `a071bfcd6` of 2026-11-28 made the shell draw these two rows. It
+    added them after Source in the order of the Details rows at
+    `docs/protocol/mokly-shell-design.md:155-157`, and it removed the status
+    line of `docs/protocol/mokly-component-design.md` that named them. So the
+    order of the Details rows needs no change.
+- **Problem:** The family totals, the folder summary, and the branch table
+  describe the catalogue before the stories folder.
+- **Impact if no action:** Readers get obsolete totals and an incomplete list
+  of the depicted branches.
+- **Root question:** How do readers find the complete set of Canvas designs
+  and their depicted branches?
 - **Options:** The letters follow the options of the review finding and of
   its finding check on the source branch. On 2026-11-25 the branch chose D
   of the check: the orchestrator applies A after the merge.
@@ -99,16 +94,6 @@
       story. Its Changes count: `2: Expanded and Disabled`. Its Canvas states:
       `design/canvas/stories/failed`, `design/canvas/stories/storybook`, and
       their variants.
-    - In `docs/protocol/mokly-shell-design.md:155-157`, add the Story and
-      Storybook rows directly after Source.
-    - That page then gives rows that the shell does not draw yet. So it needs
-      a status line that links
-      `../../plans/storybook-support.md#milestone-28-the-storybook-link-in-the-shell`,
-      as the status line of `docs/protocol/mokly-component-design.md` does.
-    - That page has 248 lines. The repository gate fails a changed protocol
-      page above 250 lines, and `xtask/protocol-document-caps.json` holds no
-      exception. So the edit adds at most two lines, or it splits the page,
-      as the `documentation` skill says.
   - **B.** Remove the repeated family totals. Let the index point to the
     owning inventories and to the description of the stories branch. Readers
     follow these links for the details. B removes text that is on
@@ -134,9 +119,10 @@
   records.
 - **Related:**
   - [canvas-component-heads-details-rows.md](./canvas-component-heads-details-rows.md):
-    the same list of Details rows at
-    `docs/protocol/mokly-shell-design.md:155-158`. One edit of the list can
-    serve both items.
+    a weak link, the same Details rows at
+    `docs/protocol/mokly-shell-design.md:155-158`. Commit `a071bfcd6` already
+    gave that list the Story and Storybook rows, so this item no longer
+    changes it.
 - **Recommendation:** A. It makes the indexes agree with the authored
   catalogue, keeps their format, and removes no text from `origin/main`.
 - **Action:** fix after merge, apply A, because the pages lie outside the

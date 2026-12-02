@@ -13,7 +13,7 @@
     meta view from it.
   - `packages/mokly/src/sidecar/story-reader.ts:271-285`, `entryTitle`, and
     `packages/mokly/src/sidecar/story-ids.ts:18-25`, `storybookTitle`.
-  - `docs/protocol/mokly-storybook.md:22`, the CSF Factories form, and the
+  - `docs/protocol/mokly-storybook.md:26`, the CSF Factories form, and the
     section "Names, Tags, And The Description".
 - **Reason:** The defect predates the branch that found it, which fixed only
   the Storybook id of such a file.

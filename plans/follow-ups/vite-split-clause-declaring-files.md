@@ -34,8 +34,8 @@
     declares the registered definition, the message ends with the split
     clause. Each path in it is a JSON-quoted repository-relative path.
   - The user chose this clause rule on 2026-11-27, in a decision of the
-    Storybook support plan. The existing errors name a split, and nothing new
-    fails `--strict`. A warning for each split was rejected, because it fires
+    Storybook work. The existing errors name a split, and nothing new fails
+    `--strict`. A warning for each split was rejected, because it fires
     on normal per-folder aliases.
   - `split` takes one target file on the failing side: the preferred
     declaring key of `key`, then the defining module, then the source. On

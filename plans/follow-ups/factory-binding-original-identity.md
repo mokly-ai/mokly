@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 2 of `plans/storybook-support.md`: the wider fix B of finding 501, which its final call split off, with the new problems of the checks of findings 501 and 505 and the limit of option D of finding 558.
-- **Location:** `packages/mokly/src/sidecar/story-use.ts:131-169`, the `binding` method of `StoryUses`, with the function proxy at lines 139-153 and the stand-in of a React class, `memo`, or `forwardRef` result at lines 155-165. `packages/mokly/src/sidecar/story-use-bindings.ts:66-87`, the `binding` method of `BodyBindings`, which keeps some functions unchanged at lines 68-78, `:90-98`, the `readBindingStatic` function, `:101-141`, the `mirrorStatics` function, and `:24-26`, the `classBase` function. `packages/mokly/src/sidecar/story-body-values.ts:67-72`, where each call result becomes a `binding` value. `packages/mokly/src/sidecar/story-body-transform.ts:113-124`, the `extends` rule, and `:151`, where a call result goes to `binding`. `packages/mokly/src/sidecar/story-class-renders.ts:39-50`, where the class hook swaps the props while `render` runs. `tests/fixtures/sidecar/story-component-identity.ts` and `tests/sidecar_story_component_identity.test.ts`. `docs/protocol/mokly-story-component-uses.md:118-131`, section "Rendering". The entries of `story-body-transform.ts`, `story-use.ts`, and `story-use-bindings.ts` in `packages/mokly/src/sidecar/README.md`.
+- **Location:** `packages/mokly/src/sidecar/story-use.ts:131-169`, the `binding` method of `StoryUses`, with the function proxy at lines 139-153 and the stand-in of a React class, `memo`, or `forwardRef` result at lines 155-165. `packages/mokly/src/sidecar/story-use-bindings.ts:66-87`, the `binding` method of `BodyBindings`, which keeps some functions unchanged at lines 68-78, `:90-98`, the `readBindingStatic` function, `:101-141`, the `mirrorStatics` function, and `:24-26`, the `classBase` function. `packages/mokly/src/sidecar/story-body-values.ts:67-72`, where each call result becomes a `binding` value. `packages/mokly/src/sidecar/story-body-transform.ts:113-124`, the `extends` rule, and `:151`, where a call result goes to `binding`. `packages/mokly/src/sidecar/story-class-renders.ts:39-50`, where the class hook swaps the props while `render` runs. `tests/fixtures/sidecar/story-component-identity.ts` and `tests/sidecar_story_component_identity.test.ts`. `docs/protocol/mokly-story-component-uses.md:121-137`, section "Rendering". The entries of `story-body-transform.ts`, `story-use.ts`, and `story-use-bindings.ts` in `packages/mokly/src/sidecar/README.md`.
 - **Reason:** The fix changes how both compile paths record a component that a top-level call returns, and it is Large, so the review fixes of the branch applied only the direct fixes.
 
 - **Source:** Review.
@@ -22,9 +22,9 @@
 - **Background:**
   - The section "Rendering" of `docs/protocol/mokly-story-component-uses.md`
     says that a component that Mokly compiles keeps its own type, its static
-    fields, and its identity in every module, at lines 118-120. Mokly
+    fields, and its identity in every module, at lines 121-123. Mokly
     compiles a component that a repository-owned module defines at its top
-    level, under a name or as its default export, at lines 125-131.
+    level, under a name or as its default export, at lines 128-137.
   - The story body transform gives each top-level call result under a
     component name to the `binding` method of the runtime, at
     `story-body-values.ts:67-72` and `story-body-transform.ts:151`. A

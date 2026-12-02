@@ -44,10 +44,12 @@
     use it to skip the schema check and to accept implicit slots, at
     `usage_references.rs:59` and `usage_context.rs:75-77`. The v0.22.0 reader
     ignores the `story` field.
-  - Since the answer E to track I decision 2, of 2026-11-26, the current
-    readers parse JSON up to 256 levels, at
-    `crates/mokly-model/src/bounded_json.rs:5`. The v0.22.0 reader parses up
-    to 128 levels, before it checks the version.
+  - On 2026-11-26 the user chose answer E to track I decision 2: every prop
+    value of a story component use records without a failure. The section
+    "Value Forms" of `docs/protocol/mokly-story-component-recorded-props.md`
+    states it. Since that answer, the current readers parse JSON up to 256
+    levels, at `crates/mokly-model/src/bounded_json.rs:5`. The v0.22.0 reader
+    parses up to 128 levels, before it checks the version.
   - No production caller of the released contextual reader exists yet.
     Mokly Cloud will be one:
     [receiver-read-model-validation.md](./receiver-read-model-validation.md)

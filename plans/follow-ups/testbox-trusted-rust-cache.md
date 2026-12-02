@@ -32,5 +32,6 @@
   - Letting a box save after it runs a synced tree. That breaks the rule that only reviewed trees write a cache.
 - **Wider fix:** D. The reader writes its own trusted entry, so a later change of the CI runner, image, or work path cannot split the cache again.
 - **Previous examples:** None found.
+- **Related:** [shared-target-folder-stale-paths.md](./shared-target-folder-stale-paths.md): a weak link. Its option D moves the intermediate build output of each checkout into a build folder that `build.build-dir` names, with a hash of the workspace path in its name. The restore step of this item must then still find that folder. Neither item waits for the other.
 - **Recommendation:** A while CI stays on GitHub-hosted runners, because the reuse saves only about 75 seconds per box. D best protects the remote gate if Testboxes see regular use.
 - **Action:** ask the user, because D changes the never-save rule, and the value depends on how often the remote gate runs.

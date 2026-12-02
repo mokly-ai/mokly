@@ -79,7 +79,10 @@
       roots, an identity of module and folder. The first-wins rule at
       `styles.rs:91-93` then cannot drop a later root of any kind.
     - Keep the current route for the first sheet of each module. Give each
-      later sheet the folder-prefixed route form of the renderer.
+      later sheet the folder-prefixed route form of the renderer, at the same
+      folder forms of `bundle_style_roots.rs:141-145`. Since the user's
+      answer of 2026-12-01, that form escapes each folder segment that the
+      portable segment rule rejects, as `x~` and its hexadecimal.
     - Link each story to the preview sheet of its own folder.
     - Add a two-folder test with a linked preview, a folder alias in a
       preview stylesheet, and a nested `@import` behind that alias, beside
@@ -115,10 +118,6 @@
     but a `Bundle`, at `types.rs:92`, does not. C here can carry the folder
     of each root into its bundle, and that item can read the same field.
     Neither waits for the other.
-  - [renderer-route-folder-path.md](./renderer-route-folder-path.md): the
-    same folder forms at `bundle_style_roots.rs:141-145` and the same route
-    prefix. That item decides the later-graph route form, which C here
-    reuses for preview sheets. Decide that item first, or with this one.
   - [stylesheet-delivery-record.md](./stylesheet-delivery-record.md): it
     changes the same preview drop sets in `prepare_roots`.
   - [route-naming-strategy-review.md](./route-naming-strategy-review.md): its

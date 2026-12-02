@@ -173,6 +173,20 @@
     the seven pointers that it moved, with a symbol beside each.
   - On 2026-11-20, #410 re-anchored two stale pointers with a symbol beside
     each.
+- **Related:**
+  - [follow-up-protocol-pointers-by-section.md](./follow-up-protocol-pointers-by-section.md):
+    the same class, for line pointers into protocol pages. That item asks the
+    user for a rule of the shared skills. Under it, an item points to each
+    protocol rule with a section link and the opening words of the rule. This
+    item proposes no rule for code pointers, because the `documentation`
+    skill holds the wider rule. One branch can fix the code pointers here and
+    the protocol pointers of the same items under that answer. Neither item
+    waits for the other.
+  - [vite-items-stale-facts.md](./vite-items-stale-facts.md) and
+    [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
+    the same class and the same fix, for 16 other items and more. Their
+    recommended option also re-anchors each moved code pointer with a symbol
+    beside it. One branch can fix all three items.
 - **Recommendation:** B. It fixes the 52 recorded pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator

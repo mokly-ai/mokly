@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 452, its code part, which is also option C of the check of finding 301. Review round 2 of the same milestone added option E, from the check of finding 552.
-- **Location:** `packages/mokly/src/sidecar/describe.ts:33-45`, the `withSource` function, and `:207-218`, the loop over the stories files. `packages/mokly/src/sidecar/story-reader.ts:89-114`, where `readStories` reads the inclusion of each story, and `:142-161`, where it composes each included story for the listing. `packages/mokly/src/sidecar/story-render.ts:55-59`, where `renderStory` gives a failed view, `:65-73`, the `isFatalRenderError` function, and `:151`, where `prepareStory` wraps an error as the story's own work. `tests/sidecar_methods.test.ts:153-170`, the test `describe names only the stories file whose collection fails`. `docs/protocol/mokly-storybook-failures.md:10-16` and `:26-33`, section "Failed Views". `docs/protocol/mokly-sidecar.md:223`, the `bundle-failed` row of the fail-closed rules. `docs/guides/authoring/storybook.md`, section "When a story cannot render".
+- **Location:** `packages/mokly/src/sidecar/describe.ts:33-45`, the `withSource` function, and `:207-218`, the loop over the stories files. `packages/mokly/src/sidecar/story-reader.ts:89-114`, where `readStories` reads the inclusion of each story, and `:142-161`, where it composes each included story for the listing. `packages/mokly/src/sidecar/story-render.ts:55-59`, where `renderStory` gives a failed view, `:65-73`, the `isFatalRenderError` function, and `:151`, where `prepareStory` wraps an error as the story's own work. `tests/sidecar_methods.test.ts:153-170`, the test `describe names only the stories file whose collection fails`. `docs/protocol/mokly-storybook-failures.md:10-16` and `:26-33`, section "Failed Views". `docs/protocol/mokly-sidecar.md:228`, the `bundle-failed` row of the fail-closed rules. `docs/guides/authoring/storybook.md`, section "When a story cannot render".
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option B adds listing rules for a story whose name, args, or inclusion Mokly cannot read, and no requirement covers them.
 
 - **Source:** Review.
@@ -39,7 +39,7 @@
   - `describe` turns each error that is not Mokly's own into `bundle-failed`
     for its stories file, at `describe.ts:33-45` and `:207-218`. The
     fail-closed rules give `bundle-failed` the condition "bundling or
-    evaluation fails", at `docs/protocol/mokly-sidecar.md:223`. No rule names
+    evaluation fails", at `docs/protocol/mokly-sidecar.md:228`. No rule names
     a composition error while Mokly lists the stories.
   - Since the commit `fix(sidecar): compose eligible stories individually` of
     2026-12-01, `readStories` reads the inclusion of each story with

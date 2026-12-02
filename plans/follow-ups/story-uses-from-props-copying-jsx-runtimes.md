@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review round 2, the re-checks of findings 82 and 4.
-- **Location:** `packages/mokly/src/sidecar/story-use.ts:203-204`, the `factoryCopies` entry in the `element` method, `:84-85`, the `readInvocation` field, and `:47`, the `factoryCopies` field, `packages/mokly/src/sidecar/jsx-module-source.ts:10-58`, the `jsxModuleSource` function, `docs/protocol/mokly-story-component-uses.md`, section "Compiled JSX Only", and design call I20 of track I in `plans/storybook-support.md`.
+- **Location:** `packages/mokly/src/sidecar/story-use.ts:203-204`, the `factoryCopies` entry in the `element` method, `:84-85`, the `readInvocation` field, and `:47`, the `factoryCopies` field, `packages/mokly/src/sidecar/jsx-module-source.ts:10-58`, the `jsxModuleSource` function, and `docs/protocol/mokly-story-component-uses.md`, section "Compiled JSX Only", which states design call I20 of track I.
 - **Reason:** Only a module whose JSX runtime copies the props, with a clone by a parent that has no story, meets the bug. The fix costs the same after the merge.
 
 - **Source:** Review.
@@ -71,8 +71,9 @@
     the clone case with a props-copying fixture runtime on both compilers.
     Effort: Small.
   - **B.** State the limit in the story uses page and the Storybook guide. In
-    a module whose JSX runtime copies the props, a `cloneElement` copy
-    records no use. This changes design call I20. Effort: Small.
+    a module whose JSX runtime copies the props, a `cloneElement` copy records
+    no use. This changes the rule of the section "Compiled JSX Only", which
+    holds design call I20. Effort: Small.
 - **Left out:** Only A and B are real, because every other carrier is
   visible to parents or misses a changed clone.
   - Match the props of a clone key by key against the recorded copies, as

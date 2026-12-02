@@ -121,10 +121,12 @@
   also gave both failures one pending view while their drafts and previews
   differed. Commit `54e0a948e` repeated it on the Canvas design.
 - **Related:**
-  - Milestone 24a of `plans/storybook-support.md` removed
-    `SAVED_PREVIEW_COPY`, which `editOf` read at `forms.tsx:54` and `:62`.
-    `editOf` now reads the same sentences from `CONTROLS_COPY`. Both change
-    the same cases of `editOf`, and no options conflict.
+  - Milestone 24a of the Storybook work made the alert sentence name the
+    props that the preview shows after a failed or invalid edit. Its commit
+    `937880a66` of 2026-11-25 removed `SAVED_PREVIEW_COPY`, which `editOf`
+    read at `forms.tsx:54` and `:62`. `editOf` now reads the same sentences
+    from `CONTROLS_COPY`. Both change the same cases of `editOf`, and no
+    options conflict.
   - [props-first-retry-values-unchecked.md](props-first-retry-values-unchecked.md)
     records that no check covers the values of the first attempt's pending
     view, `design/canvas/props/states`. Its option A adds a `viewFacts` row

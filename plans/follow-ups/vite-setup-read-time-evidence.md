@@ -193,6 +193,12 @@
     setup load stay setup inputs. Its wrapper already takes the digest of
     each such read at the read, and C here keeps that digest in its one
     record. Neither waits for the other.
+  - [nextjs-dotenv-other-node-env.md](./nextjs-dotenv-other-node-env.md): the
+    same read hook, `ViteEnv` in
+    `packages/mokly/src/sidecar/vite-working-env.ts`. Its option B records
+    the actual dotenv reads of each loader for the freshness check of a kept
+    base. C here keeps one read record for each setup input, also for each
+    env read. If the user chooses B there, build it on that record.
 - **Recommendation:** C. It makes read-time evidence a part of each setup
   input, so a new loader cannot bring the race back.
 - **Action:** fix after merge, apply C, because C reaches every setup loader
