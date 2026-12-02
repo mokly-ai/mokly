@@ -259,3 +259,12 @@
   - [index-parse-copies-titles.md](./index-parse-copies-titles.md) shares
     the parser: the second index parse that this task adds must fit the
     memory bound that that item chooses.
+  - [readers-keep-separate-version-gates.md](./readers-keep-separate-version-gates.md)
+    changes the same readers: its option A replaces the version step of
+    `decode_with_mode` in `crates/mokly-model/src/readers.rs`, through which
+    `index_lenient` and `detail_lenient` read each upload of this task. After
+    A, a document with a wrong version and a payload number out of range,
+    such as `1e400`, gives `ReadError::Version`, not `ReadError::Invalid`.
+    This task answers 426 for an unsupported version and 400 or 422 for a
+    failed check. So whichever of the two items lands second must check the
+    answer that each reader error gets.

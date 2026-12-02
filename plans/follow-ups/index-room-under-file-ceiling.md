@@ -5,8 +5,8 @@
 - **Added:** 2026-11-28, from the branch `calummoore/build-capacity-raise-upload-limits-aern`, which raised the upload limits.
 - **Location:**
   - The 64 MiB layers: `crates/mokly-model/src/output/validation.rs:9`, `crates/mkc-mokly-contract/src/limits.rs:15` and `:40`, `crates/mkc-file-store-interface/src/store.rs:12`, `crates/mkc-db/migrations/202609162000_publications/up.sql:90` and `crates/mkc-api/src/upload_blob.rs:25`.
-  - The pages that state 64 MiB: `docs/protocol/mokly-export.md:186`, `docs/protocol/mokly-export-ownership.md:65`, `docs/protocol/mokly-upload-validation.md:51`, `docs/protocol/cloud/publication-upload-validation.md:24` and `docs/guides/ci/the-upload.md:111`.
-  - The index format: `crates/mokly-model/src/projection_records.rs:47`, `crates/mokly-model/src/usage_schemas.rs:24-36`, `crates/mokly-model/src/detail_context.rs:24`, `crates/mkc-mokly-contract/src/index.rs:28-43`, `packages/viewer/src/catalogue/index_reader.ts:11`, `docs/protocol/mokly-catalogue-serialization.md:24-25`, `docs/protocol/mokly-format-versions.md:7` and `docs/protocol/mokly-catalogue-delivery.md:42-43`.
+  - The pages that state 64 MiB: `docs/protocol/mokly-export.md:156`, `docs/protocol/mokly-export-ownership.md:65`, `docs/protocol/mokly-upload-validation.md:51`, `docs/protocol/cloud/publication-upload-validation.md:24` and `docs/guides/ci/the-upload.md:111`.
+  - The index format: `crates/mokly-model/src/projection_records.rs:47`, `crates/mokly-model/src/usage_schemas.rs:24-36`, `crates/mokly-model/src/detail_context.rs:24`, `crates/mkc-mokly-contract/src/index.rs:28-43`, `packages/viewer/src/catalogue/index_reader.ts:11`, `docs/protocol/mokly-catalogue-serialization.md:24-25`, `docs/protocol/mokly-format-versions.md:9` and `docs/protocol/mokly-catalogue-delivery.md:42-43`.
 - **Reason:** Each option that keeps a large catalogue publishing changes a protocol requirement, either the index format or the 64 MiB file limit, and the user has not chosen one.
 
 - **Source:** Implementation.
@@ -24,12 +24,12 @@
     - The database, with the CHECK on `blobs.size` in `crates/mkc-db/migrations/202609162000_publications/up.sql:90`.
     - The blob request, with `BLOB_LIMIT` in `crates/mkc-api/src/upload_blob.rs:25`.
   - On 2026-11-28 the user approved higher upload limits, and the receiver quota for the index rose from 8 MiB to the 64 MiB ceiling. The section "Plan Archive And Limits" of `docs/protocol/cloud/publication-upload-validation.md` records the decision: a higher quota was rejected, because every layer caps a file at 64 MiB.
-  - A regular file over 64 MiB fails `mokly build` with `export-invalid`, under `docs/protocol/mokly-export.md:186`.
+  - A regular file over 64 MiB fails `mokly build` with `export-invalid`, under `docs/protocol/mokly-export.md:156`.
   - The ownership marker format allows a `size` from 0 to 67108864 only, in `docs/protocol/mokly-export-ownership.md:65`.
   - `docs/protocol/mokly-catalogue-serialization.md:24-32` requires compact JSON for the index and every entry detail.
   - `visual` at `crates/mokly-model/src/projection_records.rs:47` writes `propSchema`, `props` and `controls` into each screen, component and variant record of the index. `docs/protocol/mokly-catalogue-delivery.md:42-43` requires these fields on component parents.
   - The Rust detail reader checks each entry detail against the parent schemas of the index. `UsageSchemas::new` at `crates/mokly-model/src/usage_schemas.rs:24-36` reads them, and `crates/mokly-model/src/detail_context.rs:24` calls it.
-  - The receiver accepts index version 9 only, in `crates/mkc-mokly-contract/src/index.rs:28-43`, and so does the viewer, in `packages/viewer/src/catalogue/index_reader.ts:11`. `docs/protocol/mokly-format-versions.md:7` lists that version.
+  - The receiver accepts index version 9 only, in `crates/mkc-mokly-contract/src/index.rs:28-43`, and so does the viewer, in `packages/viewer/src/catalogue/index_reader.ts:11`. `docs/protocol/mokly-format-versions.md:9` lists that version.
 - **Problem:**
   - On 2026-11-28 the index of `Firna-AI/conductive` at commit `3371d05f2`, built with `@mokly/mokly` 0.21.0, was 48,728,724 bytes with two-space indentation. That file was 4.4 MB with gzip at level 6.
   - The same index was 20.8 MB when re-encoded as compact JSON. The 67.1 MB ceiling is about 3.2 times that size.
@@ -62,5 +62,6 @@
   - `plans/follow-ups/screen-page-memory-bound.md`: the same cause. Option B here doubles the title that one screen page can carry, which that item bounds.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same cause. Option B here doubles every parse shape that that item records.
   - `plans/follow-ups/conductive-cloud-build-time-check.md`: that task publishes a newer conductive commit, which this ceiling can stop.
+  - `plans/follow-ups/canonical-json-builds-a-value-tree.md`: the same shape. Each canonical encode of the index builds a full `serde_json::Value` tree many times the size of its bytes. That item bounds the memory of the encode, and option C here makes the index smaller.
 - **Recommendation:** C. It makes the index smaller for every reader, the browser included, while B only moves the ceiling and doubles the memory that one blob can take.
 - **Action:** ask the user, because C changes the index format and B changes the 64 MiB file requirement, and no option is clearly best.

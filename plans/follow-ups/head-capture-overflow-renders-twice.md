@@ -81,7 +81,7 @@
   - **C.** Let assembly write each head view to the private stage during the
     capture, at its turn in route order, so that assembly does not read the
     views again. The stage writer and its checkpoints then run during the
-    build check. This breaks `docs/protocol/mokly-export.md:125-126`, where
+    build check. This breaks `docs/protocol/mokly-export.md:126-127`, where
     `--strict` fails the build on a warning before any write. It is the
     reordered build that the decision at
     `docs/protocol/mokly-comparison-serving.md:114-118` rejected. Effort:
@@ -91,7 +91,7 @@
   catalogue. A disk tier for the render cache, because the cache serves Serve
   too, and its eviction order does not follow the route order of assembly.
   The render store in `build` and `publish`, because
-  `docs/protocol/mokly-render-store.md:28-30` rejected it: static output
+  `docs/protocol/mokly-render-store.md:29-31` rejected it: static output
   would keep stored results of unsupported inputs from earlier builds.
 - **Wider fix:** B, because it removes every second render of a dropped head
   view, for every catalogue size, also in the comparison.
@@ -110,6 +110,9 @@
     changes.
   - `plans/follow-ups/asset-copies-retain-payloads.md`: it uses
     `assembly.rs` and the stage writer, which option C moves.
+  - `plans/follow-ups/base-captures-keep-unused-element-maps.md`: the same
+    bound. Element map bytes take room in both captures, and its option E
+    also takes the maps out of the head capture, so more views fit.
 - **Recommendation:** B. It removes the second render for every catalogue
   size and keeps the build check before any output write.
 - **Action:** ask the user, because each fix changes requirements in a
