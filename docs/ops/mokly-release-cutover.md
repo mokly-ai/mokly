@@ -9,10 +9,10 @@ and the earlier 0.18 format cutover from 0.14.
 
 ## Frame Upgrade
 
-1. Deploy the app and API from `main`. The workspace viewer requires frame
-   wire version 5, and pages from 0.24.0 and earlier releases use frame wire
-   version 4 or an earlier version. The viewer shows a version 4 page with the
-   note that an earlier Mokly built it.
+1. Deploy the app and API from `main`. The workspace viewer uses frame wire
+   version 5 for wheel panning over inactive frames and for element inspection.
+   Previews built with version 4 keep page scrolling and component inspection.
+   The viewer shows an earlier-Mokly note for version 3 pages.
 2. Republish each hosted catalogue with the workspace CLI from a clean
    committed checkout of the deployed commit. Use the publish command below.
 3. Run the [publish proof](./deploy.md#publish-proof).

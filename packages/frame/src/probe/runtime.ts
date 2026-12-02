@@ -34,7 +34,7 @@ export const probeRuntime = (
   { elements, onDispose }: ProbeRuntimeOptions = {},
 ) => {
   const doc = win.document,
-    reader = inspection(doc, metadata);
+    reader = inspection(doc, metadata, () => (pickingElement = false));
   const controller = new environment.AbortController();
   const options = { signal: controller.signal, capture: true };
   let events: readonly ProbeSubscription[] = [],
@@ -286,7 +286,7 @@ export const probeRuntime = (
     __elementBoxModel: (element: number) => elementRequest().boxModel(element),
     __scrollToElement: (element: number) => elementRequest().scroll(element),
     __pickElements(enabled: boolean) {
-      pickingElement = false;
+      if (!enabled) pickingElement = false;
       elementRequest().checked();
       pickingElement = enabled;
     },

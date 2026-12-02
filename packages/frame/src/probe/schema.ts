@@ -1,6 +1,8 @@
 import type {
   FrameEvent,
   FrameNavigation,
+  ElementBoundary,
+  ElementCheck,
   InstanceBoundary,
   InstanceBoxModel,
   Box,
@@ -8,7 +10,10 @@ import type {
 
 import {
   array,
+  boundedInteger,
+  elementNumber,
   key,
+  MAX_ELEMENT_COUNT,
   object,
   requestId,
   shape,
@@ -20,6 +25,11 @@ import {
 } from "./values.js";
 export type ProbeError =
   "unavailable" | "invalid-boundary" | "limit" | "missing-instance";
+export type ElementRequest =
+  | ({ type: "check-elements" } & ElementCheck)
+  | { type: "list-elements"; elements: readonly number[] }
+  | { type: "measure-element" | "scroll-to-element"; element: number }
+  | { type: "pick-elements"; active: boolean };
 export type MessageBody =
   | {
       type: "hello";
@@ -41,6 +51,12 @@ export type MessageBody =
       type: "boundaries";
       requestId: number;
       boundaries: readonly InstanceBoundary[];
+    }
+  | (ElementRequest & { requestId: number })
+  | {
+      type: "element-boundaries";
+      requestId: number;
+      boundaries: readonly ElementBoundary[];
     }
   | {
       type: "highlight";
@@ -68,16 +84,7 @@ export type MessageBody =
       requestId: number;
       events: readonly ProbeEventType[];
     }
-  | {
-      type: "hover";
-      key: string | null;
-      boxes: readonly Box[];
-    }
-  | {
-      type: "click";
-      key: string;
-      boxes: readonly Box[];
-    }
+  | Extract<FrameEvent, { type: "hover" | "click" }>
   | {
       type: "navigation";
       navigation: FrameNavigation;
@@ -101,7 +108,8 @@ export type HostMessage = Message & {
     | "scroll-to"
     | "measure"
     | "measure-content"
-    | "subscribe";
+    | "subscribe"
+    | ElementRequest["type"];
 };
 /**
  * A wire version that a host speaks: 5, the probe's own, and 4, which a page
@@ -143,8 +151,21 @@ export const validHostMessage = (
         ? !value.keys.length
         : value.mode === "highlight" || value.mode === "pick")
     );
+  if (version === 5 && type === "check-elements")
+    return (
+      shape(value, 7) &&
+      boundedInteger(value.count, MAX_ELEMENT_COUNT) &&
+      boundedInteger(value.tagChecksum, 0xffffffff)
+    );
   if (!shape(value, 6)) return false;
   if (type === "scroll-to" || type === "measure") return key(value.key);
+  if (version === 5) {
+    if (type === "list-elements")
+      return uniqueList(value.elements, 1024, elementNumber);
+    if (type === "measure-element" || type === "scroll-to-element")
+      return elementNumber(value.element);
+    if (type === "pick-elements") return typeof value.active === "boolean";
+  }
   return (
     type === "subscribe" &&
     uniqueList(value.events, EVENTS.length, (event) =>

@@ -16,6 +16,7 @@ import {
   validateBoundaryUsage,
   wireEvents,
 } from "./frame_usage.js";
+import { messageElements } from "./message_elements.js";
 import { messageTransport } from "./message_transport.js";
 import { probeFrameEvent } from "./probe_events.js";
 
@@ -220,6 +221,11 @@ export function postMessageAdapter(options: {
           if (loaded && message.type === "ready") {
             ready = true;
             win.clearTimeout(timer);
+            if (transport.version === 5)
+              Object.assign(
+                mounted,
+                messageElements(transport, () => check([])),
+              );
             if (listeners.size) subscribed();
             resolveReady(mounted);
           }
@@ -232,16 +238,12 @@ export function postMessageAdapter(options: {
           !allowedEvents.some((type) => type === message.type)
         )
           return;
-        if (message.type === "hover" || message.type === "click") {
-          if (message.key !== null && !knownKey(usage, message.key)) {
-            notify({ type: "error", code: "invalid-message" });
-            return;
-          }
-          notify(
-            message.type === "click"
-              ? { type: "click", key: message.key, boxes: message.boxes }
-              : { type: "hover", key: message.key, boxes: message.boxes },
-          );
+        if (
+          (message.type === "hover" || message.type === "click") &&
+          message.key !== null &&
+          !knownKey(usage, message.key)
+        ) {
+          notify({ type: "error", code: "invalid-message" });
           return;
         }
         const frameEvent = probeFrameEvent(message);

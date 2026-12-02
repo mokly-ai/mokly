@@ -180,12 +180,13 @@ The frame probe can now forward the plain wheel and each press of a page to
 the host, so the wheel over a frame that the reader has not clicked pans the
 canvas. These changes move its wire version from 4 to 5. Version 5 adds the
 `canvas-scroll` and `canvas-press` events, and a subscription holds at most 12
-names. `postMessageAdapter` still shows pages that the previous release built.
-Their frames always scroll their own page, because those pages cannot forward
-the plain wheel.
+names. It also lets an embedded viewer measure, scroll to, and pick individual
+elements in a preview. `postMessageAdapter` still shows pages that the previous
+release built. In those previews, the wheel scrolls the page and inspection
+covers components only.
 
-- Rebuild and republish each hosted catalogue with this release, so that its
-  frames pan the canvas.
+- Rebuild and republish each hosted catalogue with this release to enable
+  canvas panning and element inspection.
 - Update each custom frame adapter that sends wire messages to the frame
   probe. Use version 5.
 - `FrameMount.canvasScroll` and `MountedFrame.canvasScroll(forward)` are new

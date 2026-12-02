@@ -1,14 +1,17 @@
 import assert from "node:assert/strict";
 import test, { type TestContext } from "node:test";
 
+import type { FrameNavigation } from "../src/frame_adapter.js";
+
 import { inner, runtimeFixture } from "./probe_runtime_fixture.js";
 
 function elementPick(
   t: TestContext,
   rangeBoxes: readonly number[],
   tagChecksum: number,
+  navigation?: FrameNavigation,
 ) {
-  const navigate = t.mock.fn(() => undefined);
+  const navigate = t.mock.fn(() => navigation);
   const fixture = runtimeFixture(
     t,
     navigate,
@@ -129,6 +132,126 @@ test("a marker error during hover ends the element pick", (t) => {
       prevented: false,
       navigationCalls: 1,
     },
+  );
+});
+
+for (const request of ["element list", "instance list"] as const) {
+  test(`a marker error from an ${request} ends the element pick`, (t) => {
+    const navigation: FrameNavigation = {
+      screenPath: "details",
+      target: { kind: "self" },
+      activation: "primary",
+    };
+    const fixture = elementPick(t, [1], 1536491821, navigation);
+    const { doc, inside, events, runtime } = fixture;
+    inside.setAttribute("href", "/details");
+    const marker = inside.previousSibling!;
+    doc.body.removeChild(marker);
+    fixture.changed();
+    assert.throws(
+      () =>
+        request === "element list"
+          ? runtime.__listElements([1])
+          : runtime.__list(),
+      (error) => error === "invalid-boundary",
+    );
+
+    doc.body.insertBefore(marker, inside);
+    fixture.changed();
+    fixture.point("click", 25, inside);
+    assert.deepEqual(events, [
+      {
+        type: "click",
+        key: inner,
+        boxes: [{ x: 25, y: 25, width: 1, height: 1 }],
+        element: 1,
+      },
+      { type: "navigation", navigation },
+    ]);
+  });
+}
+
+test("a highlight of an absent instance keeps the element pick", (t) => {
+  const fixture = elementPick(t, [1], 1536491821);
+  assert.throws(
+    () => fixture.runtime.__highlight(["f".repeat(64)], "highlight"),
+    (error) => error === "missing-instance",
+  );
+  assert.equal(fixture.point("click", 10, fixture.outside), true);
+  assert.deepEqual(fixture.events, [
+    { type: "click", key: null, boxes: [], element: 0 },
+  ]);
+});
+
+test("a list with an instance box limit keeps the element pick after layout recovers", (t) => {
+  const fixture = elementPick(t, [65], 1536491821);
+  assert.throws(fixture.runtime.__list, (error) => error === "limit");
+  fixture.setRangeBoxes(0, 1);
+  fixture.changed();
+  assert.equal(fixture.point("click", 10, fixture.outside), true);
+  assert.deepEqual(fixture.events, [
+    { type: "click", key: null, boxes: [], element: 0 },
+  ]);
+});
+
+test("element measurement and runtime check errors keep the element pick", (t) => {
+  const fixture = elementPick(t, [65], 1536491821);
+  const { runtime } = fixture;
+  assert.throws(
+    () => runtime.__listElements([1]),
+    (error) => error === "limit",
+  );
+  fixture.setRangeBoxes(0, 1);
+  fixture.changed();
+  assert.throws(
+    () => runtime.__listElements([2]),
+    (error) => error === "missing-instance",
+  );
+  assert.throws(
+    () => runtime.__checkElements({ count: 2, tagChecksum: 0 }),
+    (error) => error === "invalid-boundary",
+  );
+  assert.throws(
+    () => runtime.__pickElements(true),
+    (error) => error === "invalid-boundary",
+  );
+  assert.equal(fixture.point("click", 10, fixture.outside), true);
+  assert.deepEqual(fixture.events, [
+    { type: "click", key: null, boxes: [], element: 0 },
+  ]);
+});
+
+test("ending an element pick after a page change rejects and restores link navigation", (t) => {
+  const fixture = elementPick(t, [1], 1536491821);
+  const { doc, inside, runtime, win } = fixture;
+  const open = t.mock.method(win, "open", () => null);
+  inside.setAttribute("href", "https://frames.test/details");
+  const added = doc.createElement("p");
+  doc.body.append(added);
+  fixture.changed([
+    {
+      type: "childList",
+      target: doc.body,
+      addedNodes: doc.body.querySelectorAll("p"),
+      removedNodes: doc.createDocumentFragment().childNodes,
+      previousSibling: added.previousSibling,
+      nextSibling: null,
+      attributeName: null,
+      attributeNamespace: null,
+      oldValue: null,
+    },
+  ]);
+
+  assert.throws(
+    () => runtime.__pickElements(false),
+    (error) => error === "invalid-boundary",
+  );
+  assert.deepEqual(
+    {
+      prevented: fixture.point("click", 25, inside),
+      opened: open.mock.calls.map(({ arguments: [url] }) => url),
+    },
+    { prevented: false, opened: ["https://frames.test/details"] },
   );
 });
 

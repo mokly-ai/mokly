@@ -38,9 +38,10 @@ define the map format and the markers.
 The frame probe draws nothing in the preview document. It reports instance
 boundaries and geometry changes so the shell can draw masks, outlines, and
 labels with `@mokly/ui` components above the frame. Highlight requests set the
-keys and mode of the pick listeners. Hover, pick, Escape, and navigation reports
-keep the same wire messages. Text-only ranges scroll their real rectangles
-through inner containers and the document viewport.
+keys and mode of the pick listeners. Hover and click carry the number of the
+element under the pointer. The [frame elements contract](../../../../docs/protocol/mokly-frame-elements.md)
+defines element checks, measurements, scrolling, and picks. Text-only ranges
+scroll their real rectangles through inner containers and the document viewport.
 
 ## Canvas input
 
@@ -68,9 +69,9 @@ commands and the path of the built script.
 - [`runtime.ts`](./runtime.ts) holds `probeRuntime`, which owns the
   observers and input handling of one document. Its direct methods list,
   highlight, scroll, measure instance box models and the document's content
-  box, subscribe, and dispose without wire messages. The same-origin adapter
-  passes element inspection to this runtime. Mutation records invalidate
-  element numbers when the document's child list changes.
+  box, subscribe, and dispose without wire messages. The probe and the
+  same-origin adapter pass element inspection to this runtime. Mutation
+  records invalidate element numbers when the document's child list changes.
 - [`canvas_input.ts`](./canvas_input.ts) holds the wheel, scroll and pinch
   input handlers and `canvasKey`, which `@mokly/frame/internal` also exports.
 - [`runtime_types.ts`](./runtime_types.ts) defines the core's event callback,

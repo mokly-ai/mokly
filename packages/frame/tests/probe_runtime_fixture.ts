@@ -91,7 +91,7 @@ export function runtimeFixture(
   const signals: AbortSignal[] = [];
   const cancelled: number[] = [];
   const observed: Node[] = [];
-  const notifications: (() => void)[] = [];
+  const notifications: ((records: MutationRecord[]) => void)[] = [];
   let next = 0,
     time = 0,
     disconnected = 0,
@@ -122,7 +122,7 @@ export function runtimeFixture(
     },
     MutationObserver: class {
       constructor(notify: MutationCallback) {
-        notifications.push(() => notify([], this));
+        notifications.push((records) => notify(records, this));
       }
       observe(node: Node) {
         observed.push(node);
@@ -179,8 +179,8 @@ export function runtimeFixture(
     frames,
     observed,
     facts: () => ({ disconnected, disposed }),
-    changed: () => {
-      for (const notify of notifications) notify();
+    changed: (records: MutationRecord[] = []) => {
+      for (const notify of notifications) notify(records);
     },
     flush(elapsed = 17) {
       time += elapsed;

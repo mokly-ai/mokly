@@ -3,9 +3,9 @@ import { boundedJson, object, shape } from "../probe/values.js";
 /**
  * The wire versions of the frame probe that earlier Mokly releases embed in
  * their pages. A page built with such a release answers only a handshake of
- * its own version. The adapter runs a session of version 4, whose probe lacks
- * only the plain-wheel forwarding and the press report, and rejects a page
- * of version 3.
+ * its own version. The adapter runs a session of version 4 without the
+ * plain-wheel forwarding, the press report, or element inspection. It rejects
+ * a page of version 3.
  */
 export type EarlierVersion = 3 | 4;
 

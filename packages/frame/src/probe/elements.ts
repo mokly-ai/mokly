@@ -3,9 +3,9 @@ import type { ElementBoundary, ElementCheck } from "../frame_adapter.js";
 import { boxListBudget, checkBoxEntry } from "./box_budget.js";
 import { measureBoxModel, scrollFirstBox } from "./element_geometry.js";
 import { elementGeometry } from "./geometry.js";
+import { MAX_ELEMENT_COUNT } from "./values.js";
 
 const HTML = "http://www.w3.org/1999/xhtml";
-const MAX_ELEMENTS = 1_000_000;
 
 function indexElements(doc: Document) {
   const elements: Element[] = [];
@@ -54,7 +54,7 @@ export function elementInspection(doc: Document) {
     if (!check) throw "invalid-boundary";
     const { elements } = read();
     if (
-      elements.length > MAX_ELEMENTS ||
+      elements.length > MAX_ELEMENT_COUNT ||
       elements.length !== check.count ||
       (tagChecksum ??= checksum(elements)) !== check.tagChecksum
     )
@@ -79,7 +79,7 @@ export function elementInspection(doc: Document) {
       for (let node: Element | null = target; node; node = node.parentElement) {
         const number = numbers.get(node);
         if (number !== undefined)
-          return number < MAX_ELEMENTS ? number : undefined;
+          return number < MAX_ELEMENT_COUNT ? number : undefined;
       }
     },
     check(check: ElementCheck): void {

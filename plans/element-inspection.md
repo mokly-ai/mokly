@@ -1715,39 +1715,48 @@ milestone merges" to the merge into `main`, because a release ships only
 from `main`. Milestone 12 checks the latest release before that pull
 request.
 
-- [ ] Add the element requests and events to `packages/frame/src/probe/schema.ts`
+The latest release is 0.24.0, so this milestone uses version 5. In a
+version 4 session, the mount omits all five element methods and keeps
+component inspection. Its hover and click events omit `element`. Each click
+has an instance key.
+
+- [x] Add the element requests and events to `packages/frame/src/probe/schema.ts`
       and `packages/frame/src/probe/values.ts`, in the wire version of the
       design call above. Keep the earlier sessions of
       `docs/protocol/mokly-frame-probe-wire.md`, section "Earlier Probes".
-- [ ] Add the element requests and events to the probe and to
+- [x] Add the element requests and events to the probe and to
       `postMessageAdapter`, with the element pick rule and the measurement
       of a list of elements.
-- [ ] Raise the budget in `packages/frame/tests/probe_budget.test.ts` to the
+- [x] Raise the budget in `packages/frame/tests/probe_budget.test.ts` to the
       measured size of the built probe, rounded up to the next 256 bytes, as
       decision 4 chose. Add new private names to
       `packages/frame/scripts/probe-pool.mjs`.
-- [ ] Remove the repeated size check from `tests/probe_inert.test.ts` under
+- [x] Remove the repeated size check from `tests/probe_inert.test.ts` under
       the removal rule of the `testing` skill, because
       `packages/frame/tests/probe_budget.test.ts` covers it.
-- [ ] Update the frame tests and the browser specs for the new messages and
+- [x] Update the frame tests and the browser specs for the new messages and
       for each kept earlier session.
-- [ ] Update the follow-up items that name the latest wire version, such as
+- [x] Update the follow-up items that name the latest wire version, such as
       step 4 of `plans/follow-ups/probe-nested-range-candidate-search.md`,
       and the items that name the size check of `tests/probe_inert.test.ts`
       as a budget check.
-- [ ] When the element messages take a new wire version, add its "Upgrade to
-      frame wire version" section to the shipped guide
-      `docs/guides/start/upgrade.md`, beside the version 5 section, with the
-      `external docs implementor`. Add the new version to the cloud runbook
+- [x] Update the version 5 section of `docs/guides/start/upgrade.md` with
+      the `external docs implementor`. Update the frame upgrade in
       `docs/ops/mokly-release-cutover.md`.
-- [ ] Name the wire version of the element messages in
+- [x] Name the wire version of the element messages in
       `docs/protocol/mokly-frame-probe-wire.md`,
       `docs/protocol/mokly-format-versions.md`, and
       `docs/protocol/cloud/mokly-artifact-compatibility.md`. Remove the
       status-line parts that link this milestone from those pages and from
       `mokly-frame-probe.md`, `mokly-frame-adapter.md`, and
       `mokly-frame-elements.md` under `docs/protocol`.
-- [ ] Regenerate the cloud contract fixtures, which hold the probe bytes.
+- [x] Regenerate the cloud contract fixtures, which hold the probe bytes.
+
+Evidence: `.context/element-inspection/m6/` holds `build.log`, `fixtures.log`,
+`fixtures-check.log`, `probe-bytes.log`, `budget-overflow.log`, `item-91-green.log`,
+`typecheck-final.log`, `lint.log`, `format.log`, `fetch.log`, `source-length.log`,
+`markdown-links.log`, `frame-node.log`, `node-repeat.log`, `browser-regressions.log`,
+and `browser-repeat.log`.
 
 ## Milestone 7: Element selection in the viewer
 
@@ -1772,6 +1781,8 @@ and 17 are Milestone 21, so that this milestone does not wait for decisions
       rules.
 - [ ] Add `ElementRef`, the element hover and click events, and the element
       pick to `packages/viewer/src/host/types.ts` and the host bridge.
+      When an element or instance request rejects with a usage or marker
+      error during an element pick, the host ends its pick too.
 - [ ] Add element markers, element highlight, and scroll to an element,
       beside their instance forms in `packages/viewer/src/shell/frame_markers.ts`
       and `packages/viewer/src/shell/frame_inspection_controller.ts`.
