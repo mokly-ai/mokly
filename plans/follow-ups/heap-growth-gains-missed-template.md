@@ -16,8 +16,6 @@
     which sets the V8 flag in the sidecar.
   - `docs/protocol/mokly-sidecar-memory.md:40-56`, the requirement and its
     decision.
-  - `docs/protocol/mokly-sidecar-timings.md:16-20`, the sidecar timing
-    records that option C extends.
 - **Reason:** The next step needs runs on the build template, which the user
   schedules and runs.
 
@@ -166,18 +164,27 @@
       slower, because V8 collects more often.
     - Effort: Medium.
   - **C.** First find why the two machines disagree.
-    - Add a garbage collection total to the sidecar timing records, for
-      example from a `PerformanceObserver` of `gc` entries in
-      `packages/mokly/src/sidecar/timings.ts`. This adds a field to the
-      records that `docs/protocol/mokly-sidecar-timings.md:16-20` defines.
-    - Then run the factor 1.5 and adaptive growth on the template and on a
-      workspace machine, each once with `--debug-timings` and once without
-      it.
-    - Compare the wall times, the garbage collection time, the sidecar
-      starts, and the render time of each phase.
-    - Cost: a timing change in the sidecar with its protocol text, and
-      template time for two arms in two modes. Effort: Medium.
+    - Write a probe outside the product: a Node preload module in
+      `NODE_OPTIONS`, which `NodeFactory` passes on to each sidecar. The
+      probe writes each process start, its role, and its running total of
+      `gc` performance entries to one file for each process. The role tells
+      a sidecar from a PostCSS child, which inherits `NODE_OPTIONS` too. The
+      preload also runs in the watchdog thread of each process, so it writes
+      only when `isMainThread` is true.
+    - Run the factor 1.5 and adaptive growth on the template and on a
+      workspace machine. Run each arm three times in a rotating order, in
+      both modes: with `--debug-timings` and without it.
+    - Compare the wall times, the phase durations, the garbage collection
+      totals, and the sidecar starts in both modes. The build prints its phase
+      durations in plain mode, which `MOKLY_OUTPUT=plain`, `CI`, or a run
+      without a terminal selects (`crates/mokly-cli/src/entry.rs:31-37`).
+      Compare the render times of each phase only in the timed runs, because
+      Mokly writes no timing records without `--debug-timings`.
+    - Cost: a probe script outside the product, and template time for two
+      arms, two modes, and three runs. Effort: Medium.
 - **Left out:**
+  - The V8 option `--trace-gc`, because V8 prints its trace to file
+    descriptor 1, which carries the responses of the sidecar.
   - The factor 2.0, because the template ranked the larger factor 1.75 after
     1.5, and the local runs ranked 2.0 after 1.75.
   - A heap limit, because a render that needs more heap would fail where it
@@ -218,4 +225,4 @@
   before a branch spends a template check on B, whose effect the earlier
   diagnosis contradicts.
 - **Action:** ask the user, because C needs runs on the build template that
-  only the user schedules, and it changes a protocol page.
+  only the user schedules.

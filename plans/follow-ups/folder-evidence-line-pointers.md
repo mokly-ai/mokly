@@ -15,7 +15,7 @@
   which recorded 13 more stale pointers in 7 items from its fresh checks and
   its review. Widened on 2026-12-02 by the heap growth follow-up of #662 on
   branch `calummoore/sidecar-heap-growth-follow-up-577u`, whose review and
-  records listed 5 more stale pointers in 3 items.
+  records listed 6 more stale pointers in 4 items.
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
@@ -36,8 +36,9 @@
   `plans/follow-ups/release-cleanup-replace-helper.md:7`,
   `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, and
   70, `plans/follow-ups/esbuild-memory-after-bundle.md:11` and line 35,
-  `plans/follow-ups/large-benchmark-sampling-cleanup.md:35` and line 36, and
-  `plans/follow-ups/capture-totals-use-extra-handoff.md:6`.
+  `plans/follow-ups/large-benchmark-sampling-cleanup.md:35` and line 36,
+  `plans/follow-ups/capture-totals-use-extra-handoff.md:6`, and
+  `plans/follow-ups/package-report-parent-watchdog.md:6`.
 - **Reason:** The workspace orchestrator chose on 2026-11-20 to record these
   pointers and not to fix them in the folder evidence branch, because the
   fix adds a scope round of about thirty minutes before the final gate.
@@ -184,7 +185,7 @@
       `generated`, and `authored` starts at line 163.
   - On 2026-12-02, the review of the heap growth follow-up of #662 and its
     finding checks found 4 more stale pointers, and the records of that
-    review found 1 more. Their targets at `main` commit `deb0bcc13`:
+    review found 2 more. Their targets at `main` commit `deb0bcc13`:
     - `esbuild-memory-after-bundle.md:11` and line 35 cite
       `docs/protocol/mokly-sidecar-memory.md:4` for the 1 GiB memory limit.
       Line 4 is now in the page introduction. The sentence "The memory limit
@@ -203,6 +204,9 @@
       `capture_reporting(workers, phases)` is now at line 150, the `counts`
       field of the returned `Services` at line 156, and
       `fn capture_reporting` at lines 161 to 175.
+    - `package-report-parent-watchdog.md:6` cites
+      `scripts/release/package_reports.mjs:34` for `validateCliReport`. The
+      function now starts at line 61.
   - The workspace orchestrator's call of 2026-11-20: record these pointers,
     so that one later change updates the line references together. A fix in
     the folder evidence branch was rejected, because it adds a scope round
@@ -212,18 +216,18 @@
     class: a doc that contradicts the changed code gets fixed, and a change
     that removes or renames a name searches `docs/`, `plans/`, and every
     `README.md` for it.
-- **Problem:** 56 line pointers in 19 follow-up items cite wrong source lines,
+- **Problem:** 57 line pointers in 20 follow-up items cite wrong source lines,
   mostly because the code moved. 38 of them remain of the 52 pointers that
   this item first recorded, as the Background says. The perf follow-up
   refresh of 2026-12-01 found 13 more, and the heap growth follow-up of #662
-  found the other 5.
+  found the other 6.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 19 items get true source pointers again
+- **Root question:** How do these 20 items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 56 pointers at that branch's
+  - **A.** In a later branch, re-anchor the 57 pointers at that branch's
     commit. Cost: the next move can break them again. Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
     reader then finds a moved target by its name, and a search for the name
@@ -249,7 +253,7 @@
     the seven pointers that it moved, with a symbol beside each.
   - On 2026-11-20, #410 re-anchored two stale pointers with a symbol beside
     each.
-- **Recommendation:** B. It fixes the 56 recorded pointers and keeps them
+- **Recommendation:** B. It fixes the 57 recorded pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the

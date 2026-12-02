@@ -75,43 +75,65 @@
 - **Options:**
   - **A.** Start the built sidecar with `MOKLY_HEAP_GROWTH_PERCENT=50` in the
     existing Node tests, and observe the flag passed to V8 with a preload
-    module. This adds one child process. It does not test the handoff from
-    the native launcher. Effort: Small.
+    module. The preload also runs in the watchdog thread of the same process,
+    so it must check `isMainThread`. This adds one child process. It does not
+    test the handoff from the native launcher. Effort: Small.
   - **B.** Use the native one-shot launcher and the built sidecar in one
     regression test. Observe `--heap-growing-percent=50` at the V8 call with
-    a preload module. This needs both build outputs. Effort: Medium.
-  - **C.** Move the request to the Node command line.
-    - `NodeFactory` checks once whether its Node accepts
-      `--heap-growing-percent=50`. Then it puts that flag before the sidecar
-      entry on the command line of each one-shot sidecar.
-    - A Rust test checks that command line, with the check result injected.
-    - `configureHeapGrowth`, its probe in each sidecar, and the dynamic
-      import of `Session` in `packages/mokly/src/sidecar.ts` go.
-    - The protocol rule stays: the factor applies only when the Node
-      supports the setting.
+    a preload module that checks `isMainThread`, as in A.
+    `crates/mokly-sidecar/tests/smoke_tests.rs:39-63` already starts the
+    built sidecar through `NodeFactory`, so the test can reuse that setup.
+    It also covers the variable name across Rust and TypeScript. Effort:
+    Medium.
+  - **C.** Put the flag on the Node command line of each one-shot sidecar,
+    after one support check in `NodeFactory`, and test that command line in
+    Rust.
+    - `configureHeapGrowth`, its probe in each sidecar, the
+      `MOKLY_HEAP_GROWTH_PERCENT` request, and the dynamic import of
+      `Session` in `packages/mokly/src/sidecar.ts` go.
+    - As `main` stands, this stops each sidecar at startup. The watchdog
+      worker of `packages/mokly/src/sidecar/parent-input.ts:14` gets the V8
+      options of `process.execArgv`, and Node rejects them with
+      `ERR_WORKER_INVALID_EXEC_ARGV`. Two checks on Node 24 reproduced the
+      exit before the first request. So C needs the fix of
+      `plans/follow-ups/sidecar-watchdog-rejects-v8-flags.md` first.
+    - The `fork` at `packages/mokly/src/sidecar/postcss.ts:128` passes the
+      flag on to each PostCSS child by default. C must pass an `execArgv`
+      without the flag there, so that the PostCSS children keep V8's
+      adaptive growth, as they do today. The requirement at
+      `docs/protocol/mokly-sidecar-memory.md:40` names only the sidecar.
     - Effort: Medium.
 - **Left out:**
   - A change of the helper test alone, such as more percent values, because
     it leaves startup untested.
   - A measure of garbage collection, because it would test V8 and depend on
     the workload.
-- **Wider fix:** C. It removes the startup call that a change can drop, and
-  a Rust test of the command line covers the handoff.
+  - The flag in `NODE_OPTIONS`, because Node rejects it there and exits.
+  - A call of `setFlagsFromString` with no support check, because it prints
+    an error on a Node without the flag. The protocol asks for no output.
+  - A command-line assertion alone, because it can pass while the built
+    sidecar stops at startup.
+- **Wider fix:** C. It removes the startup call that a change can drop, and a
+  Rust test of the command line covers the handoff. It waits for the fix of
+  `plans/follow-ups/sidecar-watchdog-rejects-v8-flags.md`.
 - **Previous examples:** Three items record the same class, wiring that a
   change can remove while every test still passes:
   `plans/follow-ups/api-worker-pause-wiring-untested.md`,
   `plans/follow-ups/stream-forwarders-untested.md`, and
   `plans/follow-ups/projection-hint-forwarding-untested.md`.
 - **Related:**
+  - [sidecar-watchdog-rejects-v8-flags.md](./sidecar-watchdog-rejects-v8-flags.md):
+    the same code. Option C here puts a V8 option on the command line of
+    each sidecar, so it needs the fix of that item first.
   - [heap-growth-gains-missed-template.md](./heap-growth-gains-missed-template.md):
     the same code. Its option B sets `HEAP_GROWTH_PERCENT` to `"25"` and
     changes each test that pins `"50"`. A test of this item would pin that
     value too. Neither item waits for the other.
   - [sidecar-file-name-convention.md](./sidecar-file-name-convention.md): the
-    same code. Its options B, C, and E rename `heap_growth.ts`. Option C of
-    this item deletes that module, so it removes that rename. Neither item
-    waits for the other.
-- **Recommendation:** C. It removes the wiring that the tests cannot see, and
-  it starts one probe for each command instead of one for each sidecar.
-- **Action:** fix after merge, apply C, because the gap is on `main` since
+    same code. Its options B, C, and E rename `heap_growth.ts`, which holds
+    the call that this item tests. Neither item waits for the other.
+- **Recommendation:** B. It tests the launch path that `build` and `publish`
+  use now, and the existing smoke test setup keeps its cost low. C best
+  protects the codebase, but it waits for the fix of another item.
+- **Action:** fix after merge, apply B, because the gap is on `main` since
   #662, and the branch whose review found it did not merge.
