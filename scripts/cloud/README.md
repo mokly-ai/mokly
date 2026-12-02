@@ -33,7 +33,8 @@ format dependency.
 - `publication_smoke_consumer.py` installs npm `latest` with dependencies
   published at least an hour before the run, or before that release when it
   is newer. It rejects linked or escaped package paths and records the
-  installed version.
+  installed version. While `latest` is below `MIN_MOKLY_VERSION`, it
+  installs nothing, and the smoke uses the workspace CLI instead.
 - `publication_smoke_cli.py` publishes with that installation's executable,
   compares every served file with a strict build of the same checkout and
   base, checks replay, and compares the real dirty refusal with its recording.

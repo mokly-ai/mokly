@@ -26,6 +26,5 @@
 - **Related:**
   - `plans/follow-ups/stored-index-blocking-adapter.md`: it names the same `service.rs` call and `stored_index.rs`.
   - `plans/follow-ups/screen-page-memory-bound.md`: it names the same `listScreens` code.
-  - `plans/follow-ups/cli-floor-above-workspace-version.md`: the remedy of publishing again with 0.25.0 depends on that release.
 - **Recommendation:** A. A typed failure lets the app tell the reader to publish again, as the Changes check already does for the same error.
 - **Action:** ask the user, because A changes the `internal-error` rule of `viewer-read-model.md`, which is a requirement.
