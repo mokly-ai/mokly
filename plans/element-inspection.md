@@ -650,9 +650,11 @@ viewer's own reads keep omitting credentials.
   repeats the read once. Reads at the same time share one exchange. Its
   detail reads already work this way.
 - The app's private comparison overlay goes. A read that still fails shows
-  the package's own failure state with Try again. Design call
-  (2026-12-01): no app overlay for a failed private read, because the
-  package's failure state already names the failure and offers Try again.
+  the package's own failure state. Design call (2026-12-01): no app overlay
+  for a failed private read, because the package's failure state already
+  names the failure. Review finding 6 of the transport branch removed the
+  name of its control on 2026-12-02, because a removed previous version's
+  failure state offers no Try again.
 - The web fonts of a private comparison document still load without the
   cookie. The cloud viewer doc states that limit, and a follow-up item
   records it.
