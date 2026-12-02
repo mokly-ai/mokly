@@ -172,7 +172,7 @@ fn an_invalid_stored_index_fails_before_the_ready_transaction() {
 }
 
 #[test]
-fn a_stored_version_nine_index_closes_the_upload_with_unsupported_version() {
+fn an_older_stored_index_closes_the_upload_with_unsupported_version() {
     let result = complete(
         (
             first_reads(),
@@ -196,14 +196,14 @@ fn a_stored_version_nine_index_closes_the_upload_with_unsupported_version() {
         Unimock::new(
             FileStoreMock::get
                 .next_call(matching!(_))
-                .returns(Ok(Some(br#"{"schemaVersion":9}"#.to_vec()))),
+                .returns(Ok(Some(br#"{"schemaVersion":10}"#.to_vec()))),
         ),
     );
     assert!(matches!(
         result,
         Err(Error::UnsupportedVersion {
             artifact: mkc_mokly_contract::error::ArtifactKind::Index,
-            version: Some(9),
+            version: Some(10),
         })
     ));
 }

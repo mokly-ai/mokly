@@ -126,7 +126,7 @@ Comparison resources under `mokly-viewer/diffs/**` use `no-store` on every URL.
 The app fetches `mokly-viewer/index.json` and each detail file it needs.
 A current family's file is `mokly-viewer/entries/<family path>.json`, where
 `<family path>` is the path of the family's parent.
-Index 10 `comparisonUrl` is null or
+Index 11 `comparisonUrl` is null or
 `mokly-viewer/diffs/generations/<64 lowercase hex>/`, without a leading slash;
 resolve it from the catalogue origin root. A removed entry's historical
 file is `entries/<path>.json` inside that generation.

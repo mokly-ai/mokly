@@ -25,7 +25,7 @@ pub(super) fn released() -> CatalogueIndex {
 
 pub(super) fn empty() -> Value {
     json!({
-        "schemaVersion": 10,
+        "schemaVersion": 11,
         "base": "main",
         "baseCommit": "cccccccccccccccccccccccccccccccccccccccc",
         "changesStatus": "ready",

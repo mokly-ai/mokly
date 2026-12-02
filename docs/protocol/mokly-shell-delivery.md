@@ -21,7 +21,7 @@ rewrite rules.
 | -------------------------------------------------------------------------------------------- | --------- | --------------------------------------- | ---------------------------------------------------- |
 | `/`, `/index.html`, `/view/<route>`                                                          | 200       | `index.html`, `view/<route>/index.html` | the shell stub, identical for every route            |
 | `/404.html`, `/view/`                                                                        | 200 / 404 | `404.html`                              | the same stub; `/view/` has no entry and returns 404 |
-| `/mokly-viewer/index.json`                                                                   | live      | file                                    | the catalogue index v10                              |
+| `/mokly-viewer/index.json`                                                                   | live      | file                                    | the catalogue index v11                              |
 | `/mokly-viewer/deployment.json`                                                              | absent    | file                                    | the deployment file v1                               |
 | `/mokly-viewer/entries/<family path>.json`                                                   | live      | one file per current family             | the family file, entry detail v5                     |
 | `/mokly-viewer/diffs/generations/<generation>/`                                              | live      | absent                                  | the generation root: 204 while Serve retains it      |

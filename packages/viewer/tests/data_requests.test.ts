@@ -278,7 +278,7 @@ test("a refresh from another deployment or format does not install", async () =>
     { kind: "deployment" },
   );
   assert.equal(moved.calls.details.length, 0);
-  const version = new MoklyVersionError("catalogue", 10, 9);
+  const version = new MoklyVersionError("catalogue", 12, 11);
   const newer = scripted([version], () => new Error("unused"));
   assert.deepEqual(
     await loadRefresh(

@@ -12,7 +12,7 @@ fixed.
 
 | Path below `mokly-viewer/`                                   | Purpose                                                         | Where         |
 | ------------------------------------------------------------ | --------------------------------------------------------------- | ------------- |
-| `index.json`                                                 | the catalogue index v10                                         | Serve, output |
+| `index.json`                                                 | the catalogue index v11                                         | Serve, output |
 | `deployment.json`                                            | the deployment file v1                                          | output only   |
 | `entries/<family path>.json`                                 | one family file, entry detail v5, per current family            | Serve, output |
 | `diffs/generations/<generation>/entries/<entry path>.json`   | the historical file, entry detail v5, of a removed entry        | Serve, output |

@@ -1,7 +1,7 @@
 # Mokly 0.19 Publication Smoke Fixture
 
 This frozen source catalogue belongs to the live publication smoke. The smoke
-uses the built workspace CLI until the first release that writes index 10.
+uses the built workspace CLI until the first release that writes index 11.
 Its authored heading is `Ready to review`.
 It uses one `defineScreen` export with a shared render and JSON configuration.
 
@@ -17,7 +17,7 @@ checkout. It then publishes twice with `--strict --base HEAD~1` and no output
 option. Every served export file must match the strict build byte for byte.
 This includes the index, details, screen documents and comparison snapshots.
 The same checkout keeps React document keys consistent between the two builds.
-The stored envelope must use version 3. The index must use version 10 and count
+The stored envelope must use version 3. The index must use version 11 and count
 the changed screen. The API must list that screen with its current views.
 
 `publication_smoke_fixture.py` owns the source revisions and process environment.

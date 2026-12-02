@@ -8,7 +8,7 @@ import type { FetchedJson } from "./sources.js";
 import { MoklyVersionError } from "./version_error.js";
 
 /** The only catalogue index number this viewer reads. */
-export const CATALOGUE_INDEX_VERSION: CatalogueIndexVersion = 10;
+export const CATALOGUE_INDEX_VERSION: CatalogueIndexVersion = 11;
 
 /** The receiver checks content. The viewer owns a copy of its supported format. */
 export function readCatalogueIndex(value: unknown): CatalogueReadModel {

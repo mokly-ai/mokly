@@ -31,7 +31,7 @@ The live smoke uses a separate producer-owned 0.19 fixture under
 `scripts/cloud/fixtures/`, whose checked-in catalogue is source only.
 It must not consume the product catalogue or the contract fixture. The live
 smoke publishes with the workspace CLI until the first release that writes
-catalogue index 10, because every earlier release writes an index that the
+catalogue index 11, because every earlier release writes an index that the
 receiver refuses. The deployed proof, and the live smoke from that release on,
 use the newest npm release, `@mokly/mokly@latest`. They record the installed
 version. Decision: the proof of the published package moves past the merge of

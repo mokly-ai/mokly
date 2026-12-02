@@ -167,7 +167,7 @@ Build uploads reserve a cleanup event UUID v7 before admission. Cancellation,
 supersession, finalization and recovery use that ID in their shared cleanup query.
 Upload cleanup follows the [attempt-ending rule](../../docs/protocol/cloud/publication-ingest.md#ending-build-attempts).
 `BuildChecksWorker` claims each outbox row immediately before delivery. It
-shares immutable index 10 publication rendering, including pure moves and
+shares immutable index 11 publication rendering, including pure moves and
 current screen-path links, through `CheckRenderer`; publication
 events with a build link skip provider delivery. `BuildCheckRerequests`
 schedules only eligible failed, timed-out or cancelled current heads.
@@ -254,7 +254,7 @@ supersession, finalization, infrastructure requeue and expired-lease recovery
 in both orders. Database gates and observed lock waits select each order.
 The build fixture helper adapts the shared released export and removes its
 comparison files for current-only tests. The shared test adapter under `mkc-api/tests/github` keeps envelope 3 and
-index 10 in each Plan. It updates identity and marker digests for build and
+index 11 in each Plan. It updates identity and marker digests for build and
 preview-seed exchanges.
 
 ### Key Code

@@ -1,7 +1,7 @@
 //! Independent protocol version numbers; package versions are separate.
 
 /// Public catalogue index version.
-pub const CATALOGUE_INDEX: u32 = 10;
+pub const CATALOGUE_INDEX: u32 = 11;
 /// Static deployment file version.
 pub const DEPLOYMENT_FILE: u32 = 1;
 /// Per-entry detail version.

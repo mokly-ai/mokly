@@ -4,14 +4,14 @@
 - **Kind:** Post-merge task.
 - **Added:** 2026-11-03, from the branch `calummoore/rust-viewer-checks-plan`: the two post-merge tasks of the plan that moved the read-model checks out of the viewer.
 - **Location:** The cloud receiver: `crates/mkc-mokly-contract/Cargo.toml`, the index parser `crates/mkc-mokly-contract/src/index.rs:31-46`, `crates/mkc-mokly-contract/src/index_validation.rs`, `crates/mkc-mokly-contract/README.md`, `crates/mkc-api/src/upload_complete.rs`, and `crates/mkc-publications/src/ingest.rs`. The cloud contract: `docs/protocol/cloud/publication-review.md`, sections "Content Check" and "Reader Conformance And Cloud Checks", `docs/protocol/cloud/mokly-artifact-compatibility.md`, sections "Version Boundary" and "Frame Boundary", `docs/protocol/cloud/publication-upload-validation.md`, section "Comparison Validation", `docs/protocol/cloud/publication-upload-exchange.md`, section "Completion", and `docs/protocol/cloud/viewer-catalogue.md`, section "Fetch And Version Gate". Each of these five cloud pages has a status line that links this item. The Mokly readers and rules: `crates/mokly-model/src/readers.rs`, `crates/mokly-model/src/detail_context.rs`, `crates/mokly-model/README.md`, `docs/protocol/mokly-upload-validation.md`, and `docs/protocol/mokly-catalogue-serialization.md`.
-- **Reason:** The check changes which uploads Cloud accepts, and its smoke test needs deploy access and a release that writes index 10 and entry detail 5.
+- **Reason:** The check changes which uploads Cloud accepts, and its smoke test needs deploy access and a release that writes index 11 and entry detail 5.
 
 - **Terms:**
   - **Read model:** the JSON that the Mokly core writes for the viewer: the
     catalogue index at `mokly-viewer/index.json`, and the entry details. In
-    release `v0.24.0` of 2026-12-01, the latest release, the index has
-    version 9, and one entry detail of version 4 serves each entry. The change that raises the index to version 10 and the entry
-    detail to version 5 writes one family file for each current family, a
+    release `v0.24.0` of 2026-12-01, the index has version 9. Release
+    `v0.25.0` writes index 10. Each release uses entry detail version 4.
+    The change to index 11 and entry detail 5 writes one family file for each current family, a
     parent and its variants, and one historical file for each removed entry.
   - **Receiver:** a catalogue service that accepts the uploads of
     `mokly publish`, such as Mokly Cloud. `docs/protocol/mokly-upload-exchange.md`
@@ -126,7 +126,7 @@
   - At commit `c3e1026b3`, `detail_context::validate` at
     `crates/mokly-model/src/detail_context.rs:23-25` builds `UsageSchemas`
     from the components of the index. The change that raises the index to
-    version 10 moves the prop schemas, the props and the controls out of the
+    version 11 moves the prop schemas, the props and the controls out of the
     index, into the details. With that change, the context check takes the
     component schemas from the component family files of the upload. At
     commit `c3e1026b3` no function of `crates/mokly-model` checked a family
@@ -134,8 +134,8 @@
     `calummoore/json-optimisation-plan-4bg8`, that change adds the check:
     `FamilyValidation::validate_family` at
     `crates/mokly-model/src/family_validation.rs:46`.
-  - The change that raises the index to version 10 also makes the parser of
-    `crates/mkc-mokly-contract/src/index.rs` accept index version 10 only,
+  - The change that raises the index to version 11 also makes the parser of
+    `crates/mkc-mokly-contract/src/index.rs` accept index version 11 only,
     through `INDEX_VERSION` at line 15. This task then runs the readers of
     that version.
   - Under entry detail version 5, the placement rule of the usage lists is
@@ -181,7 +181,8 @@
     - The receiver reads the index only with its own parser. On 2026-11-18
       the parser accepted index version 9 only. At commit `cf50a84bd`,
       `CatalogueIndex::parse` at `crates/mkc-mokly-contract/src/index.rs:31-46`
-      accepts index version 10 only, through `INDEX_VERSION` at line 15. It
+      accepted only index version 10, through `INDEX_VERSION` at line 15.
+      This branch renumbered the index to 11 on 2026-12-02. The parser
       answers 426 for another version. It checks only the index fields that
       the receiver reads.
   - So no part of Mokly Cloud checks the content of an upload beyond the
@@ -263,15 +264,15 @@
   opens.
 - **Needs:**
   - Deploy access for the smoke test of the deployed receiver.
-  - The change that raises the index to version 10 and the entry detail to
+  - The change that raises the index to version 11 and the entry detail to
     version 5, on `main`. At commit `cf50a84bd` it is on the branch
     `calummoore/json-optimisation-plan-4bg8`, with its context check for
     family files, `FamilyValidation::validate_family` at
     `crates/mokly-model/src/family_validation.rs:46`. After that change, the
-    receiver accepts index version 10 only.
-  - A release that writes index version 10 and entry detail version 5, for
-    the smoke test. Release `v0.24.0`, the latest, still writes index version
-    9 and entry detail version 4.
+    receiver accepts index version 11 only.
+  - A release that writes index version 11 and entry detail version 5, for
+    the smoke test. Release `v0.25.0` writes index version 10 and entry
+    detail version 4.
 - **Done when:** The deployed Cloud receiver rejects the bad upload with 400
   or 422, and the CLI reports `upload-invalid-bundle`. It accepts the good
   upload, and the embedded viewer shows that catalogue. The status lines

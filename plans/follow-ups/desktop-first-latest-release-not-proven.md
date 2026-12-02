@@ -41,7 +41,7 @@
 - **Needs:** Read access to the Actions runs of `mokly-ai/mokly` and to the releases of `mokly-ai/mokly-desktop`, before 2026-12-29 for the digest check. A Mac with `0.1.0` installed, for the update check. The first rerun of a platform job in a desktop release run, for the rerun check.
 - **Done when:** Each check of the task has a dated result, and each failure has a fix pull request.
 - **Related:**
-  - `plans/follow-ups/desktop-update-path-not-proven.md`: the same proof on the same files. That item installs `0.4.1` on macOS and Linux, runs **Check for updates** and confirms the update to the first desktop release that reads catalogue index 10.
+  - `plans/follow-ups/desktop-update-path-not-proven.md`: the same proof on the same files. That item installs `0.4.1` on macOS and Linux, runs **Check for updates** and confirms the update to the first desktop release that reads catalogue index 11.
   - `plans/follow-ups/desktop-mac-update-smoke-test.md`: the same check of a real update on a Mac. That item updates an installed `0.4.0`, which holds the current updater, to `0.4.1`. One Mac session can run both checks.
   - `plans/follow-ups/desktop-first-upload-accepts-incomplete-set.md`: the same code. That item fixes the first-upload path of `publishRelease` in `packages/desktop/scripts/release-assets.mjs` and the names check of the promotion. The rerun check here proves the reuse path beside it, so a fix there changes the code that this rerun check runs.
   - `plans/follow-ups/desktop-upload-can-reach-unprefixed-draft.md`: the same code. That item changes the draft selection of `publishRelease`. The check here that the Linux job reused the draft of the macOS job proves that selection on a real release.

@@ -84,7 +84,7 @@ no output lives under `docs/mockups`. Rendered documents mirror entry paths
 below `mokly-static/static/mokly-generated/`, such as
 `product/settings/tokens/index.desktop.html` and
 `product/settings/tokens/empty/index.desktop.dark.html`. The catalogue index is
-`mokly-static/mokly-viewer/index.json`, version 10. A parent entry and its
+`mokly-static/mokly-viewer/index.json`, version 11. A parent entry and its
 variants share one detail file,
 `mokly-static/mokly-viewer/entries/<parent path>.json`, version 5. Git ignores
 the output and the `.mokly-export-reservations/` directory beside it; the

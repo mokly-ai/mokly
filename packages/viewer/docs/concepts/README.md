@@ -6,7 +6,7 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It explains 
 
 `MoklyViewer` reads two shapes of the
 [shell delivery contract](../../../../docs/protocol/mokly-shell-delivery.md): the
-catalogue index, read model v10, and the
+catalogue index, read model v11, and the
 [entry detail v5](../../../../docs/protocol/mokly-entry-details.md) files. Each
 current family, a parent entry with its variants or an entry without variants,
 has one family file. Each removed entry has one historical file. The index

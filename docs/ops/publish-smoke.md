@@ -6,7 +6,7 @@ needed. The process smoke creates a unique Postgres schema, uses temporary
 storage and API-created projects/tokens, then drops the schema after its child
 processes exit.
 
-Until the first release that writes catalogue index 10, the CLI path publishes
+Until the first release that writes catalogue index 11, the CLI path publishes
 with the workspace CLI that `npm run build` builds, because every earlier
 release writes an index that the receiver refuses with HTTP 426. From that
 release on, the published-CLI path installs `@mokly/mokly@latest` from npm in
@@ -100,7 +100,7 @@ It publishes through the
    ```
 
    `SMOKE_CONSUMER` is the smoke's isolated installation prefix. Until the
-   first release that writes catalogue index 10, the workspace CLI takes the
+   first release that writes catalogue index 11, the workspace CLI takes the
    place of its executable. Every build, publish, and recording command uses
    that one executable. The smoke rejects
    linked packages, linked executables, and paths outside that installation.
@@ -119,7 +119,7 @@ It publishes through the
    `--base HEAD~1` compares the two clean committed revisions, and the CLI
    renders the base side from the first commit's sources. The
    smoke requires a stored upload envelope 3 with the installed version and a
-   catalogue index 10 whose Changes count includes the changed screen.
+   catalogue index 11 whose Changes count includes the changed screen.
    It compares the served files byte for byte with the real output of a
    `publish` of the same commit and base, which a `publish` that a loopback
    receiver refuses keeps in its private directory. A strict build is not the

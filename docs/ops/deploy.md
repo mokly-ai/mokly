@@ -800,7 +800,7 @@ scheduled; see [maintenance](./maintenance.md) and
 A Mokly change that changes the upload or catalogue formats needs an ordered
 cutover after its merge, which deploys the receiver first.
 [Mokly release cutover](./mokly-release-cutover.md) gives the steps of each
-cutover. The index 10 cutover keeps every account, project and publication,
+cutover. The index 11 cutover keeps every account, project and publication,
 and needs no database reset. The 0.19.0 frame upgrade needs republication
 without a database reset.
 

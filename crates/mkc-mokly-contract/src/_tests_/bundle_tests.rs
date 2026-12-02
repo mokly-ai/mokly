@@ -32,7 +32,7 @@ fn current_only_manifest() -> Vec<u8> {
 
 pub(super) fn current_only_index() -> Vec<u8> {
     serde_json::to_vec(
-        &json!({"schemaVersion":10,"changesStatus":"disabled","comparisonUrl":null,
+        &json!({"schemaVersion":11,"changesStatus":"disabled","comparisonUrl":null,
         "components":[],"documents":[],"pages":[],"screens":[],"useCases":[],"removedEntries":[]}),
     )
     .unwrap()

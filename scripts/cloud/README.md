@@ -2,8 +2,8 @@
 
 These scripts run local services and test the API with real processes,
 Postgres and local file storage. The publication smoke uses the built workspace
-CLI until the first release that writes index 10.
-The publication boundary uses envelope 3, ownership marker 3 and index 10.
+CLI until the first release that writes index 11.
+The publication boundary uses envelope 3, ownership marker 3 and index 11.
 
 Run the publication integration and its Python tests from the repository root:
 

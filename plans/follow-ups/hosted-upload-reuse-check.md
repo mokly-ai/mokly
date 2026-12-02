@@ -47,18 +47,18 @@
       [Deploy run 44092627866](https://github.com/mokly-ai/mokly-cloud/actions/runs/44092627866)
       passed, including the same production job. Release 0.19.0 keeps index
       version 9.
-  - On 2026-11-30 the user chose one format change with catalogue index
-    version 10 and entry detail version 5. One detail file then holds a
+  - On 2026-11-30 the user chose one format change. It uses catalogue index
+    version 11 and entry detail version 5. One detail file then holds a
     parent and its variants, with one content id, so an edit to one entry
     changes the file of its family. The receiver then accepts index version
-    10 only, so only a release that writes it can publish.
+    11 only, so only a release that writes it can publish.
   - The deploy runbook `docs/ops/deploy.md` records no credentialed publish
     proof with 0.19.0. Its only recorded publish proof, of 2026-09-20, used
     `@mokly/mokly@0.11.0`, at lines 702-718. Lines 807-808 ask for a new
     credentialed proof after the cutover. So no live publication that shows
     the reuse is recorded.
 - **Task:**
-  1. With the first Mokly release that writes catalogue index 10, or a later
+  1. With the first Mokly release that writes catalogue index 11, or a later
      one, build `examples/basic` locally, edit one heading of one entry,
      commit the edit, and build again. Record the new digests and their
      bytes as the local build pair. The pair of PR #224 used index version 9
@@ -75,7 +75,7 @@
   reuse that the local builds show. A receiver defect can then keep the old
   upload size unnoticed.
 - **Needs:** A project in a deployed Mokly Cloud environment, and
-  credentials for it. A Mokly release that writes catalogue index 10, and a
+  credentials for it. A Mokly release that writes catalogue index 11, and a
   Cloud receiver that accepts it.
 - **Done when:** The second Plan answer lists only the changed files, and
   the recorded digest count and bytes are close to the local build pair of
@@ -94,13 +94,13 @@
     and [mokly-018-release-cutover.md](./mokly-018-release-cutover.md): the
     same credentialed publication. Both run the publish proof of
     `docs/ops/deploy.md`, which also needs a release that writes catalogue
-    index 10, so one pair of publications can serve all three.
+    index 11, so one pair of publications can serve all three.
   - [viewer-frames-refuse-desktop-host.md](./viewer-frames-refuse-desktop-host.md):
     a weaker link, the same wait. Its second proof of the desktop frames,
-    after the index 10 cutover, also waits for the first Mokly release that
-    writes catalogue index 10, so it can run in the same window as this
+    after the index 11 cutover, also waits for the first Mokly release that
+    writes catalogue index 11, so it can run in the same window as this
     check.
   - [conductive-cloud-build-time-check.md](./conductive-cloud-build-time-check.md):
     a weaker link, the same wait. Its step 3 records a managed conductive
-    build with the first Mokly release that writes catalogue index 10, so it
+    build with the first Mokly release that writes catalogue index 11, so it
     can run in the same window as this check.

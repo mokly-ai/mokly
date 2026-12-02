@@ -35,7 +35,7 @@
   - Each receiver accepts exactly the index versions that it knows. The
     Mokly Cloud receiver in this repository reads one index version: version
     9 at commit `c3e1026b3`, in `crates/mkc-mokly-contract/src/index.rs:30`, and version
-    10 with the change that raises the catalogue index to version 10. Its
+    11 with the change that raises the catalogue index to version 11. Its
     parser moves with each new index version.
   - `docs/protocol/mokly-format-versions.md:81` says that a receiver that
     does not support these versions answers HTTP 426. The inventory of
@@ -50,7 +50,7 @@
     `crates/mkc-mokly-contract/src/error.rs:143` maps that error to 426,
     and line 154 maps it to `upload-unsupported-version`.
   - On 2026-11-30 the user chose that, with the change that raises the
-    catalogue index to version 10, Mokly Cloud also answers 426
+    catalogue index to version 11, Mokly Cloud also answers 426
     `upload-unsupported-version` at Complete when the stored index of the
     attempt has an older version, and closes the attempt. The section
     Completion of `docs/protocol/cloud/publication-upload-exchange.md` states
@@ -61,7 +61,7 @@
 - **Impact if no action:** A user whose release is newer than the receiver
   can see `upload-invalid-bundle` or `upload-failed` instead of the update
   message. This case occurs after each index version change, such as the
-  move to version 10.
+  move to version 11.
 - **Root question:** What does a receiver answer when the Plan archive holds
   an index version that it does not support?
 - **Options:**

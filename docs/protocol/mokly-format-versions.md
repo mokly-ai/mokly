@@ -6,7 +6,7 @@ Status: The source of the after pane waits for [Milestone 9](../../plans/smaller
 
 | Boundary                                | Version                   | Reason and reader                                                                                                                                                                                                                                                                                                                                                                                                             |
 | --------------------------------------- | ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Public catalogue index                  | 10                        | The read model without per-view usage, resource evidence, prop schemas, props, controls, display text, and document keys, with `baseCommit`, the generation root, the source of the after pane, and the `detailId` of each family and removed record; the reader requires 10.                                                                                                                                                 |
+| Public catalogue index                  | 11                        | The read model without per-view usage, resource evidence, prop schemas, props, controls, display text, and document keys, with `baseCommit`, the generation root, the source of the after pane, and the `detailId` of each family and removed record; the reader requires 11.                                                                                                                                                 |
 | Entry detail                            | 5                         | One family file for each current family and one historical file for each removed entry, each with a head, a record table, and entries: per-view evidence, reasons, the family's prop schema, controls, and control order, the usage rows under the [placement rule](./mokly-entry-details.md#usage-lists), and content `detailId`; family files carry `revision`, historical files carry `snapshotId`; the reader requires 5. |
 | Static deployment file                  | 1                         | `{deploymentId,schemaVersion}` at `mokly-viewer/deployment.json`; written by `build`, never by Serve.                                                                                                                                                                                                                                                                                                                         |
 | Review result                           | 8                         | In memory only: tree materiality, owner-attributed rule and resource evidence, moves; never written or read from a file.                                                                                                                                                                                                                                                                                                      |
@@ -64,7 +64,7 @@ are the normative shapes.
 ## Rejection Before Interpretation
 
 Reject versions before reading identity, route, resource or nested payload
-fields. The index reader rejects catalogue v9 and below, and the detail
+fields. The index reader rejects catalogue v10 and below, and the detail
 reader entry detail v4 and below; no manifest and no review file is read. Unknown newer versions are invalid.
 
 Index, detail, and live descriptor readers use `MoklyVersionError` at their
@@ -81,6 +81,6 @@ cached.
 A receiver that does not support these versions answers HTTP 426, and the CLI
 sends no Blob or Complete request and does not downgrade. The ownership and upload readers check their own
 fields and namespace; catalogue readers independently enforce their payload
-versions. Mokly Cloud reads upload metadata v3 and catalogue v10, and reads
+versions. Mokly Cloud reads upload metadata v3 and catalogue v11, and reads
 Changes from the index. Its receiver parses no static deployment file, and
 its embedded viewer reads entry detail v5.

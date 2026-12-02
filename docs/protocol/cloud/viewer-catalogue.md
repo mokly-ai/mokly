@@ -21,7 +21,7 @@ of the family's parent, and a removed entry's historical file is
 policy and the renewal after a 401. Reject cross-origin redirects and
 unsuccessful responses.
 
-The public readers accept index `schemaVersion: 10` and detail
+The public readers accept index `schemaVersion: 11` and detail
 `schemaVersion: 5` only. They copy content without validation. The receiver
 checks the index and every entry detail before it completes an upload, as
 [Catalogue Content](../mokly-upload-validation.md#catalogue-content) requires.

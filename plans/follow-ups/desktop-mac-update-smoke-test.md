@@ -67,7 +67,7 @@
      Applications**. Check that the app restarts from Applications.
   6. Leave that `0.4.1` copy in Applications.
      `plans/follow-ups/desktop-update-path-not-proven.md` updates it to the
-     first desktop release that reads catalogue index 10.
+     first desktop release that reads catalogue index 11.
   7. Record each failure, with the Terminal log, in a new follow-up item.
 - **Impact if no action:** A defect in the update path can stop every
   installed copy from updating, and nobody learns of it until people miss a
@@ -80,7 +80,7 @@
 - **Related:**
   - `plans/follow-ups/desktop-update-path-not-proven.md`: the same update
     path, one release later. That item updates an installed `0.4.1` to the
-    first desktop release that reads catalogue index 10 on macOS and Linux,
+    first desktop release that reads catalogue index 11 on macOS and Linux,
     and signs it in. The `0.4.1` copy that step 6 leaves in Applications can
     serve its macOS walk.
   - `plans/follow-ups/desktop-first-latest-release-not-proven.md`: the same

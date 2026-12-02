@@ -70,7 +70,7 @@ It removes its whole temporary root on exit.
 | `plan.tar.gz`              | Exactly the envelope, marker, and index, in the CLI's Plan order.                  |
 | `mokly-upload.json`        | Captured upload envelope 3, with fixed client time and placeholder version.        |
 | `inventory.json`           | Captured ownership marker 3, with the envelope digest updated.                     |
-| `index.json`               | The captured Plan's index 10, with its producer bytes unchanged.                   |
+| `index.json`               | The captured Plan's index 11, with its producer bytes unchanged.                   |
 | `export-ownership-v3.json` | Published ownership compatibility cases.                                           |
 | `upload-plan-v1.json`      | Published upload exchange cases.                                                   |
 | `catalogue.json`           | Published catalogue index, copied without changes.                                 |
@@ -80,7 +80,7 @@ It removes its whole temporary root on exit.
 | `moves-plan.tar.gz`        | Moves Plan archive.                                                                |
 | `moves-mokly-upload.json`  | Moves envelope 3.                                                                  |
 | `moves-inventory.json`     | Moves ownership marker 3.                                                          |
-| `moves-index.json`         | Moves producer index 10.                                                           |
+| `moves-index.json`         | Moves producer index 11.                                                           |
 | `moves-checksums.json`     | Moves digests, placeholder package versions, and the corpus SHA-256.               |
 
 The pinned npm `tar` writes portable USTAR/PAX archives with epoch times and

@@ -216,7 +216,7 @@
       }
     ],
     "revision": 0,
-    "schemaVersion": 10,
+    "schemaVersion": 11,
     "screens": [
       {
         "changes": {
@@ -443,7 +443,7 @@
         "removed": 2,
         "moved": 1
       },
-      "documentSha256": "1a378d36334454c90519d0e9068f5e500b252496dc8461c05013bc0632d8bbe5"
+      "documentSha256": "0b3e66ef8721640f6f93b163a13ee65f7da43b997633fcbb94359de2a0bd78b4"
     },
     {
       "name": "every-current-kind-and-variant-counts-once",
@@ -500,7 +500,7 @@
         "removed": 2,
         "moved": 1
       },
-      "documentSha256": "17b70f0f22f8187ea58403579a4c639df8ccb837eb5c797f7cd9ab8601941fd6"
+      "documentSha256": "132a69e8668b3c49284af44cce9d158500631cda050c31f5bcc24a3bc6bd083e"
     },
     {
       "name": "added-kind",
@@ -521,7 +521,7 @@
         "removed": 2,
         "moved": 1
       },
-      "documentSha256": "676f28e8d3f002248ee7e15a0cf99589755e3115ca47827721d0bd9296642ef4"
+      "documentSha256": "72f87f8f58c48243023dbd562adc9c90fbcc064f6b0aebe4608463d6c489b5cf"
     },
     {
       "name": "changed-kind",
@@ -542,7 +542,7 @@
         "removed": 2,
         "moved": 1
       },
-      "documentSha256": "bf45a6cab72702f4b022f892439242d48f3cbd6137e740c2eced3146652347b3"
+      "documentSha256": "a8206dbe72051b2db15c3ef32ff410f739600feed55be944860cdb7b5c938d54"
     },
     {
       "name": "unmodified-included-counts-as-changed",
@@ -563,7 +563,7 @@
         "removed": 2,
         "moved": 1
       },
-      "documentSha256": "3dc297cff3991cdfd4af85e9db47173e518232d5d80a9fbb5efb58540f80a8b4"
+      "documentSha256": "fc23273c8394695abf3b3b02fb4978583d8b93fc359a5e5e3601fa3f1d30dbbd"
     },
     {
       "name": "moved-is-a-subset",
@@ -580,7 +580,7 @@
         "removed": 2,
         "moved": 2
       },
-      "documentSha256": "524b6475ae2cc8ef08c5ebca191e40c04f150129070da3f6724e1fb4c6f1a78d"
+      "documentSha256": "ca5dbfd5fcfacffcb7a27785c2fbc99365f06e3997d2c00e92837ca6a06a18b5"
     },
     {
       "name": "excluded-unmodified-does-not-count",
@@ -605,7 +605,7 @@
         "removed": 2,
         "moved": 0
       },
-      "documentSha256": "dc3c3c3a0e986bed7c70b96cd3964f861a7772e75a488ce4b8543d397c995427"
+      "documentSha256": "25f9d132b99a3d59eea6184f830665b539ad91682b40697e275fda679183ab3e"
     },
     {
       "name": "excluded-ready-current-records-do-not-count",
@@ -693,7 +693,7 @@
         "removed": 2,
         "moved": 0
       },
-      "documentSha256": "d14ffb0df49e50ccad00de1db6b3a66bfb877aca6cf9a814810e5249c88b2dfc"
+      "documentSha256": "c5fec310bce24b861453cec0aa17a5a0bcc8717f7ac3e78959b9f294d54a3fc0"
     },
     {
       "name": "preparing-records-do-not-count",
@@ -889,7 +889,7 @@
         "removed": 0,
         "moved": 0
       },
-      "documentSha256": "8acb9a09a48f5ebae8d1437970c9cd8c9d62143d11e6bab359ddf3ad6306fef2"
+      "documentSha256": "ce4fd053857922011e099e78050b43060f59f6908ea5b5a3b020b80fa1ab2e8d"
     },
     {
       "name": "pending-records-do-not-count",
@@ -1085,7 +1085,7 @@
         "removed": 0,
         "moved": 0
       },
-      "documentSha256": "33c1978d9d3c7a6fea271aa7f8d63c37c6f913a180fd979add3d4bc6ff8364b6"
+      "documentSha256": "1ee838d2891a2d9f1e223bce234a31be4361b60386ab4519941d69b7436b8c8b"
     },
     {
       "name": "unavailable-records-do-not-count",
@@ -1281,7 +1281,7 @@
         "removed": 0,
         "moved": 0
       },
-      "documentSha256": "b9dfc47aae66bedac11713906109e70893054ffea78a01517f82f659c5958e38"
+      "documentSha256": "f0925e2f75821da61f36b6eb85c2d3bd529fc40a2a9b050758a3e678ea32a39f"
     },
     {
       "name": "disabled-records-do-not-count",
@@ -1477,7 +1477,7 @@
         "removed": 0,
         "moved": 0
       },
-      "documentSha256": "3a756b23651bfe2c80de219decb1ecd2beb3623cc0f9c08b0e3ea6d1008a8c89"
+      "documentSha256": "aa78f17805247aeb29e7c66398ffaeeccac4c0598b4e0959ddb04548aab9380e"
     },
     {
       "name": "removed-records-count-once",
@@ -1565,7 +1565,7 @@
         "removed": 2,
         "moved": 0
       },
-      "documentSha256": "d14ffb0df49e50ccad00de1db6b3a66bfb877aca6cf9a814810e5249c88b2dfc"
+      "documentSha256": "c5fec310bce24b861453cec0aa17a5a0bcc8717f7ac3e78959b9f294d54a3fc0"
     },
     {
       "name": "ascii-path-case-is-preserved",
@@ -1607,7 +1607,7 @@
         "removed": 2,
         "moved": 1
       },
-      "documentSha256": "fc65567c94324512f2e22a3c8025941acf2e306c0398816b39cdf8fd352322b7"
+      "documentSha256": "435b4e3f131eb169ddb2b8c9ccc842edabe4450a5d14a499b958b1c8ea4a6611"
     },
     {
       "name": "version-previous",
@@ -1615,12 +1615,12 @@
         {
           "op": "set",
           "path": "/schemaVersion",
-          "value": 9
+          "value": 10
         }
       ],
       "cloudRejection": "unsupported-version",
       "viewerValid": false,
-      "documentSha256": "498118c8516e56b7840797a046650e35799068e662efdc442c3005663b98e33a"
+      "documentSha256": "1a378d36334454c90519d0e9068f5e500b252496dc8461c05013bc0632d8bbe5"
     },
     {
       "name": "version-future",
@@ -1628,12 +1628,12 @@
         {
           "op": "set",
           "path": "/schemaVersion",
-          "value": 11
+          "value": 12
         }
       ],
       "cloudRejection": "unsupported-version",
       "viewerValid": false,
-      "documentSha256": "0b3e66ef8721640f6f93b163a13ee65f7da43b997633fcbb94359de2a0bd78b4"
+      "documentSha256": "5bc7989b7f1d7bc162a70e8af2895c9a47097471af74969f438a53ff337fe922"
     },
     {
       "name": "version-string",
@@ -1641,12 +1641,12 @@
         {
           "op": "set",
           "path": "/schemaVersion",
-          "value": "10"
+          "value": "11"
         }
       ],
       "cloudRejection": "unsupported-version",
       "viewerValid": false,
-      "documentSha256": "09eb8097a0fac33484f40e520a4a9a031abd13ad9da5915c855ed2658be99e22"
+      "documentSha256": "f8ffc1e27df6672a339a6c82a70fa3199c5b915c3783f41ac6151372cb39a43c"
     },
     {
       "name": "version-null",
@@ -1719,7 +1719,7 @@
         {
           "op": "set",
           "path": "/schemaVersion",
-          "value": 9
+          "value": 10
         },
         {
           "op": "remove",
@@ -1728,7 +1728,7 @@
       ],
       "cloudRejection": "unsupported-version",
       "viewerValid": false,
-      "documentSha256": "5580b0749fa18201b56ed5bab3f373030693382a926d700f9f8ececbb22b8bf2"
+      "documentSha256": "fa927e662f94a43c0fd252c2a61aa5c6996b8607e6625d863e47af1ca8c9ebb0"
     },
     {
       "name": "missing-version",
@@ -1779,7 +1779,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "ac2adc3805ea2a227d29c9872d1b608f53efd207f34a6eb7a679e8b69b59bc16"
+      "documentSha256": "be1f2c97224d7e857de3553645fd1237be5654a0ce272598f206b83461798105"
     },
     {
       "name": "wrong-baseCommit",
@@ -1792,7 +1792,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "bb516627b407d73d3f726eb5089d457d3dd10b90aaf72e34233770c2df7b008e"
+      "documentSha256": "6cfc7a0bd65078f31cfa4e68fc58804b3c25c839adbe718f70998a9a9964d8f6"
     },
     {
       "name": "wrong-changesStatus",
@@ -1805,7 +1805,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "b8a1f543661954ef07bc8536fbcca3094ef2204813c83b2053f95b4420cd8ef5"
+      "documentSha256": "7849244507a8e67a7fca05fc1b3b9e6ce2196b9b2a484a8765358cd226f74f6c"
     },
     {
       "name": "wrong-comparisonUrl",
@@ -1818,7 +1818,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "97b87fdf9e2e5cc563beac31dd79bcff63c58f92645b169647e40020f8ec11b0"
+      "documentSha256": "ed382ca398c12bfea6a3df02dc6503acf99f6198736bb204307dc2a235e30028"
     },
     {
       "name": "missing-changesStatus",
@@ -1830,7 +1830,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "dbe19d91f6a71db5339d55702b51b1fac95f8913f964527bb55a1327a51170d3"
+      "documentSha256": "b57498b3697ff2a4958d2211929e97559615ad050ee4cfb5c9f76eb45af20d9b"
     },
     {
       "name": "missing-comparisonUrl",
@@ -1842,7 +1842,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "cefe636b2c20a8c8f005211c3919a982f7300b5c1c40ccd9e606d63466f934a4"
+      "documentSha256": "0573f65b7d781036880086001ea4125d6801b823bc73f54f1488592d8574ab4a"
     },
     {
       "name": "malformed-screens-read-field",
@@ -1855,7 +1855,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "8c0e1c54ccade68b24f6556e46a8f07a8f6943964374b1ed08b33a133085687d"
+      "documentSha256": "7b5035d20649a5677c6678239b6119ce9f4f2969c31d9449a92de45cd2550673"
     },
     {
       "name": "malformed-pages-read-field",
@@ -1868,7 +1868,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "82608fbca809e58a2b58bdc826e94554cd3db0e5423092f4882306dfa22b2fe3"
+      "documentSha256": "fa8d1a94cf2565911c18613f6d15c7e0b3d3b6802a2c20644daafaf8338eede4"
     },
     {
       "name": "malformed-documents-read-field",
@@ -1881,7 +1881,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "06ee0161768773f04072f1a42191c422d042c610110258a852c38eb5ce3ecccf"
+      "documentSha256": "93e5305a30199d2d6069d70a032472664a0a18234ef5f7cea4588c060ac06681"
     },
     {
       "name": "malformed-useCases-read-field",
@@ -1894,7 +1894,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "2af65d1ce96f28f1fa6f32bda2d10ffd0f0127ed33fff3e755198fd26de14c76"
+      "documentSha256": "21c3f39e6d738ec558c037ef16c07974095307f66c504be1d4dc8d8b04072a4d"
     },
     {
       "name": "malformed-components-read-field",
@@ -1907,7 +1907,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "063884d27664b00b929b4270398a15ebdd177cf628880b1a0c10bca690b04870"
+      "documentSha256": "bbe5534ddacd25118679ea5f3e563d88ee84c643fbfd6b6d91efdf3762c58f68"
     },
     {
       "name": "missing-current-path",
@@ -1919,7 +1919,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "fab4f6b27c6fc22e69c9d0525369ccc160710753caccc617e2f51808dd47b790"
+      "documentSha256": "dc8843f9600ce889d88e1adaa3efee251b7b866a5a087a8dcfd8f0630994b03b"
     },
     {
       "name": "non-string-current-path",
@@ -1932,7 +1932,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "f2e01ee8ca16e3f0f22dc6268dbc128b357d073d2908cf0e32171da5bce41f38"
+      "documentSha256": "1aa1240ee803f561d69ab9eedfced129f5a232d4e4e01f5a08a5f0e8956b431f"
     },
     {
       "name": "empty-current-title",
@@ -1945,7 +1945,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "23df3155b6386331c8fec2feeac8d305858de9b358db8a63654642eb6e31ef33"
+      "documentSha256": "2079362fc7b95f79657143282d7a6a1e2e9347cc30e463ade5b67c4917f88358"
     },
     {
       "name": "missing-current-changes",
@@ -1957,7 +1957,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "7a6033df43c3ee40589ca30e10d4e3e20b303d7561c67435647bedb0d7bb89df"
+      "documentSha256": "702f6350b336a38bbb626d0652ab2e912dce4b17c8b136f54d2acf2e7f1e3767"
     },
     {
       "name": "malformed-previous-path",
@@ -1970,7 +1970,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "60e88aeae4433f1cec4dedda9e0eab0fdd14f38d454e47b19af1e9d3a33d1ba5"
+      "documentSha256": "2256cf18bf0200329b7ba885096258caeebca9e79035c07e595b5b44ee79c75e"
     },
     {
       "name": "path-empty",
@@ -1983,7 +1983,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "6dfdc2b3989ac5d5fb7cc01e6fea77e7753a45fceb89b1f019209d8c112bd808"
+      "documentSha256": "b04382a8c5c3c4f6a7c07ccc747b39581496084a52e695131cffeec9c1cac59b"
     },
     {
       "name": "path-leading-slash",
@@ -1996,7 +1996,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "e1a1e9c6777dc738e685b611c7a356667ce25edb4d4e37dc233c38c4d3e04c19"
+      "documentSha256": "a838293c1546552363283c981615398f981f65b59b5441a7bba2ba5526ec10e9"
     },
     {
       "name": "path-trailing-slash",
@@ -2009,7 +2009,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "6e6bf9646c2deb90c70f8d87309fb139ad81ca6d08da288e69c28e1df7e93487"
+      "documentSha256": "12cae93af6599684080ad34560ae7b7dae846ee90bc7ffba4c62afd2936b1919"
     },
     {
       "name": "path-empty-segment",
@@ -2022,7 +2022,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "9a32102414c616832b83496eb682239ee77b64ee8242254b48d5b10d88961a5e"
+      "documentSha256": "8387fcb15b88a1e5999ae6e9df9f0bb026b1dda83da371aa794397c6b3702c90"
     },
     {
       "name": "path-dot",
@@ -2035,7 +2035,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "e7876e1a3234c19ed3963652173207204fdc32a548546ef1d54e4a4fd0e320d9"
+      "documentSha256": "bcde466cd6026393d3f5d8e1f8cbff4e3c6ac12d11f0d31d441f88f00ae36123"
     },
     {
       "name": "path-space",
@@ -2048,7 +2048,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "28ba0edbe38410ae88f9ca04901ad6f733d1e979cca46a1827f777953e835c76"
+      "documentSha256": "fb598c27ce69afe551f069709426f655f286e7e17b916c4b47b061c8fe0f7356"
     },
     {
       "name": "path-escape",
@@ -2061,7 +2061,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "a60dc908e5e7b7ebbdd771ba9d9f4f792b62af2610621eb279a22f62e24cfe1c"
+      "documentSha256": "8a90b68c82e9023f80686669faadbfccf24013b36031c9180857023f5f3309bd"
     },
     {
       "name": "path-backslash",
@@ -2074,7 +2074,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "89220a862cb2c5b50ce2a4cf4d3613b413f6fae08585ac2614be2cdf0d1dfbdb"
+      "documentSha256": "a3f353a0afa256ecec7293aba41b9ea45c401d1555890c4e223343e150955d66"
     },
     {
       "name": "path-colon",
@@ -2087,7 +2087,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "08813def5e3830b5affda54ab9da8e7e75f574e9fc42ffa0552cdfc932b12ed7"
+      "documentSha256": "f39a8ca75000a3a39b85aedfb727bee72288e70c889c519206d504e94af88ef8"
     },
     {
       "name": "path-unicode",
@@ -2100,7 +2100,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "b4387145e8dd49d0a255ec7a6f95bfcbd6e18a1d1be4568b163906ed907640e4"
+      "documentSha256": "54916295e69094dd0aba05481d2478b1e065fbff36e23eaf1f1b5c06046e448d"
     },
     {
       "name": "path-device",
@@ -2113,7 +2113,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "1d028fbe5e287b6e631f9f040b6a01c4672bd8c3c9d162e96e7287019b480164"
+      "documentSha256": "e320be9923bb27a91b6928feee105cf8cfc2c825567c65e0ee80e7b498050bb2"
     },
     {
       "name": "path-reserved-root",
@@ -2126,7 +2126,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "74f96dbfd83439fb05989fd56eb21ae1b40c7cce5c1eb1700655a2f8c72e9d71"
+      "documentSha256": "a77b53b307dc024027bb6195e47714c86eaccaf1de88dfb0b915a1a37cd38120"
     },
     {
       "name": "duplicate-current-path",
@@ -2139,7 +2139,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "fa2be4b6662bff280e83c2a4b71ff0aa52ffa868702248d60287259ef72ed813"
+      "documentSha256": "1401a6aca7f666589b8158895a1a42530ceebcc8812fb7faba6c431e79e8ac16"
     },
     {
       "name": "duplicate-current-path-ascii-case",
@@ -2152,7 +2152,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "a4e12b2e0087f1ba1331b4ce6ad411dedb33e51089ecf0e1e4101f19d93a3a7c"
+      "documentSha256": "1cf57a2a6f87b199a574ca33b736514621558ffc981393ab81056c3817f64808"
     },
     {
       "name": "duplicate-current-and-removed-path",
@@ -2165,7 +2165,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "7dd1a075208211bc65507dc9840304d534283d1f95c1d96a81f06de1da515c9c"
+      "documentSha256": "162b6fe1e359c1834f41f056e8aaf88a9b54b68d3102a3da5c7a9673b1b450aa"
     },
     {
       "name": "duplicate-removed-path",
@@ -2178,7 +2178,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "69c957dbb4024ea150797c598822425504cdef65a047822864df26e132f89eda"
+      "documentSha256": "2c556573e7df8ac5a08a70015a28417f5016cd023dc1e703dbefd7ee61dc79de"
     },
     {
       "name": "current-record-has-removed-kind",
@@ -2195,7 +2195,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "e56fc48f558caf52b3b555de412ba0c9a718d5dec5f1668555381c82899edf7c"
+      "documentSha256": "377db7e6fda73ea10aed29e7606733a226af31f2fb52a59020dc073bf20f3592"
     },
     {
       "name": "changes-null",
@@ -2208,7 +2208,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "f8afd50f6ab063c3beed5c94eec3af28d5f238895cc9d69cd7d1f913d8cf203c"
+      "documentSha256": "5d10f5325a6486b8164bd26e3e30b7b4a0583581fb939c31fdeb4392ab6909f7"
     },
     {
       "name": "changes-status",
@@ -2223,7 +2223,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "ea4b899ce6a9f3e9a3f58364305b96eeac95f50a73fe060e0203823c06517980"
+      "documentSha256": "157ecd61bf75ef676768141af4261bb129870b6e6cc598017a1a5413085c8a4c"
     },
     {
       "name": "changes-missing-kind",
@@ -2239,7 +2239,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "dd5df66dbf8259e4e91243769dfa205a087ce783b8c3864514ac78a3e515a609"
+      "documentSha256": "0c13553c7b61629e24fb951231545e6cfa2519f904a0f7e6f71d06f972900e1b"
     },
     {
       "name": "changes-bad-kind",
@@ -2256,7 +2256,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "4b7d95ba2815621ff7b0ed2db39ce71f543b7847b44358b73392e75e0a851d8d"
+      "documentSha256": "2086b431439aeaf82acefb72eaa1e147b4274e8e56b734897474aa2312771ed7"
     },
     {
       "name": "changes-missing-included",
@@ -2272,7 +2272,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "5f4dfd7a664a7bea771cf056bd184e42c12169d7e6e369a12a2edfa9a2da8268"
+      "documentSha256": "bd24ab0d3a83940006317b099344ff3d8509cc9f35c4119d28431f94a62b03c6"
     },
     {
       "name": "changes-bad-included",
@@ -2289,7 +2289,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "760802213196a75ddfe49faf1197257731dc128c9a168883c0f3ba8a0aa7d972"
+      "documentSha256": "41018ac335a988f4dc0c301b229da490c7f947b5837ab5b262507446dd9e805a"
     },
     {
       "name": "malformed-viewport",
@@ -2302,7 +2302,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "c9d88107de4e8b1b1cf6749b7fe5715b54ee1e111cb493d0cb34ad45476a69b9"
+      "documentSha256": "035942661991c2c29bcff69e19764ba961723e3da822a7d6694c9ecb50690129"
     },
     {
       "name": "malformed-color-scheme",
@@ -2315,7 +2315,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "94cd26043b1c742a1981a29db2b83e8841c133c6a82c459325829b52ba15ed42"
+      "documentSha256": "0ea6e586fcea2efb15a8c9b62f6e644161f832195ff1d6fd8803d0182f1033c9"
     },
     {
       "name": "malformed-removed-title",
@@ -2328,7 +2328,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "e19dbefc41657a3fc9eaff4c61ba2ef6a4fc52e1557f8c45518ce459cd41a626"
+      "documentSha256": "8f33fa41268c47d5180bd302f1792c1e5f670c308073d13e98b63560ef84ff6c"
     },
     {
       "name": "malformed-removed-path",
@@ -2341,7 +2341,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "982f262cfd927e021ecae409c63871c78f075c8e12b6ac22005b8f9f4f8276d5"
+      "documentSha256": "92327ae4d0727e5c75a63ba27a74436da46743a87e689fffb72af7177adebe52"
     },
     {
       "name": "malformed-removed-changes",
@@ -2354,7 +2354,7 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "102823c67c9b6e62969fcef4a674bb6666bf68205b278ce8a427f63586386067"
+      "documentSha256": "4a2bcd3026e3ed8187c8e588a9dfebc197cffe08bd007ec5f868c4e830917810"
     },
     {
       "name": "missing-view-axis",
@@ -2366,28 +2366,28 @@
       ],
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "0678ca13350b9b496addd4967f157a0dd53135e83ab4f5da98e55dd8a2f974fb"
+      "documentSha256": "f473599ef92d59d196b1da007dfad829a1e0ea2c21a40c6114168c2ca09e3407"
     },
     {
       "name": "duplicate-root-key",
-      "rawDocument": "{\"base\":\"main\",\"baseCommit\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"changesStatus\":\"ready\",\"comparisonUrl\":\"mokly-viewer/diffs/generations/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/\",\"components\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"7734ac0ce36ca60d7ffd3b0820ba044a546c10f65979fd652c4157099dedf260\",\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"status\":\"unavailable\"},\"detailId\":\"43e1353dcbaeac03aad91b7d1eb8a4facd08a000de69daaac0dc3db48b328d1f\",\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action/default\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Default\",\"variantOf\":\"components/action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"deploymentId\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"documents\":[{\"changes\":{\"included\":true,\"kind\":\"added\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"390557b3c3f753e76160ffadf3d3d949c4ccfb46c006f49ad6cf815dd8ac3d8e\",\"details\":{\"sourcePath\":\"specs/product/README.md\"},\"kind\":\"document\",\"path\":\"product\",\"tags\":[],\"title\":\"Product overview\"}],\"identity\":{\"id\":\"05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484\",\"title\":\"Mokly\"},\"pages\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"00fef472a9d52e7aa179250e193da4dc3c57f111674e115b255b72c4f4d98813\",\"details\":{\"sourcePath\":\"specs/guide.mockup.tsx\"},\"kind\":\"page\",\"path\":\"guide\",\"tags\":[],\"title\":\"Guide\"}],\"removedEntries\":[{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"detailId\":\"4d7bc3baa9947c17ac869bb10373a42336faf6bd958672c0036d26bdf3fbb8e1\",\"details\":{\"sourcePath\":\"specs/product/removed-page.mockup.tsx\"},\"kind\":\"page\",\"path\":\"product/removed-page\",\"tags\":[],\"title\":\"Removed page\"},\"folderTitles\":[\"Product overview\"],\"preview\":{\"kind\":\"page\"},\"snapshotId\":\"ae7c43c42ac411cb914b0029a816886b912351c7f54ab79c6bb77f2122a1530c\"},{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"b36bda4dd39fce08a3de60b901f03bf55e09f1ffa4546ab23ae5593f7bb2d66b\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/retired\",\"tags\":[],\"title\":\"Removed screen\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},\"folderTitles\":[\"Product overview\",\"Browse\"],\"parentTitle\":\"Home\",\"preview\":{\"kind\":\"screen\"},\"snapshotId\":\"9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e\"}],\"revision\":0,\"schemaVersion\":10,\"schemaVersion\":10,\"screens\":[{\"changes\":{\"included\":true,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"848d707dc51622e8109be29f49ed1f11c626bb26af2fa7ad28f4553f4dfe1b80\",\"details\":{\"sourcePath\":\"specs/product/browse/details.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/details\",\"previousPath\":\"product/details\",\"tags\":[],\"title\":\"Details\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"025a6db2b528177b571fd3fb05c82ff10266c17c344698d94d98d8c30db4aa89\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home\",\"tags\":[\"landing\"],\"title\":\"Home\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"62fff4ef22718521e0e073d16e386c00f4fa48cecefff6099c2001c91887ab16\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/empty\",\"tags\":[\"landing\"],\"title\":\"Empty\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"tree\":[{\"children\":[{\"children\":[{\"kind\":\"entry\",\"path\":\"components/action/default\"}],\"kind\":\"entry\",\"path\":\"components/action\"}],\"kind\":\"folder\",\"path\":\"components\",\"title\":\"Components\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/details\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/home/empty\"}],\"kind\":\"entry\",\"path\":\"product/browse/home\"}],\"kind\":\"folder\",\"path\":\"product/browse\",\"title\":\"Browse\"}],\"index\":\"product\",\"kind\":\"folder\",\"path\":\"product\",\"title\":\"Product overview\"},{\"kind\":\"entry\",\"path\":\"guide\"},{\"kind\":\"entry\",\"path\":\"tour\"}],\"useCases\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"bb9b8726a183f554e445d6d209b992dd1436dc3dc793c62541ce3749eda4be8e\",\"details\":{\"sourcePath\":\"specs/tour.mockup.tsx\"},\"kind\":\"use-case\",\"path\":\"tour\",\"steps\":[{\"screenPath\":\"product/browse/home\",\"title\":\"Start\"},{\"screenPath\":\"product/browse/details\"}],\"tags\":[],\"title\":\"Tour\"}]}",
+      "rawDocument": "{\"base\":\"main\",\"baseCommit\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"changesStatus\":\"ready\",\"comparisonUrl\":\"mokly-viewer/diffs/generations/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/\",\"components\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"7734ac0ce36ca60d7ffd3b0820ba044a546c10f65979fd652c4157099dedf260\",\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"status\":\"unavailable\"},\"detailId\":\"43e1353dcbaeac03aad91b7d1eb8a4facd08a000de69daaac0dc3db48b328d1f\",\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action/default\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Default\",\"variantOf\":\"components/action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"deploymentId\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"documents\":[{\"changes\":{\"included\":true,\"kind\":\"added\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"390557b3c3f753e76160ffadf3d3d949c4ccfb46c006f49ad6cf815dd8ac3d8e\",\"details\":{\"sourcePath\":\"specs/product/README.md\"},\"kind\":\"document\",\"path\":\"product\",\"tags\":[],\"title\":\"Product overview\"}],\"identity\":{\"id\":\"05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484\",\"title\":\"Mokly\"},\"pages\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"00fef472a9d52e7aa179250e193da4dc3c57f111674e115b255b72c4f4d98813\",\"details\":{\"sourcePath\":\"specs/guide.mockup.tsx\"},\"kind\":\"page\",\"path\":\"guide\",\"tags\":[],\"title\":\"Guide\"}],\"removedEntries\":[{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"detailId\":\"4d7bc3baa9947c17ac869bb10373a42336faf6bd958672c0036d26bdf3fbb8e1\",\"details\":{\"sourcePath\":\"specs/product/removed-page.mockup.tsx\"},\"kind\":\"page\",\"path\":\"product/removed-page\",\"tags\":[],\"title\":\"Removed page\"},\"folderTitles\":[\"Product overview\"],\"preview\":{\"kind\":\"page\"},\"snapshotId\":\"ae7c43c42ac411cb914b0029a816886b912351c7f54ab79c6bb77f2122a1530c\"},{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"b36bda4dd39fce08a3de60b901f03bf55e09f1ffa4546ab23ae5593f7bb2d66b\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/retired\",\"tags\":[],\"title\":\"Removed screen\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},\"folderTitles\":[\"Product overview\",\"Browse\"],\"parentTitle\":\"Home\",\"preview\":{\"kind\":\"screen\"},\"snapshotId\":\"9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e\"}],\"revision\":0,\"schemaVersion\":11,\"schemaVersion\":11,\"screens\":[{\"changes\":{\"included\":true,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"848d707dc51622e8109be29f49ed1f11c626bb26af2fa7ad28f4553f4dfe1b80\",\"details\":{\"sourcePath\":\"specs/product/browse/details.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/details\",\"previousPath\":\"product/details\",\"tags\":[],\"title\":\"Details\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"025a6db2b528177b571fd3fb05c82ff10266c17c344698d94d98d8c30db4aa89\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home\",\"tags\":[\"landing\"],\"title\":\"Home\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"62fff4ef22718521e0e073d16e386c00f4fa48cecefff6099c2001c91887ab16\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/empty\",\"tags\":[\"landing\"],\"title\":\"Empty\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"tree\":[{\"children\":[{\"children\":[{\"kind\":\"entry\",\"path\":\"components/action/default\"}],\"kind\":\"entry\",\"path\":\"components/action\"}],\"kind\":\"folder\",\"path\":\"components\",\"title\":\"Components\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/details\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/home/empty\"}],\"kind\":\"entry\",\"path\":\"product/browse/home\"}],\"kind\":\"folder\",\"path\":\"product/browse\",\"title\":\"Browse\"}],\"index\":\"product\",\"kind\":\"folder\",\"path\":\"product\",\"title\":\"Product overview\"},{\"kind\":\"entry\",\"path\":\"guide\"},{\"kind\":\"entry\",\"path\":\"tour\"}],\"useCases\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"bb9b8726a183f554e445d6d209b992dd1436dc3dc793c62541ce3749eda4be8e\",\"details\":{\"sourcePath\":\"specs/tour.mockup.tsx\"},\"kind\":\"use-case\",\"path\":\"tour\",\"steps\":[{\"screenPath\":\"product/browse/home\",\"title\":\"Start\"},{\"screenPath\":\"product/browse/details\"}],\"tags\":[],\"title\":\"Tour\"}]}",
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "785fe617d43533bdc02ce3cdea401d93c57968e9c6266b9fcefb7537485731f9"
+      "documentSha256": "dd1aefdc9201279ab1dd961821f590acfbbe90e253e17fab429c3dcd3626da7f"
     },
     {
       "name": "duplicate-nested-key",
-      "rawDocument": "{\"base\":\"main\",\"baseCommit\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"changesStatus\":\"ready\",\"comparisonUrl\":\"mokly-viewer/diffs/generations/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/\",\"components\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"7734ac0ce36ca60d7ffd3b0820ba044a546c10f65979fd652c4157099dedf260\",\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"status\":\"unavailable\"},\"detailId\":\"43e1353dcbaeac03aad91b7d1eb8a4facd08a000de69daaac0dc3db48b328d1f\",\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action/default\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Default\",\"variantOf\":\"components/action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"deploymentId\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"documents\":[{\"changes\":{\"included\":true,\"kind\":\"added\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"390557b3c3f753e76160ffadf3d3d949c4ccfb46c006f49ad6cf815dd8ac3d8e\",\"details\":{\"sourcePath\":\"specs/product/README.md\"},\"kind\":\"document\",\"path\":\"product\",\"tags\":[],\"title\":\"Product overview\"}],\"identity\":{\"id\":\"05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484\",\"title\":\"Mokly\"},\"pages\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"00fef472a9d52e7aa179250e193da4dc3c57f111674e115b255b72c4f4d98813\",\"details\":{\"sourcePath\":\"specs/guide.mockup.tsx\"},\"kind\":\"page\",\"path\":\"guide\",\"tags\":[],\"title\":\"Guide\"}],\"removedEntries\":[{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"detailId\":\"4d7bc3baa9947c17ac869bb10373a42336faf6bd958672c0036d26bdf3fbb8e1\",\"details\":{\"sourcePath\":\"specs/product/removed-page.mockup.tsx\"},\"kind\":\"page\",\"path\":\"product/removed-page\",\"tags\":[],\"title\":\"Removed page\"},\"folderTitles\":[\"Product overview\"],\"preview\":{\"kind\":\"page\"},\"snapshotId\":\"ae7c43c42ac411cb914b0029a816886b912351c7f54ab79c6bb77f2122a1530c\"},{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"b36bda4dd39fce08a3de60b901f03bf55e09f1ffa4546ab23ae5593f7bb2d66b\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/retired\",\"tags\":[],\"title\":\"Removed screen\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},\"folderTitles\":[\"Product overview\",\"Browse\"],\"parentTitle\":\"Home\",\"preview\":{\"kind\":\"screen\"},\"snapshotId\":\"9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e\"}],\"revision\":0,\"schemaVersion\":10,\"screens\":[{\"changes\":{\"included\":true,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"848d707dc51622e8109be29f49ed1f11c626bb26af2fa7ad28f4553f4dfe1b80\",\"details\":{\"sourcePath\":\"specs/product/browse/details.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/details\",\"previousPath\":\"product/details\",\"tags\":[],\"title\":\"Details\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"025a6db2b528177b571fd3fb05c82ff10266c17c344698d94d98d8c30db4aa89\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home\",\"tags\":[\"landing\"],\"title\":\"Home\",\"title\":\"Home\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"62fff4ef22718521e0e073d16e386c00f4fa48cecefff6099c2001c91887ab16\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/empty\",\"tags\":[\"landing\"],\"title\":\"Empty\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"tree\":[{\"children\":[{\"children\":[{\"kind\":\"entry\",\"path\":\"components/action/default\"}],\"kind\":\"entry\",\"path\":\"components/action\"}],\"kind\":\"folder\",\"path\":\"components\",\"title\":\"Components\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/details\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/home/empty\"}],\"kind\":\"entry\",\"path\":\"product/browse/home\"}],\"kind\":\"folder\",\"path\":\"product/browse\",\"title\":\"Browse\"}],\"index\":\"product\",\"kind\":\"folder\",\"path\":\"product\",\"title\":\"Product overview\"},{\"kind\":\"entry\",\"path\":\"guide\"},{\"kind\":\"entry\",\"path\":\"tour\"}],\"useCases\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"bb9b8726a183f554e445d6d209b992dd1436dc3dc793c62541ce3749eda4be8e\",\"details\":{\"sourcePath\":\"specs/tour.mockup.tsx\"},\"kind\":\"use-case\",\"path\":\"tour\",\"steps\":[{\"screenPath\":\"product/browse/home\",\"title\":\"Start\"},{\"screenPath\":\"product/browse/details\"}],\"tags\":[],\"title\":\"Tour\"}]}",
+      "rawDocument": "{\"base\":\"main\",\"baseCommit\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"changesStatus\":\"ready\",\"comparisonUrl\":\"mokly-viewer/diffs/generations/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/\",\"components\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"7734ac0ce36ca60d7ffd3b0820ba044a546c10f65979fd652c4157099dedf260\",\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"status\":\"unavailable\"},\"detailId\":\"43e1353dcbaeac03aad91b7d1eb8a4facd08a000de69daaac0dc3db48b328d1f\",\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action/default\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Default\",\"variantOf\":\"components/action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"deploymentId\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"documents\":[{\"changes\":{\"included\":true,\"kind\":\"added\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"390557b3c3f753e76160ffadf3d3d949c4ccfb46c006f49ad6cf815dd8ac3d8e\",\"details\":{\"sourcePath\":\"specs/product/README.md\"},\"kind\":\"document\",\"path\":\"product\",\"tags\":[],\"title\":\"Product overview\"}],\"identity\":{\"id\":\"05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484\",\"title\":\"Mokly\"},\"pages\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"00fef472a9d52e7aa179250e193da4dc3c57f111674e115b255b72c4f4d98813\",\"details\":{\"sourcePath\":\"specs/guide.mockup.tsx\"},\"kind\":\"page\",\"path\":\"guide\",\"tags\":[],\"title\":\"Guide\"}],\"removedEntries\":[{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"detailId\":\"4d7bc3baa9947c17ac869bb10373a42336faf6bd958672c0036d26bdf3fbb8e1\",\"details\":{\"sourcePath\":\"specs/product/removed-page.mockup.tsx\"},\"kind\":\"page\",\"path\":\"product/removed-page\",\"tags\":[],\"title\":\"Removed page\"},\"folderTitles\":[\"Product overview\"],\"preview\":{\"kind\":\"page\"},\"snapshotId\":\"ae7c43c42ac411cb914b0029a816886b912351c7f54ab79c6bb77f2122a1530c\"},{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"b36bda4dd39fce08a3de60b901f03bf55e09f1ffa4546ab23ae5593f7bb2d66b\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/retired\",\"tags\":[],\"title\":\"Removed screen\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},\"folderTitles\":[\"Product overview\",\"Browse\"],\"parentTitle\":\"Home\",\"preview\":{\"kind\":\"screen\"},\"snapshotId\":\"9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e\"}],\"revision\":0,\"schemaVersion\":11,\"screens\":[{\"changes\":{\"included\":true,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"848d707dc51622e8109be29f49ed1f11c626bb26af2fa7ad28f4553f4dfe1b80\",\"details\":{\"sourcePath\":\"specs/product/browse/details.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/details\",\"previousPath\":\"product/details\",\"tags\":[],\"title\":\"Details\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"025a6db2b528177b571fd3fb05c82ff10266c17c344698d94d98d8c30db4aa89\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home\",\"tags\":[\"landing\"],\"title\":\"Home\",\"title\":\"Home\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"62fff4ef22718521e0e073d16e386c00f4fa48cecefff6099c2001c91887ab16\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/empty\",\"tags\":[\"landing\"],\"title\":\"Empty\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"tree\":[{\"children\":[{\"children\":[{\"kind\":\"entry\",\"path\":\"components/action/default\"}],\"kind\":\"entry\",\"path\":\"components/action\"}],\"kind\":\"folder\",\"path\":\"components\",\"title\":\"Components\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/details\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/home/empty\"}],\"kind\":\"entry\",\"path\":\"product/browse/home\"}],\"kind\":\"folder\",\"path\":\"product/browse\",\"title\":\"Browse\"}],\"index\":\"product\",\"kind\":\"folder\",\"path\":\"product\",\"title\":\"Product overview\"},{\"kind\":\"entry\",\"path\":\"guide\"},{\"kind\":\"entry\",\"path\":\"tour\"}],\"useCases\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"bb9b8726a183f554e445d6d209b992dd1436dc3dc793c62541ce3749eda4be8e\",\"details\":{\"sourcePath\":\"specs/tour.mockup.tsx\"},\"kind\":\"use-case\",\"path\":\"tour\",\"steps\":[{\"screenPath\":\"product/browse/home\",\"title\":\"Start\"},{\"screenPath\":\"product/browse/details\"}],\"tags\":[],\"title\":\"Tour\"}]}",
       "cloudRejection": "invalid",
       "viewerValid": true,
-      "documentSha256": "5b129ea7ae9f36199f652c19466b7f4955d30e9d1c68e7cd7d718f0845566c18"
+      "documentSha256": "580e33e95c5cd3911f26db4953a7b420c2235bf25f585be34132bc4f0b8a127b"
     },
     {
       "name": "utf8-bom",
-      "rawDocument": "﻿{\"base\":\"main\",\"baseCommit\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"changesStatus\":\"ready\",\"comparisonUrl\":\"mokly-viewer/diffs/generations/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/\",\"components\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"7734ac0ce36ca60d7ffd3b0820ba044a546c10f65979fd652c4157099dedf260\",\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"status\":\"unavailable\"},\"detailId\":\"43e1353dcbaeac03aad91b7d1eb8a4facd08a000de69daaac0dc3db48b328d1f\",\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action/default\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Default\",\"variantOf\":\"components/action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"deploymentId\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"documents\":[{\"changes\":{\"included\":true,\"kind\":\"added\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"390557b3c3f753e76160ffadf3d3d949c4ccfb46c006f49ad6cf815dd8ac3d8e\",\"details\":{\"sourcePath\":\"specs/product/README.md\"},\"kind\":\"document\",\"path\":\"product\",\"tags\":[],\"title\":\"Product overview\"}],\"identity\":{\"id\":\"05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484\",\"title\":\"Mokly\"},\"pages\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"00fef472a9d52e7aa179250e193da4dc3c57f111674e115b255b72c4f4d98813\",\"details\":{\"sourcePath\":\"specs/guide.mockup.tsx\"},\"kind\":\"page\",\"path\":\"guide\",\"tags\":[],\"title\":\"Guide\"}],\"removedEntries\":[{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"detailId\":\"4d7bc3baa9947c17ac869bb10373a42336faf6bd958672c0036d26bdf3fbb8e1\",\"details\":{\"sourcePath\":\"specs/product/removed-page.mockup.tsx\"},\"kind\":\"page\",\"path\":\"product/removed-page\",\"tags\":[],\"title\":\"Removed page\"},\"folderTitles\":[\"Product overview\"],\"preview\":{\"kind\":\"page\"},\"snapshotId\":\"ae7c43c42ac411cb914b0029a816886b912351c7f54ab79c6bb77f2122a1530c\"},{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"b36bda4dd39fce08a3de60b901f03bf55e09f1ffa4546ab23ae5593f7bb2d66b\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/retired\",\"tags\":[],\"title\":\"Removed screen\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},\"folderTitles\":[\"Product overview\",\"Browse\"],\"parentTitle\":\"Home\",\"preview\":{\"kind\":\"screen\"},\"snapshotId\":\"9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e\"}],\"revision\":0,\"schemaVersion\":10,\"screens\":[{\"changes\":{\"included\":true,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"848d707dc51622e8109be29f49ed1f11c626bb26af2fa7ad28f4553f4dfe1b80\",\"details\":{\"sourcePath\":\"specs/product/browse/details.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/details\",\"previousPath\":\"product/details\",\"tags\":[],\"title\":\"Details\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"025a6db2b528177b571fd3fb05c82ff10266c17c344698d94d98d8c30db4aa89\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home\",\"tags\":[\"landing\"],\"title\":\"Home\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"62fff4ef22718521e0e073d16e386c00f4fa48cecefff6099c2001c91887ab16\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/empty\",\"tags\":[\"landing\"],\"title\":\"Empty\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"tree\":[{\"children\":[{\"children\":[{\"kind\":\"entry\",\"path\":\"components/action/default\"}],\"kind\":\"entry\",\"path\":\"components/action\"}],\"kind\":\"folder\",\"path\":\"components\",\"title\":\"Components\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/details\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/home/empty\"}],\"kind\":\"entry\",\"path\":\"product/browse/home\"}],\"kind\":\"folder\",\"path\":\"product/browse\",\"title\":\"Browse\"}],\"index\":\"product\",\"kind\":\"folder\",\"path\":\"product\",\"title\":\"Product overview\"},{\"kind\":\"entry\",\"path\":\"guide\"},{\"kind\":\"entry\",\"path\":\"tour\"}],\"useCases\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"bb9b8726a183f554e445d6d209b992dd1436dc3dc793c62541ce3749eda4be8e\",\"details\":{\"sourcePath\":\"specs/tour.mockup.tsx\"},\"kind\":\"use-case\",\"path\":\"tour\",\"steps\":[{\"screenPath\":\"product/browse/home\",\"title\":\"Start\"},{\"screenPath\":\"product/browse/details\"}],\"tags\":[],\"title\":\"Tour\"}]}",
+      "rawDocument": "﻿{\"base\":\"main\",\"baseCommit\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"changesStatus\":\"ready\",\"comparisonUrl\":\"mokly-viewer/diffs/generations/cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc/\",\"components\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"7734ac0ce36ca60d7ffd3b0820ba044a546c10f65979fd652c4157099dedf260\",\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"comparison\":{\"status\":\"unavailable\"},\"detailId\":\"43e1353dcbaeac03aad91b7d1eb8a4facd08a000de69daaac0dc3db48b328d1f\",\"details\":{\"sourcePath\":\"packages/ui/src/action/index.mockup.tsx\"},\"kind\":\"component\",\"path\":\"components/action/default\",\"slots\":[],\"suppliedSlots\":[],\"tags\":[],\"title\":\"Default\",\"variantOf\":\"components/action\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"deploymentId\":\"0000000000000000000000000000000000000000000000000000000000000000\",\"documents\":[{\"changes\":{\"included\":true,\"kind\":\"added\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"390557b3c3f753e76160ffadf3d3d949c4ccfb46c006f49ad6cf815dd8ac3d8e\",\"details\":{\"sourcePath\":\"specs/product/README.md\"},\"kind\":\"document\",\"path\":\"product\",\"tags\":[],\"title\":\"Product overview\"}],\"identity\":{\"id\":\"05a4e44bb289d272f72d0b0b11816b9e756912791b577bcd97a2d90479b8e484\",\"title\":\"Mokly\"},\"pages\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"00fef472a9d52e7aa179250e193da4dc3c57f111674e115b255b72c4f4d98813\",\"details\":{\"sourcePath\":\"specs/guide.mockup.tsx\"},\"kind\":\"page\",\"path\":\"guide\",\"tags\":[],\"title\":\"Guide\"}],\"removedEntries\":[{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"detailId\":\"4d7bc3baa9947c17ac869bb10373a42336faf6bd958672c0036d26bdf3fbb8e1\",\"details\":{\"sourcePath\":\"specs/product/removed-page.mockup.tsx\"},\"kind\":\"page\",\"path\":\"product/removed-page\",\"tags\":[],\"title\":\"Removed page\"},\"folderTitles\":[\"Product overview\"],\"preview\":{\"kind\":\"page\"},\"snapshotId\":\"ae7c43c42ac411cb914b0029a816886b912351c7f54ab79c6bb77f2122a1530c\"},{\"entry\":{\"changes\":{\"included\":true,\"kind\":\"removed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"b36bda4dd39fce08a3de60b901f03bf55e09f1ffa4546ab23ae5593f7bb2d66b\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/retired\",\"tags\":[],\"title\":\"Removed screen\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"removed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},\"folderTitles\":[\"Product overview\",\"Browse\"],\"parentTitle\":\"Home\",\"preview\":{\"kind\":\"screen\"},\"snapshotId\":\"9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e\"}],\"revision\":0,\"schemaVersion\":11,\"screens\":[{\"changes\":{\"included\":true,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"848d707dc51622e8109be29f49ed1f11c626bb26af2fa7ad28f4553f4dfe1b80\",\"details\":{\"sourcePath\":\"specs/product/browse/details.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/details\",\"previousPath\":\"product/details\",\"tags\":[],\"title\":\"Details\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"025a6db2b528177b571fd3fb05c82ff10266c17c344698d94d98d8c30db4aa89\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home\",\"tags\":[\"landing\"],\"title\":\"Home\",\"useCasePaths\":[\"tour\"],\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":true,\"kind\":\"changed\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]},{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"colorSchemes\":[\"light\"],\"detailId\":\"62fff4ef22718521e0e073d16e386c00f4fa48cecefff6099c2001c91887ab16\",\"details\":{\"sourcePath\":\"specs/product/browse/home.mockup.tsx\"},\"kind\":\"screen\",\"path\":\"product/browse/home/empty\",\"tags\":[\"landing\"],\"title\":\"Empty\",\"useCasePaths\":[],\"variantOf\":\"product/browse/home\",\"views\":[{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"mobile\"},{\"colorScheme\":\"light\",\"comparison\":{\"eligible\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"viewport\":\"desktop\"}]}],\"tree\":[{\"children\":[{\"children\":[{\"kind\":\"entry\",\"path\":\"components/action/default\"}],\"kind\":\"entry\",\"path\":\"components/action\"}],\"kind\":\"folder\",\"path\":\"components\",\"title\":\"Components\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/details\"},{\"children\":[{\"kind\":\"entry\",\"path\":\"product/browse/home/empty\"}],\"kind\":\"entry\",\"path\":\"product/browse/home\"}],\"kind\":\"folder\",\"path\":\"product/browse\",\"title\":\"Browse\"}],\"index\":\"product\",\"kind\":\"folder\",\"path\":\"product\",\"title\":\"Product overview\"},{\"kind\":\"entry\",\"path\":\"guide\"},{\"kind\":\"entry\",\"path\":\"tour\"}],\"useCases\":[{\"changes\":{\"included\":false,\"kind\":\"unmodified\",\"status\":\"ready\"},\"detailId\":\"bb9b8726a183f554e445d6d209b992dd1436dc3dc793c62541ce3749eda4be8e\",\"details\":{\"sourcePath\":\"specs/tour.mockup.tsx\"},\"kind\":\"use-case\",\"path\":\"tour\",\"steps\":[{\"screenPath\":\"product/browse/home\",\"title\":\"Start\"},{\"screenPath\":\"product/browse/details\"}],\"tags\":[],\"title\":\"Tour\"}]}",
       "cloudRejection": "invalid",
       "viewerValid": false,
-      "documentSha256": "4b9f37840d85fadea675ad12a38b04e020fa0ba427210b01ccbd1d7e5709e233"
+      "documentSha256": "0765f232fd171f93590f8d08b1116d96f09bf89f8ae6d1198f2f96486bda9384"
     }
   ]
 }

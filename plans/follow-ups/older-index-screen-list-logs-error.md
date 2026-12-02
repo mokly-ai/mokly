@@ -8,7 +8,7 @@
 
 - **Terms:**
   - **Screens list:** The API operation `listScreens`, `GET /v1/projects/{projectId}/publications/{publicationId}/screens`. It lists the screens of a publication that a Share link can point at.
-  - **Older index:** A catalogue index that a Mokly release before index version 10 wrote. The cloud keeps such a publication, but it does not read its index.
+  - **Older index:** A catalogue index that a Mokly release before index version 11 wrote. The cloud keeps such a publication, but it does not read its index.
   - **Share panel:** The viewer panel of the cloud app that makes a link to the publication or to one of its screens.
 - **Background:**
   - On 2026-11-30 the user chose that the screens list answers HTTP 503 with the reason `operation-unavailable` for a publication whose stored index has an older version, and that the Share panel then hides its Screen group. `docs/protocol/cloud/viewer-read-model.md:197-202` states the API answer. `docs/protocol/cloud/viewer-chrome.md:127-133` states that Share hides its Screen group. `crates/mkc-api/src/viewer/service.rs:101-103` gives the answer.
@@ -26,7 +26,7 @@
   - Some fallback arms also answer `operation-unavailable`, for routes that never reach them. `crates/mkc-api/src/dispatch.rs:276` lists billing, but `dispatch_target` sends billing to the billing service, or refuses it at `configuration.rs:60`. `crates/mkc-api/src/platform/members.rs:218` lists token revocation, but `platform/execution.rs:74` routes it to `platform/tokens.rs:52`. Only a routing defect reaches such an arm.
   - A new upload of the same commit returns the old publication, in `crates/mkc-publications/src/reservation/reserve.rs:68-79`, as `docs/protocol/cloud/publication-upload.md:106-109` requires. `docs/ops/mokly-release-cutover.md:32-37` keeps the older publications as history, and their `listScreens` answers the 503. So a branch gets a readable catalogue only from a new commit.
   - The two log alerts in `infra/terraform/environment/alerts.tf` match only the messages "publication check status" and "billing delivery status". No alert reads every error log.
-- **Problem:** The API logs an answer that it gives by design as a server failure. After the deploy of index version 10, each open of the Share panel on an older publication with a comparison adds one error line to the API log. For a branch the lines stop only after a new commit, and they never stop for an older publication that a reader opens.
+- **Problem:** The API logs an answer that it gives by design as a server failure. After the deploy of index version 11, each open of the Share panel on an older publication with a comparison adds one error line to the API log. For a branch the lines stop only after a new commit, and they never stop for an older publication that a reader opens.
 - **Impact if no action:** The error log holds expected answers beside real failures, so an operator who reads it must filter more lines. No alert fires.
 - **Root question:** How does the API keep its error log for real failures when it refuses an action by design?
 - **Options:**
@@ -44,6 +44,6 @@
   - `plans/follow-ups/screens-api-reparses-index.md`: the same code. That item changes the Screens arm at `service.rs:92-110` and quotes the same decision of 2026-11-30. Option D here changes line 102 of that arm.
   - `plans/follow-ups/configuration-answer-for-github-and-billing.md`: a weaker link, the same reason. Option B here also moves the refusals of the operation gate at `configuration.rs:60`, which the screens of that item learn from, to warn.
   - `plans/follow-ups/one-reason-branch-tests-lack-a-contrast.md`: a weaker link, the same reason. Option D here changes the reason that the Share branch treats apart, so the Share tests of that item must follow it.
-  - `plans/follow-ups/equal-before-snapshot-version-guard.md`: a weaker link, the same cause. When that work ships after the release that writes index 10, its options A and B both raise the catalogue index number. The stored index read marks every index below the current version as older, at `crates/mkc-publications/src/stored_index.rs:118-119`. So after that raise deploys, publications with index 10 also get the 503, and each open of their Share panel with a comparison logs one more error line.
+  - `plans/follow-ups/equal-before-snapshot-version-guard.md`: a weaker link, the same cause. When that work ships after the release that writes index 11, its options A and B both raise the catalogue index number. The stored index read marks every index below the current version as older, at `crates/mkc-publications/src/stored_index.rs:118-119`. So after that raise deploys, publications with index 11 also get the 503, and each open of their Share panel with a comparison logs one more error line.
 - **Recommendation:** B. It keeps the answer that the user chose and moves only its log level, for every call site of the reason, with a small change.
 - **Action:** ask the user, because B changes the requirement of `docs/protocol/cloud/rest-transport.md:36-37` that every 5xx answer logs at error, and no recorded user decision covers that change.

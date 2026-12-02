@@ -160,7 +160,7 @@ test("an object index needs its base address and a URL index refuses one", async
     signal,
   );
   assert.equal(loaded.root.href, `${ORIGIN}/`);
-  assert.equal(loaded.index.schemaVersion, 10);
+  assert.equal(loaded.index.schemaVersion, 11);
   await assert.rejects(
     loadIndexSource(rawIndexFixture(), undefined, signal),
     DeliveryFetchError,

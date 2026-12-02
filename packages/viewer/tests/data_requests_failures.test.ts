@@ -109,7 +109,7 @@ test("transport and version errors from retrying the index retain their delivery
     catalogueFixture(),
     new URL(`/view/${request.path}/`, "https://catalogue.test"),
   );
-  const version = new MoklyVersionError("catalogue", 10, 9);
+  const version = new MoklyVersionError("catalogue", 12, 11);
   for (const [error, expected] of [
     [new Error("offline"), { kind: "failed" }],
     [version, { kind: "version", error: version }],

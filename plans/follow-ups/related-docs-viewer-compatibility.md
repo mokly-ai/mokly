@@ -48,8 +48,8 @@
     `packages/app/package.json` names `@mokly/viewer` `0.23.0` at commit `c3e1026b3`, the
     version of the workspace package, so the cloud runs `packages/viewer` of
     this repository.
-  - On 2026-11-30 the user chose one format change, with catalogue index
-    version 10 and entry detail version 5. It moves the related docs from the
+  - On 2026-11-30 the user chose one format change. It uses catalogue index
+    version 11 and entry detail version 5. It moves the related docs from the
     index to the entry detail. Its version gate rejects every version-9
     index, so after that change no index of release 0.18.0 or 0.19.0 reaches
     the lookup, and Mokly Cloud shows its old publications with the version
@@ -59,7 +59,7 @@
   reference stays a display label. The format protocol says no stored-state
   converter or fallback exists at any boundary.
 - **Impact if no action:** New output shows the correct links. Before the
-  change that raises the index to version 10, older version-9 indexes still
+  change that raises the index to version 11, older version-9 indexes still
   turn raw paths into links, contrary to the stated rule. After that change,
   the lookup is a second matching rule that no accepted index needs. The
   shared producer resolver does not retire the viewer's second matching
@@ -72,7 +72,7 @@
     current-document test name. Give that test the projected `mock:`
     reference for its current document. Keep every removed-entry and
     unmatched-label assertion. Before the change that raises the index to
-    version 10, older catalogues then show raw paths as labels until rebuilt,
+    version 11, older catalogues then show raw paths as labels until rebuilt,
     and Mokly Cloud loses the related-document links of its stored version-9
     publications. After that change, the version gate already rejects those
     catalogues. Remove the documents status line when the rule is
@@ -86,10 +86,10 @@
     documents status line linked to this item. Remove the lookup and
     change its test in that format change. The version gate then
     rejects indexes that need the lookup. The change that raises the index
-    to version 10 is that format change, but it has no step that removes the
+    to version 11 is that format change, but it has no step that removes the
     lookup or changes its test, so C adds that step to it. Effort: Small.
 - **Left out:**
-  - Raise the catalogue index to version 10 only to remove the lookup. The
+  - Raise the catalogue index to version 11 only to remove the lookup. The
     change chosen on 2026-11-30 already makes that raise, so this option
     adds nothing that A and C lack.
   - Moving the lookup to another viewer boundary keeps the same
@@ -107,7 +107,7 @@
   lookup as a feature. PR #281, commit `f08d02dfb`, adapted it when the
   Rust producer took over viewer calculations.
 - **Recommendation:** A. One function change and one changed test input
-  reach the protocol end state, and the index version 10 gate already
+  reach the protocol end state, and the index version 11 gate already
   rejects the catalogues that needed the lookup.
 - **Action:** ask the user, because A deletes a lookup that the published
   viewer runs, which is live functionality, and no recorded decision

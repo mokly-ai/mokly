@@ -47,7 +47,7 @@ fn prepared() -> Arc<Prepared> {
         ("static/one.txt", "one"),
         ("static/copy.txt", "one"),
         ("static/two.txt", "two"),
-        (INDEX, r#"{"schemaVersion":10}"#),
+        (INDEX, r#"{"schemaVersion":11}"#),
     ];
     let manifest = metadata.bytes().unwrap();
     let mut files = contents

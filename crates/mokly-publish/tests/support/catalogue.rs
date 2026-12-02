@@ -47,10 +47,10 @@ pub fn artifact(directory: PathBuf, comparison: bool, extra: &[(&str, &[u8])]) -
     });
     let index = match &comparison {
         Some(comparison) => format!(
-            "{{\"schemaVersion\":10,\"base\":\"{}\",\"baseCommit\":\"{}\"}}",
+            "{{\"schemaVersion\":11,\"base\":\"{}\",\"baseCommit\":\"{}\"}}",
             comparison.base_ref, comparison.base_sha
         ),
-        None => "{\"schemaVersion\":10}".to_owned(),
+        None => "{\"schemaVersion\":11}".to_owned(),
     };
     let metadata = publication
         .metadata(&BuildInventory {

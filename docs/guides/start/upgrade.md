@@ -264,7 +264,7 @@ unreadable file does not change viewer state.
   you deploy a catalogue with these shapes. Mokly Cloud must accept index
   version 9 before it stores a publication of this release.
 
-## Upgrade to index version 10 and entry detail version 5
+## Upgrade to index version 11 and entry detail version 5
 
 - Replace `UsageLink` with `UsageRow` in imports from `@mokly/model` or
   `@mokly/viewer`. In entry details, `usedBy` and `affected` hold one row per

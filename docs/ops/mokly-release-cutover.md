@@ -3,26 +3,26 @@
 This runbook covers a Mokly change that changes a format that the receiver or
 the viewer reads. The cloud uses the workspace Mokly packages, so the Deploy
 run of the merge commit deploys such a change; no package release or pin bump
-is involved. The runbook holds the cutover to catalogue index 10 and entry
+is involved. The runbook holds the cutover to catalogue index 11 and entry
 detail 5, the frame upgrade from wire version 3 to 4, and the earlier 0.18
 format cutover from 0.14.
 [Deployment](./deploy.md) holds the publish proof commands.
 
-## Index 10 Cutover
+## Index 11 Cutover
 
 This cutover keeps every account, project and publication. It needs no
 database reset, and the cloud converts no stored publication.
 
 1. Let the Deploy run of the merge commit deploy the API, the catalogue
    server and the app. From then on the receiver accepts only catalogue index
-   10, and the app's viewer reads only entry detail 5.
+   11, and the app's viewer reads only entry detail 5.
 2. Merge the
    [desktop release pull request](../protocol/cloud/desktop-distribution.md#release-pull-requests)
    that holds the merge commit. The shell ships the app's export inside its
-   package, so an installed shell reads catalogue index 10 and entry detail 5
+   package, so an installed shell reads catalogue index 11 and entry detail 5
    only after it updates to this release. Until then, it opens the viewer's
    version error for each new publication.
-3. Until the first release that writes index 10 ships, expect every upload
+3. Until the first release that writes index 11 ships, expect every upload
    from a released CLI to fail with HTTP 426 `upload-unsupported-version`.
    An upload whose plan the old receiver accepted gets the same 426 at
    completion, and its attempt closes with `unsupported-version`. A cloud
@@ -35,7 +35,7 @@ database reset, and the cloud converts no stored publication.
    rerequest of their GitHub check gives the neutral result. A new upload of
    the same commit returns the old publication, so a branch gets a readable
    catalogue only from a new commit.
-5. After the first release that writes index 10 ships, raise the build
+5. After the first release that writes index 11 ships, raise the build
    runner's `MIN_MOKLY_VERSION` to that release, with its recovery texts, in a
    change of its own.
 6. Publish a new commit of each active branch, the dogfood catalogue

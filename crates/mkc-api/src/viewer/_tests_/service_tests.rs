@@ -179,7 +179,7 @@ fn artifact_reads_recheck_retention_before_returning_screens() {
         read(true, Some(INDEX_BYTES)),
         Err(Error::NotFound)
     ));
-    let older = Some(br#"{"schemaVersion":9}"#.as_slice());
+    let older = Some(br#"{"schemaVersion":10}"#.as_slice());
     assert!(matches!(
         read(false, older),
         Err(Error::OperationUnavailable)

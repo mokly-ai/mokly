@@ -23,9 +23,9 @@ the same Changes.
 
 ## Versions And Entry Paths
 
-Probe `schemaVersion` before any other field. Accept the integer 10 only.
-Any present value other than the integer 10, including 9 or the
-string `"10"`, returns HTTP 426 `upload-unsupported-version`. The
+Probe `schemaVersion` before any other field. Accept the integer 11 only.
+Any present value other than the integer 11, including 10 or the
+string `"11"`, returns HTTP 426 `upload-unsupported-version`. The
 internal error records the index artifact kind, and the response uses the
 fixed [REST copy](./rest-api-surface.md#implemented-surface). A
 missing version and a malformed body return 400 `upload-invalid-bundle`.

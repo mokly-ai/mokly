@@ -9,7 +9,7 @@
   - The stored screen views: `crates/mkc-publications/src/screen_observation.rs:9-30`, `crates/mkc-publications/src/reservation/finish.rs:46` and `:140`, `crates/mkc-db/migrations/202609162000_publications/up.sql:63-70`, `crates/mkc-db/migrations/202610081500_screen_paths/up.sql:1` and `crates/mkc-db/migrations/202611021200_publication_base_comparison/up.sql:9-20`.
   - The app: `packages/app/src/data/publications.ts:41`, `:52` and `:177-189`.
   - The protocol pages: `docs/protocol/cloud/viewer-read-model.md:204-209`, `:230-231` and `:242-246`, and `docs/protocol/cloud/publication-review.md:90-91`.
-- **Reason:** Option C needs a migration and a new write in the ready transaction, and a single reader still gets the full list of a large catalogue: in an estimated 8 s with the index version 9 of 2026-11-28, and faster but unmeasured with index version 10.
+- **Reason:** Option C needs a migration and a new write in the ready transaction, and a single reader still gets the full list of a large catalogue: in an estimated 8 s with the index version 9 of 2026-11-28, and faster but unmeasured with index version 11.
 
 - **Source:** Implementation.
 - **Category:** Performance.
@@ -29,7 +29,7 @@
   - The trigger in `crates/mkc-db/migrations/202611021200_publication_base_comparison/up.sql:9-20` refuses screen views for a publication without a comparison.
   - The protocol pages name the source of the list. `docs/protocol/cloud/viewer-read-model.md:204-209` says that the projection reads the stored catalogue index. Lines 230-231 and 242-243 say that only `listScreens` reads it, and lines 243-246 require a reauthorization after that read. `docs/protocol/cloud/publication-review.md:90-91` says that the list reads the stored index with the same projection and the same bounds as admission.
   - The section "API Upload Memory Sizing" of `docs/ops/environment.md` gives a sizing estimate of about 1.4 GiB under the 1.5 GiB API limit, from measured workloads. It is not a bound: some accepted index shapes and screen replies pass it.
-  - On 2026-11-30 the user chose one format change, with catalogue index version 10. With that change, the prop schemas, the props, the controls, the display text and the document keys leave the index. The compact index of `Firna-AI/conductive` then falls from 20.8 MB to about 1.4 MB, and the screens list parses about 94% fewer bytes. Each page still parses the whole stored index, and no reader time is measured for that index.
+  - On 2026-11-30 the user chose one format change. It uses catalogue index version 11. With that change, the prop schemas, the props, the controls, the display text and the document keys leave the index. The compact index of `Firna-AI/conductive` then falls from 20.8 MB to about 1.4 MB, and the screens list parses about 94% fewer bytes. Each page still parses the whole stored index, and no reader time is measured for that index.
   - The same day the user chose that, with that change, the shared stored-index read keeps an older index version apart from invalid data. `listScreens` answers 503 `operation-unavailable` for a stored index of an older version, and `internal-error` for invalid data, under the section "Screens — `listScreens`" of `docs/protocol/cloud/viewer-read-model.md`.
 - **Problem:**
   - On 2026-11-28 a release API stored a copy of the 46.5 MiB index of `Firna-AI/conductive`, marked as a comparison. One reader listed its 957 screens in 10 pages of 100 in 3.8 s. The Share panel asks for 20 pages of 50, about twice that work.
@@ -45,8 +45,8 @@
     - The open item `plans/follow-ups/current-only-screen-list-unavailable.md` decides whether a publication without a comparison gets a list. That choice stays open, because C changes only the source of the list.
 - **Left out:**
   - Request 100 screens per page in the Share panel. It halves the reads of one open, but each page still parses the whole index.
-  - Shrink the index further. The index version 10 change already moves every field that only the routed entry reads, and each page still parses the whole index.
-  - Parse only the `screens` array. At index version 9 the screens held 17.4 MB of the 20.8 MB of compact JSON in that index, so the saving was small. At index version 10 the whole index of that catalogue is about 1.4 MB, so the saving stays small.
+  - Shrink the index further. The index version 11 change already moves every field that only the routed entry reads, and each page still parses the whole index.
+  - Parse only the `screens` array. At index version 9 the screens held 17.4 MB of the 20.8 MB of compact JSON in that index, so the saving was small. At index version 11 the whole index of that catalogue is about 1.4 MB, so the saving stays small.
 - **Wider fix:** C. It removes the index read from the request path, so viewer traffic no longer competes with the last upload request for the read slots.
 - **Previous examples:** Check delivery parses the whole stored index for each check of a ready publication, in `crates/mkc-publications/src/check_delivery.rs:107-124`. Share validation in `crates/mkc-api/src/viewer/share_validation.rs` already answers from the stored screen views, the pattern of option C.
 - **Related:**

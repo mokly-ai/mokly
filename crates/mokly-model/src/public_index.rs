@@ -1,4 +1,4 @@
-//! Catalogue index v10, its navigation tree, and historical records.
+//! Catalogue index v11, its navigation tree, and historical records.
 
 use serde::{Deserialize, Serialize};
 use ts_rs::TS;
@@ -117,12 +117,12 @@ pub struct RemovedEntry {
     pub preview: Option<RemovedPreview>,
 }
 
-/// Complete public catalogue index v10.
+/// Complete public catalogue index v11.
 #[derive(Clone, Debug, Deserialize, Serialize, TS)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogueReadModel {
-    /// Must equal 10. Readers gate it before decoding.
-    #[ts(type = "10")]
+    /// Must equal 11. Readers gate it before decoding.
+    #[ts(type = "11")]
     pub schema_version: u32,
     /// Origin-scoped catalogue identity.
     pub identity: CatalogueIdentity,

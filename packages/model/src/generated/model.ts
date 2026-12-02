@@ -99,7 +99,7 @@ description?: string,
  */
 $schema?: string, };
 
-export type CatalogueIndexVersion = 10;
+export type CatalogueIndexVersion = 11;
 export type DeploymentFileVersion = 1;
 export type EntryDetailVersion = 5;
 export type ChangeSnapshotVersion = 4;

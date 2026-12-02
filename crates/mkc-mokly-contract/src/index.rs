@@ -12,7 +12,7 @@ use crate::{index_projection, index_validation};
 pub const INDEX_PATH: &str = "mokly-viewer/index.json";
 
 /// The catalogue index schema accepted by the receiver.
-pub const INDEX_VERSION: u64 = 10;
+pub const INDEX_VERSION: u64 = 11;
 
 /// Validated receiver read fields, without interpreting other index data.
 #[derive(Debug)]

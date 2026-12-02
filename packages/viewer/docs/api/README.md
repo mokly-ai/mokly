@@ -6,7 +6,7 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 
 | Prop                                 | Purpose                                                                                                                            |
 | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `index`                              | The catalogue index v10 as an object, or its absolute HTTP(S) URL                                                                  |
+| `index`                              | The catalogue index v11 as an object, or its absolute HTTP(S) URL                                                                  |
 | `detail`                             | Function from a family's parent path, or a removed entry's path and snapshot id, to one entry detail v5, its URL, or a promise     |
 | `baseUrl`                            | Required origin root for an object `index`; invalid for a URL `index`                                                              |
 | `frameAdapter`                       | Preview transport; defaults to `sameOriginAdapter()`                                                                               |

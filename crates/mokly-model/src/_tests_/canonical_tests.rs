@@ -87,7 +87,7 @@ fn type_generation_and_versions_are_stable() {
             versions::CHANGE_SNAPSHOT,
             versions::LIVE_DESCRIPTOR
         ],
-        [10, 1, 5, 8, 4, 3]
+        [11, 1, 5, 8, 4, 3]
     );
 }
 

@@ -1,12 +1,12 @@
 # Smaller Catalogue JSON
 
-Status: Active, on the branch `calummoore/json-optimisation-plan-4bg8`. No pull request is open yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 2026-12-01. The milestones follow the answers. The user approved the implementation on 2026-12-01: "impl". Item 11, from the Milestone 1 mockups, waits for the user.
+Status: Active, on the branch `calummoore/json-optimisation-plan-4bg8`. No pull request is open yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 2026-12-01. The milestones follow the answers. The user approved the implementation on 2026-12-01: "impl". Item 11, from the Milestone 1 mockups, waits for the user. This plan uses catalogue index 11 and entry detail 5.
 
 Mokly writes one catalogue index, `mokly-viewer/index.json`, and one entry detail for each entry, `mokly-viewer/entries/{path}.json`. On `main` the catalogue of `Firna-AI/conductive` has 433.9 MB of this JSON. Its 20.8 MB index has 2,157,574 JSON nodes, and every page load and every Serve publication parses all of it. Most of the bytes repeat other bytes. Each variant copies its parent's prop schema into the index, each view repeats the usage records of the other views, and each usage link repeats its consumer.
 
 Compact JSON (#610) and the raised upload limits (#615) let this catalogue publish since 2026-11-29. So this plan does not fit a quota. It cuts the bytes that each page load, Serve refresh, upload, cloud read and stored publication pays. It also keeps the index far below the 64 MiB file ceiling as catalogues grow.
 
-On 2026-11-30 the user asked for one change: "we discussed these seperately, but I think its better to make the change as one, given the format detail change". So every format change of this plan ships with one index version, 10, one entry detail version, 5, one release and one cutover. The plan joins the research of four workspaces: "combined optimisations" (W-404), "mokly output json types" (W-409), "entries.json optimisations" (W-419) and "index duplication check" (W-428).
+On 2026-11-30 the user asked for one change: "we discussed these seperately, but I think its better to make the change as one, given the format detail change". So every format change of this plan ships with one index version, 11, one entry detail version, 5, one release and one cutover. The plan joins the research of four workspaces: "combined optimisations" (W-404), "mokly output json types" (W-409), "entries.json optimisations" (W-419) and "index duplication check" (W-428).
 
 On 2026-11-30 the user chose option B of item 1: "1 = B". So this plan also carries the pull-request snapshot change of W-404, and the plan of W-404, `plans/large-catalogue-publication.md` on the branch `calummoore/catalogue-size-plan-to-fit-the-upload-pjqr`, closes without a pull request. The snapshot change adds one index field, so it shares the one format change. The plan carries these answers of the user from the plan of W-404:
 
@@ -110,7 +110,7 @@ These approaches stay out of the plan:
 
 The design follows the answers of 2026-11-30 and 2026-12-01 and the plan review of 2026-11-30.
 
-Index version 10:
+**Index version 11**
 
 - A record keeps `kind`, `path`, `title`, `tags`, `variantOf`, `previousPath`, `changes`, `colorSchemes`, `views`, `details.sourcePath` and the other fields of its kind. Each view keeps `viewport`, `colorScheme` and `comparison`.
 - `propSchema`, `props`, `controls`, `description`, `rationale` and `relatedDocs` leave each record, and so does each `documentKey` of a view, a page or a document.
@@ -198,7 +198,7 @@ The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 
   - The snapshot change needs a new index version. Source: Milestone 7 of W-404. Its reason holds, and every option keeps it.
   - The snapshot change ships now. Source: item 5 C of W-404. Its first reason, the file ceiling, is gone since #615. D drops this assumption.
 - **Options:**
-  - **A.** This plan owns every JSON format change and the cutover work. The plan of W-404 keeps only its snapshots, and it drops its other open milestones. Its index field takes index version 10 when it merges before the release, or 11 after it. Effort: Small.
+  - **A.** This plan owns every JSON format change and the cutover work. The plan of W-404 keeps only its snapshots, and it drops its other open milestones. Its index field shares this plan's index version if it merges before the release. It takes the next version after the release. Effort: Small.
   - **B.** One plan. This plan also takes the snapshots of W-404, and the plan of W-404 closes. One pull request, as item 8 A of W-404 chose. The pull request is larger, and it meets the plan of W-434 in `comparison_files.rs` and `comparison_output.rs`. Effort: Small.
   - **C.** The plan of W-404 stays the owner. Its Milestones 5 and 6 take the changes of this plan, and this plan file goes. Effort: Small.
   - **D.** The plan of W-404 closes. Its snapshot change becomes a follow-up item that keeps the answer to its item 5 C, and it takes its own index version later. This plan owns every other format change. Until then, each pull-request build of conductive keeps both full sides, 2,580.5 MB in 26,070 files. The options check added D. Effort: Small.
@@ -262,7 +262,7 @@ The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 
 - **Background:**
   - W-404 raised this item as its item 36 on 2026-11-29, and it has no answer.
   - Under item 7 A of W-404, old publications stay, and the app shows them a version error.
-  - The screens list and the check render also parse the stored index, which then accepts only index version 10.
+  - The screens list and the check render also parse the stored index, which then accepts only index version 11.
   - For a current-only publication, which has no comparison, the screens list answers HTTP 503 `operation-unavailable`, in `service.rs:93`.
   - The Share panel asks for the list of each ready publication with a comparison, and it shows "Screens couldn’t load" when the list fails.
 - **Problem:** For an old publication, the stored index read fails as invalid, and the screens list turns the failure into an internal error, HTTP 500. The Share panel then shows a failure, and its **Try again** never succeeds.
@@ -275,7 +275,7 @@ The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 
 - **Options:** the letters of W-404, and E from the options check.
   - **A.** Keep it. The screens list answers HTTP 500. Effort: Small.
   - **B.** The screens list answers 503 `operation-unavailable`, as for a current-only publication. A new request of the check gives the neutral check. The Share panel still shows its failure. Effort: Medium.
-  - **C.** The stored reads accept index version 9 beside version 10, and only upload admission refuses version 9. Effort: Medium.
+  - **C.** Stored reads accept index versions 10 and 11. Only upload admission refuses version 10. Effort: Medium.
   - **D.** Admission stores the screen and check facts apart from the index, and a one-time job fills them for old publications. Later format changes then never break these reads. Effort: Large.
   - **E.** B, and the Share panel treats `operation-unavailable` from the list as no list. It hides its Screen group, as for a publication without a comparison. `shareableScreen` already ignores a failed list, so the panel gets no new state. Effort: Medium.
 - **Left out:** A reset of each stable environment. The user chose to keep old publications in item 7 A of W-404.
@@ -417,7 +417,7 @@ The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 
 - **Terms:**
   - **Plan and Complete:** the first and the last request of an upload. Plan checks and stores the index. Complete reads the stored index again and publishes.
 - **Background:**
-  - An upload can pass Plan with index version 9 and reach Complete after the server deploys version 10. An attempt stays open for up to sixty minutes.
+  - An upload can pass Plan with index version 10 and reach Complete after the server deploys version 11. An attempt stays open for up to sixty minutes.
   - Plan answers HTTP 426 `upload-unsupported-version` for an index of an unsupported version, under `docs/protocol/cloud/publication-review.md:24-31`. The installed CLI prints its version error for a 426.
   - The completion contract answers HTTP 500 `upload-failed` for "a stored index that completion cannot load", at `publication-upload-exchange.md:165-167`, and today's code follows it.
   - The fix of the plan review already keeps an older index version apart from invalid data in the shared stored-index read, for the screens list and the check.
@@ -593,7 +593,7 @@ The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 
 
 ## Design Calls
 
-Each call is mine, made on 2026-11-30 under the decision test, unless it names an earlier date.
+Each call is mine, made on 2026-11-30 under the decision test, unless it gives another date.
 
 - `controlOrder` moves with its controls, into the family file of a screen or a component. Reason: no component variant of conductive has an order that differs from its parent's.
 - Each reader decodes the encoded shape into today's in-memory types. Reason: the render answer, the frame adapters, inspection and Changes keep their inputs. W-404 made this call on 2026-11-28.
@@ -613,13 +613,15 @@ Each call is mine, made on 2026-11-30 under the decision test, unless it names a
 - The runbooks carry no status line, and the receiver rule of the upload exchange carries none, because Mokly Cloud already meets it. Reason: the `documentation` skill allows status lines only on protocol, architecture and README pages. The Milestone 2 delegate made this call on 2026-12-01.
 - Milestone 3 renames `EntryDetailV4` to `EntryDetailV5` in Rust, in the generated types and in the viewer API. Reason: #224 renamed `EntryDetailV3` with its version raise. I made this call on 2026-12-01.
 - After the action of the failed head, focus moves to the description, or to the entry's title when the entry has none. Reason: the decision of 2026-11-20 says that a reader always finds the recovery, and the title is the one target that every entry has. I made this call on 2026-12-01.
-- The 426 text reads "Update Mokly to a release newer than 0.24.0, then publish again." Reason: item 8 A of W-404 chose a text that names the last release that the receiver refuses, and 0.24.0 is the newest release that writes index 9. I made this call on 2026-12-01. I changed the text on 2026-12-01 because release 0.24.0 shipped and still writes index 9.
+- On 2026-12-01 the 426 text read "Update Mokly to a release newer than 0.24.0, then publish again." Item 8 A of W-404 chose text that names the last release that the receiver refuses. Release 0.24.0 shipped that day and was the newest release that wrote index 9. The design call of 2026-12-02 updates the text.
 - Milestone 2 deletes `plans/follow-ups/removed-detail-generation-field.md`. Reason: its two pages disagreed on a `generation` field of the removed detail, and Milestone 2 states that a historical file carries none, as the code and the approved design say. I made this call on 2026-12-01.
 - A record names an instance by the position of the first table record with that key. Reason: a key leaves out the props, so every record of one instance computes the same key, and one name for each instance lets the most records share.
 - Each milestone that removes an export of a released package names it in `docs/guides/start/upgrade.md` in the same change, and Milestone 10 folds these lines into its upgrade section. Milestone 6 names `UsageLink`. Reason: the export ratchet of the repository suite fails until the guide names each removed export, and #224 did the same for `EntryDetailV3`. I made this call on 2026-12-01.
-- The cutover includes a desktop release that holds the merge commit. Reason: the desktop shell ships the web export inside its package, so an installed shell keeps the viewer of its own release and opens the version error for every index 10 publication until it updates. I made this call on 2026-12-01.
+- The cutover includes a desktop release that holds the merge commit. Reason: the desktop shell ships the web export inside its package, so an installed shell keeps the viewer of its own release and opens the version error for every index 11 publication until it updates. I made this call on 2026-12-01.
 - The commit that completes a milestone removes or narrows each status line that links it, and corrects each rule on another page that the new behaviour contradicts. Each open milestone names this in a TODO. Reason: Milestone 3 left 26 status lines and Milestone 5 left one, and the review of Milestone 5 found a retry rule that its behaviour overrides. I made this call on 2026-12-01.
 - Milestone 6 names its row `UsageRow`, with the counts `instances` and `views`, the names that `@mokly/ui/usage-list` already uses. One grouping function in `mokly-model` writes both lists. A Used by row groups with `comparisonEligible: false`, and the comparison projection sets each row's eligibility from its consumer, as it did for links. The readers reject a zero count, because a row stands for at least one use. The readers do not check that the groups of a list are distinct, because the lenient reader ignores unknown fields, so a later group field could make two valid rows look equal. The Milestone 6 orchestrator made these calls on 2026-12-01.
+
+- On 2026-12-02 this plan renumbered its catalogue index to version 11. On the same day #646 (`a52bb078a`) merged to `main`. It used index 10 to keep folders with their own page as folder rows, limit entry children to variants, and allow a folder record to set `title`. Release pull request #653 prepares Mokly 0.25.0 with that index 10. The receiver of index 11 directs users to update Mokly to a release newer than 0.25.0. This plan uses entry detail 5 because `main` still writes entry detail 4. After the merge from `main`, index 11 will include both format changes.
 
 ## Implementation Order
 
@@ -660,7 +662,7 @@ Depends on: 1
 State the chosen requirements before any code changes. Each page whose behaviour waits gets a status line that links the milestone that builds it.
 
 - [x] Read the `documentation` skill.
-- [x] State index version 10 and entry detail version 5 in `docs/protocol/mokly-format-versions.md` and `docs/protocol/cloud/mokly-artifact-compatibility.md`.
+- [x] State index version 11 and entry detail version 5 in `docs/protocol/mokly-format-versions.md` and `docs/protocol/cloud/mokly-artifact-compatibility.md`.
 - [x] Replace the decision of `docs/protocol/mokly-shell-delivery.md:42-44`, which chose compression over a smaller index format, with item 4 F of W-404, item 4 D and their reasons. The page has 245 of its 250 lines, so split it when it grows.
 - [x] State the index records and the moved fields in `docs/protocol/mokly-catalogue.md`, `mokly-catalogue-delivery.md` and `mokly-component-controls.md`, and the waiting inspector head of Milestone 1 in `mokly-component-inspector-design.md`. Change the rule of `docs/protocol/mokly-shell-fences.md:8-12`, which lets only the stage, Props and Usage wait for the route details.
 - [x] State the current and the historical file, their identities and their fences in `docs/protocol/mokly-catalogue-serialization.md`, `mokly-shell-delivery.md`, `mokly-shell-fences.md`, `mokly-variants.md` and `mokly-removed-previews.md`. Replace the content-id decision of `mokly-catalogue-serialization.md:66-80` with item 2 D and its reason.
@@ -679,9 +681,11 @@ State the chosen requirements before any code changes. Each page whose behaviour
 - [x] Update the follow-up items that name a changed decision: `variant-prop-schema-copies.md`, `index-room-under-file-ceiling.md`, `screens-api-reparses-index.md`, `receiver-read-model-validation.md`, `unread-comparison-snapshots.md`, `snapshot-resource-copies.md`, `skip-equal-before-snapshots.md` and `embedded-document-closures.md`.
 - [x] Run `npm run format:check` and `npm test -- tests/markdown_links.test.ts`.
 
-## Milestone 3: Index version 10
+## Milestone 3: Index version 11
 
 Depends on: 2
+
+Milestones 2 and 3 first used index version 10. On 2026-12-02 this plan renumbered that format to version 11.
 
 Rows 1, 2 and 6 of the table: the index of conductive falls from 20.8 MB to about 1.4 MB. Until Milestone 4, the inspector head shows the moved text when the detail arrives, without the drawn waiting state.
 
@@ -691,7 +695,7 @@ Rows 1, 2 and 6 of the table: the index of conductive falls from 20.8 MB to abou
 - [x] Read the component schemas from the component details in `usage_schemas.rs` and `detail_context.rs`, in the strict and the lenient readers. Update the base projections of `mokly-compare`.
 - [x] Run `cargo xtask generate-types`. Move each viewer reader of the moved fields to the detail. Join the moved fields onto every routed kind, current and removed, in `packages/viewer/src/catalogue/shell_model.ts`, including documents and use cases, as required typed fields with an `omitted` state. Let the stage frames read their document keys from the details.
 - [x] Read the prop schema, the controls and the control order of a screen from its detail. Add a test that a screen page makes one detail request and shows the complete Props when that detail arrives.
-- [x] Accept index version 10 in `crates/mkc-mokly-contract/src/index.rs`.
+- [x] Accept index version 11 in `crates/mkc-mokly-contract/src/index.rs`.
 - [x] Give the capture and smoke tools one generated version record, and the fixtures names without a number. Apply item 6 A of W-404 to `scripts/cloud/publication_smoke_cli.py`, and item 8 A to the HTTP 426 text in `crates/mkc-api/src/upload_error.rs`, as `docs/protocol/cloud/rest-api-surface.md` states it.
 - [x] Rename `EntryDetailV4` to `EntryDetailV5` in `crates/mokly-model/src/public_detail.rs`, the generated types, the viewer API and every reader, as #224 did for version 4.
 - [x] Update each README that names index version 9 or entry detail version 4.
@@ -810,8 +814,8 @@ Conductive is the large example catalogue. No change goes to its repository, and
 - [ ] Require a before pane for every view of the published pull-request index, a marker entry for each pane document, and a successful load of each pane file.
 - [ ] Record the JSON bytes, the gzip bytes, the files, the index nodes, the index parse time, the bytes of a page, the build time and the peak RSS. Compare them with the tables of this plan. Item 9 A of W-404 sets no time target.
 - [ ] Open both catalogues in the viewer. Check Browse, Props of a screen variant and of a component, Used by, Inspect, a use case and each comparison mode. Save the screenshots under `.context/smaller-catalogue-json/`.
-- [ ] Add the upgrade section for index version 10 and entry detail version 5 to `docs/guides/start/upgrade.md`, with the `external docs implementor` action. Give cross-origin hosts the one origin rule of item 10 B, also in `docs/guides/catalogue/export-and-host.md:37`, and state the 64 MiB bound of a family file of item 8 D, which `build` and `publish` apply.
-  - The section "Upgrade to index version 10 and entry detail version 5" holds only the `UsageRow` change of Milestone 6. Also name what Milestone 7 changed:
+- [ ] Add the upgrade section for index version 11 and entry detail version 5 to `docs/guides/start/upgrade.md`, with the `external docs implementor` action. Give cross-origin hosts the one origin rule of item 10 B, also in `docs/guides/catalogue/export-and-host.md:37`, and state the 64 MiB bound of a family file of item 8 D, which `build` and `publish` apply.
+  - The section "Upgrade to index version 11 and entry detail version 5" holds only the `UsageRow` change of Milestone 6. Also name what Milestone 7 changed:
     - Each current family has one file at `mokly-viewer/entries/{parent path}.json`, and a current variant record carries no `detailId`.
     - `EntryDetailV5`, which replaces `EntryDetailV4`, names the file: a `FamilyDetailFile` or a `HistoricalDetailFile`. `EntryDetail` names one decoded entry.
     - `@mokly/viewer` exports `decodeEntryDetail`, which expands a file into its entries.
@@ -826,7 +830,7 @@ Depends on: every other milestone
 - [ ] Run the targeted tests and the complete gate, `cargo xtask check`.
 - [ ] Commit with Conventional Commits, and push the branch.
 - [ ] Review the complete local diff against `origin/main` with the `implementation-review` skill after the push. Report the findings, then apply the fix rule: fix the `fix now` findings, record follow-up items under `plans/follow-ups/` for the rest, re-review once, and report.
-- [ ] Before the pull request opens, check that the 426 text of `crates/mkc-api/src/upload_error.rs` and `docs/protocol/cloud/rest-api-surface.md` names the newest release that writes index 9, and correct each copy if a release shipped after 0.24.0. On 2026-12-01 the text names 0.24.0, which shipped that day and still writes index 9.
+- [ ] Before the pull request opens, check that the 426 text in `crates/mkc-api/src/upload_error.rs` and `docs/protocol/cloud/rest-api-surface.md` names the newest release that writes an index older than 11. Update each copy if a later release writes an index older than 11. The text of 2026-12-02 names 0.25.0, which writes index 10.
 - [ ] Dispatch `.github/workflows/release-check.yml` on the branch once, and fix each failure. It runs the release smoke that the gate does not run.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the plan".
 - [ ] Open the pull request. Its description gives the decisions and the design calls of this plan and of the plan of W-404 with their dates, a permalink to this plan, and the follow-up items that the change adds.
@@ -834,9 +838,9 @@ Depends on: every other milestone
 ## Post-merge follow-up (non-blocking)
 
 - [ ] Release the format change. The user merges the release pull request.
-- [ ] Merge the desktop release pull request that holds the merge commit, so that installed desktop shells read index 10 and entry detail 5, as `docs/ops/mokly-release-cutover.md` says. The user merges it.
+- [ ] Merge the desktop release pull request that holds the merge commit, so that installed desktop shells read index 11 and entry detail 5, as `docs/ops/mokly-release-cutover.md` says. The user merges it.
 - [ ] Raise `MIN_MOKLY_VERSION` in `crates/mkc-build-sandbox/src/versions.rs` to that release, with its recovery texts, as the plan of W-404 lists them.
 - [ ] Run the cutover of item 7 A of W-404 in each stable environment.
-- [ ] After the first release that writes index 10, switch the required publish smoke in `scripts/cloud/publication_smoke_cli.py` back to the published package, as item 6 A of W-404 says, and update `docs/protocol/cloud/mokly-fixture-regeneration.md` and `docs/ops/publish-smoke.md`.
+- [ ] After the first release that writes index 11, switch the required publish smoke in `scripts/cloud/publication_smoke_cli.py` back to the published package, as item 6 A of W-404 says, and update `docs/protocol/cloud/mokly-fixture-regeneration.md` and `docs/ops/publish-smoke.md`.
 - [ ] Record the preview capture again with `infra/scripts/record-catalogue-capture.py`.
 - [ ] Publish a push and a pull request of conductive through the cloud build, and record their bytes, files and build times. Record the request sizes of their Plan and Blob requests from the load balancer logs, as the "Gzip Blob rollout" section of `docs/ops/publish-smoke.md` shows, and compare them with the estimates of this plan.

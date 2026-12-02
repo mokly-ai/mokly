@@ -25,7 +25,7 @@ use super::support::{
 
 #[test]
 fn invalid_stored_indexes_spend_the_permanent_budget() {
-    for stored in [b"not json".as_slice(), br#"{"schemaVersion":11}"#] {
+    for stored in [b"not json".as_slice(), br#"{"schemaVersion":12}"#] {
         let worker = worker(
             stored,
             EventKind::Ready,
@@ -51,7 +51,7 @@ fn an_older_stored_index_gives_a_neutral_ready_check_and_rerequest() {
                 .returns(Ok(())),
         );
         let worker = worker(
-            br#"{"schemaVersion":9}"#,
+            br#"{"schemaVersion":10}"#,
             kind,
             PublicationEventsMock::deliver_publication_event
                 .next_call(matching!(_, 1, _))

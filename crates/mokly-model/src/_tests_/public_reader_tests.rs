@@ -7,7 +7,7 @@ use crate::readers::{ReadError, detail, index, reader_fixtures};
 use crate::{canonical, canonical_view};
 
 pub(super) fn empty_index() -> Value {
-    json!({"schemaVersion":10,"identity":{"id":"a".repeat(64),"title":"Mokly"},"deploymentId":"b".repeat(64),"revision":0,
+    json!({"schemaVersion":11,"identity":{"id":"a".repeat(64),"title":"Mokly"},"deploymentId":"b".repeat(64),"revision":0,
         "changesStatus":"disabled","comparisonUrl":null,"tree":[],"screens":[],"pages":[],"documents":[],"useCases":[],"components":[],"removedEntries":[]})
 }
 

@@ -218,6 +218,6 @@ fn lenient_readers_keep_schema_props_and_known_field_checks() {
     value["token"] = Value::Null;
     assert!(matches!(
         readers::index_lenient(&value.to_string()),
-        Err(ReadError::Version { expected: 10, .. })
+        Err(ReadError::Version { expected: 11, .. })
     ));
 }
