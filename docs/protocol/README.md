@@ -137,14 +137,13 @@ The development server, on-demand rendering, the watcher, live controls, termina
 
 ## Static Build And Publish
 
-The static output of `build`, its safety and ownership rules, publication, the upload exchange, and the render cache exchange.
+The static output of `build`, its safety and ownership rules, publication, the upload exchange, and the [render cache exchange](./mokly-render-cache-exchange.md).
 
 - [Catalogue Upload Exchange v1](./mokly-upload-exchange.md)
 - [Catalogue Upload v3](./mokly-upload.md)
 - [Catalogue Upload Validation v3](./mokly-upload-validation.md)
 - [Export Ownership v3](./mokly-export-ownership.md)
 - [Optional Changes In Published Catalogues](./mokly-publication.md)
-- [Render Cache Exchange](./mokly-render-cache-exchange.md)
 - [Static Build](./mokly-export.md)
 - [Static Build Browser And Identity](./mokly-export-browser.md)
 - [Static Build Public Files And Package Boundary](./mokly-export-public-files.md)
