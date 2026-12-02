@@ -7,11 +7,13 @@
   performance orchestrator requested after its gate.
 - **Location:** `crates/mokly-cli/src/main.rs:99`, the mimalloc global
   allocator of the core, and `MimallocPurgeDelay` in
-  `crates/mokly-cli/src/allocator.rs:40`, which sets the purge delay. Its
-  caller is `Source::finished` in `crates/mokly-cli/src/serve_changes.rs:179`.
-  `crates/mokly-cli/Cargo.toml:37` and line 38 select `mimalloc` 0.1.52 and
-  `libmimalloc-sys` 0.1.49 with its `extended` feature. `libmimalloc-sys`
-  0.1.49 builds mimalloc 3.3.2 unless its `v2` feature is on.
+  `crates/mokly-cli/src/allocator.rs:59`, which sets the purge delay with
+  `mi_option_set_default` at line 68. Its caller is `Source::finished` in
+  `crates/mokly-cli/src/serve_changes.rs:179`.
+  `crates/mokly-cli/Cargo.toml:38` (`mimalloc`) and line 39
+  (`libmimalloc-sys`) select `mimalloc` 0.1.52 and `libmimalloc-sys` 0.1.49
+  with its `extended` feature. `libmimalloc-sys` 0.1.49 builds mimalloc 3.3.2
+  unless its `v2` feature is on.
 - **Reason:** Branch `calummoore/mokly-core-allocator-purge-zlcf` ships only
   the purge delay setting of option A, and the gap that stays needs its own
   measurement by source first.
@@ -31,9 +33,30 @@
   - **Core CPU ratio:** the CPU time of the core divided by the CPU time of the
     other processes of the same Serve session.
 - **Background:**
-  - The second speed change of the branch, H, W1, and C1 of 2026-11-22, was
-    built in commits `ea6724a03`, `f453c0440`, `a9a09edf2`, and `0910565bf`,
-    and reverted in `11f8e4ac4`. It never opened a pull request.
+  - The core is the `mokly` Rust process of the crate `mokly-cli`. Its
+    sidecars are Node processes that render the entries. They do not use the
+    allocator of the core.
+  - The second speed change of the branch, of 2026-11-22, had three parts.
+    The section "What was built" of
+    [serve-edit-background-pass-split.md](./serve-edit-background-pass-split.md)
+    describes them:
+    - H: after the first ready Changes, an idle step built and encoded the
+      ready rebuild record of each unchanged entry. The first edit then shared
+      these encoded details instead of encoding them again.
+    - W1: the watch drain kept a copy of the adopted watch record, with the
+      resources that the background pass observed. A later candidate with
+      equal inputs reused that copy.
+    - C1: each sidecar generation kept an index of the React Native Web style
+      registry text. A render then found its needed rules with no parse.
+  - Commits `ea6724a03`, `f453c0440`, `a9a09edf2`, and `0910565bf` built the
+    change. Commit `11f8e4ac4` reverted it. It never opened a pull request.
+    No branch holds these commits. `git fetch origin {sha}` fetches each one
+    from GitHub by its full SHA:
+    - `ea6724a034beacae966cdcc49267a7f5716cd3b3`
+    - `f453c044004ea06ebe034af5014ef1fb60a1b36a`
+    - `a9a09edf2d0cde2f79c7f58bde7e19cff4b5bf83`
+    - `0910565bf3a7abac064b2bc7b04845e913ee1260`
+    - `11f8e4ac4fb94a2ab1448d9e10ab65a37d591002`
   - Measured on 2026-11-22 with probe builds of the core (a counting
     allocator around mimalloc), one cold Serve session of 10 edits on
     mokly-cloud for each arm, `main` `a2ae56360` and the second speed change
@@ -79,15 +102,20 @@
     - The option functions, such as `mi_option_set` and
       `mi_option_set_default`, need the `extended` feature of
       `libmimalloc-sys`, which `mimalloc` also forwards as its own `extended`
-      feature. `crates/mokly-cli/Cargo.toml:38` turns it on with a direct
-      dependency on `libmimalloc-sys`. That feature adds only Rust bindings,
-      and the compiled mimalloc stays the same. It also gives the bindings of
-      `mi_collect` and `mi_stats_get_json`.
+      feature. `crates/mokly-cli/Cargo.toml:39` (`libmimalloc-sys`) turns it
+      on with a direct dependency on `libmimalloc-sys`. That feature adds only
+      Rust bindings, and the compiled mimalloc stays the same. It also gives
+      the bindings of `mi_collect` and `mi_stats_get_json`.
     - `libmimalloc-sys` 0.1.49 has no named constant for `purge_delay`. So
       `crates/mokly-cli/src/allocator.rs` uses its index, 15, which the
       mimalloc 2 and 3 headers share.
     - The environment variable `MIMALLOC_PURGE_DELAY` still sets the delay
       with no build change.
+  - The performance orchestrator was the coordinating session of the Serve
+    speed work of 2026-11-18 to 2026-11-24.
+  - An A/A pair runs the same `main` build in both arms. The difference
+    between its arms is the A/A spread, the noise of a measure. An A/A block
+    is a set of such pairs.
   - The performance orchestrator measured on `main` `c699b35d3` on
     2026-11-22: `MIMALLOC_PURGE_DELAY=0` alone lowered the core RSS maximum
     from 981 to 803 MiB, while an A/A block moved it by +12 MiB. The
@@ -108,8 +136,15 @@
   - The branch measured on Linux:
     - The machine was a KVM guest with 4 vCPUs on an AMD Ryzen 9 9950X host.
     - The arms used release builds of `main` at `3362e250d` and of the branch.
-    - Serve ran the mokly-cloud catalogue at `194fdb78`. A sampler read every
-      process every 200 ms.
+    - Serve ran the mokly-cloud catalogue of `mokly-ai/mokly-cloud` at
+      `194fdb78`, with `--base HEAD`, the default sidecar count, and
+      `--debug-timings`. Since #350 of 2026-11-20, this repository holds that
+      catalogue under `docs/mockups`.
+    - A cold 10-edit session starts Serve with a new cache directory. It then
+      makes ten one-line edits of line 35 of
+      `docs/mockups/src/screens/product/settings/slug-editor.tsx`.
+    - A sampler read the memory and the CPU time of every process every
+      200 ms.
     - The whole-tree peak is the highest memory sample of all processes of one
       session.
     - A warm session starts Serve with the caches of an earlier session. The
@@ -163,14 +198,19 @@
     version. Its official check of that version uses a cold bar of 60 MiB: 6
     cold pairs, at least 5 of 6 lower, and a whole-tree peak at most 1% above
     `main`. Its speed bars stay as they were for the first version. That check
-    was still open when this item was written.
+    was still open when this item was written. Later on 2026-11-22, the check
+    passed every bar, as
+    [purge-delay-unmeasured-platforms.md](./purge-delay-unmeasured-platforms.md)
+    records. The same day, #482 merged the current version as commit
+    `9639d0a5c`.
   - The counting allocator sees only the Rust global allocator. C libraries
     of the core, such as `aws-lc-sys`, keep the system allocator, and thread
     stacks are anonymous memory outside mimalloc too.
   - The pooled whole-tree memory checks of the second speed change passed
     near the 2% limit. The item
     [changes-detail-revision-copies.md](./changes-detail-revision-copies.md)
-    keeps H with option I as an open fix that depends on this item.
+    keeps H with option I as an open fix that depends on this item. Its
+    option I is H with no typed copy in a ready record.
 - **Problem:** The core RSS stays about twice its live heap, and no
   measurement names the share of each source. The 30 ms purge delay after the
   first ready Changes leaves the startup memory resident into the edits, and
@@ -264,6 +304,12 @@
     to a release that no longer loses scheduled purges. Lost purges can be
     part of the gap that this item measures, so B gives a different split
     after that upgrade.
+  - [purge-delay-switch-after-replaced-changes.md](./purge-delay-switch-after-replaced-changes.md):
+    the same code, the switch in `Source::finished` that sets when F would run
+    its forced purge. That item covers a race of this switch.
+  - [serve-edit-background-pass-split.md](./serve-edit-background-pass-split.md)
+    holds the decision of 2026-11-22 that brings H back only after an
+    allocator change removes the retained RSS that this item measures.
 - **Recommendation:** B. Its split names the largest source of the gap that
   stays, so that F, C, or D runs only when its source is large. Until
   2026-11-22 the recommendation was A, with B in the same sessions.

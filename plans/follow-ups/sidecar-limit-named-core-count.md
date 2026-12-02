@@ -1,0 +1,48 @@
+# Docs call the sidecar limit the core count
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from round 1 of the review of the branch `calummoore/perf-follow-ups-uoil`: the blocked wider fix of its finding 6.
+- **Location:**
+  - The protocol: `docs/protocol/mokly-sidecar.md:17`, `docs/protocol/mokly-sidecar-memory.md:52`, `:102`, and `:147`, `docs/protocol/mokly-on-demand-background.md:14`, and `docs/protocol/mokly-eager-base-preparation.md:31`.
+  - The help: the `--sidecars` help at `crates/mokly-cli/src/grammar.rs:50`, its snapshot at `crates/mokly-cli/src/_tests_/snapshots/mokly_cli__grammar__grammar_tests__clap_grammar_is_consistent_and_help_is_plain.snap:32`, and its copies at `docs/protocol/mokly-terminal-help.md:35`, `:59`, `:81`, and `:108`.
+  - The code: the doc comment of `SidecarSource::Default` at `crates/mokly-cli/src/grammar.rs:70`, and the field `Environment.cores` at `crates/mokly-cli/src/options.rs:22` and line 23.
+  - The READMEs: `crates/mokly-cli/README.md:44` and `crates/mokly-sidecar/README.md:32`.
+  - The value: `crates/mokly-cli/src/entry.rs:77`.
+- **Reason:** Options B and C change `--help` blocks that `docs/protocol/mokly-terminal-help.md:11` fixes word for word.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Sidecar:** a Node process that renders the JavaScript entries of a catalogue for the Rust core.
+  - **Default sidecar limit:** the most sidecars that a pool can start when neither `--sidecars` nor `MOKLY_SIDECARS` sets an exact count.
+  - **Memory admission:** the rule that lets a default pool start another sidecar only when the host has enough free memory for it.
+- **Background:**
+  - `crates/mokly-cli/src/entry.rs:77` sets the field `Environment.cores` from `std::thread::available_parallelism()`.
+  - That function counts the logical CPUs that the process can use. A core with two hardware threads counts as two.
+  - On Linux, the function also applies the CPU affinity mask and the cgroup CPU quota of the process. So under a mask or a quota, the limit can be below the core count of the host.
+  - `crates/mokly-cli/src/options.rs:50` uses that value as the default sidecar limit. Memory admission can then start fewer sidecars.
+  - The protocol, the `--sidecars` help, two doc comments, and two crate READMEs call this value a core count.
+  - `docs/protocol/mokly-on-demand-background.md:14` gives the same name to the worker count of the background pass, "the machine's core count, up to eight".
+  - `crates/mokly-cli/src/serve_lifecycle.rs:25` takes that worker count from `available_parallelism()`. `crates/mokly-server/src/work.rs:28` keeps it from 1 to 8. The same count sets the worker permits of `Workers`, which bound the blocking Serve jobs.
+  - #199 added the words, the field, and the `available_parallelism()` call in one commit, `d935e6a66`, on 2026-10-25. So the words have named this value since then.
+  - `docs/protocol/mokly-terminal-help.md:11` says that `--help` prints "the following exact blocks". So its four copies change together with the help text.
+  - `docs/protocol/mokly-sidecar.md` has 245 of its 250 allowed lines.
+  - [default-sidecar-count.md](./default-sidecar-count.md) records runs of 2026-11-30 on the E2B template `mokly-build-v9`. It records that the 8 vCPU of that template are 8 logical CPUs on 4 cores. It records that a default pool started 5 sidecars there under memory admission.
+- **Problem:** The docs call the default sidecar limit "the core count". The code sets it to the logical CPUs that the process can use. That count can be twice the core count, or below it under an affinity mask or a CPU quota.
+- **Impact if no action:** A reader who plans a benchmark or a host by physical cores can expect more or fewer sidecars than the default can start. A reader of the protocol can also take the code for a defect.
+- **Root question:** How do the docs and the code name the count that sets the default sidecar limit?
+- **Options:**
+  - **A.** In the protocol lines under **Location** and in the two READMEs, name the count as the logical CPUs that the process can use. Say that on Linux the affinity mask and the cgroup CPU quota limit that count. Leave the help text and its copies as they are. Cost: the help and the field keep "core count". Effort: Small.
+  - **B.** Do A. Also change the `--sidecars` help text, its snapshot, its four copies in `docs/protocol/mokly-terminal-help.md`, and the doc comment of `SidecarSource::Default`. Cost: the field keeps the old name. Effort: Small.
+  - **C.** Do B. Also rename the field `Environment.cores` and its doc comment, for example to `available_parallelism`. The rename also touches `entry.rs:77`, `options.rs:50`, `_tests_/grammar_tests.rs`, `_tests_/sidecar_source_tests.rs`, and `_tests_/eager_configuration_tests.rs` under `crates/mokly-cli/src`. Cost: an open branch that edits one of these files gets a merge conflict. Effort: Small.
+- **Left out:** Count physical cores, or change the default in another way. It fails the goal, because the docs must name the count that the code uses now. The default is the open decision of [default-sidecar-count.md](./default-sidecar-count.md).
+- **Wider fix:** C. The field name then says what the value is. New code and new docs then copy the right name.
+- **Previous examples:** After #199, four merges copied the name: #225 on 2026-10-28, #330 on 2026-11-18, #408 on 2026-11-20, and #461 on 2026-11-21. Three follow-up items under **Related** also repeat it.
+- **Related:**
+  - [default-sidecar-count.md](./default-sidecar-count.md): the same code. Its open decision sets the default limit that this item names.
+  - [root-switch-reap-wait.md](./root-switch-reap-wait.md): the same class. Its **Terms** entry "Slot" calls the default sidecar limit "the core count".
+  - [same-route-waits-hold-workers.md](./same-route-waits-hold-workers.md): the same class. Its **Terms** entry "Worker permit" calls the Serve worker count "the core count of the machine".
+  - [serve-file-delivery-shutdown.md](./serve-file-delivery-shutdown.md): the same class. Its **Terms** entry "Worker permit" calls the Serve worker count "the core count of the machine".
+- **Recommendation:** C. The protocol, the help, and the code then use one name for the count that the code reads.
+- **Action:** ask the user, because B and C change help blocks that the terminal help protocol fixes word for word.

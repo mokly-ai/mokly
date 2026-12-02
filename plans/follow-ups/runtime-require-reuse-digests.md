@@ -54,6 +54,7 @@
   - [workspace-import-resolution-record.md](./workspace-import-resolution-record.md): shared fix. C builds B into its record.
   - [synchronous-workspace-source-loading.md](./synchronous-workspace-source-loading.md): shared fix. Its option E keeps the input observations of each restored require that recovers a source, which is part of the record of B here.
   - [postcss-probes-external-reads-environment.md](./postcss-probes-external-reads-environment.md): same file and same kind of fix. It shares `workspace-lookups.ts`, and its fix sends the lookup observations of the PostCSS child with the PostCSS result.
+  - [marked-request-walk-allocation.md](./marked-request-walk-allocation.md): the same code. `runtimeBuilds` runs in the span that that item measures, so option B here changes its cost.
 - **Recommendation:** B. It keeps reuse for each build file that no run-time load reads, and the same record closes the run-time gaps of the related items.
 - **Action:** fix after merge, apply B, because it changes both reuse readers and needs the fresh loads of `restored-require-module-cache.md`.
 - **Done when:** A bundle with a computed require and an unused build file above 1 MiB keeps Serve edit reuse. An edit of a build file that the computed require loads ends the reuse, and the next compile evaluates the edited file.

@@ -67,6 +67,10 @@
     `shared-longest-alias-rule.md` went stale. The fix of
     `vite-env-fifo-candidate.md` adds a list of the places that classify an
     env candidate. B here keeps such lists complete.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
+    the same class, item text that a later change makes stale. One pull
+    request can change "Keeping an item current" for both items.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same page, `skills/plans/references/follow-up-items.md`. Its option C changes "Writing an item" and "Checking new items" for copied claims that lose their conditions.
 - **Recommendation:** B. One sentence keeps such lists checkable.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.

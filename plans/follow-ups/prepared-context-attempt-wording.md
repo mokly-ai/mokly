@@ -52,6 +52,11 @@
 - **Previous examples:** Round 5 of the same branch narrowed the base
   decision line of the same section for the same reason: it named every base
   attempt, but only a `bundle` request carries the preparation.
+- **Related:**
+  - [confined-inputs-line-references.md](./confined-inputs-line-references.md):
+    the same page, `docs/protocol/mokly-sidecar-postcss.md`, cited by line.
+    The section links of option B there would also keep the **Location** of
+    this item correct.
 - **Recommendation:** A. It keeps the meaning and removes the conflict.
 - **Action:** fix after merge, apply A, because the sentence is outside the
   diff that found it.

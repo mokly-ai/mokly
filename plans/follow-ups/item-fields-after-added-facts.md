@@ -163,9 +163,14 @@
     [base-sidecar-index-items-stale-facts.md](./base-sidecar-index-items-stale-facts.md):
     a later case of the class. They record 31 missing **Related** links and
     stale fields in 16 items and more, which option B here prevents.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    the same page, `skills/plans/references/follow-up-items.md`. One pull
+    request can change that page for both items.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): another change to "Keeping an item current" in the shared `plans` skill.
 - **Recommendation:** D. One change to the skills keeps both the fields of an
-  item and the status lines that link it true. E keeps the lines short, but
-  each reader of the page then needs the item.
+  item and the status lines that link it true. B covers every case from the
+  reviews of the 2026-11-22 change. E keeps the lines short, but each reader
+  of the page then needs the item.
 - **Action:** ask the user, because D changes the shared skills of every
   repository that uses them, and no recorded user decision covers that
   change.

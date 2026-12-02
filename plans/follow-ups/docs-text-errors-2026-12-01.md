@@ -1,0 +1,37 @@
+# The timings page omits work in a mapped span
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from round 1 of the review of the branch `calummoore/perf-follow-ups-uoil` and its fix round: a problem outside the scope.
+- **Location:** `docs/protocol/mokly-sidecar-timings.md:22` to line 26, and the function `bundleRecipe` at `packages/mokly/src/sidecar/bundle-recipe.ts:67` to line 76.
+- **Reason:** No recorded decision says whether the timings page or the span code is right.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Span:** one timed phase in the timing JSON that `--debug-timings` writes, such as `sidecar.bundle`.
+  - **Serve edit compile:** a head compile that Serve requests with `capture: "serveEdit"` after it publishes its first state.
+- **Background:**
+  - `docs/protocol/mokly-sidecar-timings.md:22` to line 26 says that a Serve edit compile emits the child span `sidecar.bundle.mapped-lookups` after its compile.
+  - The page says that the span covers "the configuration reads of the authored imports and the selection and staging of their mapped candidates".
+  - #343 wrote that text on 2026-11-19, when the span ran only `ServeEditImports.record`.
+  - Three later merges added work to the span, at `packages/mokly/src/sidecar/bundle-recipe.ts:67` to line 76:
+    - #413 on 2026-11-20: the package folder lookups of `PackageFolderLookups`, which `ServeEditImports.record` runs through `serveEditLookups`.
+    - #501 on 2026-11-24: `WorkspaceLookups.marked`.
+    - #596 on 2026-11-27: `WorkspaceLookups.runtimeFiles`, `hasUnresolvedRequire`, and `WorkspaceLookups.runtimeBuilds`.
+  - The page names none of this added work.
+- **Problem:** The timings page names only the configuration reads and the mapped candidates in `sidecar.bundle.mapped-lookups`. The span also times the package folder lookups, the workspace lookups, and the check for an unresolved `require`.
+- **Impact if no action:** A profile that reads the span as configuration reads alone overstates their cost.
+- **Root question:** How do the timings page and the code agree on the work that `sidecar.bundle.mapped-lookups` times?
+- **Options:**
+  - **A.** Change nothing. Cost: profiles keep reading the span as configuration reads alone. Effort: Small.
+  - **B.** Update the timings page to name all the work that the span now times. Cost: a profile still cannot time the configuration reads apart from the workspace lookups. Effort: Small.
+  - **C.** Time the `WorkspaceLookups` calls and the `hasUnresolvedRequire` check in a new child span of `sidecar.bundle`, after `sidecar.bundle.mapped-lookups`. Update the timings page for both spans. Cost: a code change, a new span name in the timing output, and its test. Effort: Medium.
+- **Left out:** Rename `sidecar.bundle.mapped-lookups` to fit its wider work. B is better on every point, because it gives the same facts with no rename. Items compare that span name across commits.
+- **Wider fix:** None. The outcome rules of the `decisions-and-findings` skill name the `documentation` skill as the wider fix of docs drift. That skill is already in force.
+- **Previous examples:** [stylesheet-roots-span-parent.md](./stylesheet-roots-span-parent.md) records a stage name that puts stylesheet root discovery under `graph.prepare`, where that work does not run.
+- **Related:**
+  - [marked-scope-read-reuse.md](./marked-scope-read-reuse.md): the same code. Only option C here moves the workspace lookups out of `sidecar.bundle.mapped-lookups`, the span that it times.
+  - [marked-request-walk-allocation.md](./marked-request-walk-allocation.md): the same code. Only option C here moves the workspace lookups out of `sidecar.bundle.mapped-lookups`, the span that it profiles.
+- **Recommendation:** B. A text change makes the page true without a change to the timing output.
+- **Action:** ask the user, because B and C change the timings protocol page, and no recorded user decision says which side is right.

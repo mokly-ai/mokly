@@ -110,6 +110,11 @@
     changes.
   - `plans/follow-ups/asset-copies-retain-payloads.md`: it uses
     `assembly.rs` and the stage writer, which option C moves.
+  - [default-sidecar-count.md](./default-sidecar-count.md): a shared cost, the
+    second renders of the JavaScript views that neither the head capture nor
+    the render cache holds. Since #639, the number of sidecars that the pool
+    can run now limits how many of them render at once. That item decides the
+    default sidecar limit, which bounds that number.
 - **Recommendation:** B. It removes the second render for every catalogue
   size and keeps the build check before any output write.
 - **Action:** ask the user, because each fix changes requirements in a

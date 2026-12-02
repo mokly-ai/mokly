@@ -1,0 +1,52 @@
+# Reason and Action lines outgrow one sentence
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-01, from round 1 of the review of the branch `calummoore/perf-follow-ups-uoil`: the blocked wider fix of finding 15. Finding 1 has the same cause.
+- **Location:** in the shared skills repository `Firna-AI/skills`:
+  - `skills/plans/templates/follow-up.md`, its **Reason** and **Action** placeholders.
+  - `skills/plans/references/follow-up-items.md`, the prompt of the item check in its section "Checking new items".
+  - `skills/decisions-and-findings/SKILL.md`, the **Action** placeholder of its "Item layout", and its "Simplified Technical English" list.
+  - `skills/decisions-and-findings/references/outcomes.md`, its section "The Action line".
+- **Reason:** The fix changes the shared skills in `Firna-AI/skills`, which every repository that uses the skills follows.
+
+- **Source:** Review.
+- **Category:** Process.
+- **Terms:**
+  - **Follow-up item:** one Markdown file under `plans/follow-ups/` that records work for after a merge and holds every fact that the work needs.
+  - **Item check:** the fresh read-only check that "Checking new items" of the `plans` skill asks for before a commit that adds or rewrites items.
+- **Background:**
+  - The follow-up template gives the **Reason** "One sentence: the fact about this work that makes it wait until after the merge."
+  - For the **Action**, the template gives an outcome "with one sentence of reason".
+  - For `ask the user, because`, the template asks for "one sentence that says which condition of the decision test holds."
+  - The item layout of the `decisions-and-findings` skill has no **Reason** slot. It gives the **Action** the same one sentence.
+  - In that layout and in "The Action line" of `outcomes.md`, the reason of `ask the user` also carries the evidence of its condition.
+  - The follow-up template copies the slots from **Terms** to **Action** from that layout.
+  - The "Simplified Technical English" list of the same skill says "Use a maximum of 25 words in a description."
+  - The same list says "To give more detail, add sentences or list items. Do not make a sentence longer."
+  - Neither layout says where the evidence goes when it does not fit in one short sentence. The **Problem** slot of the follow-up template already asks for the evidence.
+  - The count of **Problem** reads each line under `plans/follow-ups/` that starts with `- **Reason:**` or `- **Action:**`, with the indented lines that continue it.
+  - The count leaves out code spans. A field has more than one sentence when a period, a question mark, or an exclamation mark comes before a space and more text.
+- **Problem:** When a writer adds a fact to a **Reason** or an **Action**, the writing rule and the slot rule conflict. On 2026-12-01 one refresh of perf items split 11 one-sentence fields into two to five sentences. On `main` at `cced4990a`, 82 of 695 **Reason** fields and 94 of 630 **Action** fields have more than one sentence.
+- **Impact if no action:** The reason that makes an item wait, and the outcome of the item, get harder to find at a glance. Each review reports the same writing problem again.
+- **Root question:** How does each **Reason** and **Action** stay short while the item keeps every fact?
+- **Options:**
+  - **A.** Change nothing. Each review finds the long fields. Cost: new items repeat the conflict. Effort: Small.
+  - **B.** Limit the **Reason** of the follow-up template to one sentence of 25 words or fewer. Set the same limit on the **Action** of the template and of the item layout. In both layouts and in "The Action line", say that more evidence goes in **Problem** or **Background**. Add the limit to the prompt of the item check. Cost: older items keep their long fields until a writer edits them. Effort: Medium.
+  - **C.** Allow up to three short sentences in both slots. Cost: the outcome of an item takes longer to read. Effort: Medium.
+- **Left out:**
+  - Remove the extra facts. It fails the goal, because the item must keep every fact of its source.
+  - A report-only script that lists the fields with more than one sentence. Alone it fails the goal, because a list of long fields does not say where the extra evidence goes.
+- **Wider fix:** B. One limit with a named place for the extra evidence ends the conflict for every writer.
+- **Previous examples:**
+  - On 2026-12-01 the refresh of the branch above split these one-sentence fields:
+    - the **Reason** and the **Action** of `probe-clip-reads-every-ancestor.md`, `probe-nested-range-candidate-search.md`, and `shard-spread-budget-values.md`
+    - the **Reason** of `purge-delay-switch-after-replaced-changes.md`, `eager-claim-slot-ranking.md`, and `large-react-head-validation-timing.md`
+    - the **Action** of `workspace-contracts-cache-misses-openapi-builds.md` and `build-worker-shares-api-process.md`
+  - The 176 fields on `main` that the count of **Problem** found.
+- **Related:**
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md): the same page. Its option C also changes the follow-up template and the prompt of the item check.
+  - [follow-up-template-workspace-rule.md](./follow-up-template-workspace-rule.md): the same page. Its option B also changes the **Reason** placeholder of the follow-up template.
+  - [decision-test-waits-before-measuring.md](./decision-test-waits-before-measuring.md): the same page. Its option B also changes the `ask the user` reason under "The Action line" of `outcomes.md`.
+- **Recommendation:** B. One sentence limit in both layouts, with a place for the extra evidence, ends the conflict.
+- **Action:** ask the user, because B changes the shared skills of every repository that uses them.

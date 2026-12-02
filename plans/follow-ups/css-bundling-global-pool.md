@@ -6,7 +6,9 @@
   keys plan, on branch `calummoore/mokly-parallel-render-keys-6m85`.
 - **Location:** `crates/mokly-css/src/delivery.rs:41`,
   `crates/mokly-cli/src/serial_stylesheets.rs:20`,
-  `crates/mokly-render/src/bundle.rs:240` and line 255,
+  `crates/mokly-cli/src/serve_eager_native.rs:160`,
+  `crates/mokly-render/src/bundle_styles.rs:178` and line 225,
+  `crates/mokly-render/src/stylesheet_class_maps.rs:48` and line 66,
   `crates/mokly-graph/src/evaluation.rs:33`, and `src/bundler.rs:476` of the
   `lightningcss` 1.0.0-alpha.72 dependency.
 - **Reason:** Nobody measured the effect, and the branch that found it changes
@@ -21,13 +23,14 @@
   - **Base root:** a stylesheet root of the historical catalogue version that
     Serve's Changes prepares beside the live catalogue.
   - **Admission gate:** the Serve sidecar admission in
-    `crates/mokly-cli/src/serve_pool.rs`. It serves foreground requests before
-    queued base work.
+    `crates/mokly-cli/src/serve_gate.rs`, which `ScheduledPool` in
+    `crates/mokly-cli/src/serve_pool.rs` calls. It serves foreground requests
+    before queued base work.
   - **Stylesheet root:** one stylesheet bundle that Mokly compiles and
     delivers, a `StylesheetRoot` in `crates/mokly-css/src/types.rs`.
 - **Background:**
   - The CLI sizes the render pool with `std::thread::available_parallelism()`,
-    at `crates/mokly-cli/src/render_runtime.rs:88`. The doc comment of
+    at `crates/mokly-cli/src/render_runtime.rs:122`. The doc comment of
     `ThreadWorkers` says that the pool is independent of global Rayon
     settings.
   - `bundle` in `crates/mokly-css/src/delivery.rs:41` creates a `lightningcss`
@@ -49,14 +52,20 @@
   - `ThreadWorkers::new` gives the render pool an explicit thread count. So
     `RAYON_NUM_THREADS` changes only the global Rayon pool.
   - Graph preparation bundles stylesheet roots through
-    `RenderWorkers::stylesheets`, at `crates/mokly-graph/src/graph.rs:123`.
+    `RenderWorkers::stylesheets`, at `crates/mokly-graph/src/graph.rs:125`
+    (`prepare_generation`).
     `ThreadWorkers::stylesheets` runs each root inside the render pool. So the
     parallel import loads of `lightningcss` stay on that pool.
   - `SerialStylesheets` in `crates/mokly-cli/src/serial_stylesheets.rs:20`
     wraps the render workers for Serve's background base work, at
-    `crates/mokly-cli/src/serve_changes_native.rs:175`. It does not override
+    `crates/mokly-cli/src/serve_changes_native.rs:160`. It does not override
     `stylesheets`, so the trait default bundles each base root on the calling
     thread.
+  - Since #461 on 2026-11-21, eager base preparation also wraps its workers in
+    `SerialStylesheets`, at `crates/mokly-cli/src/serve_eager_native.rs:160`.
+    Its contract is `docs/protocol/mokly-eager-base-preparation.md`. That
+    preparation can bundle base roots while Serve still renders the live
+    catalogue in its background pass.
   - That choice prevents a deadlock. A base root can wait at the admission
     gate while a foreground render holds a sidecar lease. On the shared render
     pool, enough waiting base roots would hold every worker that the
@@ -69,12 +78,18 @@
     import loads on the global Rayon pool, beside the render pool and the
     sidecar processes.
   - Two more call sites call the stylesheet compiler directly, outside
-    `RenderWorkers::stylesheets`. `class_maps` calls it at
-    `crates/mokly-render/src/bundle.rs:240` and line 255, and `describe`
-    calls `class_maps`. Stylesheet resource evaluation calls it at
-    `crates/mokly-graph/src/evaluation.rs:33`.
+    `RenderWorkers::stylesheets`. The class map preparation that `describe`
+    calls uses `compiler.class_maps` at
+    `crates/mokly-render/src/bundle_styles.rs:178` and `compiler.bundle`
+    for uncovered modules at line 225. Stylesheet resource evaluation calls
+    the compiler at `crates/mokly-graph/src/evaluation.rs:33`.
   - Nobody checked which threads run these two call sites. On a thread
     outside every pool, they also use the global Rayon pool.
+  - Since #451 on 2026-11-21, `class_maps` compiles up to four plain-CSS roots
+    at once when the stylesheet store is empty. Each compile runs on its own
+    scoped thread, at `crates/mokly-render/src/stylesheet_class_maps.rs:66`.
+    These threads belong to no pool. So their import loads run on the global
+    Rayon pool.
   - No run measured the effect. The threads of the global pool are idle
     between bundles. During a bundle, they compete for CPU with the render
     workers and the sidecars. Nobody measured their memory either.
@@ -113,11 +128,30 @@
   1. On a machine with 4 vCPUs, run a release build of Serve with Changes on
      a catalogue whose base side bundles stylesheet roots. The HTML and React
      fixtures from `scripts/large/` are examples.
+     `tests/fixtures/large/README.md` describes them.
+     - Run `npm run build`.
+     - Run
+       `npm run fixture:large -- --variant html --areas 2 --screens 12 --rows 8 --root .context/large-html`.
+     - Run the same command with `--variant react` and
+       `--root .context/large-react`.
+     - `npm run build` installs a debug binary.
+       `npm run benchmark:large -- --root .context/large-html --scenario serve --sidecars 2`
+       builds a release binary. It installs that binary in the host native
+       package.
+     - Start Serve with
+       `npx mokly serve --config .context/large-html/mokly.config.json --debug-timings 2> .context/serve-timings.log`.
+       Serve runs Changes unless it gets `--no-changes`.
   2. Run it once with the default settings and once with
      `RAYON_NUM_THREADS=1`. The second run bounds only the global Rayon pool.
   3. In each run, record the `--debug-timings` records, the thread count of
      the core process, and its peak resident size. Note whether the thread
      count rises when base stylesheet roots bundle.
+     - The `pid` field of a `[mokly:timing]` record with the `role` `core`
+       names the core process.
+     - On Linux, `grep -E '^(Threads|VmHWM):' /proc/{pid}/status` prints the
+       thread count and the peak resident size of that process.
+     - Read the thread count while base roots bundle. Read the peak resident
+       size before you stop Serve.
   4. Compare the `changes.classify` durations, the `render.document`
      durations that overlap base bundling, and the peak resident sizes of the
      two runs.
@@ -138,7 +172,14 @@
   With no harm, a branch deletes this item and gives the numbers in its
   commit message. With harm, a decision with its options check replaces this
   item.
-- **Related:** `plans/follow-ups/background-base-render-pool.md` gives Serve's
-  background base work its own render pool. Both items come from the same
-  admission gate. One candidate direction depends on that item, and its pool
-  would also hold the base bundle loads.
+- **Related:**
+  - `plans/follow-ups/background-base-render-pool.md` gives Serve's
+    background base work its own render pool. Both items come from the same
+    admission gate. One candidate direction depends on that item, and its pool
+    would also hold the base bundle loads.
+  - `plans/follow-ups/native-html-head-usage-overhead.md` shares evidence: its
+    2026-11-20 profile saw four Rayon threads outside the render pool,
+    possibly this global pool.
+  - `plans/follow-ups/eager-base-competes-with-head-usage.md` shares a cost:
+    eager base preparation can bundle base roots on the global Rayon pool
+    during the head usage pass.

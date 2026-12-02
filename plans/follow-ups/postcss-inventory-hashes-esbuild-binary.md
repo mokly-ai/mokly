@@ -19,5 +19,7 @@
   - **C.** No change.
 - **Left out:** Skipping `@esbuild/*/bin/esbuild` names on the Rust side, because it also drops a consumer's own copy and depends on platform package names. Setting `ESBUILD_BINARY_PATH` in the worker, because it applies to every esbuild copy in the process and breaks a consumer plugin with another esbuild version.
 - **Wider fix:** None found.
+- **Related:**
+  - [stylesheet-cache-across-restarts.md](./stylesheet-cache-across-restarts.md): a stored PostCSS record would digest the same read inventory, and so the esbuild binary, at each restart.
 - **Recommendation:** A (estimate). It removes only a file that is started and never loaded, and `main.js` plus both manifests still catch every real upgrade.
 - **Action:** ask the user, because A removes an invalidation case that is on `origin/main`: a changed esbuild binary with an unchanged version.
