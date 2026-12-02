@@ -5,14 +5,16 @@ import { configureHeapGrowth } from "../packages/mokly/src/sidecar/heap-growth.j
 
 type FlagCall = [operation: "probe" | "set", flag: string];
 
-test("only a supported heap growth request changes V8 flags", (context) => {
+test("only a supported heap growth request from 1 to 100 percent changes V8 flags", (context) => {
   const stdout = context.mock.method(process.stdout, "write", () => true);
   const stderr = context.mock.method(process.stderr, "write", () => true);
   const records: FlagCall[][] = [];
   for (const [percent, supported] of [
     [undefined, true],
-    ["100", false],
-    ["100", true],
+    ["", true],
+    ["150", true],
+    ["50", false],
+    ["50", true],
   ] as const) {
     const calls: FlagCall[] = [];
     configureHeapGrowth(
@@ -27,10 +29,12 @@ test("only a supported heap growth request changes V8 flags", (context) => {
   }
   assert.deepEqual(records, [
     [],
-    [["probe", "--heap-growing-percent=100"]],
+    [],
+    [],
+    [["probe", "--heap-growing-percent=50"]],
     [
-      ["probe", "--heap-growing-percent=100"],
-      ["set", "--heap-growing-percent=100"],
+      ["probe", "--heap-growing-percent=50"],
+      ["set", "--heap-growing-percent=50"],
     ],
   ]);
   assert.equal(stdout.mock.callCount(), 0);

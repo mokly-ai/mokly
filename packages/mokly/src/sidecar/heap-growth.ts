@@ -11,13 +11,16 @@ function supportsFlag(flag: string): boolean {
   );
 }
 
-/** Apply the growth factor requested by the native one-shot launcher. */
+/** A whole percent from 1 to 100, as the native one-shot launcher writes it. */
+const GROWTH_PERCENT = /^(?:100|[1-9][0-9]?)$/;
+
+/** Apply the heap growth percent requested by the native one-shot launcher. */
 export function configureHeapGrowth(
   percent: string | undefined,
   probe: (flag: string) => boolean = supportsFlag,
   setFlags: (flag: string) => void = setFlagsFromString,
 ): void {
-  if (percent !== "100") return;
+  if (percent === undefined || !GROWTH_PERCENT.test(percent)) return;
   const flag = `--heap-growing-percent=${percent}`;
   if (probe(flag)) setFlags(flag);
 }

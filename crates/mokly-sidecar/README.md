@@ -304,9 +304,9 @@ inherited variable whose name starts with `MOKLY_`, matched without case on
 Windows, and `INIT_CWD`, `npm_package_json`, and `npm_config_local_prefix`.
 Then it sets `PWD` to that directory and `MOKLY_POSTCSS_PHASES=1`.
 `NodeFactory::with_heap_growth(true)` also sets
-`MOKLY_HEAP_GROWTH_PERCENT=100`. With it, the sidecar lets its V8 heap grow to
-at most twice its live size between collections, when its Node supports that
-setting. The default leaves the value unset. Other environment values are
+`MOKLY_HEAP_GROWTH_PERCENT=50`. With it, the sidecar lets its V8 heap grow to
+at most one and a half times its live size between collections, when its Node
+supports that setting. The default leaves the value unset. Other environment values are
 inherited, and PostCSS children inherit this environment. The source directory
 uses `dunce::canonicalize` for Windows path compatibility. A missing source
 directory names that directory in the unavailable result. It uses a persistent

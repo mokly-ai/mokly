@@ -96,6 +96,16 @@ Design calls of 2026-12-02, my calls:
   capture window of its generation, then keeps them in route order under the
   same budget. The first failure in route order stays the returned error.
   Reason: it removes the serial tail and keeps the kept set.
+- **One-shot sidecars request a heap growth of 50%**, so the heap grows to at
+  most one and a half times its live size, within the approved "at most
+  twice". Reason: with 100%, four sidecars that no longer restart stayed at
+  about 0.8 GiB each through the single-render phases, and a full local build
+  peaked at 6,442 MiB with a lowest MemAvailable of 210 MiB, against 5,963 MiB
+  and 422 MiB on `main`. With 50%, it peaked at 5,906 MiB with 339 MiB, and it
+  was not slower.
+- **A dropped view frees its own window slot at once**, also while other
+  waiting inputs together exceed the room. The other slots keep the shared
+  check. Reason: the approved text frees the place of such a view at once.
 
 ## Decisions
 
@@ -197,9 +207,9 @@ Design calls of 2026-12-02, my calls:
 
 Depends on: none
 
-- [ ] Apply the approved text of decision 1 to
+- [x] Apply the approved text of decision 1 to
       `docs/protocol/mokly-comparison-serving.md`.
-- [ ] Apply the approved text of decision 2 to `docs/protocol/mokly-sidecar.md`
+- [x] Apply the approved text of decision 2 to `docs/protocol/mokly-sidecar.md`
       and `docs/protocol/mokly-sidecar-memory.md`, with the sentence for a
       Node without the flag.
 
@@ -207,15 +217,15 @@ Depends on: none
 
 Depends on: 1
 
-- [ ] Red tests: the kept set is the same whatever order the renders end in,
+- [x] Red tests: the kept set is the same whatever order the renders end in,
       with and without a trim; a view that cannot fit frees its window slot at
       once and keeps its validation facts; a collector without the new method
       keeps today's slot hold.
-- [ ] Decision 1 in `crates/mokly-graph` (`collection.rs`,
+- [x] Decision 1 in `crates/mokly-graph` (`collection.rs`,
       `collection_jobs.rs`, `session_collection.rs`),
       `crates/mokly-compare/src/capture_collection.rs`, and the forward in
       `crates/mokly-server/src/comparison_collector.rs`.
-- [ ] Red test, then the parallel stylesheet reads in
+- [x] Red test, then the parallel stylesheet reads in
       `crates/mokly-compare/src/capture_styles.rs`: route-order retention and
       the first failure in route order.
 
@@ -223,14 +233,14 @@ Depends on: 1
 
 Depends on: 1
 
-- [ ] Red tests, then the short-lived early-render pool in `build` and
+- [x] Red tests, then the short-lived early-render pool in `build` and
       `publish` (`crates/mokly-cli/src/capture_workers.rs`,
       `render_runtime.rs`, `static_setup.rs`).
-- [ ] Red tests, then decision 2: memory-only recycling in `build` and
+- [x] Red tests, then decision 2: memory-only recycling in `build` and
       `publish` (`crates/mokly-sidecar`), the heap growth request in the
       sidecar environment, and the detection and setting in the sidecar
       (`packages/mokly/src/sidecar.ts` and a new module beside it).
-- [ ] Update the READMEs of `mokly-graph`, `mokly-compare`, `mokly-cli`, and
+- [x] Update the READMEs of `mokly-graph`, `mokly-compare`, `mokly-cli`, and
       `mokly-sidecar`, and `packages/mokly/README.md` when it names the rule.
 
 ## Milestone 4: Proof, commit, review, and pull request

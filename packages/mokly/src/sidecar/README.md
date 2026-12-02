@@ -14,9 +14,10 @@ its requests and results. The paths below are relative to the package root.
   a request with `quiet: true`, it silences consumer output until the reply.
 - [`src/sidecar/heap-growth.ts`](./heap-growth.ts) holds
   `configureHeapGrowth`, which `src/sidecar.ts` calls before it loads
-  `Session`. When `MOKLY_HEAP_GROWTH_PERCENT` is `100`, it runs the same Node
-  once with `--heap-growing-percent=100`, an empty script, and no output. It
-  sets that V8 flag only when this probe succeeds. A Node without the flag
+  `Session`. When `MOKLY_HEAP_GROWTH_PERCENT` holds a whole percent from 1 to
+  100, it runs the same Node once with `--heap-growing-percent` at that
+  percent, an empty script, and no output. It sets that V8 flag only when this
+  probe succeeds. A Node without the flag
   keeps V8's default heap growth, and the sidecar prints nothing. The
   [sidecar memory contract](../../../../docs/protocol/mokly-sidecar-memory.md#sampling-and-recycling)
   owns the rule.

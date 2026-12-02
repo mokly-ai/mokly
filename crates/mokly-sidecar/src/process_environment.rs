@@ -4,6 +4,10 @@ use std::ffi::{OsStr, OsString};
 use std::path::Path;
 use std::process::Command;
 
+/// V8 heap growth between collections, in percent, that a one-shot sidecar
+/// requests: its heap grows to at most one and a half times its live size.
+const HEAP_GROWTH_PERCENT: &str = "50";
+
 /// Apply the sidecar environment policy to a command.
 pub(crate) fn apply(
     command: &mut Command,
@@ -24,7 +28,7 @@ pub(crate) fn apply(
         .env("PWD", repository)
         .env("MOKLY_POSTCSS_PHASES", "1");
     if limit_heap_growth {
-        command.env("MOKLY_HEAP_GROWTH_PERCENT", "100");
+        command.env("MOKLY_HEAP_GROWTH_PERCENT", HEAP_GROWTH_PERCENT);
     }
 }
 

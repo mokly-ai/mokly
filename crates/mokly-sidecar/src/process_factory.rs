@@ -68,7 +68,7 @@ impl NodeFactory {
         self
     }
 
-    /// Request a V8 heap growth factor of two when Node supports the flag.
+    /// Request a smaller V8 heap growth, which the sidecar sets when Node supports the flag.
     pub fn with_heap_growth(mut self, enabled: bool) -> Self {
         self.limit_heap_growth = enabled;
         self
