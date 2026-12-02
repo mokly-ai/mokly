@@ -4,7 +4,7 @@ Status: Active. On branch `calummoore/conductive-sidecar-render-later-gains-2xfa
 
 A cloud pull-request build of the Conductive catalogue must finish in under 5 minutes in the E2B template `mokly-build-v11`. After #665, each sidecar render still does work that does not change its output. The follow-up item `plans/follow-ups/sidecar-render-later-gains.md` names that work. This change removes the parts of it that a measurement shows, with byte-identical output.
 
-The task of 2026-12-02 (Cal) sets these limits. The change applies options A and B of the follow-up item. Its element part, fewer Mokly React elements, comes in only when it still gives a measurable gain under React's owner-stack limit. Memos across renders wait for a decision of Cal and stay out. The change does not touch `NODE_ENV` or the JSX development mode, and it does not touch the heap-growth files of workspace 490. The acceptance check is Cal's: on E2B `mokly-build-v11`, three interleaved pairs of untimed Conductive #709 builds of this branch against `main`, a mean at least 3% shorter, every pair shorter, byte-identical output, and the memory rules of the build effort.
+The task of 2026-12-02 (Cal) sets these limits. The change applies options A and B of the follow-up item without the request decoder and without the style `Scope` element, as Cal's answer to decision 1 says. Memos across renders wait for a decision of Cal and stay out. The change does not touch `NODE_ENV` or the JSX development mode, and it does not touch the heap-growth files of workspace 490. The acceptance check is Cal's: on E2B `mokly-build-v11`, three interleaved pairs of untimed Conductive #709 builds of this branch against `main`, a mean at least 3% shorter, every pair shorter, byte-identical output, and the memory rules of the build effort.
 
 Contract owners:
 
@@ -92,32 +92,38 @@ A paired replay runs each request on two dists in one process, in alternating or
 - **Previous examples:** #665 made each render about half as expensive with byte-identical output. #463 made the response encoder build object text in one pass with the same bytes.
 - **Recommendation:** B. It keeps every part with a measured gain and the source paths, whose cost the profile shows, and it keeps every byte and contract for Conductive and `examples/basic`. C, D, and E add code without a measured gain.
 - **Action:** ask the user, because the user asked to approve the planned change before any product code.
+- **Answer:** B without the style `Scope` part, from Cal's performance orchestrator under Cal's performance delegation, 2026-12-02. Build the strict reader, the source paths, and the exact encoder. Reason: every speed change of this effort keeps the output bytes of every catalogue, not only Conductive and `examples/basic`. Without the `Scope` element, the `$ACTION_KEY` of a `useActionState` form with a server action can change in some other catalogue, so that part needs Cal's decision, like the React production build. C, D, and E stay out. Conditions:
+  - Table tests compare the reader with parse5 and the encoder with the legacy encoder, with escaped slot names, text outside the strict form, getters, and array lengths. The randomized comparisons stay one-time proofs, and the pull request description gives their results.
+  - The byte proofs cover the full Conductive #709 build and `examples/basic`, and a paired replay of the product dist gives equal frames.
+  - A follow-up item asks Cal for the `Scope` part. It gives its measured gain, its risk, and at least one guarded option. The existing follow-up item records that the decoder has no measured gain.
 
 ## Design calls
 
-- The encoder stays exact (my call, 2026-12-02). An object keeps `Object.entries`, so its getters run once, in property order. An array with the built-in iterator and the built-in iterator `next` is read as that iterator reads it: its length, converted with the `ToLength` steps, before each element and once at the end. Any other array keeps `Array.from`. Keys sort by insertion for a short list and by the current sort for a long one. Catalogue code that replaces a built-in method, such as `join` or `sort`, is outside the claim, as for the rest of the sidecar. The new loop allows deeper nesting before the stack overflows, and `copyData` keeps every response value under 64 levels. The tests of `tests/sidecar_json.test.ts` keep their legacy comparison.
+- The encoder stays exact (my call, 2026-12-02). An object keeps `Object.entries`, so its getters run once, in property order. A plain array is read as the built-in array iterator reads it: its length before each element and once at the end. A plain array is not a proxy, has the prototype `Array.prototype` and no own `Symbol.iterator`, and the built-in iterator and its `next` are in place. Any other array, a proxy included, keeps `Array.from`. Keys sort by insertion for a short list and by the current sort for a long one. Catalogue code that replaces a built-in method, such as `join` or `sort`, is outside the claim, as for the rest of the sidecar. The new loop allows deeper nesting before the stack overflows, and `copyData` keeps every response value under 64 levels. The tests of `tests/sidecar_json.test.ts` keep their legacy comparison.
 - The strict form of the marker attributes (my call, 2026-12-02) is `name="value"` pairs with one space between them. A name is lowercase ASCII letters. A value holds printable ASCII other than `"` and `&`, and the entities `&amp;`, `&quot;`, `&lt;`, and `&gt;`, which the slot name escape writes. A repeated name, any other character, and any other entity go to parse5, so each text keeps the attributes of `main`. The options check compared the prototype with parse5 on 600,256 texts and found no difference in the 154,742 that the strict form accepted.
 - The source paths live on the render session (my call, 2026-12-02). One render keeps one result for each file name. A file name whose path is outside the source root throws each time, as before. Nothing is kept across renders.
-- No `Scope` element without capture (my call, 2026-12-02). `collectStyles` adds the element only when styled-components or Emotion capture runs in the render, and a slot looks up its owner's path only then. A slot then gives its content to the owner provider as a prop, so that React does not mark the consumer's element as a validated child. The element no longer adds a level to React's key path inside each instance and slot. Only the `$ACTION_KEY` of a `useActionState` form with a server action and no permalink reads that path, and the path already holds the names of Mokly's other wrappers.
-- New tests (my call, 2026-12-02, with Cal's condition of 2026-12-02). A table test compares the strict reader with the parse5 read of `main` on edge cases, such as escaped slot names and text outside the strict form. New cases of `tests/sidecar_json.test.ts` compare the encoder with the legacy encoder on arrays and accessors. A randomized comparison of each stays a one-time proof under `.context/`.
+- New tests (my call, 2026-12-02, with Cal's condition of 2026-12-02). A table test compares the strict reader with the parse5 read of `main` on edge cases, such as escaped slot names and text outside the strict form. New cases of `tests/sidecar_json.test.ts` compare the encoder with the legacy encoder on getters, array lengths, and proxies. A randomized comparison of each stays a one-time proof under `.context/`, and the pull request description gives its result. The source paths keep the behaviour, so they add no test.
 
 ## Milestone 1: Strict marker reader and source paths
 
 Depends on: none
 
-- [ ] Add the strict reader of the marker attributes, with parse5 for any other text, and use it in `markerRecords`.
-- [ ] Add the table test of the reader against the parse5 read. See each new case fail on a stub first.
-- [ ] Keep one source path for each file name on the render session, and use it in the component wrapper.
-- [ ] Run the targeted sidecar and authoring tests of `AGENTS.md`.
+- [x] Add the strict reader of the marker attributes, with parse5 for any other text, and use it in `markerRecords`.
+- [x] Add the table test of the reader against the parse5 read. See each new case fail on a stub first.
+- [x] Keep one source path for each file name on the render session, and use it in the component wrapper.
+- [x] Run the targeted sidecar and authoring tests of `AGENTS.md`.
 
-## Milestone 2: Exact encoder and no `Scope` without capture
+Evidence: `.context/later-gains/tests/` (red run, break checks, targeted run).
+
+## Milestone 2: Exact encoder
 
 Depends on: none
 
-- [ ] Change `jsonText` in `packages/mokly/src/sidecar/json.ts` as the design call says.
-- [ ] Add the array and accessor cases to `tests/sidecar_json.test.ts`. See each new case fail on a stub first.
-- [ ] Add the `Scope` element in `collectStyles` only when styled-components or Emotion capture runs.
-- [ ] Run the targeted sidecar tests of `AGENTS.md`.
+- [x] Change `jsonText` in `packages/mokly/src/sidecar/json.ts` as the design call says.
+- [x] Add the array and accessor cases to `tests/sidecar_json.test.ts`. See each new case fail when the code breaks on purpose, because the original encoder already passes them.
+- [x] Run the targeted sidecar tests of `AGENTS.md`.
+
+Evidence: `.context/later-gains/tests/break-checks-json.txt` and `targeted-1.txt`.
 
 ## Milestone 3: Proofs and local timing
 
@@ -127,6 +133,7 @@ Depends on: 1, 2
 - [ ] Replay the recorded Conductive requests against the dist of `main` and of this branch, paired. Save the frame hashes and the times.
 - [ ] Build Conductive PR #709 and `examples/basic` with `main` and with this branch. Compare the output trees, the standard output, and the distinct warning and diagnostic lines byte for byte.
 - [ ] Confirm that each tested dist holds the code that it claims.
+- [x] Rewrite `plans/follow-ups/sidecar-render-later-gains.md` into the decision item of the style `Scope` element: its measured gain, its `$ACTION_KEY` risk, a guarded option, and the decoder's measured non-gain.
 
 ## Milestone 4: Verification, commit, review, and pull request
 
@@ -135,6 +142,6 @@ Depends on: every other milestone
 - [ ] Run the targeted tests, the repository suite, and the complete gate named in `AGENTS.md`.
 - [ ] Commit with Conventional Commits and push the branch. Send the SHA to Cal for the official E2B check.
 - [ ] Review the complete local diff against `origin/main` with the `implementation-review` skill after the push. Report the findings, then apply the fix rule: fix the `fix now` findings, record follow-up items under `plans/follow-ups/` for the rest, re-review once, and report.
-- [ ] Delete this plan and the follow-up item `plans/follow-ups/sidecar-render-later-gains.md` when the `plans` skill says, under "Deleting the plan".
+- [ ] Delete this plan when the `plans` skill says, under "Deleting the plan".
 - [ ] Open the pull request. Its description gives the decisions and the design calls of this plan with their dates, a permalink to this plan, and the follow-up items that the change adds.
 - [ ] Wait for CI with the `ci-wait.sh` script of the `finish-work` skill. Send the pull request link and the SHA to Cal.

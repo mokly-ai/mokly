@@ -92,6 +92,7 @@ export function componentWrapper(definition: object, data: DefinitionData) {
       __moklySource,
       session.sourceRoot,
       session.dependencyRoots,
+      session.sourcePaths,
     );
     // One encoding gives the wire props and the material key of both records.
     const encoded = encodeProps(normalized);
