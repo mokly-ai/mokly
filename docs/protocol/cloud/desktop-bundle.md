@@ -82,23 +82,25 @@ the end of the bar, and every top bar ends its content before them. The browser
 app keeps its usual layout. Linux keeps the native frame and its title bar.
 
 Every screen has a top area that moves the window when the reader drags it:
-the cloud-owned parts of its top bar, or a 48px band at the top of a screen
-without one. Every control in that area stays clickable, and so does every
-dialog, sheet or menu over it. The area stays active while a dialog or a menu
-is open, so the window still moves. While a surface that the viewer package
-draws, such as its open search, or a focused skip link covers part of the
-area, that part does not move the window, so the surface takes presses. The
-part moves the window again when the surface goes.
+its whole top bar, or a 48px band at the top of a screen without one. In the
+viewer's top bar this is every part that takes no click: the cloud's slots,
+the free room between the controls, and the padding beside the buttons. Every
+control in that area stays clickable, the whole search field included, and
+so does every dialog, sheet or menu over it. The area stays active while a
+dialog or a menu is open, so the window still moves. While a surface that the
+viewer package draws, such as its open search, or a focused skip link covers
+a cloud slot, that slot does not move the window, so the surface's controls
+take presses. The slot moves the window again when the surface goes.
 The page title still names the window in the Window menu and in Mission
 Control.
 
 Decision: the buttons sit in the app's own top bar rather than in a native
 title bar or in a separate strip that the app draws, because a second bar
-above the app's top bar makes the window look unfinished. Only the cloud's
-parts of the viewer's top bar move the window. The part that the viewer
-package draws, with search, does not. A cloud drag band over the package's
-bar was rejected, because the package's own controls would then need to opt
-out of it, and the cloud does not style package parts. A covered part stops
-moving the window rather than the package documenting its own drag regions or
-the cover's controls staying unreachable, because the cloud can detect any
-cover without knowing the package's markup.
+above the app's top bar makes the window look unfinished. The viewer package
+marks the drag area of its own bar, as
+[Shell top bar in a desktop window](../mokly-shell-desktop-window.md) requires, and
+the cloud marks its slots. A cloud drag band over the package's bar was
+rejected, because the cloud does not style package parts and the package's
+controls would then need to opt out of it. A covered cloud part stops moving
+the window rather than the cover's controls staying unreachable, because the
+cloud can detect any cover without knowing the package's markup.

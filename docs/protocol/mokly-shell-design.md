@@ -60,7 +60,8 @@ of its own padding and the end inset, so a host that sets neither sees no
 change. A host sets them only to clear its own window controls, such as the
 buttons of a desktop window at the start of the bar. Decision: the insets, not
 padding on the host's start slot, because the Mokly mark starts the bar,
-before every host slot.
+before every host slot. [Desktop window](./mokly-shell-desktop-window.md) says
+how the bar moves a desktop window without a title bar.
 
 ## Package-Owned Tokens
 

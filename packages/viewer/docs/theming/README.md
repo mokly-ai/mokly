@@ -38,7 +38,11 @@ A host that draws its own window controls over the top bar, such as the
 buttons of a desktop window, sets `--mokly-top-bar-inset-start` and
 `--mokly-top-bar-inset-end` to the room that those controls take. Each is a
 length, `0` by default, and the bar keeps at least its own padding on each
-side. Viewer styles are scoped away from the surrounding application and host
+side. In a desktop window without a title bar, such as a frameless Electron
+window, a drag on any part of the bar that takes no click moves the window.
+Each control, the search field and each host slot keep their clicks. A host
+marks the parts of its own slot content that move the window, with
+`-webkit-app-region: drag`. Viewer styles are scoped away from the surrounding application and host
 slot content. Internal selectors, DOM structure, geometry, and other custom
 properties are not extension APIs.
 

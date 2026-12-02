@@ -25,6 +25,52 @@
   border-bottom: 1px solid var(--chrome-border);
 }
 
+/* In a desktop window without a title bar, the bar moves the window, as a
+   title bar does: a press on any part that takes no click drags the window,
+   the padding beside the window's buttons included. Each control, the whole
+   search field with its tag picker, and each surface in the bar take their
+   presses. Each host slot takes its presses too, and the rules stay out of
+   its content: a host marks the parts of its own content that move the
+   window. While the skip link shows over the bar, the bar takes presses, so
+   that the link gets them. A browser, and a window with its own title bar,
+   ignore the property. */
+.mbk-topbar {
+  -webkit-app-region: drag;
+}
+
+.mbk-topbar
+  :is(
+    a[href],
+    button,
+    input,
+    select,
+    textarea,
+    label,
+    summary,
+    [tabindex]:not([tabindex^="-"]),
+    [role="button"],
+    [role="checkbox"],
+    [role="combobox"],
+    [role="link"],
+    [role="menuitem"],
+    [role="option"],
+    [role="radio"],
+    [role="searchbox"],
+    [role="switch"],
+    [role="tab"],
+    [role="textbox"],
+    [role="dialog"],
+    [role="menu"],
+    [role="listbox"],
+    dialog,
+    [popover],
+    .mbk-search
+  ):not([data-mokly-slot] *),
+.mbk-topbar [data-mokly-slot],
+.mbk:has(> .mbk-skip-link:focus-visible) .mbk-topbar {
+  -webkit-app-region: no-drag;
+}
+
 .mbk-topbar-start,
 .mbk-topbar-center,
 .mbk-topbar-end {
