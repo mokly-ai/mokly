@@ -126,6 +126,10 @@ click's default action, so a link in the page does not navigate. Escape ends
 the pick with `pick-end`, as it ends an instance pick, and sends no `escape`
 canvas key.
 
+An instance box limit leaves the element pick active. For this limit, the
+pick sends `hover` and `click` with `key: null` and `boxes: []`. The frame
+suppresses the `limit` event. A usage or marker error ends the pick.
+
 The viewer never runs an element pick and an instance pick in one frame at
 the same time. It sets the instance mode `off` before it starts an element
 pick.

@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from `calummoore/page-unresponsive-3p0k`, a finding check of review round 2.
-- **Location:** `packages/frame/src/probe/runtime.ts:90`, `packages/frame/src/probe/runtime.ts:246`, `packages/viewer/src/viewer/host_bridge_events.ts:93-97`, `packages/viewer/src/shell/workspace_inspection_runtime.ts:182-183`
+- **Location:** `packages/frame/src/probe/runtime.ts:103`, `packages/frame/src/probe/runtime.ts:265`, `packages/viewer/src/viewer/host_bridge_events.ts:93-97`, `packages/viewer/src/shell/workspace_inspection_runtime.ts:182-183`
 - **Reason:** A removes the error event that the frame sends on its own today, and B changes the wire protocol rule that a `list` measures again.
 
 - **Terms:**
@@ -12,21 +12,20 @@
   - **List:** one `list` request, which measures the boxes of every component instance in a page.
   - **Pick:** the mode where a click selects an instance. The Browse "Highlight components" switch (`docs/protocol/mokly-component-explorer.md:155`) puts the probe in pick mode (`packages/viewer/src/shell/workspace_inspection_runtime.ts:143`).
 - **Background:**
-  - While a pick or a highlight is active, the tick measures the page after each geometry event to find errors, also while the pointer is still (`runtime.ts:90`). A failed measurement sends a frame `error` event.
+  - While an instance pick or highlight is active, the tick measures the page after each geometry event to find errors, also while the pointer is still (`runtime.ts:103`). `fail` reports measurement errors and applies the element pick exception for box limits (`runtime.ts:61-71`).
   - Two viewer paths act on that event. The host bridge ends a host pick with the reason "error" (`host_bridge_events.ts:93-97`). The shell turns the Browse switch off in `receiveWorkspaceFrameEvent` (`packages/viewer/src/shell/workspace_inspection_runtime.ts:182-183`), on a frame `error` or `pick-end` event while the switch is on.
-  - The viewer then sends `list` for each frame that a layer needs (`packages/viewer/src/shell/frame_geometry.ts:109-121`), and `list` measures again (`runtime.ts:246`).
+  - The viewer then sends `list` for each frame that a layer needs (`packages/viewer/src/shell/frame_geometry.ts:109-121`), and `list` measures again (`runtime.ts:265`).
 - **Problem:** Each geometry change runs two full measurements. On 2026-12-01, one desktop list of the published Conductive marketing page, with 895 instances, took 171 to 227 ms in headless Chrome.
 - **Impact if no action:** Scrolling with Highlight components on costs twice the measurement time on large pages.
 - **Root question:** How does an active pick find measurement errors without measuring twice for each change?
 - **Options:**
-  - **A.** Drop the tick measurement. A failed viewer `list` reaches only `onError` (`packages/viewer/src/viewer/inspection_layer.tsx:104-127`). So the viewer would also need a failed-list path in both places above: the host bridge ends the host pick, and the shell turns the Browse switch off beside `receiveWorkspaceFrameEvent`. Otherwise the pick stays open after the probe has turned it off. `docs/protocol/mokly-viewer-selection.md:124-126` says errors end an active pick. The frame then sends no `error` event of its own after a geometry change while the pointer is still, and hosts of the frame adapters get that event today. Effort: Medium.
-  - **B.** Keep the tick measurement, and let the next `list` return the kept result when no geometry event came between them. This changes the rule in `docs/protocol/mokly-frame-probe-wire.md:120-122` that a `list` ends the reuse, so a `list` after a style change that sends no geometry event returns old boxes. Effort: Medium.
+  - **A.** Drop the tick measurement. A failed viewer `list` reaches only `onError` (`packages/viewer/src/viewer/inspection_layer.tsx:104-127`). So the viewer would also need a failed-list path in both places above: the host bridge ends the host pick, and the shell turns the Browse switch off beside `receiveWorkspaceFrameEvent`. Otherwise the pick stays open after the probe has turned it off. `docs/protocol/mokly-viewer-selection.md:124-126` says errors end an active pick. The frame then sends no `error` event of its own after a geometry change while the pointer is still, and hosts of the frame adapters get that event today. After `npm run build`, apply the [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints). Run `packages/frame/tests/probe_budget.test.ts` and `tests/probe_inert.test.ts`. Regenerate fixtures with `cargo xtask mokly-fixtures`. Effort: Medium.
+  - **B.** Keep the tick measurement, and let the next `list` return the kept result when no geometry event came between them. This changes the rule in `docs/protocol/mokly-frame-probe-wire.md:120-122` that a `list` ends the reuse, so a `list` after a style change that sends no geometry event returns old boxes. After `npm run build`, apply the [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints). Run `packages/frame/tests/probe_budget.test.ts` and `tests/probe_inert.test.ts`. Regenerate fixtures with `cargo xtask mokly-fixtures`. Effort: Medium.
 - **Left out:** Measuring only on pointer events misses errors while the pointer is still.
 - **Wider fix:** None, because this is one duplicate.
 - **Previous examples:** The pull request of `calummoore/page-unresponsive-3p0k` stopped hover from measuring the page on every animation frame.
 - **Related:**
-  - `plans/follow-ups/probe-error-withholds-geometry.md`: line 90 is in the `try` block whose `catch` that item changes.
-  - [element-pick-ends-on-instance-box-limit.md](./element-pick-ends-on-instance-box-limit.md): the same rule and the same code. Both items depend on the rule that an error ends an active pick. Its option D keeps a `limit` from ending an element pick. It changes `point`, which the hover read of the same `try` block calls at `runtime.ts:89`.
+  - `plans/follow-ups/probe-error-withholds-geometry.md`: the active measurement at `runtime.ts:103` is in the `try` block whose `catch` that item changes.
   - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: both change how frame errors reach the host.
   - [viewer-label-click-shares-boxes.md](./viewer-label-click-shares-boxes.md): the same code. Its options edit `host_bridge_events.ts` and `inspection_layer.tsx`, the files of the failed-list path that A adds here.
   - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): the same cost of one list. The two full measurements of each geometry change double the list cost that it cuts.
