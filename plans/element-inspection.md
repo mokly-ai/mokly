@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 6 by 2026-12-01. Decisions 7, 8, and 9, and review items 46 and 3 of the core maps branch, wait for Cal.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 6 by 2026-12-01. Decisions 7, 8, and 9, review items 46 and 3 of the core maps branch, and finding 81 of the Milestone 5 review (`plans/follow-ups/element-pick-ends-on-instance-box-limit.md`) wait for Cal.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
