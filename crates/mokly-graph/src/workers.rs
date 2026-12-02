@@ -133,9 +133,9 @@ pub trait RenderWorkers: Send + Sync {
     fn background(&self, route: &str, worker: &dyn BackgroundWorker) -> Result<BackgroundRead> {
         worker.read(route)
     }
-    /// Complete the bounded indexed batch before returning. Results and errors
-    /// remain with the supplied task, including cancellation checks. Pure preparation
-    /// jobs can submit all indexes when they retain only finished results.
+    /// Complete every submitted index before returning. The workers run at most
+    /// their capacity at once. Results, errors, and cancellation checks remain with
+    /// the supplied task, which bounds the state that each index keeps.
     fn comparison_tasks(&self, count: usize, task: &dyn ComparisonTask) {
         for index in 0..count {
             task.run(index);
