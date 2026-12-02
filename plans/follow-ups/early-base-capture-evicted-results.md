@@ -14,7 +14,7 @@
 - **Location:** `crates/mokly-graph/src/prefetch_state.rs:96` to line 109 and
   line 128 to line 137, `crates/mokly-graph/src/session_prefetch.rs:26` to
   line 36, `crates/mokly-graph/src/evaluation.rs:73` to line 87,
-  `crates/mokly-graph/src/workers.rs:120`,
+  `crates/mokly-graph/src/workers.rs:125`,
   `crates/mokly-graph/src/capture_window.rs:24`, and
   `crates/mokly-cli/src/serve_capture_workers.rs:25`.
 - **Reason:** On 2026-11-21 the user accepted the diagnostic pair, kept step 1
@@ -59,7 +59,7 @@
     misses too. The insert at `evaluation.rs:120` keeps a restored key compact,
     as `cache.rs:194` shows.
   - The render cache has a fixed bound of 256 MiB, at
-    `crates/mokly-cli/src/render_runtime.rs:38`. It keeps 16 MiB for transit,
+    `crates/mokly-cli/src/render_runtime.rs:40-43`. It keeps 16 MiB for transit,
     the tiers share 240 MiB, and the compact tier takes at most 128 MiB.
   - The full tier keeps at least 112 MiB. Each tier evicts in its own access
     order, and inserts never wait, by `docs/protocol/mokly-runtime.md:49` to
@@ -78,12 +78,12 @@
   - That pool has as many threads as the smaller of the comparison parallelism
     and the sidecar limit, at `serve_capture_workers.rs:25` to line 27. Each
     window limit is at most that size, at
-    `crates/mokly-cli/src/capture_workers.rs:50` to line 64. So the two windows
+    `crates/mokly-cli/src/capture_workers.rs:53` to line 66. So the two windows
     together run no more jobs than the pool has threads.
   - A capture job that reaches a running early render waits on its pool thread
     until that render ends, at `prefetch_state.rs:96` to line 103.
   - The ordered capture already bounds its waiting results. Each capture job
-    charges its encoded result, at `crates/mokly-graph/src/collection_jobs.rs:57`.
+    charges its encoded result, at `crates/mokly-graph/src/collection_jobs.rs:54-63`.
     Its consumer keeps a worker slot until the queued charge fits the room left,
     at `crates/mokly-graph/src/session_collection.rs:47`.
   - `docs/protocol/mokly-base-preparation.md:72` to line 74 require early
@@ -210,7 +210,7 @@
     - The budget is a new memory bound, and the option includes its protocol
       change. A new bound needs a user decision.
     - The capture bound cannot hold the pins, because `remaining` in
-      `crates/mokly-graph/src/collection.rs:20` gives its room only later.
+      `crates/mokly-graph/src/collection.rs:24-28` gives its room only later.
   - **C.** Pin untaken early results inside the full tier, up to a pinned share
     of its bound. When the share is full, no further early render starts.
     Effort: Large.

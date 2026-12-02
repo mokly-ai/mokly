@@ -57,7 +57,8 @@ pub struct BuildLogWindow {
 /// Query-only log append and reads.
 #[unimock::unimock(api = BuildLogsMock)]
 pub trait BuildLogs {
-    /// Append under the one-MiB cap; split at the first-256-KiB head boundary.
+    /// Append one whole chunk under the one-MiB cap: to the head of at most
+    /// 256 KiB while it fits and no chunk follows the head, else after it.
     /// Serializes on the build row and allocates from its atomic counter.
     /// Returns false for an absent or replaced attempt, including late writers.
     fn append_build_log(&mut self, build: BuildId, chunk: &NewBuildLogChunk) -> Result<bool>;

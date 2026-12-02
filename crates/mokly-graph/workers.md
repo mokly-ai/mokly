@@ -46,6 +46,9 @@ active. A wrapper that checks capture inputs wraps the `ComparisonEncoder` of
 encoding. It forwards `ComparisonCollector::remaining`, so the waiting views
 keep the same byte bound.
 
+`RenderWorkers` wrappers also forward `capture_observer`. The `None` default
+reports no render count.
+
 `RenderKeys::build_with_workers` runs one key job for each exporting module
 that gets its own key, through `comparison_tasks` on the shared render workers.
 `RenderKeys::build_reusing_with_workers` runs a job only for each such module

@@ -17,7 +17,7 @@
     `source_generation`. A pending read of `main.*` leaves the inventory
     empty there. The function then calls `configured_sidecar` with the base
     configuration to set `needs_sidecar`.
-  - `crates/mokly-cli/README.md:483` to line 490, the sentences of the Key
+  - `crates/mokly-cli/README.md:501` to line 508, the sentences of the Key
     Code bullet of `src/changes_base.rs` that describe the term.
 - **Reason:** Commit `2741e4e0a` of 2026-11-25 added the term, and the
   reviewed diff of the branch that found it does not change
@@ -50,8 +50,8 @@
   - A search of `crates/` finds two callers of `configured_sidecar`, at
     line 131 and line 153.
   - The first caller, `early_sources`, gives the working configuration.
-    Serve expands it at `crates/mokly-cli/src/serve_services.rs:230`. Eager
-    base preparation starts with the expanded copy at line 235. Each Serve
+    Serve expands it at `crates/mokly-cli/src/serve_services.rs:231`. Eager
+    base preparation starts with the expanded copy at line 236. Each Serve
     comparison source keeps the same copy
     (`crates/mokly-cli/src/serve_changes.rs:86`), and its classification
     gives that copy to base preparation. Build and Publish expand it at

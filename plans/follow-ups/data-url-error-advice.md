@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 454, its option B for the message.
-- **Location:** `crates/mokly-html/src/url_safety.rs:30-42`, the `rejection_reason` function. `crates/mokly-html/src/_tests_/url_safety_tests.rs:13` and `:17`, which hold the exact message. `crates/mokly-cli/tests/review_render_tests.rs:105-106`, which expects the loader advice for a hand-written `<img src="data:...">`. `docs/protocol/mokly-document-safety.md:46-48`, the exact message, and `:61-80`, section "URL Policy". `tests/sidecar_vite_assets.test.ts:31-62`, where an `?inline` import gives a `data:` URL under Vite. `docs/guides/authoring/styles.md:119-120`, section "Import images, fonts, and media", and `docs/guides/authoring/vite.md:63-64`.
+- **Location:** `crates/mokly-html/src/url_safety.rs:30-42`, the `rejection_reason` function. `crates/mokly-html/src/_tests_/url_safety_tests.rs:13` and `:17`, which hold the exact message. `crates/mokly-cli/tests/review_render_tests.rs:111-112`, which expects the loader advice for a hand-written `<img src="data:...">`. `docs/protocol/mokly-document-safety.md:46-48`, the exact message, and `:61-80`, section "URL Policy". `tests/sidecar_vite_assets.test.ts:31-62`, where an `?inline` import gives a `data:` URL under Vite. `docs/guides/authoring/styles.md:119-120`, section "Import images, fonts, and media", and `docs/guides/authoring/vite.md:63-64`.
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option B changes the exact message that `docs/protocol/mokly-document-safety.md` states, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -31,7 +31,7 @@
   - A data URL can also come from a Vite `?inline` import, from a plugin of
     the setup, or from a hand-written value. Under the adapter, Mokly ignores
     a `dataurl` loader key with a `vite-replaced-setting` warning.
-  - The test at `review_render_tests.rs:105-106` expects the loader advice
+  - The test at `review_render_tests.rs:111-112` expects the loader advice
     for a hand-written `<img src="data:image/png;base64,AA">`.
   - Since a guide change of 2026-12-01 on the same branch, two guides state
     the limit. `docs/guides/authoring/styles.md:119-120` says that a data URL
@@ -57,7 +57,7 @@
       `; use an import that delivers the file, or a relative URL to a public file, not a dataurl loader or an ?inline import`.
     - Update the exact message at `mokly-document-safety.md:46-48`, the
       tests at `url_safety_tests.rs:13` and `:17`, and the test at
-      `review_render_tests.rs:105-106`.
+      `review_render_tests.rs:111-112`.
     - Cost: the message gets longer, and it names a cause that a given
       project may not have.
     - Effort: Small.

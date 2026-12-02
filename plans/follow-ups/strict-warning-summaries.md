@@ -31,7 +31,7 @@
   fails. They are at:
   - `README.md:166` and `:173`, and `docs/guides/start/build.md:52`.
   - `docs/guides/cli/check.md:16`, `docs/guides/cli/build.md:26`, and
-    `docs/guides/cli/publish.md:33` and `:97-98`.
+    `docs/guides/cli/publish.md:33` and `:105-106`.
   - `docs/guides/cli/serve.md:70`, `docs/guides/authoring/screens.md:236`,
     and `docs/guides/cli/options-and-exit-status.md:34` and `:51-52`.
   - `docs/protocol/mokly-upload.md:83`, `docs/protocol/README.md:19`, and

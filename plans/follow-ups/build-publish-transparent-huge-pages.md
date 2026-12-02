@@ -208,7 +208,7 @@
       binary and its child processes unless `MIMALLOC_ALLOW_THP` is set. The
       second said that Serve keeps the mimalloc setting.
     - An update of the Key Code entry of `src/allocator.rs` in
-      `crates/mokly-cli/README.md:348-351`, and of the module doc of
+      `crates/mokly-cli/README.md:356-359`, and of the module doc of
       `crates/mokly-cli/src/allocator.rs`.
     - `libc` is already a `cfg(unix)` dependency of `mokly-cli`.
 - **Problem:** With THP on, the memory that no process RSS explains was 878 MiB

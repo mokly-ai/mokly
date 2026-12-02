@@ -91,8 +91,8 @@ lock, then counts live leases in a fresh statement and skips locked candidates.
 This enforces two live builds across that organization's projects at READ
 COMMITTED too. Call claim and start or recovery in one transaction; candidate
 reads alone do not reserve work after commit. Logs lock their build, allocate
-permanent sequences and retain the first 256 KiB plus a rolling tail within one
-MiB. Attempt cleanup never resets that counter. Upload consumption locks the
+permanent sequences and keep each chunk whole: a head of at most 256 KiB plus a
+rolling tail within one MiB. Attempt cleanup never resets that counter. Upload consumption locks the
 project, build, grant and completion publications in that order. Completion
 takes these locks before its first publication write. The project key-share
 lock covers the branch alias foreign key; publication locks also cover a ready

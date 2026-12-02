@@ -127,6 +127,7 @@ impl ServeServices {
             cancellation,
             cache,
             reporting,
+            None,
         ) {
             Ok(services) => services,
             Err(source) => {

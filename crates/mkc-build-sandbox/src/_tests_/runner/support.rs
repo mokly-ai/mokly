@@ -157,6 +157,7 @@ impl Harness {
                         format!("https://api.mokly.ai/v1/projects/{project_id}/publications"),
                     );
                     envs.insert("MOKLY_TOKEN".into(), UPLOAD.into());
+                    envs.insert("MOKLY_PROGRESS".into(), "redraw".into());
                 }
                 assert_eq!(actual.envs, envs);
                 assert_eq!(actual.stdout_limit, expected_limit);

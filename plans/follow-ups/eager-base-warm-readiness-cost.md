@@ -7,8 +7,8 @@
 - **Added:** 2026-11-21, from the branch
   `calummoore/mokly-eager-base-preparation-5dkn` at `237c1785b`, after the
   owner accepted its remaining warm readiness cost.
-- **Location:** `crates/mokly-cli/src/serve_services.rs:73` to line 76 and
-  line 206 to line 245, `crates/mokly-cli/src/serve_preparation.rs:24` to
+- **Location:** `crates/mokly-cli/src/serve_services.rs:75-79` and `:210-268`,
+  `crates/mokly-cli/src/serve_preparation.rs:24` to
   line 81, `crates/mokly-cli/src/entry_serve.rs:191` to line 237,
   `crates/mokly-cli/src/serve_eager.rs:79` to line 118,
   `crates/mokly-cli/src/serve_eager_task.rs:108` to line 140,

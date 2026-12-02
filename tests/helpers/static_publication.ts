@@ -98,6 +98,7 @@ function commandEnvironment(mode: string, extra: NodeJS.ProcessEnv) {
   return {
     ...process.env,
     MOKLY_OUTPUT: mode,
+    MOKLY_PROGRESS: "",
     MOKLY_PACKAGE_ROOT: path.join(workspace, "packages/mokly"),
     MOKLY_VIEWER_DIST: path.join(workspace, "packages/viewer/dist"),
     ...extra,

@@ -42,8 +42,8 @@
     line 29. `:98`, where `completion` throws "verification process and
     ownership cleanup failed", and `:109`, `childOutcome`.
   - `scripts/verification/serve-process.mjs:13`, `commandProcess`, and
-    `tests/helpers/static_publication.ts:124`, `registeredCommand`, which
-    register the process group before the command runs. `:112`,
+    `tests/helpers/static_publication.ts:125`, `registeredCommand`, which
+    register the process group before the command runs. `:113`,
     `CommandDrainError`, the error of a failed drain.
   - `tests/browser/hosts.ts:39`, `serveHost`, which throws "Example startup
     and cleanup failed" at line 78. `tests/browser/serve_comparison_fixture.ts:85`
@@ -139,7 +139,7 @@
       can settle while processes of the build still run.
   - `commandProcess` in `scripts/verification/serve-process.mjs` writes a
     process record for its group before the command runs.
-    `registeredCommand` at `tests/helpers/static_publication.ts:124` uses it,
+    `registeredCommand` at `tests/helpers/static_publication.ts:125` uses it,
     and its result settles only after the drain of the owner.
   - On 2026-11-28 the branch changed `tests/browser/storybook_links_fixture.ts`.
     Its setup passed an abort signal to the build and the copy. Its cleanup
@@ -149,7 +149,7 @@
   - On 2026-11-29 the branch ran the build of that fixture through
     `registeredCommand`, and it maps the abort to the `signal` method of the
     command. A failed drain now rejects with `CommandDrainError`, at
-    `tests/helpers/static_publication.ts:112`. So does a failed registration
+    `tests/helpers/static_publication.ts:113`. So does a failed registration
     whose cleanup also failed.
   - The cleanup of the fixture rethrows that error and keeps the directory.
     After an ordinary build failure whose processes stopped, it still removes

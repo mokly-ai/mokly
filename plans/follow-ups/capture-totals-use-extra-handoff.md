@@ -1,0 +1,37 @@
+# Capture totals use an extra handoff
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`, finding 59 of review round 2.
+- **Location:** `crates/mokly-cli/src/render_counts.rs:13` to `:52` (`CaptureCounts`, its `pending` slot, and `observer`) and `:82` (`CountedComparison`), `crates/mokly-cli/src/capture_workers.rs:107` (`CountedWorkers::capture_observer`), `crates/mokly-cli/src/render_runtime.rs:62` (`Services.counts`) and `:133` to `:154` (its wiring), `crates/mokly-graph/src/workers.rs:108` (the `None` default of `capture_observer`), `crates/mokly-cli/src/cancelled_work.rs:152` (a forward), `crates/mokly-graph/src/session_collection.rs:62` (where the graph takes the observer), and `crates/mokly-cli/src/_tests_/render_counts_tests.rs:251` (the test of the slot).
+- **Reason:** The change reaches the graph and the composition of the CLI, and the current output is right.
+- **Category:** Code structure.
+
+- **Terms:**
+  - **Capture pass:** one run of the graph over the documents of one side, the head or the base, during `build` or `publish`.
+  - **Capture observer:** the `CaptureObserver` that each capture job calls when its document renders, so that the CLI can show the render count.
+- **Background:**
+  - The graph builds the job list of each capture pass and asks its render workers for an observer, through `RenderWorkers::capture_observer`.
+  - `CountedComparison` in the CLI reads the total of the pass from the render plans of the side and puts it into the `pending` slot of `CaptureCounts`.
+  - `CountedWorkers::capture_observer` takes the total from that slot and builds the observer. A drop guard clears the slot when the graph never takes it.
+  - The graph's job list and the render plans give the same number, so the result is right today.
+  - The slot came from commit `963a2134c`, when the CLI wrapped the capture consumer and could not see the total of the pass. Commit `7281122a8` moved the count into the graph, so the slot has no reason left.
+- **Problem:** Two components hold the total of one pass, and a lifecycle handshake connects them. A caller must fill the slot before the graph can report.
+- **Impact if no action:** Each change to the capture path must keep the handshake. A missed step drops the count without an error, because `RenderWorkers::capture_observer` defaults to `None`.
+- **Root question:** Which component should open the count of each capture pass and give it its total?
+- **Options:**
+  - **A.** Pass the length of the job list to the observer factory, as `RenderWorkers::capture_observer(total)`. Remove `CountedComparison`, the slot, its guard, and `Services.counts`. Remove the test `captures_outside_a_pass_report_no_count_even_after_capture_fails_to_start`, which tests only the slot, under the removal rule of the `testing` skill. Keep `early_base_renders_stay_uncounted_while_base_capture_is_active` and `fallback_head_validation_leaves_the_completed_count_in_order`. The new parameter also changes the default at `crates/mokly-graph/src/workers.rs:108` and each forward, such as `crates/mokly-cli/src/cancelled_work.rs:152`. Effort: Medium.
+  - **B.** Pass an optional observer explicitly through the comparison capture API. This keeps the reporting intent at the call site and changes more interfaces. Effort: Medium.
+  - **C.** Give the graph an optional capture reporting dependency when it is built. This also removes the observer forward from the worker wrappers. Effort: Large.
+  - **D.** Let the collector of each pass supply the observer, as `ComparisonCollector::encoder` supplies the encoder, with an optional progress sink on the comparison `Engine`. Remove `RenderWorkers::capture_observer`, its forwards, `CountedWorkers`, `CountedComparison`, the slot, and `Services.counts`. It changes five crates, `mokly-graph`, `mokly-cli`, `mokly-compare`, `mokly-server`, and `mokly-render`, and 24 struct literals of `mokly_compare::comparison::Engine`. Effort: Medium.
+- **Left out:**
+  - Keeping the slot, because two places then keep the same total.
+  - A count through `tracing` events, because product output must not depend on diagnostics.
+  - A slot for the whole process, because it keeps the side channel and adds hidden state.
+- **Wider fix:** None in this item. `crates/mokly-graph/workers.md` lists the `capture_observer` forward, and `plans/follow-ups/stream-forwarders-untested.md` holds the class, a trait default that hides a dropped forward. Its option B removes such defaults.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/cancelled-capture-advances-render-count.md`: the same code, when a job calls the observer. Do both in one branch, so that the observer interface changes once.
+  - `plans/follow-ups/stream-forwarders-untested.md`: the same class as the Impact here, a trait default that hides a dropped forward.
+- **Recommendation:** A. One parameter of an existing graph method removes the second total, the slot, and its guard, and the output of `build` and `publish` stays the same.
+- **Action:** fix after merge, apply A, because the change reaches both the graph and the composition of the CLI, and the current output is right.

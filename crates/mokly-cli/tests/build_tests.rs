@@ -6,6 +6,14 @@ use std::process::{Command, Output};
 
 use tempfile::TempDir;
 
+#[path = "process_support/build_output.rs"]
+mod build_output;
+#[path = "process_support/progress.rs"]
+mod progress;
+
+use build_output::assert_successful_build;
+use progress::{RENDERING, masked_stdout};
+
 fn write(directory: &Path, path: &str, text: &str) {
     let path = directory.join(path);
     fs::create_dir_all(path.parent().unwrap()).unwrap();
@@ -17,6 +25,7 @@ fn run(directory: &Path, args: &[&str], mode: &str) -> Output {
         .args(args)
         .current_dir(directory)
         .env("MOKLY_OUTPUT", mode)
+        .env_remove("MOKLY_PROGRESS")
         .env("PATH", "")
         .env(
             "MOKLY_PACKAGE_ROOT",
@@ -70,17 +79,7 @@ fn plain_and_rich_builds_report_only_the_work_performed() {
     write(directory.path(), "specs/guide.md", "# Guide\n");
     for mode in ["plain", "rich"] {
         let output = run(directory.path(), &["build", "--no-changes"], mode);
-        assert_eq!(
-            output.status.code(),
-            Some(0),
-            "{}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        assert!(output.stderr.is_empty());
-        let text = String::from_utf8(output.stdout).unwrap();
-        assert!(text.contains("Built Mokly to mokly-static"));
-        assert!(text.contains("Deploy this directory at your site's root"));
-        assert_eq!(text.contains("Rendering catalogue"), mode == "rich");
+        assert_successful_build(directory.path(), mode, output);
         assert!(directory.path().join("mokly-static/index.html").is_file());
         assert!(
             directory
@@ -128,7 +127,7 @@ fn warnings_print_once_and_strict_fails_before_any_write() {
         "plain",
     );
     assert_eq!(output.status.code(), Some(1));
-    assert!(output.stdout.is_empty());
+    assert_eq!(masked_stdout(&output.stdout), RENDERING);
     assert_eq!(
         String::from_utf8(output.stderr).unwrap(),
         format!("{warning}[mokly/build-invalid] 1 build warning with --strict\n")
@@ -200,7 +199,7 @@ fn html_errors_report_the_exact_one_based_source_location() {
     );
     let output = run(directory.path(), &["build", "--no-changes"], "plain");
     assert_eq!(output.status.code(), Some(1));
-    assert!(output.stdout.is_empty());
+    assert_eq!(masked_stdout(&output.stdout), RENDERING);
     assert_eq!(
         String::from_utf8(output.stderr).unwrap(),
         "[mokly/build-invalid] specs/home.screen.html:4:7: [mokly/html-element] unknown element ui-missing\n"
@@ -228,7 +227,7 @@ fn javascript_without_node_cannot_report_a_complete_catalogue() {
             .unwrap()
             .contains("node is unavailable")
     );
-    assert!(output.stdout.is_empty());
+    assert_eq!(masked_stdout(&output.stdout), RENDERING);
 }
 
 #[test]
@@ -277,5 +276,5 @@ fn a_renderer_only_catalogue_requires_node_for_its_source_inventory() {
     let output = run(directory.path(), &["build", "--no-changes"], "plain");
     assert_eq!(output.status.code(), Some(1));
     assert!(String::from_utf8_lossy(&output.stderr).contains("node is unavailable"));
-    assert!(output.stdout.is_empty());
+    assert_eq!(masked_stdout(&output.stdout), RENDERING);
 }

@@ -7,8 +7,8 @@
   finding of its review. The performance orchestrator passed it to Cal on
   2026-12-02.
 - **Location:** `crates/mokly-graph/src/types.rs:191-221`,
-  `crates/mokly-graph/src/workers.rs:107-168`, and
-  `crates/mokly-graph/workers.md:34-58`.
+  `crates/mokly-graph/src/workers.rs:112-173`, and
+  `crates/mokly-graph/workers.md:34-61`.
 - **Reason:** The fix adds a build error, which needs the user's approval.
 
 - **Source:** Review.
@@ -31,8 +31,8 @@
   `crates/mokly-cli`, down to `ThreadWorkers`. Most scheduler methods have a
   default body that runs the work on the calling thread. Two defaults call
   another method instead: `prefetch_tasks` calls `capture_window`
-  (`workers.rs:120-126`), and both `capture_parallelism` defaults return
-  `comparison_parallelism` (`types.rs:195-197`, `workers.rs:116-118`).
+  (`workers.rs:125-131`), and both `capture_parallelism` defaults return
+  `comparison_parallelism` (`types.rs:195-197`, `workers.rs:121-123`).
   `ThreadWorkers` relies on both, and `CaptureWorkers` relies on the
   `prefetch_tasks` default to send early renders to its capture pool. The
   "Wrapper forwards" section of `crates/mokly-graph/workers.md` lists the
@@ -59,7 +59,7 @@
       `capture_parallelism`, and `CaptureWorkers` for `prefetch_tasks`. They
       take these bodies from the defaults today. `CaptureWorkers` already
       writes its own `capture_parallelism`
-      (`crates/mokly-cli/src/capture_workers.rs:50-55`).
+      (`crates/mokly-cli/src/capture_workers.rs:53-58`).
     - Intentional serial implementations get explicit serial bodies: for
       example `RecordingGeneration` in
       `crates/mokly-compare/src/reuse_generation.rs` and `SerialStylesheets`

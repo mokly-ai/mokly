@@ -5,9 +5,9 @@
 - **Added:** 2026-12-01, from branch `calummoore/cpu-performance-issue-59gf`,
   the wider fixes that its review split off finding 1 (a cancel check) and
   finding 7 (a stop after a failed write).
-- **Location:** `crates/mokly-cli/src/cancelled_work.rs:151`,
+- **Location:** `crates/mokly-cli/src/cancelled_work.rs:155-178`,
   `crates/mokly-graph/src/workers.rs:26`,
-  `crates/mokly-graph/src/workers.rs:131`,
+  `crates/mokly-graph/src/workers.rs:136-148`,
   `crates/mokly-graph/src/comparison_stream.rs:38`,
   `crates/mokly-graph/workers.md:26-27`.
 - **Reason:** The fix changes shared schedulers in `mokly-graph` and
@@ -27,13 +27,13 @@
     `crates/mokly-cli/src/cancelled_work.rs`. It checks the command signal
     before a background, closure, document, stylesheet, or validation job.
     Its `capture_window`, `prefetch_tasks`, `comparison_tasks`, and
-    `comparison_stream` methods pass the task on with no check (lines 151 to
-    175). The same wrapper runs in Serve
+    `comparison_stream` methods pass the task on with no check (lines 155 to
+    178). The same wrapper runs in Serve
     (`crates/mokly-cli/src/serve_eager_native.rs:166`,
     `crates/mokly-cli/src/serve_changes_native.rs:158`), where the signal is
     a base lifetime, not Ctrl+C.
 - **Background:** The contract of the task schedulers leaves the checks to
-  each task: `crates/mokly-graph/src/workers.rs:131-133` and
+  each task: `crates/mokly-graph/src/workers.rs:136-138` and
   `crates/mokly-graph/workers.md:26-27` say that the caller keeps "the
   cancellation checks". The tasks today: the comparison slots check
   generation cancellation before a restore
@@ -112,6 +112,7 @@
   `calummoore/conductive-page-writes-at-full-cpu-998a` found no test that
   cancels during the workspace projection, and that branch added one.
 - **Related:**
+  - `plans/follow-ups/cancelled-capture-advances-render-count.md`: the same class, capture work that goes on after an interrupt, in the same file, `cancelled_work.rs`.
   - `plans/follow-ups/terminal-interrupt-names-no-restores.md`: its broad
     wording becomes true only after C.
   - `plans/follow-ups/build-sigterm-exit-delay.md`: the same cause, build work

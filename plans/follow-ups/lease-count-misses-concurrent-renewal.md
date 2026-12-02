@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from open review finding 1 of the Milestone 5 review TODO in the deleted `plans/build-lock-and-clock-order.md`, on the branch `calummoore/plans-skill-update`.
-- **Location:** `crates/mkc-store-pg/src/build/queries.rs:66-91`, `crates/mkc-store-pg/src/build/claim_organization.sql`, `crates/mkc-store-pg/src/build/claim_build.sql`, `crates/mkc-store-pg/src/build/start.sql`, `crates/mkc-store-pg/src/build/claim.rs:26-39`, `docs/protocol/cloud/cloud-build-lifecycle.md:104-110` and `docs/protocol/cloud/persistence-transactions.md:21-29`.
+- **Location:** `crates/mkc-store-pg/src/build/queries.rs:66-91`, `crates/mkc-store-pg/src/build/claim_organization.sql`, `crates/mkc-store-pg/src/build/claim_build.sql`, `crates/mkc-store-pg/src/build/start.sql`, `crates/mkc-store-pg/src/build/claim.rs:26-41`, `docs/protocol/cloud/cloud-build-lifecycle.md:69-78` and `:111-118`, and `docs/protocol/cloud/persistence-transactions.md:21-29`.
 - **Reason:** The recommended fix changes the renewal rule that the protocol doc states, and no user decision covers that change.
 - **Checked:** 2026-10-31, at commit `f568853e`. The audit could not verify the race. Renewal still locks only its own build, while a claim takes the workspace lock. No controlled overlap has run.
 - **Category:** Product bug.
@@ -23,7 +23,9 @@
 - **Left out:** A retry that recounts after commit. A commit cannot be undone, so a recount finds the third lease too late.
 - **Wider fix:** C. One lock order for every lease write removes the class. A only narrows the window to transactions slower than ten seconds.
 - **Previous examples:** PR #61 fixed the same class for claims and grant consumption: it reads the clock after all required locks.
-- **Related:** `plans/follow-ups/flaky-mkc-api-build-request-refusals.md`: the same claim and start statements under `crates/mkc-store-pg/src/build/`. That item suspects that a claim conflicts with a build request that supersedes the same build. A change to their locks for one item must keep the fix of the other. Neither item waits for the other.
+- **Related:**
+  - `plans/follow-ups/flaky-mkc-api-build-request-refusals.md`: the same claim and start statements under `crates/mkc-store-pg/src/build/`. That item suspects that a claim conflicts with a build request that supersedes the same build. A change to their locks for one item must keep the fix of the other. Neither item waits for the other.
+  - `plans/follow-ups/superseding-build-request-can-answer-500.md`: the same code. It records a superseding build request that answered 500 beside the build claim, with an unchecked race as one suspect. Its option D and option C here both change the lock rules of the claim path, so the two must agree.
 - **Recommendation:** C. It removes the unsynchronized write, while A only narrows the window to transactions faster than ten seconds. First reproduce the overlap with the real store. The review recommended A, because it needs no new lock on the busy workspace row.
 - **Action:** ask the user, because condition 1 holds: A and C change the renewal or lock rule in `persistence-transactions.md`, and no recorded decision covers it.
 

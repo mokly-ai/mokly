@@ -7,7 +7,7 @@
   2026-12-02 by branch `calummoore/conductive-page-writes-at-full-cpu-998a`,
   a test finding of its review, to the indexed task forwards.
 - **Location:** `crates/mokly-graph/src/session.rs:181` and `:188`,
-  `crates/mokly-cli/src/capture_workers.rs:65` and `:68`,
+  `crates/mokly-cli/src/capture_workers.rs:71` and `:68`,
   `crates/mokly-compare/src/capture_generation.rs:134`.
 - **Reason:** The forwarders predate both branches that found them, and they
   live in three crates outside those branches' files.
@@ -21,19 +21,19 @@
     default runs every index on the calling thread
     (`crates/mokly-graph/src/types.rs:215`), and so does the default of
     `RenderWorkers::comparison_stream`
-    (`crates/mokly-graph/src/workers.rs:141`). `ThreadWorkers` overrides it
+    (`crates/mokly-graph/src/workers.rs:146`). `ThreadWorkers` overrides it
     to run a window on the worker pool.
   - Indexed tasks: `RenderGeneration::schedule_comparison_tasks`. Its trait
     default also runs every index on the calling thread
     (`crates/mokly-graph/src/types.rs:208`), and so does the default of
-    `RenderWorkers::comparison_tasks` (`crates/mokly-graph/src/workers.rs:134`).
+    `RenderWorkers::comparison_tasks` (`crates/mokly-graph/src/workers.rs:139`).
     `ThreadWorkers` runs the indexes on the worker pool.
 - **Background:** A build reaches the worker pool through a chain of
   forwarders: `CapturedGeneration` (`capture_generation.rs:127` for the
   stream, `:134` for the tasks) forwards to its source; `Session`
   (`session.rs:181` and `:188`) calls its workers; `CancellableWorkers`
   (`crates/mokly-cli/src/cancelled_work.rs`) and the capture workers wrapper
-  (`capture_workers.rs:65` and `:68`) forward to their inner workers. The
+  (`capture_workers.rs:71` and `:68`) forward to their inner workers. The
   comparison and, since 2026-12-01 (#639, `d2155653a`), the static page writes
   read their views through the stream. Since 2026-12-02, the static workspace projection
   (`crates/mokly-static/src/comparison_details.rs`) runs one task for each
@@ -44,7 +44,7 @@
   `crates/mokly-compare/src/_tests_/scheduling/window_tests.rs:54-58` and
   `crates/mokly-compare/src/_tests_/scheduling/base_reader_tests.rs:70` assert
   the `CapturedGeneration` stream forward. The render-key jobs of
-  `RenderKeys::build_with_workers` (`crates/mokly-render/src/render_keys.rs:19-23`)
+  `RenderKeys::build_with_workers` (`crates/mokly-graph/src/render_inputs.rs:81-87`)
   also run through `comparison_tasks` and the `CancellableWorkers` and capture
   workers forwards, also in builds without Changes.
 - **Problem:** No test checks the `CapturedGeneration` task forward, or the
@@ -112,6 +112,7 @@
 - **Related:**
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: the open
     decision on the wider fix B.
+  - `plans/follow-ups/capture-totals-use-extra-handoff.md`: the same class, a trait default, `RenderWorkers::capture_observer`, that hides a dropped forward.
   - `plans/follow-ups/projection-hint-forwarding-untested.md`: the
     same class, a wrapper duty that fails with no sign.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: both change

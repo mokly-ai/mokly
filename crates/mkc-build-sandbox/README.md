@@ -35,7 +35,8 @@ under `/home/user`. The configuration path ends in `.json`, such as
 worktree. The consumer must ignore install and build output.
 Dirty files fail publish with `git-uncommitted`.
 
-Each stream has a 64 MiB cap. Redaction retains possible split-token prefixes.
+Each stream has a 64 MiB cap. Redaction holds only the longest trailing prefix
+that could continue as a token in the next event.
 Chunks end at newlines or the 64 KiB limit. A limit cut moves back at most
 three bytes for a valid UTF-8 prefix that can be completed. Invalid bytes
 stay unchanged, each cut makes progress, and finished streams drain in full.

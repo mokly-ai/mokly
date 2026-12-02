@@ -122,7 +122,7 @@ fn reporter(lines: Arc<Mutex<Vec<String>>>) -> Arc<Lines> {
         state: Arc::new(Mutex::new(State::default())),
         stop,
         timer: Mutex::new(None),
-        animate: true,
+        mode: super::ProgressMode::Spinner,
     })
 }
 

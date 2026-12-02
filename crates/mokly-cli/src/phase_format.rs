@@ -3,7 +3,20 @@
 use std::time::Duration;
 
 use mokly_cli::output::{Style, bounded};
+use mokly_cli::static_build::Phase;
 use mokly_compare::comparison_steps::Step;
+
+/// The shared one-shot phase labels.
+pub(super) fn phase_label(phase: &Phase) -> String {
+    match phase {
+        Phase::Configuration => "Loading configuration".into(),
+        Phase::Rendering => "Rendering catalogue".into(),
+        Phase::Comparing(base) => format!("Comparing with {base}"),
+        Phase::Writing => "Writing static output".into(),
+        Phase::PreparingUpload => "Preparing upload".into(),
+        Phase::Uploading => "Uploading catalogue".into(),
+    }
+}
 
 /// Format one bounded terminal progress frame.
 pub(super) fn frame(style: &Style, label: &str, index: usize) -> String {

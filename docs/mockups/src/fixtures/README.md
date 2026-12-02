@@ -82,11 +82,21 @@ The workspace's `manageUrl` is the organization's.
   [Viewer builds cause table](../../../protocol/cloud/viewer-builds.md#build-card),
   including its `output-limit` row. A policy test compares them word for word.
 
-`build-output.ts` writes each build's output window: the runner's own command
-and result lines around every process, with the runner contract's exact argv,
-and what git, npm and `mokly publish` print in CI mode. A build whose only
-lockfile is Bun's ends after `git ls-files` prints it, with no install command.
-No line holds a token, the credential file's contents or a redaction marker.
+`build-output.ts` writes each build's output window as the build card shows it
+once redrawn lines fold: the runner's own command and result lines around every
+process, with the runner contract's exact argv, and what git and npm print in
+CI mode. A line that a process redraws in place, such as a step of git's fetch
+progress, shows once, with its newest text. A build whose only lockfile is
+Bun's ends after `git ls-files` prints it, with no install command.
+`build-publish-output.ts` writes the publish step: the probe that finds the
+repository's CLI, and what `mokly publish` prints under the runner's redraw
+setting. Each publish names its build directory first. Then each phase is one
+line: its newest step or count while it runs, and its end line once it ends.
+The running publish ends on the head render's count, the stopped publish on
+the base render's last count, and the accepted publish on the result line and
+the viewer address. Their render counts and render durations keep one rate, so
+the stopped publish reaches the 30-minute limit while it renders the base. No
+line holds a token, the credential file's contents or a redaction marker.
 
 `site.ts` holds the shared site origin, the site and app routes derived from it
 — among them `publishFromCi`, the CI setup guide every Publish from CI link

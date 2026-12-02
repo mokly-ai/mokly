@@ -32,6 +32,14 @@ the commands, the options, the exit statuses, and the error categories. The
 version bytes. `--help` and `--version` write plain stdout in every output
 mode.
 
+Build and publish show render and upload progress on the rich spinner. Plain
+output writes phase starts, comparison steps, counts, and phase results to
+stdout. The count can update every 10 seconds. Set
+`MOKLY_PROGRESS=redraw` to replace the running line in plain output. In this
+mode, counts can update every 3 seconds. The
+[progress contract](../../docs/protocol/mokly-terminal-progress.md) defines the
+line forms and intervals.
+
 The binary uses mimalloc as its global allocator. After Serve publishes its
 first ready Changes, the binary sets mimalloc's default purge delay to 30 ms.
 The purge delay is the time after which a freed memory range becomes due for its
@@ -364,7 +372,13 @@ changed.
   `CaptureWorkers`, which forwards ordinary reads to its inner render workers
   and runs the capture window and the early renders on its capture pool.
   `PoolCaptureCapacity` reads the current admission bound of the process pool,
-  which limits each capture window.
+  which limits each capture window. For `build` and `publish`,
+  `CountedWorkers` wraps them and gives each capture pass an observer, to which
+  the graph's capture jobs report each document that renders.
+- [`src/render_counts.rs`](./src/render_counts.rs) defines `CaptureCounts`
+  and `CountedComparison`, which give each head and base capture its total
+  from the side's render plans and report each count to the one-shot reporter.
+  The early base renders and the fallback head render pass do not count.
 - [`src/bundle_runtime.rs`](./src/bundle_runtime.rs) composes the bundle store
   of one command over a `DiskCache` that the command's cancellation stops,
   and maps each store outcome to its warning lines.
@@ -455,7 +469,11 @@ changed.
   [`src/one_shot/phases.rs`](./src/one_shot/phases.rs) reports the phases,
   the warnings, and the Changes result, and holds the cache directory line
   while the head renders. [`src/one_shot/progress.rs`](./src/one_shot/progress.rs)
-  owns the animation and the upload progress, and
+  owns the progress timer and upload round updates.
+  [`src/one_shot/counts.rs`](./src/one_shot/counts.rs) formats counts for the
+  spinner and schedules plain updates. [`src/one_shot/mode.rs`](./src/one_shot/mode.rs)
+  selects the mode. [`src/one_shot/redraw.rs`](./src/one_shot/redraw.rs)
+  ends an open redraw line before each stderr write.
   [`src/one_shot/output.rs`](./src/one_shot/output.rs) writes the durable
   results and the recovery paths.
 - [`src/publication/mod.rs`](./src/publication/mod.rs) holds the

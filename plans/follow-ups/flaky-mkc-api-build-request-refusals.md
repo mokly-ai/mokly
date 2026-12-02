@@ -32,7 +32,7 @@
   - The other loops keep longer pauses: 1 s for billing delivery, 60 s for seats, and 300 s for build reconciliation, in `crates/mkc-api/src/billing_runtime.rs:57` and `crates/mkc-api/src/build_runtime.rs:77`.
   - The writes of the loops use serializable transactions, and their reads use READ COMMITTED, in `crates/mkc-store-pg/src/transaction.rs:11` and `:25-29`.
   - The build claim loop claims the queued `topic` build, starts it, and bumps its `build_checks` row, in `crates/mkc-publications/src/build_worker/claim.rs:47-143`. The started build then writes its step and its log chunk to the same build row.
-  - Each log chunk is one transaction that locks and updates the build row, in `crates/mkc-publications/src/build_worker/sink.rs:72-102` and `crates/mkc-store-pg/src/build_log/append.rs:25-32` and `:86-93`. A real build writes many chunks, at the rate of its output.
+  - Each log chunk is one transaction that locks and updates the build row, in `crates/mkc-publications/src/build_worker/sink.rs:72-102` and `crates/mkc-store-pg/src/build_log/append.rs:27-34` and `:78-85`. A real build writes many chunks, at the rate of its output.
   - The check delivery loop claims and acknowledges `build_checks` rows, in `crates/mkc-publications/src/build_check_worker.rs:37-92`.
   - The server builds the check delivery and build claim loops at `crates/mkc-api/src/application_server.rs:78-89`. Its `tokio::select!` at `:95-103` stops the server when any loop returns.
   - Two test settings can keep these loops away from the build rows, with no product change:

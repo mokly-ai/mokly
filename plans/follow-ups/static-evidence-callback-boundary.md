@@ -81,7 +81,7 @@
     `[mokly/export-invalid] Inputs changed during the build`. After any other
     comparison failure it calls `verify` again, at line 53. The build also
     verifies once more before installation, at
-    `crates/mokly-cli/src/static_build.rs:207`.
+    `crates/mokly-cli/src/static_build.rs:215`.
   - A fix must keep these requirements:
     - The output bytes and the terminal error of `build` and `publish` stay
       equal.
