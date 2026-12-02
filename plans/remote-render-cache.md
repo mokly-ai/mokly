@@ -194,12 +194,23 @@ user decision.
 - My call, 2026-12-01: `--debug-timings` adds `cache.lookup`,
   `cache.fetch`, and `cache.upload` spans with their key, document, and byte
   counts. The command adds no ordinary output line, apart from the warnings.
+- My call, 2026-12-02: the public GitHub Action at `.github/actions/publish`
+  installs the CLI at a fixed path under `$RUNNER_TEMP`, named by its version,
+  instead of a new random directory. The toolchain identity holds the real
+  path of the Mokly package, so a random path gives each run its own keys,
+  and no run reuses a React document. The protocol requires only runner
+  temporary storage (`docs/protocol/mokly-upload.md:212-214`), so the
+  requirement stays.
 
 ### Stage 2: Mokly Cloud as a receiver
 
 - My call, 2026-12-01: the receiver routes live under
   `/v1/projects/{projectId}/render-cache`. The lookup answer gives the fetch
   and upload URLs, as the Plan answer gives the Blob URLs.
+- My call, 2026-12-02: the receiver has no route that lists keys or entries.
+  A lookup names its keys, and only someone with the sources and the same
+  Mokly build can compute them. So a cache read reveals nothing that the
+  sources do not give.
 - My call, 2026-12-01: a build grant authorizes the cache of its project
   while its build attempt runs with a live lease. That holds also after the
   publication's ready commit consumed the grant for uploads
@@ -263,75 +274,132 @@ and changed each recommendation. Its report is
 - **Category:** Security.
 - **Location:** `docs/protocol/cloud/publication-upload.md:22-52` and
   `crates/mkc-store-interface/src/token.rs:9-27`.
+- **Terms:**
+  - **Project token:** a token that a project admin creates. CI passes it to
+    `mokly publish`. It names one project and no branch.
+  - **Build token:** the token that Mokly Cloud gives one cloud build attempt.
+    The server knows the branch or the pull request of that build.
+  - **Planted document:** a cached document whose content differs from an
+    honest render of its store key.
 - **Background:**
-  - A cloud build uploads with a build token, so the server knows its branch
-    or pull request from the build record.
-  - A CI upload uses a project token. The token names one project, has no
-    branch or pull request scope, and works until an admin revokes it.
-  - The CLI declares the branch and the pull request in its upload envelope.
-    The receiver stores them as sent and does not check them
+  - Each cached document has a store key and a scope. A lookup searches only
+    the scopes that the caller may read.
+  - A cloud build uploads with a build token. The server takes the branch or
+    the pull request from the build record, and it refuses an upload whose
+    envelope differs from that record
+    (`crates/mkc-publications/src/envelope.rs:44-61`). So only default-branch
+    cloud builds write the default scope, and they run the code of the default
+    branch.
+  - A CI upload uses a project token. The token works until an admin revokes
+    it.
+  - The CLI takes the branch and the pull request from the GitHub Actions
+    variables or from Git (`docs/protocol/mokly-upload.md:132-139`). The server
+    stores them as sent and checks neither
     (`crates/mkc-publications/src/envelope.rs:29-41`).
-  - A project without a repository link has no builds and no stored default
-    branch (`docs/protocol/cloud/platform-model.md:169-173`).
-  - The toolchain identity holds the real path of the Mokly package and the
-    Node version (`packages/mokly/src/sidecar/toolchain.ts:39-51`), and cloud
-    builds run at `/workspace/repo`. So a CI upload and a cloud build seldom
-    share a document that a sidecar renders.
-  - A token holder can already publish a false catalogue for any branch. The
-    next real publication of that branch replaces it.
-- **Problem:** The server cannot check the branch of a CI upload. A token
-  holder can declare the default branch and write documents that later
-  default-branch uploads reuse. A real upload then publishes the planted
-  document again, until its store key moves.
+  - In GitHub Actions, a workflow run on any branch of the repository can read
+    a repository secret. So anyone who can push a branch can use the token.
+    Fork pull requests get no secrets. An environment secret can be limited to
+    protected branches.
+  - Honest uploads write only the scope of their own branch under every
+    option. The scopes matter when a token holder declares a false branch.
+  - The server cannot detect a planted document. A store key names the inputs
+    of a render, not its output. Only a new render can check the output, and
+    that removes the gain.
+  - Reads reveal nothing new. The receiver has no route that lists keys. A
+    lookup must name each key, and only someone with the sources can compute
+    it.
+  - A token holder can already publish a false catalogue for any branch. It
+    lasts until the next real publication of that branch.
+  - A planted document lasts longer. Each later upload that reads its scope
+    publishes it again, until an input of its view changes, its entry
+    expires, or a Mokly release changes every key. It can also hide a real
+    change from the Changes of later pull requests, or show a false one.
+  - A project without a repository link has no cloud builds, and the server
+    does not know its default branch
+    (`docs/protocol/cloud/viewer-read-model.md:56-57`).
+  - A document that a sidecar renders matches only at the same absolute path
+    of the Mokly package and the same Node version
+    (`packages/mokly/src/sidecar/toolchain.ts:39-51`). Cloud builds run at
+    `/workspace/repo`, and CI runners use other paths. So CI uploads and cloud
+    builds seldom share a React document, under every option.
+  - The public GitHub Action installs Mokly in a new random directory on each
+    run (`.github/actions/publish/action.yml:46`). So today, two of its runs
+    never share a React document. The design call of 2026-12-02 fixes the path
+    for every option.
+  - Conductive publishes through cloud builds, so this decision does not
+    change its gain. Nobody knows how many projects publish from CI.
+- **Problem:** The server cannot check the branch of a CI upload. Under a rule
+  that trusts the declared branch, a token holder can write documents that
+  later default-branch uploads publish. The plant then outlasts real
+  publications and goes around the review of the default branch.
 - **Impact if no action:** The cache rules cannot say what a CI upload may
   write, so stage 2 cannot serve CI.
 - **Root question:** Which uploads may write documents that later uploads of
   the default branch reuse, when a project token proves only its project?
 - **Options:**
   - **A.** Trust the declared branch and pull request, as publications do.
-    CI uploads and cloud builds share the scopes. A token holder can plant a
-    document that later cloud builds of the default branch publish. Effort:
-    Small.
-  - **B.** CI uploads get CI scopes of their own. A CI upload reads the
-    default scope of the cloud builds and its own CI scopes, and it writes
-    only CI scopes, by its declared branch. Cloud builds never read CI scopes.
-    On a project without a repository link, the server does not know the
-    default branch, so B protects no better than A there. Effort: Medium.
-  - **C.** CI uploads only read the scopes of the cloud builds. CI gains
-    almost nothing, because a CI upload seldom shares a sidecar document with
-    a cloud build. Effort: Small.
+    CI uploads and cloud builds share the scopes. CI reuse is full. Any token
+    holder can plant into the default scope, and later cloud builds and CI
+    uploads of the default branch publish the plant. Effort: Small.
+  - **B.** CI uploads get CI scopes of their own, by their declared branch. A
+    CI upload reads the default scope of the cloud builds and its own CI
+    scopes, and it writes only CI scopes. Cloud builds never read CI scopes.
+    CI reuse is full. Any token holder can plant into the CI scope of the
+    default branch, which later CI uploads of that branch publish. On a
+    project without a repository link, B protects no better than A. Effort:
+    Medium.
+  - **C.** CI uploads only read the scopes of the cloud builds, and they write
+    nothing. Nobody can plant. CI gains almost nothing, because CI and cloud
+    builds seldom share a React document. Effort: Small.
   - **D.** A CI upload proves its branch with a GitHub Actions OIDC token
-    before the server accepts a write to a shared scope. It works only for
-    GitHub Actions, and it adds a new trust setup to each project. Effort:
-    Large.
-  - **E.** As B, but only a token with a shared-writer right writes the CI
-    default scope. An admin sets the right when the token is created, and
-    gives that token only to default-branch jobs, such as through a GitHub
-    environment. It works on any CI that can limit a secret to a branch. It
-    needs a migration, a change to the token dialog with a mockup, and a
-    guide. Effort: Large.
+    before it writes the CI scope of the default branch. GitHub signs that
+    token, and it names the repository and the branch of the job. Only jobs
+    on the default branch write that scope. The workflow needs the
+    `id-token: write` permission. A project without a repository link needs a
+    new setting that names its repository. Other CI providers cannot write
+    that scope. Effort: Large.
+  - **E.** As B, but only a project token with a new writer right writes the
+    CI scope of the default branch. An admin gives that token only to
+    default-branch jobs, such as through a GitHub environment secret. It works
+    on any CI that can limit a secret to a branch. A wrong setup gives back
+    the risk of B. It needs a migration, a change to the token dialog with a
+    mockup, and a guide. Effort: Large.
   - **F.** Pull requests only. A project-token upload reads and writes only
-    the scope of its declared pull request. A branch upload does not use the
-    cache. No default-branch upload reads a CI write. A token holder can plant
-    a document only in later runs of one pull request, which it can already
-    forge. CI gains from the second and later runs of each pull request.
+    the CI scope of its declared pull request. A branch upload does not use
+    the cache. Cloud builds never read a CI scope. The second and later runs
+    of each pull request reuse its earlier runs. Runs on the default branch
+    and first runs render everything. A token holder can plant only into the
+    CI scope of one pull request, whose publication it can already forge.
     Effort: Small.
-- **Left out:** A scope for each token, because it is E when the default
-  branch has its own token, and B when one token serves all branches. A check
-  of the content, because only a new render can check an output, and that
-  removes the gain.
+- **Left out:**
+  - A scope for each token, because it is E when the default branch has its
+    own token, and B when one token serves all branches.
+  - A check of the content, because only a new render can check an output,
+    and that removes the gain.
+  - A check that the declared commit is on the default branch, because it
+    proves the commit, not that the uploader rendered it.
 - **Wider fix:** E. It controls who writes a shared scope on every CI
   provider. D does the same for GitHub Actions only, at the same effort.
-- **Previous examples:** The upload envelope treats repository identity as
-  an assertion (`docs/protocol/cloud/publication-upload.md:51-52`).
-- **Related:** Decision 4. A and B leave a way to plant a wrong document, so
-  a recovery matters more under them.
-- **Recommendation:** F. It keeps every pull request away from the documents
-  that default-branch uploads read, at a Small cost, and E can add more reuse
-  later. The first recommendation was B. The options check changed it,
-  because B protects no better than A on a project without a repository link.
-- **Action:** ask the user, because the options trade the gain of CI-only
-  projects against a planted-document path, and no option is clearly best.
+- **Previous examples:**
+  - The upload envelope treats repository identity as an assertion
+    (`docs/protocol/cloud/publication-upload.md:51-52`).
+  - The server refuses a build upload whose envelope differs from its build
+    record (`crates/mkc-publications/src/envelope.rs:44-61`). The cloud build
+    scopes use the same server-side facts.
+- **Related:**
+  - Decision 4. A and B leave a way to plant into the default branch, so a
+    recovery matters more under them.
+  - Decision 3. Under its options A, B, and E, a pull request scope goes when
+    the pull request closes. That also ends a plant under F.
+- **Recommendation:** F. It removes every path from a project token to the
+  documents of the default branch and of cloud builds, at a Small cost, and
+  CI still gains on repeat runs. E best protects full CI reuse on every
+  provider, at a Large cost. The first recommendation was B. The options
+  check changed it, because B protects no better than A on a project without
+  a repository link. On 2026-12-02, F gained the rule that cloud builds never
+  read a CI scope.
+- **Action:** ask the user, because the options trade CI reuse against a
+  plant path, and no option is clearly best.
 
 ### 2. How large the local render store may grow
 
@@ -689,6 +757,10 @@ Add the open cache exchange to `publish`.
 - [ ] Apply the fault rules and the warnings, and add the `cache.*` spans.
 - [ ] Reuse the HTTP adapter, the certificate trust, the retries, and the
       secret redaction of `mokly-publish`.
+- [ ] Install the CLI of `.github/actions/publish` at a fixed path under
+      `$RUNNER_TEMP`, named by its version. Extend
+      `tests/publish_action.test.ts`: two runs of one version use the same CLI
+      path. See the test fail with the random directory first.
 - [ ] Tests, each seen to fail first, against an in-process receiver double:
   - [ ] A second publish of an unchanged catalogue fetches every document,
         renders no view, and uploads the same publication bytes.
