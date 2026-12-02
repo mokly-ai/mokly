@@ -3,9 +3,12 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #226 and its completed plan, which put the
-  problem outside the scope of its review.
+  problem outside the scope of its review. Widened on 2026-12-02 by the review
+  of the heap growth follow-up of #662 on branch
+  `calummoore/sidecar-heap-growth-follow-up-577u`, which counted the unused
+  exports that the corrected roots find.
 - **Location:** `scripts/verification/ratchets/internal-exports.mjs:12`,
-  line 18, and line 118, and `docs/protocol/verification-ratchets.md:3`,
+  line 18, and line 120, and `docs/protocol/verification-ratchets.md:3`,
   line 23, and line 181.
 - **Reason:** The stale root dates from the package move of PR #199, and the
   review of PR #226 found it outside its diff.
@@ -37,8 +40,24 @@
   - `PACKAGE_ROOTS` at line 18 lists the workspace root, `packages/model`,
     `packages/frame`, `packages/ui`, and `packages/viewer`, so the audit
     reads no public export of `packages/mokly/package.json`.
-  - The baseline entry pattern at line 118 accepts only `src/`,
+  - The baseline entry pattern at line 120 accepts only `src/`,
     `packages/ui/src/`, `packages/viewer/src/`, and `scripts/` paths.
+  - Lines 42 to 50 of the same file reject a baseline entry that the
+    baseline at the comparison commit does not hold.
+  - On 2026-12-02, at `main` commit `deb0bcc13`, a copy of
+    `scripts/verification/ratchets/` outside the repository ran
+    `auditInternalExports` on the repository. The copy replaced `"src"` with
+    `"packages/mokly/src"` in `SOURCE_ROOTS`, and the workspace root `""`
+    with `"packages/mokly"` in `PACKAGE_ROOTS`. The audit then read 841
+    modules instead of 593, and it found 3 unused exports:
+    - `packages/mokly/src/authoring/data.ts#DataError` and
+      `packages/mokly/src/authoring/data.ts#encodeData`. Only their own file
+      uses them.
+    - `packages/mokly/src/sidecar/postcss-resolution.ts#context`. Outside its
+      file, only generated code uses it. `postcss-context.ts:96` writes an
+      import of it, and line 97 writes a `require` of
+      `mokly:postcss-context`, which `postcss-module.ts:50-54` resolves to
+      `postcss-resolution.js`. The audit cannot follow either use.
 - **Problem:** The audit checks no module under `packages/mokly/src`, which
   holds the shim, the sidecar, and the authoring API. The file-length
   ratchet keeps the same stale root in
@@ -53,16 +72,21 @@
   - **B.** Replace `src` with `packages/mokly/src` in `SOURCE_ROOTS` and in
     the baseline pattern. Replace the workspace root with `packages/mokly`
     in `PACKAGE_ROOTS`. Delete each unused export that the audit then
-    finds, because the baseline may not grow. The count of such exports is
-    not known. Effort: Small.
+    finds, because the baseline may not grow. At `deb0bcc13` the audit
+    finds three. `context` cannot go, because generated code uses it, so B
+    also gives it a static use that the audit can follow. Effort: Small.
   - **C.** Apply B through one shared list of source roots and package roots
     that both ratchets import, so that a moved package cannot leave one
     ratchet behind. Fix the root of the file-length ratchet with it. Effort:
     Medium.
-- **Left out:** Deriving the roots from the workspaces of the root
-  `package.json`. It would add `packages/model/src` and `packages/frame/src`
-  to both ratchets, and `packages/ui/src` to the file-length ratchet. The
-  protocol names none of these, so it widens the gate beyond the requirement.
+- **Left out:**
+  - Deriving the roots from the workspaces of the root `package.json`. It
+    would add `packages/model/src` and `packages/frame/src` to both
+    ratchets, and `packages/ui/src` to the file-length ratchet. The protocol
+    names none of these, so it widens the gate beyond the requirement.
+  - A baseline entry for `context`, because lines 42 to 50 reject an entry
+    that the comparison commit does not hold. A change of that rule weakens
+    the gate.
 - **Wider fix:** C. One list removes the copies that let the
   roots drift.
 - **Previous examples:** The file-length ratchet in
@@ -73,6 +97,10 @@
     whether the same audit should also scan `tests/browser`, `tests/helpers`,
     and `packages/viewer/tests`. It changes the same `SOURCE_ROOTS` line,
     but it widens the check for other trees and needs its own decision.
+  - [wrapper-plain-data-error-code.md](./wrapper-plain-data-error-code.md):
+    the same code. Its option B changes `DataError` in
+    `packages/mokly/src/authoring/data.ts`, which option B here stops
+    exporting.
 - **Recommendation:** C. It restores the documented roots in both
   ratchets and keeps them in one place.
 - **Action:** ask the user, because C restores the roots that

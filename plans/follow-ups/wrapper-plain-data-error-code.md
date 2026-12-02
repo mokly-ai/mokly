@@ -25,5 +25,6 @@
 - **Left out:** Change the protocol to allow `render-failed`: the protocol's code tells the author which input to fix, and that reason holds.
 - **Wider fix:** B, because each future caller of `copyData` then gets the right code.
 - **Previous examples:** None found.
+- **Related:** [mokly-package-internal-export-audit.md](./mokly-package-internal-export-audit.md): the same code. Its option B stops exporting `DataError` from `packages/mokly/src/authoring/data.ts`, because no other module imports it. Option B here changes the same class. Neither item waits for the other.
 - **Recommendation:** B. It fixes the code for every caller with the same effort as A.
 - **Action:** fix after merge, apply B, because the bug is outside the plan's scope and the plan changes no code yet.

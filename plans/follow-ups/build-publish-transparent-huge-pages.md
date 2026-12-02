@@ -336,6 +336,10 @@
     the same code. Its option B moves `configure_temporary_files` out of the
     start of `entry_publish::run`, where a THP switch of this item goes. The
     two changes do not depend on each other.
+  - [heap-growth-gains-missed-template.md](./heap-growth-gains-missed-template.md):
+    the same cause. Its heap growth policies for the sidecars changed the
+    lowest MemAvailable of a Conductive PR #709 build on the template by up to
+    443 MiB.
 - **Recommendation:** D. It keeps today's `publish` time while nothing needs
   the memory, and it frees about 900 MiB for the change that does.
 - **Action:** ask the user, because A and D trade about 1.1% of `publish` time

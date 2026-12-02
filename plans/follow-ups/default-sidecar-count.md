@@ -186,6 +186,10 @@
   - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md):
     the same cause, the memory headroom of a Conductive `publish`, whose
     largest holder of memory at its lowest point was the sidecars.
+  - [heap-growth-gains-missed-template.md](./heap-growth-gains-missed-template.md):
+    the same cause. Its heap growth factor sets how large each sidecar heap
+    grows, and a larger factor lowered the lowest MemAvailable of a build on
+    the template.
 - **Recommendation:** B. It removes most of the idle memory with a small
   change, and C can follow when large catalogues need it.
 - **Action:** ask the user, because option B changes the default pool size

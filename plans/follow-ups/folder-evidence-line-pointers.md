@@ -13,7 +13,9 @@
   pointers into `crates/mokly-sidecar/src/pool.rs`. Widened on 2026-12-01
   by the perf follow-up refresh on branch `calummoore/perf-follow-ups-uoil`,
   which recorded 13 more stale pointers in 7 items from its fresh checks and
-  its review.
+  its review. Widened on 2026-12-02 by the heap growth follow-up of #662 on
+  branch `calummoore/sidecar-heap-growth-follow-up-577u`, whose review and
+  records listed 5 more stale pointers in 3 items.
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
@@ -31,8 +33,11 @@
   `plans/follow-ups/config-repeated-key-evidence.md:6` and line 17,
   `plans/follow-ups/eager-claim-slot-ranking.md:8`,
   `plans/follow-ups/background-walk-records-from-kept-facts.md:9`,
-  `plans/follow-ups/release-cleanup-replace-helper.md:7`, and
-  `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, and 70.
+  `plans/follow-ups/release-cleanup-replace-helper.md:7`,
+  `plans/follow-ups/render-store-idle-work-owners.md:11`, lines 12, 69, and
+  70, `plans/follow-ups/esbuild-memory-after-bundle.md:11` and line 35,
+  `plans/follow-ups/large-benchmark-sampling-cleanup.md:35` and line 36, and
+  `plans/follow-ups/capture-totals-use-extra-handoff.md:6`.
 - **Reason:** The workspace orchestrator chose on 2026-11-20 to record these
   pointers and not to fix them in the folder evidence branch, because the
   fix adds a scope round of about thirty minutes before the final gate.
@@ -177,6 +182,27 @@
     - `render-store-idle-work-owners.md:12` and line 70 cite
       `crates/mokly-server/src/work.rs:146` for `authored`. Line 146 is in
       `generated`, and `authored` starts at line 163.
+  - On 2026-12-02, the review of the heap growth follow-up of #662 and its
+    finding checks found 4 more stale pointers, and the records of that
+    review found 1 more. Their targets at `main` commit `deb0bcc13`:
+    - `esbuild-memory-after-bundle.md:11` and line 35 cite
+      `docs/protocol/mokly-sidecar-memory.md:4` for the 1 GiB memory limit.
+      Line 4 is now in the page introduction. The sentence "The memory limit
+      is 1 GiB of resident memory" is at line 9.
+    - `large-benchmark-sampling-cleanup.md:35` cites
+      `crates/mokly-sidecar/src/process_factory.rs:107` for the call of
+      `ProcessGroups::configure`. #662 wrote line 107, but the call
+      `self.groups.configure(&mut command)` was already at line 121 then.
+    - `large-benchmark-sampling-cleanup.md:36` cites
+      `crates/mokly-platform/src/unix.rs:63-64` for `setsid`. The call
+      `libc::setsid()` is now at line 67.
+    - `capture-totals-use-extra-handoff.md:6` cites
+      `crates/mokly-cli/src/render_runtime.rs:133` to `:154` for the wiring
+      of `Services.counts`. #662 edited that line, but it kept `:133` to
+      `:154` while the code was at lines 150 to 175. The call
+      `capture_reporting(workers, phases)` is now at line 150, the `counts`
+      field of the returned `Services` at line 156, and
+      `fn capture_reporting` at lines 161 to 175.
   - The workspace orchestrator's call of 2026-11-20: record these pointers,
     so that one later change updates the line references together. A fix in
     the folder evidence branch was rejected, because it adds a scope round
@@ -186,17 +212,18 @@
     class: a doc that contradicts the changed code gets fixed, and a change
     that removes or renames a name searches `docs/`, `plans/`, and every
     `README.md` for it.
-- **Problem:** 51 line pointers in 16 follow-up items cite source lines that
-  moved. 38 of them remain of the 52 pointers that this item first recorded,
-  as the Background says. The perf follow-up refresh of 2026-12-01 found the
-  other 13.
+- **Problem:** 56 line pointers in 19 follow-up items cite wrong source lines,
+  mostly because the code moved. 38 of them remain of the 52 pointers that
+  this item first recorded, as the Background says. The perf follow-up
+  refresh of 2026-12-01 found 13 more, and the heap growth follow-up of #662
+  found the other 5.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 16 items get true source pointers again
+- **Root question:** How do these 19 items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 51 pointers at that branch's
+  - **A.** In a later branch, re-anchor the 56 pointers at that branch's
     commit. Cost: the next move can break them again. Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
     reader then finds a moved target by its name, and a search for the name
@@ -222,7 +249,7 @@
     the seven pointers that it moved, with a symbol beside each.
   - On 2026-11-20, #410 re-anchored two stale pointers with a symbol beside
     each.
-- **Recommendation:** B. It fixes the 51 recorded pointers and keeps them
+- **Recommendation:** B. It fixes the 56 recorded pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the

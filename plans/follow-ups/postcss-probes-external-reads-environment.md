@@ -229,6 +229,11 @@
     the same kind of gap and fix in the bundle. The reuse checks miss files
     that a run-time require loads, and their fix sends the observations
     with a later result, as the module lookup part here does.
+  - [heap-growth-gains-missed-template.md](./heap-growth-gains-missed-template.md):
+    the same code. `crates/mokly-sidecar/src/process_environment.rs` builds
+    the sidecar environment that both items cite. Its heap growth request adds
+    `MOKLY_HEAP_GROWTH_PERCENT` for `build` and `publish` only, so the
+    environment digest of option B here differs between `build` and Serve.
 - **Recommendation:** B. It keeps the native plugin behaviour and the
   mapped-read rule, and it treats each mechanism on its own. C best
   protects the codebase, but it reverses a decision in force.
