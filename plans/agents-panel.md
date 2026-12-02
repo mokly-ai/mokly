@@ -926,6 +926,10 @@ Depends on: 2
       start.
 - [ ] Start a session for a link when a member's `mokly connect` exchange
       succeeds.
+- [ ] Propose the reason codes of the start refusals (a fork pull request
+      and the session limit) as one decision. Then add them to the code, the
+      reason catalogue and `agent-sessions.md` in one change (item 40 A of
+      the docs report).
 
 ## Milestone 5: Session live notices
 
@@ -952,7 +956,7 @@ Depends on: 2
 
 Tags: ui
 
-Depends on: 1, 6
+Depends on: 1, 6, 23
 
 - [ ] Add the personal login pane and the workspace login pane in
       `packages/app`, from `@mokly/ui` parts.
@@ -969,10 +973,11 @@ Depends on: 3, 4, 6
 - [ ] Sign one turn token for each turn with `runner_sidecar::token::sign`,
       with an expiry that covers the longest turn, and rotate the signing
       key with two `kid` values.
-- [ ] Add `runner-sidecar` at commit `3c9502b`, the merge of
-      [PR #18](https://github.com/Firna-AI/agent-runner/pull/18) on
-      2026-12-02. It adds the usage sink of Milestone 18 to the spawn lint of
-      PR #17 and the store traits of PR #16. Implement its
+- [ ] Add `runner-sidecar` at commit `b9bd2d6`, the merge of
+      [PR #19](https://github.com/Firna-AI/agent-runner/pull/19) on
+      2026-12-02. It holds the store traits of PR #16, the spawn lint of
+      PR #17, the usage sink of PR #18, and decisions 20 E, 21 C and 22 A.
+      Implement its
       `LoginStore`, `TokenLock` and `RevocationStore` over Postgres, with
       each guarantee of the agent-runner page `docs/sidecar-stores.md`:
       one rotation lock for each login across replicas, a durable
@@ -1037,7 +1042,7 @@ Depends on: 10, and the release of local mode milestones 3 to 5
 
 Tags: ui
 
-Depends on: 1, 11, 12
+Depends on: 1, 11, 12, 23
 
 - [ ] Add the panel parts to `@mokly/ui`, and build the connect screens
       that `mokly-connect` Milestone 1 draws.
@@ -1072,6 +1077,12 @@ Depends on: 11, decision 5
 - [ ] Add the path of decision 5 D: a pull request on the default branch
       and on each branch that GitHub reports as protected, and a commit on
       every other branch.
+- [ ] Propose the reason codes of the Publish refusals (a moved branch,
+      branch protection, and no Contents write) as one decision. Then add
+      them to the code, the reason catalogue, `agent-sessions.md` and
+      `github-app-requests.md` in one change (item 40 A).
+- [ ] Change the registration table of `docs/ops/github-app-smoke.md` to
+      Contents write (item 47 A).
 
 ## Milestone 15: Publish in the panel
 
@@ -1153,16 +1164,41 @@ Depends on: none
 Cal's go-ahead of 2026-12-01 covers this change. A sub-workspace on
 `Firna-AI/agent-runner` makes it and merges it.
 
-- [ ] Add the raw `usage` object and the typed Codex service tier and web
+- [x] Add the raw `usage` object and the typed Codex service tier and web
       search count to `ModelUsage`, as decision 20 E says. Close the
       follow-up `usage-records-miss-price-inputs`.
-- [ ] Read a cut answer to its end when a sink is set, and change the
+- [x] Read a cut answer to its end when a sink is set, and change the
       cancel rule in `docs/credential-sidecar.md`, as decision 21 C says.
       Close the follow-up `cut-model-answers-undercount-usage`.
-- [ ] Add the log helper and the Clippy ban on the raw `tracing` macros in
+- [x] Add the log helper and the Clippy ban on the raw `tracing` macros in
       `runner-sidecar`, as decision 22 A says. Close the follow-up
       `gateway-logs-lack-a-secret-check`.
-- [ ] Move Milestone 8's pin to the merged commit.
+- [x] Move Milestone 8's pin to the merged commit:
+      [PR #19](https://github.com/Firna-AI/agent-runner/pull/19), `b9bd2d6`,
+      merged on 2026-12-02. CI on agent-runner `main` passed. Branch: `calummoore/agents-panel-agent-runner-usage-follow-xr2r`.
+- [ ] Move the agent-runner links of `model-gateway.md`,
+      `agent-sessions.md` and `agent-usage.md` from `3c9502b` to `b9bd2d6`
+      (item 47 A of the docs report).
+
+## Milestone 23: Mockups of three agent states
+
+Tags: mockup
+
+Depends on: 1
+
+The docs of Milestone 2 require three states that no drawing shows (item 43
+A of the docs report, 2026-12-02). This mockup milestone comes before the UI
+milestones 7 and 13.
+
+- [ ] Draw a Team workspace whose credits and overage limit are both spent.
+- [ ] Draw a Free workspace whose minutes are spent, as a member who is not
+      an owner sees it.
+- [ ] Draw the workspace Agents pane as a member or a reviewer sees it, with
+      no actions.
+- [ ] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test
+      the changed pages.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      mockups show.
 
 ## Milestone 22: Verification, commit, review, and pull request
 
