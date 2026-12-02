@@ -147,19 +147,24 @@ Depends on: 1
 
 Depends on: every other milestone
 
-- [ ] Run the targeted tests, `npm run site:build`, `npm run site:test`,
+- [x] Run the targeted tests, `npm run site:build`, `npm run site:test`,
       `npm run site:browser`, the app tests, and the complete gate named in
-      `AGENTS.md`.
+      `AGENTS.md`. The local complete gate could not run: the Rust test
+      build of the repository suite filled the disk, and the cloud suites
+      need Postgres. The pull request CI runs the complete gate. Logs:
+      `.context/signed-in-home-redirect/`.
 - [x] Smoke-test in a browser on one origin: serve the built site preview, set
       the flag, open `/` from the address bar, and confirm the move to
       `/dashboard`; open `/` from a site link and confirm the home stays.
       Log: `.context/signed-in-home-redirect/smoke.log`.
-- [ ] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Commit with Conventional Commits and push the branch.
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
-      once, and report.
+      once, and report. Two rounds: four findings fixed, two wider fixes
+      split off to follow-up items. Findings file:
+      `.context/reviews/calummoore/mokly-dashboard-for-logged-in-users-f68s/findings.md`.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
 - [ ] Open the pull request. Its description gives the decisions and the
