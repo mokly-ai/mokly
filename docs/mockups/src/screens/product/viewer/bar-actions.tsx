@@ -61,6 +61,27 @@ export function ShareTrigger({
   );
 }
 
+/**
+ * Agent: the quiet Button with the agent's glyph, which opens the agents
+ * panel beside the stage, or its sheet on a phone. The compact bar draws the
+ * glyph alone beside More, named and titled by the label, because the panel
+ * is a control of its own rather than a row of the menu. Each form keeps its
+ * own instance key.
+ */
+export function AgentTrigger({ iconOnly = false }: { iconOnly?: boolean }) {
+  return (
+    <Action
+      instance={iconOnly ? "viewer-agent-glyph" : "viewer-agent"}
+      label="Agent"
+      icon="agent"
+      tone="quiet"
+      size="sm"
+      singleLine
+      {...(iconOnly ? { iconOnly } : {})}
+    />
+  );
+}
+
 /** More, the compact bar's one menu: the quiet Button with its chevron. */
 export function MoreTrigger({ to, disabled = false }: BarActionProps) {
   return (

@@ -57,14 +57,19 @@ const stages: Readonly<Record<Viewport, CanvasRect>> = {
  * The view that the drawing's canvas keeps, because a static document cannot
  * measure its stage: the view that the package's Fit gives the section of
  * `frames` on the stage of its viewport's document. A larger document keeps
- * the same view, with the section at the stage's start.
+ * the same view, with the section at the stage's start. `sideRoom` is the
+ * width that a panel in the viewer's `sidePanel` slot takes beside a desktop
+ * stage, which leaves the canvas that much narrower.
  */
 export function canvasView(
   viewport: Viewport,
   frames: readonly ScreenFrame[],
+  sideRoom = 0,
 ): CanvasView {
   const compact = viewport === "mobile";
-  const stage = stages[viewport];
+  const stage = compact
+    ? stages.mobile
+    : { ...stages.desktop, width: stages.desktop.width - sideRoom };
   const cells = frames.map(({ column, row, viewport: size }) => ({
     column,
     row,
@@ -75,4 +80,20 @@ export function canvasView(
     stage,
     compact ? "start" : "centre",
   );
+}
+
+/**
+ * The view of a desktop canvas zoomed in on the first frame's top, as a
+ * member zooms in to pick a small element on it: at 60%, the smallest zoom
+ * at which the canvas shows a selection's tags, with the section at the
+ * stage's start, past the floating catalogue. The frames beyond the stage
+ * stay on the canvas, out of view.
+ */
+export function pickView(): CanvasView {
+  return {
+    fitted: false,
+    x: stages.desktop.left + 16,
+    y: stages.desktop.top + 16,
+    zoom: 0.6,
+  };
 }

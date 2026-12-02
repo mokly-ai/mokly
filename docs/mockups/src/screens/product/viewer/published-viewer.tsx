@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { CanvasDock } from "@mokly/ui/canvas-dock";
 import { CatalogueNavigation } from "@mokly/ui/catalogue-navigation";
 import { EmbeddedLayout, MarkerLayer } from "@mokly/ui/embedded-layout";
@@ -16,6 +18,7 @@ import { defaultReader } from "./account-trigger";
 import type { AccountLabel } from "./account-trigger";
 import { ChangesCheck } from "./check-panel";
 import { readyDetail } from "./pill";
+import type { SessionStage } from "./published-frame";
 import {
   catalogueFilter,
   catalogueSections,
@@ -42,6 +45,17 @@ const closedCatalogue: FloatingPanelSheet = {
   onExpandedChange: staticNoop,
   open: false,
 };
+
+/**
+ * The agents panel that a drawing opens beside the stage: the panel, the
+ * width it takes in the `sidePanel` slot on desktop, and what the stage
+ * shows while a session is open.
+ */
+export interface AgentSide {
+  panel: ReactNode;
+  width: number;
+  session?: SessionStage;
+}
 
 const defaultSubject: PublishedSubject = {
   label: publication.branch,
@@ -82,6 +96,11 @@ const ids = {
  * static document never runs, so the workspace also draws the message over
  * the preview pane that the slot would cover. Each placement draws its own
  * message, so that its action keeps its own instance key.
+ *
+ * `agent` opens the agents panel: the bar gains its control, the panel fills
+ * the `sidePanel` slot at its width on desktop, and on a phone the slot
+ * takes no width and the panel opens as a sheet over the stage. While a
+ * session is open, the stage shows the session's screens.
  */
 export function PublishedViewer({
   viewport,
@@ -92,6 +111,7 @@ export function PublishedViewer({
   comparisonBlocked = false,
   view = "all",
   layered = false,
+  agent,
 }: {
   viewport: "mobile" | "desktop";
   subject?: PublishedSubject;
@@ -102,9 +122,13 @@ export function PublishedViewer({
   view?: CatalogueView;
   /** Whether a panel or a sheet is open over the viewer. */
   layered?: boolean;
+  /** The open agents panel, its width on desktop and the session's stage. */
+  agent?: AgentSide;
 }) {
   const { colorScheme } = useMockupRenderContext();
   const tab = subject.check ? "changes" : "inspect";
+  const sideRoom =
+    agent !== undefined && viewport === "desktop" ? agent.width : 0;
   return (
     <div className="fo-published-viewer">
       <EmbeddedLayout
@@ -137,6 +161,10 @@ export function PublishedViewer({
               {...(subject.check
                 ? { changesStart: <ChangesCheck pull={subject.check} /> }
                 : {})}
+              {...(agent?.session === undefined
+                ? {}
+                : { session: agent.session })}
+              sideRoom={sideRoom}
             />
           </MainRegion>
         }
@@ -171,9 +199,13 @@ export function PublishedViewer({
             <PublishedSlotEnd
               viewport={viewport}
               account={account}
-              layered={layered}
+              layered={layered || agent !== undefined}
+              agent={agent !== undefined}
             />
           ),
+          ...(agent === undefined
+            ? {}
+            : { sidePanel: { content: agent.panel, width: sideRoom } }),
           ...(comparisonBlocked
             ? {
                 stageOverlay: {

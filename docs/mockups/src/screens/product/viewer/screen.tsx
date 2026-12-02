@@ -12,6 +12,7 @@ import { Action } from "../page-parts";
 import type { AccountLabel } from "./account-trigger";
 import { ViewerChrome } from "./chrome";
 import type { PublishedSubject } from "./published-slots";
+import type { AgentSide } from "./published-viewer";
 
 /**
  * Whether a page takes the published path, from its state and the stage body
@@ -53,6 +54,8 @@ type ViewerScreenProps = {
        */
       comparisonBlocked?: boolean;
       view?: "all" | "changes";
+      /** The agents panel open beside the stage. */
+      agent?: AgentSide;
       publication?: never;
       children?: never;
       waiting?: never;
@@ -63,6 +66,7 @@ type ViewerScreenProps = {
       publishedSubject?: never;
       comparisonBlocked?: never;
       view?: never;
+      agent?: never;
     } & (
       | { heading: string; children?: ReactNode; waiting?: never }
       /**
@@ -94,6 +98,7 @@ export function ViewerScreen({
   publishedSubject,
   comparisonBlocked,
   view,
+  agent,
   publication,
   waiting,
   children,
@@ -121,6 +126,7 @@ export function ViewerScreen({
           publishedSubject={publishedSubject}
           comparisonBlocked={comparisonBlocked}
           view={view}
+          {...(agent === undefined ? {} : { agent })}
         />
       ) : (
         <main id="main" className="fo-viewer-main">

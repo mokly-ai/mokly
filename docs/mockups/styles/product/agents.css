@@ -1,0 +1,461 @@
+/* The agents panel and its login panes, which only the drawings draw until
+   the panel ships: the panel in the viewer's `sidePanel` slot or its sheet,
+   its log, its composer, its notices and Publish. The drawing modules import
+   this sheet, so Mokly bundles it into their own entries, and the
+   application never loads it. Every rule is scoped to the renderer's
+   wrapper, the element that carries `data-color-scheme`, and styles cloud
+   elements only, never a registered control or a package part. */
+
+/* The panel on desktop: a column in the `sidePanel` slot on the surface,
+   divided from the stage by a hairline. */
+[data-color-scheme] .fo-agent-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  border-left: 1px solid var(--mk-color-border);
+  background: var(--mk-color-surface);
+  color: var(--mk-color-text);
+}
+[data-color-scheme] .fo-agent-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mk-space-2);
+  min-height: 52px;
+  padding: var(--mk-space-2) var(--mk-space-3) var(--mk-space-2)
+    var(--mk-space-4);
+  border-bottom: 1px solid var(--mk-color-border);
+}
+/* On a phone the head stands in the package sheet's own head strip. */
+[data-color-scheme] .mbk-float-head .fo-agent-identity {
+  padding-left: var(--mk-space-3);
+}
+[data-color-scheme] .fo-agent-identity {
+  display: flex;
+  align-items: center;
+  gap: var(--mk-space-2);
+  min-width: 0;
+}
+[data-color-scheme] .fo-agent-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--mk-radius-small);
+  background: var(--mk-color-signal-soft);
+  color: var(--mk-color-signal-deep);
+}
+[data-color-scheme] .fo-agent-title {
+  margin: 0;
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+  font-weight: var(--mk-font-semibold);
+}
+[data-color-scheme] .fo-agent-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  white-space: nowrap;
+}
+
+/* The sheet's content and the body: the log or a state scrolls between the
+   head and what stays under it. */
+[data-color-scheme] .fo-agent-sheet,
+[data-color-scheme] .fo-agent-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+/* The log keeps its newest entries at its foot: one column, reversed, so the
+   scroll starts at the end while the entries keep their reading order. */
+[data-color-scheme] .fo-agent-log {
+  display: flex;
+  flex: 1;
+  flex-direction: column-reverse;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-color-scheme] .fo-agent-entries {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mk-space-3);
+  padding: var(--mk-space-4);
+}
+[data-color-scheme] .fo-agent-state {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--mk-space-4);
+  min-height: 0;
+  padding: var(--mk-space-4);
+  overflow-y: auto;
+}
+
+/* The session's own lines, in muted mono. */
+[data-color-scheme] .fo-agent-note {
+  margin: 0;
+  color: var(--mk-color-text-muted);
+  font-family: var(--mk-font-mono);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  text-align: center;
+}
+
+/* The member's message: an ink bubble at the end of the log. */
+[data-color-scheme] .fo-agent-prompt {
+  align-self: flex-end;
+  max-width: 92%;
+  padding: 10px 12px;
+  border-radius: 14px 14px 4px 14px;
+  background: var(--mk-color-text);
+  color: var(--mk-color-surface);
+  font-size: var(--mk-type-ui-size);
+  line-height: 1.45;
+}
+[data-color-scheme="dark"] .fo-agent-prompt {
+  background: var(--mk-color-surface-raised);
+  color: var(--mk-color-text);
+}
+
+/* A picked element: the component glyph and its name in mono, on the signal
+   tint. In an ink bubble it takes the tint of the bubble's own ground. */
+[data-color-scheme] .fo-agent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  max-width: 100%;
+  margin-right: 6px;
+  border-radius: var(--mk-radius-small);
+  background: var(--mk-color-signal-soft);
+  color: var(--mk-color-signal-deep);
+  vertical-align: 1px;
+}
+[data-color-scheme] .fo-agent-chip-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 22px;
+  padding: 0 6px;
+  font-family: var(--mk-font-mono);
+  font-size: 12px;
+  font-weight: var(--mk-font-medium);
+  white-space: nowrap;
+}
+[data-color-scheme="light"] .fo-agent-prompt .fo-agent-chip {
+  background: color-mix(in srgb, var(--mk-color-signal) 22%, transparent);
+  color: color-mix(
+    in srgb,
+    var(--mk-color-signal) 55%,
+    var(--mk-color-surface)
+  );
+}
+
+/* The steps that the agent reported, each with its glyph. */
+[data-color-scheme] .fo-agent-steps {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-color-scheme] .fo-agent-step {
+  display: flex;
+  align-items: center;
+  gap: var(--mk-space-2);
+  min-width: 0;
+  color: var(--mk-color-text-secondary);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+[data-color-scheme] .fo-agent-step > svg {
+  flex: none;
+  color: var(--mk-color-signal-deep);
+}
+[data-color-scheme] .fo-agent-step[data-running] > svg {
+  color: var(--mk-color-text-muted);
+}
+[data-color-scheme] .fo-agent-step > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-color-scheme] .fo-agent-step code,
+[data-color-scheme] .fo-agent-note code {
+  font-family: var(--mk-font-mono);
+}
+
+/* A diff for each changed file: its path and counts over its lines. */
+[data-color-scheme] .fo-agent-diff {
+  overflow: hidden;
+  border: 1px solid var(--mk-color-border);
+  border-radius: var(--mk-radius-medium);
+}
+[data-color-scheme] .fo-agent-diff-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mk-space-2);
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--mk-color-border);
+  background: var(--mk-color-surface-muted);
+  font-family: var(--mk-font-mono);
+  font-size: 12px;
+  line-height: 1.5;
+}
+[data-color-scheme] .fo-agent-diff-path {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--mk-color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+[data-color-scheme] .fo-agent-diff-counts {
+  display: flex;
+  flex: none;
+  gap: 6px;
+}
+[data-color-scheme] .fo-agent-diff-added {
+  color: var(--mk-color-signal-deep);
+}
+[data-color-scheme] .fo-agent-diff-removed {
+  color: var(--mk-color-danger);
+}
+[data-color-scheme] .fo-agent-diff-lines {
+  margin: 0;
+  padding: 4px 0;
+  font-family: var(--mk-font-mono);
+  font-size: 12px;
+  line-height: 1.7;
+}
+[data-color-scheme] .fo-agent-diff-line {
+  display: block;
+  overflow: hidden;
+  padding: 0 10px;
+  color: var(--mk-color-text-secondary);
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+[data-color-scheme] .fo-agent-diff-add {
+  background: var(--mk-color-signal-soft);
+  color: var(--mk-color-signal-deep);
+}
+[data-color-scheme] .fo-agent-diff-del {
+  background: var(--mk-color-danger-soft);
+  color: var(--mk-color-danger);
+}
+
+/* The agent's reply beside its mark; while it streams, a caret ends it. */
+[data-color-scheme] .fo-agent-reply {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mk-space-2);
+}
+[data-color-scheme] .fo-agent-reply-body {
+  display: grid;
+  flex: 1;
+  gap: var(--mk-space-2);
+  min-width: 0;
+  font-size: var(--mk-type-ui-size);
+  line-height: 1.5;
+}
+[data-color-scheme] .fo-agent-reply-text {
+  margin: 0;
+}
+[data-color-scheme] .fo-agent-caret {
+  display: inline-block;
+  width: 7px;
+  height: 14px;
+  margin-left: 2px;
+  background: var(--mk-color-text-muted);
+  vertical-align: -2px;
+}
+
+/* What Publish did, and a turn that failed, on the danger tint. */
+[data-color-scheme] .fo-agent-event {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--mk-space-2);
+  color: var(--mk-color-text-secondary);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+[data-color-scheme] .fo-agent-event > svg {
+  flex: none;
+  color: var(--mk-color-signal-deep);
+}
+[data-color-scheme] .fo-agent-event-text {
+  flex: 1 1 12em;
+  min-width: 0;
+}
+[data-color-scheme] .fo-agent-failure {
+  display: grid;
+  gap: var(--mk-space-2);
+  padding: var(--mk-space-3);
+  border: 1px solid var(--mk-color-border);
+  border-radius: var(--mk-radius-medium);
+  background: var(--mk-color-danger-soft);
+}
+[data-color-scheme] .fo-agent-failure-title {
+  margin: 0;
+  color: var(--mk-color-danger);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+  font-weight: var(--mk-font-semibold);
+}
+
+/* The start of a session: the choice of agent over Start session, the
+   sessions that other members run, and the start's progress. */
+[data-color-scheme] .fo-agent-start {
+  display: grid;
+  justify-items: center;
+  gap: var(--mk-space-3);
+}
+[data-color-scheme] .fo-agent-sessions {
+  display: grid;
+  gap: var(--mk-space-2);
+}
+[data-color-scheme] .fo-agent-progress {
+  display: grid;
+  gap: var(--mk-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+[data-color-scheme] .fo-agent-progress li {
+  display: flex;
+  align-items: center;
+  gap: var(--mk-space-2);
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+}
+[data-color-scheme] .fo-agent-progress li[data-step="done"] {
+  color: var(--mk-color-text-secondary);
+}
+[data-color-scheme] .fo-agent-progress li[data-step="running"] {
+  color: var(--mk-color-text);
+  font-weight: var(--mk-font-medium);
+}
+[data-color-scheme] .fo-agent-progress li[data-step="done"] > svg {
+  color: var(--mk-color-signal-deep);
+}
+
+/* The credit line over the composer; the warning ink marks a low pool and
+   overage on its glyph. */
+[data-color-scheme] .fo-agent-credits {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--mk-space-2);
+  margin: 0;
+  padding: var(--mk-space-2) var(--mk-space-4);
+  border-top: 1px solid var(--mk-color-border);
+  color: var(--mk-color-text-secondary);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+[data-color-scheme] .fo-agent-credits > svg {
+  flex: none;
+  color: var(--mk-color-text-muted);
+}
+[data-color-scheme] .fo-agent-credits[data-tone="warning"] > svg {
+  color: var(--mk-color-warning);
+}
+
+/* A notice in the composer's place, on the muted surface. */
+[data-color-scheme] .fo-agent-block {
+  display: grid;
+  flex: none;
+  gap: var(--mk-space-1);
+  margin: 0 var(--mk-space-4) var(--mk-space-4);
+  padding: var(--mk-space-3);
+  border: 1px solid var(--mk-color-border);
+  border-radius: var(--mk-radius-medium);
+  background: var(--mk-color-surface-muted);
+}
+[data-color-scheme] .fo-agent-block-title {
+  margin: 0;
+  font-size: var(--mk-type-ui-size);
+  line-height: var(--mk-type-ui-line);
+  font-weight: var(--mk-font-semibold);
+}
+[data-color-scheme] .fo-agent-block-detail {
+  margin: 0;
+  color: var(--mk-color-text-secondary);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+[data-color-scheme] .fo-agent-block-action {
+  margin-top: var(--mk-space-2);
+}
+
+/* The composer and the foot with Publish, under the body. */
+[data-color-scheme] .fo-agent-composer {
+  display: grid;
+  flex: none;
+  gap: var(--mk-space-2);
+  padding: var(--mk-space-3) var(--mk-space-4);
+  border-top: 1px solid var(--mk-color-border);
+}
+[data-color-scheme] .fo-agent-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--mk-space-2);
+  min-width: 0;
+}
+[data-color-scheme] .fo-agent-tools-end {
+  display: flex;
+  margin-left: auto;
+}
+[data-color-scheme] .fo-agent-foot {
+  display: grid;
+  flex: none;
+  gap: var(--mk-space-2);
+  padding: 0 var(--mk-space-4) var(--mk-space-4);
+}
+[data-color-scheme] .fo-agent-foot-note {
+  margin: 0;
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+  text-align: center;
+}
+/* Whose session a reader follows, in the composer's place. */
+[data-color-scheme] .fo-agent-aside {
+  flex: none;
+  margin: 0;
+  padding: var(--mk-space-3) var(--mk-space-4);
+  border-top: 1px solid var(--mk-color-border);
+  color: var(--mk-color-text-muted);
+  font-size: var(--mk-type-ui-small-size);
+  line-height: var(--mk-type-ui-small-line);
+}
+[data-color-scheme] .fo-agent-refusal {
+  display: grid;
+  gap: var(--mk-space-2);
+}
+
+/* The one-time code of the ChatGPT sign-in, in large mono for reading off. */
+[data-color-scheme] .fo-agent-code {
+  justify-self: start;
+  padding: var(--mk-space-2) var(--mk-space-3);
+  border: 1px solid var(--mk-color-border);
+  border-radius: var(--mk-radius-medium);
+  background: var(--mk-color-surface-muted);
+  font-family: var(--mk-font-mono);
+  font-size: 20px;
+  font-weight: var(--mk-font-semibold);
+  letter-spacing: 0.08em;
+}

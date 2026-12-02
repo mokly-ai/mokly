@@ -4,7 +4,10 @@ import { componentInput, componentMetadata } from "./metadata";
 import { staticNoop } from "./static-controls";
 
 export const textareaInput = componentInput({
-  ...componentMetadata("Textarea", "A labelled comment or review summary."),
+  ...componentMetadata(
+    "Textarea",
+    "A labelled comment, review summary or message to an agent.",
+  ),
   propSchema: {
     type: "object",
     additionalProperties: false,
@@ -12,6 +15,7 @@ export const textareaInput = componentInput({
     properties: {
       label: { type: "string" },
       value: { type: "string" },
+      placeholder: { type: "string" },
       error: { type: "string" },
       disabled: { type: "boolean" },
     },
@@ -20,14 +24,16 @@ export const textareaInput = componentInput({
   controls: {
     label: { kind: "text" },
     value: { kind: "text" },
+    placeholder: { kind: "text" },
     error: { kind: "text" },
     disabled: { kind: "boolean" },
   },
-  render: ({ label, value, error, disabled }, { viewport }) => (
+  render: ({ label, value, placeholder, error, disabled }, { viewport }) => (
     <div className="field-layout">
       <Textarea
         label={label}
         value={value}
+        placeholder={placeholder}
         error={error}
         size={viewport === "mobile" ? "lg" : "md"}
         numberOfLines={4}

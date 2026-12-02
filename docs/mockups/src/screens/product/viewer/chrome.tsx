@@ -13,6 +13,7 @@ import type { AccountLabel } from "./account-trigger";
 import { ViewerBar } from "./bar";
 import type { PublishedSubject } from "./published-slots";
 import { PublishedViewer } from "./published-viewer";
+import type { AgentSide } from "./published-viewer";
 import { StageCard } from "./stage-card";
 
 /**
@@ -37,12 +38,15 @@ type ViewerChromeProps = {
       published: true;
       /** Whether a panel or a sheet is open over the viewer. */
       layered?: boolean;
+      /** The agents panel open beside the stage. */
+      agent?: AgentSide;
       publication?: never;
       waiting?: never;
     }
   | {
       published?: false;
       layered?: never;
+      agent?: never;
       publication: ReactNode;
       /** The project read the route still runs, which the frame waits for. */
       waiting?: string;
@@ -78,6 +82,7 @@ export function ViewerChrome({
   comparisonBlocked = false,
   view = "all",
   waiting,
+  agent,
 }: ViewerChromeProps) {
   if (waiting !== undefined)
     return (
@@ -118,6 +123,7 @@ export function ViewerChrome({
           comparisonBlocked={comparisonBlocked}
           view={view}
           layered={layered}
+          {...(agent === undefined ? {} : { agent })}
         />
       ) : (
         <ViewerStage

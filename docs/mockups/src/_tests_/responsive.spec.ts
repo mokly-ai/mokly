@@ -65,7 +65,8 @@ for (const id of screens) {
       // package's shell, inside its `.mbk` root, shows the focus glow of
       // decision 38: no outline and a box shadow, on the link or, for a
       // catalogue row, on its pill. The cloud's own links keep the solid
-      // outline; a row that is a link or a choice as a whole draws it on its
+      // outline, also inside a host slot of that root, such as the agents
+      // panel's; a row that is a link or a choice as a whole draws it on its
       // list item, which takes the row's corners.
       const overlay = await page.locator(".fo-viewer-backdrop").count();
       const links = await plainLinks(page).all();
@@ -85,7 +86,9 @@ for (const id of screens) {
             (node.matches(".row-link, .row-choice") && node.closest("li")) ||
               node,
           ).outlineStyle,
-          shell: node.closest(".mbk") !== null,
+          shell:
+            node.closest(".mbk") !== null &&
+            node.closest("[data-mokly-slot]") === null,
         }));
         if (focus.shell) {
           expect(focus.outline).toBe("none");

@@ -25,9 +25,11 @@ test("the pane registry groups account, workspace and project settings", () => {
     panes.map((pane) => [pane.section, pane.id]),
     [
       ["You", "account"],
+      ["You", "agents"],
       ["Workspace", "workspace"],
       ["Workspace", "github"],
       ["Workspace", "members"],
+      ["Workspace", "workspace-agents"],
       ["Workspace", "billing"],
       ["Project", "project"],
       ["Project", "tokens"],
@@ -41,7 +43,7 @@ test("the pane registry groups account, workspace and project settings", () => {
 test("each pane is registered once and shares one component across viewports", async () => {
   const entries = await loadCatalogue();
   assert.deepEqual(settingsRegistryViolations(entries), []);
-  assert.equal(settingsSurfaces.length, 10);
+  assert.equal(settingsSurfaces.length, 12);
   const screen = entries.find(
     (entry) => entry.path === "product/settings/tokens",
   );

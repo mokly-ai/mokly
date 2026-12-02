@@ -52,7 +52,9 @@ surface, `viewer-canvas-panels.css` the panels that the slots open,
 which the application links, imports the stage, panel, settings, menu and
 check sheets, so every product drawing and the application draw those surfaces
 from the same rules. A Canvas sheet that only the drawings need loads only in the
-drawings whose modules import it.
+drawings whose modules import it. `agents.css` is one: the agents panel, its
+log, composer, notices and Publish, and the Connect modal's one-time code,
+which the app does not draw yet.
 `styles/fonts/` holds the self-hosted Geist and Geist Mono variable faces of the
 Canvas palette, copied from the `geist` npm package, with their SIL Open Font
 License. `styles/site/fonts/` holds the Instrument Serif face of the site's
@@ -265,8 +267,8 @@ their density.
 Canvas binds the shared semantic roles on every screen document's root, with
 its Firna theme, whose solid fill is the signal green. Component previews
 retain paper through `.paper-scope`.
-`textarea` stays registered with its variants while the screen that consumed
-it waits for the review phase; `switch` draws the project pane's Automatic
+`textarea` draws the agents panel's message field, with a placeholder in its
+own words; `switch` draws the project pane's Automatic
 builds setting, with its `working` word beside the label while that setting
 saves and its `waiting` form while the settings scope loads.
 Header, PageFrame and Card remain registered Design material without forcing

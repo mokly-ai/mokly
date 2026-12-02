@@ -104,6 +104,12 @@
   border-radius: var(--mk-radius-chrome);
   background: var(--fo-sample-ink-muted);
 }
+/* The hero action as an agent session changed it: the accent fill of the
+   frame's scheme, and wider. */
+.fo-sample-action-edited {
+  width: 160px;
+  background: var(--fo-sample-accent);
+}
 .fo-sample-cards {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

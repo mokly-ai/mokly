@@ -1,6 +1,7 @@
 import { Button } from "@firna/ui/button";
 import { Label } from "@firna/ui/typography";
 
+import { agentIcons } from "../screens/product/agent-icons";
 import { Icon, icons } from "../screens/product/icons";
 
 import { LeadLabel, TooltipHolder } from "./button-parts";
@@ -9,7 +10,7 @@ import { staticNoop } from "./static-controls";
 
 /**
  * Serializable glyph names an action may carry before its label, or instead
- * of it.
+ * of it: product icons, and the agents panel's own glyphs.
  */
 export const buttonIcons = [
   "github",
@@ -19,7 +20,15 @@ export const buttonIcons = [
   "signOut",
   "history",
   "settings",
+  "close",
+  "agent",
+  "send",
+  "stop",
+  "pick",
 ] as const;
+
+/** Every glyph a Button can draw, by its serializable name. */
+const buttonGlyphs = { ...icons, ...agentIcons } as const;
 
 /** The glyph vocabulary an action is allowed to draw. */
 export type ButtonIcon = (typeof buttonIcons)[number];
@@ -164,7 +173,7 @@ export const buttonInput = componentInput({
         size={size}
         block={block}
         numberOfLines={singleLine ? 1 : undefined}
-        icon={icon ? icons[icon] : undefined}
+        icon={icon ? buttonGlyphs[icon] : undefined}
         shape={glyph ? "square" : undefined}
         minTouchTarget={viewport === "mobile" ? touchTarget : undefined}
         hitSlop={viewport === "mobile" ? undefined : 8}

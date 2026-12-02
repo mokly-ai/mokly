@@ -665,6 +665,13 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
 - Mokly's own API keys are hidden logins of the gateway. They are API keys,
   never subscriptions.
 - Logins are stored encrypted and never reach a sandbox.
+- My calls of 2026-12-02, from the mockups: two panes hold the logins, both
+  titled Agents, one in the You section and one in the Workspace section.
+  Each lists Claude and Codex with the kind of its login and a row menu with
+  Replace and Remove, or with Connect. Connect opens a modal with a switch of
+  the kinds that the pane offers, as Conductive's Connect form does. The
+  settings rail names each group by its section, so that assistive
+  technology tells the two Agents links apart.
 
 **Usage (decisions 11, 13 and 17)**
 
@@ -698,6 +705,24 @@ My calls of 2026-12-02, from the brainstorm of that day:
 - A monthly runbook compares the usage ledger with the providers' reports,
   because a stream that ends early can lose its last usage numbers.
 
+My calls of 2026-12-02, from the mockups of Milestone 1:
+
+- The screens call the sandbox minutes of a pool "session minutes".
+  Reason: "sandbox" is an internal noun, which stays out of primary copy.
+- While a turn runs on Mokly credits, one line over the composer says what
+  is left this month. Low credits and overage take the warning ink, and on
+  Free the line names the member's own trial credit. A notice takes the
+  composer's place when no login can run the next turn, or when a Free
+  workspace's minutes are spent.
+- Billing shows the pool under the plan: the session minutes, the Mokly
+  credits and the overage of the month, the reset day, and the owner's
+  overage limit field. An admin reads the limit as a fact.
+- The pricing page states the pools in an Agents group of its comparison
+  table, and its plan frames stay as they are.
+- `docs/mockups/src/fixtures/agent-usage.ts` holds the placeholder amounts
+  of decision 17 in one object, `poolAmounts`. The pricing page's test copy
+  repeats them as literals.
+
 **Connected machines (decision 12)**
 
 - The plan `mokly-connect` builds the link. Mokly's sandboxes run
@@ -727,6 +752,39 @@ My calls of 2026-12-02, from the brainstorm of that day:
 - The copy keeps "Publish to {branch}", as the product direction and the
   site use it.
 
+My calls of 2026-12-02, from the mockups of Milestone 1:
+
+- The panel takes 360px of the `sidePanel` slot on desktop. On a phone it
+  opens as the package's `FloatingPanel` bottom sheet at its compact height,
+  so that a strip of the stage stays visible for a pick. It opens at its
+  expanded height where a notice or a refusal stands under the log.
+- The Agent control leads the full bar's end slot, with its label and the
+  agent glyph. The compact bar draws its glyph alone before More. Reason:
+  the panel is a control of its own, not a row of the menu.
+- While the panel shows a session, the pill says Session in place of the
+  publication's state, and the stage shows the session's screens. Reason:
+  the pill says what the stage shows.
+- A pick ends as a selection, as the viewer's `PickEnd` reason `selected`
+  says. The frame and Inspect select the element, and the composer holds its
+  chip. The sent message keeps the chip.
+- The log shows a turn as the runner reports it: the message, the steps, a
+  diff for each changed file, and the reply. The newest entries stay at the
+  log's foot.
+- Publish shows only while the session holds unpublished changes, and Send
+  keeps the secondary tone. Reason: Publish is the panel's one filled
+  action.
+- Where Publish opens a pull request, a line under Publish says so before
+  the press. When GitHub refuses a commit that the rule read allowed, the
+  panel offers Open pull request. Reason: it is the way of decision 5 D for
+  a protected branch.
+- After Publish opens a pull request, the bar keeps the branch of the route.
+  The log names the pull request and the session's new branch.
+- With no session open, the panel lists the sessions on the branch, and a
+  row opens one to follow. Only its starter sends messages and publishes. A
+  reviewer's panel lists the sessions and offers no start.
+- The drawings of Free sessions use a public project, because decision 16
+  refuses sessions on a private project on Free.
+
 ## Milestone 1: Mockups
 
 Tags: mockup
@@ -740,27 +798,32 @@ Draw the agents panel and the login panes in the cloud mockups under
 - [ ] Import the connect screens that `mokly-connect` Milestone 1 draws:
       "Connect a machine" and the machine states. This TODO waits for the
       approval and the mockups of the plan `mokly-connect`.
-- [ ] Draw the agent control in the viewer bar, and the panel in `sidePanel`
+- [x] Draw the agent control in the viewer bar, and the panel in `sidePanel`
       on desktop and as a sheet on mobile.
-- [ ] Draw each panel state: no session, starting, installing, ready,
+- [x] Draw each panel state: no session, starting, installing, ready,
       working with a streamed reply and tool steps, a picked element chip, a
       diff for each file, turn failed, sandbox lost, no login, and stopped.
-- [ ] Draw the session screens on the stage while a session is open.
-- [ ] Draw Publish and its results: published, pull request opened, branch
+- [x] Draw the session screens on the stage while a session is open.
+- [x] Draw Publish and its results: published, pull request opened, branch
       moved, refused by branch protection, and the App permission missing.
-- [ ] Draw the refused start: a private project on Free (decision 16), and
+- [x] Draw the refused start: a private project on Free (decision 16), and
       a fork pull request.
-- [ ] Draw the credit notices in the panel: on Mokly credits, low, spent on
+- [x] Draw the credit notices in the panel: on Mokly credits, low, spent on
       Free, and in overage on Team.
-- [ ] Draw the pool, the overage and its limit in the Billing pane, and the
+- [x] Draw the pool, the overage and its limit in the Billing pane, and the
       plan rows of the pricing page, with the amounts of decision 17.
-- [ ] Draw the recommended option of each open decision.
-- [ ] Draw the personal logins in the You section and the workspace login
+- [x] Draw the recommended option of each open decision.
+- [x] Draw the personal logins in the You section and the workspace login
       in the Workspace section of settings.
-- [ ] Run the mockup checks named in `AGENTS.md` and
+- [x] Draw a reviewer's panel, which follows sessions and starts none, and a
+      turn on the member's own trial credit on Free.
+- [x] Run the mockup checks named in `AGENTS.md` and
       `docs/mockups/README.md`. Smoke-test the changed pages.
-- [ ] Update the design and the TODOs of this plan for each problem that the
+- [x] Update the design and the TODOs of this plan for each problem that the
       mockups show.
+
+The check logs and the smoke-test screenshots are in
+`.context/agents-panel/mockups/`.
 
 ## Milestone 2: Documentation and protocol
 
@@ -776,7 +839,11 @@ Depends on: 1
       format and the routes.
 - [ ] Add Contents write and the commit rules to `github-app.md`.
 - [ ] Add the agent control and the `sidePanel` use to `viewer-chrome.md`,
-      and the login panes to `settings-dialog.md`.
+      and the login panes to `settings-dialog.md`. The compact bar keeps the
+      agent glyph before More.
+- [ ] List the agents panel drawings in `product-mockups-viewer.md`, and the
+      Agents panes and the agent pool in `product-mockups-settings.md`. Say
+      in `mockups.md` that the panel's composer draws `design/textarea`.
 - [ ] Add the session routes to `rest-api.md`, and the sessions to
       `docs/architecture/cloud.md`.
 - [ ] Write `docs/protocol/cloud/agent-usage.md` with a status line: the
@@ -861,6 +928,11 @@ Depends on: 1, 6
 
 - [ ] Add the personal login pane and the workspace login pane in
       `packages/app`, from `@mokly/ui` parts.
+- [ ] Name each group of the settings rail by its section, as the drawings
+      do, so that assistive technology tells the two Agents panes apart.
+- [ ] Give the Agents drawings in
+      `docs/mockups/src/_tests_/owners/agent-logins.ts` the app's files in
+      place of their pending owners.
 
 ## Milestone 8: Model gateway
 
@@ -945,6 +1017,15 @@ Depends on: 1, 11, 12
       picked element, and fills `sidePanel`. It polls every 3 seconds until
       Milestone 5 lands.
 - [ ] Add the credit notices.
+- [ ] Add the Agent control to the app's bar, and in the same change draw it
+      in the bar of every ready viewer drawing. The parity check refuses the
+      drawn label until the app writes it, so the drawings of Milestone 1
+      draw it in the agents panel's drawings only. Grow the bar's one switch
+      width in `viewer-bar.css`, so that the full bar keeps every control
+      whole.
+- [ ] Give the agents panel drawings in
+      `docs/mockups/src/_tests_/owners/agent-panel.ts` the app's files in
+      place of their pending owners.
 
 ## Milestone 14: Publish to the branch
 
@@ -1012,7 +1093,9 @@ Depends on: 2, 4, decision 17 for the amounts
 - [ ] Add the metered overage price, the owner's monthly limit, and the
       monthly reset.
 - [ ] Write the amounts of decision 17 into `CATALOGUE`, `billing.md`,
-      `site-pricing.md`, the site's plan facts and the mockups. Change them
+      `site-pricing.md`, the site's plan facts and the mockups: `poolAmounts`
+      in `docs/mockups/src/fixtures/agent-usage.ts` and the expected copy in
+      `docs/mockups/src/_tests_/design-site-pricing-copy.ts`. Change them
       again only if Milestone 17's check needs it.
 
 ## Milestone 20: Usage screens
@@ -1022,6 +1105,9 @@ Tags: ui
 Depends on: 1, 19
 
 - [ ] Add the pool, the overage and its limit to the Billing pane.
+- [ ] Draw the pool in the canonical Billing drawings once the app's pane
+      draws it, in place of the `product/settings/billing/agents`
+      situations, and give their owners the app's files.
 
 ## Milestone 21: Usage sink follow-ups in the agent-runner repository
 

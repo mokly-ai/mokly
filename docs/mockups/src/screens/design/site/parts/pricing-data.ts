@@ -3,8 +3,11 @@
  * of `docs/protocol/cloud/billing.md` and the writes that
  * `docs/protocol/cloud/billing-plan-gates.md` gates; the open-source plan is
  * the MIT-licensed Mokly CLI. The comparison's rows live here; the resolved
- * questions live in `pricing-questions-data.ts`.
+ * questions live in `pricing-questions-data.ts`. The amounts of the agent
+ * pools come from the one object that the product drawings read too.
  */
+
+import { poolFacts } from "../../../../fixtures/agent-usage";
 
 /** One of the three plans, in the order the page draws them. */
 export type PricingPlanKey = "openSource" | "free" | "team";
@@ -107,6 +110,48 @@ export const PRICING_GROUPS: readonly PricingGroup[] = [
       },
     ],
     title: "Mokly Cloud",
+  },
+  // status: "ahead" (agent sessions, Claude, Codex)
+  {
+    rows: [
+      {
+        label: "Agent sessions",
+        values: {
+          free: "Public projects",
+          openSource: false,
+          team: "Every project",
+        },
+      },
+      {
+        label: "Session minutes",
+        values: {
+          free: poolFacts.freeMinutes,
+          openSource: false,
+          team: poolFacts.teamMinutes,
+        },
+      },
+      {
+        label: "Mokly credits",
+        values: {
+          free: poolFacts.trialCredit,
+          openSource: false,
+          team: poolFacts.teamCredits,
+        },
+      },
+      {
+        label: "Overage",
+        values: {
+          free: false,
+          openSource: false,
+          team: "List price, up to a limit you set",
+        },
+      },
+      {
+        label: "Your own model logins",
+        values: { free: true, openSource: false, team: true },
+      },
+    ],
+    title: "Agents",
   },
   {
     rows: [

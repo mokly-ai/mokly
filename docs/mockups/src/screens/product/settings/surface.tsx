@@ -20,7 +20,9 @@ import { paneScreenPath, panes, sections } from "./panes";
 /**
  * The section rail. A pane in `unaddressed` has no address yet, so its entry
  * draws itself, disabled and with no link, as a control with a known label
- * does while a read runs.
+ * does while a read runs. Each section is a group named by its label, so two
+ * panes with one title, such as Agents under You and under Workspace, keep
+ * their section in their name for assistive technology.
  */
 function Rail({
   current,
@@ -32,8 +34,18 @@ function Rail({
   return (
     <nav className="fo-dialog-sections" aria-label="Settings sections">
       {sections.map((section) => (
-        <div className="fo-nav-group" key={section}>
-          <span className="fo-group-label">{section}</span>
+        <div
+          className="fo-nav-group"
+          key={section}
+          role="group"
+          aria-labelledby={"settings-rail-" + section.toLowerCase()}
+        >
+          <span
+            className="fo-group-label"
+            id={"settings-rail-" + section.toLowerCase()}
+          >
+            {section}
+          </span>
           <div className="fo-nav">
             {panes
               .filter((pane) => pane.section === section)

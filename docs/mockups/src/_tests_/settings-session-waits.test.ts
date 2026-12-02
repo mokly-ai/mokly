@@ -164,9 +164,11 @@ test("the Billing route's wait draws each pane it has no address for disabled, w
   );
   assert.deepEqual(entries, [
     ["Account", "", "product/settings/account"],
+    ["Agents", "", "product/settings/agents"],
     ["Workspace", "", "product/settings/workspace"],
     ["GitHub accounts", "", "product/settings/github"],
     ["Members", "", "product/settings/members"],
+    ["Agents", "", "product/settings/workspace-agents"],
     ["Billing", "", "product/settings/billing"],
     ["Project", "true", ""],
     ["Publishing tokens", "true", ""],

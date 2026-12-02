@@ -173,7 +173,7 @@ export const seatAmounts = { editor: 2000, collaborator: 500 } as const;
 export const trialDays = 7;
 
 /** One amount as a pane shows it, from the cents Mokly answers with. */
-function money(cents: number): string {
+export function money(cents: number): string {
   return "$" + (cents / 100).toFixed(cents % 100 === 0 ? 0 : 2);
 }
 
@@ -188,7 +188,7 @@ function seatKind(role: string): "editor" | "collaborator" {
  * which the access pane lists: a grant occupies a seat exactly as a membership
  * does. The pending invitation occupies none.
  */
-const editorsInUse = membership.active.filter(
+export const editorsInUse = membership.active.filter(
   (person) => seatKind(person.role) === "editor",
 ).length;
 const collaboratorsInUse = 1;

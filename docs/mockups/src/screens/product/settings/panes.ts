@@ -10,6 +10,13 @@ export const panes = [
     summary: "Your name, email and GitHub connection",
   },
   {
+    id: "agents",
+    title: "Agents",
+    section: "You",
+    icon: "tokens",
+    summary: "Your logins for Claude and Codex",
+  },
+  {
     id: "workspace",
     title: "Workspace",
     section: "Workspace",
@@ -29,6 +36,13 @@ export const panes = [
     section: "Workspace",
     icon: "members",
     summary: "People, roles and invitations",
+  },
+  {
+    id: "workspace-agents",
+    title: "Agents",
+    section: "Workspace",
+    icon: "tokens",
+    summary: "Logins for every member’s sessions",
   },
   {
     id: "billing",

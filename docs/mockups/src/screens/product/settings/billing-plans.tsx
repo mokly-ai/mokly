@@ -73,12 +73,15 @@ export function TeamPlan({
   role,
   opening = false,
   host = "browser",
+  children,
 }: {
   plan: Plan;
   role: Role;
   /** Manage billing's write is running. */
   opening?: boolean;
   host?: Host;
+  /** Sections under the plan's facts, such as the agent pool. */
+  children?: ReactNode;
 }) {
   const manageable = canManageBilling(role);
   return (
@@ -120,6 +123,7 @@ export function TeamPlan({
           )
         )}
       </section>
+      {children}
     </div>
   );
 }
@@ -182,12 +186,15 @@ export function FreePlan({
   role,
   opening = false,
   host = "browser",
+  children,
 }: {
   verified?: boolean;
   role: Role;
   /** Upgrade to Team's write is running. */
   opening?: boolean;
   host?: Host;
+  /** Sections under the plan's headline, such as the agent pool. */
+  children?: ReactNode;
 }) {
   const manageable = canManageBilling(role);
   return (
@@ -195,6 +202,7 @@ export function FreePlan({
       <StateMessage title={billing.copy.freeHeadline} icon="project">
         Every project is public.
       </StateMessage>
+      {children}
       <Section title="Team">
         {verified && (
           <Facts
