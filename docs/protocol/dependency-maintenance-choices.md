@@ -52,6 +52,16 @@ needed and how to write it.
   Vite 8.0.0 was rejected, because its advisories fail the audit and no
   reviewed exception can cover an aliased package.
 
+- `@storybook/builder-vite`, `@storybook/nextjs-vite`, and
+  `@storybook/react-vite` 10.6.2 are exact development pins, and the lockfile
+  installs `storybook` 10.6.2. That release is the floor of `^10.6.2`, the
+  tested Storybook range that Mokly's messages name, and a test fails when the
+  installed `storybook` release differs from that floor. Raise the pins, the
+  locked release, and the floor of the range together. Decision: the tests
+  run the floor of the Vite and Storybook ranges from the workspace lockfile,
+  so a declared floor cannot drift from the tested release, and CI needs no
+  new job.
+
 - `react-native-reanimated` 4.3.4 stays on its 4.3 line through a tilde range.
   Releases 4.4 through 4.6 each need a newer `react-native-worklets` line (0.9
   through 0.12), which the root `^0.8.3` range excludes. Move to one of them

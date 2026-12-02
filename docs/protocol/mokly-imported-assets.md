@@ -121,8 +121,9 @@ token.
 While it composes a document, the core replaces each asset token of its
 generation with the URL of the delivered asset. It replaces a token in each
 attribute value, in text, and in the
-[collected styles](./mokly-sidecar.md#style-collection) in the head. The URL
-keeps a query or a fragment that code appended to the token. The URL is
+[collected styles](./mokly-sidecar.md#style-collection) in the head. It keeps
+a token in an HTML comment, because a browser loads no URL from a comment. The
+URL keeps a query or a fragment that code appended to the token. The URL is
 relative to the route of that document, so one fragment in two documents at
 different depths gets a different URL in each. The URL encodes the route as a
 [stylesheet asset link](./mokly-imported-styles-assets.md#assets-links-and-delivery)

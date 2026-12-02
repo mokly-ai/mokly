@@ -1,6 +1,6 @@
 # Vite Adapter Storybook Setup
 
-Status: Under `@storybook/nextjs-vite`, a folder whose parent is not the source root does not get the Next.js dotenv values of its parent yet. When its `main.*` gives no `nextConfigPath`, Next.js loads the config and the dotenv files of the source root. A relative `nextConfigPath` also resolves from the source root. The [Next.js plugin directory item](../../plans/follow-ups/nextjs-vite-config-root.md) fixes both cases.
+Status: Under `@storybook/nextjs-vite`, a folder whose parent is not the source root does not get the Next.js dotenv values of its parent yet. When its `main.*` gives no `nextConfigPath`, Next.js loads the config and the dotenv files of the source root. A relative `nextConfigPath` also resolves from the source root. The [Next.js plugin directory item](../../plans/follow-ups/nextjs-vite-config-root.md) fixes both cases. CI tests only Storybook 10.6.2, the floor of the tested Storybook range `^10.6.2`, and no newer Storybook 10 release. The [version range item](../../plans/follow-ups/vite-version-range-ci.md) decides how CI tests the newest release of the range.
 
 This page continues the [Vite adapter contract](./mokly-vite-adapter.md). It
 defines Storybook's setup under the adapter, the fonts of `next/font`, the

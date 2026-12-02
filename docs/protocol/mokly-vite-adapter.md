@@ -1,6 +1,6 @@
 # Vite Adapter
 
-Status: A Vite diagnostic still cuts a path at a `)`, and it can keep an absolute path that `:`, `=`, or `|` joins to a path under a known root. The [path boundary item](../../plans/follow-ups/story-reason-path-boundaries.md) gives the rewrite one path-end rule.
+Status: A Vite diagnostic still cuts a path at a `)`, and it can keep an absolute path that `:`, `=`, or `|` joins to a path under a known root. The [path boundary item](../../plans/follow-ups/story-reason-path-boundaries.md) gives the rewrite one path-end rule. CI tests only two releases of the `vite` peer range: its floor, Vite 8.1.6, and Vite 8.3.8 of the lockfile. No test runs a newer Vite 8 release. The [version range item](../../plans/follow-ups/vite-version-range-ci.md) decides how CI tests the newest release of the range.
 
 This page extends the [sidecar bundling contract](./mokly-sidecar.md#bundling)
 and the [module source rules](./mokly-sidecar-modules.md). It defines the Vite

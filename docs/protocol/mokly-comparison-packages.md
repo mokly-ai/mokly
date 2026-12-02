@@ -79,7 +79,10 @@ workspace package, the
 apply first to a specifier that names no package. A setup alias whose target
 is a path keeps that target, as a relative import does. When Node loads a module
 for the Vite config at run time, such as the target of a computed `require`,
-Mokly keeps an existing build file on the selected side, as in step 4.
+and when it loads React and React DOM, Mokly keeps an existing build file on
+the selected side, as in step 4. Mokly never externalizes a repository file,
+so a workspace package that the setup's `ssr.external` names still compiles
+through the setup and gets its source as every other import does.
 `resolveExtensions` has no effect under the adapter, so step 3 tries `.tsx`,
 `.ts`, `.jsx`, and `.js`, in this order.
 

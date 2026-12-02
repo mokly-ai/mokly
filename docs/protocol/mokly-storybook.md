@@ -14,6 +14,10 @@ composed args, argTypes, parameters, and tags of each story. When
 [resolution rule](./mokly-storybook-main.md#the-framework-lookup), `bundle`
 fails with `bundle-failed` that names the missing package.
 
+Decision: the sidecar renders each story on the server, as it renders every
+other entry, so Mokly keeps its usage and CSS evidence. A DOM emulator was
+rejected, and so was a browser capture of failed stories or of every story.
+
 Mokly reads these forms of stories files:
 
 - CSF 2: a default-export meta and function stories with static `args` and
@@ -101,7 +105,8 @@ required keys, from the props of every included story under the
 [entry props contract](./mokly-entry-props.md#schema-inference). Each included
 story renders with its own non-data args and exactly the data props of its
 render request. A data arg that the render request leaves out is not in the
-story's args.
+story's args. A requested data prop wins over a non-data arg of the story with
+the same key, as Storybook lays extra args over the story's own args.
 
 Decision: each story shows, edits, compares, and renders exactly its own args,
 so that each story renders as in Storybook. A render that lays the requested
@@ -112,6 +117,10 @@ for each story, because some args then have no control.
 
 Under the [story component use rules](./mokly-story-component-uses.md), each
 other render of the meta's `component` records an instance of this entry.
+Decision: such a render records a use with no change to the screens, so
+projects get usage evidence as their screens are. Leaving such a render
+unrecorded was rejected, and so was a `fromStories` helper that each screen
+calls.
 
 ## Args And Props
 
@@ -156,10 +165,13 @@ outside the bounds gives a `props-control-bounds` warning under the
 The entry's title is the last segment of the meta `title`. Without a meta
 `title`, the entry's title is the display name of the meta's component, else
 the component's name, else the slug derived from the file name under the
-[slug rule](./mokly-entry-modules.md#slugs). A variant's title is its story
-name as Storybook gives it: the `name` of a story object, else the story's
-`storyName`, else its export name in start case, such as `Large Button` for
-`LargeButton`. Decision: the catalogue shows the names of Storybook's sidebar.
+[slug rule](./mokly-entry-modules.md#slugs). A CSF Factories meta whose
+`title` is `ComposedStory` counts as a meta without a `title`, because
+Storybook writes that placeholder into a factories meta that has no title. A
+variant's title is its story name as Storybook gives it: the `name` of a story
+object, else the story's `storyName`, else its export name in start case, such
+as `Large Button` for `LargeButton`. Decision: the catalogue shows the names of
+Storybook's sidebar.
 
 The entry's tags are the custom tags of the first included story. Each
 variant's tags are the custom tags of its own story. A custom tag is a

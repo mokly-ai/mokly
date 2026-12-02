@@ -190,7 +190,12 @@ render fails the screen with `html-slot`.
 
 The [Storybook stories contract](./mokly-storybook.md) defines how the
 sidecar reads stories files, which stories `describe` lists, and how
-`renderStory` prepares and renders a story.
+`renderStory` prepares and renders a story. It gives a
+[failed view](./mokly-storybook-failures.md#failed-views) as a story failure
+with the story id, the story name, and the reason, and the core writes the
+error document and the warning. Decision: the failure is a result, not an
+error reply, because the sidecar knows the story names and the roots of the
+reason's paths, and the core owns documents, usage, and warnings.
 
 `readStorybook` loads one folder's `main.*` for a
 [read before discovery](./mokly-storybook-main.md#reads-before-discovery).

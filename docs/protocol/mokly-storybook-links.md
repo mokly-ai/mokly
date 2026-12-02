@@ -133,6 +133,12 @@ link opens a new tab, so the reader keeps their place, their prop edits, and
 the page of a React host. The same tab was rejected, because leaving the page
 discards the prop edits.
 
+Every link of the shell that leaves the catalogue takes the form of this link:
+its words, then the external-link icon, then the screen-reader label
+`(opens in a new tab)`, and it opens a new tab with `rel="noreferrer"`.
+Decision: one form serves every external link, so that later external links
+look and read the same.
+
 ## Added And Removed Entries
 
 The page of an entry that Changes reports as `added` has no Storybook row,

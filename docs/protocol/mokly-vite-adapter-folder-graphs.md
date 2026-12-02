@@ -91,6 +91,14 @@ of its package, so a package's stylesheet compiles with the setup of its own
 Storybook. The first folder for every such stylesheet was rejected, because a
 package's stylesheet would then compile with the setup of another package.
 
+Decision: a file that no other rule places takes the first folder, so it
+compiles with a Storybook setup and its resolve conditions, as in a catalogue
+with one folder, and no extra Vite server starts. Rejected: the app setup of
+the configuration directory, which lacks the plugins and the resolve
+conditions of the Storybook setups, a required choice in the optional file, a
+field that maps directories to folders, and one setup merged from every
+folder.
+
 Decision: one React serves every graph, because hooks fail when one render
 uses two copies of React, and the first folder's setup selects it, as for the
 entries of a root without a folder. Rejected: a React for each graph, a React

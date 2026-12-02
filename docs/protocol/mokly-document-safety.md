@@ -49,6 +49,11 @@ Failure is `build-invalid` with
 - `<input> must be disabled` or `<input> must have checkbox type`;
 - `the template must contain one owned stylesheet`.
 
+Decision: the reason for a `data:` URL names its fix where the author sees it,
+because a configured `dataurl` loader makes such URLs, and Mokly delivers
+imported files without a loader. A reason without the advice was rejected, and
+so was a migration step in the guide alone.
+
 Reject unsafe output rather than silently removing markup. A rejected document
 fails `build`; Serve keeps the last good generation, as for every other render
 failure.

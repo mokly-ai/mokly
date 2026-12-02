@@ -95,11 +95,14 @@ records nothing in two cases:
 - Another use has the same `ref` value and equal props.
 - Other code changes its props before it renders, such as with `cloneElement`.
 
-An element of a class component with an explicit `ref` records no use.
+The first answer for the props of such a use holds for the whole render,
+also an answer that records nothing. An element of a class component with an
+explicit `ref` records no use.
 
 Decision: a use that Mokly cannot match to one invocation records nothing,
 because a wrong instance is worse than a missing one. A missing instance keeps
-its output in the comparison that contains it.
+its output in the comparison that contains it. A second answer in the same
+render was rejected, because it would change the order of the render's hooks.
 
 ## Class Renders
 
@@ -126,9 +129,12 @@ Mokly compiles a component when a
 [repository-owned module](./mokly-authoring.md#module-attribution-and-discovery)
 defines it at its top level, under a name or as its default export, on both
 compile paths. Workspace package sources count as repository-owned modules. A
-component in another form, such as one in a destructured binding, counts as
-one that Mokly does not compile. Mokly runs installed packages as they ship,
-also when it bundles them.
+top-level `let` or `var` binding, a value inside a TypeScript-only assertion
+such as `as` or `satisfies`, and a top-level assignment to such a binding also
+count as top-level definitions, because the declaration keyword and type-only
+syntax must not change the rendered result. A component in another form, such
+as one in a destructured binding, counts as one that Mokly does not compile.
+Mokly runs installed packages as they ship, also when it bundles them.
 
 Two kinds of element render through a Mokly element in their place:
 

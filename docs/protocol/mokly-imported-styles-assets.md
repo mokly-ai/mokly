@@ -55,6 +55,9 @@ The extension of an asset is the text after the last dot of the last path
 segment. A name without a dot in its last segment has no extension, so it
 fails with the
 [unsupported extension diagnostic](./mokly-imported-styles-errors.md#build-build-invalid).
+Decision: stylesheet assets and JavaScript asset imports read the extension by
+one rule, so a file without an extension never passes as an asset type. A
+whole name as the extension was rejected.
 
 Assets that JavaScript imports share this delivery and its routes, and they
 can have more types. [JavaScript Asset Imports](./mokly-imported-assets.md)
