@@ -2,14 +2,14 @@
 
 - **Severity:** Low (estimate). **Effort:** Small (estimate). **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-10-30, from the closed [PR #39](https://github.com/mokly-ai/mokly-cloud/pull/39), whose Markdown checks the re-land did not bring back. Updated on 2026-10-30 with the slugger follow-up of the deleted `plans/documentation-skill-alignment.md`.
-- **Location:** `tests/markdown_links.test.ts:47-72`, the anchor reader, and `:85-133`, the link resolution.
+- **Added:** 2026-10-30, from the closed [PR #39](https://github.com/mokly-ai/mokly-cloud/pull/39), whose Markdown checks the re-land did not bring back. Updated on 2026-10-30 with the slugger follow-up of the deleted `plans/documentation-skill-alignment.md`. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the term **Markdown link check** adds the check of follow-up paths and the missing AGPL paths.
+- **Location:** `tests/markdown_links.test.ts:62-87`, the anchor reader, and `:142-204`, the link resolution.
 - **Reason:** Every option that adds a rule adds stricter validation, and the user answers that.
 - **Checked:** 2026-11-17, in this repository after the cloud moved in. The cloud link stage is gone. The Markdown link test of this repository now checks the cloud docs too. It resolves `<a id>` and `<a name>` anchors, still follows GitHub's slug rules only in part, and does not reject ignored targets. No current scan of all links ran.
 - **Category:** Process.
 
 - **Terms:**
-  - **Markdown link check:** `tests/markdown_links.test.ts`, which the Viewer suite of `cargo xtask check` runs once. It checks that each local link in `AGENTS.md`, `docs/`, `plans/`, every `README.md`, and the Markdown files under the AGPL paths (`apps/`, the `mkc-` crates, `packages/tokens/`, `infra/`, and `scripts/cloud/`) resolves. In a site page under `apps/site/src/content/`, a root-relative link must name a route of the site. Before the move, the old cloud repository ran `cargo xtask markdown-links`, stage 9 of its gate, over every Markdown file that Git listed.
+  - **Markdown link check:** `tests/markdown_links.test.ts`, which the Viewer suite of `cargo xtask check` runs once. It checks that each local link in `AGENTS.md`, `docs/`, `plans/`, every `README.md`, and the Markdown files under the AGPL paths (`apps/`, the `mkc-` crates, `packages/app/`, `packages/desktop/`, `packages/tokens/`, `infra/`, and `scripts/cloud/`) resolves. Since 2026-12-02 the test also requires each code-span `plans/follow-ups/*.md` path in a **Related** or **Previous examples** field to name a file that exists, at `tests/markdown_links.test.ts:206-221`. In a site page under `apps/site/src/content/`, a root-relative link must name a route of the site. Before the move, the old cloud repository ran `cargo xtask markdown-links`, stage 9 of its gate, over every Markdown file that Git listed.
   - **Fragment:** The `#name` part of a link, which must name a heading anchor of the target document.
   - **Explicit anchor:** An HTML `id` or `name` attribute in a Markdown file that a fragment can target.
 - **Background:** The list below gives the facts.

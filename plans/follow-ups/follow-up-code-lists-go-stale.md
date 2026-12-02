@@ -3,7 +3,10 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-21, from `calummoore/mokly-cheaper-sidecar-describe-dlz0`,
-  review round 1: the wider fix of finding 2.
+  review round 1: the wider fix of finding 2. Updated on 2026-12-02 on the
+  branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the
+  **Left out** field names the link check of follow-up paths that Cal approved
+  that day.
 - **Location:** `skills/plans/references/follow-up-items.md`, section "Keeping
   an item current", in the `Firna-AI/skills` repository.
 - **Reason:** The fix is a new rule in the shared `plans` skill, which changes
@@ -44,8 +47,12 @@
     pattern and the command that lists the places, next to the list.
     Effort: Small.
 - **Left out:** A check that resolves each code pointer under `plans/`,
-  because it cannot see a missing pointer. A test over item text, because the
-  `testing` skill says plans never get a test.
+  because it cannot see a missing pointer. A test over the code places in item
+  text, because the `testing` skill gives plans no test apart from a link
+  check. The check that Cal approved on 2026-12-02 in
+  `tests/markdown_links.test.ts` is such a link check: each follow-up path in
+  a **Related** or **Previous examples** field must name a file that exists.
+  It reads no code place.
 - **Wider fix:** B. It lets each reader find the current places.
 - **Previous examples:** `plans/follow-ups/sidecar-boot-and-encoding.md`
   missed `pnp-json.ts:3` after #413.

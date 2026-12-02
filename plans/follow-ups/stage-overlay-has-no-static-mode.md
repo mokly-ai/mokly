@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-11-17, from the gap list `plans/follow-ups/mokly-upstream-gaps-to-file.md`, which the Mokly 0.18.0 upgrade of the cloud wrote on 2026-11-02 on the branch `calummoore/mokly-cli-upgrade`. The move of Mokly Cloud into this repository split that list into items. Updated on 2026-12-01 on the branch `calummoore/json-data-views-mm0d`: the cloud mockups no longer draw stage overlay content.
+- **Added:** 2026-11-17, from the gap list `plans/follow-ups/mokly-upstream-gaps-to-file.md`, which the Mokly 0.18.0 upgrade of the cloud wrote on 2026-11-02 on the branch `calummoore/mokly-cli-upgrade`. The move of Mokly Cloud into this repository split that list into items. Updated on 2026-12-01 on the branch `calummoore/json-data-views-mm0d`: the cloud mockups no longer draw stage overlay content. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the **Related** link to the deleted item of the private comparison overlay went, because that overlay is gone. A new **Related** link names the item that lists the overlay's leftovers.
 - **Location:** `packages/ui/src/embedded-layout/host-slot.tsx:63-118`, the `StageOverlay` slot. `packages/ui/src/embedded-layout/embedded-layout.tsx:56`, the public `stageOverlay` field of `EmbeddedSlots`, and `:216-218`, which passes it to `StageOverlay`.
 - **Reason:** A fix adds a public field to the `stageOverlay` slot of `EmbeddedSlots` in `@mokly/ui`, which the user decides.
 
@@ -30,7 +30,7 @@
 - **Wider fix:** B. Each static drawing then uses the package slot.
 - **Previous examples:** `HighlightMask` has a static depiction for the same reason. `EmbeddedLayout` already takes `interactive`, a static-depiction prop, at `packages/ui/src/embedded-layout/embedded-layout.tsx:104-109`, which is the closest model for B. `docs/mockups/src/components/responsive-menu.tsx:133-137` and `docs/mockups/src/screens/product/viewer/published-canvas.ts:55-59` draw other package parts that cannot measure in a static document.
 - **Related:**
-  - `plans/follow-ups/private-comparison-overlay-blocks-current.md`, same code: its overlay was the only stage overlay content of the app and of the mockups. The change that adds the host transport removes it and deletes that item.
   - `plans/follow-ups/workspace-presentation-rule-not-exported.md` and `plans/follow-ups/viewer-data-hides-detail-paths.md`, same class: a mockup or a host copies package behaviour that the package does not give in a usable form.
+  - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same lines: it lists the stale facts of this item that a later branch updates.
 - **Recommendation:** B. Mockups then draw the package component, as `docs/mockups/README.md:28-30` asks for the viewer family: a static depiction of `@mokly/ui` parts that keeps the package's own look. No mockup needs it today, so A costs nothing until a mockup draws overlay content again.
 - **Action:** ask the user, because B adds a public field to `@mokly/ui`, which no requirement covers.

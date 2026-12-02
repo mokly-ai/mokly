@@ -100,9 +100,6 @@
 .header-compact {
   gap: var(--mk-space-4);
 }
-.header-compact .desktop-navigation {
-  display: none;
-}
 .site-footer {
   display: flex;
   align-items: start;
@@ -170,9 +167,6 @@
   .site-header nav,
   .header-actions {
     gap: var(--mk-space-3);
-  }
-  .site-header .desktop-navigation {
-    display: none;
   }
   .site-footer {
     display: grid;

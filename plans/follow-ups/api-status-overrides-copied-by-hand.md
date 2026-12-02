@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-10-30, from the review of the closed [PR #75](https://github.com/mokly-ai/mokly-cloud/pull/75), finding 2.
+- **Added:** 2026-10-30, from the review of the closed [PR #75](https://github.com/mokly-ai/mokly-cloud/pull/75), finding 2. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the **Related** mention of the deleted OpenAPI item links it at the commit before its deletion.
 - **Location:** `crates/mkc-api/src/response.rs:22-28`, `crates/mkc-api/src/contract/error.rs:23-28`, `crates/mkc-api/src/_tests_/error_tests.rs:42-44` and `crates/mkc-api/src/_tests_/severity_tests.rs:18-20`.
 - **Reason:** The review-fix rule leaves each code-structure finding to the user.
 - **Checked:** 2026-11-17, in the combined repository. The decision is still open. `failure()` still holds the three overrides, and two tests and the envelope description still repeat them. No test renders `upload-timeout` through `failure()`.
@@ -38,6 +38,6 @@
   - PR #34, commit `66d41826`, added 410 to `failure()` and `upload-expired` to the `Error` schema, but kept "426/408" in the description.
   - PR #49, commit `44f2a5f3`, then copied that text into Rust.
   - The `ErrorResponse` text at `crates/mkc-api/src/contract/responses.rs:10` said that "the standard code fixes the status". The cloud pull request #111 pointed it to the upload statuses that the `Error` schema names, so option B covers it too.
-- **Related:** None open. The cloud pull request #111 fixed and deleted `plans/follow-ups/openapi-error-description-omits-410.md`, whose option C was option B here.
+- **Related:** None open. The cloud pull request #111 fixed and deleted [`plans/follow-ups/openapi-error-description-omits-410.md`](https://github.com/mokly-ai/mokly-cloud/blob/e9a0947f4ac672994b6c3c7ef1a3632879278569/plans/follow-ups/openapi-error-description-omits-410.md), whose option C was option B here.
 - **Recommendation:** B. It prevents this drift inside this repository, and the `rest-api.md` table test then checks the table that `failure()` uses.
 - **Action:** ask the user, because condition 6 holds: the review-fix rule leaves every code-structure finding to the user.

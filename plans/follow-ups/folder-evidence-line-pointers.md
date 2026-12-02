@@ -13,7 +13,10 @@
   pointers into `crates/mokly-sidecar/src/pool.rs`. Widened on 2026-12-01
   by the perf follow-up refresh on branch `calummoore/perf-follow-ups-uoil`,
   which recorded 13 more stale pointers in 7 items from its fresh checks and
-  its review.
+  its review. Updated on 2026-12-02 on the branch
+  `calummoore/element-inspection-answered-follow-ups-b9o4`: a history
+  mention in **Previous examples** links the deleted item at the commit that
+  it names.
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
@@ -214,7 +217,8 @@
   force for this class.
 - **Previous examples:**
   - Commit `6e02b32dd` of 2026-11-01 re-anchored line pointers in
-    `plans/follow-ups/nested-own-preview-matches.md` after code moved.
+    [`plans/follow-ups/nested-own-preview-matches.md`](https://github.com/mokly-ai/mokly/blob/6e02b32ddb88f3db6bf0ae1b9da44cba2a11e038/plans/follow-ups/nested-own-preview-matches.md)
+    after code moved.
   - On 2026-11-18, the branch
     `calummoore/fu-linked-renderer-stylesheet-root-crva` re-anchored 27
     pointers that its change shifted in nine items.

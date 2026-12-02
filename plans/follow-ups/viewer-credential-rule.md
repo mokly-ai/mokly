@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
-- **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: outside the scope of the options check of the plan for the viewer's leftover layers. Corrected on 2026-12-01 on the branch `calummoore/json-data-views-mm0d`: a recorded decision of `docs/protocol/mokly-shell-fences.md` already settles which side is right, so the item no longer waits for the user.
+- **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: outside the scope of the options check of the plan for the viewer's leftover layers. Corrected on 2026-12-01 on the branch `calummoore/json-data-views-mm0d`: a recorded decision of `docs/protocol/mokly-shell-fences.md` already settles which side is right, so the item no longer waits for the user. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the **Related** link to the deleted item of the private comparison overlay went, because that overlay is gone. A new **Related** link names the item that lists the overlay's leftovers.
 - **Location:** `packages/viewer/README.md:203-204`, `docs/protocol/mokly-shell-fences.md:54-61`, `docs/protocol/mokly-comparison-panes.md:33-36`, `packages/viewer/src/standalone/data_source.ts:29-37`, `packages/viewer/src/standalone/shell.tsx:139-141`, `packages/viewer/src/shell/comparison_request.ts:55-59`, `packages/viewer/src/shell/comparison_request.ts:98-103`, `packages/viewer/src/previews/presentation.ts:120-124`, and `packages/viewer/src/standalone/live_source.ts:52-74`.
 - **Reason:** The fix edits only the README of `@mokly/viewer`, which the branch that found the mismatch did not change.
 
@@ -67,9 +67,8 @@
   - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`,
     conflicting options. Its option C needs the standalone shell's
     same-origin reads, which option B here removes.
-  - `plans/follow-ups/private-comparison-overlay-blocks-current.md`, same
-    rule. Its background relies on the standalone shell's same-origin reads,
-    which option B here removes.
+  - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same lines:
+    it lists the stale facts of this item that a later branch updates.
 - **Recommendation:** A. The recorded decision keeps the standalone shell's
   same-origin reads, so only the README is wrong.
 - **Action:** fix after merge, apply A, because the recorded decision of

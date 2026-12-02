@@ -14,7 +14,7 @@
   - `design-tokens-color.md:141-147`, in **Canvas: Product And Marketing Surfaces**, says that washes are mixed from tokens with `color-mix`.
   - It lists three washes: the accent ink at 9% on navigation rows, the ink at 5% on chrome links, and the scrim behind the settings dialog and the viewer's panels.
   - The same doc at line 100 says that chrome links are `text` with an underline.
-  - In the stylesheets, a chrome link hovers with its text colour and its underline only. See `docs/mockups/styles/base.css:64-75` and `docs/mockups/styles/product/chrome.css:84-89`. No chrome link draws a fill.
+  - In the stylesheets, a chrome link hovers with its text colour and its underline only. See `docs/mockups/styles/base.css:64-75` and `docs/mockups/styles/product/chrome.css:83-88`. No chrome link draws a fill.
   - Two elements use the ink at 5% as a hover fill. One is the hovered link row of a list, in `docs/mockups/styles/controls.css:65-67`. The other is the publication pill, over `surfaceMuted`, as `docs/protocol/cloud/folio-viewer.md:98` says.
   - The settings rail's rows use the accent ink at 9%, in `docs/mockups/styles/product/folio.css:30-33`. Only the token doc assigns that wash to them.
   - `folio-chrome.md:201-202` holds the hover rule, which allows only these two fills. `folio-chrome.md:39` gives the ink at 5% to a link row on hover.
