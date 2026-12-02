@@ -1,12 +1,14 @@
-import { randomBytes } from "node:crypto";
-
 import { validateDestination } from "../authoring/links.js";
 import { definitionData } from "../authoring/runtime.js";
 import type { RenderSession } from "../authoring/runtime.js";
 import type { RenderContext } from "../authoring/types.js";
 
+import { boundaryTokens } from "./boundary-tokens.js";
 import type { Generation } from "./bundle.js";
 import { SidecarError } from "./errors.js";
+
+/** One token pool for the sidecar process, shared by its render sessions. */
+const nextToken = boundaryTokens();
 
 export function renderSession(
   generation: Generation,
@@ -27,7 +29,7 @@ export function renderSession(
     placeholders: new Set(),
     nextRegion: () => `r-${++region}`,
     boundary(comment) {
-      const token = randomBytes(24).toString("hex");
+      const token = nextToken();
       session.markers.set(token, comment);
       return generation.runtime.react.createElement("template", {
         "data-mokly-boundary": token,
