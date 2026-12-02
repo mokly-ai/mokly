@@ -62,10 +62,13 @@ its own mode instead. On Linux, when `TMPDIR`
 is not set or is empty, `publish` creates the private directory in `/var/tmp`.
 When it cannot create the directory there, and on Linux with a `TMPDIR`, it uses
 the system temporary directory, as on every other platform: `TMPDIR` on Unix,
-and otherwise the platform default, which is `/tmp` on Linux. On Windows, the
+and otherwise the platform default, which is `/tmp` on Linux. On Linux, an
+empty `TMPDIR` counts as not set. On Windows, the
 system temporary directory is the result of the temporary-directory lookup of
 the operating system, which follows the
 [`GetTempPath2` rules](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettemppath2w).
+On a Windows without `GetTempPath2`, the lookup follows the
+[`GetTempPath` rules](https://learn.microsoft.com/en-us/windows/win32/api/fileapi/nf-fileapi-gettemppathw).
 Decision: stage in `/var/tmp`, the
 directory for large temporary files. Rejected: the system temporary directory,
 because many Linux systems keep `/tmp` in memory, so the staged output takes

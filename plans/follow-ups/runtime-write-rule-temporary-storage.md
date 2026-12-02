@@ -134,6 +134,20 @@
     private directory of publish and the same section CLI of
     `docs/protocol/mokly-upload.md`. Its options add a Windows rule for the
     access to that directory.
+  - `plans/follow-ups/git-scratch-inside-checkout.md`: the same Git writers
+    and the same section No Writes. Its option D converts each batch inside
+    the cache stage and salts the filter key with a random value, so the Git
+    writers then leave the system temporary directory. Option E here must
+    name the writers that remain.
+  - `plans/follow-ups/publish-retention-protocol-promise.md`: the same
+    sentence of the section CLI of `docs/protocol/mokly-upload.md`, "A failed
+    or cancelled upload retains the whole private directory.", which the
+    Background here quotes. Its option A replaces that sentence with the
+    retention rule, so the quote here must follow.
+  - `plans/follow-ups/yarn-wrapper-inside-checkout.md`: the same section No
+    Writes. A Yarn Classic base install with scripts leaves a `yarn--*`
+    directory in the system temporary directory, which the rule here does not
+    name. Its option B moves that directory into the install entry.
 - **Recommendation:** C. It states one rule that is true for every current
   writer, and the owner pages already give each lifetime. D does not name the
   Git and publish writers, so it cannot replace C, and it fits with the item

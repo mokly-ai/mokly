@@ -125,6 +125,10 @@
     lookup of `GetTempPath2`, its rule for `SYSTEM`, and the decision of
     2026-12-02 on the upload contract. A Windows text of that item must not
     tell a `SYSTEM` service to set `TMP` either.
+  - `plans/follow-ups/yarn-wrapper-inside-checkout.md` and
+    `plans/follow-ups/git-scratch-inside-checkout.md`: their options A and E
+    refuse a setup with this hint, so a change of the hint here also changes
+    that refusal.
 - **Recommendation:** D. Each user reads only the settings of the platform,
   the Unix hint gets shorter, and the Windows hint names `SystemTemp` without
   an order to set it.

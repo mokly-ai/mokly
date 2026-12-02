@@ -133,6 +133,16 @@
     private directory and the same section CLI of
     `docs/protocol/mokly-upload.md`. A Windows rule of B, C, or D here goes
     next to the lifetimes that the write rule of that item points to.
+  - `plans/follow-ups/git-scratch-inside-checkout.md`: the Git conversion
+    directory that D here covers. Its option D converts each batch inside the
+    cache stage, under the cache directory, which is in `%LOCALAPPDATA%` on
+    Windows. After that change, D here gives the conversion nothing that C
+    does not.
+  - `plans/follow-ups/publish-retention-protocol-promise.md`: the same
+    retention rule and the same section CLI of
+    `docs/protocol/mokly-upload.md`. The exposure here lasts until the user
+    deletes a private directory that a failed publish keeps, and its option A
+    states when a failed publish keeps one.
 - **Recommendation:** D. It gives every private directory of Mokly owner-only
   access on both platforms in one function, as CPython did for its own
   temporary directories.

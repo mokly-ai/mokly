@@ -175,6 +175,14 @@
     private directory and the same `crates/mokly-cli/src/publication/build.rs`.
     Under B here, the build can leave an explicit `TMPDIR`, which changes the
     location that the write rule of that item describes.
+  - `plans/follow-ups/git-scratch-inside-checkout.md`: the Git conversion
+    directory that C here names. Its option D converts each batch inside the
+    cache stage, so after that change, C here covers only the private
+    directory of `publish`.
+  - `plans/follow-ups/yarn-wrapper-inside-checkout.md`: the same
+    `create_in_root` and the same paragraph of
+    `docs/protocol/mokly-upload.md`. Its option A checks `/tmp` before
+    `/var/tmp`, which changes the order that the Background here gives.
 - **Recommendation:** G. It tells the user when the volume leaves the
   directory open, and it keeps each `publish` that works today. C best
   protects the codebase: it puts the same check in one allocator that the

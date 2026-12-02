@@ -173,6 +173,15 @@
   - `plans/follow-ups/verified-copy-error-side.md`: the same function,
     `TemporaryAssets::capture`. That item types another failure of the same
     copy. The two fixes do not depend on each other.
+  - `plans/follow-ups/git-scratch-inside-checkout.md`: the same class and the
+    same Git writers, when `/tmp` or `TMPDIR` is inside the checkout. Its
+    option D moves the Git scratch into the cache stage, so B here then
+    covers only the Serve copies. A process keeps only its first
+    `tempfile::env::override_temp_dir`, so that item must not redirect the
+    Git scratch through the default that B sets.
+  - `plans/follow-ups/yarn-wrapper-inside-checkout.md`: the same class,
+    temporary files in the checkout, for the `yarn--*` directory of a base
+    install, and the same section No Writes.
 - **Recommendation:** B. It fixes every writer of every command in one
   place, with the rule that the branch already uses for `publish`.
 - **Action:** fix after merge, apply B, because the fix rule gives

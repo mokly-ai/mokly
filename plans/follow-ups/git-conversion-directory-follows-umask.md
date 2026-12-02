@@ -126,6 +126,12 @@
   - `plans/follow-ups/runtime-write-rule-temporary-storage.md`: the same
     directory. Its Background calls the directory private, after the code
     comment. This item makes that true on Unix.
+  - `plans/follow-ups/git-scratch-inside-checkout.md`: the same writer. Its
+    option D converts each batch inside the cache stage of the extraction,
+    under the cache directory. After that change, the conversion uses no
+    shared temporary directory, so the problem here ends for it, and C here
+    covers only the private directory of `publish`. Apply that D before C
+    here.
 - **Recommendation:** C. It makes both private directories of Mokly private
   through one function, which is also the place for the check that
   `plans/follow-ups/publish-private-directory-mode-unchecked.md` decides.
