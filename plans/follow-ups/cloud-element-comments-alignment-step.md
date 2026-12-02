@@ -1,0 +1,21 @@
+# Cloud server step for element comments
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Post-merge task.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`, review item 25: the status line of the cloud compatibility page needed an owner for this work.
+- **Location:** `docs/protocol/cloud/mokly-artifact-compatibility.md:3` (the status line), lines 5-7, and lines 77-80, `crates/mokly-element-match`, `docs/protocol/mokly-element-references.md`.
+- **Reason:** Mokly Cloud has no element comments yet, and the step that follows a comment's element reference into a later publication belongs to that comments work.
+
+- **Terms:**
+  - **Element reference:** what a host keeps of a chosen element: the scope fields of an instance reference, the `documentKey` of its view, and the element number in the element map of that document key (`docs/protocol/mokly-element-references.md`, section "Element Reference").
+  - **Alignment:** the crate `crates/mokly-element-match`. Its `align` function takes the earlier and the later `ElementMapV1` of one view, read with `mokly_model::element_map::read`, and returns one result for each earlier element: `Present`, `PresentChanged`, `Moved`, `Matched` with an integer score, `Changed`, or `Missing`.
+- **Background:**
+  - The element references contract says that a host that keeps a reference across builds aligns the map of the reference's build with the map of the later build, and passes the later element number to the viewer in a new reference. It names Mokly Cloud's server as such a host, and it says that a host without the earlier map cannot follow a reference.
+  - `docs/protocol/cloud/mokly-artifact-compatibility.md:5-7` says that the cloud uses the documented export `mokly-element-match`, and lines 77-80 say that a cloud crate links it through the Cargo workspace.
+  - No `mkc-` crate depends on `mokly-element-match` today. `cargo tree -i mokly-element-match` lists no consumer.
+  - The crate depends only on `mokly-model`, so an `mkc-` crate can link it without the render core. The repository rules allow a cloud crate to depend on a `mokly-*` crate.
+- **Task:** When Mokly Cloud builds element comments, add the server step. Read the element map of each stored reference's publication and of the later publication from the files that the cloud already keeps, read both maps with `mokly_model::element_map::read`, run `mokly_element_match::align`, and store or return the later element number with its result kind, so that the app can pass a new reference to the viewer. Show a `Matched` result as a guess, and a `Changed` or `Missing` result as a reference that the later build no longer holds. Give the cloud crate that links the alignment its tests and its README.
+- **Impact if no action:** Element comments in Mokly Cloud cannot follow their element into a later publication, and the compatibility page keeps a status line for this missing use.
+- **Needs:** The element comments feature of Mokly Cloud. No new store: the cloud already stores every file of a ready publication, its element maps included (`docs/protocol/cloud/mokly-artifact-compatibility.md:105` and line 157), and keeps it until its project or workspace is deleted (`docs/protocol/cloud/retention.md`, section "Publication Policy").
+- **Related:** `plans/follow-ups/alignment-call-has-no-work-bound.md`: this task builds the first host that runs `align`, and option C there changes the result type that this task stores, so this work waits for that answer. `plans/follow-ups/alignment-invalid-owner-gives-certain-match.md`: the receiver does not parse maps, so this host reads unchecked maps, and options B and D there change `read` and `align`. `plans/follow-ups/receiver-read-model-validation.md`: its step 9 removes the status lines that link it from this page, and the same status line holds this item's clause, so keep this clause when that step edits the line.
+- **Done when:** An `mkc-` crate links `mokly-element-match` and follows a stored element reference into a later publication. The status line clause of `docs/protocol/cloud/mokly-artifact-compatibility.md` that links this item goes.

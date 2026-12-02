@@ -1,0 +1,31 @@
+# One alignment call has no work bound
+
+- **Severity:** High. **Effort:** Medium. **Confidence:** Medium. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`, review item 46, the blocked wider fix of review item 43.
+- **Location:** `crates/mokly-element-match/src/anchors.rs:21-70`, `crates/mokly-element-match/src/scoring.rs:30-60` and lines 155-201, `crates/mokly-element-match/src/alignment.rs` (`align`), `docs/protocol/mokly-element-references.md` (section "Alignment").
+- **Reason:** The bound that covers every stage adds a limit and changes the public result type of the alignment, so the user decides.
+
+- **Source:** Review.
+- **Category:** Security.
+- **Terms:**
+  - **Alignment:** the crate `crates/mokly-element-match`. Its `align` function takes the earlier and the later element map of one view and returns one result for each earlier element. It runs in documented stages: anchors of equal rows, reservations of unique identities, and last a scored guess.
+  - **Anchor stage:** `anchors::find` (`anchors.rs:21`). It works through a stack of gaps between anchors. For each gap it tries a subsequence embedding, then anchors runs that are unique and in the same order on both sides, and pushes the gaps between them.
+- **Background:**
+  - An element map can hold 1,000,000 rows (`docs/protocol/mokly-element-map.md`, section "Element Numbers"). The element references contract names Mokly Cloud's server as the host that runs the alignment, on maps that tenants publish. No host runs `align` yet.
+  - The scored stage first compared every remaining earlier row with every candidate later row of the same tag and namespace. The branch that added the crate replaced that loop with `CandidateIndex` (`scoring.rs:155-201`, commit `34a6fe7ff`), an index of the later rows by each subset of the four scoring facts. The test `quadrupling_tied_candidates_keeps_score_evaluations_near_linear` (`crates/mokly-element-match/src/_tests_/scoring_tests.rs:158`) aligns 32 and then 128 tied rows and asserts that the score evaluations grow by at most 4.5 times (`large * 2 <= small * 9`). Its run gave 64 and 256 evaluations, where the old loop gave 1,024 and 16,384.
+  - The review check of that fix found that the anchor stage can also grow with the square of the rows. A crafted pair of interleaved rows, such as `a1, X, a2, a1, a3, a2, …` with a different last row on each side, adds only one anchor for each pass over the remaining gap. An in-memory model of the code did 15.9 times the work for 4 times the rows.
+  - The repository files crafted-upload resource exhaustion as security (`plans/follow-ups/screen-page-memory-bound.md`).
+- **Problem:** No rule bounds the total work of one alignment call. After the index of the scored stage, a crafted pair of maps can still make the anchor stage quadratic.
+- **Impact if no action:** One tenant can block a server thread of a host with one reference lookup, and every new host inherits the unbounded call.
+- **Root question:** How does one alignment call stay inside a known time and memory bound for every pair of valid maps, crafted maps included, while every platform gives the same answer?
+- **Options:**
+  - **A.** Give the anchor stage an algorithm without quadratic growth, such as one pass of unique runs with a longest increasing subsequence, with no limit. It can change some results for moved rows. Effort: Medium.
+  - **B.** Skip the scored stage above a documented pair count, and keep its rows `Changed`. This does not bound the anchor stage. Effort: Small.
+  - **C.** Give one call a documented work budget that every stage charges. Past the budget, `align` returns a typed "too large" result, and the host shows that it cannot follow the reference. Add operation-count tests for the crafted anchor pair and for the tied list of the test above. Effort: Medium.
+- **Left out:** A host timeout, because a host cannot stop a synchronous call, and host limits give different answers on different hosts. A lower map limit, because element selection needs the maps of large views. A per-row cap on candidates, because it can turn a tie into a false single winner.
+- **Wider fix:** C. One budget bounds every stage, whatever shape its growth takes.
+- **Previous examples:** The scored stage before `CandidateIndex` (commit `34a6fe7ff` replaced its loop). The anchor stage above.
+- **Related:** `plans/follow-ups/alignment-invalid-owner-gives-certain-match.md`: the same crate; a checked map type of its option D would be a natural place to reject an oversized pair early. `plans/follow-ups/cloud-element-comments-alignment-step.md`: that task builds the first host that runs `align`, and option C here changes the result type that it stores.
+- **Recommendation:** C. One budget bounds every stage, whatever shape its growth takes.
+- **Action:** ask the user, because C adds a limit and changes the public result type of the alignment.

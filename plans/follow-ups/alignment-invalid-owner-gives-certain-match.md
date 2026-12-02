@@ -1,0 +1,33 @@
+# Invalid map references give certain matches
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`, review item 44.
+- **Location:** `crates/mokly-element-match/src/regions.rs:53-67`, `crates/mokly-element-match/src/rows.rs:22-35`, `crates/mokly-element-match/src/_tests_/region_tests.rs:90`, `crates/mokly-model/src/element_map.rs` (`read`), `docs/protocol/mokly-element-map.md` (sections "Format" and "Reads").
+- **Reason:** Every option that closes the item adds a rejection or depends on decision 9 of the element inspection plan, which decides what readers do with a broken element map and waits for the user.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Element map:** the JSON file that lists the elements of one view by number. Each row names its tag, `id`, and `class` by index into a string table, and its owner region by index into a region table.
+  - **Alignment:** the crate `crates/mokly-element-match`. `align` takes the earlier and the later map of one view and returns one result for each earlier element: `Present`, `PresentChanged`, `Moved`, `Matched` with a score, `Changed`, or `Missing`. The element references contract names a host such as Mokly Cloud's server as its user; no crate uses it yet.
+  - **Owner region:** the innermost component instance, slot placement, or component root that holds an element. A null owner means that the element belongs to the entry itself; the entry's own region always pairs (`docs/protocol/mokly-element-references.md:69-71`).
+- **Background:**
+  - `mokly_model::element_map::read` checks only the format version of a map and decodes version 1 records as supplied. It checks no content, because decision 9 of the element inspection plan (`plans/element-inspection.md`, section "9. How a broken element map is kept from showing wrong details") waits for the user. Its options: A checks nothing; B makes the viewer's map reader check the map rules and give no element details for a failed map; C makes the Mokly Cloud receiver check each map at upload; D reads maps tolerantly, with no content check; E applies B's check in every component that reads maps, with one list of map rules in the map page, a Rust reader in `mokly-model` that checks them before the alignment uses a map, and one test corpus for both readers. Its Related line says that this problem follows its answer: with E, the Rust reader of E; with B, the same check in the Rust reader; with A or D, the tolerant rule of option E below. When the plan is gone, its pull request description keeps decision 9 and its answer.
+  - The alignment reads every index outside its table as an absent value (`rows.rs:22-35`). `regions.rs:53-67` puts a row whose owner index points outside the region table into the entry's own rows.
+  - The core never writes such a map, but a host can receive one: the Mokly Cloud receiver does not parse maps.
+- **Problem:** A row whose owner region index does not exist joins the entry's own region, and the test `invalid_references_and_forward_parents_supply_no_evidence` (`region_tests.rs:90`) shows that it can get a certain `Present` against an entry row. In the same test, the row's invalid `id` and `class` indexes read as "none" and help it anchor. An invalid `id` also escapes the reservations of unique identities.
+- **Impact if no action:** A broken map can move a reference from an element of a component to an element of the entry, as a certain answer.
+- **Root question:** What result does the alignment give for a row whose record points outside a table, such as an owner region, a tag, an `id`, or a `class` that does not exist, so that a broken record never gives a certain result?
+- **Options:**
+  - **A.** Leave rows with an invalid owner index out of matching, and return `Missing` for them. The rest of the map stays usable. A row with an invalid tag, `id`, or `class` index can still anchor. Effort: Small.
+  - **B.** `align` returns a typed error when either map holds an invalid owner index. This changes the alignment API. Invalid tag, `id`, and `class` indexes are not covered. Effort: Medium.
+  - **C.** Decision 9's option E: the map page lists the rules of a valid map once, and the Rust reader and the viewer's reader both check them, with one test corpus. `align` gets only checked maps. Effort: Medium.
+  - **D.** Check the map rules in the Rust reader only, whatever decision 9 chooses for the viewer: each index against its table, the parent order, the namespace, the count, and the checksum. `read` returns a checked map type, `align` accepts only that type, and a pair with a failed map follows no reference. This adds a rejection for hosts. Effort: Medium.
+  - **E.** Take each row with a value outside its table out of the evidence: no anchor, no positional pair, no certain move, and no guess, and it uses no later row. An earlier row with an invalid owner gets `Missing`. A marked row with a valid owner gets `Changed` and keeps its place in its region, so its neighbours do not shift. This adds no rejection. Effort: Small.
+- **Left out:** Entry ownership for an invalid owner, which is today's behaviour, because it pairs a row across a region boundary that its record does not name. A guess in the entry region, because the alignment pairs regions before it compares rows. `Missing` for every row of a broken map with no error, because `Missing` would then claim that paired owners have no pair.
+- **Wider fix:** C. One list of map rules keeps invalid references out of every component that reads maps.
+- **Previous examples:** The receiver checks of catalogue relationships (commit `b2196424d`).
+- **Recommendation:** D. It gives the alignment a map-level check that does not wait for the viewer's part of decision 9. If decision 9 chooses its option E, C is the same check with the viewer's reader added, so apply C then.
+- **Related:** `plans/follow-ups/alignment-call-has-no-work-bound.md`: the same crate; a checked map type of option D here is a natural place to reject an oversized pair early. `plans/follow-ups/cloud-element-comments-alignment-step.md`: that task calls `read` and `align`, which options B and D change, and the host reads unchecked maps until then.
+- **Action:** ask the user, because every option that closes the item adds a rejection or depends on the open decision 9 of the element inspection plan.

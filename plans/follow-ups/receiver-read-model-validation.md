@@ -235,6 +235,13 @@
   that link this item are gone from the Mokly pages and from the five cloud
   pages that the Location names.
 - **Related:**
+  - [cloud-compatibility-stale-version-claims.md](./cloud-compatibility-stale-version-claims.md)
+    fixes two sentences of the section "Version Boundary" that this task
+    names.
+  - [cloud-element-comments-alignment-step.md](./cloud-element-comments-alignment-step.md)
+    owns a clause of the status line of
+    `docs/protocol/cloud/mokly-artifact-compatibility.md`. When step 9 removes
+    the receiver clauses of that line, keep that clause.
   - [hosted-upload-reuse-check.md](./hosted-upload-reuse-check.md) confirms
     that uploads reuse unchanged detail Blobs. This task checks those reused
     Blobs again against each new index.

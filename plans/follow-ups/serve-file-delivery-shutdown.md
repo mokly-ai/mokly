@@ -204,6 +204,10 @@
     code. Its option B changes the passes that the stop checks here must
     cover: a read with no copy, a second read on a conditional miss, and a
     gzip encode with no file.
+  - `plans/follow-ups/serve-request-owned-json-path-open-to-every-route.md`,
+    the same code. Its option A limits `Gzip::get` and
+    `JsonBody::temporary_response` to the store body types, so do the two
+    together or in order.
 - **Recommendation:** B. It covers the full job, including the detached gzip
   encode that the runtime drop waits for, and its owner can pass
   `Workers.closed`, so no CLI change is needed. A regression test can pass a
