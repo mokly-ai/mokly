@@ -38,9 +38,11 @@ An unavailable create is ambiguous: the runner calls only
 `recover_sandbox_create` with the same request, and `None` ends the attempt as
 `Infrastructure`. Before publish launch intent, the runner destroys a known
 sandbox when the run ends or drops. A dropped ambiguous create starts
-recover-only cleanup. From the intent write onward, an outcome or a drop
-keeps the sandbox. The worker can destroy it after its finalization commits
-or after a lease-loss read confirms that the row no longer runs that attempt.
+recover-only cleanup. On clean stop the worker can retain a recorded sandbox
+and destroy it after the requeue commits. From the intent write onward, an
+outcome or a drop keeps the sandbox. The worker can destroy it after
+finalization commits or after a lease-loss read confirms that the row no
+longer runs that attempt.
 Otherwise the [takeover](./cloud-build-takeover.md#stop-without-a-kill) or
 reconciliation path owns it. Resume uses the existing sandbox of the same attempt.
 Cleanup has a 120-second bound. The one-shot lifetime is the backstop.

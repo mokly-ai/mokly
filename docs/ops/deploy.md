@@ -824,10 +824,9 @@ Keep the environment deployment ID unchanged so the new worker can reconcile
 old attempts. Prune receives build retention without an E2B credential.
 
 A rollout stops the old API pods, also while builds run. A stopping pod hands
-off each of its attempts in the `publish` step. Another API pod then takes over
-that attempt. The sandbox and the publish process keep running.
-An attempt in an earlier step ends as an infrastructure failure and is
-retried. That attempt counts as one of the five attempts of its build. The
+off publish at its takeover point. Another pod resumes the same attempt.
+A clean stop requeues earlier attempts immediately. They spend none of the
+build's five attempts. A crash or lost lease still spends an attempt. The
 [takeover rules](../protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover)
 define both paths.
 

@@ -153,9 +153,11 @@ The worker records publish launch intent under the live lease. On lease loss
 before dispatch it drops the run. After dispatch it reads the build and
 detaches a still-running publish of the same attempt. Shutdown lets publish
 probes and launch finish, detaches, and then releases the lease. It drops
-earlier steps and leaves their leases to expire. A retained sandbox may be
-destroyed after this worker commits finalization or a lease-loss read
-confirms that the attempt ended.
+earlier steps and requeues them under the live lease without charging an
+attempt. It can also stop a late claim before execution starts.
+For a dropped run with a recorded sandbox, the worker starts destruction
+after the requeue commits. For a launched publish, finalization or a
+lease-loss read must confirm that the attempt ended before destruction.
 See [Worker stop and takeover](../../docs/protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover).
 
 Infrastructure failures retry four times. A committed publication wins over failure.
@@ -293,7 +295,7 @@ preview-seed exchanges.
 - [check_provider.rs](./src/check_provider.rs) — `GitHubCheckRuns`, the `CheckRuns` adapter over the GitHub App `Checks` client that authorizes delivery through the project's installation and recovers a create whose response was lost.
 - [check_rerequests.rs](./src/check_rerequests.rs) — `CheckRerequests` and `PublicationCheckRerequests`, the atomic consumption of verified rerequest marks into fresh due check events.
 - [check_recovery.rs](./src/check_recovery.rs) — `CheckRecovery`, the dead-letter requeue and count.
-- [build_scheduler.rs](./src/build_scheduler.rs) and [build_worker/service.rs](./src/build_worker/service.rs) — `BuildScheduler`, the query-only scheduling callback that rechecks eligibility and supersedes older builds, and `BuildWorker`, which claims, runs, renews and finalizes one durable build attempt.
+- [build_scheduler.rs](./src/build_scheduler.rs) and [build_worker/service.rs](./src/build_worker/service.rs) — `BuildScheduler` rechecks eligibility and supersedes older builds. `BuildWorker` claims, runs, renews, finalizes, and requeues attempts on shutdown.
 - [build_worker/outcome.rs](./src/build_worker/outcome.rs) and [build_worker/reason.rs](./src/build_worker/reason.rs) — `finish`, which maps a runner and upload outcome to an `Ending`, whose infrastructure variant must carry the safe reason that `reason::log` writes after the commit.
 - [build_check_worker.rs](./src/build_check_worker.rs), [build_reconciliation.rs](./src/build_reconciliation.rs) and [build_maintenance.rs](./src/build_maintenance.rs) — `BuildChecksWorker`, the build check outbox delivery; `BuildReconciler`, the cleanup of orphaned managed sandboxes; and `BuildMaintenance`, the terminal-build pruning and build check dead-letter requeue.
 - [retention.rs](./src/retention.rs) and [garbage_collection.rs](./src/garbage_collection.rs) — `RetentionWorker` and `GarbageCollector`: the abandoned-attempt recovery, failed-attempt pruning and expired-grant removal, each candidate rechecked in its own transaction, and the fenced blob collection that claims a tombstone, deletes the exact incarnation outside the transaction, removes the row, then sweeps aged objects with no matching `BlobKey` row.

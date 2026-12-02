@@ -34,11 +34,11 @@ pub struct Build {
     pub state: BuildState,
     /// Current or failed step.
     pub step: Option<BuildStep>,
-    /// Attempts started.
+    /// Number of counted attempts.
     pub attempt: i32,
     /// Earliest queued claim time.
     pub next_attempt_at: DateTime<Utc>,
-    /// Last attempt's permanent operation identity, retained after it ends.
+    /// Last attempt's operation identity, cleared by a clean-stop requeue.
     pub attempt_operation_id: Option<Uuid>,
     /// Current running attempt's fence.
     pub lease_token: Option<Uuid>,
@@ -152,6 +152,15 @@ pub trait Builds {
     ) -> Result<bool>;
     /// Expire a matching live lease at the time sampled after the build lock.
     fn release_build_lease(
+        &mut self,
+        id: BuildId,
+        lease: Uuid,
+        clock: &dyn BuildClock,
+    ) -> Result<bool>;
+    /// Undo a clean stop before launch intent under the live lease.
+    /// In the same transaction, clear attempt state, revoke its unused grant,
+    /// and bump the check. False means the build could not be requeued.
+    fn requeue_stopped_build(
         &mut self,
         id: BuildId,
         lease: Uuid,

@@ -21,6 +21,7 @@ mod outbox_concurrency_tests;
 mod publish_log_tests;
 mod reference_tests;
 mod renewal_concurrency_tests;
+mod requeue_tests;
 mod rerequest_deletion_tests;
 mod rerequest_parent_batch_tests;
 mod rerequest_replica_tests;

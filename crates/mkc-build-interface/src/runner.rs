@@ -40,6 +40,11 @@ pub trait BuildRunControl: Send + Sync {
     /// Commit launch intent under the live attempt lease before dispatch.
     async fn publish_launch_intended(&self) -> Result<()>;
 
+    /// Keep a recorded sandbox on drop so the caller can clean it up.
+    fn retain_sandbox_on_drop(&self) -> bool {
+        false
+    }
+
     /// Resolve when the caller wants to detach. Retain requests until the runner
     /// observes them during supervised publish.
     async fn detach_requested(&self) {
@@ -61,8 +66,9 @@ pub trait BuildRunControl: Send + Sync {
 #[unimock::unimock(api = BuildRunnerMock)]
 pub trait BuildRunner: Send + Sync {
     /// Run with a caller-controlled detach request and publish conflict decision.
-    /// Await `Detached` to confirm the hand-off. Before launch intent, dropping
-    /// a first run requests destruction. From the intent write onward it keeps the sandbox.
+    /// Await `Detached` to confirm the hand-off. A first run cleans up on drop
+    /// before launch intent unless its control takes ownership of cleanup.
+    /// From the intent write onward it keeps the sandbox.
     fn run_detachable(
         &self,
         request: BuildRequest,

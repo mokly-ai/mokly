@@ -76,11 +76,12 @@ outcome's source chain, since it may contain credentials.
 
 The runner requires a Tokio runtime with time enabled. Await the future from
 `BuildRunner::run_detachable` to execute a new build. A drop before the intent
-write stops the stream and starts bounded cleanup. A dropped create uses
-recovery only. From the intent write onward, an outcome or a drop keeps the
-sandbox. The worker calls `destroy_retained_sandbox` after finalization or a
-lease-loss read that confirms the attempt ended. The provider lifetime is the
-cleanup backstop.
+write stops the stream and starts bounded cleanup. On clean stop, the control
+can retain a recorded sandbox for cleanup after the worker requeues.
+A dropped create uses recovery only. From the intent write onward, an
+outcome or a drop keeps the sandbox. The worker calls
+`destroy_retained_sandbox` after finalization, requeue, or a lease-loss read
+that confirms the attempt ended. The provider lifetime is the cleanup backstop.
 `run_detachable` observes a detach request after the supervisor launches.
 `resume` accepts the same control. On detach, the runner stops file polling
 and waits for the in-flight sink write before returning `Detached`. The

@@ -3,11 +3,15 @@
 use std::time::Duration;
 
 use chrono::{DateTime, TimeDelta, Utc};
+use mkc_auth::runtime::Runtime;
+use mkc_domain::ids::BuildId;
 use mkc_store_interface::build::Build;
 use tokio::sync::watch;
 use tokio::time::timeout;
+use uuid::Uuid;
 
-use crate::error::{Error, ErrorResultExt, Result};
+use crate::error::{ErrorResultExt, Result};
+use crate::transaction::Transactions;
 
 use super::service::DatabaseBuildWorker;
 use super::sink::{AttemptSink, lost};
@@ -95,14 +99,23 @@ impl AttemptSink {
         let runtime = self.runtime.clone();
         let (build, lease) = (self.build, self.lease);
         tokio::task::spawn_blocking(move || {
-            transactions.run(false, &mut |queries| {
-                queries
-                    .release_build_lease(build, lease, &|| runtime.now())
-                    .context("release detached build lease")?;
-                Ok::<_, Error>(())
-            })
+            release_lease(transactions.as_ref(), runtime.as_ref(), build, lease)
         })
         .await
         .context("join build lease release")?
     }
+}
+
+pub(super) fn release_lease(
+    transactions: &dyn Transactions,
+    runtime: &dyn Runtime,
+    build: BuildId,
+    lease: Uuid,
+) -> Result<()> {
+    transactions.run(false, &mut |queries| {
+        queries
+            .release_build_lease(build, lease, &|| runtime.now())
+            .context("release detached build lease")?;
+        Ok(())
+    })
 }

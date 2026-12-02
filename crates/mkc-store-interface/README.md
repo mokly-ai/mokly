@@ -120,6 +120,9 @@ commits. `Builds::take_over_build` replaces the expired lease of a running
 publish attempt with recorded launch intent. It returns the same attempt with
 its sandbox reference, original deadline and both stream offsets. The worker
 can record the sandbox and launch intent and release a matching live lease through `Builds`.
+`Builds::requeue_stopped_build` restores a dropped attempt under its live
+lease before launch intent. The transaction clears attempt state, removes
+the unused grant, and makes the build and its check due immediately.
 
 Claims, lease writes and grant consumption take the same `dyn BuildClock`
 guard. They sample it after their ownership locks and

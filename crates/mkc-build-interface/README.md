@@ -22,10 +22,11 @@ supervisor's publish result under the same
 The controlled futures return `BuildRunResult::Finished` with a normal
 outcome or `BuildRunResult::Detached` after hand-off. The control requests
 detach during supervised publish. `publish_launch_intended` commits launch
-intent under the live lease before dispatch. A first run cleans up on drop
-before this write. From the write onward, both an outcome and a drop keep
-the sandbox. Await `Detached` before releasing the lease. Call
-`destroy_retained_sandbox` after durable finalization or confirmation that
+intent under the live lease before dispatch. Before this write, a first run
+cleans up on drop unless the control takes ownership of the recorded sandbox.
+From the write onward, both an outcome and a drop keep the sandbox.
+Await `Detached` before releasing the lease. Call `destroy_retained_sandbox`
+after a committed requeue, a committed finalization, or a read that confirms
 the build no longer runs that attempt.
 
 The sink receives the sandbox provider reference before checkout and each

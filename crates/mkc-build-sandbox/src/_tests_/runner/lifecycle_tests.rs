@@ -7,7 +7,7 @@ use futures_util::{poll, stream};
 use mkc_build_interface::error::Error;
 use mkc_build_interface::log::{BuildLogSink, BuildLogSinkMock};
 use mkc_build_interface::outcome::{BuildBudget, BuildOutcome, BuildStep};
-use mkc_build_interface::runner::BuildRunner;
+use mkc_build_interface::runner::{BuildRunControlMock, BuildRunner};
 use sandbox_interface::{Error as SandboxError, SandboxFilesMock, SandboxLifecycleMock};
 use tokio::runtime::Handle;
 use tokio::task::yield_now;
@@ -187,6 +187,12 @@ async fn sink_step_failure_destroys_the_sandbox_before_any_process() {
 
 #[tokio::test]
 async fn dropping_the_run_drops_the_stream_and_destroys_its_sandbox() {
+    for retained in [false, true] {
+        assert_drop_cleanup(retained).await;
+    }
+}
+
+async fn assert_drop_cleanup(retained: bool) {
     let mut call = checkout().remove(0);
     call.stream = Some(Box::pin(stream::pending()));
     let sink: Arc<dyn BuildLogSink> = Arc::new(Unimock::new((
@@ -202,12 +208,27 @@ async fn dropping_the_run_drops_the_stream_and_destroys_its_sandbox() {
         "test-builds".into(),
     )
     .unwrap();
+    let control = Arc::new(Unimock::new(
+        BuildRunControlMock::retain_sandbox_on_drop
+            .some_call(matching!())
+            .returns(retained),
+    ));
     {
-        let future = run_first(runner, harness.request.clone(), harness.sink.clone());
+        let future = runner.run_detachable(harness.request.clone(), harness.sink.clone(), control);
         tokio::pin!(future);
         assert!(poll!(future.as_mut()).is_pending());
     }
     yield_now().await;
+    if retained {
+        assert_eq!(harness.destroys.load(Ordering::SeqCst), 0);
+        runner
+            .destroy_retained_sandbox(
+                harness.request.build_id,
+                harness.request.attempt_operation_id,
+                provider().as_str().into(),
+            )
+            .await;
+    }
     assert_eq!(harness.destroys.load(Ordering::SeqCst), 1);
 }
 
@@ -233,7 +254,8 @@ async fn dropping_during_an_ambiguous_create_recovers_then_destroys() {
             })),
     )));
     {
-        let _guard = Cleanup::new(backend, Handle::current(), original);
+        let control = Unimock::new(());
+        let _guard = Cleanup::new(backend, Handle::current(), original, &control);
     }
     yield_now().await;
     assert_eq!(destroyed.load(Ordering::SeqCst), 1);

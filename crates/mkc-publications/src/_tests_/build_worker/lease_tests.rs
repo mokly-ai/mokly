@@ -198,7 +198,18 @@ async fn lost_renewal_detaches_only_a_continuing_publish_attempt() {
 }
 
 #[tokio::test]
-async fn shutdown_drops_an_install_run_and_leaves_its_lease_to_expire() {
+async fn shutdown_requeues_checkout_and_install_after_dropping_the_run() {
+    for step in [BuildStep::Checkout, BuildStep::Install] {
+        assert_shutdown_requeues(step).await;
+    }
+}
+
+async fn assert_shutdown_requeues(step: BuildStep) {
+    let stopped = Arc::new(AtomicBool::new(false));
+    let was_dropped = stopped.clone();
+    let requeued = Arc::new(AtomicBool::new(false));
+    let did_requeue = requeued.clone();
+    let requeued_before_destroy = requeued.clone();
     let queries = Unimock::new((
         eligibility(
             Some(project()),
@@ -213,6 +224,14 @@ async fn shutdown_drops_an_install_run_and_leaves_its_lease_to_expire() {
         BuildsMock::set_build_step
             .some_call(matching!(_, _, _, _))
             .returns(Ok(true)),
+        BuildsMock::requeue_stopped_build
+            .some_call(matching!(&BUILD, &LEASE, _))
+            .answers_arc(Arc::new(move |_, _, _, clock| {
+                assert!(was_dropped.load(Ordering::SeqCst));
+                assert_eq!(clock.now(), now());
+                did_requeue.store(true, Ordering::SeqCst);
+                Ok(true)
+            })),
     ));
     let credentials = Unimock::new(
         TokensMock::repository_read
@@ -220,16 +239,15 @@ async fn shutdown_drops_an_install_run_and_leaves_its_lease_to_expire() {
             .returns(Ok(Secret::new("scoped".into()))),
     );
     let entered = Arc::new(Notify::new());
-    let installing = entered.clone();
-    let stopped = Arc::new(AtomicBool::new(false));
+    let running = entered.clone();
     let detached = Arc::new(AtomicBool::new(false));
     let runner_detached = detached.clone();
     let guard = stopped.clone();
-    let runner = Unimock::new(
+    let runner = Unimock::new((
         BuildRunnerMock::run_detachable
             .some_call(matching!(_, _, _))
             .answers_arc(Arc::new(move |_, request, sink, control| {
-                let installing = installing.clone();
+                let running = running.clone();
                 let guard = RunDrop(guard.clone());
                 let detached = runner_detached.clone();
                 Box::pin(async move {
@@ -237,16 +255,26 @@ async fn shutdown_drops_an_install_run_and_leaves_its_lease_to_expire() {
                     sink.sandbox_acquired(request.attempt_operation_id, "test-sandbox")
                         .await
                         .unwrap();
-                    sink.step_started(request.attempt_operation_id, BuildStep::Install)
+                    sink.step_started(request.attempt_operation_id, step)
                         .await
                         .unwrap();
-                    installing.notify_one();
+                    running.notify_one();
                     control.detach_requested().await;
                     detached.store(true, Ordering::SeqCst);
                     BuildRunResult::Detached
                 })
             })),
-    );
+        BuildRunnerMock::destroy_retained_sandbox
+            .some_call(matching!(_, _, _))
+            .answers_arc(Arc::new(move |_, id, operation, reference| {
+                assert_eq!(
+                    (id, operation, reference.as_str()),
+                    (BUILD.0, LEASE, "test-sandbox")
+                );
+                assert!(requeued_before_destroy.load(Ordering::SeqCst));
+                Box::pin(async {})
+            })),
+    ));
     let worker = worker(queries, Arc::new(credentials), Arc::new(runner), clock(), 1);
     let BuildClaim::Attempt(attempt) = worker.claim().unwrap() else {
         panic!("attempt required")
@@ -255,11 +283,12 @@ async fn shutdown_drops_an_install_run_and_leaves_its_lease_to_expire() {
     let execution = worker.execute(*attempt, shutdown.clone());
     tokio::pin!(execution);
     tokio::select! {
-        result = &mut execution => panic!("install must be active before shutdown: {result:?}"),
+        result = &mut execution => panic!("{step:?} must be active before shutdown: {result:?}"),
         () = entered.notified() => {},
     }
     shutdown.request();
     execution.await.unwrap();
     assert!(stopped.load(Ordering::SeqCst));
     assert!(!detached.load(Ordering::SeqCst));
+    assert!(requeued.load(Ordering::SeqCst));
 }

@@ -201,10 +201,13 @@ preparation and launch finish, with log delivery active until detach:
 2. It finishes the log writes that it already started.
 3. It sets `lease_expires_at` to the current time.
 
-It drops earlier runs and lets their leases expire for recovery. The build
-hand-off stops after 15 seconds, within the API's 30-second grace period. A
-drop after launch intent keeps the sandbox. If the worker cannot release a
-lease, takeover follows when the lease expires.
+It drops earlier runs and requeues them under the live lease. A claim that
+starts an attempt after the stop requeues it too. Requeue makes the build due,
+restores the attempt count, revokes the unused grant, clears the attempt
+state and log, and bumps the check outbox. The permanent log sequence stays.
+Reconciliation backs up sandbox cleanup. Hand-off stops after 15 seconds,
+within the API's 30-second grace period. A drop after launch intent keeps the
+sandbox. If lease release fails, takeover follows lease expiry.
 
 **Takeover.** A claim that locks an expired `running` build at its takeover
 point takes the attempt over. It sets a fresh lease token and
@@ -239,8 +242,9 @@ builds run, which blocks deploys for hours, and caching partial work, which
 cannot save the render time.
 
 Decision: a takeover continues only the publish step (the user's choice,
-2026-12-01). An attempt that loses its worker before its takeover point is
-recovered and retried, and it counts as one of the five attempts. Rejected:
+2026-12-01). A clean stop requeues attempts it drops before takeover with
+no delay or attempt charge (Cal's choice, 2026-12-02). A crash or lost lease
+still spends an attempt through lease-expiry recovery. Rejected:
 checkpoints for the steps before `publish`, a second run of checkout and
 install in the same sandbox, and one sandbox driver for all steps. The publish
 step holds most of an attempt's time, and each of these takes days of work.

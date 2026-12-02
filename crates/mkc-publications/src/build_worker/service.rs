@@ -99,6 +99,8 @@ impl BuildShutdown {
 pub trait BuildWorker: Send + Sync {
     /// Claim, take over, recover, reject or start one row atomically.
     fn claim(&self) -> Result<BuildClaim>;
+    /// Requeue a start that shutdown prevents from running, or release a takeover.
+    fn stop_claimed_attempt(&self, attempt: ClaimedBuild) -> Result<()>;
     /// Run one owned attempt until it ends, loses its lease or receives shutdown.
     async fn execute(&self, attempt: ClaimedBuild, shutdown: BuildShutdown) -> Result<()>;
 }
@@ -160,6 +162,10 @@ impl BuildWorkerFactory for DatabaseBuildWorkerFactory {
 impl BuildWorker for DatabaseBuildWorker {
     fn claim(&self) -> Result<BuildClaim> {
         self.claim_attempt()
+    }
+
+    fn stop_claimed_attempt(&self, attempt: ClaimedBuild) -> Result<()> {
+        self.stop_claim(attempt)
     }
 
     async fn execute(&self, attempt: ClaimedBuild, shutdown: BuildShutdown) -> Result<()> {

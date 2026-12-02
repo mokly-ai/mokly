@@ -116,6 +116,26 @@ added D, E and F and changed the wider fix from C to F. Its summary is in
   times of recent builds.
 - **Action:** decided, apply A.
 
+### 3. Requeue the attempts that a clean stop drops
+
+Decided 2026-12-02: **F**, from finding 13 of the round 2 review. Cal chose
+it in the Conductive session of this workspace. It changes the count rule of
+Decision 2 for clean stops: a stopping pod puts each attempt that it drops
+before the takeover point back in the queue at once, and that attempt does
+not count as one of the five. A crash still counts.
+
+- **A.** Recheck the stop signal as the last step of the claim, and keep the
+  count. Rejected: a gap stays before the commit, and each deploy still
+  costs an attempt.
+- **E.** A, and release the lease at once when a stopping pod drops an
+  attempt. Rejected: the attempt still counts.
+- **F.** Requeue each dropped attempt before the takeover point without a
+  count, also an attempt that a claim started after the stop. Chosen: a
+  deploy is Mokly's own action, and it closes the claim race at every
+  moment of the stop.
+- Left out: a drain before exit, which Decision 1 rejected, and a
+  cancellable claim, which cannot stop a commit in progress.
+
 ## Design
 
 Each item below is my design call of 2026-12-01. The options check of the
@@ -316,6 +336,14 @@ The merge with `main` is recorded in
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
       once, and report.
+- [x] Apply Decision 3: a clean stop requeues each attempt that it drops
+      before the takeover point without a count, also an attempt that a
+      claim started after the stop. Update the lifecycle page and the
+      deploy runbook, and delete
+      `plans/follow-ups/build-shutdown-counts-lost-attempts.md`.
+- [ ] Review the Decision 3 change once. Record each finding as a
+      follow-up item, as Cal asked on 2026-12-02.
+- [ ] Run the complete gate again on the Decision 3 change.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
 - [ ] Open the pull request. Its description gives the decisions and the

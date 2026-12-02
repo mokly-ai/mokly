@@ -117,8 +117,9 @@ already logged. The resumed run does not log that line again.
 
 A worker stops a run or a resume in one of two ways:
 
-- It drops it. Before launch intent, the runner starts sandbox cleanup. From
-  the intent write onward, dropping the run keeps the sandbox.
+- It drops it. Before launch intent, the runner starts sandbox cleanup unless
+  the worker retains the recorded sandbox to clean up after requeue. From the
+  intent write onward, dropping the run keeps the sandbox.
 - It detaches it. The runner stops the poll loop, finishes the log writes that
   it already started, and writes nothing more. The sandbox, the supervisor and
   the publish command keep running.
@@ -129,9 +130,9 @@ stops instead. A worker detaches for the hand-off
 in [Worker stop and takeover](./cloud-build-lifecycle.md#worker-stop-and-takeover)
 and for the lease loss in the
 [lease rules](./cloud-build-lifecycle.md#claims-leases-and-retries). In every
-other case, it drops the run. The worker can destroy a retained sandbox only
-after its finalization commits or a lease-loss read confirms that the row no
-longer runs the attempt operation.
+other case, it drops the run. After launch intent, the worker can destroy the
+retained sandbox only after finalization commits or a lease-loss read
+confirms that the row no longer runs the attempt operation.
 
 ## Verification
 

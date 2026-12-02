@@ -92,6 +92,9 @@ transaction. Takeover replaces the expired lease of a running publish step
 that has launch intent for its attempt operation. The attempt, grant,
 deadline and log stay. Sandbox recording, launch intent and lease release
 use the matching live lease.
+The clean-stop requeue locks the project and build before reading the lease
+clock. It restores the attempt count, deletes the unused grant and attempt
+log, and bumps the check. It keeps the permanent log sequence.
 
 Logs lock their build, allocate permanent sequences and retain the first
 256 KiB plus a rolling tail within one MiB. A publish append checks the

@@ -22,12 +22,12 @@ use crate::publish_poll::{PublishPoll, deadline};
 use crate::publish_status::PUBLISH_GRACE;
 use crate::session::require;
 
-pub(crate) struct PublishLaunch<'a> {
+pub(crate) struct PublishLaunch<'a, 'control> {
     pub(crate) request: &'a BuildRequest,
     pub(crate) command: Command,
     pub(crate) processes: &'a dyn SandboxProcesses,
     pub(crate) control: &'a dyn BuildRunControl,
-    pub(crate) cleanup: &'a mut Cleanup,
+    pub(crate) cleanup: &'a mut Cleanup<'control>,
 }
 
 pub(crate) struct PublishRun<'a> {
@@ -62,7 +62,7 @@ enum Progress {
 impl PublishRun<'_> {
     pub(crate) async fn run(
         &self,
-        launch: Option<PublishLaunch<'_>>,
+        launch: Option<PublishLaunch<'_, '_>>,
         offsets: [u64; 2],
     ) -> BuildRunResult {
         let result = self.execute(launch, offsets).await;
@@ -86,7 +86,7 @@ impl PublishRun<'_> {
 
     async fn execute(
         &self,
-        launch: Option<PublishLaunch<'_>>,
+        launch: Option<PublishLaunch<'_, '_>>,
         mut offsets: [u64; 2],
     ) -> BuildRunResult {
         let mut status = self
@@ -158,7 +158,7 @@ impl PublishRun<'_> {
         }
     }
 
-    async fn launch(&self, launch: PublishLaunch<'_>) -> Result<(), BuildOutcome> {
+    async fn launch(&self, launch: PublishLaunch<'_, '_>) -> Result<(), BuildOutcome> {
         let cutoff = self.deadline.attempt;
         if Instant::now() >= cutoff {
             return Err(deadline());

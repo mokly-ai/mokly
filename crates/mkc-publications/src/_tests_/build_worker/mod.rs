@@ -9,6 +9,7 @@ mod lease_tests;
 mod renewal_tests;
 mod result_tests;
 mod retry_tests;
+mod shutdown_tests;
 mod sink_tests;
 mod support;
 mod validation_tests;

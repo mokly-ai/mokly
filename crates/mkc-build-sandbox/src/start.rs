@@ -60,7 +60,12 @@ impl SandboxBuildRunner {
             snapshot_provider_ref: None,
             size: None,
         };
-        let mut cleanup = Cleanup::new(self.sandbox.lifecycle.clone(), runtime, create.clone());
+        let mut cleanup = Cleanup::new(
+            self.sandbox.lifecycle.clone(),
+            runtime,
+            create.clone(),
+            control,
+        );
         let sandbox = match timeout(
             budget,
             self.sandbox.lifecycle.create_sandbox(create.clone()),

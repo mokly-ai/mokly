@@ -35,6 +35,11 @@ impl AttemptSink {
         }
     }
 
+    pub(super) fn retain_recorded_sandbox(&self) {
+        self.retaining_sandbox
+            .store(self.sandbox.get().is_some(), Ordering::Release);
+    }
+
     pub(super) async fn lease_loss(&self) -> LeaseLoss {
         let launched = self.launch_intent.load(Ordering::Acquire);
         match self.current().await {
@@ -57,6 +62,10 @@ impl AttemptSink {
 
 #[async_trait]
 impl BuildRunControl for AttemptSink {
+    fn retain_sandbox_on_drop(&self) -> bool {
+        self.retained_sandbox().is_some()
+    }
+
     async fn publish_launch_intended(&self) -> error::Result<()> {
         self.retaining_sandbox.store(true, Ordering::Release);
         let transactions = self.transactions.clone();

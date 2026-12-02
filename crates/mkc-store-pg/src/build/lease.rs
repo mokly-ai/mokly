@@ -127,7 +127,7 @@ impl PgQueries<'_> {
         .transpose()
     }
 
-    fn lock_lease_row(&mut self, id: BuildId) -> Result<()> {
+    pub(super) fn lock_lease_row(&mut self, id: BuildId) -> Result<()> {
         builds::table
             .find(id.0)
             .select(builds::id)

@@ -136,8 +136,10 @@ absent, webhooks schedule no builds and no build worker runs.
 The API waits up to 15 seconds for builds to hand off. Publish preparation
 and launch can finish before detach. The worker releases the lease after
 detach settles the active log write.
-It drops work in earlier steps. Another replica can resume publish in the
-same attempt. The API logs a warning if the hand-off reaches its time limit.
+It requeues work dropped before takeover without delay or an attempt charge.
+A claim that returns after the stop handles its attempt in the blocking task.
+Another replica can resume publish in the same attempt. The API logs a warning
+if the hand-off reaches its time limit.
 See [Worker stop and takeover](../../docs/protocol/cloud/cloud-build-lifecycle.md#worker-stop-and-takeover).
 
 Signed default-branch pushes and eligible PR actions schedule in the same

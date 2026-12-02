@@ -16,6 +16,7 @@ use super::control::LeaseLoss;
 use super::finalize::AttemptResult;
 use super::reason;
 use super::service::{BuildShutdown, ClaimedBuild, DatabaseBuildWorker, Execution, FirstRun};
+use super::shutdown::RequeueOnStopDrop;
 use super::sink::{AttemptSink, lost};
 
 enum RunEnd {
@@ -35,6 +36,7 @@ impl DatabaseBuildWorker {
             &attempt.build,
             matches!(attempt.execution, Execution::Resume),
         )?);
+        let mut requeue_on_drop = RequeueOnStopDrop::new(&shutdown, control.clone());
         let mut execution = Box::pin(self.execute_owned(&attempt, control.clone()));
         let lease_loss = self.wait_for_lease_loss(&control);
         tokio::pin!(lease_loss);
@@ -43,17 +45,32 @@ impl DatabaseBuildWorker {
             () = &mut lease_loss => None,
             () = shutdown.wait() => {
                 if !control.in_publish() {
+                    requeue_on_drop.disarm();
+                    control.stop_writes();
+                    control.retain_recorded_sandbox();
+                    drop(execution);
+                    let stopped = control.clone();
+                    let requeued = tokio::task::spawn_blocking(move || stopped.requeue())
+                        .await
+                        .context("join stopped build requeue")??;
+                    if requeued {
+                        self.destroy_retained(&control).await;
+                    }
                     return Ok(());
                 }
                 control.detach.request();
                 tokio::select! {
                     biased;
                     () = &mut lease_loss => None,
-                    result = &mut execution => Some((result?, true)),
+                    result = &mut execution => Some((result, true)),
                 }
             }
-            result = &mut execution => Some((result?, false)),
+            result = &mut execution => Some((result, false)),
         };
+        requeue_on_drop.disarm();
+        let end = end
+            .map(|(result, handoff)| result.map(|end| (end, handoff)))
+            .transpose()?;
         match end {
             Some((RunEnd::Finished(outcome), _)) => {
                 let finalization = self.finalize_attempt(&attempt.build, outcome);

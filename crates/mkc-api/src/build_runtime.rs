@@ -47,9 +47,16 @@ impl BuildWorkerLoop {
             let shutdown = self.shutdown.clone();
             match tokio::task::spawn_blocking(move || {
                 if shutdown.requested() {
-                    Ok(BuildClaim::Idle)
-                } else {
-                    claimant.claim()
+                    return Ok(BuildClaim::Idle);
+                }
+                match claimant.claim() {
+                    Ok(BuildClaim::Attempt(attempt)) if shutdown.requested() => {
+                        if let Err(error) = claimant.stop_claimed_attempt(*attempt) {
+                            tracing::error!(?error, "stop claimed build failed");
+                        }
+                        Ok(BuildClaim::Handled)
+                    }
+                    claim => claim,
                 }
             })
             .await
@@ -121,3 +128,7 @@ impl WorkerLoop for BuildReconciliationLoop {
 #[cfg(test)]
 #[path = "_tests_/build_runtime_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "_tests_/build_runtime_claim_tests.rs"]
+mod claim_tests;

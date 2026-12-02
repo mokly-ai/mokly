@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use mkc_build_interface::runner::BuildRunControl;
 use sandbox_interface::{BackendCreateSandboxRequest, ProviderRef, SandboxLifecycle};
 use tokio::runtime::Handle;
 use tokio::time::{Duration, timeout};
@@ -10,24 +11,27 @@ use uuid::Uuid;
 use crate::failure::Failure;
 
 /// Owns an ambiguous create or a known sandbox until explicit destruction.
-pub(crate) struct Cleanup {
+pub(crate) struct Cleanup<'a> {
     lifecycle: Arc<dyn SandboxLifecycle>,
     runtime: Handle,
     request: Option<BackendCreateSandboxRequest>,
     provider: Option<ProviderRef>,
+    control: &'a dyn BuildRunControl,
 }
 
-impl Cleanup {
+impl<'a> Cleanup<'a> {
     pub(crate) fn new(
         lifecycle: Arc<dyn SandboxLifecycle>,
         runtime: Handle,
         request: BackendCreateSandboxRequest,
+        control: &'a dyn BuildRunControl,
     ) -> Self {
         Self {
             lifecycle,
             runtime,
             request: Some(request),
             provider: None,
+            control,
         }
     }
 
@@ -79,11 +83,13 @@ pub(crate) async fn destroy(
     }
 }
 
-impl Drop for Cleanup {
+impl Drop for Cleanup<'_> {
     fn drop(&mut self) {
         let provider = self.provider.take();
         let request = self.request.take();
-        if provider.is_none() && request.is_none() {
+        if (provider.is_none() && request.is_none())
+            || (provider.is_some() && self.control.retain_sandbox_on_drop())
+        {
             return;
         }
         let lifecycle = self.lifecycle.clone();
