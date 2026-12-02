@@ -8,6 +8,7 @@ use mokly_graph::workers::ComparisonTask;
 use mokly_model::usage::CatalogueUsage;
 
 use crate::comparison_error::CompareResult;
+use crate::comparison_policy::UncapturedPreparation;
 use crate::comparison_preparation::{ViewInput, ViewPreparation};
 use crate::comparison_routes::ViewRoutes;
 use crate::error::{InternalError, Result};
@@ -29,6 +30,7 @@ pub(crate) struct Slots<'a> {
     after: &'a dyn RenderGeneration,
     probes: Option<&'a Probes>,
     slots: Vec<Mutex<Option<Slot>>>,
+    preparation_policy: UncapturedPreparation,
 }
 
 impl<'a> Slots<'a> {
@@ -38,12 +40,14 @@ impl<'a> Slots<'a> {
         after: &'a dyn RenderGeneration,
         capacity: usize,
         probes: Option<&'a Probes>,
+        preparation_policy: UncapturedPreparation,
     ) -> Self {
         Self {
             preparation,
             before,
             after,
             probes,
+            preparation_policy,
             slots: (0..capacity.max(1)).map(|_| Mutex::new(None)).collect(),
         }
     }
@@ -116,11 +120,24 @@ impl ComparisonTask for Slots<'_> {
                         .unwrap_or_else(|error| error.into_inner())
                         .remove(route);
                 }
-                self.preparation.retained(
+                let input = self.preparation.retained(
                     slot.routes.before.as_deref(),
                     slot.routes.after.as_deref(),
                     slot.routes.moved,
-                )
+                )?;
+                match input {
+                    ViewInput::Deferred(None)
+                        if self.preparation_policy == UncapturedPreparation::Workers =>
+                    {
+                        Ok(ViewInput::Ready(Box::new(self.preparation.prepare(
+                            slot.routes.before.as_deref(),
+                            slot.routes.after.as_deref(),
+                            slot.routes.moved,
+                            None,
+                        )?)))
+                    }
+                    input => Ok(input),
+                }
             })();
         }
     }

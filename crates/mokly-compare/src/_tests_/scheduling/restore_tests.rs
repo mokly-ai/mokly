@@ -16,6 +16,7 @@ use crate::error::Error;
 
 use super::control::Control;
 use super::inputs::{artifact, closure, route};
+use super::policy_support::ordered;
 use super::support::{compare, source};
 use super::trace_tests::with_errors;
 
@@ -76,7 +77,7 @@ fn an_unconsumed_failed_restore_neither_logs_nor_reads_its_source() {
         });
         let before = failed(source(1, if rolling { 6 } else { 2 }, control.clone()), 1);
         let after = source(2, if rolling { 6 } else { 2 }, control.clone());
-        let error = with_errors(control.clone(), || compare(before, after)).unwrap_err();
+        let error = with_errors(control.clone(), || ordered(before, after)).unwrap_err();
         assert!(
             matches!(error, Error::Graph { source: GraphError::InputsChanged { path } } if path.to_str() == Some("stage-0"))
         );
