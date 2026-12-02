@@ -1806,6 +1806,10 @@ and 17 are Milestone 21, so that this milestone does not wait for decisions
       the frame package and the viewer share.
 - [ ] Load a frame's map on its first element interaction through the host
       transport when the host gives one, and keep it per document key.
+      This TODO waits for review item 95. Under its option A or D, a frame
+      names no element before a runtime check passes, so the viewer must
+      load the map and run the check before the first element click, for
+      example when the frame first takes element input.
 - [ ] Send the map's count and checksum to the adapter, and handle a failed
       runtime check.
 - [ ] Add the element selection to the reducer in
