@@ -5,10 +5,10 @@
 - **Added:** 2026-12-01, from branch `calummoore/cpu-performance-issue-59gf`,
   outside the scope of its review, from the check of finding 1. Corrected on
   2026-12-02 after round 2 of the review of the branch
-  `calummoore/comparison-copies-by-reference-nvrk`: the head read of
-  `same_document` is not a queued job, so option A does not wait for its
-  check.
-- **Location:** `docs/protocol/mokly-terminal-errors.md:68`.
+  `calummoore/comparison-copies-by-reference-nvrk`: the former head read of
+  `same_document` ran on the calling thread. The comparison result now
+  supplies the byte equality and the writer makes no head read.
+- **Location:** `docs/protocol/mokly-terminal-errors.md:68-69`.
 - **Reason:** The wording changes a requirement of a protocol doc, which needs
   the user's decision.
 
@@ -21,7 +21,7 @@
   - Render-key job: `ExporterKeys::run` in
     `crates/mokly-graph/src/render_exporters.rs`, which computes the key of a
     module's inputs during graph preparation.
-- **Background:** `docs/protocol/mokly-terminal-errors.md:68` says: "The first
+- **Background:** `docs/protocol/mokly-terminal-errors.md:68-69` says: "The first
   interrupt cancels source reads, graph preparation, and queued renders, then
   drains the sidecar pool." The queued jobs of a build and their checks today:
   `CancellableWorkers` (`crates/mokly-cli/src/cancelled_work.rs`) checks
@@ -43,12 +43,18 @@
 - **Root question:** Which queued work must the first interrupt stop?
 - **Options:**
   - **A.** Change "queued renders" to "queued renders and capture restores".
-    The code meets it today. The head read of `same_document` in
-    `crates/mokly-static/src/comparison_files.rs` can still start a capture
-    restore, or a read of a view that the capture does not hold through
-    `Session::comparison_document`, after the first interrupt. That read is
-    not a queued job, because `write_before` runs it on the calling thread,
-    so neither the rule nor A covers it. Effort: Small.
+    Queued comparison and assembly restores already check cancellation.
+    The comparison writer checks before each before document read, including
+    a deferred read. The removed-detail reads in
+    `crates/mokly-compare/src/projection_removed.rs` run on the calling
+    thread and can start capture restores after the first interrupt. The
+    base usage reads of removed screens and components, at
+    `crates/mokly-compare/src/projection_inputs.rs:39`, also start with no
+    check. They restore no capture. A kept view returns its retained usage, at
+    `crates/mokly-compare/src/capture_generation.rs:108-113`, and another
+    view reads the base session. So A waits for
+    `plans/follow-ups/capture-restores-skip-cancel-check.md`, whose options
+    each add the check to the restores. Effort: Small.
   - **B.** Change it to "every queued job that has not started". Cost: the code
     does not meet it today, because render-key jobs run without a check. It
     needs option C of `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`
@@ -66,14 +72,15 @@
     its option C.
   - `plans/follow-ups/build-sigterm-exit-delay.md`: the same interrupt rule and
     the same cause, build work that continues after a stop signal.
-  - `plans/follow-ups/marker-reads-head-twice.md`: the same class of cause,
-    a read that starts after the first interrupt. The head read of
-    `same_document` can start a capture restore or a source read, but it is
-    not a queued job, so the rule that A here writes does not cover it. That
-    item adds its check under the test rule of
-    `crates/mokly-static/src/_tests_/comparison/capture_tests.rs:1`. Neither
-    item waits for the other.
-- **Recommendation:** A. It names the restores that the code already stops,
-  and B can follow when the schedulers check every job.
+  - `plans/follow-ups/capture-restores-skip-cancel-check.md`: the same cause.
+    The reads of `projection_removed::details` in
+    `crates/mokly-compare/src/projection_removed.rs` can start capture
+    restores after the first interrupt. Option A here waits for that item,
+    whose options each add the check.
+- **Recommendation:** A, after
+  `plans/follow-ups/capture-restores-skip-cancel-check.md`. It names the
+  restores that the code stops once that fix checks the reads of
+  `projection_removed::details`, and B can follow when the schedulers check
+  every job.
 - **Action:** ask the user, because the change rewords a requirement in a
   protocol doc.

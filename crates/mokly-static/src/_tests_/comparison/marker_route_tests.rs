@@ -4,7 +4,6 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use mokly_compare::projection_index;
-use mokly_graph::cache::Artifact;
 use mokly_graph::types::RenderGenerationMock;
 use mokly_model::axes::Viewport;
 use mokly_model::catalogue::EntryContent;
@@ -14,11 +13,12 @@ use mokly_model::review::ReviewEntryAddress;
 use mokly_model::routes;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::comparison_facts::DocumentFacts;
 use crate::comparison_files::write_before;
 use crate::stage_support::{active, writer_without_files};
 
-use super::marker_support::{LIGHT, visual};
-use super::support::{catalogue, plans};
+use super::marker_support::{LIGHT, classified, visual};
+use super::support::{catalogue, comparison, plans};
 
 #[test]
 fn marker_follows_the_route_of_the_omitted_snapshot() {
@@ -49,12 +49,6 @@ fn marker_follows_the_route_of_the_omitted_snapshot() {
     plan.route = routes::view("home", Viewport::Desktop, LIGHT);
     plan.viewport = Some(Viewport::Mobile);
     let plans = BTreeMap::from([(plan.route.clone(), plan)]);
-    let document = Arc::new(Artifact {
-        bytes: b"<p>Equal</p>".to_vec(),
-        content_type: "text/html".into(),
-        document: None,
-        fragment: None,
-    });
     let before = Unimock::new((
         RenderGenerationMock::catalogue
             .some_call(matching!())
@@ -62,9 +56,6 @@ fn marker_follows_the_route_of_the_omitted_snapshot() {
         RenderGenerationMock::plans
             .some_call(matching!())
             .returns(plans.clone()),
-        RenderGenerationMock::render
-            .some_call(matching!("home/index.desktop.html"))
-            .returns(Ok(document.clone())),
         RenderGenerationMock::resource_routes
             .some_call(matching!())
             .returns(Vec::<String>::new()),
@@ -72,18 +63,19 @@ fn marker_follows_the_route_of_the_omitted_snapshot() {
             .some_call(matching!())
             .returns(BTreeSet::<String>::new()),
     ));
-    let after = Unimock::new((
+    let after = Unimock::new(
         RenderGenerationMock::plans
             .some_call(matching!())
             .returns(plans),
-        RenderGenerationMock::render
-            .some_call(matching!("home/index.desktop.html"))
-            .returns(Ok(document)),
-    ));
+    );
+    let views = [("home", Some(Viewport::Desktop), "<p>Equal</p>")];
+    let mut comparison = comparison(Arc::new(before), Arc::new(after));
+    comparison.entries = classified(&views, &views, &[], &[]);
     let mut stage = writer_without_files(active());
     write_before(
-        &before,
-        &after,
+        comparison.before.as_ref(),
+        comparison.after.as_ref(),
+        &DocumentFacts::new(&comparison),
         &mut details,
         &BTreeMap::new(),
         &mut stage.comparison().unwrap(),
