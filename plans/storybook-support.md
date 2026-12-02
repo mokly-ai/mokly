@@ -104,9 +104,14 @@ requests #617 and #618 finished tracks G and H. On 2026-11-30 pull request
 #625 applied the user's answer on the reads of `main.*`, and pull request
 #628 finished track I. On 2026-12-01 pull request #626 applied the answers of
 2026-11-30 for track H, this branch merged `main` again, and pull request #644
-applied the answers of 2026-12-01 for track H. Every track is merged. This
-section tells the next agent what is done, what waits for the user, and how
-to continue.
+applied the answers of 2026-12-01 for track H. Every track is merged. On
+2026-12-01 and 2026-12-02 Milestone 38 ran: the test matrix passed, three
+review rounds against `main` fixed 28 findings and recorded the rest as
+follow-up items, and this branch merged `main` twice more. On 2026-12-02
+the user answered review finding 401 with B: the optional `vite` peer of
+`@mokly/mokly` names no range, and Mokly keeps the tested range `^8.1.6` as
+one constant. This section tells the next agent what is done, what waits
+for the user, and how to continue.
 
 | Track                    | Pull request                 | Done                | Open                                                                            |
 | ------------------------ | ---------------------------- | ------------------- | ------------------------------------------------------------------------------- |
@@ -120,7 +125,7 @@ to continue.
 | G. Storybook links       | #617 and #625, merged        | Milestones 26 to 29 | Six follow-up items of #617 and #625 that wait for the user                     |
 | H. Setup on Vite         | #618, #626, and #644, merged | Milestones 30 to 33 | Follow-up items of #618, #626, and #644 that wait for the user                  |
 | I. Story component usage | #628, merged                 | Milestones 34 to 36 | 15 follow-up items of #628 that wait for the user, and 8 to fix after the merge |
-| All                      | None                         | Nothing             | Milestone 38, which ends with the pull request into `main`                      |
+| All                      | None                         | Milestone 38        | The pull request into `main`, which the user approves before it merges          |
 
 ### Answers of 2026-11-25
 
@@ -358,14 +363,13 @@ branch fixes each one as its file says.
 
 ### How to continue
 
-1. Run Milestone 38 on this branch: the targeted tests, the complete gate,
-   the test matrix, and the review of the whole diff against `origin/main`.
+1. Delete this plan and open the pull request into `main`, the last two
+   TODOs of Milestone 38.
 2. Merge `main` into this branch again when `main` moves. Only this branch
    merges `main`.
 3. Before the pull request into `main` merges, ask the user, because a push
-   to `main` deploys Mokly Cloud. Ask also whether any follow-up item of
-   track I, such as `story-slot-placements-with-different-inputs.md`, must
-   be fixed first.
+   to `main` deploys Mokly Cloud. Ask also whether any deferred High
+   follow-up item must be fixed first.
 4. After the merge, bring the follow-up items that wait for the user to the
    user, as the user chose on 2026-11-30.
 
@@ -6165,13 +6169,13 @@ independent check in `.context/storybook-support/spike-18-check/REPORT.md`.
 
 Depends on: every other milestone
 
-- [ ] Remove the last status lines that this plan owns.
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-- [ ] Check every row of the test matrix below in new small projects with
+- [x] Remove the last status lines that this plan owns.
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [x] Check every row of the test matrix below in new small projects with
       Storybook 10.6.2, `@storybook/react` 10.6.2, and React 19, and save
       the result under `.context/storybook-support/`.
-- [ ] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Commit with Conventional Commits and push the branch.
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record follow-up
       items under `plans/follow-ups/` for the rest, re-review once, and
@@ -6181,6 +6185,15 @@ Depends on: every other milestone
 - [ ] Open the pull request. Its description gives the decisions and the
       design calls of this plan with their dates, a permalink to this plan,
       and the follow-up items that the change adds.
+
+On 2026-12-01 and 2026-12-02: the test matrix passed 13 of 13 rows, saved
+under `.context/storybook-support/matrix/`. Review round 1 against
+`origin/main` found 32 findings, round 2 on the fix diff found 16, and
+round 3 on the answer to finding 401 found 1. Each finding has its outcome
+in the pull request description: fixed in this branch, deferred to a
+follow-up item, or waiting for the user after the merge. CI ran every suite
+on each pushed commit, and the repository suite ran locally before each
+push.
 
 The test matrix of 2026-11-03 found each gap below in Mokly at `f08d02df`.
 Each row gives a pattern of a small Storybook project, the result that this
