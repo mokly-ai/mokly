@@ -19,13 +19,13 @@ export const SIGNED_IN_VALUE = "1";
  * missing or throws keeps no key and changes nothing else.
  */
 export function recordSessionState(state: SessionState): void {
-  // Native surfaces have no window, and so no site to tell.
+  // Server rendering has no window. A React Native window has no storage.
   if (typeof window === "undefined") return;
   try {
+    const storage = window.localStorage as Storage | undefined;
     if (state.status === "signed-in")
-      window.localStorage.setItem(SIGNED_IN_KEY, SIGNED_IN_VALUE);
-    else if (state.status === "signed-out")
-      window.localStorage.removeItem(SIGNED_IN_KEY);
+      storage?.setItem(SIGNED_IN_KEY, SIGNED_IN_VALUE);
+    else if (state.status === "signed-out") storage?.removeItem(SIGNED_IN_KEY);
   } catch {
     return;
   }

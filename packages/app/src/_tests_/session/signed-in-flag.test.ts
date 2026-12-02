@@ -53,10 +53,11 @@ test("a loading or failed read keeps the key as it is", () => {
   }
 });
 
-test("storage that throws, or no window, changes nothing and throws nothing", () => {
-  withWindow({ localStorage: memoryStorage(true) }, () => {
-    recordSessionState(signedIn);
-    recordSessionState(signedOut);
-  });
-  withWindow(undefined, () => recordSessionState(signedIn));
+test("storage that throws, no storage, or no window, changes nothing and throws nothing", () => {
+  for (const page of [{ localStorage: memoryStorage(true) }, {}, undefined]) {
+    withWindow(page, () => {
+      recordSessionState(signedIn);
+      recordSessionState(signedOut);
+    });
+  }
 });
