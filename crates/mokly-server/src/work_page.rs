@@ -116,6 +116,8 @@ impl Workers {
                     let _page = page_guard;
                     let _permit = permit;
                     let _page_permit = page_permit;
+                    // Keep both permits until the renderer drops its documents.
+                    let documents = documents;
                     let preview = documents.preview(&route, &props)?;
                     previews.prepare(preview, &props, revision)
                 })
