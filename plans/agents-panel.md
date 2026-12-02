@@ -2,9 +2,9 @@
 
 Status: Active. On branch `calummoore/adding-agents-panel-plan-brrd`, no pull
 request yet. The pull request that completes the work deletes this plan, as
-the `plans` skill says. Decision 4 is open again, and decision 7 may
-reopen, because Cal's answers of 2026-12-02 started a new brainstorm round
-on AI credits and on sessions on a member's own machine.
+the `plans` skill says. Decisions 15 and 17 are open. Decision 15 also
+governs the plan `mokly-connect` and the later desktop plan. The sandbox
+milestones wait for the separate plan `mokly-connect` (decision 12).
 
 Mokly Cloud has no way to change a screen from the viewer. This change adds
 phase 3, "Edit", of the [product direction](../docs/product-direction.md): an
@@ -21,8 +21,8 @@ uses its runner, its backend library `runner-receiver`, and its gateway
 library `runner-sidecar` for the cloud sessions in Mokly sandboxes. It adds
 the few changes that Mokly needs to that repository. Desktop agent sessions
 and own servers are later plans, listed under "Later work". The runner
-already supports both: a stdio transport, macOS, and the credentials of the
-machine.
+already supports a stdio transport and macOS. Every runner turn needs a turn
+token today, so the use of a machine's own login is decision 15.
 
 This change does not cover comments, approvals, presence, or desktop local
 mode itself. The brainstorm notes are in `.context/agents-panel/`.
@@ -41,17 +41,24 @@ Contract owners:
   `sidePanel` slot, and [Settings dialog](../docs/protocol/cloud/settings-dialog.md)
   for the login panes.
 - [Catalogue hosting](../docs/protocol/cloud/catalogue-hosting.md) for the
-  session host, when decision 2 chooses live serve.
-- [Billing plan gates](../docs/protocol/cloud/billing-plan-gates.md) and
-  [Site pricing](../docs/protocol/cloud/site-pricing.md) for decision 4.
+  session host of decision 2 F.
+- [Billing plan gates](../docs/protocol/cloud/billing-plan-gates.md),
+  [Billing](../docs/protocol/cloud/billing.md) and
+  [Site pricing](../docs/protocol/cloud/site-pricing.md) for decisions 11,
+  13 and 16, and a new `docs/protocol/cloud/agent-usage.md` for the pools
+  and the meter.
+- The separate plan `mokly-connect` owns the public link protocol, the
+  `mokly connect` command, and the link listener in `mkc-api`
+  (decision 12).
 - [REST API](../docs/protocol/cloud/rest-api.md), the
   [architecture doc](../docs/architecture/cloud.md), and the READMEs of
   `crates/mkc-api`, `crates/mkc-db` and `packages/app`.
 
 ## Decisions
 
-Cal answered decisions 1, 3, 4 in part, 6, 7 and 8 on 2026-11-26, and
-decisions 2 and 5 on 2026-12-02. The numbers
+Cal answered decisions 1, 3, 4 in part, 6, 7 and 8 on 2026-11-26,
+decisions 2, 5, 9 and 10 on 2026-12-02, and decisions 7 again, 11, 12, 13,
+14 and 16 on 2026-12-02 in a later round. The numbers
 are those of the brainstorm, so a gap in the numbers is not a missing item.
 
 ### 1. How the agent runs in every place: G
@@ -178,7 +185,7 @@ enters a sandbox. Not chosen: **B**, a pull request from the App for every
 change. **C**, a patch download. **D**, a desktop commit by the runner,
 because desktop sessions are a later plan.
 
-### 4. On which plans a member can start a cloud session
+### 4. On which plans a member can start a cloud session: answered by decisions 11, 13, 14 and 16
 
 Update of 2026-12-02: Cal answered: "similar to amp, we give users so many
 minutes and so much AI credits to use, but the user can provide their own
@@ -187,7 +194,8 @@ now pays for some model use, and his earlier words "Mokly never pays for
 model use" no longer hold. Every Conductive login kind stays allowed. The
 pool sizes, the limit, the login order and the Free gate are open questions
 of the brainstorm round of 2026-12-02, in `.context/agents-panel/`. They
-come into this plan as decisions when Cal answers them.
+come into this plan as decisions when Cal answers them. They are
+decisions 11, 13, 14 and 16, and the amounts are decision 17.
 
 Cal answered the login part on 2026-11-26: every login kind of Conductive is
 allowed. A member can use a personal login, and a workspace can have a
@@ -289,19 +297,229 @@ works in later turns, and Boat's credentials proxy, because its key belongs
 to a sandbox start. Not chosen: **B**, the key in the sandbox for the whole
 session.
 
-### 7. Records of desktop sessions: A
+### 7. Records of desktop sessions: B
 
 Decided 2026-11-26, Cal: **A**. The desktop shell runs the runner as a child
-process. The record stays on the computer, and no sign-in is needed. Not
-chosen: **B**, a copy to Postgres after sign-in. **C**, a local runner that
-dials `mkc-api`. This decision governs the later desktop plan. Here it sets
-the runner's two links.
+process. The record stays on the computer, and no sign-in is needed.
+
+Reopened and decided 2026-12-02, Cal: **B**. The desktop shell runs the
+runner as a child process over stdio, and the record stays on the computer,
+with no sign-in. After a sign-in, the shell also copies the record to
+Postgres. The question was reopened because decision 12 E lets every other
+place use `mokly connect`. Not chosen: **A**, local records only. **C**, the
+desktop runs `mokly connect` and the panel reads Postgres. This decision
+governs the later desktop plan.
 
 ### 8. License of the shared runner repository: A
 
 Decided 2026-11-26, Cal: **A**, MIT, like `futex-ai/sandbox`. Not chosen:
 **B**, Apache-2.0. **C**, AGPL-3.0-only, because Conductive could use it only
 with a separate grant.
+
+### 9. A lint against untracked tasks in the sidecar: A
+
+Decided 2026-12-02, Cal: **A**. `runner-sidecar` forbids a bare
+`tokio::spawn` through Clippy. Merged in `Firna-AI/agent-runner` PR #17 as
+`e26c691`. Not chosen: **B**, the rule for every crate. **C**, no lint.
+
+### 10. A test kit for backend stores: B
+
+Decided 2026-12-02, Cal: **B**, no conformance suite. Mokly tests its own
+Postgres stores. Not chosen: **A**, a published suite. **C**, a suite and
+reference stores.
+
+### 11. How Mokly bounds the agent work that it pays for: C
+
+Decided 2026-12-02, Cal: **C**. Each plan has a monthly pool of sandbox
+minutes and Mokly credits. At zero, a Free workspace stops: no new turns on
+Mokly credits and no new sandbox time until the next month. A Team workspace
+goes on into paid overage at list price, up to a monthly limit that an owner
+sets, billed on the next invoice through a metered Stripe price. Own logins
+and own machines keep working. Not chosen: **A**, a hard stop on every plan.
+**B**, a hard stop and credit packs. Left out: a count of turns, because the
+cost of a turn varies about 100 times between models. Unlimited use with
+fair-use rules, because nothing then bounds the cost.
+
+### 12. Sessions on a member's own machine: E
+
+Decided 2026-12-02, Cal: **E**. One link in every place, in its own plan,
+`mokly-connect`, that comes first. `mokly connect` in the MIT CLI holds one
+outbound link that carries the runner protocol and the screen requests.
+Mokly's sandboxes, members' laptops and members' own cloud machines all run
+it. This plan's sandbox milestones wait for that plan. Not chosen: **A**,
+connect for own machines only. **B**, the same link inside this plan. **C**,
+screens inside the runner's own connection. **D**, a separate plan after
+this one, with Mokly's sandboxes on their own path. Left out: a third-party
+tunnel, because anyone with its URL reaches serve. Mokly connecting into the
+machine, because it fails behind NAT.
+
+### 13. What each plan includes: C
+
+Decided 2026-12-02, Cal: **C**. Free includes sandbox minutes but no Mokly
+credits each month, and each new account gets one trial credit. Team
+includes minutes and credits for each Editor seat, shared by the workspace.
+Not chosen: **A**, credits on both plans. **B**, C without the trial credit.
+**D**, Team only. The amounts are decision 17.
+
+### 14. Own login or Mokly credits: A
+
+Decided 2026-12-02, Cal: **A**. Each turn picks its login when it starts:
+the starter's personal login, then the workspace login, then Mokly credits.
+A turn keeps its login until it ends. A session goes on after the member
+adds a login. Not chosen: **B**, one login for the whole session. **C**,
+credits first. **D**, a login menu for each session.
+
+### 15. Which logins a session uses on each kind of machine
+
+- **Severity:** Medium. **Effort:** Large.
+- **Source:** Design.
+- **Category:** Security.
+- **Location:** Decision 4, the "Logins" design section, and Milestones 6
+  and 16 of this plan. `agent-runner` `docs/credential-sidecar.md`.
+- **Terms:**
+  - **Local sidecar:** `agent-runner-sidecar` on a member's own machine. It
+    holds that machine's logins, and Mokly never sees them.
+  - **Cloud gateway:** the `runner-sidecar` routes in `mkc-api`. It holds
+    the logins that members store in Mokly, and Mokly's own API keys.
+  - **Machine login:** the login that `claude` or `codex` already holds on a
+    member's own machine.
+- **Background:**
+  - The gateway can carry a member's own Claude subscription token or
+    ChatGPT sign-in, not only API keys. Conductive does this today.
+  - Anthropic's terms forbid a third-party product to offer claude.ai login
+    without approval. Conductive records Anthropic's permission for "the
+    operator" to carry `claude setup-token` tokens through its gateway,
+    confirmed on 9 November 2026 (Conductive
+    `docs/protocol/tokens-and-secrets.md`). Mokly's provider is Calum Moore
+    Consulting Limited (`docs/protocol/cloud/site-legal.md`). No record says
+    whether the permission covers Mokly.
+  - `runner-sidecar` refreshes a Claude grant with Claude Code's OAuth
+    client ID and needs a refresh token. A `claude setup-token` token has no
+    refresh token.
+  - OpenAI confirmed API keys through Conductive's gateway, not ChatGPT
+    sign-ins.
+  - A local sidecar must run as another user, in another container, or on
+    another host. On a laptop it would run as the member's own user, so it
+    adds no protection. Its copied grant also competes with the member's own
+    agent program for refresh, which Conductive rejected.
+  - A workspace login can never be a subscription. Mokly credits always go
+    through the cloud gateway, because Mokly's keys never leave Mokly.
+- **Problem:** Decision 4 said that a machine that the user controls uses
+  its own credentials. Decision 12 E puts Mokly's sandboxes and members'
+  machines on one link, and no rule says which logins each one uses.
+- **Impact if no action:** `mokly connect` cannot start a turn on a member's
+  machine, and a personal subscription may ship without its vendor's
+  permission.
+- **Root question:** How does each kind of machine get a model login, with
+  no login passing through a party that its vendor or its owner did not
+  allow? The options check of 2026-12-02 rewrote this question.
+- **Options:**
+  - **A.** Mokly sandboxes use the cloud gateway. Members' machines use only
+    a local sidecar with that machine's logins, so Mokly credits never reach
+    them. Effort: Medium.
+  - **B.** The cloud gateway everywhere. Mokly credits and every stored
+    login, a personal subscription included, work on every machine. A
+    member's subscription then passes through Mokly also on the member's
+    own machine. Effort: Small.
+  - **C.** The cloud gateway everywhere, plus a local sidecar on a member's
+    machine as a choice. `mokly connect` then signs the turn token for a
+    local login. Effort: Medium.
+  - **D.** The cloud gateway carries stored logins and Mokly credits on
+    every machine. A member's own machine can also use its machine login,
+    with no sidecar and no turn token. `agent-runner` gains an opt-in turn
+    with no turn token, behind a runner setting that a Mokly sandbox never
+    sets. On that machine, the machine login comes before the order of
+    decision 14. It changes agent-runner's security boundary for both
+    agents. On a machine that several members share, the machine login must
+    not be a subscription. Added by the options check. Effort: Large.
+  - **E.** D, but the cloud gateway carries a subscription only after its
+    vendor confirms Mokly in writing. `agent-logins.md` lists each login
+    kind that the cloud gateway accepts, with the vendor's recorded
+    permission. Until then, Mokly's sandboxes accept API keys, own endpoints
+    and Mokly credits, and a subscription works only as a machine login. It
+    narrows decision 4 for cloud sessions, and Milestones 6 and 16 lose the
+    Claude subscription and the ChatGPT sign-in until a vendor confirms.
+    Added by the options check. Effort: Large, of which this plan's part is
+    Small.
+- **Left out:**
+  - A login menu for each session, because decision 14 did not choose one.
+  - Mokly credits through a local sidecar or a machine login, because
+    Mokly's keys never leave Mokly.
+- **Wider fix:** E. A login kind reaches the cloud gateway only with its
+  vendor's recorded permission, so a changed term changes one row.
+- **Previous examples:** Conductive's personal logins and its gateway. The
+  first version of this plan named the machine's own credentials as a
+  runner mode, before commit `57d2959b2` replaced it with a local sidecar.
+- **Related:** Decision 14 sets the order of the logins. Decision 12 E sets
+  the link. The desktop of decision 7 B follows the laptop rule.
+- **Recommendation:** D, or E if Anthropic's permission does not cover
+  Mokly. D uses the login that the agent program already holds on a
+  member's machine, with no copied grant and no signing key. The plan first
+  recommended C. The options check changed it to D, and named E as the wider
+  fix.
+- **Action:** ask the user, because it decides where members' subscriptions
+  live, and only the owner can say whether Anthropic's permission covers
+  Mokly.
+
+### 16. Private projects on Free: B
+
+Decided 2026-12-02, Cal: **B**. A private project of a Free workspace cannot
+start a session. The start answers `plan-required`, as builds are refused.
+Not chosen: **A**, sessions from the Free pool.
+
+### 17. The amounts of each pool
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Design.
+- **Category:** Docs or spec.
+- **Location:** `crates/mkc-domain/src/billing.rs` (`CATALOGUE`),
+  `docs/protocol/cloud/billing.md`, `docs/protocol/cloud/site-pricing.md`.
+- **Background:**
+  - Decision 13 C chose what each plan includes, but not how much.
+    Decision 11 C also needs a price for an overage minute on Team.
+  - The Team Editor seat costs 20 US dollars a month. Conductive includes
+    use worth about half of a plan's price, at cost.
+  - A Mokly credit costs Mokly at most one US dollar at list price. A
+    minute costs the E2B price of the session template.
+  - Every plan amount lives in the typed `CATALOGUE`, and tests hold the
+    doc tables, the site and the app to it.
+- **Problem:** No numbers exist for the Free minutes, the trial credit, the
+  Team minutes and credits for each seat, and the overage minute price.
+- **Impact if no action:** The pricing page and the billing docs cannot say
+  what each plan includes.
+- **Root question:** On what basis, and by when, does Cal fix the pool
+  amounts? The options check of 2026-12-02 rewrote this question.
+- **Options:**
+  - **A.** Cal sets the numbers now, by judgement. Effort: Small.
+  - **B.** The numbers come from the cost that Milestone 17 measures. The
+    pricing page shows no amounts until then. This makes a loop, because
+    Milestone 17 waits for Milestone 19, which needs the amounts. Effort:
+    Small.
+  - **C.** Cal sets each amount now from a budget at Mokly's known unit
+    costs: Team gets a share of the seat price, and Free minutes and the
+    trial credit each get a fixed cost. Milestone 17 checks how many typical
+    sessions each pool buys, and Cal changes an amount before the pull
+    request only when needed. Added by the options check. Effort: Small.
+  - **D.** Measure now, outside the product: run typical mockup edits with
+    `claude` and `codex` on a Mokly example with a developer API key, save
+    the cost and the duration, and set the amounts before Milestone 19.
+    Cal supplies an API key. Added by the options check. Effort: Medium.
+- **Left out:**
+  - Amounts in a deployment setting, because the pricing page and the docs
+    state them, so a second source can disagree.
+  - Pools that follow the measured cost on their own, because an amount
+    would change without Cal's choice.
+  - Included use held in Stripe, because the Free plan has no Stripe object.
+- **Wider fix:** None. `CATALOGUE` and its table tests already keep one
+  source for every plan amount.
+- **Previous examples:** Conductive's plan table in its
+  `docs/protocol/pricing.md`.
+- **Related:** Decisions 11 and 13.
+- **Recommendation:** C. It bounds Mokly's cost now and keeps a measured
+  check before the pull request. The plan first recommended B. The options
+  check changed it to C, because B makes a loop. D is the choice if Cal
+  wants a measured figure before the mockups.
+- **Action:** ask the user, because the amounts are a business choice.
 
 ## Design
 
@@ -319,16 +537,16 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
   `runner-receiver`, which needs only the protocol and the transport.
   `mkc-api` implements its `Acceptance` policy and its `RunnerStore` trait
   over Postgres, with one transaction for each receipt.
-- The runner dials out over WebSocket with a runner token (decision 1). The
-  desktop uses the stdio transport of the same protocol (decision 7).
+- The runner dials out over WebSocket with a runner token (decision 1). Since
+  decision 12 E, it runs inside `mokly connect`, and the link carries its
+  protocol. The desktop uses the stdio transport of the same protocol
+  (decision 7 B).
 - The runner saves each event before it sends it, and sends it again until
   the receiver confirms it. So a deploy of `mkc-api` loses no event, and
   each turn gets exactly one end.
-- The stock `runner_transport::websocket::accept` reads the HTTP upgrade
-  from a raw byte stream itself. So `mkc-api` serves runners on a separate
-  listener with its own Kubernetes Service and a long timeout, like the
-  live channel. Reason: it needs no change to the transport, and the axum
-  router keeps its own upgrade.
+- `mkc-api` reaches every runner through the link listener of the plan
+  `mokly-connect` (decision 12 E). That listener hands the runner stream to
+  `runner-receiver`. This plan builds no listener of its own.
 - Each turn command carries a turn credential: the gateway URL and a turn
   token that `mkc-api` signs with an Ed25519 key through
   `runner_sidecar::token::sign`. The runner revokes the token at turn end
@@ -345,15 +563,15 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
 - The cloud turn credential sets no `gitCredentialUrl`, so no GitHub token
   reaches the sandbox (decision 3). `mkc-api` clones the branch with a
   Contents-read token before the runner starts, as builds do.
-- The session template builds `agent-runner` from the commit that Mokly
-  pins, pins the `claude` and `codex` versions, and sets
+- The session template pins the Mokly CLI that runs `mokly connect`, and
+  the `claude` and `codex` versions. The runner inside `mokly connect` has
   `update.enabled = false`. Reason: a template rebuild then changes every
-  version at once, as the build template does. The repository publishes
-  no releases, and Mokly hosts no release feed.
+  version at once, as the build template does. Changed on 2026-12-02 by
+  decision 12 E. Before, the template built `agent-runner` itself.
 - Secret runs, backend tools, org skills and `skills.enabled` stay off in
   the first plan. Reason: a source edit needs none of them.
-- `ports.enabled` is on, so that `mkc-api` learns the port of
-  `mokly serve` from the runner's port report.
+- `mokly connect` starts serve itself and knows its port, so the runner's
+  port report stays off. Changed on 2026-12-02 by decision 12 E.
 - The panel shows the runner's file reports: the Git changes and a diff for
   each changed file. Mokly stores no diff of its own.
 - A subagent shows as a read-only child thread under its session, as the
@@ -406,9 +624,52 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
   Workspace section. A subscription cannot be a workspace login, because the
   vendors' consumer terms forbid sharing an account. Conductive has the same
   rule.
-- A session uses its starter's default login, as Conductive's default login
-  rule says.
+- Each turn picks its login when it starts: the starter's personal login,
+  then the workspace login, then Mokly credits (decision 14). A turn keeps
+  its login until it ends.
+- Mokly's own API keys are hidden logins of the gateway. They are API keys,
+  never subscriptions.
 - Logins are stored encrypted and never reach a sandbox.
+
+**Usage (decisions 11, 13 and 17)**
+
+My calls of 2026-12-02, from the brainstorm of that day:
+
+- A Mokly credit is US dollars at the provider's list price, with no markup.
+- The gateway meters each answer on Mokly credits from the provider's usage
+  numbers in that answer. It keeps nothing else. `runner-sidecar` gains a
+  usage sink for this, on the gateway's task tracker, because its settings
+  have no hook for answers today (Milestone 18).
+- The runner reports no usage, because the agent's code can reach the
+  runner.
+- When a pool and its overage limit are spent, the revocation store refuses
+  the next request, and `mkc-api` stops the turn with its own reason.
+- Every model and fast mode costs its list price. A model with no known
+  price costs the highest price of its agent.
+- Minutes come from `mkc-api`'s records of running Mokly sandboxes, per
+  second. Paused time, builds, and members' own machines use no minutes.
+- Pools reset on the first of each month at midnight UTC and do not roll
+  over. A Team pool grows when an Editor seat is added and does not shrink
+  within the month. A trialing workspace gets the Team pool.
+- The overage limit of a Team workspace starts at zero until an owner sets
+  it. Reason: no workspace pays overage that nobody chose.
+- The trial credit of decision 13 belongs to the user, not to a workspace.
+  It pays for that user's turns in any Free workspace, and it is spent
+  once. Reason: every Free workspace would otherwise grant it again.
+- Mokly counts no use of own logins.
+- Owners and admins see the pool and the overage in Billing. The panel shows
+  a notice when credits are in use, low, or spent. Mokly sends no usage
+  email.
+- A monthly runbook compares the usage ledger with the providers' reports,
+  because a stream that ends early can lose its last usage numbers.
+
+**Connected machines (decision 12)**
+
+- The plan `mokly-connect` builds the link. Mokly's sandboxes run
+  `mokly connect` like any other machine, so this plan builds no separate
+  runner listener and no sandbox port path.
+- The session host reaches each session's serve through the link. The link
+  forwards only to the serve that `mokly connect` started, on loopback.
 
 **Panel and publish**
 
@@ -444,10 +705,13 @@ Draw the agents panel and the login panes in the cloud mockups under
 - [ ] Draw the session screens on the stage while a session is open.
 - [ ] Draw Publish and its results: published, pull request opened, branch
       moved, refused by branch protection, and the App permission missing.
-- [ ] Draw the refused start: a private project on Free, if decision 4
-      chooses a gate, and a fork pull request.
-- [ ] Draw the recommended option of each open decision. Redraw each state
-      that the answer to decisions 2, 4 and 5 changes.
+- [ ] Draw the refused start: a private project on Free (decision 16), and
+      a fork pull request.
+- [ ] Draw the credit notices in the panel: on Mokly credits, low, spent on
+      Free, and in overage on Team.
+- [ ] Draw the pool, the overage and its limit in the Billing pane, and the
+      plan rows of the pricing page, with the amounts of decision 17.
+- [ ] Draw the recommended option of each open decision.
 - [ ] Draw the personal logins in the You section and the workspace login
       in the Workspace section of settings.
 - [ ] Run the mockup checks named in `AGENTS.md` and
@@ -472,8 +736,11 @@ Depends on: 1
       and the login panes to `settings-dialog.md`.
 - [ ] Add the session routes to `rest-api.md`, and the sessions to
       `docs/architecture/cloud.md`.
-- [ ] Add the rule of decision 4 to `billing-plan-gates.md`, the copy table
-      of `billing.md`, and `site-pricing.md`.
+- [ ] Write `docs/protocol/cloud/agent-usage.md` with a status line: the
+      pools, the meter, the overage, and the login order.
+- [ ] Add the pools, the metered overage price, and the Free gate of
+      decision 16 to `billing.md`, `billing-plan-gates.md`,
+      `billing-catalogue.md` and `site-pricing.md`.
 - [ ] Update `docs/product-direction.md` phase 3 to name
       `Firna-AI/agent-runner`.
 
@@ -509,7 +776,7 @@ because these library changes need no Mokly doc.
 
 ## Milestone 4: Session records and REST API
 
-Depends on: 2, decision 4
+Depends on: 2
 
 - [ ] Add the session and message tables, and the tables of the receiver's
       receipts, cursor and state, in `mkc-db`.
@@ -517,7 +784,8 @@ Depends on: 2, decision 4
       one transaction for each receipt.
 - [ ] Add the REST routes to start, list and read a session, read its events
       by sequence, send a message, and stop a turn.
-- [ ] Check the roles, the limits, and the plan rule of decision 4 on start.
+- [ ] Check the roles, the limits, and the Free rule of decision 16 on
+      start.
 
 ## Milestone 5: Session live notices
 
@@ -531,10 +799,14 @@ Depends on: 4, and the merge of the live-channel foundation
 Depends on: 2
 
 - [ ] Store personal and workspace logins encrypted, with their REST routes.
+- [ ] Define how a member's Claude subscription comes into Mokly, if
+      decision 15 keeps it in the cloud gateway: `runner-sidecar` needs a
+      refresh token, and a `claude setup-token` token has none.
       An edit of a login, such as a rename, never writes back tokens that
       it read earlier, as the store guarantees of the agent-runner page
       `docs/sidecar-stores.md` require.
-- [ ] Add the ChatGPT device code sign-in and the default login rule.
+- [ ] Add the ChatGPT device code sign-in and the login order of
+      decision 14.
 
 ## Milestone 7: Login panes
 
@@ -564,55 +836,47 @@ Depends on: 3, 4, 6
       `mkc-api` on its own Kubernetes Service with a long timeout, run
       `Gateway::renew_logins()`, and call `Gateway::finish()` at shutdown.
 - [ ] Refuse a request whose turn no longer runs in Postgres.
+- [ ] Plug in the usage sink of Milestone 18, and refuse a request when the
+      pool and its overage limit are spent.
 
 ## Milestone 9: Session sandbox
 
-Depends on: 2, 3
+Depends on: 2, 3, and the merge of `mokly-connect`
 
-- [ ] Add a session template that builds `agent-runner` from the pinned
-      commit of Milestone 3, with pinned `claude`, `codex` and Node
-      versions, `update.enabled = false`, and the sandbox's
-      interactive lifetime, pause and resume.
-- [ ] Clone the branch with a Contents-read token, write the runner settings
-      and the runner token file, and start `agent-runner run`.
-- [ ] Prove on E2B that the runner dials `mkc-api` and survives a pause.
+- [ ] Add a session template with pinned Mokly CLI, `claude`, `codex` and
+      Node versions, and the sandbox's interactive lifetime, pause and
+      resume.
+- [ ] Clone the branch with a Contents-read token and start
+      `mokly connect` with a link token for the session.
+- [ ] Record the running time of each sandbox for the pools.
 - [ ] Add the reconciler that destroys orphaned session sandboxes.
 
-## Milestone 10: Runner link
+## Milestone 10: Sessions on the link
 
 Depends on: 4, 9
 
-- [ ] Serve runners on a separate `mkc-api` listener with its own Kubernetes
-      Service, through `runner_transport::websocket::accept` and
-      `runner-receiver`, with an `Acceptance` policy that checks the runner
-      token.
-- [ ] Route each session's commands to the replica that holds its runner
-      connection.
+- [ ] Bind each session to its link, and route its commands to the replica
+      that holds the link.
 - [ ] Test a replica restart during a turn: no event is lost, and the turn
       ends once.
 
 ## Milestone 11: Turns
 
-Depends on: 8, 10
+Depends on: 8, 10, 19
 
 - [ ] Send a turn with its picked element, steer it with a later message,
       and stop it.
+- [ ] Pick the login of each turn by decision 14, and stop a turn when the
+      pool and its overage limit are spent.
 - [ ] Store the runner's file reports, so that the panel shows the changed
       files and their diffs.
 
 ## Milestone 12: Session screens
 
-Depends on: 9, decision 2, and for options B, E and F the release of local
-mode milestones 3 to 5
+Depends on: 10, and the release of local mode milestones 3 to 5
 
-The TODOs below follow the recommended option F. The answer to decision 2
-replaces them when it differs.
-
-- [ ] Prove on E2B that the session host reaches serve. Serve refuses a
-      `Host` that is not loopback (`crates/mokly-server/src/security.rs:6`),
-      so a hop in the sandbox must keep a loopback `Host`, as Conductive's
-      preview relay does.
-- [ ] Run a supervised `mokly serve` in the session sandbox.
+- [ ] Reach each session's serve through its link, as `mokly-connect`
+      defines.
 - [ ] Add the credentialed transport for the viewer's live, comparison and
       preview reads to `@mokly/viewer`, with its protocol doc.
 - [ ] Add the session host with a partitioned cookie from a grant exchange
@@ -628,6 +892,7 @@ Depends on: 1, 11, 12
 - [ ] Add the app container that reads the session, the notices and the
       picked element, and fills `sidePanel`. It polls every 3 seconds until
       Milestone 5 lands.
+- [ ] Add the credit notices.
 
 ## Milestone 14: Publish to the branch
 
@@ -657,7 +922,7 @@ Depends on: 8, 11
 
 ## Milestone 17: Live proof
 
-Depends on: 13, 15, 16
+Depends on: 13, 15, 16, 20
 
 The live proof also needs the first live cloud build of
 `plans/follow-ups/cloud-builds-never-ran-live.md`. It also closes the
@@ -666,8 +931,44 @@ gone through the gateway with a real login yet.
 
 - [ ] Run a session on a preview with E2B: pick, ask, see the screens, and
       publish to a test branch, with Claude and with Codex.
+- [ ] Prove that a turn on Mokly credits charges the pool, and that a turn on
+      an own login does not.
+- [ ] Measure the cost of a typical session for decision 17, and save the
+      numbers under `.context/agents-panel/`.
 
-## Milestone 18: Verification, commit, review, and pull request
+## Milestone 18: Usage sink in the agent-runner repository
+
+Depends on: none
+
+Cal's go-ahead of 2026-12-01 covers this change. The sub-workspace on
+`Firna-AI/agent-runner` makes it and merges it.
+
+- [ ] Add a usage sink to `runner-sidecar`: after each upstream answer, the
+      gateway passes the turn ID, the login ID, the model and the provider's
+      usage numbers to the sink, on its task tracker.
+- [ ] Move Milestone 8's pin to the merged commit.
+
+## Milestone 19: Usage pools and overage
+
+Depends on: 2, 4, decision 17 for the amounts
+
+- [ ] Add the usage ledger, the pools in `Entitlements`, the price table, and
+      the minute counts.
+- [ ] Add the metered overage price, the owner's monthly limit, and the
+      monthly reset.
+- [ ] Write the amounts of decision 17 into `CATALOGUE`, `billing.md`,
+      `site-pricing.md`, the site's plan facts and the mockups. Change them
+      again only if Milestone 17's check needs it.
+
+## Milestone 20: Usage screens
+
+Tags: ui
+
+Depends on: 1, 19
+
+- [ ] Add the pool, the overage and its limit to the Billing pane.
+
+## Milestone 21: Verification, commit, review, and pull request
 
 Depends on: every other milestone
 
@@ -690,14 +991,15 @@ Depends on: every other milestone
 ## Later work
 
 - **Desktop agent sessions.** The desktop shell starts `agent-runner` over
-  the stdio transport (decision 7), on macOS or Linux. A local sidecar holds
-  the logins of the computer (decision 4), and the shell signs the turn
-  tokens. The shell needs a receiver: `runner-receiver` is Rust, and the
-  desktop shell is Electron, so that plan chooses a small Rust helper or a
-  TypeScript receiver. It reuses the panel and waits for desktop local mode.
-- **Own servers.** The runner on a team's server dials `mkc-api` with a
-  runner token. A sidecar on that server holds its logins (decision 4), as
-  the agent-runner deployment doc shows.
+  the stdio transport, on macOS or Linux, keeps the record on the computer,
+  and copies it to Postgres after a sign-in (decision 7 B). The shell needs
+  a receiver: `runner-receiver` is Rust, and the desktop shell is Electron,
+  so that plan chooses a small Rust helper or a TypeScript receiver. It
+  reuses the panel and waits for desktop local mode.
+- **Own machines and own servers.** The plan `mokly-connect` lets a member's
+  laptop, own cloud machine, or server run `mokly connect` (decision 12).
+- **Extra credits.** Credit packs, option B of decision 11, can follow on
+  the same pools.
 - **Presence.** A running agent joins presence with the `agent` participant
   kind of `plans/live-presence-cursors.md`.
 - **Conductive.** Conductive adopts `Firna-AI/agent-runner` in its own
