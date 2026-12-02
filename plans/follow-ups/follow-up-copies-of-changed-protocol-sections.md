@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-01, from round 1 of the review of the branch `calummoore/perf-follow-ups-uoil`: the blocked wider fix of its finding 3.
+- **Added:** 2026-12-01, from round 1 of the review of the branch `calummoore/perf-follow-ups-uoil`: the blocked wider fix of its finding 3. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: new **Related** links name the item of the merge step and the item of older text errors.
 - **Location:** `skills/plans/scripts/follow-ups.sh` and its test `tests/follow_ups_test.sh` in the shared skills repository `Firna-AI/skills`. Also the sections "Writing an item" and "Keeping an item current" of `skills/plans/references/follow-up-items.md` in the same repository.
 - **Reason:** The fix changes a script and two rules of the shared `plans` skill in `Firna-AI/skills`, which every repository that uses the skills follows.
 
@@ -49,5 +49,7 @@
   - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): the same code. Its option B changes the list of `follow-ups.sh`, which option B here extends.
   - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same code. Its option C changes the score of `follow-ups.sh`, which option B here extends.
   - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same page. Its option B changes the item check of `follow-up-items.md`, beside the sections that option B here changes.
+  - `plans/follow-ups/merge-step-misses-moved-pointers.md`: a shared approach. Its option C lists, after each merge commit, the lines that the merging branch changed and that name a file that the merge changed, and one script could build both lists.
+  - `plans/follow-ups/follow-up-text-errors-2026-12-02.md`: the same class. It records moved lines of protocol pages in open items, such as `rest-api.md`, `viewer-chrome.md`, and `mokly-guides.md`, which the report of option B here would list. Its **Wider fix** names option B here.
 - **Recommendation:** B. It finds the copies to check at each change, without a manual search.
 - **Action:** ask the user, because B changes two rules and a script of the shared skills of every repository that uses them.

@@ -1981,12 +1981,12 @@ Depends on: none
 Apply Cal's answers of 2026-12-02 to two follow-up items that the review of
 the host transport branch raised.
 
-- [ ] Option A of `plans/follow-ups/product-style-rules-without-a-writer.md`:
+- [x] Option A of `plans/follow-ups/product-style-rules-without-a-writer.md`:
       delete the product style rules that no code writes, with a recorded
-      search for each, and delete the item.
-- [ ] Option B of `plans/follow-ups/related-lines-name-deleted-items.md`: fix
+      search for each, and delete the item. Branch: `calummoore/element-inspection-answered-follow-ups-b9o4`.
+- [x] Option B of `plans/follow-ups/related-lines-name-deleted-items.md`: fix
       the stale references to deleted items, check the follow-up references
-      in `tests/markdown_links.test.ts`, and delete the item.
+      in `tests/markdown_links.test.ts`, and delete the item. Branch: `calummoore/element-inspection-answered-follow-ups-b9o4`.
 
 ## Milestone 16: Mockups of Browse, Inspect, and Layers
 

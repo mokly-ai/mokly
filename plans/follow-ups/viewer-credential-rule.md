@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: outside the scope of the options check of the plan for the viewer's leftover layers. Updated on 2026-12-01 after the decision on the host transport. The review of `calummoore/comparison-copies-by-reference-nvrk` also recorded the 2026-11-12 credential decision on 2026-12-02.
+- **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: outside the scope of the options check of the plan for the viewer's leftover layers. Updated on 2026-12-01 after the decision on the host transport. The review of `calummoore/comparison-copies-by-reference-nvrk` also recorded the 2026-11-12 credential decision on 2026-12-02. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the **Related** link to the deleted item of the private comparison overlay went, because that overlay is gone.
 - **Location:** `packages/viewer/README.md:203-204`, `packages/viewer/src/catalogue/sources.ts:68` and `:76`, `docs/protocol/mokly-shell-fences.md` (Fetch And Fences and Host Transport), `docs/protocol/mokly-comparison-panes.md` (Presentation), `packages/viewer/src/standalone/data_source.ts:34-37`, `packages/viewer/src/standalone/shell.tsx:139-141`, `packages/viewer/src/shell/comparison_request.ts:58` and `:101`, `fetchDocument` in `packages/viewer/src/previews/presentation.ts`, and `renewPreview` in `packages/viewer/src/previews/request.ts`.
 - **Reason:** Each line to fix is an unchanged line of the branch that found it.
 
@@ -111,6 +111,8 @@
     its option C needs the standalone `same-origin` rule that option B here
     reverses. The app already uses the transport that its former option B
     proposed. Neither item waits for the other.
+  - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same lines:
+    it lists the stale facts of this item that a later branch updates.
 - **Recommendation:** A. It describes the recorded rule at its home and keeps
   the user's decision of 2026-11-12, which B reverses.
 - **Action:** fix after merge, apply A, because the recorded decision

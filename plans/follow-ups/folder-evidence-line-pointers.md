@@ -13,7 +13,12 @@
   pointers into `crates/mokly-sidecar/src/pool.rs`. Widened on 2026-12-01
   by the perf follow-up refresh on branch `calummoore/perf-follow-ups-uoil`,
   which recorded 13 more stale pointers in 7 items from its fresh checks and
-  its review.
+  its review. Updated on 2026-12-02 on the branch
+  `calummoore/element-inspection-answered-follow-ups-b9o4`: a history
+  mention in **Previous examples** links the deleted item at the commit that
+  it names, and **Related** names the item that lists the overlay's
+  leftovers, the item of older text errors, the item of the merge step, and
+  the item of the confined inputs.
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
@@ -214,7 +219,8 @@
   force for this class.
 - **Previous examples:**
   - Commit `6e02b32dd` of 2026-11-01 re-anchored line pointers in
-    `plans/follow-ups/nested-own-preview-matches.md` after code moved.
+    [`plans/follow-ups/nested-own-preview-matches.md`](https://github.com/mokly-ai/mokly/blob/6e02b32ddb88f3db6bf0ae1b9da44cba2a11e038/plans/follow-ups/nested-own-preview-matches.md)
+    after code moved.
   - On 2026-11-18, the branch
     `calummoore/fu-linked-renderer-stylesheet-root-crva` re-anchored 27
     pointers that its change shifted in nine items.
@@ -222,6 +228,21 @@
     the seven pointers that it moved, with a symbol beside each.
   - On 2026-11-20, #410 re-anchored two stale pointers with a symbol beside
     each.
+- **Related:**
+  - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same kind of
+    fix: it re-anchors the line pointers that later changes moved in eight
+    open items. Its **Left out** and **Previous examples** rely on this item.
+  - `plans/follow-ups/follow-up-text-errors-2026-12-02.md`, same kind of fix:
+    it re-anchors moved line pointers in other open items. The cost of its
+    option A and its **Left out** rely on this item.
+  - `plans/follow-ups/merge-step-misses-moved-pointers.md`, same class: its
+    option C lists, after each merge commit, the lines that the merging
+    branch changed and that name a file that the merge changed. It would not
+    list the pointers recorded here, which sit in items that the moving
+    changes did not edit.
+  - `plans/follow-ups/confined-inputs-line-references.md`, same kind of fix:
+    it re-anchors the line pointers that later changes moved in another open
+    item, the item of the confined PostCSS inputs.
 - **Recommendation:** B. It fixes the 51 recorded pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator

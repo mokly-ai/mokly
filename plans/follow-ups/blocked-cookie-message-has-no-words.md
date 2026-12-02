@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-11-02, from Decision 12 of the Mokly 0.18.0 upgrade on the branch `calummoore/mokly-cli-upgrade`. The Milestone 1 docs agent raised it on 2026-11-01, and an options check added options C and D.
+- **Added:** 2026-11-02, from Decision 12 of the Mokly 0.18.0 upgrade on the branch `calummoore/mokly-cli-upgrade`. The Milestone 1 docs agent raised it on 2026-11-01, and an options check added options C and D. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: **Related** names the private catalogues item and the leftovers item in place of the deleted overlay item.
 - **Location:** `docs/protocol/cloud/viewer.md`, section "Catalogue Isolation", the app card `packages/app/src/viewer/stage.tsx:234-251`, and the mockups `docs/mockups/src/screens/product/viewer/stage-access.tsx:55-61`.
 - **Reason:** On 2026-11-02 the user deferred the choice, and with it the blocked-cookie part of Decision 5.
 - **Category:** UX wording.
@@ -26,6 +26,8 @@
 - **Left out:** A title with no way forward, because `docs/protocol/cloud/product-copy.md` asks an error for a recovery when one exists.
 - **Wider fix:** None. The restore is in `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/private-comparison-overlay-blocks-current.md`, same code. Both answers change one card in `stage.tsx`.
+- **Related:**
+  - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, same card: the words chosen here show on the `AccessBlocked` card while that item stays open.
+  - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same lines: it lists the stale facts of this item that a later branch updates.
 - **Recommendation:** C. It keeps the card's title form, and it gives one recovery that works on every platform.
 - **Action:** ask the user, because this is new user-facing text that no requirement states.
