@@ -114,9 +114,10 @@ Each component instance encodes and digests its props once. Boundary tokens come
 
 Depends on: 1, 2
 
-- [ ] Replay the recorded Conductive render requests against the dist of `main` and of this branch. Save the response hashes and the times under `.context/cheaper-renders/`.
-- [ ] Build Conductive PR #709 and `examples/basic` with `main` and with this branch. Compare the output trees, the standard output, and the distinct warnings byte for byte.
-- [ ] Time untimed Conductive builds of both arms in one machine, and record the peak memory and the lowest MemAvailable of each.
+- [x] Replay the recorded Conductive render requests against the dist of `main` and of this branch. Save the response hashes and the times under `.context/cheaper-renders/`.
+- [x] Build Conductive PR #709 and `examples/basic` with `main` and with this branch. Compare the output trees, the standard output, and the distinct warnings byte for byte.
+- [x] Confirm that each tested dist holds the code that it claims: the new functions of `splice.ts`, `boundary-tokens.ts`, and `encodeProps` are in the product dist and absent from the control dist.
+- [x] Time untimed Conductive builds of both arms in one machine, and record the peak memory and the lowest MemAvailable of each.
 - [x] Record a follow-up item for the broken splice of a rewritten link on a `<style>` element.
 - [x] Record follow-up items for the remaining render costs that options C, D, H, and I name.
 - [x] Record a follow-up item for option E, the core composition, which is outside this task.
@@ -126,9 +127,9 @@ Depends on: 1, 2
 
 Depends on: every other milestone
 
-- [ ] Run the targeted tests, the repository suite, and the complete gate named in `AGENTS.md`.
-- [ ] Commit with Conventional Commits and push the branch. Send the SHA to Cal for the official E2B check.
-- [ ] Review the complete local diff against `origin/main` with the `implementation-review` skill after the push. Report the findings, then apply the fix rule: fix the `fix now` findings, record follow-up items under `plans/follow-ups/` for the rest, re-review once, and report.
+- [x] Run the targeted tests, the repository suite, and the complete gate named in `AGENTS.md`. The local gate passed the repository, viewer, and browser suites. Cal moved the pull request before the last local cloud suites on 2026-12-02. Missing `terraform` and `helm` block three cloud suites here, and Required CI runs them.
+- [x] Commit with Conventional Commits and push the branch. Send the SHA to Cal for the official E2B check.
+- [x] Review the complete local diff against `origin/main` with the `implementation-review` skill after the push. Report the findings, then apply the fix rule: fix the `fix now` findings, record follow-up items under `plans/follow-ups/` for the rest, re-review once, and report.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the plan".
 - [ ] Open the pull request. Its description gives the decisions and the design calls of this plan with their dates, a permalink to this plan, and the follow-up items that the change adds.
 - [ ] Wait for CI with the `ci-wait.sh` script of the `finish-work` skill. Send the pull request link and the SHA to Cal.
