@@ -2,18 +2,21 @@
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
+use std::iter;
 
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_graph::types::DocumentPlan;
-use mokly_graph::urls::{decode_path, local_target};
-use mokly_html::parse;
-use mokly_html::tree::{self, Node};
+use mokly_graph::urls::decode_path;
+use mokly_html::tree::{Element, Node};
+use mokly_html::{delivered_document, parse};
 use mokly_model::{namespace, routes};
 
 pub(crate) struct EmbeddedDocuments<'a> {
     plans: &'a BTreeMap<String, DocumentPlan>,
     generated: String,
     routes: BTreeSet<&'a str>,
+    unmatched_routes: BTreeSet<String>,
+    retain_all: bool,
 }
 
 impl<'a> EmbeddedDocuments<'a> {
@@ -22,19 +25,29 @@ impl<'a> EmbeddedDocuments<'a> {
             plans,
             generated: namespace::generated(""),
             routes: BTreeSet::new(),
+            unmatched_routes: BTreeSet::new(),
+            retain_all: false,
         }
     }
 
     pub(crate) fn contains(&self, route: &str) -> bool {
-        self.routes.contains(route)
+        self.retain_all || self.routes.contains(route)
     }
 
-    pub(crate) fn collect_html(&mut self, source: &str, bytes: &[u8]) {
-        let html = String::from_utf8_lossy(bytes);
-        self.collect(source, &parse::html(DeliveredHtml::document(&html)));
+    /// Keep all held documents when a generated target has no document or resource.
+    pub(crate) fn check_resources(&mut self, resources: &[String]) {
+        for route in resources {
+            self.unmatched_routes.remove(route);
+        }
+        self.retain_all |= !self.unmatched_routes.is_empty();
     }
 
-    /// Scan refs from the route used by the closure and from the base used by the pane.
+    /// Scan the markup of a copied public file.
+    pub(crate) fn collect_file(&mut self, source: &str, bytes: &[u8]) {
+        delivered_document::read(source, bytes, |nodes| self.collect(source, nodes));
+    }
+
+    /// Scan from the closure route and the effective base. Hosts can block authored bases.
     pub(crate) fn collect(&mut self, source: &str, nodes: &[Node]) {
         let mut srcdocs = Vec::new();
         self.collect_tree(source, Some(source), nodes, &mut srcdocs);
@@ -55,74 +68,141 @@ impl<'a> EmbeddedDocuments<'a> {
         nodes: &[Node],
         srcdocs: &mut Vec<(String, Option<String>)>,
     ) {
-        let effective_base = inherited_base.and_then(|base| match base_href(nodes) {
-            Some(href) => resolve_base(base, href).map(Cow::Owned),
-            None => Some(Cow::Borrowed(base)),
-        });
+        let effective_base = inherited_base.and_then(|base| self.effective_base(base, nodes));
         let alternate = effective_base.as_deref().filter(|base| *base != source);
-        for node in tree::walk(nodes) {
-            let Node::Element(element) = node else {
-                continue;
-            };
+        for element in html_elements(nodes) {
             let attribute = match element.name.as_str() {
-                "iframe" | "frame" | "embed" => "src",
+                "iframe" => {
+                    if let Some(srcdoc) = element.get("srcdoc") {
+                        srcdocs.push((
+                            srcdoc.to_owned(),
+                            effective_base.as_deref().map(str::to_owned),
+                        ));
+                        continue;
+                    }
+                    "src"
+                }
+                "frame" | "embed" => "src",
                 "object" => "data",
                 _ => continue,
             };
             if let Some(reference) = element.get(attribute) {
-                self.retain_target(source, reference);
-                if let Some(base) = alternate {
-                    self.retain_target(base, reference);
+                for base in iter::once(source).chain(alternate) {
+                    self.retain_target(source, base, reference);
                 }
             }
-            if let Some(srcdoc) = element.get("srcdoc") {
-                srcdocs.push((
-                    srcdoc.to_owned(),
-                    effective_base.as_deref().map(str::to_owned),
-                ));
+        }
+    }
+
+    fn effective_base<'b>(&mut self, source: &'b str, nodes: &[Node]) -> Option<Cow<'b, str>> {
+        let href = html_elements(nodes)
+            .filter(|element| element.name == "base")
+            .find_map(|element| element.get("href"));
+        match href.map(|href| resolve(source, href)) {
+            None => Some(Cow::Borrowed(source)),
+            Some(Address::Local(base)) => Some(Cow::Owned(base)),
+            Some(Address::External) => None,
+            Some(Address::Unresolved) => {
+                self.retain_all = true;
+                None
             }
         }
     }
 
-    fn retain_target(&mut self, source: &str, reference: &str) {
-        if let Ok(Some(target)) = local_target(source, reference)
-            && let Some(route) = target.strip_prefix(&self.generated)
-            && let Some((route, _)) = self.plans.get_key_value(route)
-        {
-            self.routes.insert(route.as_str());
+    fn retain_target(&mut self, source: &str, base: &str, reference: &str) {
+        let reference = trim_url(reference);
+        if reference.is_empty() || (base == source && reference.starts_with('#')) {
+            return;
+        }
+        let target = match resolve(base, reference) {
+            Address::External => return,
+            Address::Unresolved => {
+                self.retain_all = true;
+                return;
+            }
+            Address::Local(target) => target,
+        };
+        let Some(route) = target.strip_prefix(&self.generated) else {
+            return;
+        };
+        let planned = self
+            .plans
+            .get_key_value(route)
+            .or_else(|| self.plans.get_key_value(&format!("{route}/index.html")));
+        if let Some((route, _)) = planned {
+            self.routes.insert(route);
+        } else {
+            self.unmatched_routes.insert(route.to_owned());
         }
     }
 }
 
-fn base_href(nodes: &[Node]) -> Option<&str> {
+fn html_elements(nodes: &[Node]) -> impl Iterator<Item = &Element> {
     let mut pending: Vec<_> = nodes.iter().rev().collect();
-    while let Some(node) = pending.pop() {
-        if let Node::Element(element) = node
-            && element.is_html()
-        {
-            if element.name == "base"
-                && let Some(href) = element.get("href")
-            {
-                return Some(href);
-            }
-            if element.name == "template" {
-                continue;
+    iter::from_fn(move || {
+        while let Some(node) = pending.pop() {
+            match node {
+                Node::Element(element) if element.is_html() => {
+                    if element.name != "template" {
+                        pending.extend(element.children.iter().rev());
+                    }
+                    return Some(element);
+                }
+                _ => pending.extend(node.children().iter().rev()),
             }
         }
-        pending.extend(node.children().iter().rev());
-    }
-    None
+        None
+    })
 }
 
-/// Give directory bases a filename so that the route resolver keeps their directory.
-fn resolve_base(source: &str, href: &str) -> Option<String> {
-    let path = href.trim_ascii().split(['?', '#']).next()?;
-    let mut path = decode_path(path).ok()?;
+enum Address {
+    External,
+    Local(String),
+    Unresolved,
+}
+
+/// Resolve an address in the artifact namespace. Directory bases need a filename
+/// so subsequent relative references keep the directory.
+fn resolve(source: &str, reference: &str) -> Address {
+    let trimmed = trim_url(reference);
+    let reference = if trimmed.contains(['\t', '\n', '\r']) {
+        Cow::Owned(trimmed.replace(['\t', '\n', '\r'], ""))
+    } else {
+        Cow::Borrowed(trimmed)
+    };
+    if has_scheme(&reference) {
+        return Address::External;
+    }
+    let path = reference.split(['?', '#']).next().unwrap_or_default();
+    let path = if path.contains('\\') {
+        Cow::Owned(path.replace('\\', "/"))
+    } else {
+        Cow::Borrowed(path)
+    };
+    if path.starts_with("//") {
+        return Address::External;
+    }
+    let Ok(mut path) = decode_path(&path) else {
+        return Address::Unresolved;
+    };
     if matches!(path.rsplit('/').next(), Some("." | "..")) {
         path.push('/');
     }
     if path.ends_with('/') {
         path.push_str("index.html");
     }
-    routes::resolve(source, &path)
+    routes::resolve(source, &path).map_or(Address::Unresolved, Address::Local)
+}
+
+fn trim_url(reference: &str) -> &str {
+    reference.trim_matches(|character| character <= ' ')
+}
+
+fn has_scheme(reference: &str) -> bool {
+    let Some((scheme, _)) = reference.split_once(':') else {
+        return false;
+    };
+    let mut bytes = scheme.bytes();
+    bytes.next().is_some_and(|byte| byte.is_ascii_alphabetic())
+        && bytes.all(|byte| byte.is_ascii_alphanumeric() || b"+.-".contains(&byte))
 }

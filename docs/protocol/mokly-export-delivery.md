@@ -1,5 +1,7 @@
 # Static Delivery
 
+Status: The deployment fence does not catch a replacement that lands after its check yet. Comparison panes can then show files of the newer deployment, as the [pane deployment item](../../plans/follow-ups/static-pane-deployment-mix.md) records. The frames of the Current stage can too, as the [stage frame deployment item](../../plans/follow-ups/static-stage-frame-deployment-mix.md) records.
+
 ## Hosting Contract
 
 Deploy the output directory's contents as the HTTP(S) origin's document root.

@@ -9,11 +9,13 @@
   build its own scan of embedded documents. Updated again on 2026-12-02 after
   the review of that branch: the scan reads copied public files of any name
   and counts `frame[src]`, and option C names the lowercase HTML test of the
-  closure.
+  closure. Updated again on 2026-12-02 after round 2 of that review: the scan
+  reads each file and address as a browser does, and the build keeps every
+  before snapshot for a local address that the scan cannot resolve.
 - **Location:** `crates/mokly-graph/src/closure_walk.rs:75-79`,
   `crates/mokly-server/src/comparison_capture.rs:181`,
   `crates/mokly-server/src/comparison_files.rs:84-92`,
-  `crates/mokly-static/src/comparison_embeds.rs:13`, and
+  `crates/mokly-static/src/comparison_embeds.rs:14`, and
   `docs/protocol/mokly-public-closure.md:61`.
 - **Reason:** The review found the problem in code that the branch did not
   change, and nobody reproduced it.
@@ -48,19 +50,29 @@
     `crates/mokly-server/src/comparison_files.rs:84-92`.
   - A static build writes no after snapshot. It skips a before snapshot
     whose bytes equal its current page. It keeps each document that a before
-    document or a copied public file embeds through `iframe[src]`,
-    `frame[src]`, `object[data]`, or `embed[src]`, also inside a `srcdoc`
-    document. `docs/protocol/mokly-comparison-serving.md:71-76` requires
+    document or a copied public file loads in a nested frame at any depth, as
+    a browser reads that file: the `srcdoc` document, or else the `src`, of
+    an HTML `iframe`, the `src` of a `frame` or an `embed`, or the `data` of
+    an `object`. It resolves each address as a browser and a static host
+    do, directory indexes included. When it cannot resolve a local embed
+    address or `<base href>`, or an address under `mokly-generated/` names
+    no planned document and no generated resource, it keeps every before
+    snapshot. `docs/protocol/mokly-comparison-serving.md:70-82` requires
     this.
-  - The static build finds these documents with its own scan, in
-    `crates/mokly-static/src/comparison_embeds.rs`, not with the closure. The
-    scan reads every before document, and every copied public file except
-    the types that a browser never renders as a document: stylesheets,
-    scripts, JSON, plain text, and binary media such as raster images,
-    audio, video, and fonts. It also reads a file whose type it cannot name.
-    `static_generation_keeps_only_different_or_required_before_documents` in
-    `crates/mokly-static/src/_tests_/comparison/marker_tests.rs:30` tests it.
-    So static comparisons still show embedded documents.
+  - The static build finds these documents with its own scan,
+    `EmbeddedDocuments` in `crates/mokly-static/src/comparison_embeds.rs`,
+    not with the closure. The scan reads every before document. It reads
+    each copied public file through `mokly_html::delivered_document::read`,
+    in `crates/mokly-html/src/delivered_document.rs`, which chooses by the
+    `mime_guess` type of the path. HTML types and files of unknown type get
+    the HTML parse. XML types, `text/xml`, `application/xml`, and every
+    `+xml` type, get the HTML parse and also an XML parse. Every other known
+    type is skipped, because no browser renders it as markup. The reader
+    decodes a UTF-8 or UTF-16 byte-order mark.
+  - `static_generation_keeps_only_different_or_required_before_documents`
+    in `crates/mokly-static/src/_tests_/comparison/marker_tests.rs:32` and
+    the tests of `crates/mokly-static/src/_tests_/comparison/embed_tests.rs`
+    test the scan. So static comparisons still show embedded documents.
   - The skip also comes before the evidence record at
     `crates/mokly-graph/src/closure_walk.rs:85`. So a change to an embedded
     document records no resource evidence for the host view.
@@ -84,10 +96,11 @@
     move of the scan to a crate that both use. The Changes evidence gap
     stays. Effort: Medium (estimate).
   - **C.** Let the closure record each embedding edge to a catalogue
-    document, by element kind, and keep stopping at navigation links.
-    Static output, Serve capture, Changes evidence, and every snapshot rule
-    then use one list of what a pane loads, in place of the static build's
-    own scan in `crates/mokly-static/src/comparison_embeds.rs`. This changes
+    document, by element kind, and keep stopping at navigation links. Serve
+    capture, Changes evidence, and the static output then use one list of
+    what a pane loads for the files that the closure walks, in place of the
+    static build's own scan in `crates/mokly-static/src/comparison_embeds.rs`
+    for those files. This changes
     the closure rule of `docs/protocol/mokly-public-closure.md`. The closure
     reads a public file as HTML only when its name ends in lowercase `.html`
     or `.htm`, at `crates/mokly-graph/src/resource_edges.rs:27`. So C alone
@@ -96,12 +109,27 @@
     loses its before snapshot, and the wrapper's nested frame shows a
     missing page in the before pane. C needs the fix of
     [mixed-case-public-html.md](./mixed-case-public-html.md) first: its
-    option D, or its option C with `.shtml` in its list. Its option B leaves
-    `.shtml` files unwalked. Effort: Large (estimate).
+    option E, or its option D or its option C with `.shtml` in its list. Its
+    option B leaves `.shtml` files unwalked. The closure also needs the
+    address rules and the decoding of the static scan, which that option E
+    gives: today the walk fails the build on a directory or padded address,
+    and it reads public HTML as UTF-8. The writer keeps the fallback of the
+    scan for an address that the closure cannot resolve. Even after that
+    option E, the closure walk reads only HTML documents, XHTML included, and
+    stylesheets. The static reader, `mokly_html::delivered_document::read`,
+    also reads the other XML types, such as `.xml`, `.svg`, and `.gml` files,
+    and files of unknown type. So C must keep the static reader for the
+    files that the walk does not read, or it drops the before snapshots that
+    `crates/mokly-static/src/_tests_/comparison/embed_tests.rs:71-89` keeps
+    today, for `prefixed.xml`, `prefixed.gml`, `foreign-object.svg`,
+    `html-fallback.xml`, and `wrapper.unknown-format`. Effort: Large
+    (estimate).
 - **Left out:** A new build error for embedded catalogue documents. It
   breaks an input that `url_tests.rs:91` tests.
-- **Wider fix:** C. One list of loaded files serves every writer and every
-  snapshot rule.
+- **Wider fix:** C. One list of loaded files serves Serve, the Changes
+  evidence, and the static writer for every file that the closure walks.
+  The static reader stays only for the other XML types and the files of
+  unknown type.
 - **Previous examples:** `crates/mokly-compare/src/css_documents.rs:51-80`
   reads `iframe[src]`, `object[data]`, `embed[src]`, and `srcdoc` itself, to
   match stylesheets in embedded documents, beside the closure.
@@ -117,8 +145,10 @@
   - [mixed-case-public-html.md](./mixed-case-public-html.md): the closure's
     lowercase HTML test at `crates/mokly-graph/src/resource_edges.rs:27` and
     `crates/mokly-graph/src/closure_target.rs:69`. Option C here waits for
-    its option D, or its option C with `.shtml` in its list, or it drops the
-    nested pages of mixed-case public wrappers.
+    its option E, or its option D, or its option C with `.shtml` in its
+    list, or it drops the nested pages of mixed-case public wrappers. Only
+    its option E also gives the closure the address rules and the decoding
+    of the static scan.
   - [background-base-render-pool.md](./background-base-render-pool.md): it
     names `capture_side` in `crates/mokly-server/src/comparison_capture.rs`,
     the function whose loop at line 181 option B here changes. Neither item
@@ -126,17 +156,28 @@
   - [marker-reads-head-twice.md](./marker-reads-head-twice.md): its options C
     and E change the document loop of `write_before`, whose embed scan at
     `crates/mokly-static/src/comparison_files.rs:44` option C here replaces.
-    They also change the `head_reads` assertion of
+    They also change the `head_reads` assertion of the helper
+    `assert_marker_and_retention`, which
     `static_generation_keeps_only_different_or_required_before_documents`,
-    which this item names. Neither item waits for the other.
+    named here, calls. Neither item waits for the other.
   - [css-evidence-skips-frame-documents.md](./css-evidence-skips-frame-documents.md):
-    the CSS evidence reads embedded documents with its own element list, at
-    `crates/mokly-compare/src/css_documents.rs:51`, which leaves out `frame`.
-    Its option C adds one shared list of the elements that load an embedded
-    document, which option C here can use for its edges "by element kind".
-    Neither item waits for the other.
-- **Recommendation:** C. It fixes Serve and Changes evidence, and it gives
-  the static build one list of what a pane loads. B fixes Serve alone
-  without a protocol change.
+    the CSS evidence reads embedded documents with its own element rule, at
+    `crates/mokly-compare/src/css_documents.rs:51-67`, which leaves out
+    `frame` and reads `srcdoc` on `object` and `embed`. Its option C adds
+    one shared function that gives the document that a browser loads for
+    each element, which option C here can use for its edges "by element
+    kind". Neither item waits for the other.
+  - [asset-copies-retain-payloads.md](./asset-copies-retain-payloads.md): its
+    option C uses the embedding edges of option C here, so that the writer
+    copies base public files with no scan of its own. That option waits for
+    the answer here, and the other options of each item do not wait.
+  - [stage-entries-before-install.md](./stage-entries-before-install.md):
+    option C here gives the static writer the embedding edges before it
+    writes, so the writer needs no hold, and the spill that that item moves
+    into one unnamed scratch file goes. Neither item waits for the other.
+- **Recommendation:** C. It is the only option that fixes both Serve and
+  the Changes evidence of embedded documents, although the static build
+  keeps its own reader for the files that the walk does not read. B fixes
+  Serve alone without a protocol change.
 - **Action:** ask the user, because option C changes the closure rule of a
   protocol page, and the evidence change alters which views Changes lists.

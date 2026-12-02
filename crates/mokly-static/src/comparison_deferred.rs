@@ -9,9 +9,6 @@ use crate::error::Result;
 use crate::filesystem::Files;
 use crate::stage_writer::PendingComparison;
 
-/// Larger catalogues put excess bytes in the private stage until the scan ends.
-const MEMORY_LIMIT: usize = 16 * 1024 * 1024;
-
 enum Contents {
     Buffered(Vec<u8>),
     Spilled(usize),
@@ -21,16 +18,18 @@ enum Contents {
 pub(crate) struct DeferredDocuments<'a> {
     files: Arc<dyn Files>,
     scratch: PathBuf,
+    memory_limit: usize,
     buffered_bytes: usize,
     spilled: bool,
     documents: Vec<(&'a str, Contents)>,
 }
 
 impl<'a> DeferredDocuments<'a> {
-    pub(crate) fn new(files: Arc<dyn Files>, scratch: PathBuf) -> Self {
+    pub(crate) fn new(files: Arc<dyn Files>, scratch: PathBuf, memory_limit: usize) -> Self {
         Self {
             files,
             scratch,
+            memory_limit,
             buffered_bytes: 0,
             spilled: false,
             documents: Vec::new(),
@@ -38,7 +37,7 @@ impl<'a> DeferredDocuments<'a> {
     }
 
     pub(crate) fn save(&mut self, route: &'a str, bytes: &[u8]) -> Result<()> {
-        let contents = if bytes.len() <= MEMORY_LIMIT - self.buffered_bytes {
+        let contents = if bytes.len() <= self.memory_limit - self.buffered_bytes {
             self.buffered_bytes += bytes.len();
             Contents::Buffered(bytes.to_vec())
         } else {
@@ -54,7 +53,7 @@ impl<'a> DeferredDocuments<'a> {
         Ok(())
     }
 
-    /// Write only embedded documents, then clear scratch before the stage can be installed.
+    /// Write the retained documents, then clear scratch before the stage can be installed.
     pub(crate) fn write_embedded(
         self,
         embedded: &EmbeddedDocuments<'_>,

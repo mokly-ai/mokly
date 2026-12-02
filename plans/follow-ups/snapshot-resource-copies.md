@@ -9,8 +9,8 @@
   2026-12-02 after the review of that branch: the cost of the skip list for
   earlier viewers, and a link to the open decision on the layout rule.
 - **Location:** `crates/mokly-static/src/comparison_files.rs:57-66` and
-  `:67-80`, `crates/mokly-static/src/comparison_output.rs:69-77`, and
-  `docs/protocol/mokly-comparison-serving.md:82-87`.
+  `:67-78`, `crates/mokly-static/src/comparison_output.rs:69-77`, and
+  `docs/protocol/mokly-comparison-serving.md:88-92`.
 - **Reason:** The cost of these copies on a catalogue with large images is not
   known, and each known fix changes a protocol rule.
 
@@ -27,7 +27,12 @@
     parts. The build writes no before snapshot of its document unless a
     before document or a copied public file embeds it, in
     `crates/mokly-static/src/comparison_files.rs:48-55` and
-    `crates/mokly-static/src/comparison_deferred.rs:63-75`. The marker stays
+    `crates/mokly-static/src/comparison_deferred.rs:62-74`. It also writes
+    every such snapshot when the embed scan meets a local address or a
+    `<base href>` that it cannot resolve, or an address under
+    `mokly-generated/` that names no planned document and no generated
+    resource. `crates/mokly-static/src/comparison_embeds.rs:33-43`,
+    `:105-108`, and `:119-122` hold that rule. The marker stays
     in both cases, under `docs/protocol/mokly-shell-delivery.md:153-155`.
   - **Pane:** one side of a comparison. The viewer presents the pane's
     document with its relative addresses resolved against the pane's
@@ -35,7 +40,7 @@
 - **Background:**
   - `write_before` in `crates/mokly-static/src/comparison_files.rs` copies
     each generated stylesheet and asset of the base side at lines 57-66, and
-    each public file at lines 67-80, into `snapshots/before/`. `faces` in
+    each public file at lines 67-78, into `snapshots/before/`. `faces` in
     `crates/mokly-static/src/comparison_output.rs:69-77` copies the viewer's
     two faces into `snapshots/mokly-viewer/fonts/`.
   - The same build also writes the current files under `static/`, and the
@@ -44,7 +49,7 @@
     resources are the current files. The before pane of a marked view
     presents the current document against its before snapshot address, so
     its stylesheets and assets resolve under `snapshots/before/`.
-  - `docs/protocol/mokly-comparison-serving.md:82-87` requires every before
+  - `docs/protocol/mokly-comparison-serving.md:88-92` requires every before
     resource and the two faces, also when a resource equals the current
     file. Its decision gives the reason. A before stylesheet resolves its
     `url()` and `@import` addresses on the before side. No viewer or host can
@@ -146,3 +151,8 @@
     and E change `write_before` and `comparison_output::append`, which hold
     the copy loops of before resources and faces that this item measures.
     Neither item waits for the other.
+  - [stage-entries-before-install.md](./stage-entries-before-install.md): its
+    option E deletes the write loop at
+    `crates/mokly-static/src/comparison_deferred.rs:62-74` that the Terms
+    here cite, and its option C changes how that loop reads a spilled
+    document. Neither item waits for the other.

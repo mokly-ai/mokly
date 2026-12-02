@@ -82,9 +82,9 @@
   - The parallel second renders:
     - `head-capture-overflow-renders-twice.md:42` to line 44 says "Since 2026-11-30 these second renders run in parallel on every sidecar, through a window of twice the worker count".
     - The user chose the parallel second render on 2026-11-30. #639, commit `d2155653a`, merged it at 13:49:40Z on 2026-12-01.
-    - The section "Base And Head Capture" of `docs/protocol/mokly-comparison-serving.md` covers these renders at line 203 to line 205. It says that the sidecar capacity limits how many of them render at once.
+    - The section "Base And Head Capture" of `docs/protocol/mokly-comparison-serving.md` covers these renders at line 207 to line 209. It says that the sidecar capacity limits how many of them render at once.
     - Memory admission can hold the sidecar capacity of a default pool below its default limit. So the second renders do not always run on every sidecar.
-    - `head-capture-overflow-renders-twice.md:37` to line 38 says that the head capture renders every view "in a sliding window over all sidecars". The same section says that the smaller of the worker count and the sidecar capacity limits that window, at line 174 to line 176.
+    - `head-capture-overflow-renders-twice.md:37` to line 38 says that the head capture renders every view "in a sliding window over all sidecars". The same section says that the smaller of the worker count and the sidecar capacity limits that window, at line 178 to line 180.
     - `conductive-cloud-build-time-check.md:22` to line 23 says that the views that do not fit the head capture "render again when assembly writes them". A view that the render cache holds does not render again.
     - Its **Related** entry at line 96 to line 98 says that the `output.stage` span "gives the cloud cost of the second renders". That span also holds the file writes and the restore of the kept views. So it bounds that cost, and it does not measure it alone.
   - The profile of the configuration reads:

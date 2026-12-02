@@ -42,9 +42,11 @@ comparison result. The review result and the change snapshot stay private; no
 generation file holds them. The generation omits repeated before documents
 under the [before side rule](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build).
 It keeps the documents that before documents embed or removed previews read.
-It uses the same MIME lookup as Serve and Mokly Cloud when it scans copied
-public files for embeds. The scan includes files with unknown types and skips
-types such as stylesheets and raster images that cannot embed documents.
+The writer scans copied public files with the `mokly-html` document reader.
+The scan resolves directory indexes and uses the active source of HTML embeds.
+If a local embed address or base cannot be resolved, the writer keeps all
+equal before documents. It also keeps them when an embed under
+`mokly-generated/` has no planned document or generated resource.
 Every before resource stays. The after pane and a marked before pane read the
 current document from `static/mokly-generated/`. See the
 [pane contract](../../docs/protocol/mokly-comparison-panes.md#presentation).

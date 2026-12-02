@@ -21,18 +21,18 @@ rejected, because the build output still repeats each page.
 No generation holds a review file. The index and the entry details carry the
 comparison's public facts under the
 [comparison contract](./mokly-comparison.md#review-result-v8-and-snapshot-v4).
-A file of a generation never changes after it is written or captured. Generation files
-carry no deployment id and no revision: a removed entry's detail carries its
-`detailId` and `snapshotId` instead, so one comparison gives the same bytes in
-every build and in every Serve process. The generation name hashes the files
-that the generation holds, as they are. Every generation route answers GET and
-HEAD with `X-Content-Type-Options: nosniff`; snapshot documents are
-`text/html`. In Serve the generation root, the URL that ends with
-`<generation>/`, answers GET and HEAD with 204 and no body while the generation
-is retained. The files of a generation never change, so Serve sends them with
-`Cache-Control: private, max-age=31536000, immutable`. The root's 204 answer
-stays `no-store`. A static build writes no file for the root, and its shell
-never requests it.
+Generation files carry no deployment id and no revision: a removed entry's
+detail carries its `detailId` and `snapshotId` instead, so one comparison gives
+the same bytes in every build and in every Serve process. The
+[deployment identity rule](./mokly-export-browser.md#deployment-identity) names
+a generation of `build`, and [Serve](#serve) names a selected generation
+`selected-<uuid>`. Every generation route answers GET and HEAD with
+`X-Content-Type-Options: nosniff`; snapshot documents are `text/html`. In Serve
+the generation root, the URL that ends with `<generation>/`, answers GET and
+HEAD with 204 and no body while the generation is retained. Serve sends
+generation files with `Cache-Control: private, max-age=31536000, immutable`.
+The root's 204 answer stays `no-store`. A static build writes no file for the
+root, and its shell never requests it.
 
 The [catalogue index](./mokly-shell-delivery.md#catalogue-index) names the
 generation: `comparisonUrl` is the artifact-root-relative path of its root,
@@ -62,29 +62,34 @@ presents a current document. No descriptor and no second pointer exists.
 ### Before Side Of A Build
 
 A generation of `build` holds no before snapshot of a document in two cases. In
-both cases, the before bytes of the document equal its current document without
-the [frame probe](./mokly-frame-probe.md#publication-boundary) script, template,
-and link attributes. The first case is the document of a view that carries
-`sameDocument: true` under the
-[entry detail rule](./mokly-shell-delivery.md#entry-detail). The second case is
-the document of a current page or Markdown document whose entry has the same
-path on both sides. A before snapshot stays when any before document or copied
-public file embeds it through `iframe[src]`, `frame[src]`, `object[data]`, or
-`embed[src]`, also inside a `srcdoc` document. It also stays when the preview
-of a removed entry reads it. Decision: an embedded document keeps its before
-snapshot, because a nested frame of a before pane loads it as a frame URL on
-the before side. The current document would show the current resources there.
+both cases, its before bytes equal its current document without the
+[frame probe](./mokly-frame-probe.md#publication-boundary) script, template, and
+link attributes. One case is the document of a view with `sameDocument: true`
+under the [entry detail rule](./mokly-shell-delivery.md#entry-detail). The other
+is a current page or Markdown document whose entry has the same path on both
+sides. A before snapshot stays when the preview of a removed entry reads it. It
+also stays when a before document or a copied public file loads it in a nested
+frame at any depth, as a browser reads that file. An HTML `iframe` loads its
+`srcdoc` document, or else its `src`. A `frame` or an `embed` loads its `src`,
+and an `object` its `data`. The build resolves each embed address and each
+`<base href>` as a browser and a static host do, `index.html` directory indexes
+included. An address with a URL scheme, such as `about:blank`, is not local.
+When the build cannot resolve a local address or `<base href>`, or a local
+address under `mokly-generated/` names no before document or resource, the
+generation keeps every before snapshot. Decision: an embedded document keeps its
+before snapshot, because a nested frame of a before pane loads it as a frame URL
+on the before side, where the current document would show the current resources.
+An address that the build cannot read costs extra copies, never a broken pane.
 
 A moved or case-renamed entry keeps every before snapshot, because both cases
 need the same path on both sides. Decision: the rule does not pair the two
 paths of a move, because moves are rare, so their snapshots cost little.
 
 The generation holds every stylesheet, asset, and public file that a before
-document reaches, also when it holds no snapshot of that document. It also holds
-the viewer's two faces under `snapshots/mokly-viewer/fonts/`. Decision: the
-build skips no equal before resource, because a before stylesheet resolves its
-`url()` and `@import` addresses on the before side, and no viewer or host can
-redirect a request that a stylesheet makes.
+document reaches, also without a snapshot of that document, and the viewer's
+two faces under `snapshots/mokly-viewer/fonts/`. Decision: the build skips no
+equal before resource, because no viewer or host can redirect the `url()` and
+`@import` requests that a before stylesheet resolves on the before side.
 
 ## Serve
 
@@ -123,7 +128,6 @@ invalidates pending captures and discards the cached selection. Superseded
 snapshots stay available briefly for in-flight requests. Shutdown stops
 admission and drains active generation work before the server exits.
 
-When a comparison route of Serve fails, the shell never shows Serve's message.
 A comparison that fails shows the one comparison failure of the
 [pane lifecycle](./mokly-comparison-panes.md#lifecycle), whatever the cause.
 Decision: the shell owns the failure text and never shows Serve's message,
@@ -216,16 +220,14 @@ The view comparisons that Serve keeps between classifications follow the
 ## Build And Publish
 
 `build` writes one complete comparison into the output directory unless
-`--no-changes` is given: it resolves the merge base once, renders both
-sides through the render graph, classifies every entry and view, and writes
-the generation of the before side beside the index, whose `comparisonUrl`
-names it and whose `changesStatus` is `ready`. The after pane reads the
-current document. A static host serves the generation as plain files. The
-[static delivery contract](./mokly-export-delivery.md) owns the hosting rules,
-and a generation URL is never rewritten to another generation. The viewer
-fetches and validates each pane and preview document and presents it in a
-script-disabled frame. A pane or a preview never loads its document as a frame
-URL.
+`--no-changes` is given: it resolves the merge base once, renders both sides
+through the render graph, classifies every entry and view, and writes the
+generation of the before side beside the index, whose `comparisonUrl` names it
+and whose `changesStatus` is `ready`. A static host serves the generation as
+plain files. The [static delivery contract](./mokly-export-delivery.md) owns
+the hosting rules, and a generation URL is never rewritten to another
+generation. The viewer fetches and validates each pane and preview document
+and presents it in a script-disabled frame, never as a frame URL.
 
 A base whose sources fail the current validation makes Changes unavailable:
 the build completes with

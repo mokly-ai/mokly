@@ -13,7 +13,9 @@ use mokly_model::review_affected::ReviewSide;
 use mokly_model::snapshot_records::{EntryRecord, RecordVisual};
 use mokly_model::{canonical, projection, readers, routes};
 
-use crate::stage_support::{active, writer};
+use crate::comparison_files::generated_snapshot_path;
+use crate::stage_support::{Writes, active, writer};
+use crate::stage_writer::StageWriter;
 use crate::{assembly_views, comparison_output, identity};
 
 use super::marker_support::{LIGHT, PUBLIC_HTML, generation, visual};
@@ -28,10 +30,15 @@ const HEAD_STYLE: &[u8] = b"p { color: red; }";
 
 #[test]
 fn static_generation_keeps_only_different_or_required_before_documents() {
+    let (mut stage, writes) = writer(active());
+    assert_marker_and_retention(&mut stage, &writes);
+}
+
+pub(super) fn assert_marker_and_retention(stage: &mut StageWriter, writes: &Mutex<Writes>) {
     let shared = [
         ("equal", Some(DESKTOP), SAME),
         ("style", Some(DESKTOP), STYLED),
-        ("embedded", Some(DESKTOP), SAME),
+        ("embedded", Some(DESKTOP), "<p>Embedded</p>"),
         (
             "embedding",
             Some(DESKTOP),
@@ -49,10 +56,10 @@ fn static_generation_keeps_only_different_or_required_before_documents() {
         ),
         ("object-target", None, SAME),
         ("srcdoc-target", None, SAME),
-        ("public-target", None, SAME),
-        ("uppercase-target", None, SAME),
-        ("shtml-target", None, SAME),
-        ("frame-target", None, SAME),
+        ("public-target", None, "<p>Public</p>"),
+        ("uppercase-target", None, "<p>Bridge</p>"),
+        ("shtml-target", None, "<p>SHTML</p>"),
+        ("frame-target", None, "<p>Frame</p>"),
         ("css-target", None, SAME),
         ("page", None, SAME),
         ("note", None, SAME),
@@ -156,21 +163,20 @@ fn static_generation_keeps_only_different_or_required_before_documents() {
         Some(HEAD_STYLE)
     );
 
-    let (mut stage, writes) = writer(active());
-    assembly_views::write(comparison.after.as_ref(), &mut details, &mut stage).unwrap();
+    assembly_views::write(comparison.after.as_ref(), &mut details, stage).unwrap();
     let head_writes = std::mem::take(&mut *head_reads.lock().unwrap());
     assert_eq!(head_writes.len(), head_views.len());
     comparison_output::append(
         &comparison,
         &mut index,
         &mut details,
-        &mut stage,
+        stage,
         b"shell",
         "mokly.config.json",
         &[],
     )
     .unwrap();
-    identity::finalize(&mut index, &mut details, &mut stage).unwrap();
+    identity::finalize(&mut index, &mut details, stage).unwrap();
     let writes = writes.lock().unwrap();
     let files = writes.sorted();
     let current = namespace::generated(&routes::view("equal", DESKTOP, LIGHT));
@@ -242,6 +248,17 @@ fn static_generation_keeps_only_different_or_required_before_documents() {
         files[format!("{root}snapshots/before/mokly-generated/theme.css").as_str()],
         BASE_STYLE
     );
+    for (route, label) in [
+        ("embedded/index.desktop.html", "Embedded"),
+        ("frame-target/index.html", "Frame"),
+        ("public-target/index.html", "Public"),
+        ("shtml-target/index.html", "SHTML"),
+        ("uppercase-target/index.html", "Bridge"),
+    ] {
+        let path = format!("{root}{}", generated_snapshot_path(route));
+        let html = format!("<html><head></head><body><p>{label}</p></body></html>");
+        assert_eq!(files[path.as_str()], html.as_bytes(), "{route}");
+    }
     assert_eq!(
         *head_reads.lock().unwrap(),
         [

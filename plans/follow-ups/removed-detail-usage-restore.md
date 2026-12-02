@@ -6,8 +6,8 @@
   `calummoore/mokly-base-usage-without-restore-g972`, a new problem that the
   options check of its plan found.
 - **Location:** `crates/mokly-compare/src/projection_removed.rs:82` and
-  line 90, `crates/mokly-graph/src/session.rs:171` and line 187,
-  `crates/mokly-graph/src/session_render.rs:68`,
+  line 90, `crates/mokly-graph/src/session.rs:191` and line 207,
+  `crates/mokly-graph/src/session_render.rs:150`,
   `crates/mokly-server/src/comparison_graph.rs:104` and line 109, and
   `CapturedGeneration::render` in
   `crates/mokly-compare/src/capture_generation.rs` and `capture_with_bound` in
@@ -59,13 +59,13 @@
     stayed on `render`.
   - On a base without a capture, `render` checks more than
     `comparison_document`:
-    - `Session::render` at `crates/mokly-graph/src/session.rs:187` runs the
-      document job at `crates/mokly-graph/src/session_render.rs:68` on the
+    - `Session::render` at `crates/mokly-graph/src/session.rs:207` runs the
+      document job at `crates/mokly-graph/src/session_render.rs:150` on the
       render worker pool. The job walks the public closure of the view again
       and checks the links. It wraps a closure or link failure in
       `GraphError::Attempt` with the document warnings.
     - `Session::comparison_document` at
-      `crates/mokly-graph/src/session.rs:171` checks only the links. It
+      `crates/mokly-graph/src/session.rs:191` checks only the links. It
       returns a link failure without that wrapper.
     - `FrozenResources` checks the document digest on both reads, at
       `crates/mokly-server/src/comparison_graph.rs:104` and line 109.

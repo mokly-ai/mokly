@@ -9,14 +9,14 @@
   removed the after snapshots and the repeated before snapshots. Corrected on
   2026-12-02 after finding 52 of the review of that branch: options B and C
   keep every view of a compared row.
-- **Location:** `crates/mokly-static/src/comparison_files.rs:30-82`
-  (`write_before`) and `:122-130` (the page and Markdown document case of
-  `same_document`), `crates/mokly-static/src/comparison_embeds.rs:13`
+- **Location:** `crates/mokly-static/src/comparison_files.rs:30-81`
+  (`write_before`) and `:97-105` (the page and Markdown document case of
+  `same_document`), `crates/mokly-static/src/comparison_embeds.rs:14`
   (`EmbeddedDocuments`), `crates/mokly-compare/src/projection_context.rs:87-100`
   (`eligible`), `crates/mokly-compare/src/projection_workspace.rs:72` (the
   row flag `workspace.comparisonEligible`),
-  `crates/mokly-static/src/comparison_deferred.rs:21-81`
-  (`DeferredDocuments`), `docs/protocol/mokly-comparison-serving.md:62-87`
+  `crates/mokly-static/src/comparison_deferred.rs:18-80`
+  (`DeferredDocuments`), `docs/protocol/mokly-comparison-serving.md:62-92`
   (Before Side Of A Build), `docs/protocol/mokly-changes-serving.md:50-53`,
   and `docs/protocol/mokly-export.md:134-137`.
 - **Reason:** Each fix changes the before side rule of a protocol page, and
@@ -39,22 +39,31 @@
   - **Marked view:** a view whose entry detail carries `sameDocument: true`,
     because its before bytes equal its current page. The build writes no
     before snapshot of its document unless a before document or a copied
-    public file embeds it. The marker stays in both cases, under
+    public file embeds it, or the embed scan meets a local address that it
+    cannot resolve or an address under `mokly-generated/` that names no
+    planned document and no generated resource. The marker stays in both
+    cases, under
     `docs/protocol/mokly-shell-delivery.md:153-155`.
 - **Background:**
   - A build writes no after snapshot. Under
-    `docs/protocol/mokly-comparison-serving.md:62-87`, `write_before` skips
+    `docs/protocol/mokly-comparison-serving.md:62-92`, `write_before` skips
     two kinds of before snapshot:
     - The snapshot of a marked view.
     - The snapshot of a current page or Markdown document whose entry has the
       same path on both sides, and whose before bytes equal its current page
       without the frame probe parts.
   - A skipped snapshot stays when a before document or a copied public file
-    embeds it through `iframe[src]`, `frame[src]`, `object[data]`, or
-    `embed[src]`, also inside a `srcdoc` document. It also stays when a
-    removed entry's preview reads it. Every other before snapshot stays, such
-    as the snapshots of changed documents and of moved, case-renamed, and
-    removed entries.
+    loads it in a nested frame at any depth, as a browser reads that file:
+    the `srcdoc` document, or else the `src`, of an HTML `iframe`, the `src`
+    of a `frame` or an `embed`, or the `data` of an `object`. It also stays
+    when a removed entry's preview reads it. The build keeps every before
+    snapshot when it cannot resolve a local embed address or `<base href>`,
+    or when an address under `mokly-generated/` names no planned document
+    and no generated resource. `EmbeddedDocuments::check_resources`, at
+    `crates/mokly-static/src/comparison_embeds.rs:37-43`, finds the second
+    case, under `docs/protocol/mokly-comparison-serving.md:77-79`.
+    Every other before snapshot stays, such as the snapshots of changed
+    documents and of moved, case-renamed, and removed entries.
   - The build also writes every before resource and the viewer's two faces.
   - An eligible view is one of these:
     - A Changed view.
@@ -145,14 +154,14 @@
     public file embeds. Write the before snapshot of a page or a Markdown
     document only in those two cases, as D does. Keep every before resource.
     - Keep every before snapshot of a moved or case-renamed entry, as today,
-      under `docs/protocol/mokly-comparison-serving.md:78-80`. The writer
+      under `docs/protocol/mokly-comparison-serving.md:84-86`. The writer
       finds the current detail of a view by the before path, at
       `crates/mokly-static/src/comparison_files.rs:46-47`. A moved or
       case-renamed entry has no detail at that path whose `before` path is
       that path, which `same_document` already tests at
-      `comparison_files.rs:134-140`. For a page or a Markdown document,
+      `comparison_files.rs:109-116`. For a page or a Markdown document,
       `same_document` tests that a current entry with the same path and kind
-      owns the same route, at `:122-130`. B applies its rules only to an
+      owns the same route, at `:97-105`. B applies its rules only to an
       entry that passes these tests, and it keeps every snapshot of each
       other entry.
     - The writer reads the row flag that the build already sets, so it needs
@@ -181,14 +190,16 @@
   - **D.** Write the before snapshot of a current page or Markdown document
     only when a before document or a copied public file embeds it, whatever
     its bytes. Keep the other rules.
-    - The embed scan is complete only after the last before document. So the
-      writer must hold every page and Markdown before document, also one
-      that differs, in `DeferredDocuments` until then: up to 16 MiB in
-      memory, and the rest in the private stage.
+    - The embed scan is complete only after the last copied public file and
+      the check of the generated resources,
+      `EmbeddedDocuments::check_resources`. So the writer must hold every
+      page and Markdown before document, also one that differs, in
+      `DeferredDocuments` until then: up to 16 MiB in memory, and the rest in
+      the private stage.
     - `docs/protocol/mokly-export.md:134-137` allows that hold only for
       before documents that repeat a current document. So D changes that
       memory rule as well as the page and Markdown document case at
-      `docs/protocol/mokly-comparison-serving.md:69-71`.
+      `docs/protocol/mokly-comparison-serving.md:68-70`.
     - The hold keeps its 16 MiB bound, but more bytes can go through the
       private stage. In the example it removes the 2 unread Markdown
       snapshots of the older base. It keeps the unread snapshots of unmarked
@@ -229,7 +240,7 @@
   - [marker-reads-head-twice.md](./marker-reads-head-twice.md): the same
     function, `same_document`. Options B, C, and D here each drop its byte
     check of pages and Markdown documents, and with it the head read at
-    `comparison_files.rs:129`. Options C and E of that item replace its head
+    `comparison_files.rs:104`. Options C and E of that item replace its head
     reads with digests. The two fixes edit the same lines, so the second one
     rebases on the first.
   - [static-pane-deployment-mix.md](./static-pane-deployment-mix.md): the
@@ -238,7 +249,7 @@
     how a pinned pane stays in one deployment. Neither item waits for the
     other.
   - [head-capture-overflow-renders-twice.md](./head-capture-overflow-renders-twice.md):
-    it counts the head read of `same_document` at `comparison_files.rs:129`
+    it counts the head read of `same_document` at `comparison_files.rs:104`
     among the second renders of dropped head views. Options B, C, and D
     here each drop the byte check of pages and Markdown documents, and with
     it that read. Neither item waits for the other.
@@ -251,11 +262,17 @@
     omits before resources and faces. If the user chooses option B there,
     each option here must keep earlier viewers correct or make them fail
     clearly. Neither item waits for the other.
+  - [stage-entries-before-install.md](./stage-entries-before-install.md): its
+    recommended option C keeps `DeferredDocuments` and spills into one
+    unnamed scratch file, so options B and D here, which hold more
+    documents, spill more bytes into that file. Its option E removes
+    `DeferredDocuments`. Neither item waits for the other.
   - [detail-view-match-copies.md](./detail-view-match-copies.md): options B
-    and D here change `same_document`, which holds the seventh copy of the
-    view match rule, at `comparison_files.rs:142-145`. Option B here also
-    keys its snapshot rule to the `sameDocument` marker that this copy sets.
-    Neither item waits for the other.
+    and D here change `same_document`, which held a seventh copy of the view
+    match rule until 2026-12-02 and now finds the marked view by its route.
+    Option B here also keys its snapshot rule to the `sameDocument` marker
+    that this route match sets. A change here keeps that match. Neither item
+    waits for the other.
 - **Recommendation:** D. It removes the only unread snapshots that the
   measured example writes, those of pages and Markdown documents, at the
   smallest cost and within the bounded `DeferredDocuments`. B also removes

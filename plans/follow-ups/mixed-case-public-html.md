@@ -1,20 +1,24 @@
-# Mixed-case public HTML and CSS skip the closure
+# Mixed-case or UTF-16 public HTML skips the closure
 
-- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from round 1 of the implementation review of the
   branch `calummoore/comparison-copies-by-reference-nvrk`: new problems of
-  the checks of findings 2 and 51, outside the scope of the branch.
+  the checks of findings 2 and 51, outside the scope of the branch. Updated
+  on 2026-12-02 after round 2 of that review: two new problems of the checks
+  of findings 55 and 82, the address forms that the walk rejects and the
+  UTF-16 public HTML that it decodes as UTF-8.
 - **Location:** `crates/mokly-graph/src/closure_target.rs:69`,
-  `crates/mokly-graph/src/resource_edges.rs:11` and `:27`,
+  `crates/mokly-graph/src/resource_edges.rs:11` and `:27-30`,
+  `crates/mokly-graph/src/closure_walk.rs:48-59`,
   `crates/mokly-graph/src/closure_prefetch.rs:33`,
   `crates/mokly-graph/src/planning_resources.rs:60-62`,
-  `crates/mokly-compare/src/css_documents.rs:74`,
+  `crates/mokly-compare/src/css_documents.rs:74` and `:80`,
   `crates/mokly-compare/src/comparison_resources.rs:179` and `:205-229`,
   `crates/mokly-compare/src/resource_memo.rs:101` and `:159`,
   `crates/mokly-compare/src/resource_comparison.rs:24` and `:69`,
   `crates/mokly-server/src/assets.rs:139`,
-  `crates/mkc-publications/src/reservation/reserve.rs:204`, and
+  `crates/mkc-publications/src/reservation/reserve.rs:212-215`, and
   `docs/protocol/mokly-public-closure.md:59`.
 - **Reason:** The same lines are on `origin/main` at `41d89192c`, so the
   review of the branch put the problem outside its scope, and each fix adds
@@ -41,7 +45,7 @@
     extension.
 - **Background:**
   - Serve, at `crates/mokly-server/src/assets.rs:139`, and Mokly Cloud, at
-    `crates/mkc-publications/src/reservation/reserve.rs:204`, choose the
+    `crates/mkc-publications/src/reservation/reserve.rs:212-215`, choose the
     content type of a public file with `mime_guess` 2.0.5. Its lookup ignores
     case. It types `.html`, `.htm`, `.shtml`, and `.hxt` as `text/html`, and
     `.xhtml` and `.xht` as `application/xhtml+xml`. So both serve
@@ -77,28 +81,56 @@
     closure. Under `:127-129`, `build` copies exactly the closure, with
     exact paths and bytes.
   - The static build has its own scan of embedded documents for the before
-    side of a comparison. On 2026-12-02 the branch replaced its lowercase
-    test with a scan of every copied public file except the types that a
-    browser never renders as a document, in `public_file_may_embed_documents`
-    of `crates/mokly-static/src/comparison_files.rs`. Before that fix, an
-    equal catalogue page that only a public `bridge.HTML` embedded lost its
-    before snapshot. The closure walk and the CSS evidence kept their
-    lowercase tests.
+    side of a comparison, `EmbeddedDocuments` in
+    `crates/mokly-static/src/comparison_embeds.rs`. On 2026-12-02 the branch
+    replaced its lowercase test. Before that fix, an equal catalogue page
+    that only a public `bridge.HTML` embedded lost its before snapshot. The
+    closure walk and the CSS evidence kept their lowercase tests.
+  - Since a later fix of the same day, the scan reads each copied public
+    file through `mokly_html::delivered_document::read`, in
+    `crates/mokly-html/src/delivered_document.rs`. The reader chooses by the
+    same `mime_guess` lookup as Serve and Mokly Cloud. It parses HTML types
+    and files of unknown type as HTML, and XML types, `text/xml`,
+    `application/xml`, and every `+xml` type, as HTML and also as XML. It
+    skips every other known type, because no browser renders it as markup.
+    It decodes a UTF-8 or UTF-16 byte-order mark.
+  - The scan also resolves an address as a browser and a static host do. It
+    trims leading and trailing spaces and control characters, removes tabs
+    and newlines inside the address, reads a backslash as a slash, and reads
+    a directory address, such as `topic/`, as its `index.html`. When it
+    cannot resolve a local address, the build keeps every before snapshot.
+  - The closure walk and the CSS evidence decode a public `.html` or `.htm`
+    file as UTF-8, at `crates/mokly-graph/src/resource_edges.rs:27-30` and
+    `crates/mokly-compare/src/css_documents.rs:80`. A browser decodes a file
+    that starts with a UTF-16 byte-order mark as UTF-16, before it reads any
+    other encoding source. Read as UTF-8, UTF-16 text has a NUL byte after
+    each `<`, so the parser opens no tag and finds no reference.
+  - The closure walk fails the build on a reference that it cannot resolve,
+    at `crates/mokly-graph/src/closure_walk.rs:48-59`. It rejects leading or
+    trailing whitespace, at `crates/mokly-graph/src/urls.rs:76`, and an
+    empty path segment, as in the directory address `topic/`, at
+    `crates/mokly-model/src/routes.rs:66`. A browser trims the whitespace,
+    and a static host serves the `index.html` of a directory address, under
+    `docs/protocol/mokly-export-delivery.md:8-9`. The walk does not read a
+    `bridge.HTML` or `.shtml` wrapper today, so such a wrapper with these
+    addresses works on every host and passes the build.
 - **Problem:** A public `.HTML`, `.shtml`, or `.xhtml` file, or a `.CSS`
   stylesheet, gets no reference check and no copies of the files that only
-  it loads. An embedded `.HTML` document gets no CSS evidence, and a changed
-  `.CSS` stylesheet gets file evidence in place of a rule diff. Serve and
-  Mokly Cloud still serve each one as an HTML document or a stylesheet.
+  it loads. A public `.html` file in UTF-16 with a byte-order mark gets the
+  same gaps, and an embedded `.HTML` or UTF-16 document gets no CSS
+  evidence. A changed `.CSS` stylesheet gets file evidence in place of a
+  rule diff, although Serve and Mokly Cloud serve each file as an HTML
+  document or a stylesheet.
 - **Screenshot:** None, because no run has built a catalogue with a
-  mixed-case public HTML or CSS file yet.
+  mixed-case or UTF-16 public HTML file, or a mixed-case CSS file, yet.
 - **Impact if no action:** The images, stylesheets, and public pages that
   only such a file loads are missing in the static output, in Mokly Cloud,
   and in Serve, and the build reports no error. Changes can miss a style
   change inside such an embedded document, and it keeps every view that
   reaches a changed `.CSS` file. The author's workaround is a lowercase
-  `.html`, `.htm`, or `.css` name.
+  `.html`, `.htm`, or `.css` name and UTF-8 text.
 - **Root question:** How does Mokly walk and check every public file that a
-  host serves as an HTML document or a stylesheet?
+  host serves as an HTML document or a stylesheet, as a browser reads it?
 - **Options:**
   - **A.** Change nothing. These files keep no reference check, no closure
     copies, and no CSS evidence. Effort: Small.
@@ -106,8 +138,11 @@
     place above: the closure walk, the planning, the CSS evidence of
     embedded documents, and the rule diff of `comparison_resources.rs`,
     `resource_memo.rs`, and `resource_comparison.rs`. A broken reference in
-    such a file then fails the build, which is new validation. `.shtml`,
-    `.hxt`, `.xhtml`, and `.xht` files stay unwalked. Effort: Small.
+    such a file then fails the build, which is new validation. So does a
+    directory address or an address with leading or trailing whitespace in
+    such a file, although every host serves it. `.shtml`, `.hxt`, `.xhtml`,
+    and `.xht` files stay unwalked, and UTF-16 files stay misread. Effort:
+    Small.
   - **C.** Add one case-insensitive test of the file kind, "a file that
     Mokly reads as HTML or CSS", with its own list of extensions, in a shared
     crate such as `mokly-model`. The closure walk, the planning, the CSS
@@ -115,7 +150,8 @@
     scan keeps its wider rule, which also reads files of unknown type. The
     servers keep their own `mime_guess` table, so the two lists can drift
     apart again. A broken reference in a mixed-case HTML file then fails the
-    build, which is new validation. Effort: Medium.
+    build, which is new validation. So does a directory or padded address in
+    such a file, as in B. UTF-16 files stay misread. Effort: Medium.
   - **D.** Add one function on the `mime_guess` table, in a Mokly crate such
     as `mokly-model`, that names the kind of a public file: HTML document,
     stylesheet, or other. The closure walk, the planning, the CSS evidence
@@ -124,7 +160,22 @@
     the servers deliver each file. `mkc-publications` then depends on a
     `mokly-*` crate, which the repository allows. The change of the files
     that Mokly walks is new validation, and the closure rule of
-    `docs/protocol/mokly-public-closure.md` changes. Effort: Medium.
+    `docs/protocol/mokly-public-closure.md` changes. A directory or padded
+    address in a newly walked file fails the build, as in B. UTF-16 files
+    stay misread. Effort: Medium.
+  - **E.** Do D. Also let the closure walk and the CSS evidence read each
+    HTML file through `mokly_html::delivered_document::read`, which the
+    static scan uses since 2026-12-02: it decodes a byte-order mark and
+    parses each XML media type as XML. They then read a UTF-16 file as a
+    browser does, and a walk of `.xhtml` files gets the XML parse. Let the
+    walk resolve a directory or padded address in a public file as the
+    static scan does, so that an address that every host serves does not
+    fail the build. A broken reference in a UTF-16 file then fails the build
+    too, which is new validation, and the URL rule of the closure changes
+    for public files. Effort: Large, because E does all of D, which is
+    Medium, and also changes the reader of the closure walk in `mokly-graph`
+    and of the CSS evidence in `mokly-compare`, and the URL rule of the
+    closure, with the tests of each.
 - **Left out:**
   - Walk every public file as HTML. It parses images and fonts as HTML, and
     a stray reference in a text file can fail the build.
@@ -140,18 +191,24 @@
     the CSS evidence, which is option C of
     [embedded-document-closures.md](./embedded-document-closures.md). It
     reads embedded documents from the closure, so it needs this fix first.
-- **Wider fix:** D. The walkers and the servers then read one table, so they
-  cannot disagree again on which files are HTML or CSS.
+- **Wider fix:** E. The walkers and the servers then read one table, and the
+  readers of public HTML share one decoder and parser, so they cannot
+  disagree again on which files are HTML or CSS, or on how a browser reads
+  them.
 - **Previous examples:** The static build's own scan of embedded documents
   had the same lowercase test until the branch
   `calummoore/comparison-copies-by-reference-nvrk` replaced it on 2026-12-02.
+  The same scan decoded every file as UTF-8 until later that day.
   [generated-asset-media-types.md](./generated-asset-media-types.md) records
   another place where the type of Serve's `mime_guess` and a Mokly table
   disagree.
 - **Related:**
   - [embedded-document-closures.md](./embedded-document-closures.md): its
     option C reads embedded documents from the closure, so it waits for this
-    fix.
+    fix, and it needs the address rules of E here.
+  - [asset-copies-retain-payloads.md](./asset-copies-retain-payloads.md):
+    its option C moves the whole read of each public file that the embed
+    scan reads into the closure walk, so that option waits for this fix.
   - [generated-asset-media-types.md](./generated-asset-media-types.md): the
     same `content_type` of `crates/mokly-server/src/assets.rs`. D here moves
     the lookup of authored files to a shared function. B there gives
@@ -159,8 +216,10 @@
     item waits for the other, because they change different lookups.
   - [css-evidence-skips-frame-documents.md](./css-evidence-skips-frame-documents.md):
     the same function, `collect` of `crates/mokly-compare/src/css_documents.rs`.
-    That item changes its element list at line 51, and this item changes its
-    lowercase HTML test at line 74. Neither item waits for the other.
+    That item replaces its element rule, at lines 51-67, with one function of
+    `crates/mokly-html`. This item changes its lowercase HTML test at line
+    74, and E here its UTF-8 decoding at line 80. Both can use the same
+    `mokly-html` reader. Neither item waits for the other.
   - [style-memo-for-every-scan.md](./style-memo-for-every-scan.md): the same
     function, `urls` of `crates/mokly-graph/src/resource_edges.rs`. That
     item memoizes its parse, and every option here except A changes which
@@ -172,10 +231,13 @@
       `crates/mokly-graph/src/planning_resources.rs`.
     - [dev-preparation-partial-build.md](./dev-preparation-partial-build.md),
       in `crates/mokly-server/src/assets.rs`.
-- **Recommendation:** D. It makes the walk and the rule diff follow the table
-  by which Serve and Mokly Cloud deliver each file, so every name that they
-  serve as HTML or CSS gets the checks of its lowercase form, at the effort
-  of C. B leaves `.shtml` and `.xhtml` files unwalked.
+- **Recommendation:** E. It makes the walk and the rule diff follow the table
+  by which Serve and Mokly Cloud deliver each file, and read each file as a
+  browser does, so every file that they serve as HTML or CSS gets the checks
+  of a lowercase UTF-8 file, and no address that a host serves fails the
+  build. B, C, and D cost less, but they misread UTF-16 files and fail the
+  build on directory and padded addresses that hosts serve, and B also
+  leaves `.shtml` and `.xhtml` files unwalked.
 - **Action:** ask the user, because every option that walks these files
   makes a broken reference in them fail the build, which is new validation
   that only the user can add.

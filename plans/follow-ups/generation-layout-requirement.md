@@ -63,7 +63,15 @@
     before snapshot that repeats a current page, with these exceptions:
     - A snapshot that a before document or a copied public file embeds, in
       `crates/mokly-static/src/comparison_files.rs:48-55` and
-      `crates/mokly-static/src/comparison_deferred.rs:63-75`.
+      `crates/mokly-static/src/comparison_deferred.rs:62-74`.
+    - Every such snapshot, when the embed scan meets a local address or a
+      `<base href>` that it cannot resolve, at
+      `crates/mokly-static/src/comparison_embeds.rs:105-108` and `:119-122`.
+      The same holds when an address under `mokly-generated/` names no
+      planned document and no generated resource, which
+      `EmbeddedDocuments::check_resources` finds at `:37-43`.
+      `EmbeddedDocuments::contains`, at `:33-35`, then keeps every held
+      document.
     - The snapshots of moved, renamed, and removed entries, as
       `docs/guides/start/upgrade.md:273-276` says.
   - The first docs of that change said that an earlier viewer fails for
@@ -125,6 +133,12 @@
     options B, C, and D each change the generation layout. Its option C also
     omits before resources and faces, which is the case of this item. So B
     here applies to each of them. Neither item waits for the other.
+  - [stage-entries-before-install.md](./stage-entries-before-install.md):
+    its option E deletes the write loop at
+    `crates/mokly-static/src/comparison_deferred.rs:62-74` that this item
+    cites, and its option C changes how that loop reads a spilled document.
+    Neither changes which files the layout holds. Neither item waits for the
+    other.
 - **Recommendation:** B. Each later layout change then keeps earlier viewers
   correct or fails clearly, and a later decision can still accept wrong
   before panes on purpose.

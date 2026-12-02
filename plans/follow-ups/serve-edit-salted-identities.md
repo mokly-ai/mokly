@@ -72,7 +72,7 @@
       `crates/mokly-server/src/changes.rs:187` puts it in `comparisonUrl`.
     - A static build names its generation from its files, in
       `PendingComparison::finish` at
-      `crates/mokly-static/src/stage_writer.rs:183`, where #629 moved that
+      `crates/mokly-static/src/stage_writer.rs:187`, where #629 moved that
       naming on 2026-11-30. Serve captures snapshots on demand, so it hashes
       the classification inputs instead.
   - The purpose of the salt:
@@ -221,10 +221,12 @@
       generation, so that the shell and the Changes identity keep their
       behaviour.
     - One comparison gives the same generation file bytes in every build and
-      Serve process. The same paragraph says that the generation name hashes
-      the files. Source:
+      Serve process. Source:
       [Generation And Serving](../../docs/protocol/mokly-comparison-serving.md#generation-and-serving).
-      This item does not decide whether that sentence needs new words.
+      The name of a `build` generation hashes only its own files. Source:
+      [Deployment Identity](../../docs/protocol/mokly-export-browser.md#deployment-identity).
+      Serve names a selected generation `selected-<uuid>`. No protocol doc
+      states the name of the generation that the index of Serve advertises.
     - Only Serve keeps view comparisons, in memory. A disk cache was rejected,
       because it adds persistent state beyond one process. Source:
       [View Comparison Reuse](../../docs/protocol/mokly-comparison-reuse.md).

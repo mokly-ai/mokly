@@ -40,7 +40,7 @@
   (`crates/mokly-compare/src/comparison_slots.rs:98-99`); static assembly
   reads in `crates/mokly-static/src/assembly_views.rs` skip when the command
   signal is set or an earlier write failed (`Reads::run`, since commit
-  `c742f15ea`); static workspace projections in
+  `d2155653a`, #639); static workspace projections in
   `crates/mokly-static/src/comparison_details.rs` skip when the command
   signal is set or an earlier path failed (`Projections::run`); collection
   jobs check through `Session::input`
@@ -50,9 +50,10 @@
   run through `comparison_tasks` with no check.
 - **Problem:** Each task must remember two skips: one for a cancelled
   command, and one for a consumer that stopped. Static assembly reads had the
-  stop skip from their first commit, `b2efc903e`, but no cancel skip until
-  review finding 1 of 2026-12-01, and render-key jobs still have no cancel
-  check.
+  stop skip from their first commit on the branch
+  `calummoore/cpu-performance-issue-59gf`, but no cancel skip until review
+  finding 1 of 2026-12-01. Commit `d2155653a` (#639) squashed both onto
+  `main`. Render-key jobs still have no cancel check.
 - **Impact if no action:** A new task can do queued work after Ctrl+C or after
   its consumer failed, up to twice the worker count of jobs on the stream. The
   build still ends with the right error, but spends CPU and memory first.
@@ -85,7 +86,7 @@
     reports `InternalError::IncompleteProjections`. Make that loop report
     `Error::Cancelled` for a waiting index when the command is cancelled, as
     the page-write stream does through its writer checkpoint
-    (`checkpoint` at `crates/mokly-static/src/stage_writer.rs:133`, called at
+    (`checkpoint` at `crates/mokly-static/src/stage_writer.rs:137`, called at
     `crates/mokly-static/src/assembly_views.rs:119`), and remove the
     projection's own cancel check in `Projections::run`, which the scheduler
     check makes redundant. Rewrite the projection test
@@ -106,9 +107,10 @@
 - **Wider fix:** C, because the shared schedulers then cover every task, for
   both skips.
 - **Previous examples:** Review finding 1 of 2026-12-01 on branch
-  `calummoore/cpu-performance-issue-59gf`, fixed in commit `c742f15ea` for
-  static assembly only. Review finding 7 found no test of the stop skip, and
-  commit `408c86561` added one. On 2026-12-02 a review of branch
+  `calummoore/cpu-performance-issue-59gf`, fixed for static assembly only.
+  Review finding 7 found no test of the stop skip, and that branch added
+  `a_failed_write_stops_reads_that_have_not_started`. Commit `d2155653a`
+  (#639) squashed both fixes onto `main`. On 2026-12-02 a review of branch
   `calummoore/conductive-page-writes-at-full-cpu-998a` found no test that
   cancels during the workspace projection, and that branch added one.
 - **Related:**

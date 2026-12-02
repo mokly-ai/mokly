@@ -60,6 +60,16 @@ pub(super) fn generation(
     stylesheet: &[u8],
     reads: Arc<Mutex<Vec<String>>>,
 ) -> Unimock {
+    generation_with_public_files(views, side, Some(stylesheet), reads, &PUBLIC_FILES)
+}
+
+pub(super) fn generation_with_public_files(
+    views: &[(&str, Option<Viewport>, &str)],
+    side: ReviewSide,
+    stylesheet: Option<&[u8]>,
+    reads: Arc<Mutex<Vec<String>>>,
+    public_files: &[(&str, &[u8])],
+) -> Unimock {
     let mut prepared = catalogue("unused");
     let mut plans = BTreeMap::new();
     let mut rendered = BTreeMap::new();
@@ -128,7 +138,6 @@ pub(super) fn generation(
             }),
         );
     }
-    let stylesheet = stylesheet.to_vec();
     let documents = (
         RenderGenerationMock::catalogue
             .each_call(matching!())
@@ -142,34 +151,38 @@ pub(super) fn generation(
                 reads.lock().unwrap().push(route.to_owned());
                 Ok(rendered[route].clone())
             })),
-        GeneratedResourcesMock::resource
-            .each_call(matching!("theme.css"))
-            .answers_arc(Arc::new(move |_, _| Ok(Some(stylesheet.clone())))),
     );
+    let has_stylesheet = stylesheet.is_some();
+    let bytes = stylesheet.unwrap_or_default().to_vec();
+    let resource = GeneratedResourcesMock::resource
+        .each_call(matching!("theme.css"))
+        .answers_arc(Arc::new(move |_, _| Ok(Some(bytes.clone()))));
     match side {
-        ReviewSide::Before => Unimock::new((
-            documents,
-            RenderGenerationMock::resource_routes
-                .each_call(matching!())
-                .returns(vec!["theme.css".to_string()]),
-            RenderGenerationMock::public_files
-                .each_call(matching!())
-                .returns(
-                    PUBLIC_FILES
-                        .iter()
-                        .map(|&(path, _)| path.to_owned())
-                        .collect::<BTreeSet<_>>(),
-                ),
-            RenderGenerationMock::resource_bytes
-                .each_call(matching!())
-                .answers(&|_, route| {
-                    let path = route.strip_prefix("static/");
-                    let bytes = PUBLIC_FILES
-                        .iter()
-                        .find_map(|&(name, bytes)| (path == Some(name)).then_some(bytes));
-                    Ok(bytes.map(<[u8]>::to_vec))
-                }),
-        )),
+        ReviewSide::Before => {
+            let public_files: BTreeMap<_, _> = public_files
+                .iter()
+                .map(|&(path, bytes)| (path.to_owned(), bytes.to_vec()))
+                .collect();
+            let paths = public_files.keys().cloned().collect::<BTreeSet<_>>();
+            Unimock::new((
+                documents,
+                resource,
+                RenderGenerationMock::resource_routes
+                    .each_call(matching!())
+                    .returns(vec!["theme.css".to_string()]),
+                RenderGenerationMock::public_files
+                    .each_call(matching!())
+                    .returns(paths),
+                RenderGenerationMock::resource_bytes
+                    .each_call(matching!())
+                    .answers_arc(Arc::new(move |_, route| {
+                        Ok(route
+                            .strip_prefix("static/")
+                            .and_then(|path| public_files.get(path).cloned()))
+                    })),
+            ))
+        }
+        ReviewSide::After if has_stylesheet => Unimock::new((documents, resource)),
         ReviewSide::After => Unimock::new(documents),
     }
 }

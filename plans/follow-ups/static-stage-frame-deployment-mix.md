@@ -5,7 +5,8 @@
 - **Added:** 2026-12-02, from round 1 of the implementation review of the
   branch `calummoore/comparison-copies-by-reference-nvrk`: an outside-scope
   note of the check of finding 1, which found the same race in the
-  comparison panes.
+  comparison panes. Updated on 2026-12-02 after round 2 of that review: the
+  status line of the static delivery page links this item.
 - **Location:** `packages/viewer/src/shell/canvas_live_frame.tsx:135`,
   `packages/viewer/src/shell/canvas_use_case_frame.tsx:99`,
   `packages/viewer/src/shell/canvas_reading.tsx:70`,
@@ -15,7 +16,7 @@
   `packages/viewer/src/shell/data_requests.ts:98-114` and `:128-131`,
   `packages/viewer/src/shell/data_detail_loader.ts:66-69` and `:74-82`,
   `docs/protocol/mokly-shell-fences.md:12-19`, and
-  `docs/protocol/mokly-export-delivery.md:17-19`.
+  `docs/protocol/mokly-export-delivery.md:19-21`.
 - **Reason:** The gap is on `origin/main` at `41d89192c`, outside the scope of
   the branch that found it.
 
@@ -63,10 +64,12 @@
   - A host that replaces its files in such a window serves the page of the
     new deployment to a tab that holds the index and the details of the old
     one.
-  - `docs/protocol/mokly-export-delivery.md:17-19` asks the consumer to
+  - `docs/protocol/mokly-export-delivery.md:19-21` asks the consumer to
     publish atomically or as an immutable host deployment. It says that the
     shell's deployment fence turns a mixed read into a full page load. For
-    the loads above, the fence does not do that.
+    the loads above, the fence does not do that. Since 2026-12-02 the status
+    line of that page says so, and it links this item and
+    [static-pane-deployment-mix.md](./static-pane-deployment-mix.md).
   - Mokly Cloud gives each publication its own host,
     `p-{publication UUID}.{catalogue domain}`, under
     `docs/protocol/cloud/catalogue-hosting.md:17`, and its stored files never
@@ -141,13 +144,13 @@
     Large.
 - **Left out:**
   - Accept the race, and keep the rule of
-    `docs/protocol/mokly-export-delivery.md:17-19` that the consumer
+    `docs/protocol/mokly-export-delivery.md:19-21` that the consumer
     publishes atomically. It fails the goal, because a replacement can be
     atomic and still fall between two requests.
   - Fetch the current document and present it in a script-disabled
     `srcdoc` frame, as the panes do. A cross-origin host inspects a stage
     frame through the postMessage adapter, which needs the document on its
-    own real origin, under `docs/protocol/mokly-export-delivery.md:25-33`. A
+    own real origin, under `docs/protocol/mokly-export-delivery.md:27-35`. A
     `srcdoc` frame has no such origin.
   - Prefetch the documents before the check. It pins nothing.
 - **Wider fix:** C. It binds every document and resource to one deployment,
@@ -160,9 +163,11 @@
     race for the comparison panes. C here is option C there, so one change
     closes both gaps. Neither item waits for the other.
   - [viewer-credential-rule.md](./viewer-credential-rule.md): option A here
-    adds a deployment read, which follows the credential rule that that item
-    decides. Both items name `docs/protocol/mokly-shell-fences.md`. Neither
-    item waits for the other.
+    adds a deployment read, which follows the recorded shell fetch rule of
+    `docs/protocol/mokly-shell-fences.md:52-57`: the standalone shell sends
+    `same-origin` credentials, and an embedded viewer sends none. That item
+    corrects the READMEs that misstate the rule. Neither item waits for the
+    other.
   - [probe-clip-reads-every-ancestor.md](./probe-clip-reads-every-ancestor.md):
     option B here needs probe bytes from the same 37 free bytes under the
     budget. Neither item waits for the other, but the first fix can use up
@@ -178,3 +183,7 @@
   request rules of `docs/protocol/mokly-shell-fences.md:12-17` do not allow,
   a frame probe field, or a change of the hosting contract, and the options
   have real trade-offs.
+- **Done when:** The fix of the option that the user chooses is merged. The
+  status line of `docs/protocol/mokly-export-delivery.md` no longer names the
+  frames of the Current stage, or names only the frame requests that the
+  chosen option leaves open.

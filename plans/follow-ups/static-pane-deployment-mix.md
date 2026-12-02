@@ -4,17 +4,21 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from finding 1 of round 1 of the implementation
   review of the branch `calummoore/comparison-copies-by-reference-nvrk`, and
-  its finding check.
+  its finding check. Corrected on 2026-12-02 after round 2 of that review:
+  option D names the requests that start after its check, option A needs a
+  fresh deployment read, option G watches the later loads, and the fence
+  clause of the static delivery page is the guarantee that the options keep.
 - **Location:** `packages/viewer/src/shell/comparison_request.ts:44` and
   `:81`, `packages/viewer/src/shell/comparison_selection.ts:105-110`,
   `packages/viewer/src/shell/comparison_documents.ts:130`,
   `packages/viewer/src/shell/use_comparison_documents.ts:115`,
-  `packages/viewer/src/shell/comparison_deployment_check.ts`,
+  `packages/viewer/src/shell/comparison_deployment_check.ts:22`,
   `docs/protocol/mokly-comparison-panes.md:52-55`, and
-  `docs/protocol/mokly-export-delivery.md:17-19`.
-- **Reason:** Each fix adds a new deployment fence, a frame probe field, or a
-  change of the static hosting contract, at a boundary that no requirement
-  covers, and the options have real trade-offs.
+  `docs/protocol/mokly-export-delivery.md:19-21`.
+- **Reason:** Each fix adds a deployment read, a field of a wire format, or a
+  change of the static hosting contract to keep the fence guarantee of
+  `docs/protocol/mokly-export-delivery.md:19-21`, and the options have real
+  trade-offs.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -55,7 +59,9 @@
     deployment check. `packages/viewer/src/shell/use_comparison_documents.ts:115`
     calls its `present`. The comparison operations that start together share
     one check through `shareDeploymentCheck`, in
-    `packages/viewer/src/shell/comparison_deployment_check.ts`.
+    `packages/viewer/src/shell/comparison_deployment_check.ts`. That function
+    keeps the first answer of its check for every caller, at line 22, so a
+    later caller of the shared check reads no new deployment file.
   - The view states, the evidence, and the `sameDocument` marker come from
     the entry detail that the open tab loaded from its own deployment.
   - A static catalogue runs the check before it opens a comparison, under
@@ -65,15 +71,24 @@
   - After the viewer accepts a document, the pane frame loads the document's
     resources. In the Current pane they resolve to the replaceable files
     under `static/`, under `docs/protocol/mokly-comparison-panes.md:52-55`.
+  - Some pane requests start long after the pane loads: lazy images and
+    frames, and images and fonts that a hover or focus rule starts. Pane
+    frames take pointer hover, because
+    `packages/ui/src/comparison-pane/comparison-pane.css:46-48` turns off
+    pointer events only on the spacer.
   - `tests/browser/comparison_deployment_fixture.ts:43-55` builds two
     deployments whose Current HTML differs by the text "New head content".
     `tests/browser/static_comparison_deployment.spec.ts:23-25` asserts that
     both deployments keep the same comparison URL. The spec checks the full
     page load at the next interaction. No test replaces the deployment
     between the check and the pane fetch.
-  - `docs/protocol/mokly-export-delivery.md:17-19` asks the consumer to
+  - `docs/protocol/mokly-export-delivery.md:19-21` asks the consumer to
     publish atomically or as an immutable host deployment. It says that the
-    shell's deployment fence turns a mixed read into a full page load.
+    shell's deployment fence turns a mixed read into a full page load. That
+    clause is the guarantee that each option of this item keeps. Since
+    2026-12-02 the status line of that page says that the fence does not
+    catch a replacement after its check yet, and it links this item and
+    [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md).
   - Mokly Cloud gives each publication its own host,
     `p-{publication UUID}.{catalogue domain}`, under
     `docs/protocol/cloud/catalogue-hosting.md:17`, and its stored files never
@@ -89,8 +104,8 @@
   the deployment check answers, the pane fetch can read the replacement
   HTML. The viewer accepts that HTML with the comparison evidence of the old
   tab. The Current pane's stylesheets, images, fonts, and nested frames load
-  from `static/` after the viewer accepts the document, so a replacement in
-  that window mixes deployments too.
+  from `static/` after the viewer accepts the document, and some start much
+  later, so a replacement in that window mixes deployments too.
 - **Screenshot:** None, because no run has replaced a deployment between the
   check and the pane fetch yet.
 - **Impact if no action:** A reviewer can see and act on HTML from another
@@ -99,13 +114,16 @@
   deployment whose detail supplies its evidence: each pane's document, and
   the stylesheets, images, fonts, and nested frames that the pane loads?
 - **Options:**
-  - **A.** Run the deployment check again after the viewer reads new pane
-    documents and before it accepts them. Give `present` the shared check of
-    `comparison_deployment_check.ts`, at its call in
-    `use_comparison_documents.ts:115`. Add a regression test that replaces
-    the deployment between the check and the pane fetch. It adds one
-    deployment read when new panes load. It leaves the Current pane's
-    resources, which load after acceptance, in the same race. Effort: Medium.
+  - **A.** Run a fresh deployment check after the viewer reads new pane
+    documents and before it accepts them, in `present`, at its call in
+    `use_comparison_documents.ts:115`. The shared check of
+    `comparison_deployment_check.ts` keeps its first answer, so `present`
+    needs its own read of the deployment file. Add a regression test that
+    replaces the deployment between the check and the pane fetch. It adds one
+    deployment read when new panes load. It covers only the hosts that run
+    the deployment check: a static catalogue, and an embedded viewer that
+    fetched its index from a URL. It leaves the Current pane's resources,
+    which load after acceptance, in the same race. Effort: Medium.
   - **B.** Record the digest of each current document in its entry detail,
     and verify the fetched bytes before the viewer shows them. It adds a
     field beside `sameDocument` in the Entry Detail section of
@@ -118,13 +136,19 @@
     It changes the static hosting contract of
     `docs/protocol/mokly-export-delivery.md`. It also closes the gap of the
     Current stage frames. Effort: Large.
-  - **D.** Do A. Also run the deployment check once more after the pane
-    frames of the selection have loaded. On a change, the
-    shell performs a full page load, and an embedded host gets one
-    `onError`. It covers the stylesheets, images, fonts, and nested frames
-    from `static/`. It costs one more deployment read than A for each new set
-    of panes. A mixed pane stays visible until the second check answers.
-    Lazy images that load later are not covered. Effort: Medium.
+  - **D.** Do A. Also run a fresh deployment check after the pane frames of
+    the selection have loaded. On a change, the shell performs a full page
+    load, and an embedded host gets one `onError`.
+    - It covers the requests that end before that check: the stylesheets,
+      images, fonts, and nested frames that load with the pane from
+      `static/`.
+    - It does not cover a request that starts after the check, such as a
+      lazy image or frame, or an image or a font that a hover or focus rule
+      starts.
+    - Like A, it covers only the hosts that run the deployment check.
+    - It costs one more deployment read than A for each new set of panes. A
+      mixed pane stays visible until the second check answers. Effort:
+      Medium.
   - **E.** The build writes the `documentKey` of each view into the frame
     probe parts of its current document. The viewer compares it with the
     index record before it accepts a document. The bytes of every current
@@ -138,6 +162,14 @@
     pane document and in its stylesheets, and it holds the bytes of every
     resource in memory. An embedded host must also allow `blob:` sources in
     its Content Security Policy. Effort: Large.
+  - **G.** Do D. After the check that follows the pane load, also watch the
+    later resource loads of each pane frame through the resource timing
+    entries of that frame, and run a fresh deployment check after each later
+    load. It covers a request that starts after the check, such as an image
+    that a hover rule starts. A mixed resource stays visible until that check
+    answers, and each later load costs one deployment read. Risk: a browser
+    check must first show that the parent sees the loads that CSS starts in a
+    script-disabled `srcdoc` frame. Effort: Medium.
 - **Left out:**
   - Rely on atomic replacement alone. A replacement can be atomic and still
     fall between two requests.
@@ -146,8 +178,8 @@
   - Accept the race, as the Current stage frames do now. It fails the goal.
   - Prefetch the pane documents before the check. It pins nothing.
 - **Wider fix:** C. It binds each document and resource to one deployment,
-  also for the Current stage frames. B binds only the pane HTML, and its
-  browser hash needs WebCrypto.
+  also a request that starts after any check, and also for the Current stage
+  frames. B binds only the pane HTML, and its browser hash needs WebCrypto.
 - **Previous examples:** Commit `f93afceaa` (PR #224) added the deployment
   check and the content ids of entry details to fence reads from replaced
   static deployments.
@@ -156,18 +188,27 @@
     the same race for the Current stage frames. C here is option C there, so
     one change closes both gaps. Neither item waits for the other.
   - [viewer-credential-rule.md](./viewer-credential-rule.md): the same
-    request file, `packages/viewer/src/shell/comparison_request.ts`, and the
-    credential rule of pane reads. The reads that options A, D, and F add
-    follow the credential rule that that item decides. Neither item waits
-    for the other.
+    request file, `packages/viewer/src/shell/comparison_request.ts`, whose
+    Serve selection and renewal ask for `same-origin` at `:58` and `:101`. The
+    reads that options A, D, F, and G here add follow the recorded shell fetch
+    rule of `docs/protocol/mokly-shell-fences.md:52-57`: the standalone shell
+    sends `same-origin` credentials, and an embedded viewer sends none. That
+    item corrects the READMEs that misstate the rule. Neither item waits for
+    the other.
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): the
     same loader, `packages/viewer/src/shell/comparison_documents.ts:129-133`,
     where one missing pane document fails the whole row. That item decides
     which before snapshots exist. Neither item waits for the other.
-- **Recommendation:** D. A leaves the Current pane's stylesheets and images
-  in the same race, and D closes it for the resources that load with the
-  pane, with no change of a wire format or a hosting contract. C protects
-  best, at a larger cost.
-- **Action:** ask the user, because each fix adds a new deployment fence, a
-  frame probe field, or a change of the hosting contract, at a boundary that
-  no requirement covers, and the options have real trade-offs.
+- **Recommendation:** D. It closes the race for each request that ends
+  before its check, with no change of a wire format or a hosting contract.
+  C protects best, because it binds every request to one deployment.
+- **Action:** ask the user, because the options have real trade-offs and
+  none is clearly best: D adds a deployment read that the request rules of
+  `docs/protocol/mokly-shell-fences.md:14-16` do not list and leaves later
+  requests open, G adds a read for each later load, B and E change a wire
+  format, F copies every pane resource, and C changes the static hosting
+  contract.
+- **Done when:** The fix of the option that the user chooses is merged. The
+  status line of `docs/protocol/mokly-export-delivery.md` no longer names the
+  comparison panes, or names only the pane requests that the chosen option
+  leaves open.

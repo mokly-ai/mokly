@@ -107,8 +107,12 @@ generation.
     not added, removed, moved, or case-renamed.
   - The before bytes equal the after bytes. The after bytes equal the current
     page without the probe parts.
-  - No before document or copied public file embeds the document through
-    `iframe`, `frame`, `object`, or `embed`.
+  - No before document or copied public file loads the document in a nested
+    frame through `iframe`, `frame`, `object`, or `embed`, under the rules of
+    design call 16.
+  - The embed scan resolved every local address and `<base href>` that it
+    met, and each local address under the generated directory named a
+    planned document or a generated resource.
 - Every before stylesheet, asset, and public file, and the two viewer faces
   at `snapshots/mokly-viewer/fonts/`, as today.
 - The details and the previews of the removed entries, as today.
@@ -162,13 +166,23 @@ These are my calls, made on 2026-12-01 under the decision test.
    pane presents them. Only a nested frame or a removed preview reads their
    before copy, and a removed entry keeps every copy.
 6. The generation name keeps its algorithm and hashes only the files that the
-   generation holds. The deployment id still covers the current documents, and
-   the shell's deployment fence reloads the page when a new deployment
-   replaces them. A name that also hashes the current documents was rejected,
-   because it would no longer name the files under its root. An embedded
-   viewer with object sources has no deployment fence, so its after panes read
-   the host's current files, as its current frames already do. Mokly Cloud
-   gives each publication its own origin, so its files never change.
+   generation holds. The deployment id still covers the current documents.
+   The shell's deployment fence checks the deployment before the panes read
+   their documents, and it reloads the page when that check finds a new
+   deployment. A replacement after the check is not fenced: the pane
+   documents, the resources that the panes load, and the Current stage
+   frames can read the new deployment. The follow-up items
+   `static-pane-deployment-mix.md` and `static-stage-frame-deployment-mix.md`
+   own that gap, and the status line of static delivery names it. A name
+   that also hashes the current documents was rejected, because it would no
+   longer name the files under its root. Deployment Identity of
+   `mokly-export-browser.md` keeps that decision. An embedded viewer with
+   object sources has no deployment fence, so its after panes read the
+   host's current files, as its current frames already do. Mokly Cloud gives
+   each publication its own origin, so its files never change. Corrected on
+   2026-12-02 after the second review: the first text said that the fence
+   reloads the page whenever a new deployment replaces the current
+   documents.
 7. Serve and its details do not change, and only `build` marks views. Cal's
    decision keeps Serve as it is. Serve's current documents can also change
    while a comparison is open, so live panes need the copies of the selected
@@ -208,19 +222,58 @@ These are my calls, made on 2026-12-01 under the decision test.
     shares, and it also requires equal retained metadata. Call made on
     2026-12-01, after Cal's answers.
 16. The writer keeps the before copy of each document that any before
-    document or copied public file embeds through `iframe[src]`, `frame[src]`,
-    `object[data]`, or `embed[src]`, also inside a `srcdoc` document. This
-    holds also when the embedding document's own copy is skipped, because its
-    current document, presented against the before address, resolves the
-    nested frame on the before side. The writer scans every copied public file
-    except the types that a browser never renders as a document: stylesheets,
-    scripts, JSON, plain text, and binary media such as raster images, audio,
-    video, and fonts. It scans a file whose type it cannot name, so an unknown
-    type costs one extra copy, never a broken pane. The writer never skips a
-    route that a removed entry's preview reads. Call made on 2026-12-01, after
-    Cal's answers. Widened on 2026-12-02 after the review: the first scan read
-    only public files whose names end in lowercase `.html` or `.htm`, so it
-    missed a wrapper such as `bridge.HTML`, and it did not count `frame[src]`.
+    document or copied public file loads in a nested frame, as a browser
+    reads that file. This holds also when the embedding document's own copy
+    is skipped, because its current document, presented against the before
+    address, resolves the nested frame on the before side. The writer never
+    skips a route that a removed entry's preview reads. The scan,
+    `EmbeddedDocuments` in `crates/mokly-static/src/comparison_embeds.rs`,
+    follows these rules:
+    - An HTML `iframe` loads its `srcdoc` document when it has one, else its
+      `src`. `frame` and `embed` load `src`, and `object` loads `data`. Only
+      an HTML `iframe` reads `srcdoc`, and the scan reads each `srcdoc`
+      document in turn. It visits only elements in the HTML namespace, and
+      it skips `template` contents, for the embeds and for `<base href>`
+      alike.
+    - It resolves embed addresses and `<base href>` values as a browser and
+      a static host do. It trims leading and trailing spaces and control
+      characters, removes tabs and newlines inside the address, and reads a
+      backslash as a slash. It reads `dir/`, `.`, and `..` as their
+      `index.html`, and `dir` as `dir/index.html` when that route is
+      planned. An address with a URL scheme, such as `about:blank`, or with
+      a host, such as `//example.com/`, stays external. An empty address and
+      a fragment of the same document name no target.
+    - When it meets a local address or a local `<base href>` that it cannot
+      resolve, the writer keeps every equal before document that it holds,
+      not only the embedded ones. It does the same when a local address
+      under the generated directory names no planned route and no generated
+      resource. `EmbeddedDocuments::check_resources` checks those addresses
+      after the resource copies.
+    - It reads each copied public file through
+      `mokly_html::delivered_document::read`, which `collect_file` calls. The
+      reader chooses by the `mime_guess` type of the path. It parses HTML
+      types and unknown types as HTML. It parses XML types, `text/xml`,
+      `application/xml`, and every `+xml` type, as HTML and also as XML,
+      with `roxmltree` 0.21.2, so the XML parse can only add targets. It
+      skips every other known type, because no browser renders it as markup:
+      stylesheets, scripts, JSON, plain text, Markdown, CSV, images, audio,
+      video, fonts, PDF, and archives. It decodes a UTF-8 or UTF-16
+      byte-order mark.
+    - So an unknown type or an address that the scan cannot read costs extra
+      copies, never a broken pane.
+
+    Call made on 2026-12-01, after Cal's answers. Widened on 2026-12-02 after
+    the review: the first scan read only public files whose names end in
+    lowercase `.html` or `.htm`, so it missed a wrapper such as `bridge.HTML`,
+    and it did not count `frame[src]`. Changed again on 2026-12-02 after the
+    second review: the scan dropped the equal snapshot that a directory
+    address, a padded address, a UTF-16 wrapper, or an XHTML wrapper embeds,
+    and it kept targets that no browser loads: the `src` page of an `iframe`
+    with a `srcdoc`, the targets in `template` contents and in foreign
+    elements, and the targets that it found in the bytes of a known type
+    that no browser renders as markup, such as a PDF file. The fallback
+    extends the embedded-document decision of the before side rule.
+
 17. Under decision 2 option A, the pages that state the version rule say that
     the layout of a comparison generation has no number of its own. A viewer
     that does not know a layout shows the comparison failure when it requests
@@ -545,6 +598,19 @@ Implementation calls (2026-12-02):
 - Share in-flight body reads by source. Keep the rendered presentations by
   pane address to avoid retaining a second copy of the fetched HTML.
 
+Implementation call (2026-12-02, after the second review): `same_document`
+finds the view of the marker by its route,
+`routes::view(&entry.metadata.path, view.viewport, view.color_scheme) == plan.route`,
+in place of a match of the viewport and the colour scheme. The route names the
+before file that the writer omits, so the marker and the omitted file name one
+view by construction. A match by the two axes was a seventh copy of the view
+match rule. The six other copies stay for the follow-up item
+`detail-view-match-copies.md`. The test
+`marker_follows_the_route_of_the_omitted_snapshot`, in
+`crates/mokly-static/src/_tests_/comparison/marker_route_tests.rs`, gives a
+plan whose viewport disagrees with its route and asserts the marker on the
+view of the route.
+
 Evidence: `.context/comparison-copies-by-reference/m5-checks.md`.
 
 ## Milestone 6: The build skips repeated before copies
@@ -579,6 +645,23 @@ Implementation calls (2026-12-02):
   private stage until the writer knows which nested documents it must keep.
 - Keep embed targets from the closure route and from a portable authored base
   that a comparison pane or removed preview uses.
+
+Implementation call (2026-12-02, after the second review): `StageWriter::open`
+takes the spill limit of the held documents as a parameter, and the
+production opener, `open_stage` of the output transaction, passes
+`BEFORE_DOCUMENT_MEMORY_LIMIT`, 16 MiB, from
+`crates/mokly-static/src/transaction.rs`. The test
+`restores_late_embed_targets_and_removes_the_scratch_directory`, in
+`crates/mokly-static/src/_tests_/comparison/embed_tests.rs`, runs the
+retention test again with a limit that splits the held documents between
+memory and scratch, on an in-memory stage. It asserts the restored bytes of
+each late embed target and that no scratch entry is left, so the spill path
+has a standing test. The fallback test of the same file uses the same split
+limit. The follow-up item `stage-entries-before-install.md` recommends an
+unnamed scratch file for the spill, after the merge. A check of the stage
+before installation stays an option there that needs the user, because it
+adds a build failure and reverses the user decision of 2026-11-03 to check
+data once.
 
 Evidence: `.context/comparison-copies-by-reference/m6-checks.md`.
 

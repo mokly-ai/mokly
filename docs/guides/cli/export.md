@@ -25,8 +25,9 @@ the configured base before running the command.
 ## Host settings
 
 Configure revalidation and `X-Content-Type-Options: nosniff`. The site includes
-`404.html` for hosts that support a custom error document. Deploy atomically
-so clients do not read files from different builds.
+`404.html` for hosts that support a custom error document. Deploy atomically or
+as an immutable host deployment. A tab that stays open across a deploy can
+still read files of the newer build.
 
 See [Build and host](/docs/catalogue/export-and-host/) for the full host setup.
 Use [Publish](/docs/cli/publish/) when a catalogue receiver should store and
