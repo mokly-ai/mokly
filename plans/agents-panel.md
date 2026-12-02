@@ -838,9 +838,10 @@ Depends on: 3, 4, 6
 - [ ] Sign one turn token for each turn with `runner_sidecar::token::sign`,
       with an expiry that covers the longest turn, and rotate the signing
       key with two `kid` values.
-- [ ] Add `runner-sidecar` at commit `e26c691`, the merge of
-      [PR #17](https://github.com/Firna-AI/agent-runner/pull/17) on
-      2026-12-02. It adds only the spawn lint of item 9 A to `41c458d`. Implement its
+- [ ] Add `runner-sidecar` at commit `3c9502b`, the merge of
+      [PR #18](https://github.com/Firna-AI/agent-runner/pull/18) on
+      2026-12-02. It adds the usage sink of Milestone 18 to the spawn lint of
+      PR #17 and the store traits of PR #16. Implement its
       `LoginStore`, `TokenLock` and `RevocationStore` over Postgres, with
       each guarantee of the agent-runner page `docs/sidecar-stores.md`:
       one rotation lock for each login across replicas, a durable
@@ -963,10 +964,13 @@ Depends on: none
 Cal's go-ahead of 2026-12-01 covers this change. The sub-workspace on
 `Firna-AI/agent-runner` makes it and merges it.
 
-- [ ] Add a usage sink to `runner-sidecar`: after each upstream answer, the
+- [x] Add a usage sink to `runner-sidecar`: after each upstream answer, the
       gateway passes the turn ID, the login ID, the model and the provider's
-      usage numbers to the sink, on its task tracker.
-- [ ] Move Milestone 8's pin to the merged commit.
+      usage numbers to the sink, on its task tracker. Merged as
+      [PR #18](https://github.com/Firna-AI/agent-runner/pull/18), `3c9502b`,
+      on 2026-12-02: `runner_sidecar::usage::UsageSink`, `ModelUsage`,
+      `TokenUsage`, and `GatewaySettings::usage`. Branch: `calummoore/agents-panel-agent-runner-usage-sink-n7bg`.
+- [x] Move Milestone 8's pin to the merged commit. Branch: `calummoore/agents-panel-agent-runner-usage-sink-n7bg`.
 
 ## Milestone 19: Usage pools and overage
 
