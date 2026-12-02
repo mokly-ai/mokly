@@ -107,3 +107,7 @@
   - [default-sidecar-count.md](./default-sidecar-count.md): a shared cost, the
     build time of Conductive at `3371d05f2`. That item compared sidecar counts
     with `@mokly/mokly` 0.21.0 on the 8-vCPU template `mokly-build-v9`.
+  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md):
+    the same Conductive cloud build and runner code at
+    `crates/mkc-build-sandbox/src/command.rs:36`, so a time cost of turning off
+    transparent huge pages would show in the times of this task.

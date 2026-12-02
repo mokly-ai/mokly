@@ -183,6 +183,9 @@
     the same code. Its task measures eager base preparation in a default
     pool, whose size is the default limit. Option D here can set that limit
     below 3, and Serve then starts no eager base preparation.
+  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md):
+    the same cause, the memory headroom of a Conductive `publish`, whose
+    largest holder of memory at its lowest point was the sidecars.
 - **Recommendation:** B. It removes most of the idle memory with a small
   change, and C can follow when large catalogues need it.
 - **Action:** ask the user, because option B changes the default pool size

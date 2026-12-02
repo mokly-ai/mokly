@@ -59,8 +59,9 @@ its own private directory outside the repository. The `Mokly publish build` line
 On Unix, only its owner can read the private directory. On Linux, when `TMPDIR`
 is not set or is empty, `publish` creates the private directory in `/var/tmp`.
 When it cannot create the directory there, and on Linux with a `TMPDIR`, it uses
-the system temporary directory, as on every other platform: `TMPDIR` or `/tmp`
-on Unix, and `TMP` or `TEMP` on Windows. Decision: stage in `/var/tmp`, the
+the system temporary directory, as on every other platform: `TMPDIR` on Unix, or
+`TMP` or `TEMP` on Windows, and otherwise the platform default, which is `/tmp`
+on Linux. Decision: stage in `/var/tmp`, the
 directory for large temporary files. Rejected: the system temporary directory,
 because many Linux systems keep `/tmp` in memory, so the staged output takes
 memory that the build needs. Rejected: a probe for a memory file system, because

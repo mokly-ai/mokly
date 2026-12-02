@@ -42,6 +42,19 @@ User decisions:
     of its own, and the pull request description names it.
   - Time checks run both arms in one sandbox, with the page cache dropped
     between the arms. The report gives the numbers of every pair.
+- 2026-12-02, the performance orchestrator: the THP rule failed for `publish`
+  (+1.14% on the mean), so option A stands. The follow-up item records the THP
+  pairs and the purge delay. THP off becomes an option again if a later
+  parallel change needs the memory. The official check of option A uses a new
+  rule, set before its data, because the +1,000 MiB bar assumed THP off: the
+  lowest MemAvailable at least 250 MiB higher on the mean and higher in every
+  pair, swap not higher in any pair, the build part at most 1% slower on the
+  mean, and the staged files equal apart from `exportedAt` and its marker
+  entry.
+- 2026-12-02, the performance orchestrator: the fallback list of the upload
+  contract becomes "`TMPDIR` on Unix, or `TMP` or `TEMP` on Windows, and
+  otherwise the platform default, which is `/tmp` on Linux", because the
+  approved list was not exact on macOS and Windows without these variables.
 
 Design calls:
 
@@ -155,6 +168,8 @@ users. Cal reviews the protocol text before the pull request opens.
       names the system temporary directory, the last directory that `publish`
       tries.
 - [x] Update `docs/guides/cli/publish.md` with the location rule.
+- [x] Replace the fallback list of `docs/protocol/mokly-upload.md` with the
+      phrase that the orchestrator approved on 2026-12-02.
 
 ## Milestone 2: Stage the publish build on disk
 
@@ -176,7 +191,9 @@ case without disk access. The existing integration tests keep the explicit
 - [x] Update `crates/mokly-cli/README.md` when an entry point changes. No entry
       point changed.
 - [ ] Prove the same published files and bytes on Conductive PR #709 and on
-      `examples/basic` against `main`.
+      `examples/basic` against `main`. `examples/basic` is done: only
+      `mokly-upload.json`, by its `exportedAt` timestamp, and its marker entry
+      differ. Evidence: `.context/publish-memory-headroom/basic-proof/`.
 - [ ] Measure the change in `mokly-build-v11` against `main`.
 
 ## Milestone 3: Memory split near the end of a publish
@@ -200,14 +217,19 @@ The core turns off THP for itself and its child processes at the start of
 milestone applies only when the time rule of the decision of 2026-12-02
 passes. Otherwise it records a follow-up item instead.
 
-- [ ] Run four same-sandbox pairs for each command, THP on against THP off,
+- [x] Run four same-sandbox pairs for each command, THP on against THP off,
       and apply the rule: each command's mean time at most 1% slower, and no
-      pair more than 3% slower.
-- [ ] When the rule passes: add the THP switch to the allocator setup, call it
-      at the start of `build` and `publish`, test it with the allocator probe,
-      and update the allocator paragraph of `crates/mokly-cli/README.md`.
-- [ ] When the rule fails: record the THP numbers and the +283 MiB of the purge
-      delay in a follow-up item.
+      pair more than 3% slower. Result of 2026-12-02: `publish` +1.14% on the
+      mean, worst pair +2.53%, so the rule failed. `build` −0.21%, worst pair
+      +1.90%. THP off raised the lowest MemAvailable by +966 MiB in `publish`
+      and +889 MiB in `build`. Evidence:
+      `.context/publish-memory-headroom/thp-pairs.txt`.
+- [x] When the rule passes: add the THP switch. The rule failed, so the branch
+      does not keep the switch. Its patch is
+      `.context/publish-memory-headroom/m4-thp-off.patch`.
+- [x] When the rule fails: record the THP numbers and the +283 MiB of the purge
+      delay in a follow-up item:
+      `plans/follow-ups/build-publish-transparent-huge-pages.md`.
 
 ## Milestone 5: Verification, commit, review, and pull request
 
