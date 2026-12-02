@@ -26,7 +26,7 @@ runs without them. The [sidecar start rules](./mokly-sidecar-pool.md#sidecar-poo
 catalogue starts the sidecar.
 It also declares `vite` as an optional peer dependency with no version range. The
 [Vite adapter](./mokly-vite-adapter.md#loading-vite) names its supported range in its messages.
-Decision: Use an unconstrained peer so projects that compile with esbuild can install Mokly with any Vite version.
+Decision: the `vite` peer names no range, so that a project that compiles with esbuild installs Mokly with any Vite release. A peer with the supported range was rejected, because npm then fails such an install with `ERESOLVE`.
 The shim requires a version in the [supported Node range](#node-support) and
 rejects another version with an actionable error before it starts the binary.
 It resolves the platform package for the current platform, requires its version
