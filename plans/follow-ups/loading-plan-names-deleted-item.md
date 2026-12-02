@@ -34,6 +34,5 @@
 - **Previous examples:** Decision 9 of `plans/element-inspection.md`, "How a broken element map is kept from showing wrong details", which Cal answered with option E on 2026-12-02 (lines 397-399), named a deleted item. Commit `41f3c9535` replaced the path with a permalink to the item at commit `96906d35b` (lines 409-411).
 - **Related:**
   - `plans/follow-ups/active-plans-name-deleted-items.md`: a shared wider fix. Its option B adds the check for this class, and this fix does not wait for its answer. The fix here updates that item, as the background says.
-  - `plans/follow-ups/related-lines-name-deleted-items.md`: the same cause and the same kind of fix, a reference to a deleted item that a manual update missed. That item fixes the stale references in follow-up items, and its branch can take this fix too.
 - **Recommendation:** A. It keeps the evidence that decision 2 answered, as the fix of decision 9 did.
 - **Action:** fix after merge, apply A, because the reference is in the plan of other work, a file outside the diff of the branch that found it.

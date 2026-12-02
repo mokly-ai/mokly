@@ -34,5 +34,6 @@
 - **Related:**
   - `plans/follow-ups/markdown-check-lacks-pr-39-rules.md`: the same file. It proposes more rules in `tests/markdown_links.test.ts`, whose coverage assertions the helper of option C would serve.
   - `plans/follow-ups/key-code-names-have-no-existence-check.md`: the same file. Its option B adds a check beside the Markdown link test, which the helper of option C could serve too.
+  - `plans/follow-ups/active-plans-name-deleted-items.md`: the same file. Its option B extends the follow-up path check of `tests/markdown_links.test.ts` to the live text of active plans, which the helper of option C would serve too.
 - **Recommendation:** C. It reports every failure of a run in any repository size, and it keeps the guard against a pass that checks nothing.
 - **Action:** ask the user, because option C is blocked: it weakens a test of the gate, the floor `protocolLinks > 100`. Option B is not blocked, but C replaces the same assertions, so B waits for the answer on C.
