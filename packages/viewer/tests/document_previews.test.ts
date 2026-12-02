@@ -10,7 +10,7 @@ import {
   catalogueFixture,
   indexFixture,
   rawDetailFixtures,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_v10_fixture.js";
 
 function metadata(url: string, init?: ResponseInit): Response {
   const response = Response.json(

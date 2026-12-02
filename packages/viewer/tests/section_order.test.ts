@@ -4,9 +4,8 @@ import test from "node:test";
 import { readCatalogueIndex } from "../src/catalogue/index_reader.js";
 import type { ShellCatalogueRoutedEntry } from "../src/catalogue/scoped_types.js";
 import type { HierarchyNode } from "../src/registry/hierarchy.js";
-import { buildNavSections } from "../src/shell/nav_tree.js";
 
-import { rawIndexFixture } from "./catalogue_v9_fixture.js";
+import { rawIndexFixture } from "./catalogue_v10_fixture.js";
 import {
   treeRecord as entry,
   treeHierarchy,
@@ -14,7 +13,7 @@ import {
   folderNode as f,
 } from "./tree_fixture.js";
 
-/** Library and Kit are folders' own pages whose members are the other kind. */
+/** Library and Kit are folders whose own pages and members differ in kind. */
 const entries = [
   entry("fx/lib", "component", "Library"),
   entry("fx/lib/guide", "screen", "Guide"),
@@ -25,80 +24,52 @@ const entries = [
   entry("fx/zoo/z", "screen", "Z"),
 ];
 
-const tree = (order?: readonly string[]) => [
-  f(
-    "fx",
-    "Fx",
-    [
-      e("fx/lib", [e("fx/lib/guide")]),
-      e("fx/kit", [e("fx/kit/badge")]),
-      e("fx/alpha"),
-      e("fx/button"),
-      f("fx/zoo", "Zoo", [e("fx/zoo/z")]),
-    ],
-    order ? { order: [...order] } : {},
-  ),
+/** An authored order that the default order would not give. */
+const tree = [
+  f("fx", "Fx", [
+    f("fx/zoo", "Zoo", [e("fx/zoo/z")]),
+    e("fx/button"),
+    f("fx/lib", "Library", [e("fx/lib"), e("fx/lib/guide")], {
+      index: "fx/lib",
+    }),
+    e("fx/alpha"),
+    f("fx/kit", "Kit", [e("fx/kit"), e("fx/kit/badge")], { index: "fx/kit" }),
+  ]),
 ];
 
-/** Each section's children of `fx`, as `kind:key` in rendered order. */
-function sectionRows(roots: {
-  specs: readonly HierarchyNode<ShellCatalogueRoutedEntry>[];
-  components: readonly HierarchyNode<ShellCatalogueRoutedEntry>[];
-}) {
-  const rows = (nodes: readonly HierarchyNode<ShellCatalogueRoutedEntry>[]) =>
-    (nodes.find((node) => node.key === "fx")?.children ?? []).map(
-      (node) => `${node.kind}:${node.key}`,
-    );
-  return { specs: rows(roots.specs), components: rows(roots.components) };
+type Node = HierarchyNode<ShellCatalogueRoutedEntry>;
+
+/** One folder's children, as `kind:key`, with a folder's own-page path. */
+function rows(nodes: readonly Node[], key: string): string[] {
+  const folder = nodes.find((node) => node.key === key);
+  assert.ok(folder?.kind === "folder", `missing ${key}`);
+  return folder.children.map((node) =>
+    node.kind === "folder" && node.index
+      ? `folder:${node.key}=${node.index.path}`
+      : `${node.kind}:${node.key}`,
+  );
 }
 
-test("a folder whose own page is in the other section sorts with the folder rows there", () => {
-  const hierarchy = treeHierarchy(entries, tree());
-  assert.deepEqual(sectionRows(hierarchy.roots), {
-    specs: ["folder:fx/lib", "folder:fx/zoo", "entry:fx/alpha", "entry:fx/kit"],
-    components: ["folder:fx/kit", "entry:fx/button", "entry:fx/lib"],
-  });
-  const [specs, components] = buildNavSections(hierarchy);
-  const labels = (section: typeof specs) => {
-    const fx = section?.children[0];
-    return fx?.kind === "group"
-      ? fx.children.map((node) => `${node.kind}:${node.label}`)
-      : [];
-  };
-  assert.deepEqual(labels(specs), [
-    "group:Library",
-    "group:Zoo",
-    "leaf:Alpha",
-    "leaf:Kit",
+test("each section keeps the tree's order and a folder's own page only in its own section", () => {
+  const { roots } = treeHierarchy(entries, tree);
+  assert.deepEqual(rows(roots.specs, "fx"), [
+    "folder:fx/zoo",
+    "folder:fx/lib",
+    "entry:fx/alpha",
+    "folder:fx/kit=fx/kit",
   ]);
-  assert.deepEqual(labels(components), [
-    "group:Kit",
-    "leaf:Button",
-    "leaf:Library",
+  assert.deepEqual(rows(roots.components, "fx"), [
+    "entry:fx/button",
+    "folder:fx/lib=fx/lib",
+    "folder:fx/kit",
   ]);
-});
-
-test("each section applies a folder's order record to the children it shows", () => {
-  const ordered = (order: readonly string[]) =>
-    sectionRows(treeHierarchy(entries, tree(order)).roots);
-  assert.deepEqual(ordered(["zoo", "..."]), {
-    specs: ["folder:fx/zoo", "folder:fx/lib", "entry:fx/alpha", "entry:fx/kit"],
-    components: ["folder:fx/kit", "entry:fx/button", "entry:fx/lib"],
-  });
-  assert.deepEqual(ordered(["button", "lib"]), {
-    specs: ["folder:fx/lib", "folder:fx/zoo", "entry:fx/alpha", "entry:fx/kit"],
-    components: ["entry:fx/button", "entry:fx/lib", "folder:fx/kit"],
-  });
-  const top = treeHierarchy(
-    [...entries, entry("aa/one", "screen", "One")],
-    [...tree(), f("aa", "Aa", [e("aa/one")])],
-    ["fx", "..."],
-  );
-  assert.deepEqual(top.order, ["fx", "..."]);
-  assert.deepEqual(
-    top.roots.specs.map((node) => node.key),
-    ["fx", "aa"],
-  );
+  const fx = (nodes: readonly Node[]) =>
+    nodes.find((node) => node.key === "fx")?.children ?? [];
+  assert.deepEqual(rows(fx(roots.specs), "fx/lib"), ["entry:fx/lib/guide"]);
+  assert.deepEqual(rows(fx(roots.components), "fx/lib"), ["entry:fx/lib"]);
+  assert.deepEqual(rows(fx(roots.components), "fx/kit"), [
+    "entry:fx/kit/badge",
+  ]);
 });
 
 test("the public reader keeps folder orders", () => {
@@ -109,8 +80,6 @@ test("the public reader keeps folder orders", () => {
   model.treeOrder = [folder.path.split("/").at(-1)!, "..."];
   const read = readCatalogueIndex(model);
   assert.deepEqual(read.treeOrder, model.treeOrder);
-  assert.deepEqual(read.tree.find((node) => node.path === folder.path)?.order, [
-    "...",
-    "browse",
-  ]);
+  const kept = read.tree.find((node) => node.path === folder.path);
+  assert.deepEqual(kept?.kind === "folder" && kept.order, ["...", "browse"]);
 });

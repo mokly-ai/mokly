@@ -1,16 +1,20 @@
 //! Retain generated CSS and every generated asset digest without source-root revisits.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Write};
 use std::mem;
+use std::sync::{Mutex, MutexGuard};
 
 use flate2::Compression;
 use flate2::read::ZlibDecoder;
 use flate2::write::ZlibEncoder;
+use mokly_graph::capture_window::CaptureConsumer;
+use mokly_graph::error::{GraphError, Result};
 use mokly_graph::types::RenderGeneration;
+use mokly_graph::workers::ComparisonTask;
 use mokly_model::{material, namespace};
 
-use crate::capture_error::{self, CaptureResult, Result};
+use crate::capture_error::{self, CaptureResult};
 use crate::capture_weight::Budget;
 
 /// Generated-route digest and optional compressed CSS bytes.
@@ -26,7 +30,7 @@ enum Content {
 }
 
 impl EncodedResource {
-    fn style(bytes: Option<Vec<u8>>) -> Result<Self> {
+    fn style(bytes: Option<Vec<u8>>) -> capture_error::Result<Self> {
         let Some(bytes) = bytes else {
             return Ok(Self {
                 digest: None,
@@ -69,27 +73,124 @@ impl EncodedResource {
     }
 }
 
+struct Tasks<'a> {
+    source: &'a dyn RenderGeneration,
+    state: Mutex<State>,
+}
+
+struct State {
+    /// Keep the original strings so their capacities still count toward the capture.
+    routes: Vec<String>,
+    completed: BTreeMap<usize, (String, Result<EncodedResource>)>,
+}
+
+impl Tasks<'_> {
+    fn lock(&self) -> MutexGuard<'_, State> {
+        self.state.lock().unwrap_or_else(|error| error.into_inner())
+    }
+
+    fn read(&self, route: &str) -> Result<EncodedResource> {
+        if route.starts_with("styles/") || route.to_ascii_lowercase().ends_with(".css") {
+            capture_error::graph(EncodedResource::style(self.source.resource(route)?))
+        } else {
+            Ok(EncodedResource {
+                digest: self.source.resource_digest(&namespace::generated(route))?,
+                content: Content::Asset,
+            })
+        }
+    }
+}
+
+impl ComparisonTask for Tasks<'_> {
+    fn run(&self, index: usize) {
+        let route = mem::take(&mut self.lock().routes[index]);
+        let resource = self.read(&route);
+        self.lock().completed.insert(index, (route, resource));
+    }
+}
+
+/// Retain resources in route order and keep waiting results in their window slots.
+struct Consumer<'a> {
+    tasks: &'a Tasks<'a>,
+    count: usize,
+    next: usize,
+    reported: BTreeSet<usize>,
+    budget: &'a mut Budget,
+    reclaim: &'a mut dyn FnMut(usize),
+    resources: BTreeMap<String, EncodedResource>,
+    failure: Option<GraphError>,
+}
+
+impl CaptureConsumer for Consumer<'_> {
+    fn admit(&mut self, index: usize) -> bool {
+        self.failure.is_none() && index < self.count
+    }
+
+    fn complete(&mut self, index: usize) -> bool {
+        if self.failure.is_some() || index < self.next {
+            return true;
+        }
+        self.reported.insert(index);
+        while self.reported.remove(&self.next) {
+            let completed = self.tasks.lock().completed.remove(&self.next);
+            let Some((route, result)) = completed else {
+                break;
+            };
+            let resource = match result {
+                Ok(resource) => resource,
+                Err(error) => {
+                    self.failure = Some(error);
+                    return true;
+                }
+            };
+            if self
+                .budget
+                .retain(256 + route.capacity() + resource.retained_bytes())
+            {
+                (self.reclaim)(self.budget.remaining());
+                self.resources.insert(route, resource);
+            }
+            self.next += 1;
+        }
+        index < self.next
+    }
+}
+
 /// Capture generated facts for one side within its byte budget.
 pub(crate) fn capture(
     source: &dyn RenderGeneration,
     budget: &mut Budget,
     reclaim: &mut dyn FnMut(usize),
-) -> mokly_graph::error::Result<BTreeMap<String, EncodedResource>> {
-    let mut resources = BTreeMap::new();
-    for route in source.resource_routes() {
-        let resource =
-            if route.starts_with("styles/") || route.to_ascii_lowercase().ends_with(".css") {
-                capture_error::graph(EncodedResource::style(source.resource(&route)?))?
-            } else {
-                EncodedResource {
-                    digest: source.resource_digest(&namespace::generated(&route))?,
-                    content: Content::Asset,
-                }
-            };
-        if budget.retain(256 + route.capacity() + resource.retained_bytes()) {
-            reclaim(budget.remaining());
-            resources.insert(route, resource);
-        }
+) -> Result<BTreeMap<String, EncodedResource>> {
+    let routes = source.resource_routes();
+    if routes.is_empty() {
+        return Ok(BTreeMap::new());
     }
-    Ok(resources)
+    let count = routes.len();
+    let tasks = Tasks {
+        source,
+        state: Mutex::new(State {
+            routes,
+            completed: BTreeMap::new(),
+        }),
+    };
+    let mut consumer = Consumer {
+        tasks: &tasks,
+        count,
+        next: 0,
+        reported: BTreeSet::new(),
+        budget,
+        reclaim,
+        resources: BTreeMap::new(),
+        failure: None,
+    };
+    source.schedule_capture_window(&tasks, &mut consumer);
+    match consumer.failure {
+        Some(error) => Err(error),
+        None => Ok(consumer.resources),
+    }
 }
+
+#[cfg(test)]
+#[path = "_tests_/capture_styles_tests.rs"]
+mod capture_styles_tests;

@@ -23,7 +23,7 @@ use crate::snapshot::Snapshot;
 
 pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snapshot> {
     let mut index = readers::index(include_str!(
-        "../../../../docs/protocol/fixtures/catalogue-v9.json"
+        "../../../../docs/protocol/fixtures/catalogue-v10.json"
     ))
     .unwrap();
     index.revision = 1;
@@ -92,8 +92,6 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
             .into_iter()
             .map(|path| CatalogueNode::Entry {
                 path,
-                hidden: None,
-                order: None,
                 children: None,
             }),
     );

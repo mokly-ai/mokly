@@ -75,7 +75,7 @@ and has a direct sibling entry module. Canonical entries never author `path`;
 the directory and filename define identity. Source policy tests reject
 repeated owner names and lone index files. Other screens keep ordinary file
 slugs. No `_folder.json` record is needed; slug-derived titles and default
-order suffice. An index screen or component supplies its folder title.
+order suffice. An index screen supplies its folder title.
 Variants use required slugs such as `empty` and `primary`.
 See [hierarchy and folder choices](../protocol/cloud/mockups.md#catalogue-hierarchy).
 

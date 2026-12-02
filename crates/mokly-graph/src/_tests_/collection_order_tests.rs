@@ -17,6 +17,9 @@ use crate::workers::{ComparisonTask, RenderWorkers, RenderWorkersMock, ThreadWor
 
 use super::collection_support;
 
+#[path = "collection_slot_release_tests.rs"]
+mod collection_slot_release_tests;
+
 #[test]
 fn out_of_order_completions_keep_route_commits_and_validation_failures_ordered() {
     for failing in [false, true] {

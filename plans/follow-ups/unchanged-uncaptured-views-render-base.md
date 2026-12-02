@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Large. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from branch `calummoore/conductive-compare-views-in-parallel-3fub`, option E of its decision on uncaptured views. The performance orchestrator chose option A and asked for option E as a follow-up item.
-- **Location:** `crates/mokly-compare/src/comparison_preparation.rs:111`, `crates/mokly-compare/src/capture_collection.rs:61`, `crates/mokly-compare/src/capture_generation.rs:76`, and `crates/mokly-graph/src/session_render.rs:137`.
+- **Location:** `crates/mokly-compare/src/comparison_preparation.rs:111`, `crates/mokly-compare/src/capture_collection.rs:71`, `crates/mokly-compare/src/capture_generation.rs:76`, and `crates/mokly-graph/src/session_render.rs:137`.
 - **Reason:** It needs a new `mokly-graph` method and a new retained fact in the base capture, so it goes beyond the change that moved uncaptured views onto the comparison workers.
 
 - **Terms:**

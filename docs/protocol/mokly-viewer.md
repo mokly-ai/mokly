@@ -39,7 +39,7 @@ the index publishes, and absent otherwise. The event has no `route`,
 `viewHref(path)` of the [artifact path contract](./mokly-artifact-paths.md)
 for its shell URL.
 
-`index` is the catalogue index v9. For an object source, `baseUrl` is
+`index` is the catalogue index v10. For an object source, `baseUrl` is
 required and supplies the HTTP(S) artifact origin root. A URL or string source
 must be an absolute HTTP(S) URL; its validated final response URL establishes
 that root, and `baseUrl` is invalid for it. Do not resolve artifact paths
@@ -49,7 +49,7 @@ The viewer checks the version of every index, detail, and live descriptor
 under the [version gates](./mokly-viewer-namespace.md#version-gates), and it
 fences every detail under the rules below. It does not check the other
 content of these documents of a supported version, and reads it as
-[read model v9](./mokly-catalogue.md) and entry detail v4. It checks each
+[read model v10](./mokly-catalogue.md) and entry detail v4. It checks each
 element map under the [map rules](./mokly-element-map.md#valid-maps).
 Decision: a receiver checks the read model once, when it accepts an upload
 under the [upload check](./mokly-upload-validation.md#catalogue-content), and

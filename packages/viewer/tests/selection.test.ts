@@ -9,7 +9,7 @@ import {
   sameSelection,
 } from "../src/shell/selection.js";
 
-import { shellModelFixture } from "./catalogue_v9_fixture.js";
+import { shellModelFixture } from "./catalogue_v10_fixture.js";
 
 const noTitles = (): readonly string[] => [];
 const fixture = shellModelFixture();

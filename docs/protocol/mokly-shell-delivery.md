@@ -19,7 +19,7 @@ rewrite rules.
 | -------------------------------------------------------------------------------------------- | --------- | --------------------------------------- | ---------------------------------------------------------- |
 | `/`, `/index.html`, `/view/<route>`                                                          | 200       | `index.html`, `view/<route>/index.html` | the shell stub, identical for every route                  |
 | `/404.html`, `/view/`                                                                        | 200 / 404 | `404.html`                              | the same stub; `/view/` has no entry and returns 404       |
-| `/mokly-viewer/index.json`                                                                   | live      | file                                    | the catalogue index v9                                     |
+| `/mokly-viewer/index.json`                                                                   | live      | file                                    | the catalogue index v10                                    |
 | `/mokly-viewer/deployment.json`                                                              | absent    | file                                    | the deployment file v1                                     |
 | `/mokly-viewer/entries/<entry path>.json`                                                    | live      | one file per current entry              | the entry detail v4                                        |
 | `/mokly-viewer/elements/<document key>.json`                                                 | live      | one file per screen and component view  | the element map v1 of the view                             |
@@ -69,9 +69,9 @@ The [frame probe](./mokly-frame-probe.md) script is the
 
 ## Catalogue Index
 
-The index is the read model v9 of the
+The index is the read model v10 of the
 [catalogue contract](./mokly-catalogue.md), which owns its fields and the tree
-rules: `schemaVersion: 9`, `identity`, `deploymentId`, one integer `revision`,
+rules: `schemaVersion: 10`, `identity`, `deploymentId`, one integer `revision`,
 the `base` ref when Changes is configured, `baseCommit` while Changes is
 ready, `changesStatus`, `comparisonUrl`, `tree`, every current entry record,
 and `removedEntries`. Each current and removed record carries the `detailId`

@@ -88,7 +88,7 @@ function leaves(nodes: readonly NavNode[]): NavLeafNode[] {
   return nodes.flatMap((node) =>
     node.kind === "group"
       ? leaves(node.children)
-      : [node, ...(node.variants ?? []), ...leaves(node.members ?? [])],
+      : [node, ...(node.variants ?? [])],
   );
 }
 const rows = leaves(

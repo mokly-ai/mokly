@@ -12,9 +12,7 @@ Use file artifacts and documented exports only. Never import Mokly internals,
 vendor source or patch its runtime. The Mokly protocol docs of the same commit
 are the contract, and the format inventory, the generated declarations and the
 public readers decide each version. Where a Mokly prose page names another
-number, such as `schemaVersion: 8` for the index in
-[Mokly shell delivery](../mokly-shell-delivery.md), the cloud still requires
-index 9.
+number, they still decide it.
 
 ## Contract Sources
 
@@ -34,7 +32,7 @@ Read these Mokly protocol docs and fixtures from this repository:
   [catalogue serialization](../mokly-catalogue-serialization.md),
   [catalogue changes](../mokly-catalogue-changes.md) with its Changes count,
   [moves](../mokly-moves.md), [shell delivery](../mokly-shell-delivery.md) and
-  [`fixtures/catalogue-v9.json`](../fixtures/catalogue-v9.json).
+  [`fixtures/catalogue-v10.json`](../fixtures/catalogue-v10.json).
 - Static output and delivery: [export](../mokly-export.md),
   [publication](../mokly-publication.md),
   [export delivery](../mokly-export-delivery.md),
@@ -99,7 +97,7 @@ versions. The cloud uses them together.
 | Upload envelope                        | 3                              | Strict ten-field `mokly-upload.json` parser                           |
 | Export ownership marker                | 3                              | `.mokly-export-artifact` parser                                       |
 | Plan response/exchange                 | 1                              | Plan, blob and completion transport                                   |
-| Catalogue index                        | 9                              | Plan checks, Changes count, check links, screens and the app's viewer |
+| Catalogue index                        | 10                             | Plan checks, Changes count, check links, screens and the app's viewer |
 | Entry detail                           | 4                              | The receiver's content check and the app's viewer                     |
 | Static deployment file                 | 1                              | Served unchanged; the receiver parses none                            |
 | Element map                            | 1                              | Served unchanged; the receiver parses none; the app's viewer reads it |
@@ -117,18 +115,18 @@ unknown fields are ignored.
 Require an object root before probing its artifact version; positional arrays
 are invalid bundles, including arrays that begin with a version number.
 Check an artifact version before its typed body or paths. The receiver
-accepts only envelope 3, marker 3 and index 9. Every other
+accepts only envelope 3, marker 3 and index 10. Every other
 envelope or index version, and every marker version other than 3, returns
 HTTP 426 `upload-unsupported-version`, with the artifact kind in the typed
 error. The API reason and data shape are in
 [REST API](./rest-api.md#reason-catalogue). SemVer syntax is independent;
 a producer version string never authorizes a different schema.
 
-Decision: the envelope 3 and index 9 gates are the only version gates, and the
-receiver has no `moklyVersion` floor. These gates already answer
-426 to every earlier producer: releases up to 0.16 write envelope 2, and 0.17
-writes index 8. Rejected: a floor at 0.18.0, because it refuses no extra
-producer; a separate gate for each detail and preview file, because the
+Decision: the envelope 3 and index 10 gates are the only version gates, and
+the receiver has no `moklyVersion` floor. These gates already answer 426 to
+every earlier producer: releases up to 0.16 write envelope 2, 0.17 writes
+index 8, and 0.18 to 0.24 write index 9. Rejected: a floor at 0.25.0, because
+it refuses no extra producer; a separate gate for each detail and preview file, because the
 [content check](../mokly-upload-validation.md#catalogue-content) already
 checks each detail version, and the receiver parses no preview file; and
 accepting only the workspace version, because it refuses compatible published
@@ -152,7 +150,7 @@ Exports use these paths; the cloud stores and serves them unchanged.
 | `static/mokly-generated/<path>/index[.<viewport>][.dark].html`              | Current rendered views and documents                                              |
 | `static/mokly-generated/styles/**`, `static/mokly-generated/assets/**`      | Bundled stylesheets and CSS assets                                                |
 | `static/**` outside the generated tree                                      | Referenced authored closure                                                       |
-| `mokly-viewer/index.json`                                                   | Catalogue index 9, also carried in the Plan archive                               |
+| `mokly-viewer/index.json`                                                   | Catalogue index 10, also carried in the Plan archive                              |
 | `mokly-viewer/entries/<path>.json`                                          | Entry detail 4 of each current entry                                              |
 | `mokly-viewer/elements/<document key>.json`                                 | Element map 1 of each current screen and component view                           |
 | `mokly-viewer/deployment.json`                                              | Static deployment file 1                                                          |

@@ -5,7 +5,7 @@ export const defaults = { scheme: "light" as const };
 
 /**
  * A removed screen and the opaque snapshot identity the packaged catalogue
- * index v9 fixture publishes beside it: the pair that names one previous
+ * index v10 fixture publishes beside it: the pair that names one previous
  * version.
  */
 export const removed = {

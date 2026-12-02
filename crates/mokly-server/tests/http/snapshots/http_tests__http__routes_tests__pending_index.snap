@@ -421,7 +421,7 @@ expression: "canonical_view::pretty(&bytes).unwrap()"
   ],
   "removedEntries": [],
   "revision": 1,
-  "schemaVersion": 9,
+  "schemaVersion": 10,
   "screens": [
     {
       "changes": {

@@ -153,7 +153,7 @@ class CaptureHarness:
             "static/copy.html": page,
         }
         files[INDEX] = index if index is not None else json.dumps({
-            "schemaVersion": 9, "base": envelope["baseRef"],
+            "schemaVersion": 10, "base": envelope["baseRef"],
             "baseCommit": envelope["baseSha"], "changesStatus": "ready",
             "comparisonUrl": "mokly-viewer/diffs/generations/" + "c" * 64 + "/",
             "screens": [], "components": [], "documents": [], "pages": [],

@@ -5,7 +5,7 @@ import type { CatalogueNode } from "@mokly/model";
 
 import { EntryInspectHead } from "../src/shell/inspect_head.js";
 
-import { catalogueFixture, indexFixture } from "./catalogue_v9_fixture.js";
+import { catalogueFixture, indexFixture } from "./catalogue_v10_fixture.js";
 import {
   publishedCatalogue,
   publishedDocument,

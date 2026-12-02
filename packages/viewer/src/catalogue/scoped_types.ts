@@ -1,4 +1,4 @@
-/** The shell's working catalogue: the index v9 with usage from held details. */
+/** The shell's working catalogue: the index v10 with usage from held details. */
 
 import type {
   CatalogueComponent,

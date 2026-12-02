@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { createCatalogue } from "../src/shell/catalogue.js";
 
-import { catalogueFixture, indexFixture } from "./catalogue_v9_fixture.js";
+import { catalogueFixture, indexFixture } from "./catalogue_v10_fixture.js";
 import {
   treeRecord,
   treeModel,

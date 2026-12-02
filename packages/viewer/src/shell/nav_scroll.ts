@@ -77,11 +77,9 @@ function visibleSummaries(sections: readonly NavigationSection[]): Set<string> {
   const visible = new Set<string>();
   const visit = (rows: readonly NavigationRow[]) => {
     for (const row of rows) {
-      if (row.kind === "folder") {
-        if (row.hidden) continue;
-        visible.add(row.disclosure);
-        visit(row.rows);
-      } else if (row.list?.open && !row.list.hidden) visit(row.list.rows);
+      if (row.kind !== "folder" || row.hidden) continue;
+      visible.add(row.disclosure);
+      visit(row.rows);
     }
   };
   for (const section of sections) {

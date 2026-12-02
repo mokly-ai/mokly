@@ -1,6 +1,6 @@
 /**
  * The catalogue tree: sections and folders as native `<details>`, and entry
- * rows with the list that their toggle discloses. The host builds the tree
+ * rows. The host builds the tree
  * as plain records and receives each disclosure choice through a callback,
  * and the elements that it moves focus or scroll to through refs.
  */
@@ -28,7 +28,6 @@ export type {
   NavigationFolder,
   NavigationLeaf,
   NavigationLink,
-  NavigationList,
   NavigationRow,
   NavigationSection,
 } from "./tree-records.js";
@@ -90,69 +89,18 @@ function Folder({
   );
 }
 
-/**
- * An entry row. An entry with a list pairs its link with a chevron button,
- * because a row cannot be both a link and a `<summary>`, and the list follows
- * the row: the variants, then the other members. The list is a `div` closed by
- * `hidden`, and the button's `aria-expanded` follows it.
- */
+/** An entry row: one link. */
 function Leaf({
-  actions,
   leaf,
   targets,
 }: {
-  actions: DisclosureActions;
   leaf: NavigationLeaf;
   targets: NavigationTargets;
 }) {
-  const list = leaf.list;
-  const { currentRowRef } = targets;
-  if (list === undefined)
-    return (
-      <RowLink currentRef={currentRowRef} link={leaf.link} variant={false} />
-    );
-  const noun = list.rows.length > 0 ? "contents" : "variants";
-  return (
-    <>
-      <div className="mbk-nav-leaf mbk-reset" hidden={list.hidden}>
-        <RowLink currentRef={currentRowRef} link={leaf.link} variant={false} />
-        <button
-          aria-controls={list.id}
-          aria-expanded={list.open ? "true" : "false"}
-          aria-label={`${list.open ? "Hide" : "Show"} ${noun} of ${list.title}`}
-          className="mbk-nav-variants-toggle mbk-reset"
-          data-nav-variants-label={list.title}
-          data-nav-variants-noun={noun}
-          data-nav-variants-toggle={list.id}
-          onClick={() => actions.onDisclosure?.(list.disclosure, !list.open)}
-          type="button"
-        >
-          <ChevronIcon size={16} />
-        </button>
-      </div>
-      <div
-        className="mbk-nav-variants mbk-reset"
-        data-filter-open={filterMark(list.filterOpen)}
-        data-nav-disclosure={list.disclosure}
-        data-nav-variants=""
-        hidden={list.open && !list.hidden ? undefined : true}
-        id={list.id}
-      >
-        {list.variants.map((variant) => (
-          <RowLink
-            currentRef={currentRowRef}
-            key={variant.key}
-            link={variant}
-            variant
-          />
-        ))}
-        <Rows actions={actions} rows={list.rows} targets={targets} />
-      </div>
-    </>
-  );
+  return <RowLink currentRef={targets.currentRowRef} link={leaf.link} />;
 }
 
-/** Every row at one level of a section, a folder, or a list. */
+/** Every row at one level of a section or a folder. */
 function Rows({
   actions,
   rows,
@@ -173,12 +121,7 @@ function Rows({
             targets={targets}
           />
         ) : (
-          <Leaf
-            actions={actions}
-            key={row.link.key}
-            leaf={row}
-            targets={targets}
-          />
+          <Leaf key={row.link.key} leaf={row} targets={targets} />
         ),
       )}
     </>

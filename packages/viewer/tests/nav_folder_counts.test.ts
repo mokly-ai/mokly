@@ -7,7 +7,7 @@ import { renderToString } from "react-dom/server";
 import type { ViewerSelection } from "../src/host/types.js";
 import { MoklyViewer } from "../src/viewer/component.js";
 
-import { detailFixture, rawIndexFixture } from "./catalogue_v9_fixture.js";
+import { detailFixture, rawIndexFixture } from "./catalogue_v10_fixture.js";
 
 /**
  * The protocol catalogue with Details neither moved nor changed, so Browse

@@ -2174,6 +2174,8 @@ Depends on: every other milestone
       design calls of this plan with their dates, a permalink to this plan,
       and the follow-up items that the change adds.
 
+Evidence for the v10 merge is in `.context/element-inspection/merge-main-2026-12-02b.md`.
+
 ## Post-merge follow-up (non-blocking)
 
 - [ ] After the next release, publish a catalogue to a preview environment

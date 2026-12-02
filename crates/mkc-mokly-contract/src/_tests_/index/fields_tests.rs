@@ -185,7 +185,7 @@ fn record_changes_require_kind_and_included_only_when_ready() {
 
 fn parse_changes(changes: &str) -> Result<CatalogueIndex> {
     let bytes = format!(
-        r#"{{"schemaVersion":9,"changesStatus":"disabled","comparisonUrl":null,
+        r#"{{"schemaVersion":10,"changesStatus":"disabled","comparisonUrl":null,
         "components":[],"documents":[],"pages":[],"useCases":[],"removedEntries":[],
         "screens":[{{"path":"screen","title":"Screen","views":[],"changes":{changes}}}]}}"#
     );
