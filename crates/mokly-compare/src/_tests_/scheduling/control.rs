@@ -28,6 +28,8 @@ pub(super) struct Control {
     pub(super) cancel_after_batch: usize,
     pub(super) cancel_in_view: usize,
     pub(super) capacity: Option<usize>,
+    /// Independent source-render capacity for the uncaptured-read fixture.
+    pub(super) capture_capacity: Option<usize>,
     pub(super) overlap: bool,
     pub(super) has_deferred: bool,
     pub(super) restore_source: bool,
