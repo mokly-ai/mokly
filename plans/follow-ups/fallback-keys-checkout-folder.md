@@ -9,7 +9,7 @@
   `crates/mokly-render/src/graph.rs:126`,
   `packages/mokly/src/sidecar/bundle-recipe.ts:173`,
   `crates/mokly-graph/src/graph.rs:268`,
-  `crates/mokly-render/src/side.rs:87`, `docs/protocol/mokly-sidecar.md:89`,
+  `crates/mokly-render/src/side.rs:87`, `docs/protocol/mokly-sidecar.md:92`,
   and `docs/protocol/mokly-shell-delivery.md:78`.
 - **Reason:** A linked preview is a rare setup, and option A changes graph
   identity code outside the diff of the branch that found it.
@@ -86,7 +86,7 @@
     a live generation. A static build has no `live` field.
   - The side identity, at `crates/mokly-render/src/side.rs:87` to line 93,
     is `head` for the head and the base commit for a base. Neither depends
-    on the folder. `docs/protocol/mokly-sidecar.md:89-90` says that the
+    on the folder. `docs/protocol/mokly-sidecar.md:92-94` says that the
     whole-bundle key contains the generation id, so it never matches across
     sides. Render input keys hold no side marker. The decision on that page
     is that equal inputs share render cache entries across sides.
@@ -132,7 +132,7 @@
       base commit, from `crates/mokly-render/src/side.rs:87-93`. Without it,
       equal content can match across sides. That is a behaviour change that
       needs the user.
-    - Rewrite `docs/protocol/mokly-sidecar.md:89-90`. It says that the
+    - Rewrite `docs/protocol/mokly-sidecar.md:92-94`. It says that the
       whole-bundle key contains the generation id and so never matches
       across sides.
   - **B.** Make the sidecar's compilation identity folder-independent, with

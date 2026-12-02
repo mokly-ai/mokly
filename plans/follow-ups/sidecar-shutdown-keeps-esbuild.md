@@ -7,8 +7,8 @@
   Storybook support plan, while it built the `next/font` server form of
   answer E of track H decision 1 in commit `aa2307144`.
 - **Location:**
-  - `packages/mokly/src/sidecar.ts:70`, where the request loop stops after
-    the `shutdown` reply, and `:86-97`, which destroys the input, disposes
+  - `packages/mokly/src/sidecar.ts:73`, where the request loop stops after
+    the `shutdown` reply, and `:89-100`, which destroys the input, disposes
     the session, and closes the input. The file calls no `process.exit()`.
   - `packages/mokly/src/sidecar/session.ts:268-273`, the `shutdown` request,
     which disposes the Vite servers, the kept esbuild context, and the
@@ -17,10 +17,10 @@
     sends `shutdown`, checks the `null` reply, and then sends `SIGKILL`.
     Lines 177 and 190 call it.
   - `crates/mokly-sidecar/src/pool_shutdown.rs:75-86`, the graceful stop of
-    the pool, `crates/mokly-sidecar/src/pool_recycle.rs:49-53`, the recycle,
+    the pool, `crates/mokly-sidecar/src/pool_recycle.rs:70-74`, the recycle,
     and `crates/mokly-sidecar/src/process_control.rs:68-80`, `finish`, which
     kills a survivor at the deadline with no message.
-  - `docs/protocol/mokly-sidecar.md:31`, the lifecycle rule of `shutdown`.
+  - `docs/protocol/mokly-sidecar.md:32`, the lifecycle rule of `shutdown`.
   - Storybook 10.6.2: `importModule` at
     `node_modules/storybook/dist/_node-chunks/chunk-6KVIAW36.js:732-736`,
     which registers Storybook's TypeScript loader, and
@@ -52,10 +52,10 @@
     end of a command or of Serve, and when it recycles a process.
   - The pool then waits for the exit until a shared deadline of 2,000 ms. At
     the deadline, `finish` kills the process tree and reports nothing.
-  - `docs/protocol/mokly-sidecar.md:31` allows this: "`shutdown` drains
+  - `docs/protocol/mokly-sidecar.md:32` allows this: "`shutdown` drains
     in-flight work; the binary kills survivors after two seconds."
   - A replacement after a failure and a root switch send no `shutdown`. They
-    kill the process at once, at `crates/mokly-sidecar/src/pool.rs:231-242`,
+    kill the process at once, at `crates/mokly-sidecar/src/pool_recycle.rs:87-98`,
     `crates/mokly-sidecar/src/pool_releases.rs:136-142`, and
     `crates/mokly-sidecar/src/pool_return.rs:130-140`.
   - On `shutdown`, the sidecar disposes its resources and replies `null`. It
@@ -114,7 +114,7 @@
     its exit code:
     - It does this after the session dispose and the input close, when its
       two output streams have drained. The frame writer is the saved
-      `process.stdout.write` at `packages/mokly/src/sidecar.ts:21`, and line
+      `process.stdout.write` at `packages/mokly/src/sidecar.ts:24`, and line
       25 sends every other stdout write to stderr.
     - The drain step is necessary, because a pipe write can be asynchronous,
       as on macOS.
@@ -139,7 +139,7 @@
 - **Left out:**
   - A shorter deadline in the pool: it also cuts short a sidecar whose
     dispose still runs, such as a PostCSS child stop, and it changes the
-    two-second rule of `docs/protocol/mokly-sidecar.md:31`.
+    two-second rule of `docs/protocol/mokly-sidecar.md:32`.
   - A message when the pool kills a survivor: it shows the case but ends no
     process sooner, and B removes the case.
   - The load of Storybook's presets in a worker thread that ends after the
@@ -164,7 +164,7 @@
     each recycle of it reaches the forced kill in `finish`, which those items
     change. B makes that path rare again.
   - `plans/follow-ups/serve-pause-warm-head.md`: a weak link, the same
-    request loop at `packages/mokly/src/sidecar.ts:55-66`. Its option B
+    request loop at `packages/mokly/src/sidecar.ts:58-69`. Its option B
     cancels a busy worker with a kill through `cancel_busy`, not with
     `shutdown`, so the exit of option B here does not change that path.
   - `plans/follow-ups/storybook-main-exit-loses-inputs.md`: a weak link,

@@ -5,7 +5,7 @@
 - **Added:** 2026-10-29, from PR #225 and its completed plan, one of the
   three follow-ups of its acceptance decision.
 - **Location:** `crates/mokly-sidecar/src/pool_leases.rs:16` (`acquire`),
-  `crates/mokly-sidecar/src/pool.rs:123` (`spawn`),
+  `crates/mokly-sidecar/src/pool.rs:125` (`spawn`),
   `crates/mokly-sidecar/src/pool_exchange.rs:60` (`Pool::request_call`), and
   `crates/mokly-cli/src/serve_pool.rs:126` (`ServePool::pool`).
 - **Reason:** On 2026-10-28 the coordinating agent accepted the missed targets
@@ -35,7 +35,7 @@
     (`background_batch`).
   - The pool spawns its processes on demand, in `acquire` at
     `crates/mokly-sidecar/src/pool_leases.rs:16` and `spawn` at
-    `crates/mokly-sidecar/src/pool.rs:123`. Each spawn took
+    `crates/mokly-sidecar/src/pool.rs:125`. Each spawn took
     about 0.3 s, and each replay of the generation 0.2 to 0.3 s, in
     parallel.
   - `Pool::request_call` at `crates/mokly-sidecar/src/pool_exchange.rs:60`
@@ -43,7 +43,7 @@
     process in these cases:
     - No process used the slot yet.
     - `Pool::recycle` ended its process at 500 renders or under memory
-      pressure, at `crates/mokly-sidecar/src/pool_recycle.rs:11`.
+      pressure, at `crates/mokly-sidecar/src/pool_recycle.rs:28`.
     - Its process crashed or timed out.
     - Its process served the base commit. `Pool::isolate` at
       `crates/mokly-sidecar/src/pool_sources.rs:36` ends that process first.

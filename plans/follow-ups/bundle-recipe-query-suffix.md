@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #226 and its completed plan, which put the
   problem outside the scope of its review.
-- **Location:** `packages/mokly/src/sidecar/bundle-recipe.ts:82` and
+- **Location:** `packages/mokly/src/sidecar/bundle-recipe.ts:96-106` and
   `packages/mokly/src/sidecar/metafile-edges.ts:25`.
 - **Reason:** The failure exists on `origin/main` before PR #226, and the
   review found it outside the diff of that change.
@@ -25,10 +25,10 @@
     of that file, removes only the `mokly-css:` namespace.
   - The `file` load hook in `packages/mokly/src/sidecar/plugins.ts:42`
     records the bytes of each loaded file under its file path.
-  - At `packages/mokly/src/sidecar/bundle-recipe.ts:82`, the recipe looks up
+  - At `packages/mokly/src/sidecar/bundle-recipe.ts:96-106`, the recipe looks up
     the recorded bytes of each module under its physical path. A missing
     entry fails the bundle.
-  - The bundling contract in `docs/protocol/mokly-sidecar.md:98` requires the
+  - The bundling contract in `docs/protocol/mokly-sidecar.md:108-110` requires the
     module graph to report the digest of each module's consumed bytes.
 - **Problem:** The review of PR #226 found on 2026-10-28 that an import with
   a `?query` or `#hash` suffix fails every bundle with "Bundled source bytes

@@ -11,7 +11,7 @@
   `jsonText`, which writes each string with `JSON.stringify`.
   `packages/mokly/src/sidecar/story-parameters.ts:21` and `:33`, which avoid
   the failure for parameter paths with `toWellFormed()`.
-  `docs/protocol/mokly-sidecar.md:226`, the `sidecar-protocol` row of the
+  `docs/protocol/mokly-sidecar.md:227`, the `sidecar-protocol` row of the
   fail-closed rules.
 - **Reason:** The failure is older than the branch that found it, and the
   recommended fix adds a build warning, which waits for the user.

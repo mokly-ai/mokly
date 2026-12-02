@@ -64,7 +64,13 @@ fn removes_inherited_mokly_values_and_keeps_other_environment() {
         .map(|(name, _)| name.to_os_string())
         .collect::<Vec<_>>();
 
-    apply(&mut command, inherited, Path::new("/repository"), false);
+    apply(
+        &mut command,
+        inherited,
+        Path::new("/repository"),
+        false,
+        false,
+    );
     let values = configured(&command);
     for name in [
         "MOKLY_TOKEN",
@@ -99,4 +105,25 @@ fn removes_inherited_mokly_values_and_keeps_other_environment() {
         values.get(OsStr::new("MOKLY_POSTCSS_PHASES")),
         Some(&Some(OsString::from("1")))
     );
+}
+
+#[test]
+fn heap_growth_request_replaces_the_inherited_value_only_when_enabled() {
+    let name = OsStr::new("MOKLY_HEAP_GROWTH_PERCENT");
+    for (enabled, expected) in [(false, None), (true, Some(OsString::from("50")))] {
+        let mut command = Command::new("node");
+        command.env(name, "225");
+        apply(
+            &mut command,
+            [name.to_os_string()],
+            Path::new("/repository"),
+            false,
+            enabled,
+        );
+        assert_eq!(
+            configured(&command).get(name),
+            Some(&expected),
+            "heap growth request enabled: {enabled}"
+        );
+    }
 }

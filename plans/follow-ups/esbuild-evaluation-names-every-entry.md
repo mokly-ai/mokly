@@ -18,7 +18,7 @@
 - **Background:**
   - `docs/protocol/mokly-sidecar-definitions.md:52` says that a module
     evaluation failure keeps `bundle-failed` with the module and the
-    diagnostic text. `docs/protocol/mokly-sidecar.md:131` asks for the source
+    diagnostic text. `docs/protocol/mokly-sidecar.md:132` asks for the source
     and the diagnostic of an evaluation failure.
   - On the esbuild path, `describe` evaluates the generation as one bundle
     through `new Function`, at `packages/mokly/src/sidecar/evaluate.ts:52`.

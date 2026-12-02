@@ -20,7 +20,7 @@
     of Storybook's setup. Option A adds a wrapper of the same kind there.
   - `tests/sidecar_vite_storybook.test.ts:172-183`, the render test of the
     `nextjs-vite` framework, beside which option A adds its test.
-  - `packages/mokly/src/sidecar/README.md:1047-1053`, the entry of
+  - `packages/mokly/src/sidecar/README.md:1056-1062`, the entry of
     `storybook-vite-next-io.ts`, which describes the SWC adapter, and
     `:1079-1085`, the entry of `storybook-vite-plugins.ts`, which describes
     `storybookEnvPlugin`.

@@ -60,7 +60,7 @@
   - `docs/protocol/mokly-vite-adapter.md:155-158` says that the diagnostic
     of a transform or resolution failure names the logical module, the
     plugin, and the plugin's message. No Vite diagnostic shows an absolute
-    path or a virtual module. `docs/protocol/mokly-sidecar.md:136-137` says
+    path or a virtual module. `docs/protocol/mokly-sidecar.md:137-138` says
     that an evaluation failure returns `bundle-failed` with its source and
     diagnostic.
   - `viteName` names each id without a file "entry module", at

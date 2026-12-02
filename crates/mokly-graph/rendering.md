@@ -69,32 +69,46 @@ stage, so a seed never appears as a key calculation.
 cache retains nothing. The build head capture and the base capture use this
 validation path. It renders the views through
 `RenderGeneration::schedule_capture_window`, in the sliding window of the
-[capture rules](../../docs/protocol/mokly-comparison-serving.md#base-and-head-capture).
+[capture rules](../../docs/protocol/mokly-comparison-capture.md).
 That method runs `RenderWorkers::capture_window` on the generation's render
 workers, with the limit from `RenderGeneration::capture_parallelism`. This
 crate owns the window and the hand-off in route order. A worker encodes
 each finished view with the `ComparisonEncoder` from
 `ComparisonCollector::encoder`, and then it releases the decoded input. The
 result is an `EncodedComparisonDocument`. The collector in `mokly-compare` owns
-the capture bound, and `ComparisonCollector::remaining` gives the bytes that
-the bound has left. Encoded views that wait for their turn share those bytes.
-The window's `CaptureConsumer` frees the slot of a finished view only when the
-view fits them, so a view that does not fit keeps its place until its turn. A
-waiting view never changes which earlier views the collector keeps. Validation
-keeps only cross-view facts, and it records them, the warnings, and the
-aggregate failures at each view's turn. Inputs stay provisional until the final
-anchor and output-name checks succeed. Apart from the capture bound, the window
-holds at most one transient input or finished view for each render worker.
+the capture bound. `ComparisonCollector::remaining` gives the room that the
+bound has left for views, and encoded views that wait for their turn share
+that room. `ComparisonCollector::may_keep` tells whether the collector can
+still keep an input of a given charge at its turn. A `false` answer is final.
+The window's `CaptureConsumer` takes only results whose completion the window
+has reported. The capture can discard an encoded input at its report, while
+it waits, or at its ordered turn after charging the validation summary. The
+view frees its slot in the same pass. Its turn still records validation facts
+and checks cancellation. An input that reaches its turn still goes through
+the collector. Other completed views release their slots when the encoded
+inputs that still wait fit the room. The default `may_keep` always answers
+`true`, so a waiting view uses the shared room check. A waiting view never
+changes which earlier views the collector keeps. Validation keeps cross-view
+facts only. It records them, the warnings, and the aggregate failures at each
+view's turn. Inputs stay provisional until the final anchor and output-name
+checks succeed. Apart from the capture bound, the window holds at most one
+transient input or finished view for each render worker.
 
 ## Early renders
 
 `RenderGeneration::uncached_documents` lists the routes whose document keys no
 cache tier or prepared render-store index holds. Its store probe uses the full
-native and JavaScript build identity and restores no document. `RenderGeneration::prefetch_comparison` starts their early
-renders on the workers of the capture window, and it returns a `PrefetchGuard`.
-Each early render enters the render cache. A capture read of the same route waits for an
-early render that still runs, and it takes over one that has not started. When
-the guard drops, it stops new early renders and waits for every running one.
+native and JavaScript build identity and restores no document.
+`RenderGeneration::prefetch_comparison` starts their early renders through
+`RenderWorkers::prefetch_tasks` and returns a `PrefetchGuard`. The default
+`prefetch_tasks` gets the capture limit and asks
+`RenderWorkers::early_render_workers` for the batch's workers. The default
+selection uses the workers of the capture window. `mokly-cli` supplies
+separate threads for `build` and `publish`.
+Each early render enters the render cache. A capture read of the same route
+waits for an early render that still runs and takes over one that has yet to
+start. When the guard drops, it stops new early renders and waits for every
+running one.
 
 ## Key Code
 
@@ -113,15 +127,17 @@ the guard drops, it stops new early renders and waits for every running one.
 - [`src/collection.rs`](./src/collection.rs) defines `ComparisonCollector`,
   which consumes encoded comparison inputs in route order. Its `encoder`
   method gives the encoder that the workers use, and its `remaining` method
-  gives the capture bytes that waiting views can use.
+  gives the capture bytes that waiting views can use. Its `may_keep` method
+  tells whether an input of a given charge can still be kept at its turn.
 - [`src/collection_input.rs`](./src/collection_input.rs) defines
   `ComparisonEncoder`, the encoding boundary that a collector or a checking
   wrapper supplies. It returns the encoded view and its codec identity.
   `EncodedComparisonDocument` holds one encoded view, its identity, and its
   closure while the view waits for its turn.
 - [`src/capture_window.rs`](./src/capture_window.rs) defines `CaptureConsumer`,
-  which admits each route index of a capture window and frees the slot of a
-  finished view only when its queued bytes fit.
+  which admits each route index of a capture window and receives its completion
+  report. The ordered view consumer frees a discarded input's slot in the
+  same pass. Other slots free when the waiting encoded inputs fit the room.
 - [`src/prefetch.rs`](./src/prefetch.rs) defines `PrefetchGuard`, which stops
   the early renders of one classification and waits for them when it drops.
 - [`src/head_validation.rs`](./src/head_validation.rs) defines

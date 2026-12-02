@@ -5,7 +5,7 @@
 - **Added:** 2026-11-22, from the memory breakdown of the second speed change
   of branch `calummoore/mokly-edit-background-render-olos`, which the
   performance orchestrator requested after its gate.
-- **Location:** `crates/mokly-cli/src/main.rs:99`, the mimalloc global
+- **Location:** `crates/mokly-cli/src/main.rs:100`, the mimalloc global
   allocator of the core, and `MimallocPurgeDelay` in
   `crates/mokly-cli/src/allocator.rs:59`, which sets the purge delay with
   `mi_option_set_default` at line 68. Its caller is `Source::finished` in

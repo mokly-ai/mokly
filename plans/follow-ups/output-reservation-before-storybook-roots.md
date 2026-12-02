@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 451 and its check. The check added the sentence of `docs/protocol/mokly-export.md:124-127`.
-- **Location:** `crates/mokly-cli/src/static_runtime.rs:85-91`, where the build opens the output admission, `:121-156`, where `prepare` runs the setup and then `expand`, `:209-239`, the `expand` function, which resolves the Storybook roots and calls `protect_roots`, `crates/mokly-cli/src/static_setup.rs:35`, the Git pin, `crates/mokly-cli/src/static_admission.rs:50-64`, where the boundary is built and the transaction opens, `crates/mokly-static/src/location.rs:26-51`, the `Boundary::catalogue` function, `crates/mokly-static/src/reservation.rs:25-66`, the `acquire` function, `crates/mokly-static/src/transaction.rs:32` and `:171`, the `protect_roots` method, `crates/mokly-cli/src/_tests_/static_build/interrupt_tests.rs:44-46`, a test double that implements `protect_roots`, `docs/protocol/mokly-export-safety.md:10-29`, section "Output Ownership And Confinement", and `docs/protocol/mokly-export.md:124-127`, section "Output Transaction".
+- **Location:** `crates/mokly-cli/src/static_runtime.rs:85-91`, where the build opens the output admission, `:121-156`, where `prepare` runs the setup and then `expand`, `:209-239`, the `expand` function, which resolves the Storybook roots and calls `protect_roots`, `crates/mokly-cli/src/static_setup.rs:34`, the Git pin, `crates/mokly-cli/src/static_admission.rs:50-64`, where the boundary is built and the transaction opens, `crates/mokly-static/src/location.rs:26-51`, the `Boundary::catalogue` function, `crates/mokly-static/src/reservation.rs:25-66`, the `acquire` function, `crates/mokly-static/src/transaction.rs:32` and `:171`, the `protect_roots` method, `crates/mokly-cli/src/_tests_/static_build/interrupt_tests.rs:44-46`, a test double that implements `protect_roots`, `docs/protocol/mokly-export-safety.md:10-29`, section "Output Ownership And Confinement", and `docs/protocol/mokly-export.md:124-127`, section "Output Transaction".
 - **Reason:** Only an output path inside a source directory that Storybook's `main.*` selects meets the bug, and the build still refuses to install there.
 
 - **Source:** Review.
@@ -40,7 +40,7 @@
   - The admission opens the output transaction at `static_runtime.rs:91`.
     `reservation::acquire` creates the missing parent directories, the
     namespace with `.owner`, and `locks/`, at `reservation.rs:35-49`.
-  - The setup then pins the base through Git, at `static_setup.rs:35`, and
+  - The setup then pins the base through Git, at `static_setup.rs:34`, and
     starts the sidecar. Only after that, `expand` reads `main.*` and adds its
     roots to the boundary with `protect_roots`, at `static_runtime.rs:209-239`.
   - On a refusal, `reservation::cleanup` removes only the lock directory.

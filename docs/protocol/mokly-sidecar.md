@@ -25,9 +25,10 @@ owns catalogue decisions, caching, invalidation, comparison, and output.
   When the binary keeps a [bundle cache](./mokly-base-cache.md#stable-capture),
   `hello` carries the private `capture` hint. It lists at most 64 supported
   local macOS and Windows volumes in 64 KiB. Without it, no evidence is stable.
-- Recycle after 500 renders or over 1 GiB of resident memory across the sidecar
-  and its Node descendants, under the [memory sampling](./mokly-sidecar-memory.md)
-  rules. Finish in-flight work before recycling. Reload generations on demand.
+- Recycle over 1 GiB of resident memory across the sidecar and its Node
+  descendants, and in Serve also after 500 renders, under the
+  [memory sampling](./mokly-sidecar-memory.md) rules. Finish in-flight work
+  before recycling. Reload generations on demand.
 - `shutdown` drains in-flight work; the binary kills survivors after two seconds.
 
 A sidecar never outlives its binary, on every platform. Pipe closure or parent

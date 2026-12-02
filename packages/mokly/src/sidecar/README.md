@@ -18,6 +18,15 @@ sidecar. The `tests/sidecar_vite*.test.ts` files test the Vite compile path.
 - [`src/sidecar.ts`](../sidecar.ts) is the sidecar process entry, which
   reads framed requests from the binary and writes one response for each. For
   a request with `quiet: true`, it silences consumer output until the reply.
+- [`src/sidecar/heap_growth.ts`](./heap_growth.ts) holds
+  `configureHeapGrowth`, which `src/sidecar.ts` calls before it loads
+  `Session`. When `MOKLY_HEAP_GROWTH_PERCENT` holds a whole percent from 1 to
+  100, it runs the same Node once with `--heap-growing-percent` at that
+  percent, an empty script, and no output. It sets that V8 flag only when this
+  probe succeeds. A Node without the flag
+  keeps V8's default heap growth, and the sidecar prints nothing. The
+  [sidecar memory contract](../../../../docs/protocol/mokly-sidecar-memory.md#sampling-and-recycling)
+  owns the rule.
 - [`src/sidecar/timing-output.ts`](./timing-output.ts) holds `timingOutput`,
   which wraps standard error: timing records start on their own line and use
   the original writer, and its `quiet` control drops every other write.

@@ -31,7 +31,7 @@
   - **Head capture:** the in-memory store of rendered views, at most 256 MiB,
     that `mokly build` and `mokly publish` fill once before they write output.
   - **Render cache:** the separate in-memory cache of rendered documents, at
-    most 256 MiB, at `crates/mokly-cli/src/render_runtime.rs:38`
+    most 256 MiB, at `crates/mokly-cli/src/render_runtime.rs:41`
     (`RENDER_CACHE_BYTES`).
   - **Assembly:** the step of `mokly build` and `mokly publish` that writes
     every output file, in `crates/mokly-static/src/assembly.rs`.
@@ -70,12 +70,12 @@
     admission. The first render pass then ended at 214 and 216 s. With
     `MOKLY_SIDECARS=4`, it ended at 180 and 200 s. An explicit count also
     turns off memory admission, at
-    `crates/mokly-cli/src/render_runtime.rs:117-120` (`Services::new`).
+    `crates/mokly-cli/src/render_runtime.rs:134-137` (`Services::with_profile`).
   - Since #639 merged on 2026-12-01, assembly reads its views through a window
     of twice the worker count, under
-    `docs/protocol/mokly-comparison-serving.md#base-and-head-capture`. That
+    `docs/protocol/mokly-comparison-capture.md:72-78`. That
     worker count is the number of logical CPUs that the process can use, at
-    `crates/mokly-cli/src/render_runtime.rs:121-123` (`Services::new`). A
+    `crates/mokly-cli/src/render_runtime.rs:138-140` (`Services::with_profile`). A
     lower default limit does not change it. A view that neither the head
     capture nor the render cache holds renders again. The sidecar capacity
     limits how many JavaScript views render at once. Memory admission can hold
@@ -97,7 +97,7 @@
     - Build `examples/basic` and the large React fixture.
     - Also build one catalogue whose head capture drops views. At its default
       size, the large fixture keeps every view in its head capture, under
-      `docs/protocol/mokly-comparison-serving.md#base-and-head-capture`. So
+      `docs/protocol/mokly-comparison-capture.md:68-70`. So
       it runs no second render. An example is Conductive at `3371d05f2` with
       `@mokly/mokly` 0.24.0 or later. Release 0.24.0 is the first release that
       contains #639, commit `d2155653a`.

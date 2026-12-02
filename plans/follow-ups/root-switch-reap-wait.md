@@ -8,7 +8,7 @@
   the same day.
 - **Location:** `crates/mokly-sidecar/src/pool_sources.rs:48` and line 54,
   `crates/mokly-sidecar/src/pool_exchange.rs:82`,
-  `crates/mokly-sidecar/src/pool_recycle.rs:49-62`,
+  `crates/mokly-sidecar/src/pool_recycle.rs:70-83`,
   `crates/mokly-sidecar/src/process_control.rs:61` and line 68, and
   `crates/mokly-sidecar/src/pool_return.rs:130`.
 - **Reason:** The warm sidecars change kept the root switch of a request,
@@ -22,8 +22,9 @@
     `MOKLY_SIDECARS` sets the number of slots. The default is the core count.
   - **Root switch:** a request for another source root ends the idle process
     of a slot and starts a new process there.
-  - **Recycle:** the replacement of a worker after 500 renders or over 1 GiB
-    of resident memory, under `docs/protocol/mokly-sidecar-memory.md`.
+  - **Recycle:** the replacement of a worker over 1 GiB of resident memory,
+    and in Serve also after 500 renders, under
+    `docs/protocol/mokly-sidecar-memory.md`.
   - **Confirmed exit:** `ProcessControl::finish` returns after the
     completion thread of the sidecar reports that the direct child exited.
     The child then stays unreaped until its `ProcessTree` drops, after the
@@ -48,7 +49,7 @@
     deadline. It does not reap the child. It fails when a kill inside it
     fails.
   - Recycle calls `shutdown` and then `finish` with a two-second deadline, at
-    `pool_recycle.rs:49-53`. When `finish` fails, it logs
+    `pool_recycle.rs:70-74`. When `finish` fails, it logs
     `sidecar recycle shutdown failed` through `tracing::warn!`, sends the kill
     again, and empties the slot, at lines 54-62. The next request can then
     start a process in that slot beside an old process whose exit nobody

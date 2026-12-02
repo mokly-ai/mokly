@@ -10,7 +10,7 @@
   `packages/mokly/src/sidecar/story-reader.ts:86-88`, where
   `setProjectAnnotations` reads the settings of the preview file.
   `packages/mokly/src/sidecar/bundle-entry.ts:62-65`, where the virtual entry
-  exports the selected preview module. `docs/protocol/mokly-sidecar.md:228`,
+  exports the selected preview module. `docs/protocol/mokly-sidecar.md:229`,
   the `bundle-failed` row of the fail-closed rules.
 - **Reason:** The build already stops with `bundle-failed` for such an error,
   so only the named file is wrong, and the fix costs the same after the merge.

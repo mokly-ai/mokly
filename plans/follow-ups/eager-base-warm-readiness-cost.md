@@ -7,7 +7,7 @@
 - **Added:** 2026-11-21, from the branch
   `calummoore/mokly-eager-base-preparation-5dkn` at `237c1785b`, after the
   owner accepted its remaining warm readiness cost.
-- **Location:** `crates/mokly-cli/src/serve_services.rs:75-79` and `:210-268`,
+- **Location:** `crates/mokly-cli/src/serve_services.rs:75-79` and `:211-269`,
   `crates/mokly-cli/src/serve_preparation.rs:24` to
   line 81, `crates/mokly-cli/src/entry_serve.rs:191` to line 237,
   `crates/mokly-cli/src/serve_eager.rs:79` to line 118,
@@ -69,9 +69,11 @@
     the larger cost comes from that diff or from the different sessions.
   - Startup order on `237c1785b`, from the code:
     - `AttemptPreparation::prepare` validates the working configuration. Then
-      it calls `EagerStarts::start` at
-      `crates/mokly-cli/src/serve_services.rs:221` to line 223, before the
-      head catalogue work at line 240.
+      it calls `EagerStarts::start` before the head catalogue work in
+      [`crates/mokly-cli/src/serve_services.rs` at `237c1785b`](https://github.com/mokly-ai/mokly/blob/237c1785bda51fd14b1c2d1e4c8357990008fc64/crates/mokly-cli/src/serve_services.rs#L221-L240).
+      The current preparation calls it at
+      `crates/mokly-cli/src/serve_services.rs:236-238`, after Storybook root
+      expansion and before the head catalogue at line 251.
     - `NativeEagerFactory::start` spawns one `mokly-base-prepare` thread, at
       `crates/mokly-cli/src/serve_eager_task.rs:108` to line 140. The thread
       can run the source phase at once. Every later eager step runs on it.

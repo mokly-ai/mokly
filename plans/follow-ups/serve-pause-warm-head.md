@@ -10,7 +10,7 @@
   `crates/mokly-sidecar/src/pool_bundle_cache.rs:62`,
   `crates/mokly-sidecar/src/pool_exchange.rs:39`,
   `crates/mokly-sidecar/src/pool_shutdown.rs:7`,
-  `packages/mokly/src/sidecar.ts:55` to line 66 (the request loop), and
+  `packages/mokly/src/sidecar.ts:58` to line 69 (the request loop), and
   `docs/protocol/mokly-base-cache.md:67` to line 68.
 - **Reason:** The orchestrator kept C4 out of PR #312, because it adds
   cancellation, scheduling, and storage rules. On 2026-11-18 it also kept C4
@@ -75,7 +75,7 @@
       `crates/mokly-sidecar/src/pool_exchange.rs:39` stops the whole pool
       through `cancel_busy` at `crates/mokly-sidecar/src/pool_shutdown.rs:7`.
       The sidecar reads no frame during a request, at
-      `packages/mokly/src/sidecar.ts:55` to line 66. esbuild runs `build`,
+      `packages/mokly/src/sidecar.ts:58` to line 69. esbuild runs `build`,
       with no cancellable `BuildContext`. So C4 needs a request cancellation
       that kills only its worker, keeps the pool, and restores live
       generations as required.
@@ -196,7 +196,7 @@
     physical finish check and the recipe save off the critical path of the
     bundle result, which shortens both.
   - `plans/follow-ups/sidecar-shutdown-keeps-esbuild.md`, a weak link: the
-    same request loop at `packages/mokly/src/sidecar.ts:55-66`. Its option B
+    same request loop at `packages/mokly/src/sidecar.ts:58-69`. Its option B
     ends the sidecar process when the loop ends. The cancellation of B here
     kills a worker through `cancel_busy`, not with `shutdown`, so the two
     fixes do not conflict.

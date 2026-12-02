@@ -66,7 +66,7 @@
     disposes the kept esbuild context and the PostCSS workers.
   - `Session.dispose` at `session.ts:268` also awaits `this.vite.dispose()`
     first, at line 269, and then disposes the same two resources.
-    `packages/mokly/src/sidecar.ts:95` calls it when the input of the
+    `packages/mokly/src/sidecar.ts:98` calls it when the input of the
     sidecar ends.
   - `KeptContext.dispose` at `kept-context.ts:103` ignores its own failed
     dispose. `PostcssWorkers.dispose` at `postcss.ts:183` starts every stop
@@ -80,7 +80,7 @@
     requirement states the text of such a message, so the user decides on
     the new text.
   - The sidecar pool kills each worker that it replaces, at
-    `crates/mokly-sidecar/src/pool.rs:231`. No `closeServer` hook runs on
+    `crates/mokly-sidecar/src/pool_recycle.rs:87`. No `closeServer` hook runs on
     that path.
 - **Problem:**
   - The dispose loop stops at the first rejected close, so the later servers

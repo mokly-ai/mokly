@@ -94,7 +94,7 @@
     `crates/mokly-render/src/sources.rs:234` and in
     `SideInputs::logical_dependency` at `crates/mokly-render/src/side.rs:134`.
     So `SideInputs.dependency_roots` must stay canonical.
-  - `Plan::classify`, at `crates/mokly-watch/src/plan.rs:223`, acts on an
+  - `Plan::classify`, at `crates/mokly-watch/src/plan.rs:133-152`, acts on an
     event at an exact watch path, at an ancestor of one, or in a resolution
     directory. A link that gets a new target gives an event at its path. So
     each authored alias must be a watch path or an ancestor of one.
@@ -150,7 +150,7 @@
     `crates/mokly-render/src/stylesheet_cache.rs:155`. So a cache hit after
     a link retarget names the current installation. Only Serve opts in to
     this mapping, through `Runtime::with_stylesheet_watching()` at
-    `crates/mokly-cli/src/serve_services.rs:111`. `build` and `publish` leave
+    `crates/mokly-cli/src/serve_services.rs:152`. `build` and `publish` leave
     it off by default. Every historical runtime keeps it off, also one that
     needs no source extraction.
   - The stylesheet watch had the same class of gap before its alias-aware

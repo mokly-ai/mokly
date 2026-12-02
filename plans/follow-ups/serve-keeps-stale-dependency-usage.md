@@ -115,7 +115,7 @@
 - **Options:**
   - **A.** Keep the discovery directories in a separate set. Replace that
     set in `AttemptPreparation::adopted` at
-    `crates/mokly-cli/src/serve_services.rs:198`, when Serve adopts an
+    `crates/mokly-cli/src/serve_services.rs:199`, when Serve adopts an
     attempt. Cost: a second set beside the shared one, and the bundle and
     stylesheet case stays. Effort: Medium.
   - **B.** Keep the discovery directories on the accepted configuration, and

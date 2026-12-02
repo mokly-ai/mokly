@@ -122,4 +122,4 @@ See [render graph modules](./code.md) for more entry points.
 - [Final logical link validation](../../docs/protocol/mokly-link-validation.md).
 - [Public closure](../../docs/protocol/mokly-public-closure.md).
 - [Proven view reuse](../../docs/protocol/mokly-changes-serving.md#proven-view-reuse).
-- [Base and head capture](../../docs/protocol/mokly-comparison-serving.md#base-and-head-capture).
+- [Base and head capture](../../docs/protocol/mokly-comparison-capture.md).
