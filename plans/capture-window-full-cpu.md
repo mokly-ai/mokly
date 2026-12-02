@@ -79,6 +79,17 @@ performance delegation. It also approved the design calls and the file list.
   and G below.
 - Memory: keep the short-lived early-render pool, because the 8-thread pool
   lowered the lowest MemAvailable by 213 MiB.
+- Standard error of the byte proof, answered on 2026-12-02 for review
+  finding 10: the orchestrator narrows its condition "standard error stays as
+  on `main`". The proof requires equal stdout, equal Mokly lines with their
+  counts, the same set of distinct consumer lines, and no line from the heap
+  setup. A consumer line, such as a React warning, repeats once for each
+  sidecar process, so its count changes between runs on `main` too.
+- File names in `packages/mokly/src/sidecar`, answered on 2026-12-02 for
+  review finding 11: the module keeps the written snake_case rule, and the
+  choice of the folder's rule goes to Cal in
+  `plans/follow-ups/sidecar-file-name-convention.md`. It does not hold the
+  pull request.
 
 ## Design calls
 
@@ -107,6 +118,11 @@ Design calls of 2026-12-02, my calls:
 - **A dropped view frees its own window slot at once**, also while other
   waiting inputs together exceed the room. The other slots keep the shared
   check. Reason: the approved text frees the place of such a view at once.
+  Review fix round 2 extends the rule to a view that its ordered turn drops.
+- **The follow-up items that point into the moved code and text are updated in
+  this branch**, the line pointers included. Reason: the update costs no gate
+  time here. `plans/follow-ups/folder-evidence-line-pointers.md` records an
+  earlier choice to record such pointers instead.
 
 ## Decisions
 
@@ -248,13 +264,13 @@ Depends on: 1
 
 Depends on: 2, 3
 
-- [ ] Strict byte comparison of the full Conductive output and of
+- [x] Strict byte comparison of the full Conductive output and of
       `examples/basic` against main, with the same stdout and stderr lines;
       equal kept-view counts and bytes of both captures in a timed run.
-- [ ] Three interleaved untimed pairs with memory and swap counters.
+- [x] Three interleaved untimed pairs with memory and swap counters.
 - [ ] Targeted tests, the repository suite, and the complete gate.
-- [ ] Commit and push, then send the SHA for the official check.
-- [ ] Review the diff against `origin/main` with the `implementation-review`
+- [x] Commit and push, then send the SHA for the official check.
+- [x] Review the diff against `origin/main` with the `implementation-review`
       skill, fix the `fix now` findings, re-review once, and report.
 - [ ] Delete this plan, as the `plans` skill says under "Deleting the plan".
 - [ ] Open the pull request into `main` and wait for CI.
