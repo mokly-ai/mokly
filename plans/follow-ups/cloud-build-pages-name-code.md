@@ -46,6 +46,7 @@
 - **Wider fix:** None. The `documentation` skill already holds the rule, and `plans/follow-ups/docs-added-after-audit-keep-code-names.md` holds the open question of a broad audit.
 - **Previous examples:** `plans/follow-ups/docs-added-after-audit-keep-code-names.md` lists the same class in nine cloud protocol pages, these two included.
 - **Related:**
+  - `plans/follow-ups/split-escapes-at-runner-cuts.md`: its option D, the user's choice of 2026-12-02, changes the cut rule in `cloud-build-sandbox.md` and in the sandbox README. Its new text keeps code names in the README only.
   - `plans/follow-ups/docs-added-after-audit-keep-code-names.md`: the broader open decision about protocol docs that name code. This item does not wait for it, because the `documentation` skill already settles the move for pages that a change touches.
   - `plans/follow-ups/cloud-cache-line-names-unreachable-directory.md`: both edit the Steps section of `cloud-build-runner.md`. A here rewords line 81, and options B and E there change the publish environment at lines 84 to 86. Merge the two edits.
   - `plans/follow-ups/build-deny-rules-e2b-rejects.md`: it quotes the dated `0.0.0.0/8` decision and names `policy::denied_destinations`, which A removes from lines 24 and 32 of `cloud-build-sandbox.md`. Point that item to the README after the move.

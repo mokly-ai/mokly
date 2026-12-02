@@ -22,6 +22,6 @@
 - **Wider fix:** None. The `documentation` skill already requires one owner for each fact.
 - **Previous examples:** None found.
 - **Related:**
-  - `plans/follow-ups/installed-docs-link-unshipped-pages.md`: the same package boundary, and the links that cross it.
+  - `plans/follow-ups/installed-docs-link-unshipped-pages.md`: the same package boundary, and the links that cross it. On 2026-12-02 the user chose its option F, which rewrites those links in the package build that `npm run build` and `prepack` both run. Do the two items in one branch.
 - **Recommendation:** A. It makes the guides contract agree with the package contract.
 - **Action:** fix after merge, apply A, because the sentences are older than the branch that found them.

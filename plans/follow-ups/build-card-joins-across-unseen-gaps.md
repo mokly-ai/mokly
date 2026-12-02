@@ -35,7 +35,7 @@
   - `plans/follow-ups/check-tail-redraws-across-elision.md`: the same class in the GitHub check. Its option H covers both readers.
   - `plans/follow-ups/log-readers-fold-separately.md`: the same `outputLines`. The gap rule of H belongs in its shared case table.
   - `plans/follow-ups/empty-line-clear-splits-progress.md`: the same open-line code of `outputLines`.
-  - `plans/follow-ups/split-escapes-at-runner-cuts.md`: its option B resets an escape decoder at each gap of dropped output, which the card cannot see until this item's fix.
+  - `plans/follow-ups/split-escapes-at-runner-cuts.md`: the same log readers. On 2026-12-02 the user chose its option D, a runner change that needs no gap signal from this item.
   - `plans/follow-ups/full-window-misses-replacement-growth.md`: the same reader. Option B here and option B there both add a field to the log window, so make them one API change.
 - **Recommendation:** A. It uses the order that the store already gives each chunk, with one sentence of API rule, and it is small.
 - **Action:** ask the user, because A adds a rule to the log API that no user decision covers.

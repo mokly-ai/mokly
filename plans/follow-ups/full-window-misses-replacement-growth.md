@@ -25,6 +25,7 @@
 - **Wider fix:** B. An explicit signal removes the guess.
 - **Previous examples:** None found.
 - **Related:**
+  - `plans/follow-ups/split-escapes-at-runner-cuts.md`: the same API loop. Its option D, the user's choice, does not change it.
   - `plans/follow-ups/build-card-joins-across-unseen-gaps.md`: option B here and option B there both add a field to the log window, so make them one API change.
 - **Recommendation:** A. It keeps the API as it is and reads at once in every case that can stop at the limit.
 - **Action:** fix after merge, apply A, because the code is older than the branch that found it, A stays in one function of the card, and the reason of the full-window rule settles its new number.

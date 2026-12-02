@@ -170,6 +170,30 @@ full options and checks.
      one fold in Rust that the API serves, Large, because it partly reverses
      decision 3. Take F if the readers differ again.
 
+Cal answered two items of review round 2 on 2026-12-02. Both fix rounds of
+this branch were used, so each answer goes to a later branch through its
+follow-up item. Cal then asked to finalise the plan and open the pull request.
+
+8. **Where an escape that a runner cut splits becomes whole (finding 106).**
+   Chosen: **D**. The runner never cuts inside an escape, as it already never
+   cuts inside a UTF-8 character. Follow-up item
+   `plans/follow-ups/split-escapes-at-runner-cuts.md`.
+   - Reason: it stops the split at the last cut source, so the readers keep
+     no escape state.
+   - Rejected: **A** and **B**, escape state that both readers carry across
+     chunks and API pages, because they change the API's text rule and add a
+     new way for the readers to differ. **C**, display text stored at
+     ingest, Large, with a migration. **E**, display text only, because the
+     raw escapes are lost.
+9. **How the installed docs refer to pages that the package does not ship
+   (item 110).** Chosen: **F**. The package build rewrites each such link to
+   a versioned repository address. Follow-up item
+   `plans/follow-ups/installed-docs-link-unshipped-pages.md`.
+   - Reason: every installed link then works, and authors keep relative
+     links that the link test checks.
+   - Rejected: **A**, no change, because readers meet dead links. **G**, a
+     link-test rule, because it adds a gate and leaves links to plans dead.
+
 ## Design
 
 Design calls, mine, 2026-11-30:
@@ -258,6 +282,24 @@ Design calls, mine, 2026-11-30:
   line does nothing, and a stderr newline right after a stdout redraw adds an
   empty line. The CLI never writes that last case, because it ends its redraw
   line before any stderr line.
+
+Design calls of the review rounds, 2026-12-01:
+
+- Finding 53 is fixed in this branch, although a Rare product bug that is not
+  High waits for a later branch. This branch caused the broken check text,
+  option D removes the store's split, and the report that Cal answered named
+  53 among the fixes of this branch.
+- The build card folds `system` chunks with the same stream rule as the other
+  streams, as the check tail does. The runner ends each system chunk with a
+  newline, so their lines show as before. The Codex implementor made this
+  call.
+- The wider fix of finding 57 is a test hold for the progress timer (G), not
+  a duration normaliser that drops count lines (F), because F loosens every
+  exact stdout assertion.
+- The stale docs that the check of finding 59 found are fixed with finding
+  61, because fix round 1 left both behind.
+- `origin/main` was merged before the second fix round, so that the gate ran
+  on the final base.
 
 ## Milestone 1: Mockups
 

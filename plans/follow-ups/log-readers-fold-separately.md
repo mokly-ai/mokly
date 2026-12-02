@@ -41,7 +41,7 @@
   - `plans/follow-ups/check-tail-redraws-across-elision.md`: the first difference. Its fix edits `BuildLogTail`, and this item is its wider fix. That item does not wait for this one. When both land, its gap cases go into the table.
   - `plans/follow-ups/cloud-progress-folding-unproven.md`: it checks the fold of the build card on a real build after the next release. Option F here would move that fold into the API.
   - `plans/follow-ups/empty-line-clear-splits-progress.md`: a defect that both readers share, so the table cannot find it. Its new cases go into the table when both land.
-  - `plans/follow-ups/split-escapes-at-runner-cuts.md`: option F here, one fold on the server, would decode each stream once and also end that class. Its option B adds a new way for the readers to differ.
+  - `plans/follow-ups/split-escapes-at-runner-cuts.md`: option F here, one fold on the server, would decode each stream once and also end that class. On 2026-12-02 the user chose its option D, a runner change that keeps the output of both readers, although it moves the escape grammar that both readers use into `crates/mkc-build-interface`.
   - `plans/follow-ups/build-card-joins-across-unseen-gaps.md`: it changes the same `outputLines`, and its option H adds a gap rule to both readers, whose cases go into the table.
 - **Recommendation:** E, the user's choice of 2026-12-01. It catches each listed difference in both suites at a medium cost, and it keeps the log API as it is. F best protects the codebase, because it removes the second fold, so take F if the readers differ again.
 - **Action:** fix after merge, apply E, because the user chose E on 2026-12-01 for a branch after this merge.

@@ -45,7 +45,7 @@
 - **Related:**
   - `plans/follow-ups/log-readers-fold-separately.md`: the wider fix of this item, the shared case table. When both land, the gap cases of this item go into the table. This item does not wait for it.
   - `plans/follow-ups/build-card-joins-across-unseen-gaps.md`: the same class on the build card, at a gap that the card did not read. Option H here covers both readers.
-  - `plans/follow-ups/split-escapes-at-runner-cuts.md`: its option B resets an escape decoder at a gap, so it needs the gap signal that A here adds.
+  - `plans/follow-ups/split-escapes-at-runner-cuts.md`: the same reader state. On 2026-12-02 the user chose its option D, a runner change that needs no gap signal from A here.
   - `plans/follow-ups/empty-line-clear-splits-progress.md`: the same code, the open line of `BuildLogTail`. A gap ends the open line whatever stream owns it, so the two fixes do not conflict.
 - **Recommendation:** A. It makes the check meet its contract at the gap, with fields that each log window already carries. F best protects the codebase, because one fold cannot differ between the readers, but it needs the user, and the user chose E for the class.
 - **Action:** fix after merge, apply A, because this Rare product bug is not High, and its fix does not get harder after the merge.
