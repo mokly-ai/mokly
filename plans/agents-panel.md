@@ -2,7 +2,9 @@
 
 Status: Active. On branch `calummoore/adding-agents-panel-plan-brrd`, no pull
 request yet. The pull request that completes the work deletes this plan, as
-the `plans` skill says. Decisions 2, 4 and 5 are open.
+the `plans` skill says. Decision 4 is open again, and decision 7 may
+reopen, because Cal's answers of 2026-12-02 started a new brainstorm round
+on AI credits and on sessions on a member's own machine.
 
 Mokly Cloud has no way to change a screen from the viewer. This change adds
 phase 3, "Edit", of the [product direction](../docs/product-direction.md): an
@@ -48,7 +50,8 @@ Contract owners:
 
 ## Decisions
 
-Cal answered decisions 1, 3, 4 in part, 6, 7 and 8 on 2026-11-26. The numbers
+Cal answered decisions 1, 3, 4 in part, 6, 7 and 8 on 2026-11-26, and
+decisions 2 and 5 on 2026-12-02. The numbers
 are those of the brainstorm, so a gap in the numbers is not a missing item.
 
 ### 1. How the agent runs in every place: G
@@ -84,7 +87,10 @@ runner at commit `e3a55a956` and merged on 2026-12-01. Its drivers start
 `claude` and `codex` directly, with no Node helper. Conductive adopts it in
 a separate change. So this plan builds no runner of its own.
 
-### 2. How the member first sees the change as screens
+### 2. How the member first sees the change as screens: F
+
+Decided 2026-12-02, Cal: **F**. The record below keeps the options as they
+were asked.
 
 - **Severity:** Medium. **Effort:** Large.
 - **Source:** Design.
@@ -174,6 +180,15 @@ because desktop sessions are a later plan.
 
 ### 4. On which plans a member can start a cloud session
 
+Update of 2026-12-02: Cal answered: "similar to amp, we give users so many
+minutes and so much AI credits to use, but the user can provide their own
+ai credentials (see conductive for the options we offer there)". So Mokly
+now pays for some model use, and his earlier words "Mokly never pays for
+model use" no longer hold. Every Conductive login kind stays allowed. The
+pool sizes, the limit, the login order and the Free gate are open questions
+of the brainstorm round of 2026-12-02, in `.context/agents-panel/`. They
+come into this plan as decisions when Cal answers them.
+
 Cal answered the login part on 2026-11-26: every login kind of Conductive is
 allowed. A member can use a personal login, and a workspace can have a
 workspace login. On a machine that the user controls, the desktop or an own
@@ -220,7 +235,10 @@ only, so the plan gate is still open.
   options check changed it to C.
 - **Action:** ask the user, because Cal's answer named both options.
 
-### 5. Where a default-branch change goes
+### 5. Where a default-branch change goes: D
+
+Decided 2026-12-02, Cal: **D**. The record below keeps the options as they
+were asked.
 
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Design.
@@ -478,7 +496,7 @@ because these library changes need no Mokly doc.
 - [x] Add a login store trait to `runner-sidecar`, so that a backend can
       read logins from its own store and save each rotated OAuth token
       there. Keep the file store as the default. Branch: `calummoore/agents-panel-agent-runner-sidecar-stores-ut3e`.
-- [ ] Add a revocation store trait to `runner-sidecar`, so that several
+- [x] Add a revocation store trait to `runner-sidecar`, so that several
       gateway replicas share one deny list. Its check gets the token's
       claims, the turn ID included, so that a backend can also refuse the
       token of a turn that its records show as ended. Keep the file store
@@ -489,7 +507,7 @@ because these library changes need no Mokly doc.
       adds it to the workspace `Cargo.toml` at that commit. Reason: an
       unused dependency adds nothing before then.
 
-## Milestone 4:## Milestone 4: Session records and REST API
+## Milestone 4: Session records and REST API
 
 Depends on: 2, decision 4
 
@@ -545,7 +563,7 @@ Depends on: 3, 4, 6
       `Gateway::renew_logins()`, and call `Gateway::finish()` at shutdown.
 - [ ] Refuse a request whose turn no longer runs in Postgres.
 
-## Milestone 9:## Milestone 9: Session sandbox
+## Milestone 9: Session sandbox
 
 Depends on: 2, 3
 
@@ -571,7 +589,7 @@ Depends on: 4, 9
 - [ ] Test a replica restart during a turn: no event is lost, and the turn
       ends once.
 
-## Milestone 11:## Milestone 11: Turns
+## Milestone 11: Turns
 
 Depends on: 8, 10
 
@@ -616,7 +634,9 @@ Depends on: 11, decision 5
 - [ ] Request Contents write, and commit through the GitHub API without
       force, as decision 3 says.
 - [ ] Refuse when the branch moved, and update the session to the new head.
-- [ ] Add the default-branch path of decision 5.
+- [ ] Add the path of decision 5 D: a pull request on the default branch
+      and on each branch that GitHub reports as protected, and a commit on
+      every other branch.
 
 ## Milestone 15: Publish in the panel
 
