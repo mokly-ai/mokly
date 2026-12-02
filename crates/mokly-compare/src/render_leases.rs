@@ -9,11 +9,15 @@ use mokly_platform::locks::FileLock;
 use mokly_sidecar::bundle_store::RecordToken;
 
 use crate::cache::DiskCache;
+use crate::cache_lock::stripe;
 use crate::cache_types::Kind;
 use crate::error::Result;
 
+/// Command leases use a separate set of stripes from entry reads and writes.
 pub(crate) fn lock_path(namespace: &Path, key: &str) -> PathBuf {
-    namespace.join("locks").join(format!("lease-{key}.lock"))
+    namespace
+        .join("locks")
+        .join(format!("lease-{}.lock", stripe(key)))
 }
 
 pub(crate) struct RenderLeases {

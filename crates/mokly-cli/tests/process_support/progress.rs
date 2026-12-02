@@ -2,8 +2,7 @@
 
 use std::path::Path;
 
-pub const RENDERING: &str =
-    "Loading configuration…\nLoading configuration (<duration>)\nRendering catalogue…\n";
+pub const RENDERING: &str = "Loading configuration…\nMokly cache: <directory>\nLoading configuration (<duration>)\nRendering catalogue…\n";
 
 pub fn masked_stdout(stdout: &[u8]) -> String {
     let text = std::str::from_utf8(stdout).unwrap();

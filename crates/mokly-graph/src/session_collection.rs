@@ -80,7 +80,7 @@ impl Session {
             for path in view.closure {
                 self.state.inputs.closures.record(key, &path);
             }
-            self.offer_document(&route);
+            self.offer_validated_document(&route);
         }
         Ok(summary)
     }

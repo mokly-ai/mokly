@@ -18,7 +18,7 @@ use super::{Count, Lines, ProgressMode, State};
 impl Phases for Lines {
     fn start(&self, phase: Phase) {
         let mut state = self.state.lock().unwrap_or_else(|error| error.into_inner());
-        let holding = matches!(phase, Phase::Configuration | Phase::Rendering);
+        let holding = matches!(phase, Phase::Rendering);
         if !holding {
             self.release_note(&mut state);
         }

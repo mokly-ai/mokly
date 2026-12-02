@@ -67,6 +67,10 @@ mod prefetch_eviction_tests;
 mod persistent_session_tests;
 
 #[cfg(test)]
+#[path = "_tests_/comparison_offer_tests.rs"]
+mod comparison_offer_tests;
+
+#[cfg(test)]
 #[path = "_tests_/persistent_resource_tests.rs"]
 mod persistent_resource_tests;
 

@@ -55,6 +55,20 @@ fn lines(mode: Mode) -> (Lines, Arc<Mutex<Vec<String>>>) {
 }
 
 #[test]
+fn configuration_writes_the_cache_note_immediately() {
+    let (output, written) = lines(Mode::Plain);
+    output.start(Phase::Configuration);
+    output.note("Mokly cache: /cache/repository\n");
+    assert_eq!(
+        *written.lock().unwrap(),
+        [
+            "Loading configuration…\n",
+            "Mokly cache: /cache/repository\n"
+        ]
+    );
+}
+
+#[test]
 fn rendering_holds_the_cache_note_until_comparing_starts_even_in_plain_mode() {
     let (output, written) = lines(Mode::Plain);
     output.start(Phase::Rendering);

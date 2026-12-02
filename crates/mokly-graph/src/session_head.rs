@@ -108,7 +108,7 @@ impl Session {
                     .closures
                     .record(&self.state.plans[&route].key.0, &path);
             }
-            self.offer_document(&route);
+            self.offer_validated_document(&route);
         }
         Ok(summary)
     }

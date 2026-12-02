@@ -49,6 +49,7 @@ pub(crate) struct Session {
 pub(crate) struct State {
     pub(crate) prefetch: Mutex<Option<Arc<Flights>>>,
     pub(crate) fresh: Mutex<BTreeMap<String, StoreKey>>,
+    pub(crate) validated_closures: Mutex<BTreeSet<String>>,
     pub(crate) walks: PassWalks,
     pub(crate) anchor_flights: Arc<dyn Requests>,
     pub(crate) link_results: Arc<dyn LinkResults>,
@@ -189,13 +190,16 @@ impl RenderGeneration for Session {
         self.state.workers.comparison_tasks(count, task);
     }
     fn comparison_document(&self, route: &str) -> Result<Arc<Artifact>> {
-        let artifact = self.raw(route)?;
+        let (artifact, fresh) = self.read_composition(route)?;
         if let Some(document) = &artifact.document {
             validation::links(self, &document.links)?;
         }
         self.state
             .cache
             .insert(self.state.plans[route].key.clone(), artifact.clone());
+        if fresh {
+            self.offer_comparison_document(route);
+        }
         Ok(artifact)
     }
     fn resource_bytes(&self, route: &str) -> Result<Option<Vec<u8>>> {
@@ -217,9 +221,9 @@ impl RenderGeneration for Session {
         for result in results {
             summary.record(result);
         }
-        let (summary, _) = summary.finish(self)?;
-        for route in &routes {
-            self.offer_document(route);
+        let (summary, views) = summary.finish(self)?;
+        for route in views.keys() {
+            self.offer_validated_document(route);
         }
         Ok(summary)
     }

@@ -76,7 +76,7 @@ fn assert_successful_build(root: &Path, mode: &str, output: Output) {
         assert_eq!(
             masked_stdout(&output.stdout),
             format!(
-                "{RENDERING}Mokly cache: <directory>\nRendering catalogue (<duration>)\nWriting static output…\n\
+                "{RENDERING}Rendering catalogue (<duration>)\nWriting static output…\n\
                  Built Mokly to mokly-static ({files} files).\n\
                  Deploy this directory at your site's root with your hosting provider.\n"
             )

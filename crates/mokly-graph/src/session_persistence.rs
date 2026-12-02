@@ -10,16 +10,42 @@ use crate::session::Session;
 impl Session {
     /// Fragment links need the side's anchor inventory before the offer can proceed.
     pub(crate) fn offer_captured_document(&self, route: &str, links: &[Reference]) {
-        if self
+        if self.writes_during_capture() && links.iter().all(|link| link.fragment.is_none()) {
+            self.offer_document(route);
+        }
+    }
+
+    /// Remember the completed closure walk so a later one-shot read can reuse it.
+    pub(crate) fn offer_validated_document(&self, route: &str) {
+        if self.writes_during_capture() {
+            self.state
+                .validated_closures
+                .lock()
+                .unwrap_or_else(|error| error.into_inner())
+                .insert(route.to_owned());
+        }
+        self.offer_document(route);
+    }
+
+    /// Offer a fresh composition after its link checks and this generation's closure walk.
+    pub(crate) fn offer_comparison_document(&self, route: &str) {
+        let validated = self
             .state
+            .validated_closures
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .contains(route);
+        if validated {
+            self.offer_document(route);
+        }
+    }
+
+    fn writes_during_capture(&self) -> bool {
+        self.state
             .inputs
             .persistence
             .as_ref()
             .is_some_and(|persistence| persistence.store.writes_during_capture())
-            && links.iter().all(|link| link.fragment.is_none())
-        {
-            self.offer_document(route);
-        }
     }
 
     /// Probe the complete persistent identity without restoring the indexed document.
@@ -62,7 +88,7 @@ impl Session {
         ))
     }
 
-    pub(crate) fn offer_document(&self, route: &str) {
+    fn offer_document(&self, route: &str) {
         let key = self
             .state
             .fresh

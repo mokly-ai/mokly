@@ -43,16 +43,24 @@ impl Session {
             .map_or(ViewerFonts::Denied, |entry| ViewerFonts::of(&entry.content))
     }
 
+    pub(crate) fn raw(&self, route: &str) -> Result<Arc<Artifact>> {
+        self.read_composition(route).map(|(artifact, _)| artifact)
+    }
+
+    /// Read a composition and report whether this read produced a fresh store candidate.
     #[tracing::instrument(
         name = "render.document",
         skip_all,
         fields(viewport, scheme, cache_hit = false),
         err
     )]
-    pub(crate) fn raw(&self, route: &str) -> Result<Arc<Artifact>> {
+    pub(crate) fn read_composition(&self, route: &str) -> Result<(Arc<Artifact>, bool)> {
         match self.raw_lookup(route)? {
-            DocumentRead::Hit(artifact) => Ok(artifact),
-            DocumentRead::Miss(key) => self.compose_miss(route, key, None),
+            DocumentRead::Hit(artifact) => Ok((artifact, false)),
+            DocumentRead::Miss(key) => {
+                let fresh = key.is_some();
+                Ok((self.compose_miss(route, key, None)?, fresh))
+            }
         }
     }
 
@@ -107,7 +115,7 @@ impl Session {
         for path in &closure.files {
             self.state.inputs.closures.record(key, path);
         }
-        self.offer_document(route);
+        self.offer_validated_document(route);
         if let Some(steps) = recorder.and_then(PassRecorder::finish) {
             let closure = ClosureFacts {
                 files: closure.files,

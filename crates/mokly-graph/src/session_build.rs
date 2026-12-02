@@ -28,6 +28,7 @@ impl Session {
             state: Arc::new(State {
                 prefetch: Mutex::new(None),
                 fresh: Mutex::new(BTreeMap::new()),
+                validated_closures: Mutex::default(),
                 walks: Default::default(),
                 anchor_flights: Arc::new(MemoryRequests::default()),
                 link_results: Arc::new(MemoryLinkResults::new(link_results::LIMIT)),

@@ -188,6 +188,10 @@ fn html_only_changes_need_neither_node_nor_an_extraction_cache() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(stdout.contains("Changes ready · 1 change"), "{stdout}");
     assert_eq!(stdout.matches("Mokly cache: ").count(), 1, "{stdout}");
+    assert!(
+        stdout.starts_with("Loading configuration…\nMokly cache: "),
+        "{stdout}"
+    );
     let stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
         stderr

@@ -195,7 +195,7 @@ fn a_missing_historical_blob_is_git_failed_instead_of_unavailable_validation() {
         "fixture-base",
         "git-failed",
         &format!(
-            "{RENDERING}Mokly cache: <directory>\nRendering catalogue (<duration>)\nComparing with fixture-base…\n\
+            "{RENDERING}Rendering catalogue (<duration>)\nComparing with fixture-base…\n\
              Comparing with fixture-base · reading base catalogue\n"
         ),
     );
