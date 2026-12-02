@@ -16,8 +16,8 @@ check: `.context/captures-full-cpu/options-check-1.md`.
 
 Contract owners:
 
-- [Comparison serving](../docs/protocol/mokly-comparison-serving.md#base-and-head-capture),
-  for the capture window and the kept views.
+- [Base and head capture](../docs/protocol/mokly-comparison-capture.md), for
+  the capture window and the kept views.
 - [Base preparation](../docs/protocol/mokly-base-preparation.md#shared-render-runtime),
   for early renders. No change.
 - [Sidecar memory](../docs/protocol/mokly-sidecar-memory.md#sampling-and-recycling)
@@ -96,10 +96,11 @@ Design calls of 2026-12-02, my calls:
   capture window of its generation, then keeps them in route order under the
   same budget. The first failure in route order stays the returned error.
   Reason: it removes the serial tail and keeps the kept set.
-- **One-shot sidecars request a heap growth of 50%**, so the heap grows to at
-  most one and a half times its live size, within the approved "at most
-  twice". Reason: with 100%, four sidecars that no longer restart stayed at
-  about 0.8 GiB each through the single-render phases, and a full local build
+- **One-shot sidecars request a fixed V8 heap growth factor of 1.5**
+  (`--heap-growing-percent=50`), within the approved factor of at most two.
+  It replaces V8's adaptive factor and is not a heap limit. Reason: with
+  100%, four sidecars that no longer restart stayed at about 0.8 GiB each
+  through the single-render phases, and a full local build
   peaked at 6,442 MiB with a lowest MemAvailable of 210 MiB, against 5,963 MiB
   and 422 MiB on `main`. With 50%, it peaked at 5,906 MiB with 339 MiB, and it
   was not slower.
