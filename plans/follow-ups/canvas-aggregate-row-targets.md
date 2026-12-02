@@ -1,179 +1,164 @@
-# Canvas catalogues set aggregate row targets by hand
-
-## Current rule
-
-Catalogue index 10 changed the navigation rule on 2026-12-02. Changes
-shows the parent row and opens its own page while keeping Changes active.
-Inspect opens individual variants. The design library now derives the
-aggregate mark and current state from the variant records.
-
-The remaining work is to share the selection of a parent's artboard by
-entry, filter, and tab. `CanvasCatalogue` in
-`examples/basic/specs/design/canvas/parts/catalogue.tsx` uses the active key
-and the view's targets. `storyChanges` in
-`examples/basic/specs/design/canvas/stories/parts/branch.ts` maps to the
-Menu's own page in Changes. The
-[design inventory](../../docs/protocol/mokly-component-design-inventory.md#storybook-stories)
-records when the prototype has a destination. The
-[variant navigation contract](../../docs/protocol/mokly-variant-navigation.md#changes-rows)
-owns the product rule. The test “Changes opens an unmodified parent itself,
-and Inspect marks its changed variant” in
-`tests/browser/comparison_variants.spec.ts` checks the rule.
-
-## Review record for index 9
-
-The options to open the first changed variant apply to the previous rule.
-The [source revision](https://github.com/mokly-ai/mokly/blob/68e0ccdf7bfcf98ac2479fa6348180f241052bb0/plans/follow-ups/canvas-aggregate-row-targets.md)
-records the earlier rule and its references.
+# Canvas fixtures choose aggregate row targets
 
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
-- **Kind:** Fix after merge.
+- **Kind:** Needs decision.
 - **Added:** 2026-11-25, from the branch
   `calummoore/storybook-milestone-1a-canvas-mockups-omnr`, review round 1,
-  finding 3. It is the wider fix C with E of the finding check, which the
-  branch split off its direct fix.
+  finding 3. The branch split off the wider catalogue fix from its direct fix.
 - **Location:**
   - `examples/basic/specs/design/canvas/parts/catalogue.tsx:62-85`, where
-    `CanvasCatalogue` gives each row its link.
-  - `examples/basic/specs/design/canvas/stories/parts/branch.ts:183-222`, the
-    local rule of the stories branch.
-  - `examples/basic/specs/design/canvas/components/parts/branch.ts:82-98`,
-    the Action row that three branches share, and `:141-158` and `:205-238`,
-    the rows and targets of the removal branch.
-  - `examples/basic/specs/design/parts/variant_nav_data.ts:31` and `:52`, and
-    `examples/basic/specs/design/canvas/outcomes/parts/removed_branches.ts:147`,
-    the rows of Welcome's variant group.
-  - `examples/basic/specs/design/library/chrome/catalogue-navigation.tsx:22-50`,
-    the row schema, and
-    `examples/basic/specs/design/library/chrome/catalogue-navigation-sections.ts:107`,
-    which always sets `changedVariants: false`.
-  - `examples/basic/specs/design/library/chrome/catalogue-navigation.view.tsx:60-66`,
-    which marks as current each row that opens the shown artboard.
-  - `docs/protocol/mokly-design-links-navigation.md:11-12` and `:66-89`, the
-    section "Screen Variants", and
-    `docs/protocol/mokly-component-design-inventory.md:117-119`.
-- **Reason:** C changes the shared Canvas catalogue and the rows of two other
-  branches, the removal branch and the removed-variant branch.
+    `CanvasCatalogue` gets each row's destination.
+  - `examples/basic/specs/design/canvas/stories/parts/branch.ts:167-205` and
+    `:228-243`, where the stories branch sets the Menu's rows and targets.
+  - `examples/basic/specs/design/canvas/components/parts/branch.ts:82-97`,
+    `:139-169`, and `:203-237`, the shared Action rows and removal targets.
+  - `examples/basic/specs/design/parts/variant_nav_data.ts:26-68` and
+    `examples/basic/specs/design/canvas/outcomes/parts/removed_branches.ts:142-152`,
+    the rows and targets of Welcome's variant group.
+  - `examples/basic/specs/design/library/chrome/catalogue-navigation.tsx:22-46`,
+    the row schema.
+  - `examples/basic/specs/design/library/chrome/catalogue-navigation-sections.ts:96-119`
+    and
+    `examples/basic/specs/design/library/chrome/catalogue-navigation.view.tsx:60-67`,
+    which derive the variant mark and current row.
+  - `tests/fixtures/design/expectations.json:1381-1445`, the Action and Menu
+    link expectations.
+  - [Changes Rows](../../docs/protocol/mokly-variant-navigation.md#changes-rows),
+    [Tree](../../docs/protocol/mokly-shell-design-navigation.md#tree),
+    [Transitions](../../docs/protocol/mokly-shell-design-catalogue.md#transitions),
+    [Navigation Controls](../../docs/protocol/mokly-design-links-navigation.md#navigation-controls),
+    [Screen Variants](../../docs/protocol/mokly-design-links-navigation.md#screen-variants),
+    [Component Pages](../../docs/protocol/mokly-component-design.md#component-pages),
+    and [Storybook Stories](../../docs/protocol/mokly-component-design-inventory.md#storybook-stories).
+- **Reason:** The shared fix also reaches the removal mockups outside the
+  Storybook stories branch, where a separate item covers the link decision.
 
 - **Source:** Review.
 - **Category:** Mockup.
 - **Terms:**
-  - **Changes filter:** the catalogue filter that lists changed, added,
-    moved, and removed entries. The All filter lists the whole catalogue.
-  - **Aggregate row:** an unmodified parent row that the Changes filter shows,
-    because its list holds a changed, added, or removed variant.
-  - **Picture:** a drawn control without an address. A Canvas mockup draws a
-    control as a picture when no artboard shows its outcome.
-  - **Branch fixture:** the rows and the row targets of one depicted branch,
-    such as the stories branch in `canvas/stories/parts/branch.ts`.
+  - **Changes filter:** The catalogue filter that lists changed, added, moved,
+    and removed entries. The All filter lists the whole catalogue.
+  - **Aggregate row:** An unmodified parent row that Changes shows because
+    one of its variants is in Changes.
+  - **Picture:** A drawn control without an address, used when no artboard
+    shows its outcome.
+  - **Artboard:** One mockup page that shows a specific viewer state.
+  - **Branch fixture:** The rows and targets for a depicted branch, a sample
+    catalogue with its own changes.
 - **Background:**
-  - The section "Changes Rows" of `docs/protocol/mokly-variant-navigation.md`
-    says that an aggregate row "opens its first visible changed variant". A
-    parent that changed itself keeps the parent as the destination.
-  - `packages/viewer/src/shell/changes_activation.ts:97-124` implements this
-    rule, and a removed variant counts as a changed row. The browser test
-    "Changes opens the first changed variant of an unmodified parent", at
-    `tests/browser/comparison_variants.spec.ts:44`, covers it.
-  - The design links rule at `docs/protocol/mokly-design-links-navigation.md:11-12`:
-    a control opens the Canvas artboard that shows its outcome. A control
-    without one is a depiction, a picture.
-  - `CanvasCatalogue` draws every Canvas catalogue. The selected row opens the
-    shown artboard. Each other row opens its entry in the view's `targets`, or
-    keeps its own `to`. A row with neither is a picture.
-  - The design library view marks as current the selected row and each row
-    that opens the shown artboard. So a second link to the shown artboard
-    draws a second selected row.
-  - Three Canvas branches hold an aggregate row: the Menu on the stories
-    branch, the Action on the removal branch, and Welcome on the
-    removed-variant branch.
-  - A fixture marks an aggregate row with `changed: true`, the same field as a
-    changed parent. The Action branch, the direct-change branch, and the
-    removal branch share one Action row, `ACTION_ROWS`. The Action changed on
-    the first two branches only.
-  - The shipped tree marks an aggregate row with `data-changed-variants="true"`
-    and no `data-changed`. `tests/browser/comparison_variants.spec.ts:51` and
-    `tests/browser/serve_removed_evidence.spec.ts:183` check this. The design
-    library draws `data-changed="true"`, because `rowLink` always sets
-    `changedVariants: false`.
-- **Problem:** Each branch fixture must work out the target of its aggregate
-  row by hand, and no shared code knows which rows are aggregate rows. The
-  stories fixture first sent the Menu row of the Changes filter to the Menu's
-  own page in All. The branch fixed that on 2026-11-25 with a local rule. The
-  removal branch still draws its Action row as a picture where the product
-  opens the removed Compact.
-- **Screenshot:** The finding asked for a picture of the page that the Menu
-  row opens from desktop Failed story in Changes. It boxes the All filter and
-  the selected Menu row there. No picture was saved. Before the direct fix,
-  the Menu row opened `design/canvas/stories/storybook`, the Menu's own page
-  in the All filter.
-- **Impact if no action:** Each new grouped change in a Canvas fixture can
-  again send its parent row to the wrong artboard. The mockups then depict
-  the wrong behaviour for a grouped change.
-- **Root question:** How does every Canvas catalogue in the Changes filter
-  send an aggregate row where the product sends it?
-- **Options:** The letters follow the options of the review finding and of
-  its finding check on the source branch. A and B pointed the Menu row at
-  fixed or looked-up destinations in each Changes tab. The check replaced
-  them with D, because on Expanded's own artboards they linked the Menu row
-  to the shown artboard. The branch applied D in
-  `canvas/stories/parts/branch.ts`.
-  - **C.** Give the shared catalogue the rule for aggregate rows. Effort:
-    Medium.
-    - Add a row field that marks an aggregate row, such as
-      `changedVariants`. Add it to the row schema of the design library's
-      `catalogue-navigation`.
-    - Map that field in `rowLink` in place of `false`. The depicted row then
-      carries `data-changed-variants="true"`, as the shipped tree does.
-      Remove `changed: true` from each aggregate row.
-    - In the Changes filter, let `CanvasCatalogue` give a marked row the
-      target of its first changed or removed variant row. Take the target of
-      that row for the tab that the right panel shows.
-    - Migrate the fixtures of the three branches, and remove the local rule
-      of the stories fixture.
-    - Split the shared Action row. It is a changed parent on two branches and
-      an aggregate row on the removal branch.
-    - The sample rows of `variant_nav_data.ts:31`, which the design library
-      draws as pictures, can carry the mark too.
-    - State the shared rule in the section "Screen Variants" of
-      `docs/protocol/mokly-design-links-navigation.md`. Let the stories
-      bullet at `docs/protocol/mokly-component-design-inventory.md:117-119`
-      follow it.
-  - **D.** Keep a local rule in each fixture, as the stories fixture does now.
-    The parent row opens the artboard of its first changed variant on the
-    same tab. It is a picture where that variant is the selected row. The
-    next fixture must repeat the rule, and the removal branch lacks it today.
+  - The rule of 2026-12-02 in
+    [Changes Rows](../../docs/protocol/mokly-variant-navigation.md#changes-rows)
+    opens the parent entry from its catalogue row. Inspect's Variants list
+    opens individual variants. The parent's dot comes from its variants.
+    The unmodified parent adds no change to the count. The [Tree rule](../../docs/protocol/mokly-shell-design-navigation.md#tree)
+    permits the Changes filter to stay selected while the active row remains
+    visible.
+  - `tests/browser/comparison_variants.spec.ts:56-79` checks the parent route,
+    variant mark, and filter. `tests/browser/serve_removed_evidence.spec.ts:188-201`
+    checks the mark and Inspect label when the only variant was removed.
+  - `CanvasCatalogue` gives the active row the shown artboard. Each other row
+    takes its key's entry in the view's `targets`, or its own `to`. A row
+    without either is a picture. Navigation Controls keeps the panel tab
+    where the entry has an artboard on it. Transitions keeps links inside
+    the depicted branch.
+  - The design library derives `changedVariants` and the parent's current
+    state from the child records. The active key and links to the shown
+    artboard also participate in the current-state check.
+  - Three branches have an aggregate row. The Menu opens its own Changes
+    filter artboard from Inspect. Its row on Expanded's Changes tab is a
+    picture because the Menu has no matching artboard. Welcome stands for
+    its removed variant Save failed. Its row is a picture on that separate
+    branch, whose All filter is also a picture.
+  - The removal branch reuses `ACTION_ROWS` from the Action and direct-change
+    branches, where the parent itself changed. On the removal branch, the
+    Action is unmodified and Compact is removed. Commit `a52bb078a` (#646)
+    added the Action link to Compact for both tabs on 2026-12-02.
+  - [Component Pages](../../docs/protocol/mokly-component-design.md#component-pages)
+    describes the prototype's return to Compact from the Action row. The
+    same section calls for an aggregate mark when only a variant changed.
+  - The product sets `data-changed-variants="true"` and omits
+    `data-changed` for an aggregate row. The removal fixture sets
+    `changed: true` on Action and omits the flag on Compact. The design
+    tree renders `data-changed="true"` on Action. See
+    `tests/browser/comparison_variants.spec.ts:62-63`,
+    `tests/browser/serve_removed_evidence.spec.ts:189-191`, and
+    `packages/ui/src/catalogue-tree/tree-link.tsx:91-92`.
+- **Problem:** Fixture code still selects destinations separately for each
+  branch. The Action row opens Compact from Farewell on each tab and links to
+  the shown artboard when Compact is selected. The removal fixture also
+  depicts a direct change to the Action.
+- **Impact if no action:** A new branch fixture can again send a parent row to
+  a variant or to an artboard in the wrong filter, tab, or branch. A copied
+  parent flag can also depict a direct change where only its variant changed.
+- **Root question:** How do Canvas fixtures open each aggregate row's own
+  artboard and depict why the row appears in Changes?
+- **Options:** The letters come from the original review. A and B targeted
+  the Menu alone. D replaced them with a local rule. E was the current-row
+  guard. The options below use the current parent navigation rule.
+  - **D.** Keep destination maps local to each branch. Repair the Action
+    links using the Menu's parent-target rule. Use a picture when the branch
+    has no matching parent artboard. Split the removal branch's Action
+    record from the directly changed Action records and mark Compact's
+    variant record so the library derives the dot. Update Component Pages
+    and the removal link expectations. Each future fixture must follow the
+    same rules. Use the link outcome approved in the removal item.
     Effort: Small for each fixture.
-  - **E.** In `CanvasCatalogue`, draw a row as a picture when its link opens
-    the shown artboard. The selected row keeps its link. Alone, E corrects no
-    wrong target. In the build of 2026-11-24, no design view of 664 marked
-    two catalogue rows current, so E alone changes no view. Effort: Small.
-  - **F.** Replace the target tables of every fixture with one registry of
-    Canvas artboards, by entry, filter, and tab. Each catalogue then derives
-    every row link, the aggregate target, and the picture. F migrates every
-    Canvas catalogue fixture and the design links table. Effort: Large.
+  - **C.** Share the parent destination lookup in `CanvasCatalogue`. Give
+    each depicted branch its parent artboards by entry, filter, and panel
+    tab. Apply the same lookup to Menu, Action, and Welcome. When the
+    branch has no matching parent artboard, draw a picture. A selected
+    entry's own visible row keeps its self-link. A parent that inherits
+    current state from a variant still uses the parent's destination.
+    Correct the Action and Compact records on the removal branch. Use the
+    existing mark records for Menu and Welcome. Apply the approved outcome
+    of the removal item to both Farewell and both Compact artboards.
+    Update the link expectations and the affected design navigation,
+    Component Pages, and inventory text.
+    Effort: Medium.
+  - **F.** Replace the Canvas fixture target maps with one registry of all
+    Canvas artboards, keyed by depicted branch, entry, filter, and tab. Use
+    it for every catalogue link and picture. Correct the removal marks and
+    design docs as in C. This migrates other entries and their design links
+    too. Effort: Large.
 - **Left out:**
-  - Hiding the parent row in the Changes filter: the variant navigation
-    contract requires the parent group.
-  - A picture on every artboard of a branch: where an artboard shows the
-    outcome, it breaks the design links rule.
-  - A change to the product: it already follows the rule, and its browser
-    test covers it.
-  - A design catalogue check for the class: it needs the mark that C adds,
-    and a new check needs the user's approval.
-- **Wider fix:** C with E. On the artboards of the first changed variant, the
-  target that C derives is the shown artboard, so C needs the guard of E.
+  - Hiding the aggregate row breaks the Changes Rows rule.
+  - Linking a parent to the first changed variant breaks the rule of
+    2026-12-02.
+  - Drawing every aggregate row as a picture breaks the design links rule
+    where a parent artboard shows the outcome.
+  - E turned a row into a picture if its link opened the shown artboard.
+    It kept the selected row's self-link. The original finding recorded
+    zero duplicate current rows across 664 design views on 2026-11-24.
+    E alone cannot change which entry a parent link opens.
+  - Changing product navigation would replace the rule that its browser
+    test already checks. A new repository-wide check needs approval.
+- **Wider fix:** C. One lookup prevents this error for aggregate rows. The
+  shared design library already derives their mark and current state.
 - **Previous examples:**
-  - Commit `549ab00a9` added the first-changed-variant rule to the product on
-    2026-09-20.
-  - Commit `54e0a948e` sent the Menu row of the stories branch to the Menu's
-    own page.
-  - `design/canvas/outcomes/removed-variant` draws Welcome's aggregate row as
-    a picture by hand, because its first changed variant is the selected row.
+  - Commit `549ab00a9` added the previous first-changed-variant rule to the
+    product on 2026-09-20.
+  - Commit `54e0a948e` initially made the Menu row open the Menu's All page.
+    Commit `0bab89816` used the earlier rule on 2026-11-25. The current
+    fixture opens the Menu's Changes filter page on Inspect.
+  - Commit `a52bb078a` retargeted the Action row to Compact when the tree
+    stopped listing variants.
 - **Related:** [removal-branch-action-row-target.md](removal-branch-action-row-target.md)
-  records the wrong Action row of the removal branch. C with E also fixes it,
-  so the branch that applies C with E deletes that item too.
-- **Recommendation:** C with E. One rule in the shared catalogue sends every
-  aggregate row where the product sends it. E keeps the artboards of the
-  first changed variant free of a second selected row.
-- **Action:** fix after merge, apply C and E, because C changes the shared
-  catalogue and the rows of artboards outside the Storybook mockups.
+  holds the decision about the removal links. The branch that applies C
+  and the approved removal option closes both items.
+  [ui-design-package-import.md](ui-design-package-import.md) shares the
+  catalogue-library files and tracks their repository-path imports.
+  [canvas-narrow-desktop-dock-links.md](canvas-narrow-desktop-dock-links.md)
+  covers separate dock links on Farewell's Changes artboard and the two
+  removed-variant artboards.
+  [package-pictures-act-like-controls.md](package-pictures-act-like-controls.md)
+  covers the pointer cursor and hover styling of pictures that the shared
+  rule can produce.
+  [storybook-row-rule-single-source.md](storybook-row-rule-single-source.md)
+  shares the stories branch file and covers its link to published Storybook.
+- **Recommendation:** C. It gives every aggregate row the same destination
+  rule while keeping the branch-specific artboards and existing mark logic.
+- **Action:** ask the user, because C depends on the removal item. Its
+  options replace the prototype links that #646 added to main.
+
+The [source item before the rule changed](https://github.com/mokly-ai/mokly/blob/68e0ccdf7bfcf98ac2479fa6348180f241052bb0/plans/follow-ups/canvas-aggregate-row-targets.md)
+records the earlier options.
