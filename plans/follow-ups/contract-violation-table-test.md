@@ -14,7 +14,7 @@
   `crates/mokly-model/src/_tests_/public_contract_tests.rs:1`,
   `crates/mokly-model/src/_tests_/public_reader_tests.rs:105-107` and lines
   115-139, `crates/mokly-model/src/_tests_/usage_context_tests.rs:140-145`,
-  `crates/mokly-model/src/_tests_/detail_context_tests.rs:107-140`,
+  `crates/mokly-model/src/_tests_/detail_context_tests.rs:108-141`,
   `crates/mokly-model/src/_tests_/reader_tests.rs:8`,
   `crates/mokly-model/src/_tests_/comparison_eligibility_tests.rs:42-48`,
   line 60, and line 77,
@@ -69,7 +69,7 @@
       (`crates/mokly-model/src/versions.rs:8`, version 4 today).
     - The same commit added a rejected document for each of these rules.
       Today `workspace_lists_stay_on_parents_and_are_rejected_on_variants`
-      (`detail_context_tests.rs:107-140`) and the removed details of
+      (`detail_context_tests.rs:108-141`) and the removed details of
       `current_and_removed_detail_fences_are_exclusive`
       (`public_reader_tests.rs:137-161`) assert `Workspace`, and
       `all_versioned_boundaries_reject_versions_before_payloads`
@@ -137,6 +137,10 @@
   variant. Its option D removes `ElementPlacement` and its rejected maps in
   `cases.json`, so the enum then has 67 variants, and the tests name 33 of
   them.
+  `plans/follow-ups/tag-checksum-work-bypasses-budget.md`: the same enum.
+  Its option A gives the element map reader `element_map::read` a typed
+  limit error. When that error is a new `ContractViolation` variant, the
+  enum has 69 variants, and the counts of this item change.
 - **Recommendation:** A. It is the test that the review proposed,
   and it gives every rule a rejected document without a new rejection. D
   best protects the codebase, but its exhaustive `match` adds a compile-time

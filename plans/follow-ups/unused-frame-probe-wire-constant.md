@@ -7,7 +7,7 @@
   scope that the options check of its plan found on 2026-12-01.
 - **Location:** `crates/mokly-model/src/versions.rs`,
   `crates/mokly-model/src/typescript.rs:57`,
-  `crates/mokly-model/README.md:10-11` and `:198-199`,
+  `crates/mokly-model/README.md:10-11` and `:209-210`,
   `packages/frame/src/probe/schema.ts`, and
   `docs/protocol/mokly-format-versions.md` (Version Inventory).
 - **Reason:** The branch that found it changes the comparison generation, not
@@ -39,7 +39,7 @@
       `crates/mokly-model/README.md` offers the crate to external receivers
       through a Git dependency, so an outside reader is in doubt.
     - `crates/mokly-model/README.md:10-11` says that the crate owns the
-      independent format numbers in `versions`, and lines 198-199 say that
+      independent format numbers in `versions`, and lines 209-210 say that
       `src/versions.rs` holds every one. No protocol doc names the constant.
   - On 2026-11-04, commit `7058b0dde` (#286) renamed `INSPECTOR_WIRE`, value
     2, to `FRAME_PROBE_WIRE`, value 3, with wire version 3. Commit
