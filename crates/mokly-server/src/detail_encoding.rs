@@ -44,7 +44,13 @@ impl DetailEncoder for EncodedDetails {
                 .detail_id
                 .clone_from(&encoded.detail_id);
         }
-        Ok(RevisionFile::new(json_file(encoded.bytes)))
+        let revision_range = encoded
+            .revision_range
+            .ok_or(detail_encoding::EncodeError::Slots)?;
+        Ok(RevisionFile::with_revision_range(
+            json_file(encoded.bytes),
+            revision_range,
+        ))
     }
 }
 
@@ -60,3 +66,7 @@ impl From<detail_encoding::EncodeError> for crate::error::ServerError {
         InternalError::Detail { source }.into()
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/detail_encoding_tests.rs"]
+mod detail_encoding_tests;

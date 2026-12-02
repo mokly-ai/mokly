@@ -13,9 +13,10 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::build::{BuildChanges, BuildError, BuildServiceMock, BuildSummary, PreparedBuild};
 use crate::cancellation::{Cancellation, CancellationMock};
-use crate::static_build::{Builder, DrainMock, PhasesMock, TimestampMock};
+use crate::static_build::{Builder, DrainMock, TimestampMock};
 
 use super::support::{Case, artifact, catalogue, config, open_stage, record, step, warning};
+use super::warning_support::{AssemblyCase, WarningReports, phases};
 
 pub(super) fn mocks(case: Case, events: Arc<Mutex<Vec<&'static str>>>) -> (Builder, Unimock) {
     mocks_with_cancellation(case, events, None)
@@ -26,12 +27,34 @@ pub(super) fn mocks_with_cancellation(
     events: Arc<Mutex<Vec<&'static str>>>,
     supplied: Option<Arc<dyn Cancellation>>,
 ) -> (Builder, Unimock) {
+    build_mocks(case, events, supplied, WarningReports::default())
+}
+
+pub(super) fn mocks_with_reports(
+    case: Case,
+    events: Arc<Mutex<Vec<&'static str>>>,
+    reports: WarningReports,
+) -> (Builder, Unimock) {
+    build_mocks(case, events, None, reports)
+}
+
+fn build_mocks(
+    case: Case,
+    events: Arc<Mutex<Vec<&'static str>>>,
+    supplied: Option<Arc<dyn Cancellation>>,
+    reports: WarningReports,
+) -> (Builder, Unimock) {
     let renders = case.fail != "fingerprint";
     let protects = !matches!(case.fail, "fingerprint" | "render");
     let warned = protects && case.fail != "protect";
     let stages = warned;
     let assembles = stages && case.fail != "stage";
-    let verifies = assembles && case.fail != "assemble";
+    let verifies = assembles
+        && case.fail != "assemble"
+        && !matches!(
+            case.assembly,
+            AssemblyCase::StrictWarning | AssemblyCase::TooLarge
+        );
     let finished = verifies && case.fail != "verify";
     let installs = finished
         && !case.cancelled
@@ -94,6 +117,7 @@ pub(super) fn mocks_with_cancellation(
                     if let Some(metadata) = input.publication {
                         assert_eq!(metadata.exported_at, "2026-10-15T12:00:00.000Z");
                     }
+                    case.assembly.emit(input.warnings)?;
                     Ok(artifact())
                 })),
         )
@@ -145,28 +169,7 @@ pub(super) fn mocks_with_cancellation(
                 })),
         )
     };
-    let phases = if !renders {
-        Unimock::new(())
-    } else if !warned {
-        Unimock::new(PhasesMock::start.each_call(matching!(_)).returns(()))
-    } else if case.ready {
-        let warnings = events.clone();
-        let changes = events.clone();
-        Unimock::new((
-            PhasesMock::start.each_call(matching!(_)).returns(()),
-            PhasesMock::warnings
-                .next_call(matching!(_))
-                .answers_arc(Arc::new(move |_, _| record(&warnings, "warnings"))),
-            PhasesMock::changes
-                .next_call(matching!((changes) if matches!(changes, BuildChanges::Ready(_))))
-                .answers_arc(Arc::new(move |_, _| record(&changes, "changes"))),
-        ))
-    } else {
-        Unimock::new((
-            PhasesMock::start.each_call(matching!(_)).returns(()),
-            PhasesMock::warnings.some_call(matching!(_)).returns(()),
-        ))
-    };
+    let phases = phases(renders, warned, case.ready, events.clone(), reports);
     let cancellation = supplied.unwrap_or_else(|| {
         let drained = events.clone();
         let queried = events.clone();

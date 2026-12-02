@@ -3,52 +3,75 @@ import { test } from "node:test";
 
 import { act, fireEvent } from "@testing-library/react";
 
-import type { DeploymentFileV1 } from "@mokly/model";
+import { currentDocumentPath } from "@mokly/model";
+
+import { viewRoute } from "../src/navigation/routes.js";
 
 import { detailFileFixture, indexFixture } from "./catalogue_reader_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
-import { HOME } from "./refresh_publication_fixtures.js";
+import { HOME, HOME_URL, ORIGIN } from "./refresh_publication_fixtures.js";
 import {
   registerShellDocument,
   renderPublicationShell,
 } from "./refresh_shell_fixture.js";
 
-test("an unvisited screen variant waits for the deployment check of its held family", async (t) => {
-  registerShellDocument(t);
-  const index = indexFixture();
-  const source = new FakeDataSource(false, true);
-  const { view } = await renderPublicationShell(index, [], [], source);
-  const request = { path: HOME };
-  const preview = () => view.container.querySelector("iframe");
-  await act(async () => {
-    source.detail(HOME).resolve(detailFileFixture(request));
-    await flush();
-  });
-  assert.ok(preview());
-  assert.equal(source.deployments.length, 0);
+const INSTALLED_ID = "a".repeat(64);
+const emptyDocument = `${ORIGIN}/${currentDocumentPath(viewRoute("product/browse/home/empty", "desktop"))}`;
 
-  const nextDeployment: DeploymentFileV1 = {
-    schemaVersion: 1,
-    deploymentId: "1".repeat(64),
-  };
-  const variant = view.getByRole("link", { name: "Empty" });
-  await act(async () => {
-    fireEvent.click(variant);
-    await flush();
-  });
-  assert.deepEqual(
-    source.details.map(({ input }) => input),
-    [request],
-  );
-  assert.deepEqual(
-    { checks: source.deployments.length, preview: preview() !== null },
-    { checks: 1, preview: false },
-  );
+for (const { name, reply, document, replacements } of [
+  {
+    name: "a different deployment replaces the route before Empty mounts",
+    reply: { schemaVersion: 1, deploymentId: "1".repeat(64) },
+    document: null,
+    replacements: 1,
+  },
+  {
+    name: "the installed deployment releases the wait for Empty",
+    reply: { schemaVersion: 1, deploymentId: INSTALLED_ID },
+    document: emptyDocument,
+    replacements: 0,
+  },
+  {
+    name: "a rejected deployment request releases the wait for Empty",
+    reply: new Error("deployment file unavailable"),
+    document: emptyDocument,
+    replacements: 0,
+  },
+] as const)
+  test(name, async (t) => {
+    registerShellDocument(t, `${HOME_URL}?viewport=desktop`);
+    const index = indexFixture((raw) => (raw.deploymentId = INSTALLED_ID));
+    const source = new FakeDataSource(false, true);
+    const { view } = await renderPublicationShell(index, [], [], source);
+    const request = { path: HOME };
+    const preview = () => view.container.querySelector("iframe");
+    await act(async () => {
+      source.detail(HOME).resolve(detailFileFixture(request));
+      await flush();
+    });
+    assert.ok(preview());
+    assert.equal(source.deployments.length, 0);
 
-  await act(async () => {
-    source.deployment().resolve(nextDeployment);
-    await flush();
+    const variant = view.getByRole("link", { name: "Empty" });
+    await act(async () => {
+      fireEvent.click(variant);
+      await flush();
+    });
+    assert.deepEqual(
+      { checks: source.deployments.length, preview: preview() !== null },
+      { checks: 1, preview: false },
+    );
+
+    await act(async () => {
+      const pending = source.deployment();
+      if (reply instanceof Error) pending.reject(reply);
+      else pending.resolve(reply);
+      await flush();
+    });
+    assert.equal(preview()?.src ?? null, document);
+    assert.equal(source.deploymentChanges, replacements);
+    assert.deepEqual(
+      source.details.map(({ input }) => input),
+      [request],
+    );
   });
-  assert.equal(source.deploymentChanges, 1);
-  assert.equal(preview(), null);
-});

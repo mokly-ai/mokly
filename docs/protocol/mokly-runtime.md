@@ -99,8 +99,8 @@ warnings, and writes the static site into the directory `--out` names,
 writes the shell stub per route, the index, the entry details, every
 document, the comparison generation, the viewer bundle, styles, and fonts
 under the [static build contract](./mokly-export.md) and the
-[static delivery contract](./mokly-export-delivery.md). An error fails the
-command before any file is written. With `--strict`, a warning fails it too.
+[static delivery contract](./mokly-export-delivery.md). An error or, with `--strict`,
+[a counted warning](./mokly-build-warnings.md#strict-mode) fails the command before installation.
 The output transaction stages the whole site, replaces the output directory
 in one step, and rolls back on failure, so the last successful output stays
 in place. A validation-only run is a build to a temporary directory.

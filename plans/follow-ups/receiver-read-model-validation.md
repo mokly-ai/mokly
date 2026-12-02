@@ -199,12 +199,13 @@
      same format numbers.
   2. Before Complete succeeds, read `mokly-viewer/index.json` with
      `readers::index_lenient`.
-  3. Read each current detail file with `readers::detail_lenient`. Then
-     check it with `detail_context::validate_family` against that index,
-     which also requires the family of the index in index order, and
-     share one `UsageSchemas` across the upload. With entry detail version 5,
-     each current detail file is a family file, and the check takes the
-     component schemas from the component family files of the upload.
+  3. Read each current detail file once with `readers::detail_lenient`. Then
+     check it with `validate_family` of one
+     `mokly_model::family_validation::FamilyValidation` for the upload, which
+     also requires the family of the index in index order. With entry detail
+     version 5, each current detail file is a family file. Build the
+     validation from the index and the decoded component family files, which
+     supply the component schemas, so read those files first.
   4. Read each removed detail file, a historical file under entry detail
      version 5, with `readers::detail_lenient`. Add no rule that the readers
      do not apply.

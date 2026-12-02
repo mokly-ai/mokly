@@ -55,6 +55,17 @@ export function routeDetailRequests(
   return [...paths].map((path) => ({ path }));
 }
 
+/** Compare the ordered file keys of two route requests. */
+export function sameDetailKeys(
+  left: readonly string[],
+  right: readonly string[],
+): boolean {
+  return (
+    left.length === right.length &&
+    left.every((key, index) => key === right[index])
+  );
+}
+
 /** The identity of the entry one route renders, independent of object identity. */
 export function routeKey(route: ShellRoute): string {
   return route.view.kind === "target"

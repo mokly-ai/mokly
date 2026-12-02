@@ -1,28 +1,36 @@
 /**
- * An entry detail's `reasons` under the shell delivery contract: the review
- * v8 reason shapes, copied without content checks. A pair whose reasons
- * disagree with the index stays accepted.
+ * Reason lists on decoded detail members and their treatment by the fence.
  */
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import type { EntryChangeReason } from "@mokly/model";
+
 import { fenceDetail } from "../src/catalogue/detail_fences.js";
-import { readEntryDetail } from "../src/catalogue/detail_reader.js";
+import {
+  decodeEntryDetail,
+  readEntryDetail,
+} from "../src/catalogue/detail_reader.js";
 
 import { indexFixture, rawDetailFixtures } from "./catalogue_reader_fixture.js";
-
-type Raw = Record<string, unknown>;
 
 const RETIRED =
   "9222f823b4a0d8a23e201436f42c7d624b675f318bc496b635d18fb9f5a4806e";
 
-function current(path: string, reasons?: unknown): Raw {
+function current(path: string, reasons?: readonly EntryChangeReason[]) {
   const file = rawDetailFixtures().current[path]!;
-  const member = file.entries[0]! as Raw;
+  const member = file.entries[0]!;
   if (reasons === undefined) delete member.reasons;
-  else member.reasons = reasons;
+  else member.reasons = [...reasons];
   return file;
+}
+
+function decodedReasons(file: unknown) {
+  return decodeEntryDetail(readEntryDetail(file)).map((member) => ({
+    path: member.entry.path,
+    ...(Object.hasOwn(member, "reasons") ? { reasons: member.reasons } : {}),
+  }));
 }
 
 /** The fixture index while its Changes are still pending. */
@@ -48,59 +56,70 @@ function pendingIndex() {
   });
 }
 
-test("a detail copy keeps every reason shape and its order", () => {
-  for (const [path, reasons] of [
-    ["components/action", []],
-    ["components/action", [{ kind: "implementation" }]],
-    [
-      "product/browse/home",
-      [
-        { kind: "added" },
-        { kind: "dependency", path: "static/a.css" },
-        { kind: "dependency", path: "static/b.css" },
-        { kind: "implementation" },
-        { kind: "inputs" },
-        { kind: "material" },
-        { kind: "metadata" },
-        { kind: "removed" },
-        { kind: "structure" },
-      ],
-    ],
-    [
-      "tour",
-      [
-        { kind: "screen", screenPath: "product/browse/details" },
-        { kind: "screen", screenPath: "product/browse/home" },
-      ],
-    ],
-  ] as const)
-    assert.deepEqual(
-      readEntryDetail(current(path, reasons)).entries[0]!.reasons,
-      reasons,
-    );
-  assert.equal(
-    Object.hasOwn(readEntryDetail(current("guide")).entries[0]!, "reasons"),
-    false,
-  );
-  assert.equal(
-    readEntryDetail(
-      current("product/browse/home", [
-        { kind: "dependency", path: "static/\u{10000}.css" },
-        { kind: "dependency", path: "static/\u{e000}.css" },
-      ]),
-    ).entries[0]!.reasons?.length,
-    2,
-  );
+test("the decoder keeps different reasons on the component parent and variant", () => {
+  const file = current("components/action", [{ kind: "implementation" }]);
+  file.entries[1]!.reasons = [{ kind: "inputs" }];
+  assert.deepEqual(decodedReasons(file), [
+    { path: "components/action", reasons: [{ kind: "implementation" }] },
+    { path: "components/action/default", reasons: [{ kind: "inputs" }] },
+  ]);
 });
 
-test("a reason copy keeps additive fields", () => {
-  const detail = current("product/browse/home", [
-    { kind: "dependency", path: "static/a.css", later: 1 },
-    { kind: "material", later: { nested: true } },
+test("the decoder distinguishes an empty reason list from an absent list", () => {
+  assert.deepEqual(decodedReasons(current("components/action", [])), [
+    { path: "components/action", reasons: [] },
+    { path: "components/action/default" },
   ]);
-  assert.deepEqual(readEntryDetail(detail).entries[0]!.reasons, [
+  assert.deepEqual(decodedReasons(current("guide")), [{ path: "guide" }]);
+});
+
+test("the decoder keeps ordered review reasons on the screen parent", () => {
+  const reasons = [
+    { kind: "added" },
+    { kind: "dependency", path: "static/a.css" },
+    { kind: "dependency", path: "static/b.css" },
+    { kind: "implementation" },
+    { kind: "inputs" },
+    { kind: "material" },
+    { kind: "metadata" },
+    { kind: "removed" },
+    { kind: "structure" },
+  ] as const;
+  assert.deepEqual(decodedReasons(current("product/browse/home", reasons)), [
+    { path: "product/browse/home", reasons },
+    { path: "product/browse/home/empty" },
+  ]);
+});
+
+test("the decoder keeps the use case's ordered screen reasons", () => {
+  const reasons = [
+    { kind: "screen", screenPath: "product/browse/details" },
+    { kind: "screen", screenPath: "product/browse/home" },
+  ] as const;
+  assert.deepEqual(decodedReasons(current("tour", reasons)), [
+    { path: "tour", reasons },
+  ]);
+});
+
+test("the decoder preserves the dependency paths in their supplied order", () => {
+  const reasons = [
+    { kind: "dependency", path: "static/\u{10000}.css" },
+    { kind: "dependency", path: "static/\u{e000}.css" },
+  ] as const;
+  assert.deepEqual(decodedReasons(current("product/browse/home", reasons)), [
+    { path: "product/browse/home", reasons },
+    { path: "product/browse/home/empty" },
+  ]);
+});
+
+test("decoded reasons keep additive fields", () => {
+  const reasons = [
     { kind: "dependency", path: "static/a.css", later: 1 },
     { kind: "material", later: { nested: true } },
+  ] as const;
+  assert.deepEqual(decodedReasons(current("product/browse/home", reasons)), [
+    { path: "product/browse/home", reasons },
+    { path: "product/browse/home/empty" },
   ]);
 });
 
@@ -108,7 +127,7 @@ test("the fence keeps a pair whose reasons disagree with the index", () => {
   // A detail written before decision D1 has no reasons, and a host can pair
   // its own records; Details then ignore what the index does not list.
   const index = indexFixture();
-  const fence = (path: string, reasons?: unknown) =>
+  const fence = (path: string, reasons?: readonly EntryChangeReason[]) =>
     fenceDetail(index, { path }, readEntryDetail(current(path, reasons))).kind;
   for (const [path, reasons] of [
     ["product/browse/home", [{ kind: "material" }]],
@@ -122,7 +141,7 @@ test("the fence keeps a pair whose reasons disagree with the index", () => {
     assert.equal(fence(path, reasons), "accepted", `${path} ${reasons}`);
   const pending = pendingIndex();
   const home = { path: "product/browse/home" };
-  for (const reasons of [undefined, [{ kind: "material" }]])
+  for (const reasons of [undefined, [{ kind: "material" }]] as const)
     assert.equal(
       fenceDetail(pending, home, readEntryDetail(current(home.path, reasons)))
         .kind,
@@ -137,8 +156,11 @@ test("a removed detail carries its removed reason", () => {
     path: "product/browse/home/retired",
     snapshotId: RETIRED,
   };
-  assert.deepEqual(readEntryDetail(structuredClone(raw)).entries[0]!.reasons, [
-    { kind: "removed" },
+  assert.deepEqual(decodedReasons(raw), [
+    {
+      path: "product/browse/home/retired",
+      reasons: [{ kind: "removed" }],
+    },
   ]);
   assert.equal(
     fenceDetail(index, request, readEntryDetail(structuredClone(raw))).kind,

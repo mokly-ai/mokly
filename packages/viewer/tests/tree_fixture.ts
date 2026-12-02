@@ -1,6 +1,10 @@
 /** Generated records and explicit index trees for navigation unit tests. */
 
-import type { CatalogueNode, EntryKind } from "@mokly/model";
+import type {
+  CatalogueComponentVariant,
+  CatalogueNode,
+  EntryKind,
+} from "@mokly/model";
 
 import type {
   ShellCatalogueReadModel,
@@ -14,8 +18,18 @@ import {
   publishedDocument,
   publishedPage,
   publishedScreen,
+  publishedScreenVariant,
   publishedUseCase,
 } from "./published_entries_fixture.js";
+
+function publishedComponentVariant(
+  path: string,
+  title: string,
+  variantOf: string,
+): CatalogueComponentVariant {
+  const { detailId: _detailId, ...component } = publishedComponent(path, title);
+  return { ...component, variantOf };
+}
 
 /** Complete generated entry data, without held detail usage. */
 export function treeRecord(
@@ -25,11 +39,16 @@ export function treeRecord(
   extra: { variantOf?: string; tags?: string[] } = {},
 ): ShellCatalogueRoutedEntry {
   const omitted = { status: "omitted" } as const;
+  const { variantOf, ...metadata } = extra;
   const record =
     kind === "screen"
-      ? publishedScreen(path, title)
+      ? variantOf === undefined
+        ? publishedScreen(path, title)
+        : publishedScreenVariant(path, title, "unmodified", variantOf)
       : kind === "component"
-        ? publishedComponent(path, title)
+        ? variantOf === undefined
+          ? publishedComponent(path, title)
+          : publishedComponentVariant(path, title, variantOf)
         : kind === "document"
           ? publishedDocument(path, title)
           : kind === "use-case"
@@ -39,7 +58,7 @@ export function treeRecord(
   if (record.kind === "screen" || record.kind === "component")
     return {
       ...record,
-      ...extra,
+      ...metadata,
       details,
       props: omitted,
       views: record.views.map((view) => ({
@@ -49,10 +68,10 @@ export function treeRecord(
       })),
     };
   if (record.kind === "page")
-    return { ...record, ...extra, details, documentKey: omitted };
+    return { ...record, ...metadata, details, documentKey: omitted };
   if (record.kind === "document")
-    return { ...record, ...extra, details, documentKeys: omitted };
-  return { ...record, ...extra, details };
+    return { ...record, ...metadata, details, documentKeys: omitted };
+  return { ...record, ...metadata, details };
 }
 
 export function entryNode(

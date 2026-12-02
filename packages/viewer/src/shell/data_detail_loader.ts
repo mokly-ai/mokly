@@ -8,6 +8,7 @@ import {
   startDeploymentCheck,
   type DetailOutcome,
 } from "./data_loading.js";
+import { sameDetailKeys } from "./data_requests.js";
 import type { ShellDataSource } from "./data_source.js";
 import type { ShellRoute } from "./routes.js";
 
@@ -71,9 +72,10 @@ export class DetailLoader {
       this.#visitedScreens.add(screen);
     const keys = requests.map(detailKey);
     const pageChanged =
-      this.#previousKeys !== undefined && !sameKeys(this.#previousKeys, keys);
+      this.#previousKeys !== undefined &&
+      !sameDetailKeys(this.#previousKeys, keys);
     this.#previousKeys = keys;
-    const wanted = new Set(requests.map(detailKey));
+    const wanted = new Set(keys);
     for (const [key, controller] of this.#loading)
       if (!wanted.has(key)) {
         controller.abort();
@@ -164,11 +166,4 @@ function currentScreenPath(route: ShellRoute): string | undefined {
   if (route.snapshot !== undefined || route.view.kind !== "target") return;
   const { entry } = route.view.target;
   return entry.kind === "screen" ? entry.path : undefined;
-}
-
-function sameKeys(left: readonly string[], right: readonly string[]): boolean {
-  return (
-    left.length === right.length &&
-    left.every((key, index) => key === right[index])
-  );
 }

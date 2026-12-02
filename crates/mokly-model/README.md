@@ -102,8 +102,10 @@ their re-encode comparison. Both detail readers check usage row instance
 keys and require positive counts.
 
 `detail_context::read` validates a current family file against its installed
-index. It checks that the file holds the members of the family in index order.
-For each entry it checks identity, revision, the content id of the family's
+index, and `family_validation::FamilyValidation` validates the decoded family
+files of one publication. Each checks that the file holds the members of the
+family in index order. For each entry it checks identity, revision, the
+content id of the family's
 index record, kind, exact views, and reason presence against ready included
 membership in the matching index record.
 `usage_context::validate` checks recorded props against component schemas,
@@ -114,6 +116,9 @@ cannot validate relationships that need this context.
 
 `UsageSchemas` compiles each used component schema once per publication.
 `detail_context::validate_with` shares that cache across its details and views.
+`FamilyValidation` borrows one index and builds its family layout and its
+`UsageSchemas` once, from the decoded component families, for every family
+file of the publication.
 
 `projection` selects current public fields explicitly. It builds the tree,
 index, and pending details from a validated model and the graph's input keys.
@@ -167,29 +172,43 @@ pinned to a reviewed, merged commit. Replace `{commit}` with that commit id:
 mokly-model = { git = "https://github.com/mokly-ai/mokly", rev = "{commit}" }
 ```
 
-Read each current family file of a publication with the receiver API, then
-check it against the index with one `UsageSchemas` for the publication.
-`components` holds the decoded component parents
-by path, which supply the schemas of the recorded usage props:
+Read each current family file of a publication once with the receiver API,
+and check it against the index with one `FamilyValidation`. Read the
+component families first, because they supply the schemas of the recorded
+usage props. `load` returns the text of the family file at a parent path:
 
 ```rust
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 
-use mokly_model::public_detail::EntryDetail;
-use mokly_model::readers::ReadError;
-use mokly_model::usage_schemas::UsageSchemas;
-use mokly_model::{detail_context, readers};
+use mokly_model::family_validation::FamilyValidation;
+use mokly_model::projection;
+use mokly_model::readers::{self, ReadError};
 
 fn receive(
     index_json: &str,
-    detail_files: &[&str],
-    components: &BTreeMap<String, EntryDetail>,
+    load: &mut dyn FnMut(&str) -> Result<String, ReadError>,
 ) -> Result<(), ReadError> {
     let index = readers::index_lenient(index_json)?;
-    let mut schemas = UsageSchemas::new(&index.components, components);
-    for detail_json in detail_files {
-        let entries = readers::detail_lenient(detail_json)?;
-        detail_context::validate_family(&entries, &index, &mut schemas)?;
+    let component_paths: BTreeSet<_> = index
+        .components
+        .iter()
+        .filter(|entry| entry.variant_of().is_none())
+        .map(|entry| entry.fields().entry.path.as_str())
+        .collect();
+    let component_families = component_paths
+        .iter()
+        .map(|path| readers::detail_lenient(&load(path)?))
+        .collect::<Result<Vec<_>, _>>()?;
+
+    let mut validation = FamilyValidation::new(&index, component_families.iter().flatten());
+    for family in &component_families {
+        validation.validate_family(family)?;
+    }
+    for path in projection::families(&index).into_keys() {
+        if !component_paths.contains(path) {
+            let family = readers::detail_lenient(&load(path)?)?;
+            validation.validate_family(&family)?;
+        }
     }
     Ok(())
 }

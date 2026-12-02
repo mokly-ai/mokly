@@ -19,7 +19,7 @@ import {
 } from "../catalogue/held_details.js";
 import { MoklyVersionError } from "../catalogue/version_error.js";
 
-import { routeDetailRequests, routeKey } from "./data_requests.js";
+import { routeDetailRequests, sameDetailKeys } from "./data_requests.js";
 import { reuseDetailFile } from "./data_reuse.js";
 import type { ShellDataSource } from "./data_source.js";
 import type { ShellRoute } from "./routes.js";
@@ -117,7 +117,7 @@ type RefreshOutcome =
 /**
  * Fetch the index and the current route's details, and require one revision
  * on both at or above the message's. The index is requested once more when
- * the pair disagrees; a route change while they load starts again.
+ * the pair disagrees. A route that needs different files starts again.
  */
 export async function loadRefresh(
   source: ShellDataSource,
@@ -134,8 +134,8 @@ export async function loadRefresh(
     const index = loaded.value;
     if (index.deploymentId !== installed.deploymentId)
       return { kind: "deployment" };
-    const requested = routeKey(route());
-    const requests = routeDetailRequests(index, route());
+    const requestedRoute = route();
+    const requests = routeDetailRequests(index, requestedRoute);
     const loadedDetails = await loadTransport(() =>
       Promise.all(
         requests.map((request) => source.loadDetail(request, index, signal)),
@@ -143,7 +143,15 @@ export async function loadRefresh(
     );
     if (loadedDetails.kind !== "loaded") return loadedDetails;
     const details = loadedDetails.value;
-    if (routeKey(route()) !== requested && restarts < 4) {
+    const destination = route();
+    if (
+      restarts < 4 &&
+      destination !== requestedRoute &&
+      !sameDetailKeys(
+        requests.map(detailKey),
+        routeDetailRequests(index, destination).map(detailKey),
+      )
+    ) {
       restarts += 1;
       attempt -= 1;
       continue;

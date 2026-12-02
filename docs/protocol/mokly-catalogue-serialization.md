@@ -100,12 +100,14 @@ them. A historical file holds those of its one entry, also for a variant.
 Each screen family file holds its own copy of a schema that other screens
 share, under the [controls decision](./mokly-component-controls.md#scope-and-user-behaviour).
 
-A family file must fit the 64 MiB file ceiling of the
-[export contract](./mokly-export.md#assembly-and-installation), which the
-upload and the receiver apply too. `build` and Serve warn when a family file
-passes half of the ceiling. A family file above the ceiling fails the build
-with `export-invalid`, and the message names the family and the fix: move
-variants to another entry, or pass less nested data. Decision: a family keeps
+A family file that `build` or `publish` writes must fit the 64 MiB file
+ceiling of the [export contract](./mokly-export.md#assembly-and-installation),
+which the upload and the receiver apply too. `build`, `publish` and Serve warn
+when a family file passes half of the ceiling. A family file above the ceiling
+fails `build` and `publish` with `export-invalid`, and the message names the
+family and the fix: move variants to another entry, or pass less nested data.
+Serve warns and still delivers the file. It writes no export and uploads
+nothing, so the ceiling does not apply to it. Decision: a family keeps
 one file within the ceiling, because the largest measured family file is
 about 1% of it, and a rare build failure costs less than a second file
 layout. A split of an oversized family into more files, part files, and a

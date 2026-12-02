@@ -240,6 +240,28 @@ test("a refresh restarts when the route changes while it loads", async () => {
   assert.equal(routeKey(current), "product\u0000");
 });
 
+test("a refresh reads one index and one family while the route moves to a family member", async () => {
+  const index = indexFixture((raw) => (raw.revision = 1));
+  let current = route("/view/product/browse/home/");
+  const destination = route("/view/product/browse/home/empty/");
+  const { source, calls } = scripted([index], (request) => {
+    current = destination;
+    return revised(request.path, 1);
+  });
+  const outcome = await loadRefresh(
+    source,
+    indexFixture(),
+    () => current,
+    1,
+    signal,
+  );
+  assert.equal(outcome.kind, "accepted");
+  assert.deepEqual(calls, {
+    indexes: 1,
+    details: [{ path: "product/browse/home" }],
+  });
+});
+
 test("a refresh from another deployment or format does not install", async () => {
   const moved = scripted(
     [indexFixture((raw) => (raw.deploymentId = OTHER))],

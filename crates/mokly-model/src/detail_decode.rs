@@ -3,7 +3,7 @@
 use serde_json::Value;
 
 use crate::detail_placement::{family_paths_valid, owns_head_fields, visual};
-use crate::detail_validation::{invalid, validate};
+use crate::detail_validation::{invalid, validate_head, validate_member};
 use crate::public_detail::{DetailEntry, DetailView, EntryDetail, Workspace};
 use crate::public_detail_file::{DetailFileUsage, DetailFileView, DetailRecords, EntryDetailV5};
 use crate::read_contract::ContractViolation;
@@ -75,6 +75,7 @@ pub(crate) fn entries(value: EntryDetailV5) -> Result<Vec<EntryDetail>, ReadErro
     {
         return Err(invalid(ContractViolation::Workspace));
     }
+    let mut validator = None;
     file.entries
         .into_iter()
         .enumerate()
@@ -114,7 +115,10 @@ pub(crate) fn entries(value: EntryDetailV5) -> Result<Vec<EntryDetail>, ReadErro
                     input_changes: workspace.input_changes,
                 }),
             };
-            validate(&detail)?;
+            if position == 0 {
+                validator = validate_head(&detail)?;
+            }
+            validate_member(&detail, validator.as_ref().filter(|_| owns_fields))?;
             Ok(detail)
         })
         .collect()

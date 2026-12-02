@@ -2,14 +2,14 @@
 
 use serde_json::{Value, json};
 
+use crate::family_validation::FamilyValidation;
 use crate::read_contract::ContractViolation;
 use crate::readers;
 use crate::readers::ReadError;
 use crate::readers::reader_fixtures::current_details;
 use crate::usage::CatalogueUsage;
-use crate::usage_schemas::UsageSchemas;
 
-use super::{validate, validate_family};
+use super::validate;
 
 #[test]
 fn lenient_families_require_the_parent_and_all_variants_in_index_order() {
@@ -39,9 +39,9 @@ fn lenient_families_require_the_parent_and_all_variants_in_index_order() {
     let mut second = variant.clone();
     second["path"] = json!(second_path);
     family["entries"] = json!([parent, variant, second]);
-    let mut schemas = UsageSchemas::new(&index.components, &details);
+    let mut validation = FamilyValidation::new(&index, details.values());
     let complete = readers::detail_lenient(&family.to_string()).unwrap();
-    validate_family(&complete, &index, &mut schemas).unwrap();
+    validation.validate_family(&complete).unwrap();
 
     let mut missing_variant = family.clone();
     missing_variant["entries"] = json!([parent]);
@@ -51,10 +51,12 @@ fn lenient_families_require_the_parent_and_all_variants_in_index_order() {
     family["entries"] = json!([parent, second, variant]);
     let results = [missing_variant, variant_head, family].map(|file| {
         let entries = readers::detail_lenient(&file.to_string()).unwrap();
-        validate_family(&entries, &index, &mut schemas).map_err(|error| match error {
-            ReadError::Contract { message, .. } => message,
-            other => panic!("expected a contract error: {other}"),
-        })
+        validation
+            .validate_family(&entries)
+            .map_err(|error| match error {
+                ReadError::Contract { message, .. } => message,
+                other => panic!("expected a contract error: {other}"),
+            })
     });
     assert_eq!(results, [Err(ContractViolation::DetailFence); 3]);
 }

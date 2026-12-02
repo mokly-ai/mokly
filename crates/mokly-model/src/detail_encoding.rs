@@ -1,5 +1,7 @@
 //! Shared canonical detail encoder for static output and Serve.
 
+use std::ops::Range;
+
 use thiserror::Error;
 
 use crate::canonical;
@@ -35,6 +37,8 @@ pub struct EncodedDetail {
     pub detail_id: String,
     /// Final JSON, with a trailing LF.
     pub bytes: Vec<u8>,
+    /// Byte range of the final revision number on a current family.
+    pub revision_range: Option<Range<usize>>,
 }
 
 /// Invalid writer inputs or encoding failure.
@@ -125,16 +129,21 @@ pub fn historical(detail: &EntryDetail) -> Result<EncodedDetail, EncodeError> {
 fn encode(file: &EntryDetailV5, revision: Option<u64>) -> Result<EncodedDetail, EncodeError> {
     let text = canonical::detail_preimage(file)?;
     let detail_id = digest(text.as_bytes());
-    let (id_slot, revision_slot) = detail_slot::ranges(&text)?;
+    let (id_slot, mut revision_range) = detail_slot::ranges(&text)?;
     let mut bytes = text.into_bytes();
     bytes[id_slot].copy_from_slice(detail_id.as_bytes());
-    if let (Some(slot), Some(revision)) = (revision_slot, revision)
+    if let (Some(slot), Some(revision)) = (&mut revision_range, revision)
         && revision != 0
     {
         let value = revision.to_string();
-        bytes.splice(slot, value.bytes());
+        bytes.splice(slot.clone(), value.bytes());
+        slot.end = slot.start + value.len();
     }
-    Ok(EncodedDetail { detail_id, bytes })
+    Ok(EncodedDetail {
+        detail_id,
+        bytes,
+        revision_range,
+    })
 }
 
 fn project(

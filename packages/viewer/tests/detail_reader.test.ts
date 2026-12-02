@@ -100,17 +100,18 @@ test("detail copies accept additive generation and deployment fields", () => {
   assert.doesNotThrow(() => readEntryDetail(removedDeployment));
 });
 
-test("a detail copy keeps pending usage", () => {
+test("the decoder projects only the pending usage status", () => {
   const pending = current("product/browse/home");
-  views(pending)[0]!.usage = { status: "pending" };
-  assert.deepEqual(readEntryDetail(pending).entries[0]!.views[0]!.usage, {
+  views(pending)[0]!.usage = { status: "pending", ranges: [0] };
+  const home = decodeEntryDetail(readEntryDetail(pending))[0]!;
+  assert.deepEqual(home.views[0]!.usage, {
     status: "pending",
   });
 });
 
-test("a detail copy keeps evidence records and owners", () => {
+test("the decoder keeps view evidence records and owners", () => {
   const detail = current("components/action");
-  views(detail)[0]!.resourceEvidence = {
+  const evidence = {
     rules: [
       {
         stylesheet: "styles/action.css",
@@ -121,11 +122,9 @@ test("a detail copy keeps evidence records and owners", () => {
     ],
     resources: [{ path: "assets/icon.svg", owner: { kind: "entry" } }],
   };
-  assert.deepEqual(
-    readEntryDetail(structuredClone(detail)).entries[0]!.views[0]!
-      .resourceEvidence,
-    views(detail)[0]!.resourceEvidence,
-  );
+  views(detail)[0]!.resourceEvidence = evidence;
+  const action = decodeEntryDetail(readEntryDetail(detail))[0]!;
+  assert.deepEqual(action.views[0]!.resourceEvidence, evidence);
 });
 
 test("a detail copy keeps workspace rows", () => {
@@ -150,11 +149,12 @@ test("a detail copy keeps workspace rows", () => {
   );
 });
 
-test("a detail copy keeps the view state and base address", () => {
-  const home = current("product/browse/home");
-  assert.equal(readEntryDetail(home).entries[0]!.views[0]?.state, "changed");
+test("the decoder keeps the view state and base address", () => {
+  const home = decodeEntryDetail(
+    readEntryDetail(current("product/browse/home")),
+  )[0]!;
   assert.deepEqual(
-    readEntryDetail(home).entries[0]!.before?.path,
-    "product/browse/home",
+    { state: home.views[0]?.state, basePath: home.before?.path },
+    { state: "changed", basePath: "product/browse/home" },
   );
 });

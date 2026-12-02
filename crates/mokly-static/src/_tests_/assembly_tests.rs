@@ -1,9 +1,11 @@
 //! Assembly consumes only the injected generation, source closure, and package inventory.
 
+use std::cell::RefCell;
 use std::io::Cursor;
 use std::path::Path;
 use std::sync::Arc;
 
+use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_graph::types::RenderGenerationMock;
 use mokly_model::canonical;
 use mokly_model::namespace;
@@ -119,6 +121,27 @@ fn rejects_a_current_index_above_the_output_file_limit() {
         result,
         Err(Error::TooLarge { path }) if path == namespace::viewer("index.json")
     ));
+}
+
+#[test]
+fn reports_a_detail_size_warning_when_assembling_a_large_page() {
+    let mut catalogue = prepared();
+    catalogue.model.entries[0].metadata.description = "a".repeat(32 * 1024 * 1024);
+    let graph = graph_with_catalogue(catalogue);
+    let config = config();
+    let warnings = RefCell::new(Vec::new());
+    let mut assembly = request(&config, &graph);
+    let record_warning = |warning| warnings.borrow_mut().push(warning);
+    assembly.warnings = &record_warning;
+    assembler().assemble(assembly, writer(active()).0).unwrap();
+    assert_eq!(
+        warnings.into_inner(),
+        [Warning {
+            code: "detail-size",
+            subject: WarningSubject::Entry("home".into()),
+            message: "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data.".into(),
+        }]
+    );
 }
 
 #[test]

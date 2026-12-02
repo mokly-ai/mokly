@@ -243,6 +243,10 @@ pub(crate) mod reader_fixtures;
 mod reader_lenient_tests;
 
 #[cfg(test)]
+#[path = "_tests_/detail_head_tests.rs"]
+mod detail_head_tests;
+
+#[cfg(test)]
 #[path = "_tests_/reader_union_tests.rs"]
 mod reader_union_tests;
 

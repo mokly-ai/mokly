@@ -3,8 +3,9 @@
 use std::collections::BTreeMap;
 
 use crate::axes::EntryKind;
+use crate::detail_index::{self, Record};
 use crate::detail_validation;
-use crate::projection;
+use crate::family_validation::FamilyValidation;
 use crate::public_detail::EntryDetail;
 use crate::public_index::CatalogueReadModel;
 use crate::public_metadata::{CatalogueChanges, ChangeKind, ComparisonSelection};
@@ -21,38 +22,9 @@ pub fn read(
     details: &BTreeMap<String, EntryDetail>,
 ) -> Result<Vec<EntryDetail>, ReadError> {
     let family = readers::detail(text)?;
-    validate_family(
-        &family,
-        index,
-        &mut UsageSchemas::new(&index.components, details),
-    )?;
+    let schemas = UsageSchemas::new(&index.components, details);
+    FamilyValidation::with_schemas(index, schemas).validate_family(&family)?;
     Ok(family)
-}
-
-/// Require the full index family in order and validate each member with the caller's schemas.
-pub fn validate_family(
-    entries: &[EntryDetail],
-    index: &CatalogueReadModel,
-    schemas: &mut UsageSchemas<'_>,
-) -> Result<(), ReadError> {
-    let parent = entries
-        .first()
-        .ok_or_else(|| invalid(ContractViolation::DetailPath))?;
-    let families = projection::families(index);
-    let members = families
-        .get(parent.entry.path.as_str())
-        .ok_or_else(|| invalid(ContractViolation::DetailFence))?;
-    if entries
-        .iter()
-        .map(|entry| entry.entry.path.as_str())
-        .ne(members.iter().copied())
-    {
-        return Err(invalid(ContractViolation::DetailFence));
-    }
-    for entry in entries {
-        validate_with(entry, index, schemas)?;
-    }
-    Ok(())
 }
 
 /// Validate the current fence, kind, view order, evidence readiness, and usage.
@@ -75,6 +47,21 @@ pub fn validate_with(
     index: &CatalogueReadModel,
     schemas: &mut UsageSchemas<'_>,
 ) -> Result<(), ReadError> {
+    validate_fence(detail, index)?;
+    let kind = detail.entry.kind;
+    let record = detail_index::find(index, kind, &detail.entry.path)
+        .ok_or_else(|| invalid(ContractViolation::DetailKind))?;
+    let detail_id = match record.variant_of {
+        Some(parent) => detail_index::find(index, kind, parent).and_then(|record| record.detail_id),
+        None => record.detail_id,
+    };
+    validate_record(detail, &record, detail_id, schemas)
+}
+
+pub(crate) fn validate_fence(
+    detail: &EntryDetail,
+    index: &CatalogueReadModel,
+) -> Result<(), ReadError> {
     if detail.identity.id != index.identity.id
         || detail.identity.title != index.identity.title
         || detail.revision != Some(index.revision)
@@ -82,67 +69,20 @@ pub fn validate_with(
     {
         return Err(invalid(ContractViolation::DetailFence));
     }
-    let path = &detail.entry.path;
-    let entry = match detail.entry.kind {
-        EntryKind::Screen => index
-            .screens
-            .iter()
-            .find(|entry| &entry.fields().entry.path == path)
-            .map(|entry| {
-                let fields = entry.fields();
-                (
-                    &fields.entry,
-                    Some(&fields.visual),
-                    entry.variant_of(),
-                    entry.detail_id(),
-                )
-            }),
-        EntryKind::Component => index
-            .components
-            .iter()
-            .find(|entry| &entry.fields().entry.path == path)
-            .map(|entry| {
-                let fields = entry.fields();
-                (
-                    &fields.entry,
-                    Some(&fields.visual),
-                    entry.variant_of(),
-                    entry.detail_id(),
-                )
-            }),
-        EntryKind::Page => index
-            .pages
-            .iter()
-            .find(|entry| &entry.entry.path == path)
-            .map(|entry| (&entry.entry, None, None, Some(entry.detail_id.as_str()))),
-        EntryKind::Document => index
-            .documents
-            .iter()
-            .find(|entry| &entry.entry.path == path)
-            .map(|entry| (&entry.entry, None, None, Some(entry.detail_id.as_str()))),
-        EntryKind::UseCase => index
-            .use_cases
-            .iter()
-            .find(|entry| &entry.entry.path == path)
-            .map(|entry| (&entry.entry, None, None, Some(entry.detail_id.as_str()))),
-    };
-    let Some((entry, visual, parent, own_id)) = entry else {
-        return Err(invalid(ContractViolation::DetailKind));
-    };
-    let component_parent = parent.filter(|_| detail.entry.kind == EntryKind::Component);
-    let detail_id = match (detail.entry.kind, parent) {
-        (EntryKind::Screen, Some(parent)) => index
-            .screens
-            .iter()
-            .find(|record| record.fields().entry.path == parent)
-            .and_then(|record| record.detail_id()),
-        (EntryKind::Component, Some(parent)) => index
-            .components
-            .iter()
-            .find(|record| record.fields().entry.path == parent)
-            .and_then(|record| record.detail_id()),
-        _ => own_id,
-    };
+    Ok(())
+}
+
+pub(crate) fn validate_record(
+    detail: &EntryDetail,
+    record: &Record<'_>,
+    detail_id: Option<&str>,
+    schemas: &mut UsageSchemas<'_>,
+) -> Result<(), ReadError> {
+    let entry = record.entry;
+    let visual = record.visual;
+    let component_parent = record
+        .variant_of
+        .filter(|_| record.kind == EntryKind::Component);
     if detail_id != Some(detail.detail_id.as_str()) {
         return Err(invalid(ContractViolation::DetailFence));
     }
@@ -196,14 +136,11 @@ pub fn validate_with(
         }
     }
     if let Some(keys) = &detail.document_keys
-        && let Some(document) = index
-            .documents
-            .iter()
-            .find(|record| &record.entry.path == path)
+        && let Some(schemes) = record.color_schemes
         && keys
             .iter()
             .map(|key| key.color_scheme)
-            .ne(document.color_schemes.iter().copied())
+            .ne(schemes.iter().copied())
     {
         return Err(invalid(ContractViolation::DocumentKeys));
     }
