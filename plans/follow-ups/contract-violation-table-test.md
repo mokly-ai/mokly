@@ -38,16 +38,16 @@
     `ContractViolation`.
   - On 2026-10-30 the enum had 59 variants. The tests under
     `crates/mokly-model/src/_tests_/` named 18 of them directly.
-  - On 2026-12-02 the element map reader `element_map::read` added seven
-    variants, so the enum has 66: `ElementMapSize`, `ElementShape`,
+  - On 2026-12-02 the element map reader `element_map::read` added nine
+    variants, so the enum has 68: `ElementMapSize`, `ElementShape`,
     `ElementRows`, `ElementCount`, `ElementChecksum`, `ElementReference`,
-    and `ElementParent`. The test `shared_corpus_enforces_each_element_map_rule`
+    `ElementParent`, `ElementPlacement`, and `ElementSourcePath`. The test `shared_corpus_enforces_each_element_map_rule`
     in `crates/mokly-model/src/_tests_/element_map_reader_tests.rs` reads at
     least one rejected map for each of these rules from
     `packages/viewer/tests/fixtures/element-maps/cases.json`. Its `shape`
     rule accepts `ReadError::Invalid` as well as `ElementShape`.
-  - On 2026-12-02 the tests under `crates/mokly-model/src/_tests_/` name 32
-    of the 66 variants directly, as `ContractViolation::` paths. The helper
+  - On 2026-12-02 the tests under `crates/mokly-model/src/_tests_/` name 34
+    of the 68 variants directly, as `ContractViolation::` paths. The helper
     `reject` of `comparison_eligibility_tests.rs:42-48` checks two more by
     their error text: `ComponentComparisonEligibility` at line 60 and
     `ComparisonEligibility` at line 77. So 32 variants have no test that
@@ -126,6 +126,17 @@
   the same tests. Its option A can move the shared corpus case
   `root-array` from `shape` to `version`, so the rejected document of
   `ElementShape` in that case can change.
+  `plans/follow-ups/repository-path-rule-copies-differ.md`: the same file.
+  Its option B makes the `sourcePath` check of
+  `crates/mokly-model/src/public_validation.rs` reject a NUL, which gives
+  `SourcePath`, a variant that no test names, a new rejected document.
+  `plans/follow-ups/index-source-path-accepts-nul.md`: the same variant. It
+  holds the choice of that option B, and its own option B gives `SourcePath`
+  the same new rejected document.
+  `plans/follow-ups/region-placement-repeats-region-order.md`: the same
+  variant. Its option D removes `ElementPlacement` and its rejected maps in
+  `cases.json`, so the enum then has 67 variants, and the tests name 33 of
+  them.
 - **Recommendation:** A. It is the test that the review proposed,
   and it gives every rule a rejected document without a new rejection. D
   best protects the codebase, but its exhaustive `match` adds a compile-time

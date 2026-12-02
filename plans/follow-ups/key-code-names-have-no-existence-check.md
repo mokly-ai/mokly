@@ -22,7 +22,7 @@
 - **Left out:** A check that reads the protocol docs. The `documentation` skill moves code names out of them, so such a check covers less after each alignment.
 - **Wider fix:** B. It covers findings 4 and 6 and every later README.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/protocol-symbol-test-checks-nothing.md`, shared wider fix.
+- **Related:** `plans/follow-ups/protocol-symbol-test-checks-nothing.md`, shared wider fix. `plans/follow-ups/active-plans-name-deleted-items.md`, the same file and the same kind of fix: its option B checks that each follow-up path in a code span of an active plan exists, a new check that waits for the user too. `plans/follow-ups/related-lines-name-deleted-items.md`, the same kind of fix: its option B, which Cal chose on 2026-12-02, checks that each follow-up path in the **Related** and **Previous examples** fields of an open follow-up item exists.
 - **Recommendation:** B. The Key Code sections are now the only home of code references, so they need the protection that the protocol docs had.
 - **Action:** ask the user, because condition 3 holds: B adds a new gate check.
 

@@ -31,5 +31,7 @@
   - `plans/follow-ups/markdown-check-lacks-pr-39-rules.md`, same file: it also adds a stricter rule to `tests/markdown_links.test.ts`, which waits for the user too.
   - `plans/follow-ups/key-code-names-have-no-existence-check.md`, same kind of fix: an existence check of backticked names, a new check that waits for the user.
   - `plans/follow-ups/follow-up-code-lists-go-stale.md`, options that conflict: its **Left out** rejects a check over the code places of item text. B checks only item paths, which the link-check exception of the `testing` skill covers.
+  - `plans/follow-ups/active-plans-name-deleted-items.md`, work that waits: it extends the check of B to the live text of active plans, so it waits for B.
+  - `plans/follow-ups/loading-plan-names-deleted-item.md`, the same cause: a live reference to a deleted item that a manual update missed, there in an active plan. Its fix can land in the branch of this item.
 - **Recommendation:** B. Eleven cases show that the manual update does not hold the rule.
 - **Action:** ask the user, because B adds a stricter check, which the user's always-on rules keep for the user.

@@ -1,0 +1,44 @@
+# Region placement repeats what region order gives
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, review finding 3: the wider fix that the branch split off.
+- **Location:** `docs/protocol/mokly-element-map.md` (sections "Format" and "Valid Maps"), `docs/protocol/mokly-element-references.md` (section "Alignment", step 1), `crates/mokly-model/src/element_map.rs:70-80` (`ElementRegion`), `crates/mokly-model/src/element_map_validation.rs` (the placement check), `crates/mokly-model/src/read_contract.rs:210` (`ElementPlacement`), `crates/mokly-model/README.md:86-87`, `crates/mokly-model/src/element_map_encoding.rs`, `crates/mokly-html/src/element_map.rs:157-177` (`region_table`), `crates/mokly-element-match/src/regions.rs` (`region_keys` and `key`), `packages/model/src/generated/catalogue/ElementRegion.ts`, `packages/viewer/tests/fixtures/element-maps/cases.json` (the cases of the rule `placement`), `packages/viewer/tests/fixtures/element-maps/README.md:22` (the row of the rule `placement`), and the three maps under `packages/viewer/tests/fixtures/element-maps/core/`.
+- **Reason:** It removes a field and a rule of valid maps from the map format that `docs/protocol/mokly-element-map.md` states, and no recorded user decision covers that change.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Region table:** the `regions` array of an element map. It holds one entry `[kind, key, placement]` for each region `r-n` of the view, at index `n`. The kind is `root`, `instance`, or `slot`.
+  - **Placement:** the zero-based count of a region among the regions of the same kind and key, in region order.
+  - **Alignment:** `align` in `crates/mokly-element-match`. It matches the elements of two maps of one view, so that a host can follow a saved element reference into a later build.
+  - **`Present`:** the result of the alignment for a certain match to an unchanged element of the later build.
+- **Background:**
+  - A component can render the same slot content in several places, so the region table can hold one kind and key more than once. The placement tells these regions apart (`docs/protocol/mokly-element-map.md`, section "Format").
+  - The core counts the placements when it writes a map (`region_table` in `crates/mokly-html/src/element_map.rs:157-177`). The alignment pairs the regions of two maps by kind, key, and placement (`docs/protocol/mokly-element-references.md`, section "Alignment", step 1).
+  - A review of 2026-12-02 found that the Rust reader accepted a table with the placements `1` and `0` in that order. In a two-row check, reversing only those numbers made the alignment return `Present` for each row at the position of the other row. A duplicate or a skipped placement gave `Missing`.
+  - The branch that found it added a rule of valid maps that every reader checks: the placement of each region equals the number of earlier regions in the table with the same kind and key. The Rust reader rejects a map that breaks the rule, and the shared corpus has its cases under the rule `placement`.
+  - The element map format is not on `main` on 2026-12-02, so no release ships maps.
+- **Problem:** The placement repeats a value that region order already gives. The writer computes it, every reader must check it, and a reader that skips the check lets a host give certain wrong matches.
+- **Impact if no action:** Each reader keeps a rule and its corpus cases for a value that no reader needs from the file. After the first release that ships maps, the removal of the field needs a new format version.
+- **Root question:** How does a host pair each copy of a repeated region with the same copy in the later build, or say that it cannot follow the reference?
+- **Options:**
+  - **A.** Keep the stored placement and the rule of valid maps that the branch added. Change nothing more. Effort: Small.
+  - **B.** Share the placement count between the Rust writer and the reader. The writer uses the counted values, and the reader compares the stored values with them. Effort: Medium.
+  - **C.** Give the host the usage records of the view, so that it checks the whole region table, as the viewer does. This adds a document read and an input to the host API. Effort: Large.
+  - **D.** Remove `placement` from the region tuple. The alignment counts it from region order, as the rule of the reader does now. The writer, the encoder, the reader, the generated TypeScript type, the corpus, the three core maps, and the sections "Format" and "Valid Maps" change, and the rule `placement` goes with its corpus cases. Effort: Medium.
+    - D removes `ContractViolation::ElementPlacement` (`crates/mokly-model/src/read_contract.rs:210`) and its arm in the test `shared_corpus_enforces_each_element_map_rule` (`crates/mokly-model/src/_tests_/element_map_reader_tests.rs:160`).
+    - D removes the `placement` row of the corpus README (`packages/viewer/tests/fixtures/element-maps/README.md:22`) and the words on region placement order in `crates/mokly-model/README.md:86-87`.
+    - Each region tuple of the corpus gets two values. The shape cases `negative-placement`, `short-region`, and `long-region` test the third value or the tuple length, so they change too.
+    - Five Rust test files build three-value `ElementRegion` tuples: `crates/mokly-element-match/src/_tests_/region_tests.rs`, `crates/mokly-element-match/src/_tests_/scoring_tests.rs`, `crates/mokly-graph/tests/element_map_tests.rs`, `crates/mokly-html/src/_tests_/element_map_tests.rs`, and `crates/mokly-model/src/_tests_/element_map_encoder_tests.rs`.
+- **Left out:**
+  - Renumbering the placements in the alignment while the rule stays, because the host would then follow references across maps that the viewer refuses.
+  - Renumbering a broken table with no error, because it can hide a mismatch between the region order and the view.
+- **Wider fix:** D. No map can then hold a placement that disagrees with region order, so no reader needs a rule for it.
+- **Previous examples:** An invalid owner record of a map row could also give a certain match. On 2026-12-02 Cal chose that the rules of a valid map are listed once and that every reader checks them, and `align` now takes only maps that the Rust reader checked ([the item at commit `96906d35b`](https://github.com/mokly-ai/mokly/blob/96906d35be6e3f3d2c3fa23d9bda55b711b26635/plans/follow-ups/alignment-invalid-owner-gives-certain-match.md)).
+- **Related:**
+  - `plans/follow-ups/tag-checksum-work-bypasses-budget.md`: both change the map format. Do the two in one format change, before a release ships maps.
+  - `plans/follow-ups/contract-violation-table-test.md`: the same variant. D here removes `ContractViolation::ElementPlacement` and its rejected maps in `cases.json`, so the counts of that item change: 67 variants, of which the tests name 33.
+  - `plans/follow-ups/readers-keep-separate-version-gates.md`: the same code. D here removes the placement check of `validate` and changes the region tuple that `element_map::read` decodes, and option A of that item moves the version scan of `element_map::read`. No option of either item depends on the other.
+- **Recommendation:** D, after the finding check. The first recommendation was A. D removes the value that can disagree, so the rule, its corpus cases, and the count of the writer go while no release ships maps.
+- **Action:** ask the user, because D removes a field and a rule of valid maps from the map format that `docs/protocol/mokly-element-map.md` states, and no recorded user decision covers that change.

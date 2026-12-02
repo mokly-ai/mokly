@@ -268,3 +268,9 @@
     This task answers 426 for an unsupported version and 400 or 422 for a
     failed check. So whichever of the two items lands second must check the
     answer that each reader error gets.
+  - [map-readers-disagree-on-json-input.md](./map-readers-disagree-on-json-input.md)
+    changes the same version step in its option D: the gate of
+    `crates/mokly-model/src/readers.rs` rejects `schemaVersion` written as
+    `10.0`, which the version probe of `crates/mkc-mokly-contract` accepts.
+    So whichever of the two items lands second must check the answer that
+    this task gives for such a document.

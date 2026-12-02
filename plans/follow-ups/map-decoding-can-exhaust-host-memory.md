@@ -1,0 +1,46 @@
+# Map decoding can exhaust host memory
+
+- **Severity:** High. **Effort:** Large. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, review finding 2.
+- **Location:** `crates/mokly-model/src/element_map.rs:30` (`ElementMapV1::strings`) and line 134 (the record decode of `read`), `crates/mokly-element-match/src/strings.rs:17-41` (`ids`, the table of string ids), `crates/mokly-element-match/src/regions.rs` (`pairs` and `region_keys`), `infra/helm/mokly-cloud/values.yaml:76` (the memory limit of the API Deployment) and line 79 (the memory limit of the API jobs), `docs/ops/environment.md` (section "API Upload Memory Sizing").
+- **Reason:** Each option that bounds a lookup adds a limit result for maps within the current limits, a new failure path, or more memory for each pod that runs the lookup, and the user weighs that cost.
+
+- **Source:** Review.
+- **Category:** Security.
+- **Terms:**
+  - **Element map:** the JSON file that lists the elements of one view by number. Its string table holds the tags, `id` values, classes, and source paths that the rows name by index.
+  - **Alignment:** `align` in `crates/mokly-element-match`. It matches the elements of two maps of one view, so that a host can follow a saved element reference into a later build.
+  - **Lookup:** one reference lookup of a host: two map reads with `mokly_model::element_map::read` and one `align` call.
+  - **Work budget:** the limit of 536,870,912 work units for one `align` call. Each step of the alignment, and each byte of the strings and the region keys of each map, costs units (`crates/mokly-element-match/src/strings.rs:29`). It bounds work, not memory. Past it, `align` returns `AlignError::TooLarge`.
+- **Background:**
+  - The planned server step of Mokly Cloud reads the earlier and the later map of a view, holds both, and aligns them (`plans/follow-ups/cloud-element-comments-alignment-step.md`). That task names the server of Mokly Cloud as the host, but not the process that runs the step.
+  - The API Deployment has a memory limit of 1.5 GiB, `1536Mi` (`infra/helm/mokly-cloud/values.yaml:76`). The API jobs, such as the migration and the maintenance jobs, have 1 GiB (line 79). The section "API Upload Memory Sizing" of `docs/ops/environment.md` already allots about 1.4 GiB of the API Deployment limit to uploads and stored-index reads.
+  - The reader limits a map to 64 MiB of file and 1,000,000 rows. It accepts duplicate and unused entries in the string table, and it allocates an owned `String` for each entry.
+  - The alignment then gives each string and each region key of both maps an integer id, in a table sized for all of them (`strings.rs:17-41`).
+- **Problem:** The memory of a lookup follows the number of entries, not the file size. A measurement with a copy of the code on glibc, on 2026-12-02, gave these figures:
+  - Two maps of one-byte strings decode to 1,792 MiB, or 1,922 MiB with their input buffers.
+  - For 7.4 million distinct strings, the table of string ids adds 857 MiB inside the work budget.
+  - For 3.7 million distinct region keys, the tables of string ids and regions add 1,165 MiB at 517,296,803 of the 536,870,912 work units, with a peak of 1,807 MiB.
+- **Impact if no action:** One reference lookup can exhaust the memory of the container that runs it, such as the API container, before `align` can return `TooLarge`. The restart interrupts the other requests of that process.
+- **Root question:** How can two map reads and their alignment stay within the memory that the host has?
+- **Options:**
+  - **A.** Check a decoded-size budget before the reader allocates records, and reserve host memory for the pair through the alignment call. A map within the current file and row limits can then fail the read. Effort: Medium.
+  - **B.** Store checked records and strings in compact buffers, and size the matching indexes from the entries that they need. This changes how callers access checked records. It lowers the memory of every accepted map, but it bounds no shape. Effort: Large.
+  - **C.** Run the reads and the alignment in a worker with a memory limit. Return an unavailable result when the worker reaches its limit. Effort: Large.
+  - **D.** Size the host process above the measured worst case, and change no code. D drops an assumption that the other options share: that the host process has room for a lookup inside its current limit. Each pod of that process then needs more memory. Effort: Small.
+  - **E.** Give one lookup a memory budget in bytes that every platform counts the same. The reads and the tables of the alignment charge the budget before they allocate, and a lookup past the budget gives a typed limit result. Effort: Large.
+- **Left out:**
+  - The existing file-size check, because it measures serialized bytes.
+  - A budget for the alignment alone, because it starts after both reads allocate.
+- **Wider fix:** E. One memory budget for each lookup bounds every accepted shape, also shapes that nobody has found yet. B lowers the allocation of every accepted map, but it bounds no shape.
+- **Previous examples:** The index parser of Mokly Cloud also accepts index shapes whose owned strings pass the parse estimate of the same API sizing (`plans/follow-ups/index-parse-copies-titles.md`).
+- **Related:**
+  - `plans/follow-ups/tag-checksum-work-bypasses-budget.md`: the same read step. That item bounds the work of a read, and this item bounds its memory. Answer the two together, so that a reader gives one typed limit error.
+  - `plans/follow-ups/cloud-element-comments-alignment-step.md`: work that waits for the answer. That task runs the lookup on the server of Mokly Cloud, so it needs this bound first.
+  - `plans/follow-ups/index-parse-copies-titles.md`: the same class and the same sizing. Its option E charges each index parse to a byte budget, as option E here charges a lookup. If the API Deployment runs the lookup, one budget of that process can serve both.
+  - `plans/follow-ups/screen-page-memory-bound.md`: the same class and the same sizing. A screen page of the API holds memory outside every enforced bound, as a lookup does here. Its option B reserves process-wide memory for a page, as option A here reserves host memory for a lookup. If the API Deployment runs the lookup, both items change the section "API Upload Memory Sizing" of `docs/ops/environment.md`.
+  - `plans/follow-ups/serving-memory-limits-not-tuned.md`: the same sizing. If the API Deployment runs the lookup, option D here changes the memory limit that that task measures under real traffic.
+  - `plans/follow-ups/readers-keep-separate-version-gates.md`: the same code. Options A and E here charge decoded sizes inside `element_map::read`, after the version scan that its option A moves.
+- **Recommendation:** E, after the finding check. The first recommendation was A. E gives the host one enforceable bound for the reads and the tables of the alignment together, and every platform counts it the same.
+- **Action:** ask the user, because E adds a limit result for maps within the current file and row limits, and no recorded user decision covers it.

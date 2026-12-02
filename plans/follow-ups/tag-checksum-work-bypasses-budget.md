@@ -1,0 +1,52 @@
+# Tag checksum work bypasses the alignment budget
+
+- **Severity:** High. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, review finding 1.
+- **Location:** `crates/mokly-model/src/element_map_validation.rs` (`validate`, the checksum loop), `crates/mokly-model/src/element_map.rs:176-179` (`checksum_tag`), `crates/mokly-html/src/element_map.rs:98` (the checksum of the writer), `packages/frame/src/probe/elements.ts:37-46` (`checksum`, the runtime check of the frame), `crates/mokly-element-match/src/alignment.rs:48` (`align`), `docs/protocol/mokly-element-map.md` (sections "Checksum And Digest" and "Valid Maps").
+- **Reason:** Option A adds a rejection for maps within the current limits, option C changes the checksum rule of the map format, and no recorded user decision covers either.
+
+- **Source:** Review.
+- **Category:** Security.
+- **Terms:**
+  - **Element map:** the JSON file `mokly-viewer/elements/{documentKey}.json` that lists the elements of one view by number. Each row names its tag by an index into the string table of the map.
+  - **Tag checksum:** a 32-bit FNV-1a hash of the UTF-8 bytes of each row's tag, in element order, with one zero byte after each tag. The `tagChecksum` field of a map holds it.
+  - **Alignment:** `align` in `crates/mokly-element-match`. It matches the elements of two maps of one view, so that a host can follow a saved element reference into a later build.
+  - **Work budget:** the limit of 536,870,912 work units for one `align` call. Past it, `align` returns `AlignError::TooLarge`.
+- **Background:**
+  - A host reads both maps with `mokly_model::element_map::read` before it calls `align`. The reader checks the rules of a valid map (`docs/protocol/mokly-element-map.md`, section "Valid Maps"). One rule is that `tagChecksum` equals the tag checksum of the rows.
+  - The work budget starts when `align` starts, after both reads return.
+  - A map has at most 64 MiB and 1,000,000 rows. Its string table holds each distinct string once, so one long tag can serve every row.
+  - The frame probe computes the same checksum in the browser and compares it with the value of the map (`packages/frame/src/probe/elements.ts:37-46`). The map page gives the reason for the hash: "a short non-cryptographic hash, because the frame probe computes the tag checksum and has no room for SHA-256".
+  - The reader before the branch that found the problem ran no checksum check, so that branch added the cost.
+  - The element map format is not on `main` on 2026-12-02. No release ships maps or the frame check yet.
+- **Problem:** `validate` hashes the full tag string for every row that names it, so a tag that the table stores once costs its byte length once for each row. A release copy of the hash loop hashed 1.06 GB/s. A 64 MiB map with 1,000,000 rows that all name one 46,108,752-byte tag needs about 4.6e13 hashed bytes, about 12 hours of one thread, and a checksum mismatch shows only after the full scan.
+- **Impact if no action:** One published map can hold a host thread for hours before the host can refuse the reference lookup. The work budget of the alignment does not cover this work.
+- **Root question:** How does every map reader, on a host or in the viewer, keep its work bounded for each map within the file and row limits?
+- **Options:**
+  - **A.** Charge the expanded tag bytes before hashing, and return a typed limit error when the reader reaches its budget. The limit must then also be a writer rule, so that the core writes no map that a reader refuses. A map within the current file and row limits can fail the read. Effort: Medium.
+  - **C.** Define a checksum that uses one fixed-width digest for each distinct tag. A reader then hashes each string of the table once, and a fixed number of bytes for each row. Change the writer, the Rust reader, the frame check, and the section "Checksum And Digest" together, and give the viewer's map reader, which is not built yet, the same rule. No release ships maps or the frame check yet, so no stored map needs a migration. Effort: Large.
+    - C changes the `tagChecksum` of each map with rows: 32 of the 52 cases of `packages/viewer/tests/fixtures/element-maps/cases.json`, and the three maps under `packages/viewer/tests/fixtures/element-maps/core/`. The `mokly-graph` test `core_maps_match_shared_reader_corpus` compares each core map with a fresh render.
+    - Two frame tests pin checksum values: `packages/frame/tests/probe_elements.test.ts` at lines 13, 33, and 176, and `packages/frame/tests/probe_element_pick.test.ts` at lines 79, 88, 95, 106, and 136.
+    - Eight Rust test files and one README example pin the checksum of a map with rows:
+      - `crates/mokly-model/src/_tests_/element_map_reader_tests.rs:12` and line 19, and `crates/mokly-model/src/_tests_/element_map_encoder_tests.rs:22`.
+      - `crates/mokly-graph/tests/element_map_tests.rs:49`, `crates/mokly-graph/src/_tests_/document_codec_tests.rs:31`, and `crates/mokly-graph/src/_tests_/rendering_tests.rs:149`.
+      - `crates/mokly-html/src/_tests_/element_map_tests.rs:34` and line 197.
+      - `crates/mokly-compare/tests/render_store_element_map_tests.rs:33` and `crates/mokly-server/src/_tests_/element_delivery/support.rs:25`.
+      - The example of `crates/mokly-element-match/README.md:94`.
+    - Four test helpers compute a checksum with `checksum_tag`, so they follow the new rule: `crates/mokly-element-match/src/_tests_/fixtures.rs:89-93`, `crates/mokly-element-match/src/_tests_/work_tests.rs:84-85`, `crates/mokly-html/src/_tests_/noscript_tests.rs:178-180`, and `crates/mokly-static/src/_tests_/comparison/element_output_support.rs:50`.
+    - The browser specs `tests/browser/same_origin_elements.spec.ts`, `same_origin_cover_stack.spec.ts`, and `same_origin_scrollport.spec.ts` take the checksum of a built map from `builtMap` in `tests/browser/same_origin_element_map.ts`. They need no new value, and they check that the writer and the frame check agree.
+    - A map with no rows keeps its checksum 2,166,136,261, the FNV-1a start value, if the new rule starts from the same value.
+- **Left out:**
+  - Reusing exact FNV-1a state transitions for repeated tags, which would keep the current checksum. The FNV-1a state does not repeat for a repeated tag, so a cache saves nothing.
+  - A charge in the alignment alone, because the alignment starts after the scan.
+  - A timeout, because hosts of different speeds then accept different maps.
+- **Wider fix:** C. It removes the repeated hashing of variable-length strings from the checksum, so the work of the check follows the file size and the row count.
+- **Previous examples:** The alignment had the same repeated string work. On 2026-12-02 Cal chose a work budget for one alignment call: the strings of both maps get shared integer ids, and the budget charges the bytes of each string once for each map (`docs/protocol/mokly-element-references.md`, section "Work Budget").
+- **Related:**
+  - `plans/follow-ups/map-decoding-can-exhaust-host-memory.md`: the same read step. That item bounds the memory of a read, and this item bounds its work. Answer the two together, so that a reader gives one typed limit error.
+  - `plans/follow-ups/region-placement-repeats-region-order.md`: both change the map format. Do the two in one format change, before a release ships maps.
+  - `plans/follow-ups/cloud-element-comments-alignment-step.md`: work that waits for the answer. That task runs the reader on two published maps on the server of Mokly Cloud, so it needs this bound first. The task does not name the process that runs the reader.
+  - `plans/follow-ups/readers-keep-separate-version-gates.md`: the same code. Its option A moves the version scan of `element_map::read`, and option C here changes the checksum loop of `validate`. No option of either item depends on the other.
+- **Recommendation:** C, after the finding check. The first recommendation was A. C bounds the work of every reader with no new rejection, and no release ships maps yet, so the format change needs no migration.
+- **Action:** ask the user, because C changes the checksum rule that `docs/protocol/mokly-element-map.md` states, and no recorded user decision covers that change.

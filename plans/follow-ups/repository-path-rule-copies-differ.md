@@ -1,0 +1,36 @@
+# Copies of the repository path rule differ
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, review finding 5: the wider fix that the branch split off.
+- **Location:** `crates/mokly-model/src/paths.rs` (`is_repository_path`), `crates/mokly-model/src/public_validation.rs:170-180` (the `sourcePath` check of `metadata`), `crates/mokly-model/src/public_privacy.rs:117-122` (`relative`), `crates/mokly-graph/src/public_locations.rs:10-15` (the first test of `denial`), `crates/mokly-model/src/_tests_/reader_privacy_tests.rs:113` (`privacy_rejects_unsafe_unknown_paths_and_preserves_other_extension_values`).
+- **Reason:** Option A changes two files outside the diff of the branch that found it, and the change of the third copy waits for the user's answer in `plans/follow-ups/index-source-path-accepts-nul.md`.
+
+- **Source:** Review.
+- **Category:** Code structure.
+- **Terms:**
+  - **Repository-relative path:** a nonempty POSIX path inside the repository. The rule of the invocation source permits no absolute path, drive prefix, URL, backslash, NUL, empty or dot segment, or `..` escape (`docs/protocol/mokly-instances.md`, section "Optional Invocation Source").
+  - **Privacy scan:** `public_privacy::validate`, which the lenient readers `index_lenient` and `detail_lenient` run on the JSON value before they decode it. It rejects a `path` key, or a key that ends in `Path`, whose value is not a safe relative path, with `ContractViolation::PublicPath`.
+- **Background:**
+  - The branch that found this problem put the rule of the invocation source in one public predicate, `mokly_model::paths::is_repository_path`. A path passes when it is not empty, does not start with `/`, holds no `\`, `:`, or NUL, and has no empty, `.`, or `..` segment. The invocation source check of `usage_context.rs` and the element map reader use it.
+  - Three other Rust checks keep their own copy of the rule:
+    - `public_validation.rs:170-180` checks the `sourcePath` of the details of each entry, with `ContractViolation::SourcePath`. The readers `index` and `index_lenient` run it through `public_validation::validate`. It tests no NUL.
+    - `relative` in `public_privacy.rs:117-122` is the path test of the privacy scan. It also rejects a path that holds only whitespace, with `path.trim().is_empty()`. The case `"   "` of the test at `reader_privacy_tests.rs:113` requires that.
+    - The first test of `denial` in `crates/mokly-graph/src/public_locations.rs:10-15` gives an unsafe public path `PublicDenial::Unsafe`. Its later tests give the hidden, generated, dependency, and private results.
+  - The strict reader `index` runs no privacy scan, so it accepts an entry whose `sourcePath` holds a NUL. `index_lenient` rejects that entry in its privacy scan. The decision item `plans/follow-ups/index-source-path-accepts-nul.md` holds the choice whether the entry check rejects a NUL.
+- **Problem:** Four Rust checks state one path rule, and two of them differ from it: the entry check accepts a NUL, and the privacy scan also rejects a blank path. Each change of the rule must reach each copy by hand.
+- **Impact if no action:** The copies can drift further, and a path that one boundary rejects can pass another.
+- **Root question:** How does every Rust check of a repository-relative path apply one rule?
+- **Options:**
+  - **A.** Use `is_repository_path` in the privacy scan and in the first test of `denial`. Keep the blank-path test of the privacy scan and the other results of `denial`. Leave the entry check of `public_validation.rs` as it is. No result changes. A changes two files, `public_privacy.rs` and `public_locations.rs`. Effort: Small.
+  - **B.** Do A, and also use `is_repository_path` in the entry check of `public_validation.rs`. That check then rejects a `sourcePath` with a NUL, which it accepts today. A new rejection needs the user's consent, so `plans/follow-ups/index-source-path-accepts-nul.md` holds this choice. That item stays open when A lands. Effort: Small.
+- **Left out:** Keeping every copy, because the copies already differ. The item has two options, because the only open choice is whether the entry check joins the shared rule.
+- **Wider fix:** B. Every Rust check of the rule then calls one predicate, so no copy can drift.
+- **Previous examples:**
+  - Before commit `41f3c9535` of the branch that found this problem, the element map reader had no path check, so a map with the absolute source path `/example.html` passed it. That commit gave the reader the rule through `is_repository_path`.
+  - The same commit replaced `safe_path`, a private copy of the rule in `crates/mokly-model/src/usage_context.rs`, with `is_repository_path`.
+- **Related:**
+  - `plans/follow-ups/contract-violation-table-test.md`: the same file. `ContractViolation::SourcePath`, the result of the entry check, is one of the variants that no test names, and B here gives it a new rejected case, a `sourcePath` with a NUL.
+  - `plans/follow-ups/index-source-path-accepts-nul.md`: a shared wider fix. Its option B moves the entry check of `public_validation.rs` to `is_repository_path`, which is the part of B here that needs the user. A here does not wait for its answer.
+- **Recommendation:** A. It gives one rule to every copy whose results stay the same. B best protects the codebase, but its NUL rejection needs the user's consent.
+- **Action:** fix after merge, apply A, because it changes two files outside the diff of the branch that found it: `public_privacy.rs` and `public_locations.rs`.

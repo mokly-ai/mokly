@@ -1,0 +1,38 @@
+# Active plans name deleted follow-up items
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-answers-m13-3bea`, review finding 55: the wider fix that the branch split off.
+- **Location:** `tests/markdown_links.test.ts`, `plans/loading-states-match-content.md:76-78`, `plans/element-inspection.md:409-411`, `plans/follow-ups/related-lines-name-deleted-items.md` (option B).
+- **Reason:** The fix adds a stricter check, which the user's always-on rules keep for the user, and it extends a check that no branch has built yet.
+
+- **Source:** Review.
+- **Category:** Repository rule.
+- **Terms:**
+  - **Live text:** in an active plan, every part except completed milestones and checked TODOs, which are history (the `git-commit` skill, section "Live and history").
+  - **Follow-up path:** the path of a follow-up item in a code span, such as `` `plans/follow-ups/name.md` ``.
+- **Background:**
+  - The `git-commit` skill, section "Removals and renames", asks a change that removes a file to update each stale reference in live content. The update is manual.
+  - `tests/markdown_links.test.ts` checks the local Markdown links of `AGENTS.md`, `docs/`, `plans/`, every `README.md`, and the Markdown files under the cloud license paths: `apps/`, the `mkc-` crates, `infra/`, `packages/app/`, `packages/desktop/`, `packages/tokens/`, and `scripts/cloud/` (lines 19-30). It reads Markdown links only, not code spans.
+  - On 2026-12-02 Cal chose option B of `plans/follow-ups/related-lines-name-deleted-items.md`: fix the stale references to deleted items, and make `tests/markdown_links.test.ts` check each follow-up path in the **Related** or **Previous examples** field of an open follow-up item. The milestone "Milestone 15: Answered follow-up items" of `plans/element-inspection.md` holds that work, and no branch has built it on 2026-12-02. That check reads follow-up items only.
+  - Two active plans named a deleted item in their live text:
+    - Decision 9 of `plans/element-inspection.md`, "How a broken element map is kept from showing wrong details", named the path of [an item that its branch had deleted](https://github.com/mokly-ai/mokly/blob/96906d35be6e3f3d2c3fa23d9bda55b711b26635/plans/follow-ups/alignment-invalid-owner-gives-certain-match.md). A review of 2026-12-02 found it, and the branch replaced the path with that permalink, which opens the item at commit `96906d35b` (lines 409-411).
+    - Decision 2 of `plans/loading-states-match-content.md`, "How a form shows that its write is running", still says: "This answers the open follow-up `plans/follow-ups/install-step-hides-control-while-working.md`." (lines 76-78). No such file exists, because a checked TODO of the same plan deleted it (lines 526-529). `plans/follow-ups/loading-plan-names-deleted-item.md` holds the fix of this reference, and that fix does not wait for this item.
+- **Problem:** No check finds a live sentence of an active plan that names a deleted follow-up item, and two such references reached active plans.
+- **Impact if no action:** A reader who follows the reference cannot open the item, and loses the facts and the alternatives that it held.
+- **Root question:** How does no live text of an active plan name a deleted follow-up item?
+- **Options:**
+  - **A.** Add no check. Only the fix of the second case in `plans/follow-ups/loading-plan-names-deleted-item.md` lands. Effort: Small.
+  - **B.** Extend the check of option B of `plans/follow-ups/related-lines-name-deleted-items.md` to the live text of active plans. A plan is active when its status paragraph starts with `Status: Active`. A plan has no completion marker for a milestone, so the check infers it from the TODO boxes. A milestone is the section under a heading that starts with `## Milestone`, up to the next heading of that level. It is completed when it holds at least one TODO box, and each of its boxes, at any indent, is `- [x]`, not `- [ ]`. The check skips each completed milestone, each checked TODO with its continuation lines, and a code span that is the text of a Markdown link. A history mention in live text first becomes a permalink. Effort: Medium.
+- **Left out:**
+  - Markdown links for these references, because a code span still escapes the check, and B covers both forms.
+  - A check of every follow-up path in `plans/`, history included, because every history mention must first become a permalink, for little more protection than B. A scan of 2026-12-01 counted 29 history mentions of deleted items in `plans/`.
+- **Wider fix:** B. A check holds the rule for each later deletion, where a one-time fix holds it once.
+- **Previous examples:** The eleven stale references in follow-up items that `plans/follow-ups/related-lines-name-deleted-items.md` lists.
+- **Related:**
+  - `plans/follow-ups/related-lines-name-deleted-items.md`: work that waits. B here extends the check of its option B, which Cal chose on 2026-12-02, so build B with that check or after it.
+  - `plans/follow-ups/markdown-check-lacks-pr-39-rules.md`: the same file. It also adds a stricter rule to `tests/markdown_links.test.ts`, which waits for the user too, so the user can answer both together.
+  - `plans/follow-ups/key-code-names-have-no-existence-check.md`: the same file and the same kind of fix. Its option B checks that each backticked name of a Key Code entry exists in the file that the entry links, as B here checks each follow-up path in a code span. Both are new checks that wait for the user, so the user can answer both together.
+  - `plans/follow-ups/loading-plan-names-deleted-item.md`: the direct fix of the second case. B here is its wider fix, and that fix does not wait for the answer here.
+- **Recommendation:** B. Two cases show that the manual update of the `git-commit` skill does not hold for plans either.
+- **Action:** ask the user, because B adds a stricter check, which the user's always-on rules keep for the user.
