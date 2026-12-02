@@ -117,7 +117,7 @@ codes: `catalogue`, `version`, `selection`, `frame`, `comparison` and
 The public readers check the version of the index and every detail.
 They do not validate content. The
 [reader contract](./mokly-artifact-compatibility.md#frame-boundary)
-applies. They accept catalogue index 9 and entry detail 4 only, and reject any other
+applies. They accept catalogue index 10 and entry detail 4 only, and reject any other
 version before they use an entry or a path. On a rejected
 version the package draws its own headline, without an action and without
 host slots, and reports `onError({ code: "version", message, details })` with

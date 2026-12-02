@@ -4,18 +4,23 @@ import test from "node:test";
 import type { CatalogueNode } from "@mokly/model";
 
 import type { ViewerSelection } from "../src/host/types.js";
+import { folderTitleLookup } from "../src/registry/folder_titles.js";
 import { createCatalogue } from "../src/shell/catalogue.js";
 import { changesActivation } from "../src/shell/changes_activation.js";
+import { catalogueNavSections } from "../src/shell/nav_model.js";
 import { shellContext } from "../src/shell/projection.js";
 import type { ShellRoute } from "../src/shell/routes.js";
-import { defaultSelection } from "../src/shell/selection.js";
+import { defaultSelection, revealSelection } from "../src/shell/selection.js";
 
 import {
   publishedScreen,
   publishedModel,
 } from "./published_entries_fixture.js";
 
-/** Profile, under Account, has a variant, a member folder, and members. */
+/**
+ * Profile is the Account/Profile folder's own page with one variant. The
+ * folder also holds a member folder and two member screens.
+ */
 const screens = [
   ["account/profile", "Profile"],
   ["account/profile/unverified", "Unverified email", "account/profile"],
@@ -30,10 +35,16 @@ const tree: CatalogueNode[] = [
     title: "Account",
     children: [
       {
-        kind: "entry",
+        kind: "folder",
         path: "account/profile",
+        title: "Profile",
+        index: "account/profile",
         children: [
-          { kind: "entry", path: "account/profile/unverified" },
+          {
+            kind: "entry",
+            path: "account/profile",
+            children: [{ kind: "entry", path: "account/profile/unverified" }],
+          },
           {
             kind: "folder",
             path: "account/profile/devices",
@@ -90,45 +101,36 @@ function opened(
     : "";
 }
 
-test("an unmodified index row opens its first visible changed member", () => {
-  assert.equal(
-    opened(["account/profile/security"]),
-    "account/profile/security",
-  );
-  assert.equal(
-    opened(["account/profile/security", "account/profile/notifications"]),
-    "account/profile/notifications",
-  );
+test("a parent row opens the parent, also when only a variant or a folder member changed", () => {
+  for (const changed of [
+    ["account/profile/unverified"],
+    ["account/profile/security", "account/profile/devices/phone"],
+    ["account/profile", "account/profile/unverified"],
+  ])
+    assert.equal(opened(changed), "account/profile", changed.join());
 });
 
-test("list order puts variants first, then member folders, then members", () => {
-  assert.equal(
-    opened(["account/profile/security", "account/profile/devices/phone"]),
-    "account/profile/devices/phone",
-  );
-  assert.equal(
-    opened(["account/profile/security", "account/profile/unverified"]),
-    "account/profile/unverified",
-  );
-});
-
-test("only visible members are chosen, and a changed index keeps its own row", () => {
-  assert.equal(
-    opened(["account/profile/notifications", "account/profile/security"], {
-      search: "security",
-    }),
-    "account/profile/security",
-  );
-  assert.equal(
-    opened(["account/profile", "account/profile/security"]),
-    "account/profile",
-  );
-  assert.equal(
-    opened(["account/profile/security"], { view: "all" }),
-    "account/profile",
-  );
-  assert.equal(
-    opened(["account/profile/security"], { search: "zzz" }),
-    "account/profile",
-  );
+test("Changes stays on for a parent row that Changes shows, and switches to All for an entry outside it", () => {
+  const model = publishedModel({
+    screens: screens.map(([path, title, variantOf]) =>
+      publishedScreen(
+        path,
+        title,
+        path === "account/profile/unverified" ? "changed" : "unmodified",
+        variantOf,
+      ),
+    ),
+    tree,
+  });
+  const catalogue = createCatalogue(model);
+  const view = (screenPath: string) =>
+    revealSelection(
+      model,
+      folderTitleLookup(catalogue.hierarchy),
+      catalogueNavSections(catalogue),
+      { ...defaultSelection, view: "changes", screenPath },
+    ).view;
+  assert.equal(view("account/profile"), "changes");
+  assert.equal(view("account/profile/unverified"), "changes");
+  assert.equal(view("account/profile/security"), "all");
 });

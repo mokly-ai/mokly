@@ -99,7 +99,7 @@ records the changed, added, removed and moved counts of the
 [Changes count](./publication-review.md#changes-count), or the cloud rejection
 kind of an index that the receiver refuses. Check mode runs the
 corpus, both real producer indexes and the published
-`fixtures/catalogue-v9.json` through the Rust reader and through the public
+`fixtures/catalogue-v10.json` through the Rust reader and through the public
 `readCatalogueIndex` of `@mokly/viewer`. The rule for the two
 readers is in
 [Publication index](./publication-review.md#reader-conformance-and-cloud-checks).

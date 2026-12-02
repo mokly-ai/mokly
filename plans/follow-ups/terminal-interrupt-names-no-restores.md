@@ -26,7 +26,7 @@
   `crates/mokly-compare/src/comparison_slots.rs:98-99`, and static assembly in
   `crates/mokly-static/src/assembly_views.rs` since commit `c742f15ea`.
   Collection jobs check through `Session::input`
-  (`crates/mokly-graph/src/collection_jobs.rs:35`), and prefetch jobs at
+  (`crates/mokly-graph/src/collection_jobs.rs:92`), and prefetch jobs at
   `crates/mokly-graph/src/session_prefetch.rs:26-29`. Render-key jobs have no
   check (`render_exporters.rs:49-63`). Graph preparation stops at its next
   checkpoint, such as `crates/mokly-graph/src/planning.rs:37`, so render-key

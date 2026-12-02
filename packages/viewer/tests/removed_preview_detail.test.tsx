@@ -14,7 +14,7 @@ import { RemovedPreviewStage } from "../src/shell/previews.js";
 import { routeFromUrl } from "../src/shell/routes.js";
 import { ShellStoreProvider } from "../src/shell/store.js";
 
-import { detailFixture, indexFixture } from "./catalogue_v9_fixture.js";
+import { detailFixture, indexFixture } from "./catalogue_v10_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
 import { unregisterDom } from "./dom_teardown.js";
 

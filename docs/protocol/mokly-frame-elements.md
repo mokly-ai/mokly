@@ -1,7 +1,5 @@
 # Frame Elements
 
-Status: The frame probe and `postMessageAdapter` have no element methods and report no `element` yet. [Milestone 6 of the element inspection plan](../../plans/element-inspection.md#milestone-6-frame-probe-element-messages) adds them. `sameOriginAdapter` follows this page.
-
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines the element methods of a mounted frame. The
 [element map contract](./mokly-element-map.md#element-numbers) defines the
@@ -33,11 +31,11 @@ The methods extend the `MountedFrame` of the adapter contract. Its `hover`
 and `click` events carry the optional `element` that
 [the element under the pointer](#element-under-the-pointer) defines.
 
-Both built-in adapters implement every method of this page with their one
-shared runtime, so they number, hit-test, and measure elements in the same
-way. A custom adapter can omit them. The viewer uses element support only on
-a mount that has every method of this page. A mount without them shows no
-element details, and its component inspection stays.
+`sameOriginAdapter` and version 5 `postMessageAdapter` mounts implement every
+method of this page. Both use one runtime to number, hit-test, and measure
+elements. A custom adapter can omit these methods. The viewer uses element
+support only on a mount that has every method of this page. A mount without
+them keeps component inspection.
 
 Element requests and element events need the same ready usage as instance
 inspection, under the [usage rule](./mokly-frame-usage.md#inspection-needs-usage).
@@ -128,7 +126,8 @@ canvas key.
 
 An instance box limit leaves the element pick active. For this limit, the
 pick sends `hover` and `click` with `key: null` and `boxes: []`. The frame
-suppresses the `limit` event. A usage or marker error ends the pick.
+suppresses the `limit` event. A usage or marker error ends the pick, also
+when a request meets it. The request rejects with its code.
 
 The viewer never runs an element pick and an instance pick in one frame at
 the same time. It sets the instance mode `off` before it starts an element

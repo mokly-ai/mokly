@@ -9,6 +9,7 @@
  *
  * The scheme island leads the head as a classic, blocking script, before
  * any stylesheet, so the reader's scheme applies before the first paint.
+ * On the home the signed-in island comes first in that same script.
  * The layout emits its source, and the build moves it into a content-hashed
  * file under /_astro/, as it does every inline script.
  */
@@ -16,6 +17,7 @@ import { FEED_PATH } from "../changelog/feed.js";
 import Footer from "../components/Footer.astro";
 import Header from "../components/Header.astro";
 import schemeIsland from "../components/scheme-island.js?raw";
+import signedInIsland from "../components/signed-in-island.js?raw";
 import SkipLink from "../components/SkipLink.astro";
 import {
   SOCIAL_IMAGE_DIRECTORY,
@@ -23,6 +25,7 @@ import {
   canonicalUrl,
   socialImageUrl,
 } from "../metadata.js";
+import { SITE_PATHS } from "../navigation.js";
 import { settings } from "../settings.js";
 import { SITE_TOKEN_CSS } from "../styles/token-styles.js";
 
@@ -64,13 +67,19 @@ const image = socialImageUrl(
   settings.origin,
   availableSocialImages(SOCIAL_IMAGE_DIRECTORY),
 );
+// The home moves a signed-in reader before it paints, in the same head
+// script as the scheme island, so it loads no second blocking script.
+const headScript =
+  route === SITE_PATHS.home
+    ? `${signedInIsland}\n${schemeIsland}`
+    : schemeIsland;
 ---
 
 <!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <script is:inline set:html={schemeIsland}></script>
+    <script is:inline set:html={headScript}></script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="color-scheme" content="light dark" />
     <style is:global set:html={SITE_TOKEN_CSS}></style>

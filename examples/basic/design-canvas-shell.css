@@ -234,13 +234,6 @@
   color: var(--cv-signal-deep);
 }
 
-.cv
-  .cv-float
-  .mbk-nav-leaf:has(> .mbk-nav-row[aria-current="page"])
-  .mbk-nav-variants-toggle {
-  color: var(--cv-text-muted);
-}
-
 .cv .cv-float a[data-nav-row][aria-current="page"][data-changed="true"]::after {
   background: var(--cv-signal-deep);
 }

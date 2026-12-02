@@ -12,7 +12,7 @@ fixed.
 
 | Path below `mokly-viewer/`                                   | Purpose                                                         | Where         |
 | ------------------------------------------------------------ | --------------------------------------------------------------- | ------------- |
-| `index.json`                                                 | the catalogue index v9                                          | Serve, output |
+| `index.json`                                                 | the catalogue index v10                                         | Serve, output |
 | `deployment.json`                                            | the deployment file v1                                          | output only   |
 | `entries/<entry path>.json`                                  | one entry detail v4 per current entry                           | Serve, output |
 | `elements/<document key>.json`                               | the element map v1 of one screen or component view              | Serve, output |
@@ -89,7 +89,7 @@ unreadable deployment file, including one with another version, changes
 nothing. The deployment file requires schema version 1 and is static-only;
 Serve never writes or answers it. No other envelope exists.
 
-Index v9 carries identity-only entries: no layout prefix, per-entry route,
+Index v10 carries identity-only entries: no layout prefix, per-entry route,
 `documentPath`, or `fragmentPath`. A reader derives every file from the
 entry's path, viewport, and scheme through the artifact path contract. The
 index carries no `usage` and no `resourceEvidence`. The detail carries them.

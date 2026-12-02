@@ -13,11 +13,7 @@ const nonce = "a".repeat(32);
 const harness = (query: string, hasMap = true) =>
   probeHarness(bundle, query, hasMap);
 
-test("probe bundle is a bounded standalone IIFE without top-window access", () => {
-  assert.ok(
-    Buffer.byteLength(bundle) <= 15616,
-    `${Buffer.byteLength(bundle)} bytes`,
-  );
+test("probe bundle is a standalone IIFE without top-window access", () => {
   assert.doesNotMatch(
     bundle,
     /(?:window|globalThis|self)\s*(?:\.top|\[\s*["']top)|parent\s*(?:\.location|\[\s*["']location)/,

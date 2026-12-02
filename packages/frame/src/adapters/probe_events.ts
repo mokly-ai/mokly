@@ -2,12 +2,21 @@ import type { FrameEvent } from "../frame_adapter.js";
 import type { Message } from "../probe/schema.js";
 
 /**
- * The frame event of a validated probe event message that needs no
- * instance usage, with only its own fields. Hover and click, whose keys the
- * adapter checks against the usage, and the other messages give `undefined`.
+ * Copy only the event's fields from a validated probe message. The adapter
+ * checks pointer keys against the usage before calling this function.
  */
 export function probeFrameEvent(message: Message): FrameEvent | undefined {
   switch (message.type) {
+    case "hover":
+    case "click": {
+      const { type, key, boxes, element } = message;
+      return {
+        type,
+        key,
+        boxes,
+        ...(element === undefined ? {} : { element }),
+      };
+    }
     case "geometry":
       return { type: "geometry" };
     case "pick-end":

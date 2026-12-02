@@ -15,7 +15,7 @@ import { git } from "../helpers/static_changes.js";
 
 import { showProps } from "./live_props.js";
 import { test } from "./serve_comparison_test.js";
-import { canvasFrame, chooseVariant } from "./workspace_actions.js";
+import { canvasFrame, openVariant } from "./workspace_actions.js";
 
 /** The tag of a row of the variant set, in its Light frame on the canvas. */
 function tagOf(page: Page, row: string) {
@@ -58,7 +58,7 @@ test("desktop: temporary props and Reset keep an unchanged component Unmodified"
   await expect(label).toHaveValue("Tag content");
   await expect(status).toHaveText("Unmodified");
 
-  await chooseVariant(page, "Plain");
+  await openVariant(page, "Plain");
   await expect(tagOf(page, `${changes.paths.quietParent}/plain`)).toHaveText(
     "Plain tag",
   );

@@ -112,7 +112,7 @@ async function readJson(
   return value;
 }
 
-/** Read one publication's catalogue index v9 through the public reader. */
+/** Read one publication's catalogue index v10 through the public reader. */
 export async function readIndex(
   root: URL,
   credentialed: boolean,

@@ -13,7 +13,7 @@ use uuid::Uuid;
 use crate::stored_index::{BoundedStoredIndexReader, LoadedIndex, StoredIndexReader};
 
 pub(super) const RELEASED_BYTES: &[u8] =
-    include_bytes!("../../../mkc-mokly-contract/fixtures/index-v9.json");
+    include_bytes!("../../../mkc-mokly-contract/fixtures/index-v10.json");
 
 pub(super) fn parse(value: &Value) -> CatalogueIndex {
     CatalogueIndex::parse(&serde_json::to_vec(value).unwrap(), Limits::default()).unwrap()
@@ -25,7 +25,7 @@ pub(super) fn released() -> CatalogueIndex {
 
 pub(super) fn empty() -> Value {
     json!({
-        "schemaVersion": 9,
+        "schemaVersion": 10,
         "base": "main",
         "baseCommit": "cccccccccccccccccccccccccccccccccccccccc",
         "changesStatus": "ready",

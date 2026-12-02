@@ -8,7 +8,7 @@
 
 - **Terms:**
   - **Read model:** the JSON that the Mokly core writes for the viewer: the
-    catalogue index v9 at `mokly-viewer/index.json`, and one entry detail v4
+    catalogue index v10 at `mokly-viewer/index.json`, and one entry detail v4
     for each entry.
   - **Receiver:** a catalogue service that accepts the uploads of
     `mokly publish`, such as Mokly Cloud. `docs/protocol/mokly-upload-exchange.md`
@@ -236,8 +236,8 @@
   pages that the Location names.
 - **Related:**
   - [cloud-compatibility-stale-version-claims.md](./cloud-compatibility-stale-version-claims.md)
-    fixes two sentences of the section "Version Boundary" that this task
-    names.
+    adds the marker gate to the decision in the "Version Boundary" section
+    that this task names.
   - [cloud-element-comments-alignment-step.md](./cloud-element-comments-alignment-step.md)
     owns a clause of the status line of
     `docs/protocol/cloud/mokly-artifact-compatibility.md`. When step 9 removes

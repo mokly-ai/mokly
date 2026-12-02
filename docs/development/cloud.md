@@ -25,8 +25,10 @@ this leads (review, editing, native apps) is in
   on or off in the project pane. Stable deployments can enable builds through
   the chart after an operator verifies the
   [build template](../ops/build-template.md). The contract is
-  [Cloud builds](../protocol/cloud/cloud-builds.md). Builds require Mokly 0.18.0
-  or later, a `mokly.config.json` configuration and a clean checkout.
+  [Cloud builds](../protocol/cloud/cloud-builds.md). Builds require the Mokly
+  version that the
+  [runner's `MIN_MOKLY_VERSION`](../protocol/cloud/cloud-build-runner.md#steps)
+  names or later, a `mokly.config.json` configuration and a clean checkout.
 - **Changes check on the pull request.** A `Mokly` check reports how many
   entries changed, were added, or removed, with links straight into the
   hosted Changes view. Installation-linked projects receive the check from the

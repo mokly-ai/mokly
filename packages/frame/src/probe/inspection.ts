@@ -11,11 +11,25 @@ export const inspectionError = (error: unknown) =>
     ? error
     : "invalid-boundary";
 
-export const inspection = (doc: Document, metadata: ProbeMetadata) => {
+export const inspection = (
+  doc: Document,
+  metadata: ProbeMetadata,
+  onRangeError?: () => void,
+) => {
   const keys = metadataKeys(metadata);
-  const readRanges = () => documentRanges(doc, metadata);
+  const readRanges = () => {
+    try {
+      return documentRanges(doc, metadata);
+    } catch (error) {
+      onRangeError?.();
+      throw error;
+    }
+  };
   const requireKeys = (requested: readonly string[]) => {
-    if (metadata.error) throw metadata.error;
+    if (metadata.error) {
+      onRangeError?.();
+      throw metadata.error;
+    }
     if (requested.some((key) => !keys.includes(key))) throw "missing-instance";
   };
   const depths: number[] = [];

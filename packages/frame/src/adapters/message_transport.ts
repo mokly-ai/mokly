@@ -4,6 +4,7 @@ import {
   encodeMessage,
   envelope,
   WIRE_VERSION,
+  type ElementRequest,
   type Message,
   type MessageBody,
   type WireVersion,
@@ -17,12 +18,14 @@ import {
 import { FrameError } from "./frame_error.js";
 
 interface Pending {
-  expected: "ack" | "boundaries" | "box-model" | "content-box";
+  expected:
+    "ack" | "boundaries" | "box-model" | "content-box" | "element-boundaries";
   resolve(message: Message): void;
   reject(error: FrameError): void;
   timer: number;
 }
 type Request =
+  | ElementRequest
   | { type: "list" | "measure-content" }
   | {
       type: "highlight";
@@ -34,6 +37,13 @@ type Request =
       type: "subscribe";
       events: readonly ProbeEventType[];
     };
+const replies: Partial<Record<Request["type"], Pending["expected"]>> = {
+  list: "boundaries",
+  measure: "box-model",
+  "measure-content": "content-box",
+  "list-elements": "element-boundaries",
+  "measure-element": "box-model",
+};
 
 /** Bounded request/reply state, independent of the DOM and probe implementation. */
 export function messageTransport(
@@ -82,14 +92,7 @@ export function messageTransport(
         pending.set(requestId, {
           resolve,
           reject,
-          expected:
-            body.type === "list"
-              ? "boundaries"
-              : body.type === "measure"
-                ? "box-model"
-                : body.type === "measure-content"
-                  ? "content-box"
-                  : "ack",
+          expected: replies[body.type] ?? "ack",
           timer: win.setTimeout(() => {
             settle(requestId, undefined, "timeout");
             timeout();

@@ -1,7 +1,5 @@
 # Frame Probe Handshake And Wire Protocol
 
-Status: Version 5 carries no element messages until [Milestone 6 of the element inspection plan](../../plans/element-inspection.md#milestone-6-frame-probe-element-messages).
-
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines how `postMessageAdapter` mounts a frame on a separate origin and
 exchanges messages with the [frame probe](./mokly-frame-probe.md).
@@ -219,14 +217,16 @@ origin, counts.
 - A version 4 `ready` starts a version 4 session. Every later message in both
   directions carries `version: 4` and follows the version 4 rules. Its
   subscription never names `canvas-scroll` or `canvas-press`, so the frame's
-  plain wheel keeps scrolling its document.
+  plain wheel keeps scrolling its document. The mount omits all five
+  [element methods](./mokly-frame-elements.md#public-interface). Hover and
+  click omit `element`, and every click has an instance key.
 - A version 3 `ready` rejects the pending mount with `version`. The version 3
   probe has already stopped its work, because the `dispose` follows its
   `hello`.
 
-Decision: the adapter runs a version 4 session, not a rejection, because a
-page that the released Mokly built then still works and loses only the
-plain-wheel pan. Decision: the adapter rejects a version 3 page and names it
+Decision: the adapter runs a version 4 session because pages that an earlier
+Mokly built keep component inspection and their own scroll. Decision: the
+adapter rejects a version 3 page and names it
 as built by an earlier Mokly, not a version 3 session, because that session
 would lose measurement and canvas input.
 

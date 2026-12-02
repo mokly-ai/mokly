@@ -14,6 +14,7 @@ import type {
  * measures every incoming string in UTF-8 bytes.
  */
 export const BYTE_LIMIT = 262144;
+export const MAX_ELEMENT_COUNT = 1_000_000;
 const KEY = /^[a-f\d]{64}$/;
 const RANGE = /^r-\d+$/;
 export const DEFAULT_EVENTS = [
@@ -57,6 +58,13 @@ export const rangeId = (value: unknown): value is string =>
   textMatch(value, RANGE, 16);
 export const requestId = (value: unknown): value is number =>
   Number.isSafeInteger(value) && (value as number) > 0;
+export const boundedInteger = (value: unknown, max: number): value is number =>
+  typeof value === "number" &&
+  Number.isInteger(value) &&
+  value >= 0 &&
+  value <= max;
+export const elementNumber = (value: unknown): value is number =>
+  boundedInteger(value, MAX_ELEMENT_COUNT - 1);
 export const array = (value: unknown, max: number): value is unknown[] =>
   Array.isArray(value) && value.length <= max;
 export const unique = (value: readonly unknown[]): boolean =>

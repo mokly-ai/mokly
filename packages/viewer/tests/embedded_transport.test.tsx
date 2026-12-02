@@ -18,7 +18,7 @@ import { snapshotViewPath } from "../src/navigation/routes.js";
 import { MoklyViewer } from "../src/viewer/component.js";
 
 import { fakeAdapter, ORIGIN, registerDom } from "./canvas_frame_fixture.js";
-import { rawDetailFixtures, rawIndexFixture } from "./catalogue_v9_fixture.js";
+import { rawDetailFixtures, rawIndexFixture } from "./catalogue_v10_fixture.js";
 import { flush } from "./data_fakes.js";
 
 const HOME = "product/browse/home";
