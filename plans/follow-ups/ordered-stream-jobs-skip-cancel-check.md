@@ -9,7 +9,7 @@
   `crates/mokly-graph/src/workers.rs:26`,
   `crates/mokly-graph/src/workers.rs:131`,
   `crates/mokly-graph/src/comparison_stream.rs:38`,
-  `crates/mokly-graph/workers.md:25`.
+  `crates/mokly-graph/workers.md:26-27`.
 - **Reason:** The fix changes shared schedulers in `mokly-graph` and
   `mokly-cli` and their contract, outside the files of the branch that found
   it, and that branch already fixed its own reads.
@@ -34,7 +34,7 @@
     a base lifetime, not Ctrl+C.
 - **Background:** The contract of the task schedulers leaves the checks to
   each task: `crates/mokly-graph/src/workers.rs:131-133` and
-  `crates/mokly-graph/workers.md:25` say that the caller keeps "the
+  `crates/mokly-graph/workers.md:26-27` say that the caller keeps "the
   cancellation checks". The tasks today: the comparison slots check
   generation cancellation before a restore
   (`crates/mokly-compare/src/comparison_slots.rs:98-99`); static assembly
@@ -71,13 +71,22 @@
     `capture_window`, and `prefetch_tasks`, and let
     `comparison_stream::parallel` skip admitted jobs once `consume` returned
     `false`. Change the rule at `workers.rs:26` to "at most once, and a
-    skipped index leaves no result", and the text at `workers.rs:131-133` and
-    `workers.md:25`. Remove the task checks that this makes redundant: the
+    skipped index leaves no result", and the text that states the same rule
+    at `workers.rs:131-133`, `workers.md:11-12`, `workers.md:26-27`, and
+    `crates/mokly-graph/src/types.rs:206-207`. Remove the task checks that
+    this makes redundant: the
     stop flag and cancel check in `Reads::run` of `assembly_views.rs`, and the
     checks at `comparison_slots.rs:98-99`. Rewrite the stop tests in
     `crates/mokly-static/src/_tests_/assembly_views_stop_tests.rs`, which drive
     `Reads` through mock schedules, as scheduler tests, because they fail once
-    `Reads::run` loses its checks. Cost: a skipped render-key job
+    `Reads::run` loses its checks. In the static workspace projection
+    (`crates/mokly-static/src/comparison_details.rs`), the result loop of
+    `current` then finds a skipped index still waiting (its `Waiting` arm) and
+    reports `InternalError::IncompleteProjections`. Make that loop report
+    `Error::Cancelled` for a waiting index when the command is cancelled, as
+    the page-write stream does through its writer checkpoint, and remove the
+    projection's own cancel check in `Projections::run`, which the scheduler
+    check makes redundant. Cost: a skipped render-key job
     leaves its module on the whole-bundle key
     (`crates/mokly-graph/src/render_inputs.rs:146-148`), so show that no later
     work uses that key after a cancel. Test the cancel skip in
@@ -106,7 +115,18 @@
     `prefetch_tasks`, which C wraps.
   - `plans/follow-ups/ordered-results-helper.md`: its helper owns the stream
     results, so it can host the stop skip of C.
-  - `plans/follow-ups/stream-forwarders-untested.md`: both change `RenderWorkers::comparison_stream` and its wrapper forwards.
+  - `plans/follow-ups/stream-forwarders-untested.md`: both change
+    `RenderWorkers::comparison_stream` and `comparison_tasks` and their
+    wrapper forwards.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its
+    option B removes the default bodies of the same scheduler methods.
+  - `plans/follow-ups/indexed-results-helper.md`: its helper would own the
+    projection's skips, and C changes the "exactly once" rule that its Left out
+    line relies on. Design both together.
+  - `plans/follow-ups/page-write-window-head-of-line.md`: it changes
+    `comparison_stream::parallel` and `Reads::run`, the same code.
+  - `plans/follow-ups/input-changes-from-view-comparison.md`: it changes the
+    projection code in `comparison_details.rs` that C adapts.
 - **Recommendation:** C. The checks then live once in the schedulers, and a
   new task cannot forget them.
 - **Action:** fix after merge, apply C, because it changes shared schedulers

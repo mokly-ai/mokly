@@ -119,3 +119,7 @@ mod comparison_details_tests;
 #[cfg(test)]
 #[path = "_tests_/comparison_details_support.rs"]
 mod comparison_details_support;
+
+#[cfg(test)]
+#[path = "_tests_/comparison_details_bases.rs"]
+mod comparison_details_bases;

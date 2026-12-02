@@ -1,15 +1,15 @@
 //! Workspace projections run as scheduled tasks and keep the sequential result and error.
 
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, mpsc};
+use std::thread;
 
 use mokly_model::public_detail::InputChange;
 use serde_json::json;
 use unimock::{MockFn, Unimock, matching};
 
-use super::comparison_details_support::{
-    PATHS, Reads, SCREENS, Schedule, details, reading, result, route, unread,
-};
+use super::comparison_details_bases::{Hold, Reads, holding, reading, unread};
+use super::comparison_details_support::{PATHS, SCREENS, Schedule, details, result, route};
 use crate::comparison_details::current;
 use crate::error::Error;
 use crate::stage_support::active;
@@ -89,10 +89,59 @@ fn returns_the_earliest_failed_path_whatever_order_the_projections_finish_in() {
             matches!(&error, Error::InputsChanged { path } if path == &PathBuf::from(route("b"))),
             "finish order {order:?}: {error:?}"
         );
-        if order == [0, 1, 2, 3] {
-            assert_eq!(reads.routes(), [route("a"), route("b")], "later paths skip");
-        }
     }
+}
+
+#[test]
+fn a_failed_path_stops_every_projection_of_a_later_path_that_has_not_started() {
+    let in_order: &'static [&'static str] = &["b/index.desktop.html", "c/index.desktop.html"];
+    let reads = Reads::default();
+    let counts = Arc::new(Mutex::new(Vec::new()));
+    let sequential = result(
+        reading(reads.clone(), in_order),
+        ordered(vec![0, 1, 2, 3], counts),
+    );
+    let cancellation = active();
+    current(&mut details(), &sequential, &cancellation).unwrap_err();
+    assert_eq!(
+        reads.routes(),
+        [route("a"), route("b")],
+        "one task at a time"
+    );
+
+    let overlapping: &'static [&'static str] = &["a/index.desktop.html", "c/index.desktop.html"];
+    let (started, started_signal) = mpsc::channel();
+    let (release_signal, release) = mpsc::channel();
+    let started_signal = Mutex::new(started_signal);
+    let hold = Hold {
+        route: route("c"),
+        started,
+        release: Mutex::new(release),
+    };
+    let schedule: Schedule = Arc::new(move |_, task| {
+        thread::scope(|scope| {
+            let held = scope.spawn(|| task.run(3));
+            started_signal.lock().unwrap().recv().unwrap();
+            task.run(0);
+            release_signal.send(()).unwrap();
+            held.join().unwrap();
+            task.run(1);
+            task.run(2);
+        });
+    });
+    let reads = Reads::default();
+    let overlap = result(holding(reads.clone(), overlapping, Some(hold)), schedule);
+    let cancellation = active();
+    let error = current(&mut details(), &overlap, &cancellation).unwrap_err();
+    assert!(
+        matches!(&error, Error::InputsChanged { path } if path == &PathBuf::from(route("a"))),
+        "{error:?}"
+    );
+    assert_eq!(
+        reads.routes(),
+        [route("c"), route("a")],
+        "overlapping tasks"
+    );
 }
 
 #[test]

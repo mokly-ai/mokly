@@ -101,6 +101,11 @@
     `Consumer::consume` in `comparison_consumer.rs`, which B extends.
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: the same cause,
     a capture that drops views, for the head side.
+  - `plans/follow-ups/indexed-results-helper.md`: with B, the projection reads
+    no base view, so its tasks become cheap, and the helper keeps the
+    stylesheet scheduler as its main caller.
+  - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: its option C
+    adapts the same projection code in `comparison_details.rs`.
 - **Recommendation:** B. It removes the 5,882 base documents of the
   measurement, and the comparison already holds both usages, so only the
   changed props stay longer.

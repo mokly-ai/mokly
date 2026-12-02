@@ -22,5 +22,8 @@
 - **Related:**
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: the same file, `cancelled_work.rs`, and the same class, a wrapper duty that fails with no sign.
   - `plans/follow-ups/stream-forwarders-untested.md`: the same class of untested forwarder.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: the same
+    class, and the same kind of fix, a default body removed with the user's
+    approval.
 - **Recommendation:** A and B (estimate), without a new build error.
 - **Action:** fix after merge, with options A and B. Ask the user before C.

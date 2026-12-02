@@ -1,8 +1,7 @@
 //! Screens that each pass one caller input to a paired component, with mocked sides.
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_compare::comparison_types::{
@@ -10,7 +9,6 @@ use mokly_compare::comparison_types::{
 };
 use mokly_compare::move_types::{EntryPair, Pairing};
 use mokly_compare::projection_index;
-use mokly_graph::error::GraphError;
 use mokly_graph::types::RenderGenerationMock;
 use mokly_graph::workers::ComparisonTask;
 use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
@@ -34,16 +32,6 @@ pub(super) type Schedule = Arc<dyn Fn(usize, &dyn ComparisonTask) + Send + Sync>
 
 pub(super) fn route(path: &str) -> String {
     format!("{path}/index.desktop.html")
-}
-
-/// The base reads of one fixture, in the order the projection made them.
-#[derive(Clone, Default)]
-pub(super) struct Reads(pub(super) Arc<Mutex<Vec<String>>>);
-
-impl Reads {
-    pub(super) fn routes(&self) -> Vec<String> {
-        self.0.lock().unwrap().clone()
-    }
 }
 
 fn entry(path: &str, kind: EntryKind) -> ModelEntry {
@@ -86,7 +74,7 @@ fn model() -> CatalogueModel {
     }
 }
 
-fn catalogue() -> PreparedCatalogue {
+pub(super) fn catalogue() -> PreparedCatalogue {
     PreparedCatalogue {
         model: model(),
         inventory: Default::default(),
@@ -146,36 +134,6 @@ fn classified(path: &str, kind: EntryKind) -> EntryClassification {
             },
         }],
     }
-}
-
-/// A base side that allows no usage read.
-pub(super) fn unread() -> Unimock {
-    Unimock::new(
-        RenderGenerationMock::catalogue
-            .each_call(matching!())
-            .returns(catalogue()),
-    )
-}
-
-/// The base side answers each read with `{path} before`, or fails the listed routes.
-pub(super) fn reading(reads: Reads, failing: &'static [&'static str]) -> Unimock {
-    Unimock::new((
-        RenderGenerationMock::catalogue
-            .each_call(matching!())
-            .returns(catalogue()),
-        RenderGenerationMock::comparison_usage
-            .each_call(matching!(_))
-            .answers_arc(Arc::new(move |_, route: &str| {
-                reads.0.lock().unwrap().push(route.to_owned());
-                if failing.contains(&route) {
-                    return Err(GraphError::InputsChanged {
-                        path: PathBuf::from(route),
-                    });
-                }
-                let path = route.trim_end_matches("/index.desktop.html");
-                Ok(Some(usage(&format!("{path} before"))))
-            })),
-    ))
 }
 
 /// The current side runs its indexed tasks through `schedule`.

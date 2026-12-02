@@ -119,9 +119,11 @@ corrected two wider-fix lines. Its report is under
     the results in path order and returns the error of the lowest failed
     index. A task skips when the command is cancelled or when a task of an
     earlier path failed. `comparison_details.rs`, its call site in
-    `assembly.rs`, and their tests change. Memory grows by at most one
-    transient base document for each worker, and the sidecars do the work
-    that the stream phase already did. Effort: Small.
+    `assembly.rs`, and their tests change. Each worker holds the base
+    document that it reads, and a second one while a link check renders a
+    link destination that neither the link result store nor the render cache
+    holds. The serial loop could hold the same two on its one thread. The
+    sidecars do the work that the stream phase already did. Effort: Small.
   - **B.** Read every needed base usage in parallel first, keep the usages,
     and give the projection a copy of the result whose base generation
     serves them. Every field of `ComparisonResult` is `Clone`, so this needs
@@ -230,8 +232,11 @@ The whole build's peak memory stays within 2% of main. The lowest
 `MemAvailable` stays within 200 MiB of main's on the template. In the
 baseline, the parallel stream phase peaked at 5,374 MiB in the unit's
 cgroup, the serial projection at 4,964 MiB, and the view comparison at
-5,512 MiB. The parallel projection adds at most one transient base document
-for each worker, like the stream.
+5,512 MiB. Like a stream worker, each projection worker holds at most two
+transient base documents: the document that it reads, and a link
+destination that a link check renders when neither the link result store
+nor the render cache holds it. The serial loop could hold the same two on
+its one thread. The paired runs of Milestone 2 measure the peak.
 
 ## Milestone 1: Parallel workspace projection
 
@@ -252,20 +257,23 @@ Depends on: none
 
 Depends on: 1
 
-- [ ] Byte-compare the full Conductive output of main and of the branch, and
+- [x] Byte-compare the full Conductive output of main and of the branch, and
       the `examples/basic` output, with a strict comparison.
-- [ ] Compare the warnings and diagnostics of both arms. Compare the
+- [x] Compare the warnings and diagnostics of both arms. Compare the
       distinct forwarded sidecar console lines, because their count follows
       the number of sidecar starts. Show the spread of two main runs.
-- [ ] Run three interleaved untimed build pairs and one publish pair of each
+- [x] Run three interleaved untimed build pairs and one publish pair of each
       arm, with the memory sampler.
 - [ ] Run the targeted tests, the repository suite, and the complete gate.
+
+Evidence: `.context/page-writes/bytes-*.txt`, `.context/page-writes/diagnostics-d1-vs-d2.txt`,
+and `.context/page-writes/runs/summary.txt` in the workspace.
 
 ## Milestone 3: Verification, commit, review, and pull request
 
 Depends on: every other milestone
 
-- [ ] Commit with Conventional Commits and push the branch. Send the SHA to
+- [x] Commit with Conventional Commits and push the branch. Send the SHA to
       the performance orchestrator.
 - [ ] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
