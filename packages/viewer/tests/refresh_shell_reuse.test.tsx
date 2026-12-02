@@ -243,8 +243,9 @@ test("a component route updates a frame only when its usage value changes", asyn
 
   await shell.publish(
     publication(2, (index) => {
-      index.components.find(({ path }) => path === PARENT)!.detailId =
-        USAGE_DETAIL_ID;
+      const component = index.components.find(({ path }) => path === PARENT);
+      assert.ok(component && "detailId" in component);
+      component.detailId = USAGE_DETAIL_ID;
     }),
     componentPair(2, (detail) => {
       detail.detailId = USAGE_DETAIL_ID;

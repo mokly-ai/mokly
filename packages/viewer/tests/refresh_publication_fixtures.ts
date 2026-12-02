@@ -50,7 +50,9 @@ export function publication(
 }
 
 export function homeScreen(index: CatalogueReadModel) {
-  return index.screens.find(({ path }) => path === HOME)!;
+  const screen = index.screens.find(({ path }) => path === HOME);
+  assert.ok(screen && "detailId" in screen);
+  return screen;
 }
 
 export function homeDetail(

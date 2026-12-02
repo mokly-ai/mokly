@@ -24,7 +24,8 @@ const READY = { status: "ready" } as const;
 export function movedComponentModel(): ShellCatalogueReadModel {
   const model = rawIndexFixture();
   const [parent, variant] = model.components;
-  assert.ok(parent && variant);
+  assert.ok(parent && "detailId" in parent);
+  assert.ok(variant && "variantOf" in variant);
   const moved = (
     slug: string,
     title: string,
@@ -52,6 +53,7 @@ export function movedComponentModel(): ShellCatalogueReadModel {
   model.removedEntries.push({
     entry: {
       ...structuredClone(variant),
+      detailId: "a".repeat(64),
       path: "components/action/secondary",
       title: "Secondary",
       changes: { ...READY, included: true, kind: "removed" },

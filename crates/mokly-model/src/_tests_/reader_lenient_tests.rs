@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 
 use crate::read_contract::ContractViolation;
 use crate::readers::reader_fixtures;
-use crate::readers::{self, Mode, ReadError};
+use crate::readers::{self, ReadError};
 
 #[test]
 fn lenient_index_ignores_additive_fields_at_every_record_depth() {
@@ -20,7 +20,7 @@ fn lenient_index_ignores_additive_fields_at_every_record_depth() {
 #[test]
 fn lenient_details_ignore_additive_fields_in_current_and_historical_records() {
     for value in reader_fixtures::details() {
-        let expected = value.clone();
+        let expected = readers::detail(&value.to_string()).unwrap();
         let mut extended = value;
         reader_fixtures::extend(&mut extended);
         if let Some(before) = extended["entries"][0].get_mut("before") {
@@ -28,11 +28,7 @@ fn lenient_details_ignore_additive_fields_in_current_and_historical_records() {
         }
         let result = readers::detail_lenient(&extended.to_string());
         assert!(result.is_ok(), "{}: {result:?}", extended["path"]);
-        assert_eq!(
-            result.unwrap(),
-            readers::detail(&expected.to_string()).unwrap()
-        );
-        assert_eq!(reader_fixtures::wire(&extended, Mode::Lenient), expected);
+        assert_eq!(result.unwrap(), expected, "{}", extended["path"]);
     }
 
     let mut failures = Vec::new();

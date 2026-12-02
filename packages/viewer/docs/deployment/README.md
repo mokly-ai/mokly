@@ -51,7 +51,9 @@ and the [viewer namespace](../../../../docs/protocol/mokly-viewer-namespace.md#p
   `deploymentId`, or a detail whose `detailId` is not listed by the index, makes
   the embedded viewer emit one `onError` and the standalone shell reload the
   page. An embedded viewer checks the deployment file only when it fetched the
-  index from a URL. It checks with each detail request of an in-shell navigation
+  index from a URL. It checks with each detail request of an in-shell navigation,
+  on the first in-shell navigation to a screen whose family file arrived with
+  another entry,
   and before comparison or removed-entry requests. An object index does not
   request the file. The standalone shell keeps the check for static catalogues.
   It does not request the file on the first load. A missing or unreadable file

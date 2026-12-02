@@ -10,7 +10,7 @@ fn one_schema_compilation_serves_all_instances_and_invalid_props_still_fail() {
         "../../../../docs/protocol/fixtures/catalogue.json"
     ))
     .unwrap();
-    let component = &index.components[0];
+    let component = index.components[0].fields();
     let details = current_details();
     let props =
         wire_decode::decode(details[&component.entry.path].props.as_ref().unwrap()).unwrap();

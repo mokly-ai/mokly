@@ -2,7 +2,8 @@
 
 use serde_json::{Value, json};
 
-use crate::readers::{self, Mode, reader_fixtures};
+use crate::readers;
+use crate::review::EntryChangeReason;
 
 fn detail() -> Value {
     json!({"schemaVersion":5,"kind":"component","path":"sample","propSchema":{"type":"object","additionalProperties":false},
@@ -14,17 +15,33 @@ fn detail() -> Value {
 #[test]
 fn strict_reader_preserves_absent_empty_and_review_reason_records() {
     let mut value = detail();
-    assert!(readers::detail(&value.to_string()).is_ok());
-    for (kind, reasons) in [
-        ("component", json!([])),
-        ("component", json!([{ "kind": "implementation" }])),
+    assert_eq!(
+        readers::detail(&value.to_string()).unwrap()[0].reasons,
+        None
+    );
+    for (kind, reasons, expected) in [
+        ("component", json!([]), vec![]),
+        (
+            "component",
+            json!([{ "kind": "implementation" }]),
+            vec![EntryChangeReason::Implementation],
+        ),
         (
             "screen",
             json!([{ "kind": "dependency", "path": "static/theme.css" }, { "kind": "material" }]),
+            vec![
+                EntryChangeReason::Dependency {
+                    path: "static/theme.css".into(),
+                },
+                EntryChangeReason::Material,
+            ],
         ),
         (
             "use-case",
             json!([{ "kind": "screen", "screenPath": "home/variant" }]),
+            vec![EntryChangeReason::Screen {
+                screen_path: "home/variant".into(),
+            }],
         ),
     ] {
         value["kind"] = json!(kind);
@@ -35,8 +52,8 @@ fn strict_reader_preserves_absent_empty_and_review_reason_records() {
             value["entries"][0].as_object_mut().unwrap().remove("props");
         }
         value["entries"][0]["reasons"] = reasons;
-        readers::detail(&value.to_string()).unwrap();
-        assert_eq!(reader_fixtures::wire(&value, Mode::Strict), value);
+        let decoded = readers::detail(&value.to_string()).unwrap();
+        assert_eq!(decoded[0].reasons, Some(expected), "{kind}");
     }
     value.as_object_mut().unwrap().remove("revision");
     value["snapshotId"] = json!("d".repeat(64));
@@ -50,8 +67,8 @@ fn strict_reader_preserves_absent_empty_and_review_reason_records() {
     value["usedBy"] = json!([]);
     value["affected"] = json!([]);
     value["entries"][0]["reasons"] = json!([{ "kind": "removed" }]);
-    readers::detail(&value.to_string()).unwrap();
-    assert_eq!(reader_fixtures::wire(&value, Mode::Strict), value);
+    let decoded = readers::detail(&value.to_string()).unwrap();
+    assert_eq!(decoded[0].reasons, Some(vec![EntryChangeReason::Removed]));
 }
 
 #[test]

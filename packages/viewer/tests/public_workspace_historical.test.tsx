@@ -21,6 +21,7 @@ test("a removed component variant keeps its own workspace lists", () => {
   const variant = rawIndex.components.find(
     (entry) => entry.path === "components/action/default",
   )!;
+  assert.ok("variantOf" in variant);
   const removedVariant = {
     ...structuredClone(variant),
     path: "components/action/retired",
@@ -39,7 +40,7 @@ test("a removed component variant keeps its own workspace lists", () => {
   ];
   assert.ok(historical.detailId);
   const removedDetail = structuredClone(rawDetails.current[variant.path]!);
-  const parent = rawDetails.current[variant.variantOf!]!;
+  const parent = rawDetails.current[variant.variantOf]!;
   const { propSchema, controls, controlOrder } = parent;
   Object.assign(removedDetail, { propSchema, controls, controlOrder });
   delete removedDetail.revision;

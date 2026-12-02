@@ -133,7 +133,7 @@ export function fixtureDetailFiles(
   const variants = new Map<string, EntryDetail[]>();
   for (const entry of [...index.screens, ...index.components]) {
     const detail = fixtures.current[entry.path];
-    if (entry.variantOf === undefined || !detail) continue;
+    if (!("variantOf" in entry) || !detail) continue;
     const family = variants.get(entry.variantOf);
     if (family) family.push(detail);
     else variants.set(entry.variantOf, [detail]);

@@ -109,7 +109,7 @@ async function createCrossOriginFixture(options: BrowserSourceOptions) {
       removed: Record<string, EntryDetailV5>;
     } = { current: {}, removed: {} };
     for (const entry of [...index.screens, ...index.components]) {
-      if (entry.variantOf !== undefined) continue;
+      if ("variantOf" in entry) continue;
       details.current[entry.path] = JSON.parse(
         await fs.readFile(
           path.join(root, "mokly-viewer/entries", `${entry.path}.json`),

@@ -81,7 +81,9 @@ Detail validation checks the current or historical fence, the placement of
 each field in the file's head or in an entry by kind, and canonical tagged
 props in usage and input-change records. A view position outside its table
 fails with `ContractViolation::UsageReference`.
-The optional detail-root `reasons` uses the review result's reason shape and
+The optional `reasons` of each entry, under the
+[entry details](../../docs/protocol/mokly-entry-details.md#entries-and-views),
+uses the review result's reason shape and
 order. A view's `state` and `ignoredIds` travel with its `resourceEvidence`,
 and `before` names the base side of a ready current screen or component.
 Ready included entries carry it even when their usage workspace is unavailable.
@@ -165,8 +167,9 @@ pinned to a reviewed, merged commit. Replace `{commit}` with that commit id:
 mokly-model = { git = "https://github.com/mokly-ai/mokly", rev = "{commit}" }
 ```
 
-Read a current family file with the receiver API, then check each of its
-entries against the index. `components` holds the decoded component parents
+Read each current family file of a publication with the receiver API, then
+check it against the index with one `UsageSchemas` for the publication.
+`components` holds the decoded component parents
 by path, which supply the schemas of the recorded usage props:
 
 ```rust
@@ -174,19 +177,21 @@ use std::collections::BTreeMap;
 
 use mokly_model::public_detail::EntryDetail;
 use mokly_model::readers::ReadError;
+use mokly_model::usage_schemas::UsageSchemas;
 use mokly_model::{detail_context, readers};
 
 fn receive(
     index_json: &str,
-    detail_json: &str,
+    detail_files: &[&str],
     components: &BTreeMap<String, EntryDetail>,
-) -> Result<Vec<EntryDetail>, ReadError> {
+) -> Result<(), ReadError> {
     let index = readers::index_lenient(index_json)?;
-    let entries = readers::detail_lenient(detail_json)?;
-    for entry in &entries {
-        detail_context::validate(entry, &index, components)?;
+    let mut schemas = UsageSchemas::new(&index.components, components);
+    for detail_json in detail_files {
+        let entries = readers::detail_lenient(detail_json)?;
+        detail_context::validate_family(&entries, &index, &mut schemas)?;
     }
-    Ok(entries)
+    Ok(())
 }
 ```
 

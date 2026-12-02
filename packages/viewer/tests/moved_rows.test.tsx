@@ -13,6 +13,7 @@ import {
   publishedCatalogue,
   publishedDocument,
   publishedScreen,
+  publishedScreenVariant,
   removedScreenVariant,
 } from "./published_entries_fixture.js";
 import { storeMarkup } from "./shell_markup.js";
@@ -42,7 +43,7 @@ const catalogue = publishedCatalogue({
       "billing/invoice",
     ),
     movedEntry(
-      publishedScreen(
+      publishedScreenVariant(
         "account/billing/invoice/overdue",
         "Overdue",
         "unmodified",

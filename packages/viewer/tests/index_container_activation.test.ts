@@ -12,6 +12,7 @@ import { defaultSelection } from "../src/shell/selection.js";
 
 import {
   publishedScreen,
+  publishedScreenVariant,
   publishedModel,
 } from "./published_entries_fixture.js";
 
@@ -57,14 +58,12 @@ function opened(
   requested = "account/profile",
 ): string {
   const model = publishedModel({
-    screens: screens.map(([path, title, variantOf]) =>
-      publishedScreen(
-        path,
-        title,
-        changed.includes(path) ? "changed" : "unmodified",
-        variantOf,
-      ),
-    ),
+    screens: screens.map(([path, title, variantOf]) => {
+      const change = changed.includes(path) ? "changed" : "unmodified";
+      return variantOf
+        ? publishedScreenVariant(path, title, change, variantOf)
+        : publishedScreen(path, title, change);
+    }),
     tree,
   });
   const catalogue = createCatalogue(model);

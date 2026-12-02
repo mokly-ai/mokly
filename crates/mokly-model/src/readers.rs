@@ -51,20 +51,20 @@ pub enum ReadError {
 
 /// Decode a catalogue index after its version gate.
 pub fn index(text: &str) -> Result<CatalogueReadModel, ReadError> {
-    let index = decode(text, "catalogue index", versions::CATALOGUE_INDEX)?;
-    public_validation::validate(&index)?;
-    Ok(index)
+    index_with_mode(text, Mode::Strict)
 }
 
 /// Decode a receiver's index, checking its version, content, and public-data privacy.
 /// Unknown record fields are ignored, while misplaced union fields remain invalid.
 pub fn index_lenient(text: &str) -> Result<CatalogueReadModel, ReadError> {
-    let index = decode_with_mode(
-        text,
-        "catalogue index",
-        versions::CATALOGUE_INDEX,
-        Mode::Lenient,
-    )?;
+    index_with_mode(text, Mode::Lenient)
+}
+
+fn index_with_mode(text: &str, mode: Mode) -> Result<CatalogueReadModel, ReadError> {
+    let boundary = "catalogue index";
+    let value = payload(text, boundary, versions::CATALOGUE_INDEX, mode)?;
+    public_validation::check_id_placement(&value)?;
+    let index = shape(value, boundary, mode)?;
     public_validation::validate(&index)?;
     Ok(index)
 }
@@ -118,22 +118,17 @@ fn decode<T: DeserializeOwned + Serialize>(
     boundary: &'static str,
     expected: u32,
 ) -> Result<T, ReadError> {
-    decode_with_mode(text, boundary, expected, Mode::Strict)
+    shape(
+        payload(text, boundary, expected, Mode::Strict)?,
+        boundary,
+        Mode::Strict,
+    )
 }
 
 #[derive(Clone, Copy, PartialEq)]
 enum Mode {
     Strict,
     Lenient,
-}
-
-fn decode_with_mode<T: DeserializeOwned + Serialize>(
-    text: &str,
-    boundary: &'static str,
-    expected: u32,
-    mode: Mode,
-) -> Result<T, ReadError> {
-    shape(payload(text, boundary, expected, mode)?, boundary, mode)
 }
 
 fn payload(
@@ -213,12 +208,20 @@ fn known_fields(input: &Value, encoded: &Value) -> bool {
 mod public_reader_tests;
 
 #[cfg(test)]
+#[path = "_tests_/index_file_record_tests.rs"]
+mod index_file_record_tests;
+
+#[cfg(test)]
 #[path = "_tests_/detail_reasons_tests.rs"]
 mod detail_reasons_tests;
 
 #[cfg(test)]
 #[path = "_tests_/public_contract_tests.rs"]
 mod public_contract_tests;
+
+#[cfg(test)]
+#[path = "_tests_/public_detail_contract_tests.rs"]
+mod public_detail_contract_tests;
 
 fn version_text(received: &Option<u64>) -> String {
     received.map_or_else(

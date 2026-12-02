@@ -95,7 +95,11 @@ fn controls_cover_unicode_numbers_choices_null_optional_and_uneditable_props() {
     .unwrap();
     index.revision = 1;
     let mut details = fixture_details();
-    let detail = Arc::make_mut(details.get_mut(&index.components[0].entry.path).unwrap());
+    let detail = Arc::make_mut(
+        details
+            .get_mut(&index.components[0].fields().entry.path)
+            .unwrap(),
+    );
     let schema = serde_json::from_value(json!({
         "type":"object","additionalProperties":false,
         "properties":{
@@ -149,7 +153,11 @@ fn complete_props_obey_control_bounds_even_when_the_prop_is_not_overridden() {
     .unwrap();
     index.revision = 1;
     let mut details = fixture_details();
-    let detail = Arc::make_mut(details.get_mut(&index.components[0].entry.path).unwrap());
+    let detail = Arc::make_mut(
+        details
+            .get_mut(&index.components[0].fields().entry.path)
+            .unwrap(),
+    );
     detail.prop_schema = Some(serde_json::from_value(json!({"type":"object","additionalProperties":false,"properties":{"label":{"type":"string"}},"required":["label"]})).unwrap());
     detail.controls =
         Some(serde_json::from_value(json!({"label":{"kind":"text","maxLength":3}})).unwrap());

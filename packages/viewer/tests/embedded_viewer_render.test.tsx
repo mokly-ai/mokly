@@ -209,8 +209,7 @@ test("distinct identifier prefixes keep roots apart; published props have no fie
   const index = rawIndexFixture();
   const details = rawDetailFixtures();
   const component = index.components[0]!;
-  if (component.variantOf !== undefined)
-    throw new Error("Missing component parent");
+  if ("variantOf" in component) throw new Error("Missing component parent");
   const parent = details.current[component.path]!;
   parent.controls = { ...parent.controls, "mb-main": parent.controls!.label! };
   parent.propSchema = {
@@ -226,7 +225,7 @@ test("distinct identifier prefixes keep roots apart; published props have no fie
   // Props edit the variant of the selected frame, and a routed saved
   // variant's frame is selected from the first render.
   const variant = index.components.find(
-    ({ variantOf }) => variantOf === component.path,
+    (entry) => "variantOf" in entry && entry.variantOf === component.path,
   )!;
   const markup = (identifierPrefix: string) =>
     embeddedMarkup({

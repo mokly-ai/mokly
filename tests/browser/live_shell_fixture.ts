@@ -128,7 +128,7 @@ async function settledRevision(
   ).json();
   if (["preparing", "pending"].includes(index.changesStatus)) return undefined;
   for (const entry of [...index.screens, ...index.components]) {
-    if (entry.variantOf !== undefined) continue;
+    if (!("detailId" in entry)) continue;
     const response = await fetch(`${url}/${familyDetailPath(entry.path)}`);
     const file = readEntryDetail(await response.json());
     if (

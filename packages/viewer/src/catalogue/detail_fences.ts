@@ -53,7 +53,8 @@ export function fenceDetail(
       return { kind: "revision", detail };
     const entry = currentEntry(index, request.path);
     if (!entry) return { kind: "rejected" };
-    if (detail.detailId !== entry.detailId) return { kind: "deployment" };
+    const detailId = "detailId" in entry ? entry.detailId : undefined;
+    if (detail.detailId !== detailId) return { kind: "deployment" };
     if (!sameIdentity(detail.identity, index.identity))
       return { kind: "rejected" };
     return matchesEntry(entry, detail)

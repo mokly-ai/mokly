@@ -34,6 +34,8 @@ export type { CatalogueChangeSnapshotV4 } from "./generated/catalogue/CatalogueC
 export type { CatalogueChanges } from "./generated/catalogue/CatalogueChanges.js";
 export type { CatalogueComponent } from "./generated/catalogue/CatalogueComponent.js";
 export type { CatalogueComponentKind } from "./generated/catalogue/CatalogueComponentKind.js";
+export type { CatalogueComponentParent } from "./generated/catalogue/CatalogueComponentParent.js";
+export type { CatalogueComponentVariant } from "./generated/catalogue/CatalogueComponentVariant.js";
 export type { CatalogueDetails } from "./generated/catalogue/CatalogueDetails.js";
 export type { CatalogueDocument } from "./generated/catalogue/CatalogueDocument.js";
 export type { CatalogueDocumentKind } from "./generated/catalogue/CatalogueDocumentKind.js";
@@ -46,6 +48,8 @@ export type { CatalogueReadModel } from "./generated/catalogue/CatalogueReadMode
 export type { CatalogueRecord } from "./generated/catalogue/CatalogueRecord.js";
 export type { CatalogueScreen } from "./generated/catalogue/CatalogueScreen.js";
 export type { CatalogueScreenKind } from "./generated/catalogue/CatalogueScreenKind.js";
+export type { CatalogueScreenParent } from "./generated/catalogue/CatalogueScreenParent.js";
+export type { CatalogueScreenVariant } from "./generated/catalogue/CatalogueScreenVariant.js";
 export type { CatalogueUsage } from "./generated/catalogue/CatalogueUsage.js";
 export type { CatalogueUseCase } from "./generated/catalogue/CatalogueUseCase.js";
 export type { CatalogueUseCaseKind } from "./generated/catalogue/CatalogueUseCaseKind.js";
@@ -98,6 +102,9 @@ export type { ObjectTag } from "./generated/catalogue/ObjectTag.js";
 export type { Primitive } from "./generated/catalogue/Primitive.js";
 export type { PropSchema } from "./generated/catalogue/PropSchema.js";
 export type { RelatedComponent } from "./generated/catalogue/RelatedComponent.js";
+export type { RemovedCatalogueComponent } from "./generated/catalogue/RemovedCatalogueComponent.js";
+export type { RemovedCatalogueRecord } from "./generated/catalogue/RemovedCatalogueRecord.js";
+export type { RemovedCatalogueScreen } from "./generated/catalogue/RemovedCatalogueScreen.js";
 export type { RemovedEntry } from "./generated/catalogue/RemovedEntry.js";
 export type { RemovedEntrySnapshot } from "./generated/catalogue/RemovedEntrySnapshot.js";
 export type { RemovedPagePreview } from "./generated/catalogue/RemovedPagePreview.js";

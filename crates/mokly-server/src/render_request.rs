@@ -110,14 +110,14 @@ fn validate_with(
     let (visual, parent) = index
         .screens
         .iter()
-        .find(|entry| entry.entry.path == request.entry_path)
-        .map(|entry| (&entry.visual, None))
+        .find(|entry| entry.fields().entry.path == request.entry_path)
+        .map(|entry| (&entry.fields().visual, None))
         .or_else(|| {
             index
                 .components
                 .iter()
-                .find(|entry| entry.entry.path == request.entry_path)
-                .map(|entry| (&entry.visual, entry.variant_of.as_deref()))
+                .find(|entry| entry.fields().entry.path == request.entry_path)
+                .map(|entry| (&entry.fields().visual, entry.variant_of()))
         })
         .ok_or(Rejection::UnknownEntry)?;
     if !visual

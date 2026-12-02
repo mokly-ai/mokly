@@ -2,10 +2,14 @@
 
 use serde_json::{Value, json};
 
+use crate::controls::{ComponentControl, ControlInput};
+use crate::prop_schema::Primitive;
 use crate::read_contract::ContractViolation;
 use crate::readers::public_reader_tests::empty_index;
 use crate::readers::reader_fixtures;
-use crate::readers::{self, Mode, ReadError};
+use crate::readers::{self, ReadError};
+use crate::usage::{CatalogueUsage, ComponentInputOwner};
+use crate::wire_props::{ComponentWireValue, NullTag};
 
 #[test]
 fn raw_optional_fields_reject_present_null() {
@@ -124,15 +128,25 @@ fn nullable_comparison_constants_and_tagged_props_keep_their_values() {
     value["entries"][0]["props"] = json!({"label":["null"]});
     value["controls"] = json!({});
     value["controlOrder"] = json!([]);
-    for (mode, result) in [
-        (Mode::Lenient, readers::detail_lenient(&value.to_string())),
-        (Mode::Strict, readers::detail(&value.to_string())),
+    for result in [
+        readers::detail_lenient(&value.to_string()),
+        readers::detail(&value.to_string()),
     ] {
         assert!(
             result.is_ok(),
             "const null and tagged null props must remain accepted"
         );
-        assert_eq!(reader_fixtures::wire(&value, mode), value);
+        let detail = result.unwrap().remove(0);
+        let schema = detail.prop_schema.unwrap();
+        assert_eq!(schema.required, Some(vec!["label".into()]));
+        assert_eq!(
+            schema.properties.unwrap()["label"].constant,
+            Some(Primitive::Null)
+        );
+        assert_eq!(
+            detail.props,
+            Some([("label".into(), ComponentWireValue::Null([NullTag::Value]))].into())
+        );
     }
 }
 
@@ -157,13 +171,20 @@ fn unknown_null_extensions_remain_additive() {
     let expected_control = reader_fixtures::detail("components/action");
     let mut control = expected_control.clone();
     control["controls"]["label"]["later"] = Value::Null;
+    let decoded = readers::detail_lenient(&control.to_string()).unwrap();
     assert_eq!(
-        readers::detail_lenient(&control.to_string()).unwrap(),
+        decoded,
         readers::detail(&expected_control.to_string()).unwrap()
     );
     assert_eq!(
-        reader_fixtures::wire(&control, Mode::Lenient),
-        expected_control
+        decoded[0].controls.as_ref().unwrap()["label"],
+        ComponentControl {
+            label: Some("Label".into()),
+            description: None,
+            input: ControlInput::Text {
+                max_length: Some(20.into()),
+            },
+        }
     );
     assert!(matches!(
         readers::detail(&control.to_string()),
@@ -180,11 +201,12 @@ fn unknown_null_extensions_remain_additive() {
         result.is_ok(),
         "unknown null detail fields must remain additive"
     );
-    assert_eq!(
-        result.unwrap(),
-        readers::detail(&expected.to_string()).unwrap()
-    );
-    assert_eq!(reader_fixtures::wire(&value, Mode::Lenient), expected);
+    let decoded = result.unwrap();
+    assert_eq!(decoded, readers::detail(&expected.to_string()).unwrap());
+    let CatalogueUsage::Ready { instances, .. } = &decoded[0].views[0].usage else {
+        panic!("expected decoded usage");
+    };
+    assert_eq!(instances[0].owner, ComponentInputOwner::Entry);
     assert!(matches!(
         readers::detail(&value.to_string()),
         Err(ReadError::Contract {

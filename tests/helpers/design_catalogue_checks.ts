@@ -85,7 +85,7 @@ function consumed(
 export function libraryViolations(catalogue: ServedCatalogue): string[] {
   const components = catalogue.index.components;
   const parents = components.filter(
-    (entry) => entry.path.startsWith(LIBRARY) && !entry.variantOf,
+    (entry) => entry.path.startsWith(LIBRARY) && !("variantOf" in entry),
   );
   const violations = parents
     .filter((entry) => !(entry.path.slice(LIBRARY.length) in SHARED_COMPONENTS))
@@ -100,7 +100,7 @@ export function libraryViolations(catalogue: ServedCatalogue): string[] {
     if (Object.keys(catalogue.details.get(parent)?.controls ?? {}).length === 0)
       violations.push(`${parent} declares no control`);
     const saved = components
-      .filter((entry) => entry.variantOf === parent)
+      .filter((entry) => "variantOf" in entry && entry.variantOf === parent)
       .map((entry) => entry.path.slice(parent.length + 1));
     if (saved.join() !== variants.join())
       violations.push(`${parent} saves ${saved.join(", ")}`);
@@ -205,7 +205,7 @@ export function scopeViolations(catalogue: ServedCatalogue): string[] {
     .filter((entry) => entry.path.startsWith(LIBRARY))
     .map((entry) => entry.path);
   const variants = entries.filter(
-    (entry) => entry.path.startsWith(LIBRARY) && entry.variantOf,
+    (entry) => entry.path.startsWith(LIBRARY) && "variantOf" in entry,
   ).length;
   const screens = (pattern: RegExp) =>
     entries

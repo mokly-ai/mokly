@@ -23,6 +23,7 @@ import type { DetailOutcome } from "./data_loading.js";
 import { PublicationRefresh } from "./data_refresh.js";
 import { routeDetailRequests } from "./data_requests.js";
 import type { ShellDataSource, ShellLiveSource } from "./data_source.js";
+import type { ShellRoute } from "./routes.js";
 
 /** Fetch details under their fences and follow the publications of Serve. */
 export class ShellDataController {
@@ -51,6 +52,7 @@ export class ShellDataController {
     this.#host = host;
     this.#details = new DetailLoader(source, {
       snapshot: () => this.#snapshot,
+      route: () => host.route(),
       inactive: () => this.#replaced || this.#failure !== undefined,
       adopt: (outcome) => this.#adopt(outcome),
       catalogueError: (error) => this.#fail(error),
@@ -69,7 +71,7 @@ export class ShellDataController {
       warn: (message, cause) => host.warn(message, cause),
     });
     this.#refresh = new PublicationRefresh(source, {
-      index: () => this.#snapshot.index,
+      snapshot: () => this.#snapshot,
       route: () => host.route(),
       adopt: (index, details) =>
         this.#prepare(() => withIndex(this.#snapshot, index, details)),
@@ -132,6 +134,14 @@ export class ShellDataController {
   /** Load each missing detail of a route; abort the loads it no longer wants. */
   request(requests: readonly DetailRequest[]): void {
     this.#details.request(requests);
+  }
+
+  /** Whether the route's held screen must wait for a deployment check. */
+  waitsForScreenDeployment(
+    route: ShellRoute,
+    requests: readonly DetailRequest[],
+  ): boolean {
+    return this.#details.heldScreenToCheck(route, requests) !== undefined;
   }
 
   /** Forget the failures of these keys and load the wanted details again. */

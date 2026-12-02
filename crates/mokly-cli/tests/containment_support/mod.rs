@@ -67,20 +67,20 @@ fn public_review(site: &Path) -> ReviewResultV8 {
     let mut entries = Vec::new();
     let mut affected = Vec::new();
     for screen in &index.screens {
-        let detail = detail(&screen.entry.path, screen.variant_of.as_deref());
+        let detail = detail(&screen.fields().entry.path, screen.variant_of());
         affected.extend(consumers(&detail, ConsumerKind::Screen));
-        entries.push(record(ReviewKind::Screen, &screen.entry, &detail));
+        entries.push(record(ReviewKind::Screen, &screen.fields().entry, &detail));
     }
     let mut components: Vec<ReviewEntry> = Vec::new();
     for component in &index.components {
-        let detail = detail(&component.entry.path, component.variant_of.as_deref());
+        let detail = detail(&component.fields().entry.path, component.variant_of());
         affected.extend(consumers(&detail, ConsumerKind::Component));
-        let entry = record(ReviewKind::Component, &component.entry, &detail);
-        match &component.variant_of {
+        let entry = record(ReviewKind::Component, &component.fields().entry, &detail);
+        match component.variant_of() {
             None => components.push(entry),
             Some(parent) => components
                 .iter_mut()
-                .find(|candidate| &candidate.path == parent)
+                .find(|candidate| candidate.path == parent)
                 .unwrap()
                 .variants
                 .get_or_insert_with(Vec::new)

@@ -107,7 +107,9 @@ export async function publication(url: string, signal: AbortSignal) {
     if (!details[key]) {
       const file = await readDetail(familyDetailPath(family));
       assert.ok("revision" in file);
-      assert.equal(file.detailId, currentEntry(index, family)?.detailId);
+      const record = currentEntry(index, family);
+      assert.ok(record && "detailId" in record);
+      assert.equal(file.detailId, record.detailId);
       assert.equal(file.revision, index.revision);
       details[key] = { ...file, revision: 0 };
       for (const member of decodeEntryDetail(file))

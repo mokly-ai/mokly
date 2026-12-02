@@ -44,20 +44,9 @@ fn index_round_trips_empty_arrays_null_comparison_and_variant_tree() {
     let decoded = index(&value.to_string()).unwrap();
     assert_eq!(serde_json::to_value(&decoded).unwrap(), value);
     let bytes = canonical::to_string(&decoded).unwrap();
-    let snapshot = include_str!(
-        "snapshots/mokly_model__readers__public_reader_tests__public_index_with_variant.snap"
-    );
-    let expected = snapshot.splitn(3, "---\n").nth(2).unwrap();
-    let obsolete = "      \"detailId\": \"cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\",\n";
-    let position = expected.rfind(obsolete).unwrap();
-    let expected = format!(
-        "{}{}",
-        &expected[..position],
-        &expected[position + obsolete.len()..]
-    );
-    assert_eq!(
-        canonical_view::pretty(&bytes).unwrap().trim_end(),
-        expected.trim_end()
+    insta::assert_snapshot!(
+        "public_index_with_variant",
+        canonical_view::pretty(&bytes).unwrap()
     );
     for (record, field) in [(0, None), (1, Some(json!("c".repeat(64))))] {
         let mut invalid = value.clone();

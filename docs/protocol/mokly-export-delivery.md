@@ -130,7 +130,9 @@ index, and fetches the route's details under the
 variant reads its parent's Used by and Affected lists from its family file. The
 shell fetches no other shell page for evidence. The first load does not request
 the deployment file. During in-shell navigation, each detail request also
-requests `mokly-viewer/deployment.json`, and the shell requests it before it
+requests `mokly-viewer/deployment.json`, and the shell requests it on the first
+in-shell navigation to a screen whose family file arrived with another entry
+and before it
 opens a comparison or removed entry. Static mode with a missing, malformed, or
 other-version index or detail fails closed instead of requesting a development
 endpoint. A static build never falls back to a live endpoint for any request.

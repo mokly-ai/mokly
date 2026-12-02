@@ -25,9 +25,11 @@ reads a field. It does not check their other content, so supply the files that
 Mokly wrote, unchanged. A document that the viewer cannot render, an entry
 detail included, replaces the whole catalogue with its failure state and Try
 again, and `onError` reports it with code `catalogue`. A detail file whose
-view names a record position outside its table fails only the route that
+view holds a reference that names no record of its table fails only the route that
 needs it. An embedded viewer checks `mokly-viewer/deployment.json` only when
-its index came from a URL. It checks with each detail request of an in-shell navigation and
+its index came from a URL. It checks with each detail request of an in-shell navigation,
+on the first in-shell navigation to a screen whose family file arrived with
+another entry, and
 before a comparison or removed-entry request. An object index does not request
 the file. The standalone shell keeps the same check for static catalogues. A
 missing or unreadable file changes nothing. It

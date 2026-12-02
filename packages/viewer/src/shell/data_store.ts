@@ -114,6 +114,10 @@ export function useShellDataStore(input: {
   const failed = controller.failed;
   const refreshFailed = controller.refreshFailed;
   const replaced = controller.replaced;
+  const awaitsDeployment = controller.waitsForScreenDeployment(
+    input.state.route,
+    requests,
+  );
   const delivery = useMemo<DetailDelivery | undefined>(
     () =>
       routeDetailDelivery({
@@ -121,11 +125,13 @@ export function useShellDataStore(input: {
         failed,
         refreshFailed: refreshFailed === routeKey(input.state.route),
         replaced,
+        awaitsDeployment,
         requests,
         retry: (keys) => controller.retry(keys),
         retryRefresh: controller.retryRefresh,
       }),
     [
+      awaitsDeployment,
       controller,
       failed,
       input.state.route,

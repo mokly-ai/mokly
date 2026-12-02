@@ -123,11 +123,10 @@ async fn usage_completion_reuses_unchanged_detail_bytes_and_ids() {
         next.index
             .screens
             .iter()
-            .find(|entry| entry.entry.path == "screen-0")
+            .find(|entry| entry.fields().entry.path == "screen-0")
             .unwrap()
-            .entry
-            .detail_id,
-        Some(changed.detail_id.clone())
+            .detail_id(),
+        Some(changed.detail_id.as_str())
     );
     let served_index = to_bytes(
         next.files[&viewer("index.json")]
@@ -142,11 +141,10 @@ async fn usage_completion_reuses_unchanged_detail_bytes_and_ids() {
         served_index
             .screens
             .iter()
-            .find(|entry| entry.entry.path == "screen-0")
+            .find(|entry| entry.fields().entry.path == "screen-0")
             .unwrap()
-            .entry
-            .detail_id,
-        Some(changed.detail_id.clone())
+            .detail_id(),
+        Some(changed.detail_id.as_str())
     );
     assert_ne!(changed.detail_id, origin.details["screen-0"].detail_id);
     assert_eq!(

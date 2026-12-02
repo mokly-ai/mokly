@@ -80,6 +80,8 @@ export interface RouteDeliveryInput {
   refreshFailed: boolean;
   /** Whether another deployment replaced the catalogue. */
   replaced: boolean;
+  /** Whether the screen waits for a deployment check on a held family. */
+  awaitsDeployment?: boolean;
   requests: readonly DetailRequest[];
   retry(keys: readonly string[]): void;
   retryRefresh(): void;
@@ -98,6 +100,8 @@ export function routeDetailDelivery(
 ): DetailDelivery | undefined {
   const { requests } = input;
   if (!requests.length) return undefined;
+  if (input.awaitsDeployment)
+    return { status: input.replaced ? "replaced" : "loading" };
   const ready = routeReady(input.details, requests);
   if (input.replaced)
     return ready ? { status: "ready" } : { status: "replaced" };

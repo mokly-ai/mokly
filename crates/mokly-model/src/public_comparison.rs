@@ -2,29 +2,29 @@
 
 use crate::public_index::CatalogueReadModel;
 use crate::public_metadata::{ChangeKind, ComparisonSelection};
-use crate::public_records::{CatalogueComponent, CatalogueRecord, CatalogueVisual};
+use crate::public_records::{CatalogueComponentFields, CatalogueVisual, RemovedCatalogueRecord};
 use crate::public_validation::invalid;
 use crate::read_contract::ContractViolation;
 use crate::readers::ReadError;
 
 pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
     for entry in &index.screens {
-        views(&entry.visual, false)?;
+        views(&entry.fields().visual, false)?;
     }
     for entry in &index.components {
-        component(entry)?;
+        component(entry.fields())?;
     }
     for removed in &index.removed_entries {
         match &removed.entry {
-            CatalogueRecord::Screen(entry) => views(&entry.visual, false)?,
-            CatalogueRecord::Component(entry) => component(entry)?,
+            RemovedCatalogueRecord::Screen(entry) => views(&entry.fields.visual, false)?,
+            RemovedCatalogueRecord::Component(entry) => component(&entry.fields)?,
             _ => {}
         }
     }
     Ok(())
 }
 
-fn component(entry: &CatalogueComponent) -> Result<(), ReadError> {
+fn component(entry: &CatalogueComponentFields) -> Result<(), ReadError> {
     if let ComparisonSelection::Ready { kind, eligible } = entry.comparison
         && eligible != matches!(kind, ChangeKind::Changed | ChangeKind::Removed)
     {

@@ -1,9 +1,19 @@
+import type {
+  ShellCatalogueReadModel,
+  ShellCatalogueComponent,
+  ShellCatalogueVariant,
+} from "../src/catalogue/scoped_types.js";
 import { isComponentVariant } from "../src/catalogue/variants.js";
-import { createCatalogue } from "../src/shell/catalogue.js";
+import { createCatalogue, type Catalogue } from "../src/shell/catalogue.js";
 
 import { shellModelFixture } from "./catalogue_reader_fixture.js";
 
-export function componentWorkspaceFixture() {
+export function componentWorkspaceFixture(): {
+  model: ShellCatalogueReadModel;
+  catalogue: Catalogue;
+  source: ShellCatalogueComponent;
+  sourceVariant: ShellCatalogueVariant;
+} {
   const model = shellModelFixture();
 
   const catalogue = createCatalogue(model);

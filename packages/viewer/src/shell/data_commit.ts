@@ -109,7 +109,11 @@ export function withIndex(
 ): ShellDataSnapshot {
   const index = reuseIndex(snapshot.index, received);
   const details = new Map<string, HeldDetailFile>();
-  for (const [key, detail] of snapshot.details)
+  for (const [key, detail] of snapshot.details) {
+    const current =
+      detail.revision === index.revision
+        ? currentEntry(index, detail.request.path)
+        : undefined;
     if (
       detail.revision === undefined
         ? snapshot.index.comparisonUrl === index.comparisonUrl &&
@@ -119,10 +123,12 @@ export function withIndex(
               record.snapshotId === detail.request.snapshotId &&
               record.entry.detailId === detail.detailId,
           )
-        : detail.revision === index.revision &&
-          currentEntry(index, detail.request.path)?.detailId === detail.detailId
+        : current &&
+          "detailId" in current &&
+          current.detailId === detail.detailId
     )
       details.set(key, detail);
+  }
   for (const detail of accepted) {
     const key = detailKey(detail.request);
     details.set(key, reuseDetailFile(snapshot.details.get(key), detail));

@@ -51,7 +51,13 @@ pub fn validate_with(
         let component = schemas
             .component(&instance.component_id)
             .ok_or_else(|| invalid(ContractViolation::UsageReference))?;
-        let default_id = component.entry.path.rsplit('/').next().unwrap_or("");
+        let default_id = component
+            .fields()
+            .entry
+            .path
+            .rsplit('/')
+            .next()
+            .unwrap_or("");
         if instance.id != default_id
             && !instance.id.split('-').all(|part| {
                 !part.is_empty()

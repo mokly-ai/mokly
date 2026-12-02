@@ -1,12 +1,63 @@
 //! A current detail is valid only within one exact index fence and view set.
 
+use serde_json::{Value, json};
+
 use crate::read_contract::ContractViolation;
 use crate::readers;
 use crate::readers::ReadError;
 use crate::readers::reader_fixtures::current_details;
 use crate::usage::CatalogueUsage;
+use crate::usage_schemas::UsageSchemas;
 
-use super::validate;
+use super::{validate, validate_family};
+
+#[test]
+fn lenient_families_require_the_parent_and_all_variants_in_index_order() {
+    let details = current_details();
+    let mut index = readers::index(include_str!(
+        "../../../../docs/protocol/fixtures/catalogue.json"
+    ))
+    .unwrap();
+    let parent_path = "product/browse/home";
+    let variant_path = "product/browse/home/empty";
+    let second_path = "product/browse/home/another";
+    let mut second = index
+        .screens
+        .iter()
+        .find(|screen| screen.fields().entry.path == variant_path)
+        .unwrap()
+        .clone();
+    second.fields_mut().entry.path = second_path.into();
+    index.screens.push(second);
+    let fixture: Value = serde_json::from_str(include_str!(
+        "../../../../docs/protocol/fixtures/entry-details.json"
+    ))
+    .unwrap();
+    let mut family = fixture["current"][parent_path].clone();
+    let parent = family["entries"][0].clone();
+    let variant = family["entries"][1].clone();
+    let mut second = variant.clone();
+    second["path"] = json!(second_path);
+    family["entries"] = json!([parent, variant, second]);
+    let mut schemas = UsageSchemas::new(&index.components, &details);
+    let complete = readers::detail_lenient(&family.to_string()).unwrap();
+    validate_family(&complete, &index, &mut schemas).unwrap();
+
+    let mut missing_variant = family.clone();
+    missing_variant["entries"] = json!([parent]);
+    let mut variant_head = family.clone();
+    variant_head["path"] = json!(variant_path);
+    variant_head["entries"] = json!([variant]);
+    family["entries"] = json!([parent, second, variant]);
+    let results = [missing_variant, variant_head, family].map(|file| {
+        let entries = readers::detail_lenient(&file.to_string()).unwrap();
+        validate_family(&entries, &index, &mut schemas).map_err(|error| match error {
+            ReadError::Contract { message, .. } => message,
+            other => panic!("expected a contract error: {other}"),
+        })
+    });
+    assert_eq!(results, [Err(ContractViolation::DetailFence); 3]);
+}
 
 #[test]
 fn control_order_names_every_editable_prop_once() {
@@ -42,11 +93,11 @@ fn identity_deployment_revision_kind_and_view_order_are_fenced() {
     ))
     .unwrap();
     for entry in &mut index.screens {
-        for view in &mut entry.visual.views {
+        for view in &mut entry.fields_mut().visual.views {
             view.comparison = crate::public_metadata::ComparisonSelection::Unavailable;
         }
     }
-    let screen = &index.screens[0];
+    let screen = index.screens[0].fields();
     let mut detail = details[&screen.entry.path].clone();
     for view in &mut detail.views {
         view.usage = CatalogueUsage::Pending;

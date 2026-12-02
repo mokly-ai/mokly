@@ -27,7 +27,7 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
     .unwrap();
     index.revision = 1;
     let template = index.screens[0].clone();
-    let template_detail = &fixture_details()[&template.entry.path];
+    let template_detail = &fixture_details()[&template.fields().entry.path];
     let original_screens = std::mem::take(&mut index.screens);
     let mut details = BTreeMap::new();
     let mut routes = Vec::new();
@@ -35,12 +35,13 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
     for number in 0..count {
         let path = format!("screen-{number}");
         let mut screen = template.clone();
-        screen.entry.path = path.clone();
-        screen.entry.changes = CatalogueChanges::Unavailable;
-        screen.use_case_paths.clear();
-        screen.visual.views[0].comparison = ComparisonSelection::Unavailable;
-        screen.visual.views[1].comparison = ComparisonSelection::Unavailable;
-        let view = &screen.visual.views[0];
+        let fields = screen.fields_mut();
+        fields.entry.path = path.clone();
+        fields.entry.changes = CatalogueChanges::Unavailable;
+        fields.use_case_paths.clear();
+        fields.visual.views[0].comparison = ComparisonSelection::Unavailable;
+        fields.visual.views[1].comparison = ComparisonSelection::Unavailable;
+        let view = &fields.visual.views[0];
         let mut detail = template_detail.as_ref().clone();
         detail.entry.path = path.clone();
         detail.detail_id = "d".repeat(64);

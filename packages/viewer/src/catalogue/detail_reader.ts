@@ -128,12 +128,26 @@ function decodeView(view: DetailFileView, records: DetailRecords): DetailView {
 export class DetailPositionError extends Error {}
 
 function lookup<T>(table: readonly T[], positions: readonly number[]): T[] {
-  return positions.map((position) => {
-    const value = table[position];
-    if (value === undefined)
-      throw new DetailPositionError(
-        `Missing detail record at position ${position}`,
-      );
-    return value;
-  });
+  return positions.map((position) => recordAt(table, position));
+}
+
+function recordAt<T>(table: readonly T[], position: unknown): T {
+  const index = typeof position === "string" ? Number(position) : position;
+  if (
+    typeof index === "number" &&
+    Number.isInteger(index) &&
+    index >= 0 &&
+    index < table.length &&
+    (typeof position !== "string" || String(index) === position)
+  ) {
+    const value = table[index];
+    if (value !== undefined) return value;
+  }
+  const reference =
+    typeof position === "number" || typeof position === "string"
+      ? position
+      : typeof position;
+  throw new DetailPositionError(
+    `Missing detail record at position ${reference}`,
+  );
 }

@@ -15,15 +15,13 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
         .iter()
         .filter_map(|entry| {
             entry
-                .variant_of
-                .as_deref()
-                .map(|parent| (entry.entry.path.as_str(), parent))
+                .variant_of()
+                .map(|parent| (entry.fields().entry.path.as_str(), parent))
         })
         .chain(index.components.iter().filter_map(|entry| {
             entry
-                .variant_of
-                .as_deref()
-                .map(|parent| (entry.entry.path.as_str(), parent))
+                .variant_of()
+                .map(|parent| (entry.fields().entry.path.as_str(), parent))
         }))
         .collect();
     let mut seen = BTreeSet::new();

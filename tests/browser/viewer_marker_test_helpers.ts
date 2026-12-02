@@ -41,7 +41,9 @@ export function variantInstance(
     ({ path }) => path === "pane",
   )!;
   const variant = fixture.index.components
-    .filter((entry) => entry.variantOf === component.path)
+    .filter(
+      (entry) => "variantOf" in entry && entry.variantOf === component.path,
+    )
     .find(({ path }) => path === "pane/second")!;
   const detail = readDetailEntry(
     fixture.details.current[component.path],

@@ -33,10 +33,6 @@ pub(crate) fn current_details() -> BTreeMap<String, EntryDetail> {
         .collect()
 }
 
-pub(super) fn wire(value: &Value, mode: super::Mode) -> Value {
-    serde_json::to_value(super::detail_wire(&value.to_string(), mode).unwrap()).unwrap()
-}
-
 pub(super) fn usage() -> Value {
     let instance = "a1".repeat(32);
     json!({"status":"ready","instances":[{"key":instance,"id":"action",

@@ -31,8 +31,8 @@ impl<'a> UsageSchemas<'a> {
             components,
             by_path: components
                 .iter()
-                .filter(|component| component.variant_of.is_none())
-                .map(|component| (component.entry.path.as_str(), component))
+                .filter(|component| component.variant_of().is_none())
+                .map(|component| (component.fields().entry.path.as_str(), component))
                 .collect(),
             validators: BTreeMap::new(),
             details,

@@ -31,7 +31,7 @@ fn unchanged_details_share_payload_and_encoded_bytes_across_rebuilds() {
         .collect();
     index
         .screens
-        .retain(|screen| origin.details.contains_key(&screen.entry.path));
+        .retain(|screen| origin.details.contains_key(&screen.fields().entry.path));
     index.components.clear();
     index.pages.clear();
     index.documents.clear();
@@ -75,7 +75,7 @@ fn one_changed_detail_encodes_once_at_both_catalogue_sizes() {
         );
         index
             .screens
-            .retain(|screen| origin.details.contains_key(&screen.entry.path));
+            .retain(|screen| origin.details.contains_key(&screen.fields().entry.path));
         index.components.clear();
         index.pages.clear();
         index.documents.clear();
@@ -122,7 +122,7 @@ fn changed_detail_gets_a_new_content_id_and_unchanged_detail_keeps_its_id() {
     );
     index
         .screens
-        .retain(|screen| origin.details.contains_key(&screen.entry.path));
+        .retain(|screen| origin.details.contains_key(&screen.fields().entry.path));
     index.components.clear();
     index.pages.clear();
     index.documents.clear();
@@ -144,7 +144,7 @@ fn changed_detail_gets_a_new_content_id_and_unchanged_detail_keeps_its_id() {
             .unwrap();
     let changed_id = canonical::detail_id(&wire).unwrap();
     assert_eq!(changed.detail_id, changed_id);
-    assert_eq!(index.screens[0].entry.detail_id, Some(changed_id));
+    assert_eq!(index.screens[0].detail_id(), Some(changed_id.as_str()));
     assert!(!Arc::ptr_eq(changed, &origin.details["screen-0"]));
     assert_eq!(
         result["screen-1"].detail_id,

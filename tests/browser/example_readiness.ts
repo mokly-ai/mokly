@@ -19,7 +19,7 @@ export async function exampleReady(
       ).json()) as CatalogueReadModel;
       let ready = !["pending", "preparing"].includes(index.changesStatus);
       for (const entry of [...index.screens, ...index.components]) {
-        if (entry.variantOf !== undefined) continue;
+        if (!("detailId" in entry)) continue;
         const file = readEntryDetail(
           await (
             await request(`${url}/${familyDetailPath(entry.path)}`, { signal })

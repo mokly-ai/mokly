@@ -6,12 +6,21 @@ import type {
   EntryDetailV5,
 } from "@mokly/model";
 
-import { fenceDetail, type DetailRequest } from "../catalogue/detail_fences.js";
+import {
+  detailKey,
+  fenceDetail,
+  type DetailRequest,
+} from "../catalogue/detail_fences.js";
 import { DetailPositionError } from "../catalogue/detail_reader.js";
-import { holdDetail, type HeldDetailFile } from "../catalogue/held_details.js";
+import {
+  holdDetail,
+  type HeldDetailFile,
+  type HeldDetails,
+} from "../catalogue/held_details.js";
 import { MoklyVersionError } from "../catalogue/version_error.js";
 
 import { routeDetailRequests, routeKey } from "./data_requests.js";
+import { reuseDetailFile } from "./data_reuse.js";
 import type { ShellDataSource } from "./data_source.js";
 import type { ShellRoute } from "./routes.js";
 
@@ -116,6 +125,7 @@ export async function loadRefresh(
   route: () => ShellRoute,
   revision: number,
   signal: AbortSignal,
+  heldDetails?: () => HeldDetails,
 ): Promise<RefreshOutcome> {
   let restarts = 0;
   for (let attempt = 0; attempt < 2; attempt += 1) {
@@ -147,13 +157,24 @@ export async function loadRefresh(
       index.revision >= revision &&
       fences.every((fence) => fence.kind === "accepted")
     ) {
-      const held: HeldDetailFile[] = [];
+      const held = heldDetails?.();
+      const accepted: HeldDetailFile[] = [];
       for (const [at, request] of requests.entries()) {
-        const file = decode(request, details[at]!);
+        const detail = details[at]!;
+        const previous = held?.get(detailKey(request));
+        const file =
+          previous && previous.detailId === detail.detailId
+            ? "revision" in detail
+              ? reuseDetailFile(previous, {
+                  ...previous,
+                  revision: detail.revision,
+                })
+              : previous
+            : decode(request, detail);
         if (!file) return { kind: "failed" };
-        held.push(file);
+        accepted.push(file);
       }
-      return { kind: "accepted", index, details: held };
+      return { kind: "accepted", index, details: accepted };
     }
   }
   return { kind: "failed" };

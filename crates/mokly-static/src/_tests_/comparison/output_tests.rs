@@ -127,11 +127,7 @@ fn a_small_generation_has_stable_files_and_no_public_private_snapshot() {
         .map(|file| format!("{} {}", file.path, digest(&file.bytes)))
         .collect::<Vec<_>>()
         .join("\n");
-    let expected = include_str!("snapshots/mokly_static__comparison_tests__output_tests__a_small_generation_has_stable_files_and_no_public_private_snapshot.snap")
-        .rsplit_once("\n---\n").unwrap().1
-        .replace("8b8c29023024a0c5520051eab6800cfea570c66dac0fcc61dfb5d807667aa54b", "6aad793d57405364259ef8cb2f5d45207d7ac76a6255367107c937af08c05511")
-        .replace("7eb1c0f7acf4d80212b9980ba2ca22ca41c988904c9facb4b9e7c7e843773e89", "4bbeb3299a4fa40b6828ed0cdc863b15422ea8e7a6670e70a1b0382b2bdb94b6");
-    assert_eq!(snapshot, expected.trim_end());
+    insta::assert_snapshot!(snapshot);
 }
 
 /// Append one generation to an output that already delivers the two viewer faces.

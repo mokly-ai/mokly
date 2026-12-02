@@ -18,6 +18,7 @@ import {
   publishedDocument,
   publishedModel,
   publishedScreen,
+  publishedScreenVariant,
   removedEntry,
   removedScreenVariant,
 } from "./published_entries_fixture.js";
@@ -62,7 +63,7 @@ const model = publishedModel({
   removedEntries: [locked, terms],
   screens: [
     publishedScreen("account/profile", "Profile"),
-    publishedScreen(
+    publishedScreenVariant(
       "account/profile/unverified",
       "Unverified email",
       "changed",

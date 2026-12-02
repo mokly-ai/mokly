@@ -261,7 +261,7 @@ test("the embedded viewer preserves comparison ineligibility while view evidence
   const component = index.components.find(
     (entry) => entry.path === "components/action",
   );
-  if (!component || component.variantOf !== undefined)
+  if (!component || "variantOf" in component)
     throw new Error("Missing component fixture");
   component.changes = { status: "ready", kind: "changed", included: true };
 

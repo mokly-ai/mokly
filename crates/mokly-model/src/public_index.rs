@@ -6,8 +6,8 @@ use ts_rs::TS;
 use crate::nullable::Nullable;
 use crate::public_metadata::{CatalogueIdentity, ChangesStatus};
 use crate::public_records::{
-    CatalogueComponent, CatalogueDocument, CataloguePage, CatalogueRecord, CatalogueScreen,
-    CatalogueUseCase,
+    CatalogueComponent, CatalogueDocument, CataloguePage, CatalogueScreen, CatalogueUseCase,
+    RemovedCatalogueRecord,
 };
 
 /// Public tree nodes. Entry children hold variants and index-folder members.
@@ -100,7 +100,7 @@ pub enum RemovedPreview {
 #[serde(rename_all = "camelCase")]
 pub struct RemovedEntry {
     /// Historical public record.
-    pub entry: CatalogueRecord,
+    pub entry: RemovedCatalogueRecord,
     /// Base-side resolved folder titles.
     pub folder_titles: Vec<String>,
     /// Required exactly on removed variants.

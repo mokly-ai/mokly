@@ -13,6 +13,8 @@ import type {
   DetailMetadata,
   DocumentKey,
   EntryDetail,
+  RemovedCatalogueComponent,
+  RemovedCatalogueScreen,
   RemovedEntry,
   ReviewState,
   ViewEvidence,
@@ -47,22 +49,32 @@ export interface ShellCatalogueView extends CatalogueView {
   resourceEvidence?: ViewEvidence;
 }
 
-/** A screen whose views carry detail usage. */
-export interface ShellCatalogueScreen extends Omit<CatalogueScreen, "views"> {
+interface VisualDetail {
   details: ShellCatalogueDetails;
   props: DetailField<VisualProps>;
   views: readonly ShellCatalogueView[];
 }
 
-/** A component parent or variant whose views carry detail usage. */
-export interface ShellCatalogueComponent extends Omit<
-  CatalogueComponent,
-  "views"
-> {
-  details: ShellCatalogueDetails;
-  props: DetailField<VisualProps>;
-  views: readonly ShellCatalogueView[];
-}
+export type VisualRecord =
+  | CatalogueScreen
+  | CatalogueComponent
+  | RemovedCatalogueScreen
+  | RemovedCatalogueComponent;
+
+export type ShellVisualEntry<Entry extends VisualRecord> =
+  Entry extends VisualRecord
+    ? Omit<Entry, "details" | "views"> & VisualDetail
+    : never;
+
+/** A current or historical screen whose views carry detail usage. */
+export type ShellCatalogueScreen = ShellVisualEntry<
+  CatalogueScreen | RemovedCatalogueScreen
+>;
+
+/** A current or historical component whose views carry detail usage. */
+export type ShellCatalogueComponent = ShellVisualEntry<
+  CatalogueComponent | RemovedCatalogueComponent
+>;
 
 /** A component variant whose views carry detail usage. */
 export type ShellCatalogueVariant = ShellCatalogueComponent & {
@@ -87,17 +99,18 @@ export interface ShellCatalogueUseCase extends CatalogueUseCase {
   details: ShellCatalogueDetails;
 }
 
+type ShellCatalogueNonVisual =
+  ShellCataloguePage | ShellCatalogueDocument | ShellCatalogueUseCase;
+
 /** Any current or historical entry of the working catalogue. */
 export type ShellCatalogueRoutedEntry =
-  | ShellCatalogueScreen
-  | ShellCataloguePage
-  | ShellCatalogueDocument
-  | ShellCatalogueUseCase
-  | ShellCatalogueComponent;
+  ShellCatalogueScreen | ShellCatalogueNonVisual | ShellCatalogueComponent;
 
 /** One removed record of the working catalogue. */
 export interface ShellRemovedEntry extends Omit<RemovedEntry, "entry"> {
-  entry: ShellCatalogueRoutedEntry;
+  entry:
+    | ShellVisualEntry<RemovedCatalogueScreen | RemovedCatalogueComponent>
+    | ShellCatalogueNonVisual;
 }
 
 /** The complete index with the usage and evidence of every held detail. */
@@ -110,11 +123,11 @@ export interface ShellCatalogueReadModel extends Omit<
   | "components"
   | "removedEntries"
 > {
-  screens: readonly ShellCatalogueScreen[];
+  screens: readonly ShellVisualEntry<CatalogueScreen>[];
   pages: readonly ShellCataloguePage[];
   documents: readonly ShellCatalogueDocument[];
   useCases: readonly ShellCatalogueUseCase[];
-  components: readonly ShellCatalogueComponent[];
+  components: readonly ShellVisualEntry<CatalogueComponent>[];
   removedEntries: readonly ShellRemovedEntry[];
   /** The accepted files by `detailKey`, each fenced against this index. */
   details: HeldDetails;

@@ -14,6 +14,51 @@ import {
 } from "./catalogue_reader_fixture.js";
 import { FakeDataSource, flush } from "./data_fakes.js";
 
+test("out-of-table and array property positions fail route detail delivery", async () => {
+  const request = { path: "product/browse/home" };
+  const file = detailFileFixture(request);
+  const [head, ...members] = file.entries;
+  const [view, ...views] = head!.views;
+  const outcomes = [];
+  for (const position of [1, "length"]) {
+    const source = new FakeDataSource();
+    const loading = loadFencedDetail(
+      source,
+      indexFixture(),
+      request,
+      new AbortController().signal,
+    );
+    source.detail(request.path).resolve(
+      readEntryDetail({
+        ...file,
+        entries: [
+          {
+            ...head,
+            views: [
+              {
+                ...view,
+                usage: {
+                  status: "ready",
+                  instances: [position],
+                  slots: [],
+                  ranges: [],
+                },
+              },
+              ...views,
+            ],
+          },
+          ...members,
+        ],
+      }),
+    );
+    outcomes.push([position, (await loading).kind]);
+  }
+  assert.deepEqual(outcomes, [
+    [1, "failed"],
+    ["length", "failed"],
+  ]);
+});
+
 test("an unreadable loaded detail rejects instead of becoming an entry failure", async () => {
   const source = new FakeDataSource();
   const request = { path: "product/browse/home" };

@@ -172,8 +172,11 @@ export async function completed(
         detail.revision === index.revision &&
         ["ready", "unavailable", "disabled"].includes(index.changesStatus) &&
         detail.workspace !== undefined
-      )
-        assert.equal(detail.detailId, currentEntry(index, family)?.detailId);
+      ) {
+        const record = currentEntry(index, family);
+        assert.ok(record && "detailId" in record);
+        assert.equal(detail.detailId, record.detailId);
+      }
       if (
         index.revision > (options.afterRevision ?? 0) &&
         (options.baseCommit === undefined ||

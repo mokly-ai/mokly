@@ -172,12 +172,12 @@ fn finalize_reuses_unchanged_detail_bytes_and_ids_and_hashes_typed_details() {
         second_files.sorted()["mokly-viewer/entries/two.json"]
     );
     assert_eq!(
-        first_index.pages[1].entry.detail_id,
-        second_index.pages[1].entry.detail_id
+        first_index.pages[1].detail_id,
+        second_index.pages[1].detail_id
     );
     assert_ne!(
-        first_index.pages[0].entry.detail_id,
-        second_index.pages[0].entry.detail_id
+        first_index.pages[0].detail_id,
+        second_index.pages[0].detail_id
     );
     for (index, files) in [(&first_index, &first_files), (&second_index, &second_files)] {
         let files = files.sorted();
@@ -194,9 +194,8 @@ fn finalize_reuses_unchanged_detail_bytes_and_ids_and_hashes_typed_details() {
                     .iter()
                     .find(|entry| entry.entry.path == path)
                     .unwrap()
-                    .entry
                     .detail_id,
-                Some(detail.detail_id)
+                detail.detail_id
             );
         }
     }

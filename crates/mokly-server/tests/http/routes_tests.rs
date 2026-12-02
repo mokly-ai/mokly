@@ -77,16 +77,12 @@ async fn every_route_has_exact_bytes_headers_and_head_parity() {
     let index = readers::index(&bytes).unwrap();
     assert_eq!(index.revision, 1);
     assert_eq!(canonical::to_string(&index).unwrap(), bytes);
-    let (expected_index, expected_families) = super::family_expectations::pending();
-    assert_eq!(
-        canonical_view::pretty(&bytes).unwrap(),
-        canonical_view::pretty(&canonical::to_string(&expected_index).unwrap()).unwrap()
-    );
+    insta::assert_snapshot!("pending_index", canonical_view::pretty(&bytes).unwrap());
     let mut details = std::collections::BTreeMap::new();
     let published = support::published_details(&harness.snapshot);
     for entry in &harness.generation.catalogue().model.entries {
         let path = &entry.metadata.path;
-        if let Some(family) = super::family_expectations::read(
+        if let Some(family) = super::family_response::read(
             &harness,
             &index,
             &published,
@@ -112,7 +108,8 @@ async fn every_route_has_exact_bytes_headers_and_head_parity() {
             assert_eq!(response.bytes().await.unwrap(), harness.snapshot.stub);
         }
     }
-    assert_eq!(details, expected_families);
+    let details = canonical::to_string(&details).unwrap();
+    insta::assert_snapshot!("pending_details", canonical_view::pretty(&details).unwrap());
     for route in ["", "index.html", "404.html"] {
         let response = harness
             .client

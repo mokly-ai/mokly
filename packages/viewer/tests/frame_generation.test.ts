@@ -66,7 +66,9 @@ test("a publication reloads exactly the frames whose document key changed", () =
   changed.detailId = NEXT;
   const after = dataSnapshot(
     indexFixture((next) => {
-      next.screens[1]!.detailId = changed.detailId;
+      const screen = next.screens[1];
+      assert.ok(screen && "detailId" in screen);
+      screen.detailId = changed.detailId;
     }),
     new Map(details).set(`current:${path}`, holdDetail({ path }, changed)),
   );

@@ -20,7 +20,8 @@ export function browserDetails(
 
   for (const entry of entries) {
     const { path } = entryDetailRequest(entry, true);
-    const detailId = byPath.get(path)?.detailId;
+    const owner = byPath.get(path);
+    const detailId = owner && "detailId" in owner ? owner.detailId : undefined;
     if (detailId === undefined)
       throw new Error(`Missing browser fixture detail id: ${path}`);
     let file = details[path];

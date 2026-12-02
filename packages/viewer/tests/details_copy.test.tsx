@@ -67,6 +67,7 @@ test("a removed variant without an eligible parent names its former parent in Va
       {
         entry: {
           ...structuredClone(variant),
+          detailId: "a".repeat(64),
           path: retired,
           title: "Retired",
           variantOf: "components/gone",

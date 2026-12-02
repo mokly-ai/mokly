@@ -59,7 +59,7 @@ async fn withdrawing_the_classification_removes_reasons_from_delivered_bytes() {
     snapshot.index.pages.clear();
     snapshot.index.documents.clear();
     snapshot.index.use_cases.clear();
-    snapshot.index.screens[0].entry.changes = CatalogueChanges::Ready {
+    snapshot.index.screens[0].fields_mut().entry.changes = CatalogueChanges::Ready {
         kind: ChangeKind::Changed,
         included: true,
     };
@@ -72,7 +72,7 @@ async fn withdrawing_the_classification_removes_reasons_from_delivered_bytes() {
     let mut replacement = snapshot.clone();
     replacement.changes = None;
     replacement.index.changes_status = ChangesStatus::Pending;
-    replacement.index.screens[0].entry.changes = CatalogueChanges::Pending;
+    replacement.index.screens[0].fields_mut().entry.changes = CatalogueChanges::Pending;
     changes_detail::apply(&mut replacement, &EncodedDetails).unwrap();
     let withdrawn = delivered(&replacement).await;
     assert!(withdrawn.get("reasons").is_none());

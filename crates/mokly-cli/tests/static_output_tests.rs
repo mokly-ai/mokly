@@ -101,10 +101,42 @@ fn builds_twice_with_identical_bytes_and_complete_public_fences() {
             .keys()
             .any(|path| path.ends_with("live.json") || path.ends_with("events"))
     );
-    let details: BTreeMap<_, _> = files
+    let families: Vec<_> = files
         .iter()
-        .filter(|(path, _)| path.starts_with("mokly-viewer/entries"))
-        .flat_map(|(_, bytes)| readers::detail(std::str::from_utf8(bytes).unwrap()).unwrap())
+        .filter_map(|(path, bytes)| {
+            let file = path.strip_prefix("mokly-viewer/entries").ok()?;
+            let members = readers::detail(std::str::from_utf8(bytes).unwrap()).unwrap();
+            Some((file.to_str().unwrap(), members))
+        })
+        .collect();
+    let layout: Vec<_> = families
+        .iter()
+        .map(|(file, members)| {
+            (
+                *file,
+                members
+                    .iter()
+                    .map(|entry| entry.entry.path.as_str())
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        layout,
+        [
+            (
+                "components/button.json",
+                vec!["components/button", "components/button/disabled"]
+            ),
+            ("components/card.json", vec!["components/card"]),
+            ("guide.json", vec!["guide"]),
+            ("home.json", vec!["home", "home/hidden"]),
+            ("page.json", vec!["page"]),
+        ]
+    );
+    let details: BTreeMap<_, _> = families
+        .into_iter()
+        .flat_map(|(_, members)| members)
         .map(|detail| (detail.entry.path.clone(), detail))
         .collect();
     let mut schemas = UsageSchemas::new(&index.components, &details);

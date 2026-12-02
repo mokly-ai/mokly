@@ -200,7 +200,8 @@
   2. Before Complete succeeds, read `mokly-viewer/index.json` with
      `readers::index_lenient`.
   3. Read each current detail file with `readers::detail_lenient`. Then
-     check it with `detail_context::validate_with` against that index, and
+     check it with `detail_context::validate_family` against that index,
+     which also requires the family of the index in index order, and
      share one `UsageSchemas` across the upload. With entry detail version 5,
      each current detail file is a family file, and the check takes the
      component schemas from the component family files of the upload.

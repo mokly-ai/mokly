@@ -74,10 +74,9 @@ test(
         ready.output,
         "mokly-viewer/entries/home.json",
       );
-      assert.equal(
-        detail.detailId,
-        ready.index.screens.find((entry) => entry.path === "home")!.detailId,
-      );
+      const home = ready.index.screens.find((entry) => entry.path === "home");
+      assert.ok(home && "detailId" in home);
+      assert.equal(detail.detailId, home.detailId);
       assert.deepEqual(detail.reasons, [
         { kind: "dependency", path: "static/logo.svg" },
         { kind: "material" },

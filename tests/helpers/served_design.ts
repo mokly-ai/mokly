@@ -150,7 +150,7 @@ async function loadCatalogue(
     assert.equal(index.changesStatus, "unavailable");
     const details = new Map<string, EntryDetail>();
     let unsettled = visual.flatMap(({ entry }) =>
-      entry.variantOf === undefined ? [entry.path] : [],
+      "detailId" in entry ? [entry.path] : [],
     );
     // Each publication can settle more usage, so recheck after every event.
     while (unsettled.length > 0) {

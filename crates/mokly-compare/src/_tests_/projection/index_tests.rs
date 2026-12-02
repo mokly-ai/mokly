@@ -5,7 +5,7 @@ use mokly_model::projection::{self, ViewKey};
 use mokly_model::public_metadata::{
     CatalogueChanges, ChangeKind, ChangesStatus, ComparisonSelection,
 };
-use mokly_model::public_records::CatalogueRecord;
+use mokly_model::public_records::RemovedCatalogueRecord;
 use mokly_model::review::{EntryChangeReason, ReviewState};
 
 use crate::projection_context::Context;
@@ -37,7 +37,7 @@ fn surviving_added_and_removed_view_aggregates_project_as_changed_for_all_kinds(
             projection_index::apply(&mut index, &result);
             if kind == EntryKind::Component {
                 assert!(matches!(
-                    index.components[0].comparison,
+                    index.components[0].fields().comparison,
                     ComparisonSelection::Ready {
                         kind: ChangeKind::Changed,
                         eligible: true
@@ -45,8 +45,8 @@ fn surviving_added_and_removed_view_aggregates_project_as_changed_for_all_kinds(
                 ));
             }
             let visual = match kind {
-                EntryKind::Screen => Some(&index.screens[0].visual),
-                EntryKind::Component => Some(&index.components[0].visual),
+                EntryKind::Screen => Some(&index.screens[0].fields().visual),
+                EntryKind::Component => Some(&index.components[0].fields().visual),
                 _ => None,
             };
             if let Some(visual) = visual {
@@ -62,9 +62,9 @@ fn surviving_added_and_removed_view_aggregates_project_as_changed_for_all_kinds(
             }
             let records = projection_index::records(index);
             let changes = match &records["entry"] {
-                CatalogueRecord::Screen(entry) => &entry.entry.changes,
-                CatalogueRecord::Component(entry) => &entry.entry.changes,
-                CatalogueRecord::Document(entry) => &entry.entry.changes,
+                RemovedCatalogueRecord::Screen(entry) => &entry.fields.entry.changes,
+                RemovedCatalogueRecord::Component(entry) => &entry.fields.entry.changes,
+                RemovedCatalogueRecord::Document(entry) => &entry.entry.changes,
                 _ => unreachable!(),
             };
             assert!(matches!(
@@ -128,14 +128,14 @@ fn component_metadata_reasons_preserve_the_own_view_aggregate_in_comparison_sele
         let mut index = projection::index(&result.after.catalogue().model, &[], &publication);
         projection_index::apply(&mut index, &result);
         assert!(matches!(
-            index.components[0].entry.changes,
+            index.components[0].fields().entry.changes,
             CatalogueChanges::Ready {
                 kind: ChangeKind::Changed,
                 ..
             }
         ));
         assert!(matches!(
-            index.components[0].comparison,
+            index.components[0].fields().comparison,
             ComparisonSelection::Ready {
                 kind: ChangeKind::Unmodified,
                 eligible: false

@@ -42,7 +42,9 @@ the rejected path.
 `StageWriter::finish` writes the optional upload manifest and then the ownership
 marker. It returns an `Artifact` with the destination, ownership entries, and
 optional upload metadata. Ready Changes supplies the base commit, the
-generation root, detail-root reasons, each view's state, ignore ids, and
+generation root, each entry's
+[reasons](../../docs/protocol/mokly-entry-details.md#entries-and-views), each
+view's state, ignore ids, and
 evidence, the base side, workspace lists, and removed records from the same
 comparison result. The review result and the change snapshot stay private; no
 generation file holds them. Both pinned graph sides supply immutable documents

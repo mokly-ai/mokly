@@ -1,14 +1,12 @@
 /** Public index, entry detail, deployment file, and live descriptor shapes. */
 
-import type {
-  CatalogueComponent,
-  CatalogueScreen,
-  RemovedPreview,
-} from "@mokly/model";
+import type { CatalogueRecord, RemovedPreview } from "@mokly/model";
 
 export type {
   CatalogueChanges,
   CatalogueComponent,
+  CatalogueComponentParent,
+  CatalogueComponentVariant,
   CatalogueDetails,
   CatalogueDocument,
   CatalogueIdentity,
@@ -17,6 +15,8 @@ export type {
   CatalogueReadModel,
   CatalogueRecord,
   CatalogueScreen,
+  CatalogueScreenParent,
+  CatalogueScreenVariant,
   CatalogueUsage,
   CatalogueUseCase,
   CatalogueView,
@@ -43,6 +43,9 @@ export type {
   LiveDescriptorV3,
   LiveGeneration,
   RelatedComponent,
+  RemovedCatalogueComponent,
+  RemovedCatalogueRecord,
+  RemovedCatalogueScreen,
   RemovedEntry,
   RenderCapability,
   ResourceEvidence,
@@ -60,18 +63,8 @@ export type {
 export type PublicPath = string;
 /** The historical preview kind a removed record advertises. */
 export type RemovedEntryPreview = RemovedPreview;
-/** A component entry that varies its parent's props. */
-export type CatalogueComponentVariant = CatalogueComponent & {
-  variantOf: string;
-};
 /** The identity and display metadata every current or removed entry carries. */
 export type CatalogueEntry = Pick<
-  CatalogueScreen,
-  | "path"
-  | "detailId"
-  | "previousPath"
-  | "title"
-  | "tags"
-  | "details"
-  | "changes"
+  CatalogueRecord,
+  "path" | "previousPath" | "title" | "tags" | "details" | "changes"
 >;

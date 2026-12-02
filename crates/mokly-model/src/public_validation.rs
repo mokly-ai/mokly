@@ -2,6 +2,8 @@
 
 use std::collections::BTreeSet;
 
+use serde_json::Value;
+
 use crate::axes::{ColorScheme, Viewport};
 use crate::paths::is_entry_path;
 use crate::public_comparison;
@@ -28,6 +30,34 @@ pub(crate) fn hash(value: &str) -> bool {
             .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
 }
 
+/// Report the existing placement error before decoding the required fields.
+pub(crate) fn check_id_placement(value: &Value) -> Result<(), ReadError> {
+    let records = |key| {
+        value
+            .get(key)
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+    };
+    let visual_mismatch =
+        records("screens")
+            .chain(records("components"))
+            .any(|record| match record.get("variantOf") {
+                Some(Value::String(_)) => record.get("detailId").is_some_and(Value::is_string),
+                None => record.is_object() && record.get("detailId").is_none(),
+                _ => false,
+            });
+    let missing_id = records("pages")
+        .chain(records("documents"))
+        .chain(records("useCases"))
+        .chain(records("removedEntries").filter_map(|record| record.get("entry")))
+        .any(|record| record.is_object() && record.get("detailId").is_none());
+    if visual_mismatch || missing_id {
+        return Err(invalid(ContractViolation::DetailIdentity));
+    }
+    Ok(())
+}
+
 pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
     if !hash(&index.identity.id)
         || index.identity.title != "Mokly"
@@ -44,9 +74,11 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
         return Err(invalid(ContractViolation::LiveGeneration));
     }
     let mut seen = BTreeSet::new();
-    for (entry, parent) in current_records(index) {
+    for (entry, _, id) in current_records(index) {
         metadata(entry)?;
-        detail_id(entry, parent.is_none())?;
+        if let Some(id) = id {
+            detail_id(id)?;
+        }
         if matches!(
             entry.changes,
             CatalogueChanges::Ready {
@@ -63,43 +95,41 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
     let screen_paths: BTreeSet<_> = index
         .screens
         .iter()
-        .map(|entry| entry.entry.path.as_str())
+        .map(|entry| entry.fields().entry.path.as_str())
         .collect();
     for screen in &index.screens {
-        visual(&screen.visual)?;
-        if let Some(parent) = &screen.variant_of
-            && (!index
-                .screens
-                .iter()
-                .any(|candidate| candidate.entry.path == *parent && candidate.variant_of.is_none())
-                || !variant_path(&screen.entry.path, parent))
+        let fields = screen.fields();
+        visual(&fields.visual)?;
+        if let Some(parent) = screen.variant_of()
+            && (!index.screens.iter().any(|candidate| {
+                candidate.fields().entry.path == parent && candidate.variant_of().is_none()
+            }) || !variant_path(&fields.entry.path, parent))
         {
             return Err(invalid(ContractViolation::ScreenVariant));
         }
-        for path in &screen.use_case_paths {
+        for path in &fields.use_case_paths {
             if !index.use_cases.iter().any(|flow| {
                 flow.entry.path == *path
                     && flow
                         .steps
                         .iter()
-                        .any(|step| step.screen_path == screen.entry.path)
+                        .any(|step| step.screen_path == fields.entry.path)
             }) {
                 return Err(invalid(ContractViolation::FlowMembership));
             }
         }
     }
     for component in &index.components {
-        visual(&component.visual)?;
-        if let Some(parent) = &component.variant_of {
-            if !index
-                .components
-                .iter()
-                .any(|candidate| candidate.entry.path == *parent && candidate.variant_of.is_none())
-                || !variant_path(&component.entry.path, parent)
+        let fields = component.fields();
+        visual(&fields.visual)?;
+        if let Some(parent) = component.variant_of() {
+            if !index.components.iter().any(|candidate| {
+                candidate.fields().entry.path == parent && candidate.variant_of().is_none()
+            }) || !variant_path(&fields.entry.path, parent)
             {
                 return Err(invalid(ContractViolation::ComponentVariant));
             }
-        } else if !component.supplied_slots.is_empty() {
+        } else if !fields.supplied_slots.is_empty() {
             return Err(invalid(ContractViolation::ParentSlots));
         }
     }
@@ -107,6 +137,7 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
         if flow.steps.iter().any(|step| {
             !screen_paths.contains(step.screen_path.as_str())
                 || !index.screens.iter().any(|screen| {
+                    let screen = screen.fields();
                     screen.entry.path == step.screen_path
                         && screen.use_case_paths.contains(&flow.entry.path)
                 })
@@ -124,31 +155,44 @@ pub(crate) fn validate(index: &CatalogueReadModel) -> Result<(), ReadError> {
 }
 
 pub(crate) fn entries(index: &CatalogueReadModel) -> impl Iterator<Item = &CatalogueEntry> {
-    current_records(index).map(|(entry, _)| entry)
+    current_records(index).map(|(entry, _, _)| entry)
 }
 
 pub(crate) fn current_records(
     index: &CatalogueReadModel,
-) -> impl Iterator<Item = (&CatalogueEntry, Option<&str>)> {
+) -> impl Iterator<Item = (&CatalogueEntry, Option<&str>, Option<&str>)> {
     index
         .screens
         .iter()
-        .map(|entry| (&entry.entry, entry.variant_of.as_deref()))
+        .map(|entry| (&entry.fields().entry, entry.variant_of(), entry.detail_id()))
         .chain(
             index
                 .components
                 .iter()
-                .map(|entry| (&entry.entry, entry.variant_of.as_deref())),
+                .map(|entry| (&entry.fields().entry, entry.variant_of(), entry.detail_id())),
         )
-        .chain(index.pages.iter().map(|entry| (&entry.entry, None)))
-        .chain(index.documents.iter().map(|entry| (&entry.entry, None)))
-        .chain(index.use_cases.iter().map(|entry| (&entry.entry, None)))
+        .chain(
+            index
+                .pages
+                .iter()
+                .map(|entry| (&entry.entry, None, Some(entry.detail_id.as_str()))),
+        )
+        .chain(
+            index
+                .documents
+                .iter()
+                .map(|entry| (&entry.entry, None, Some(entry.detail_id.as_str()))),
+        )
+        .chain(
+            index
+                .use_cases
+                .iter()
+                .map(|entry| (&entry.entry, None, Some(entry.detail_id.as_str()))),
+        )
 }
 
-pub(crate) fn detail_id(entry: &CatalogueEntry, required: bool) -> Result<(), ReadError> {
-    if required != entry.detail_id.is_some()
-        || entry.detail_id.as_deref().is_some_and(|id| !hash(id))
-    {
+pub(crate) fn detail_id(id: &str) -> Result<(), ReadError> {
+    if !hash(id) {
         return Err(invalid(ContractViolation::DetailIdentity));
     }
     Ok(())

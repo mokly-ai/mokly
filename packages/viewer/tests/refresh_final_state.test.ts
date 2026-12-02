@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
+import { detailKey } from "../src/catalogue/detail_fences.js";
 import {
   initialSnapshot,
   type ShellDataSnapshot,
@@ -24,6 +25,49 @@ import {
   USAGE_DETAIL_ID,
   type DetailPair,
 } from "./refresh_publication_fixtures.js";
+
+test("a publication fences a held family without decoding its members again", async (t) => {
+  const shell = followPublications(t);
+  await publish(shell.source, publication(1), [homeDetail(1)]);
+  const [request, file] = homeDetail(2);
+  const held = () => shell.controller.snapshot.details.get(detailKey(request));
+  const before = held();
+  assert.ok(before);
+  let memberReads = 0;
+  await publish(shell.source, publication(2), [
+    [
+      request,
+      {
+        ...file,
+        get entries() {
+          memberReads += 1;
+          return file.entries;
+        },
+      },
+    ],
+  ]);
+
+  assert.deepEqual(
+    shell.source.details.map(({ input }) => input),
+    [request, request],
+  );
+  assert.equal(
+    memberReads,
+    0,
+    "the refresh read the held family's wire members",
+  );
+  assert.equal(shell.controller.snapshot.index.revision, 2);
+  const after = held();
+  assert.equal(after?.revision, 2);
+  assert.deepEqual(
+    [...after!.entries.values()].map(({ revision }) => revision),
+    [2, 2],
+  );
+  assert.strictEqual(
+    after!.entries.get(HOME)?.views,
+    before.entries.get(HOME)?.views,
+  );
+});
 
 test("a document key publication matches a rebuild and reloads only its frame", async (t) => {
   const shell = followPublications(t);

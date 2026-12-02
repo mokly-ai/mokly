@@ -11,13 +11,13 @@ export type CataloguePage = {
  */
 kind: CataloguePageKind,
 /**
+ * Content id of the entry detail file.
+ */
+detailId: string,
+/**
  * Complete entry path.
  */
 path: string,
-/**
- * Content id on current parents, standalone entries, and removed records.
- */
-detailId?: string,
 /**
  * Paired previous path, when Changes proves a move.
  */

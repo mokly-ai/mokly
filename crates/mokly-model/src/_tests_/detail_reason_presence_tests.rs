@@ -19,11 +19,11 @@ fn fixture(kind: EntryKind, changes: CatalogueChanges) -> (CatalogueReadModel, E
     .unwrap();
     let (entry, visual) = match kind {
         EntryKind::Screen => {
-            let record = &mut index.screens[0];
+            let record = index.screens[0].fields_mut();
             (&mut record.entry, Some(&mut record.visual))
         }
         EntryKind::Component => {
-            let record = &mut index.components[0];
+            let record = index.components[0].fields_mut();
             (&mut record.entry, Some(&mut record.visual))
         }
         EntryKind::Page => (&mut index.pages[0].entry, None),

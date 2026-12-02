@@ -63,11 +63,14 @@ variants: [{slug: other, title: Other, props: {alpha: 2}}]
       );
       assert.ok(entry, name);
       assert.equal(Object.hasOwn(entry, "controls"), false, name);
-      const family = entry.variantOf ?? entry.path;
+      const family = "variantOf" in entry ? entry.variantOf : entry.path;
       const file = `entries/${family}.json`;
       const detail = await detailJson(output, file, name);
       assert.ok(detail.props, name);
-      const parent = entry.kind === "component" ? entry.variantOf : undefined;
+      const parent =
+        entry.kind === "component" && "variantOf" in entry
+          ? entry.variantOf
+          : undefined;
       const owner = parent ? await detailJson(output, file, parent) : detail;
       assert.equal(
         Object.hasOwn(detail, "controls"),

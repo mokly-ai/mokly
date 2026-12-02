@@ -107,14 +107,14 @@ test("same-origin partitions one highlight across repeated flow steps", async ({
   const refs = await page.evaluate(() => {
     const host = window.viewerHarness.get("one");
     const model = structuredClone(host.props.index) as CatalogueReadModel;
-    const home = model.screens.find((entry) => entry.path === "home")!;
+    const home = model.screens.find((entry) => entry.path === "home");
+    if (!home || !("detailId" in home)) throw new Error("Missing Home parent");
     home.useCasePaths = ["tour"];
     model.useCases = [
       {
         kind: "use-case",
         path: "tour",
-        detailId: home.detailId!,
-
+        detailId: home.detailId,
         title: "Tour",
         tags: [],
         details: home.details,

@@ -23,6 +23,7 @@ import { defaultSelection, revealSelection } from "../src/shell/selection.js";
 import { shellModelFixture } from "./catalogue_reader_fixture.js";
 import {
   publishedScreen,
+  publishedScreenVariant,
   publishedModel,
   removedScreenVariant,
 } from "./published_entries_fixture.js";
@@ -139,7 +140,7 @@ test("Changes activation searches a removed variant as its row does", () => {
   const model = publishedModel({
     screens: [
       publishedScreen(parent.path, parent.title),
-      publishedScreen(
+      publishedScreenVariant(
         "start/welcome/empty",
         "Empty",
         "unmodified",

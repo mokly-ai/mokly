@@ -203,7 +203,9 @@ async function inspectsSecond(page: Page, cross: boolean, canvas: boolean) {
     (entry) => entry.path === "pane",
   )!;
   const variant = fixture.index.components
-    .filter((entry) => entry.variantOf === component.path)
+    .filter(
+      (entry) => "variantOf" in entry && entry.variantOf === component.path,
+    )
     .find((entry) => entry.path === "pane/second")!;
   const detail = readDetailEntry(
     fixture.details.current[component.path],

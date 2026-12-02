@@ -10,6 +10,9 @@ import type {
   CatalogueUseCase,
   CatalogueView,
   EntryDetail,
+  RemovedCatalogueComponent,
+  RemovedCatalogueRecord,
+  RemovedCatalogueScreen,
   RemovedEntry,
 } from "@mokly/model";
 
@@ -18,9 +21,11 @@ import type {
   DetailField,
   ShellCatalogueDetails,
   ShellCatalogueReadModel,
-  ShellCatalogueRoutedEntry,
   ShellCatalogueView,
+  ShellRemovedEntry,
+  ShellVisualEntry,
   VisualProps,
+  VisualRecord,
 } from "./scoped_types.js";
 
 const OMITTED = { status: "omitted" } as const;
@@ -32,6 +37,10 @@ const projectScreen = memoizeProjection(
 );
 const projectComponent = memoizeProjection(
   projectVisual<CatalogueComponent>,
+  sameDetail,
+);
+const projectRemovedVisual = memoizeProjection(
+  projectVisual<RemovedCatalogueScreen | RemovedCatalogueComponent>,
   sameDetail,
 );
 const projectPage = memoizeProjection(
@@ -61,7 +70,7 @@ const projectUseCase = memoizeProjection(
   sameDetail,
 );
 const projectRemoved = memoizeProjection(
-  (record: RemovedEntry, entry: ShellCatalogueRoutedEntry) => ({
+  (record: RemovedEntry, entry: ShellRemovedEntry["entry"]) => ({
     ...record,
     entry,
   }),
@@ -83,9 +92,9 @@ export function shellCatalogueModel(
       projectComponent(
         component,
         current(component),
-        component.variantOf === undefined
-          ? undefined
-          : heldEntryDetail(details, { path: component.variantOf }),
+        "variantOf" in component
+          ? heldEntryDetail(details, { path: component.variantOf })
+          : undefined,
       ),
     ),
     pages: index.pages.map((page) => projectPage(page, current(page))),
@@ -106,14 +115,13 @@ export function shellCatalogueModel(
 }
 
 function projectEntry(
-  entry: CatalogueRecord,
+  entry: RemovedCatalogueRecord,
   detail: HeldDetail,
-): ShellCatalogueRoutedEntry {
+): ShellRemovedEntry["entry"] {
   switch (entry.kind) {
     case "screen":
-      return projectScreen(entry, detail);
     case "component":
-      return projectComponent(entry, detail);
+      return projectRemovedVisual(entry, detail);
     case "page":
       return projectPage(entry, detail);
     case "document":
@@ -128,7 +136,7 @@ function field<T>(value: T | undefined): DetailField<T> {
 }
 
 function displayDetails(
-  entry: CatalogueRecord,
+  entry: Pick<CatalogueRecord, "details">,
   detail: HeldDetail,
 ): ShellCatalogueDetails {
   return { ...entry.details, ...field(detail?.details) };
@@ -145,15 +153,16 @@ function propsFrom(
     : OMITTED;
 }
 
-function projectVisual<T extends CatalogueScreen | CatalogueComponent>(
+function projectVisual<T extends VisualRecord>(
   entry: T,
   detail: HeldDetail,
+  schemaOwner?: EntryDetail,
+): ShellVisualEntry<T>;
+function projectVisual(
+  entry: VisualRecord,
+  detail: HeldDetail,
   schemaOwner = detail,
-): Omit<T, "views" | "details"> & {
-  details: ShellCatalogueDetails;
-  props: DetailField<VisualProps>;
-  views: ShellCatalogueView[];
-} {
+): ShellVisualEntry<VisualRecord> {
   return {
     ...entry,
     details: displayDetails(entry, detail),

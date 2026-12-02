@@ -13,7 +13,7 @@ use crate::readers::{self, ReadError};
 use crate::usage_context;
 use crate::usage_schemas::UsageSchemas;
 
-/// Decode and validate a current entry detail against the installed index.
+/// Decode and validate a current family detail file against the installed index.
 /// Historical callers supply their base-side component schemas to `usage_context`.
 pub fn read(
     text: &str,
@@ -21,25 +21,38 @@ pub fn read(
     details: &BTreeMap<String, EntryDetail>,
 ) -> Result<Vec<EntryDetail>, ReadError> {
     let family = readers::detail(text)?;
-    let parent = family
+    validate_family(
+        &family,
+        index,
+        &mut UsageSchemas::new(&index.components, details),
+    )?;
+    Ok(family)
+}
+
+/// Require the full index family in order and validate each member with the caller's schemas.
+pub fn validate_family(
+    entries: &[EntryDetail],
+    index: &CatalogueReadModel,
+    schemas: &mut UsageSchemas<'_>,
+) -> Result<(), ReadError> {
+    let parent = entries
         .first()
         .ok_or_else(|| invalid(ContractViolation::DetailPath))?;
     let families = projection::families(index);
     let members = families
         .get(parent.entry.path.as_str())
         .ok_or_else(|| invalid(ContractViolation::DetailFence))?;
-    if family
+    if entries
         .iter()
         .map(|entry| entry.entry.path.as_str())
         .ne(members.iter().copied())
     {
         return Err(invalid(ContractViolation::DetailFence));
     }
-    let mut schemas = UsageSchemas::new(&index.components, details);
-    for entry in &family {
-        validate_with(entry, index, &mut schemas)?;
+    for entry in entries {
+        validate_with(entry, index, schemas)?;
     }
-    Ok(family)
+    Ok(())
 }
 
 /// Validate the current fence, kind, view order, evidence readiness, and usage.
@@ -74,42 +87,46 @@ pub fn validate_with(
         EntryKind::Screen => index
             .screens
             .iter()
-            .find(|entry| &entry.entry.path == path)
+            .find(|entry| &entry.fields().entry.path == path)
             .map(|entry| {
+                let fields = entry.fields();
                 (
-                    &entry.entry,
-                    Some(&entry.visual),
-                    entry.variant_of.as_deref(),
+                    &fields.entry,
+                    Some(&fields.visual),
+                    entry.variant_of(),
+                    entry.detail_id(),
                 )
             }),
         EntryKind::Component => index
             .components
             .iter()
-            .find(|entry| &entry.entry.path == path)
+            .find(|entry| &entry.fields().entry.path == path)
             .map(|entry| {
+                let fields = entry.fields();
                 (
-                    &entry.entry,
-                    Some(&entry.visual),
-                    entry.variant_of.as_deref(),
+                    &fields.entry,
+                    Some(&fields.visual),
+                    entry.variant_of(),
+                    entry.detail_id(),
                 )
             }),
         EntryKind::Page => index
             .pages
             .iter()
             .find(|entry| &entry.entry.path == path)
-            .map(|entry| (&entry.entry, None, None)),
+            .map(|entry| (&entry.entry, None, None, Some(entry.detail_id.as_str()))),
         EntryKind::Document => index
             .documents
             .iter()
             .find(|entry| &entry.entry.path == path)
-            .map(|entry| (&entry.entry, None, None)),
+            .map(|entry| (&entry.entry, None, None, Some(entry.detail_id.as_str()))),
         EntryKind::UseCase => index
             .use_cases
             .iter()
             .find(|entry| &entry.entry.path == path)
-            .map(|entry| (&entry.entry, None, None)),
+            .map(|entry| (&entry.entry, None, None, Some(entry.detail_id.as_str()))),
     };
-    let Some((entry, visual, parent)) = entry else {
+    let Some((entry, visual, parent, own_id)) = entry else {
         return Err(invalid(ContractViolation::DetailKind));
     };
     let component_parent = parent.filter(|_| detail.entry.kind == EntryKind::Component);
@@ -117,14 +134,14 @@ pub fn validate_with(
         (EntryKind::Screen, Some(parent)) => index
             .screens
             .iter()
-            .find(|record| record.entry.path == parent)
-            .and_then(|record| record.entry.detail_id.as_deref()),
+            .find(|record| record.fields().entry.path == parent)
+            .and_then(|record| record.detail_id()),
         (EntryKind::Component, Some(parent)) => index
             .components
             .iter()
-            .find(|record| record.entry.path == parent)
-            .and_then(|record| record.entry.detail_id.as_deref()),
-        _ => entry.detail_id.as_deref(),
+            .find(|record| record.fields().entry.path == parent)
+            .and_then(|record| record.detail_id()),
+        _ => own_id,
     };
     if detail_id != Some(detail.detail_id.as_str()) {
         return Err(invalid(ContractViolation::DetailFence));

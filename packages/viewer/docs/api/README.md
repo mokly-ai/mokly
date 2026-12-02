@@ -74,8 +74,8 @@ lists every boundary.
 entry and its variants, or the historical file of a removed entry.
 `decodeEntryDetail` returns the entries of that file in file order, the parent
 first, as `EntryDetail` values. It is not a reader and makes no copy: the
-entries share their values with the file. It throws when a view names a
-record position outside the file's table. Each view of an entry holds its own
+entries share their values with the file. It throws when a view holds a
+reference that names no record of the file's table. Each view of an entry holds its own
 usage records. A screen, a component parent, and a removed screen or
 component also hold the prop schema, the controls, and the usage lists of
 their file. A current component variant uses those of its parent.

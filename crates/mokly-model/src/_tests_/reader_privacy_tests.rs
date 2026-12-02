@@ -4,7 +4,10 @@ use serde_json::{Value, json};
 
 use crate::read_contract::ContractViolation;
 use crate::readers::reader_fixtures;
-use crate::readers::{self, Mode, ReadError};
+use crate::readers::{self, ReadError};
+use crate::review::ReviewEntryAddress;
+use crate::usage::CatalogueUsage;
+use crate::wire_props::{ComponentWireValue, StringTag};
 
 #[test]
 fn lenient_receivers_reject_private_keys_inside_unknown_extensions() {
@@ -103,8 +106,27 @@ fn privacy_preserves_authored_data_names_but_checks_map_record_values() {
         );
     }
     let detail = reader_fixtures::detail("product/browse/home");
-    readers::detail_lenient(&detail.to_string()).unwrap();
-    assert_eq!(reader_fixtures::wire(&detail, Mode::Lenient), detail);
+    let decoded = readers::detail_lenient(&detail.to_string()).unwrap();
+    assert_eq!(
+        decoded[0].before,
+        Some(ReviewEntryAddress {
+            path: "product/browse/home".into(),
+            title: "Home".into(),
+            props: Some(Default::default()),
+            supplied_slots: None,
+        })
+    );
+    let CatalogueUsage::Ready { instances, .. } = &decoded[0].views[0].usage else {
+        panic!("expected decoded usage");
+    };
+    assert_eq!(
+        instances[0].props,
+        [(
+            "label".into(),
+            ComponentWireValue::String(StringTag::Value, "Go".into())
+        )]
+        .into()
+    );
 }
 
 #[test]
