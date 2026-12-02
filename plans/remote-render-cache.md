@@ -1,6 +1,6 @@
 # Remote render cache
 
-Status: Active. On branch `calummoore/remote-cache-feature-jkjb`, no pull request yet. The work spans two pull requests, one for each stage. The stage 1 pull request keeps this plan, and the stage 2 pull request deletes it, as the `plans` skill says. Cal answered decisions 1 and 5 on 2026-12-02. Decisions 2 to 4 wait for Cal. No product code changes before Cal approves this plan.
+Status: Active. On branch `calummoore/remote-cache-feature-jkjb`, no pull request yet. The work spans two pull requests, one for each stage. The stage 1 pull request keeps this plan, and the stage 2 pull request deletes it, as the `plans` skill says. Cal answered decisions 1, 2, 3, and 5 on 2026-12-02, and approved the implementation on the same day. Decision 4 waits for Cal, and no work that it affects starts before the answer.
 
 Mokly renders each view of a catalogue to an HTML document. A cloud build runs
 the repository's own `mokly publish` in a fresh, one-shot sandbox. A pull
@@ -95,6 +95,24 @@ Contract owners:
   Standard Tier host; G, a cost gate for each entry; and H, Cloud CDN.
   Reason, as the option states: a later move to B or C changes only the
   receiver, and packs cut the write fee in every store.
+- 2026-12-02, Cal, decision 2 of this plan: option E. The render store keeps
+  2 GiB, and `build` and `publish` hold each entry that they write or fetch
+  until they end, above the bound when needed. Eviction then brings the
+  store back to 2 GiB. The other options were A, keep 128 MiB; B, 2 GiB for
+  every command; C, a separate 2 GiB namespace for builds; D, a bound that
+  follows the command; and G, 2 GiB with an environment setting. Reason, as
+  the option states: each view renders once at every catalogue size.
+- 2026-12-02, Cal, decision 3 of this plan: option B, with a bound of 20 GB
+  for each project in place of the 8 GiB of the option, "its cheap". Each
+  pack goes 14 days after it was written, used or not. Least-recently-used
+  eviction keeps each project within its bound. A branch or pull request
+  scope goes when the branch is deleted or the pull request closes. The
+  packs stay in the publication bucket, so its versioning and soft delete
+  apply. The other options were A, 30 days after the last use; C, time only;
+  D, as long as the publication; and E, B in a bucket of its own. Reason, as
+  the option states: a wrong entry lives at most 14 days.
+- 2026-12-02, Cal approved the implementation of this plan, "then impl the
+  plan".
 - These choices replace the decision at
   `docs/protocol/mokly-render-store.md:28-30` that keeps `build` and
   `publish` off the store. A render with unsupported inputs, such as the
@@ -278,8 +296,8 @@ user decision.
   tables and their own collector. The `blobs` table counts references only
   through publication files
   (`crates/mkc-db/migrations/202609271200_project_owned_blobs/up.sql:48-80`),
-  so a separate store keeps publication blob collection unchanged. Decision 3
-  sets whether they get their own bucket. One table records each pack with
+  so a separate store keeps publication blob collection unchanged. Under
+  decision 3 B, packs live under their own prefix in the publication bucket. One table records each pack with
   its project, scope, size, digest, and written and used times. Another
   records each key with its pack and byte range. The bound and the retention
   of decision 3 act on whole packs, and a read of any range of a pack updates
@@ -307,6 +325,21 @@ user decision.
   project, as the upload routes have none.
 - My call, 2026-12-01: the daily maintenance command of the API collects the
   expired and evicted packs, beside publication retention.
+- My call, 2026-12-02, under decision 3 B: the bound is 20 GiB, or
+  21,474,836,480 bytes, for each project. Cal asked for 20 GB, and every
+  other cache bound uses the binary unit.
+- My call, 2026-12-02, under decision 3 B: the publication bucket keeps
+  versions, a 7-day soft delete, and a 30-day rule for old versions
+  (`infra/terraform/modules/storage/main.tf:22-52`). So a deleted pack stays
+  stored about 37 more days, and the Privacy Policy says so. At the bound,
+  with every pack replaced each 14 days, a project costs up to about $1.46
+  each month in storage.
+- My call, 2026-12-02, under decision 3 B: a scope of a project without a
+  repository link, and the shared CI scope, get no branch or pull request
+  events. They go only by age and by the bound.
+- My call, 2026-12-02, under decision 2 E: a command holds its entries as
+  the common cache rules hold a lease. A crash leaves the store above its
+  bound until the next cache open evicts.
 - My call, 2026-12-01: the Privacy Policy gains the cache as a stored data
   kind with the retention of decision 3, in the same change, as
   `docs/protocol/cloud/site-legal.md:101-102` requires.
@@ -460,6 +493,8 @@ Answered on 2026-12-02: Cal chose E.
 
 ### 2. How large the local render store may grow
 
+Answered on 2026-12-02: Cal chose E.
+
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Design.
 - **Category:** Performance.
@@ -534,6 +569,8 @@ Answered on 2026-12-02: Cal chose E.
   decision covers that change.
 
 ### 3. How long Mokly Cloud keeps cached documents
+
+Answered on 2026-12-02: Cal chose B, with a bound of 20 GB for each project.
 
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Design.
@@ -936,8 +973,9 @@ renders at most once per command while the store has room.
       4-vCPU computer: `mokly build --no-changes --debug-timings` and a build
       with Changes. Record the build time, the `output.stage` span, the
       sidecar renders, and the zlib size of one pass of documents. Save the
-      record under `.context/remote-render-cache/`. When the answer to
-      decision 2 cannot hold one pass, stop and raise a new decision.
+      record under `.context/remote-render-cache/`. When one pass with
+      Changes does not fit the free disk of the cloud sandbox, stop and
+      raise a new decision.
 - [ ] From that measure, estimate the bytes that one conductive pull request
       build would fetch, and their egress cost under the answer to the
       download decision, decision 5. Find out where E2B runs, because a read
@@ -955,8 +993,8 @@ renders at most once per command while the store has room.
       successful command finishes its held writes, and a failed or cancelled
       command drops them.
 - [ ] Read a view that the head or base capture dropped back from the store.
-- [ ] Apply decision 2: the bound, and when chosen, the hold of a command on
-      its own entries until it ends.
+- [ ] Apply decision 2 E: the 2 GiB bound, and the hold of a command on its
+      own entries until it ends.
 - [ ] Write the `render.store` state records in `build` and `publish`.
 - [ ] Tests, each seen to fail first:
   - [ ] A build whose head capture keeps one view renders each view once,
@@ -967,9 +1005,8 @@ renders at most once per command while the store has room.
         leaves the output unchanged.
   - [ ] A cancelled build drops its held writes, and a successful build
         finishes them.
-  - [ ] When decision 2 takes option E, a build whose documents pass the
-        bound still renders each view once, and the store is back within the
-        bound after the build.
+  - [ ] A build whose documents pass the bound still renders each view once,
+        and the store is back within the bound after the build.
 - [ ] Update `docs/guides/authoring/screens.md`: a render with unsupported
       inputs keeps its result across builds and publishes too.
 - [ ] Update the READMEs of `mokly-compare`, `mokly-graph`, and `mokly-cli`.
@@ -1060,9 +1097,9 @@ authorization. This milestone has no screen work.
 - [ ] Add the store queries: the lookup by keys and read scopes, the writes,
       the used times, the bound eviction, the retention, and the deletion
       with the project and the workspace.
-- [ ] Store packs apart from the publication blobs, under decision 3, in
-      Terraform and in the file store binding. Collect them in the daily
-      maintenance command after a grace.
+- [ ] Store packs under their own prefix in the publication bucket, through
+      the file store binding. Collect them in the daily maintenance command
+      after a grace. Under decision 3 B, no Terraform change is needed.
 - [ ] Add the lookup, upload request, pack write, pack read with a byte
       range, and commit routes: the operations, the bearer policy, the body
       bounds, the utoipa paths with their reasons, and the generated OpenAPI
@@ -1076,7 +1113,9 @@ authorization. This milestone has no screen work.
 - [ ] Apply decision 4 when its answer needs a route.
 - [ ] Update `apps/site/src/content/legal/privacy.md` and
       `docs/protocol/cloud/site-legal.md` with the cache, its retention, the
-      days that its storage keeps deleted objects. Under decision 5 E, the
+      days that its storage keeps deleted objects: each pack goes 14 days
+      after it was written, a project keeps at most 20 GiB, and the bucket
+      keeps a deleted pack about 37 more days. Under decision 5 E, the
       provider stays Google Cloud.
 - [ ] Update `docs/guides/ci/project-tokens.md` and
       `apps/site/src/content/docs/cloud/settings.md`: the writer right, and
