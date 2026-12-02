@@ -40,7 +40,7 @@
   earlier one, so a path between them still runs. Since 2026-12-02 the
   projection has a test with an overlapping failure,
   `a_failed_path_stops_every_projection_of_a_later_path_that_has_not_started`
-  in `crates/mokly-static/src/_tests_/comparison_details_tests.rs:96`. The
+  in `crates/mokly-static/src/_tests_/comparison_details_tests.rs:97`. The
   stylesheet test (`stylesheet_workers_tests.rs:111`) has one failing root on a
   one-worker pool, so the same break passes every stylesheet test.
 - **Impact if no action:** Each new parallel caller repeats the stop, and a
@@ -70,8 +70,20 @@
       order returns. Keep each stylesheet root inside the render pool.
     - Test the overlap once beside
       `crates/mokly-graph/src/_tests_/indexed_workers_tests.rs`. The projection
-      test above can then move to the helper under the removal rule of the
-      `testing` skill.
+      test
+      `a_failed_path_stops_every_projection_of_a_later_path_that_has_not_started`
+      can then move to the helper under the removal rule of the `testing`
+      skill. The moved test keeps the start sender that its held thread owns
+      and the release sender that the test owns, so a skipped job still fails
+      at once.
+    - Leave the cancellation check where option C of
+      `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md` puts it: in
+      the scheduler wrappers, before each job. Until that item lands, the
+      helper runs the caller's check before each job, and that item then
+      removes the helper's check with the other task checks. An index that a
+      scheduler skipped returns `Cancelled` when the caller's check holds.
+      That item also owns the cancellation test that
+      `a_cancellation_stops_every_projection_that_has_not_started` becomes.
     - State in `crates/mokly-graph/workers.md` that the helper keeps one
       result for each index until it returns.
 
@@ -100,6 +112,15 @@
   - `plans/follow-ups/css-bundling-global-pool.md`: it depends on
     `ThreadWorkers::stylesheets` running each root inside the render pool,
     which C moves.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its option
+    B removes the serial default bodies of the same schedulers, `stylesheets`
+    included. It also changes the `Serial` double of
+    `crates/mokly-graph/src/_tests_/stylesheet_workers_tests.rs`, which the
+    stylesheet failure test uses.
+  - `plans/follow-ups/threaded-test-waits-without-exit.md`: the projection
+    overlap test that C moves is a recorded case of that class.
+  - `plans/follow-ups/indexed-overlap-test-hangs-serially.md`: the overlap test
+    of the helper goes beside its test file and can use its deadline.
 - **Recommendation:** C. One helper owns the slots and the stop, and its tests
   cover the overlap for every caller.
 - **Action:** fix after merge, apply C, because it adds a public API in

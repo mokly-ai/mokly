@@ -55,9 +55,11 @@
     catches a dropped forward, not a new wrapper without one. Effort: Small.
   - **B.** Remove the default bodies of the scheduler methods, so that a
     wrapper without a forward fails to compile:
-    - `ThreadWorkers` and `CaptureWorkers` get explicit bodies for
-      `prefetch_tasks` and `capture_parallelism`, which they take from the
-      defaults today.
+    - `ThreadWorkers` gets explicit bodies for `prefetch_tasks` and
+      `capture_parallelism`, and `CaptureWorkers` for `prefetch_tasks`. They
+      take these bodies from the defaults today. `CaptureWorkers` already
+      writes its own `capture_parallelism`
+      (`crates/mokly-cli/src/capture_workers.rs:50-55`).
     - Intentional serial implementations get explicit serial bodies: for
       example `RecordingGeneration` in
       `crates/mokly-compare/src/reuse_generation.rs` and `SerialStylesheets`
@@ -67,7 +69,7 @@
       and `Serial` in `crates/mokly-graph/src/_tests_/stylesheet_workers_tests.rs`.
     - Unimock runs a trait's default body when a test sets no clause. Without
       defaults, a scheduler call with no clause panics when the test runs, not
-      when it compiles. 92 test files use `RenderGenerationMock` and 31 use
+      when it compiles. 91 test files use `RenderGenerationMock` and 30 use
       `RenderWorkersMock`, so a shared serial helper or explicit clauses must
       cover them.
     - Update the "Wrapper forwards" section of `crates/mokly-graph/workers.md`.
@@ -100,6 +102,20 @@
     edits the `prefetch_tasks` default body that B deletes.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: its option C
     changes the same scheduler methods and their wrapper forwards.
+  - `plans/follow-ups/indexed-overlap-test-hangs-serially.md`: a lost
+    `ThreadWorkers` override of the indexed tasks hangs its test for 300 s
+    today. B makes that override required, so the loss cannot compile.
+  - `plans/follow-ups/indexed-results-helper.md`: its option C moves
+    `ThreadWorkers::stylesheets` onto a new helper, and its stylesheet test
+    uses the `Serial` double that B changes.
+  - `plans/follow-ups/css-bundling-global-pool.md`: it names
+    `SerialStylesheets` (`crates/mokly-cli/src/serial_stylesheets.rs:20`),
+    which bundles on the calling thread through the `stylesheets` default. B
+    gives that struct an explicit serial body.
+  - `plans/follow-ups/background-base-render-pool.md`: it names
+    `CaptureWorkers`, whose early renders reach the capture pool through the
+    `prefetch_tasks` default. B gives `CaptureWorkers` an explicit
+    `prefetch_tasks` body.
 - **Recommendation:** B. A missing forward then cannot compile, so no wrapper
   can lose a parallel phase in silence.
 - **Action:** ask the user, because B adds a build error, which only the user

@@ -119,6 +119,10 @@
     wrapper forwards.
   - `plans/follow-ups/page-write-window-head-of-line.md`: its recommended
     option moves the page writes off the ordered stream chain that A tests.
+  - `plans/follow-ups/indexed-overlap-test-hangs-serially.md`: the test that
+    covers the `ThreadWorkers` link of the indexed tasks hangs for 300 s when
+    that override is lost, because the trait default runs both indexes on the
+    calling thread.
 - **Recommendation:** A. It is the best option that needs no approval. B
   removes the silent fallback, but it needs the user's approval first.
 - **Action:** fix after merge, apply A, because the forwarders are outside the

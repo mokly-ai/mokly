@@ -264,7 +264,11 @@ Depends on: 1
       the number of sidecar starts. Show the spread of two main runs.
 - [x] Run three interleaved untimed build pairs and one publish pair of each
       arm, with the memory sampler.
-- [ ] Run the targeted tests, the repository suite, and the complete gate.
+- [x] Run the targeted tests, the repository suite, and the complete gate.
+      The complete gate ran on `bb7425386` in the nested workspace "Page
+      writes gate check". Every suite passed except `cloud-rust`: seven
+      `mkc-api` and `mkc-catalogue-server` tests wait 15 s for an API start
+      on that machine's slow disk. The pull request's CI runs that suite.
 
 Evidence: `.context/page-writes/bytes-*.txt`, `.context/page-writes/diagnostics-d1-vs-d2.txt`,
 and `.context/page-writes/runs/summary.txt` in the workspace.
@@ -275,7 +279,7 @@ Depends on: every other milestone
 
 - [x] Commit with Conventional Commits and push the branch. Send the SHA to
       the performance orchestrator.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review

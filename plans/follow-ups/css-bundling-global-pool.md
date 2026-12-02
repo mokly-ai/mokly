@@ -182,6 +182,9 @@
   - `plans/follow-ups/indexed-results-helper.md`: its option C moves
     `ThreadWorkers::stylesheets` onto a shared helper. The helper must keep each
     root inside the render pool, which this item depends on.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its option
+    B removes the serial `stylesheets` default that `SerialStylesheets` uses,
+    and gives that struct an explicit serial body.
   - `plans/follow-ups/eager-base-competes-with-head-usage.md` shares a cost:
     eager base preparation can bundle base roots on the global Rayon pool
     during the head usage pass.
