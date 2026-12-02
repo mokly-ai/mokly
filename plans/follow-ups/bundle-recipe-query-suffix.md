@@ -28,7 +28,7 @@
   - At `packages/mokly/src/sidecar/bundle-recipe.ts:82`, the recipe looks up
     the recorded bytes of each module under its physical path. A missing
     entry fails the bundle.
-  - The bundling contract in `docs/protocol/mokly-sidecar.md:98` requires the
+  - The bundling contract in `docs/protocol/mokly-sidecar.md:99` requires the
     module graph to report the digest of each module's consumed bytes.
 - **Problem:** The review of PR #226 found on 2026-10-28 that an import with
   a `?query` or `#hash` suffix fails every bundle with "Bundled source bytes
