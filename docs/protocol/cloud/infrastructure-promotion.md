@@ -1,6 +1,6 @@
 # Infrastructure Promotion
 
-Status: The Deploy run still builds and publishes an app image and deploys no app build to Pages. [Milestone 4](../../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) adds the app builds, [Milestone 5](../../../plans/app-on-cloudflare.md#milestone-5-stable-releases-deploy-to-pages) deploys them before each rollout, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) removes the app image.
+Status: The Deploy run still builds and publishes an app image and deploys no app build to Pages. [Milestone 4](../../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) adds the app builds, [Milestone 5](../../../plans/app-on-cloudflare.md#milestone-5-stable-releases-deploy-to-pages) deploys them before each rollout and adds the rollback after a failed release, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) removes the app image.
 
 This contract defines how a protected `main` push or a manual Deploy dispatch
 at `refs/heads/main` authorizes stable Terraform changes without a second
@@ -50,11 +50,16 @@ The sequence below has no automatic Stripe archive stage.
    a replacement plan.
 7. Reconcile the main-preview Stripe catalogue from the reviewed artifact when
    `billing.enabled` is true; a missing catalogue-key version fails closed.
-8. Deploy the main-preview app build to branch `main-preview` of the
-   `mokly-app` Pages project, then roll out and smoke main-preview.
+8. Deploy the main-preview app build to `main-preview`, the production branch
+   of the `mokly-app-preview` Pages project, then roll out and smoke
+   main-preview.
 9. When production promotion is enabled, repeat plan and apply, reconcile its
-   catalogue, deploy the production app build to branch `production`, then
-   roll out and smoke production.
+   catalogue, deploy the production app build to `production`, the production
+   branch of the `mokly-app` Pages project, then roll out and smoke
+   production.
+
+A stable release that fails after its app build deploy rolls its Pages project
+back, as [Web application](./web-app.md#hosting) defines.
 
 Manual dispatch exposes one boolean `reset` input, defaulting to `false`. When
 it is `true`, each enabled stable release stops its serving and maintenance

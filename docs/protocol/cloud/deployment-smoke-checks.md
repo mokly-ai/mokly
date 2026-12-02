@@ -1,6 +1,6 @@
 # Deployment Smoke Checks
 
-Status: Smoke does not read the `mokly-app` branches yet, a failed stable rollout does not restore its branch, and the public app hosts still reach the GKE `app` workload. [Milestone 5](../../../plans/app-on-cloudflare.md#milestone-5-stable-releases-deploy-to-pages) adds the check and the restore, [Milestone 6](../../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploys the PR branches, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) serves the public app hosts from the branches.
+Status: Smoke does not read the app's Pages addresses yet, a failed stable release does not roll back its Pages project, and the public app hosts still reach the GKE `app` workload. [Milestone 5](../../../plans/app-on-cloudflare.md#milestone-5-stable-releases-deploy-to-pages) adds the check and the rollback, [Milestone 6](../../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploys the PR builds, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) serves the public app hosts from Pages.
 
 Every complete rollout runs `python3 infra/scripts/smoke.py`. It uses real HTTPS
 origins, verifies server certificates and does not follow redirects. Every
@@ -15,7 +15,7 @@ must have no path/query/credentials and the revision must be a full Git SHA.
 The deployed app layout is fixed at the origin root, so there is no app-base-path
 input: smoke always checks `/sign-in`, a root-relative boot asset and, for a
 preview, the app document at `/` on the public origin, and `/_config`,
-`/sign-in` and its boot asset on the environment's `mokly-app` branch.
+`/sign-in` and its boot asset at the environment's Pages address.
 The rollout derives them from the environment table below; callers cannot
 override the naming rule. No production switch disables a check. A partial
 chart with disabled workloads cannot count as a successful environment
@@ -30,11 +30,11 @@ mismatched `desktopClient` fail before rollout. Standalone smoke requires
 the explicit flag and fails before network requests if it is absent or
 invalid. The desktop origin comes from `fixtures/desktop-origin.json`.
 
-| Environment  | `MKC_APP_ORIGIN`            | `MKC_API_ORIGIN`                | `mokly-app` branch | `MKC_CATALOGUE_DOMAIN` |
-| ------------ | --------------------------- | ------------------------------- | ------------------ | ---------------------- |
-| production   | `https://D`                 | `https://api.D`                 | `production`       | `C`                    |
-| main-preview | `https://br-main.preview.D` | `https://br-main.preview.api.D` | `main-preview`     | `br-main.preview.C`    |
-| preview-pr-N | `https://pr-N.preview.D`    | `https://pr-N.preview.api.D`    | `pr-N`             | `pr-N.preview.C`       |
+| Environment  | `MKC_APP_ORIGIN`            | `MKC_API_ORIGIN`                | Pages address                              | `MKC_CATALOGUE_DOMAIN` |
+| ------------ | --------------------------- | ------------------------------- | ------------------------------------------ | ---------------------- |
+| production   | `https://D`                 | `https://api.D`                 | `https://mokly-app.pages.dev`              | `C`                    |
+| main-preview | `https://br-main.preview.D` | `https://br-main.preview.api.D` | `https://mokly-app-preview.pages.dev`      | `br-main.preview.C`    |
+| preview-pr-N | `https://pr-N.preview.D`    | `https://pr-N.preview.api.D`    | `https://pr-N.mokly-app-preview.pages.dev` | `pr-N.preview.C`       |
 
 The [environment inventory](../../ops/environment.md#dns-certificates-and-worker)
 records which state owns each host's DNS record and certificate.
@@ -94,22 +94,22 @@ a local stack, never in a PR namespace.
 
 ## Exact Checks
 
-| Check                    | Request and acceptance                                                                                                                                                                                                                                 | Failure meaning                                                                        |
-| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| API reachability         | `GET <api>/v1/health`; status 200, JSON, `status: "ok"`, `Cache-Control: no-store`                                                                                                                                                                     | API routing, process, database or migration readiness failed                           |
-| API version              | Same body: nonempty `version`, `revision` exactly the intended 40-character commit                                                                                                                                                                     | An old image, wrong origin or wrong build reached the ingress                          |
-| Migration state          | Same body: `migrations: "current"`; measured against the live database at startup and on five-second cache expiry                                                                                                                                      | Job/startup migrations have not completed or database cannot be read                   |
-| API CORS                 | `GET` and `OPTIONS <api>/v1/health` with app, desktop and untrusted Origins; exact admission policy below                                                                                                                                              | API admission differs from the Helm flag or the credentialed browser contract          |
-| App served               | `GET <app>/sign-in`; status 200, app HTML with a root-relative script or stylesheet; fetch the asset and require 200 plus `immutable` when hashed; preview responses carry `X-Robots-Tag: noindex`                                                     | Worker mapping, app build or browser boot asset is broken                              |
-| App build                | `GET <branch>/_config`, where `<branch>` is the Pages address of the environment's `mokly-app` branch; status 200, JSON, `revision` exactly the intended commit; `<branch>/sign-in` and its boot asset pass the App served checks other than `noindex` | The branch does not hold the release's app build                                       |
-| Preview root             | On main-preview and PR previews, `GET <app>/`; status 200 with the app document, `X-Robots-Tag: noindex`, and no redirect                                                                                                                              | The Worker sent preview root to the site or lost its preview indexing boundary         |
-| Production site          | In production, `GET <app>/docs/`; status 200 with the site document and no redirect                                                                                                                                                                    | The site route set or Pages pass-through is broken                                     |
-| Wildcard DNS             | Resolve `smoke-<revision first 12>.catalogue-domain` with the system resolver                                                                                                                                                                          | Wildcard DNS or propagation is missing                                                 |
-| Catalogue isolation      | `GET https://smoke-<revision first 12>.catalogue-domain/`, header `Origin: <app>`; 404                                                                                                                                                                 | Unknown publication routed to app/API or catalogue incorrectly returned content        |
-| Catalogue headers        | Same 404: `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, exact `frame-ancestors` policy below; no `Set-Cookie`                                                                                                                          | Sandbox/cache contract is missing or host isolation leaked credentials                 |
-| Catalogue CORS           | `GET` and `OPTIONS` on the reserved catalogue URL with app, desktop and untrusted Origins; exact admission policy below                                                                                                                                | Catalogue admission differs from the Helm flag or the credentialed browser contract    |
-| Billing webhook unsigned | `POST <api>/v1/billing/webhooks` with a small JSON body and no `Stripe-Signature`; a configured environment returns 400 JSON with `error.reason: "validation-failed"`; an unconfigured environment returns 503 `operation-unavailable`                 | Missing-signature validation or the configured/unconfigured billing boundary regressed |
-| Billing webhook forged   | Same POST with current `t` and 64 zero hex characters as `v1`; a configured environment returns 401 JSON with `error.reason: "webhook-signature-invalid"`; an unconfigured environment returns 503 `operation-unavailable`                             | Signature verification or the configured/unconfigured billing boundary regressed       |
+| Check                    | Request and acceptance                                                                                                                                                                                                                 | Failure meaning                                                                        |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| API reachability         | `GET <api>/v1/health`; status 200, JSON, `status: "ok"`, `Cache-Control: no-store`                                                                                                                                                     | API routing, process, database or migration readiness failed                           |
+| API version              | Same body: nonempty `version`, `revision` exactly the intended 40-character commit                                                                                                                                                     | An old image, wrong origin or wrong build reached the ingress                          |
+| Migration state          | Same body: `migrations: "current"`; measured against the live database at startup and on five-second cache expiry                                                                                                                      | Job/startup migrations have not completed or database cannot be read                   |
+| API CORS                 | `GET` and `OPTIONS <api>/v1/health` with app, desktop and untrusted Origins; exact admission policy below                                                                                                                              | API admission differs from the Helm flag or the credentialed browser contract          |
+| App served               | `GET <app>/sign-in`; status 200, app HTML with a root-relative script or stylesheet; fetch the asset and require 200 plus `immutable` when hashed; preview responses carry `X-Robots-Tag: noindex`                                     | Worker mapping, app build or browser boot asset is broken                              |
+| App build                | `GET <pages>/_config`, where `<pages>` is the environment's Pages address; status 200, JSON, `revision` exactly the intended commit; `<pages>/sign-in` and its boot asset pass the App served checks other than `noindex`              | The Pages address does not serve the release's app build                               |
+| Preview root             | On main-preview and PR previews, `GET <app>/`; status 200 with the app document, `X-Robots-Tag: noindex`, and no redirect                                                                                                              | The Worker sent preview root to the site or lost its preview indexing boundary         |
+| Production site          | In production, `GET <app>/docs/`; status 200 with the site document and no redirect                                                                                                                                                    | The site route set or Pages pass-through is broken                                     |
+| Wildcard DNS             | Resolve `smoke-<revision first 12>.catalogue-domain` with the system resolver                                                                                                                                                          | Wildcard DNS or propagation is missing                                                 |
+| Catalogue isolation      | `GET https://smoke-<revision first 12>.catalogue-domain/`, header `Origin: <app>`; 404                                                                                                                                                 | Unknown publication routed to app/API or catalogue incorrectly returned content        |
+| Catalogue headers        | Same 404: `X-Content-Type-Options: nosniff`, `Cache-Control: no-store`, exact `frame-ancestors` policy below; no `Set-Cookie`                                                                                                          | Sandbox/cache contract is missing or host isolation leaked credentials                 |
+| Catalogue CORS           | `GET` and `OPTIONS` on the reserved catalogue URL with app, desktop and untrusted Origins; exact admission policy below                                                                                                                | Catalogue admission differs from the Helm flag or the credentialed browser contract    |
+| Billing webhook unsigned | `POST <api>/v1/billing/webhooks` with a small JSON body and no `Stripe-Signature`; a configured environment returns 400 JSON with `error.reason: "validation-failed"`; an unconfigured environment returns 503 `operation-unavailable` | Missing-signature validation or the configured/unconfigured billing boundary regressed |
+| Billing webhook forged   | Same POST with current `t` and 64 zero hex characters as `v1`; a configured environment returns 401 JSON with `error.reason: "webhook-signature-invalid"`; an unconfigured environment returns 503 `operation-unavailable`             | Signature verification or the configured/unconfigured billing boundary regressed       |
 
 The preview-root check is selected by the derived preview origin; it is not a
 caller-controlled skip. Production runs the site check instead. Both requests
@@ -171,10 +171,12 @@ check and result. Helm has its own bounded migration/rollout timeout before
 HTTP smoke begins; a timeout is never a skip.
 
 Smoke failure fails deployment and its unconditional aggregate. The rollout
-wrapper restores the previous Helm revision if one exists, and a stable
-rollout also restores the previous deployment of its `mokly-app` branch; no
-automatic database downgrade is attempted. First deployment failure remains failed with
-diagnostic resources available. Operator recovery is in the deployment runbook.
+wrapper restores the previous Helm revision if one exists. A failed stable
+release also rolls its Pages project back, and a failed PR release keeps its
+new app build, as [Web application](./web-app.md#hosting) defines. No
+automatic database downgrade is attempted. First deployment failure remains
+failed with diagnostic resources available. Operator recovery is in the
+deployment runbook.
 
 ## Cloud Build Readiness
 

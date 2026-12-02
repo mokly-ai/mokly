@@ -77,10 +77,11 @@ the CI identities. The Deploy run of the same commit builds the API and
 catalogue images and one app build for each stable environment while it waits
 for that apply. It then deploys the Worker, applies the saved Terraform plans
 for the stable environments and syncs the email templates to Postmark. For
-each stable environment, it deploys the app build to the environment's branch
-of the `mokly-app` Pages project, releases the Helm chart and runs the smoke
-checks. The site workflow deploys the site from the same merge without that
-wait. A labelled pull request gets its own preview namespace with its own
-Postgres and blob prefix on the shared preview platform, and its app build on
-its own `mokly-app` branch. The preview is seeded with a sample project, and
-cleaned up when the label or the pull request goes away.
+each stable environment, it deploys the app build to the production branch of
+the environment's own Pages project, `mokly-app` or `mokly-app-preview`,
+releases the Helm chart and runs the smoke checks. The site workflow deploys
+the site from the same merge without that wait. A labelled pull request gets
+its own preview namespace with its own Postgres and blob prefix on the shared
+preview platform, and its app build on its own branch of `mokly-app-preview`.
+The preview is seeded with a sample project, and cleaned up when the label or
+the pull request goes away.

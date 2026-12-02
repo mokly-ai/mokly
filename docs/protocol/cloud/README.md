@@ -52,7 +52,7 @@ Change a doc only when a requirement or a decision changes.
   [local seed](./preview-seed-local.md) owns the local seed command, and
   [catalogue capture](./preview-capture.md) owns the producer command and failures.
 - [Origin router](./origin-router.md) — shared app/site origin, preview label
-  grammar, the mapping of each host to its `mokly-app` Pages branch and Worker
+  grammar, the mapping of each host to its app Pages project and branch and Worker
   response behavior.
 - Operations: [environments](../../ops/environment.md), [deploy](../../ops/deploy.md),
   [foundation](../../ops/foundation.md),

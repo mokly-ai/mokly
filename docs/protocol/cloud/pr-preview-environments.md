@@ -1,6 +1,6 @@
 # PR Preview Environments
 
-Status: PR previews do not deploy their app build to `mokly-app` yet, and the router still serves the app from the namespace's `app` workload through `app-origin-pr-N.preview.D`. [Milestone 6](../../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) adds the deploy, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) serves the branch and deletes the workload.
+Status: PR previews do not deploy their app build to `mokly-app-preview` yet, and the router still serves the app from the namespace's `app` workload through `app-origin-pr-N.preview.D`. [Milestone 6](../../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) adds the deploy, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) serves the branch and deletes the workload.
 
 This contract defines the environment that every labelled pull request gets:
 its namespace, data, hosts, TLS, identity and network boundaries. The
@@ -32,7 +32,7 @@ environments keep Cloud SQL, GCE ingress, Origin CA and their Terraform states.
 | Generated secrets          | `postgres-credentials`, `catalogue-signing-key`                            | Preview deploy script; namespace lifetime       |
 | Verifier copy              | `preview-sign-in` in PR namespace                                          | Preview deploy script; copied on each deploy    |
 | Bucket access and objects  | Two conditional IAM members, prefix `pr-N/`                                | Preview deploy/destroy scripts                  |
-| App build                  | Branch `pr-N` of Pages project `mokly-app`                                 | Preview workflow                                |
+| App build                  | Preview branch `pr-N` of Pages project `mokly-app-preview`                 | Preview workflow                                |
 
 Terraform accepts only `production` and `main-preview` environments. No PR
 state, Cloud SQL instance, Google service account, bucket, Secret Manager ID,
@@ -42,12 +42,12 @@ The [platform contract](./preview-platform.md) owns shared Kubernetes details;
 
 ## Hosts And TLS
 
-| Purpose        | Host / origin                     | Path and transport                                         |
-| -------------- | --------------------------------- | ---------------------------------------------------------- |
-| Public app     | `https://pr-N.preview.D`          | Worker serves every path from branch `pr-N` of `mokly-app` |
-| Public API     | `https://pr-N.preview.api.D`      | Cloudflare HTTPS → ingress-nginx → API                     |
-| Catalogue base | `https://pr-N.preview.C`          | Configuration suffix only; not a browsable publication     |
-| Publication    | `https://p-<uuid>.pr-N.preview.C` | DNS-only, browser HTTPS → ingress-nginx → catalogue        |
+| Purpose        | Host / origin                     | Path and transport                                                 |
+| -------------- | --------------------------------- | ------------------------------------------------------------------ |
+| Public app     | `https://pr-N.preview.D`          | Worker serves every path from branch `pr-N` of `mokly-app-preview` |
+| Public API     | `https://pr-N.preview.api.D`      | Cloudflare HTTPS → ingress-nginx → API                             |
+| Catalogue base | `https://pr-N.preview.C`          | Configuration suffix only; not a browsable publication             |
+| Publication    | `https://p-<uuid>.pr-N.preview.C` | DNS-only, browser HTTPS → ingress-nginx → catalogue                |
 
 The first two A wildcards and the existing shared edge pack cover the app/API
 hosts. The controller's default Origin CA certificate covers exactly

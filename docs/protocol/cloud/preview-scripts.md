@@ -1,6 +1,6 @@
 # Preview Script Interfaces
 
-Status: The release scripts still build and push an app image, deploy still requires `MKC_APP_IMAGE`, and PR previews do not deploy, restore or delete an app build on `mokly-app` yet. [Milestone 4](../../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) adds the app builds, [Milestone 6](../../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploys, restores and deletes them, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) removes the app image.
+Status: The release scripts still build and push an app image, and deploy still requires `MKC_APP_IMAGE`. PR previews do not deploy or delete an app build on `mokly-app-preview` yet, and their comment does not report a kept build. [Milestone 4](../../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) adds the app builds, [Milestone 6](../../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploys and deletes them and adds the comment line, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) removes the app image.
 
 These scripts implement [PR previews](./pr-preview-environments.md).
 `capture-catalogue.py` runs from the PR checkout in the unprivileged capture
@@ -109,13 +109,12 @@ assertions fail instead of copying secrets or silently choosing another origin.
 
 Save the prior deployed Helm revision before changing it. On Helm, certificate
 or smoke failure, restore that revision with `helm rollback --wait --timeout
-15m` when one exists. A `cloudflare-pages` job that runs only trusted-main code
-then restores the previous deployment of branch `pr-N`, as stable rollouts do,
-so the app and the API roll back together. Report a failed rollback or restore
-separately and keep the original failure status. Do not roll back the database
-or rotate Secrets. First-install failures leave resources for diagnosis and
-later cleanup. No partial result counts as deployment success. Normal upgrades
-preserve PVC, credentials, signing key and certificate.
+15m` when one exists. The new app build stays on branch `pr-N` until the next
+push, as [Web application](./web-app.md#hosting) defines. Report a failed
+rollback separately and keep the original failure status. Do not roll back the
+database or rotate Secrets. First-install failures leave resources for
+diagnosis and later cleanup. No partial result counts as deployment success.
+Normal upgrades preserve PVC, credentials, signing key and certificate.
 
 ## Destroy And Retry
 
@@ -132,7 +131,7 @@ and delete only the marked exact catalogue A record. Paginate object listings
 and DNS queries, preserve IAM etags and unrelated policy members, and use the
 provider's canonical DNS record ID. Verify the final prefix listing is empty.
 Cloudflare challenges belong to cert-manager, not this A-record cleanup.
-Destroy also deletes every deployment of branch `pr-N` of `mokly-app`.
+Destroy also deletes every deployment of branch `pr-N` of `mokly-app-preview`.
 
 Missing Helm release, namespace, binding, prefix objects, marked DNS record or
 branch deployments is success for that step. Authentication/authorization,
@@ -206,8 +205,8 @@ plan archive and blobs, which it copies unopened to the PR's bucket prefix. PR
 code runs in the unprivileged build and capture jobs and as the PR namespace's
 workloads, including the seed Job. The build job also builds the PR's app
 build. Before release, a deploy job that runs only trusted-main code deploys
-that build unopened to branch `pr-N` of `mokly-app`. No job that runs PR code
-holds the Pages token.
+that build unopened to branch `pr-N` of `mokly-app-preview`. No job that runs
+PR code holds the Pages token.
 
 Grant `pull-requests: write` only to the trusted comment step's job alongside
 its existing scoped permissions. Upsert a bot-authored comment with marker
@@ -227,7 +226,9 @@ release also passes `--seed-status .context/seed-status.json`; it passes
 The script parses status, uses proof only as a presence flag, validates the
 matrix and derives the Sample project link from the other trusted inputs. The
 trusted release job posts a running comment before deployment and a final
-comment even after a failed build, capture, seed or cleanup.
+comment even after a failed build, capture, seed or cleanup. After a failed
+release, the final comment also says that the app build stays newer than the
+API until the next push.
 
 **Require deploy evidence** checks only smoke and its report. The seed step
 then runs `preview-seed-job.py` as [Preview seed Job](./preview-seed-job.md)

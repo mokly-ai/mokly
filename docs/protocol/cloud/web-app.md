@@ -1,6 +1,6 @@
 # Web Application
 
-Status: A GKE workload still serves the app and checks its origins and revision at start. [Milestone 4](../../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) adds the Pages builds, [Milestone 5](../../../plans/app-on-cloudflare.md#milestone-5-stable-releases-deploy-to-pages) and [Milestone 6](../../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploy them with the release check, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) serves them and deletes the workload.
+Status: A GKE workload still serves the app and checks its origins and revision at start. [Milestone 4](../../../plans/app-on-cloudflare.md#milestone-4-pages-build-in-place-of-the-app-image) adds the Pages builds, [Milestone 5](../../../plans/app-on-cloudflare.md#milestone-5-stable-releases-deploy-to-pages) deploys the stable builds with the release check and the rollback, [Milestone 6](../../../plans/app-on-cloudflare.md#milestone-6-pr-previews-deploy-to-pages) deploys the PR builds with the release check, and the [router switch item](../../../plans/follow-ups/app-router-switch-to-pages.md) serves them and deletes the workload.
 
 `packages/app` is the Expo application that serves Mokly Cloud's account entry and
 its logged-in product. It targets the web. The account and settings surfaces
@@ -64,12 +64,14 @@ and the reserved `/_sitemap` address render the same Mokly recovery screen.
 
 ## Hosting
 
-The Cloudflare Pages project `mokly-app` holds the current build of each
-environment on the environment's own branch: `production`, `main-preview` and
-`pr-N`. The [origin router](./origin-router.md) serves each branch at its
-environment's public app host. A build holds the export, its build
-configuration, `/_health`, `/_config`, an empty top-level `404.html` and a
-`_headers` file with the response headers below.
+Two Cloudflare Pages projects hold the current build of each environment.
+`mokly-app` holds production on its production branch, `production`.
+`mokly-app-preview` holds main-preview on its production branch,
+`main-preview`, and each PR preview on its own preview branch, `pr-N`. The
+[origin router](./origin-router.md) serves each build at its environment's
+public app host. A build holds the export, its build configuration,
+`/_health`, `/_config`, an empty top-level `404.html` and a `_headers` file
+with the response headers below.
 
 Every hosted build requires `EXPO_PUBLIC_MKC_API_ORIGIN` and
 `EXPO_PUBLIC_MKC_APP_ORIGIN`, bakes them into the browser bundle, and records
@@ -82,6 +84,18 @@ that revision in the branch's `/_config`. Change origins by rebuilding the
 app. `MKC_APP_CONFIG` is release-time chart JSON, not a browser configuration
 endpoint.
 
+A stable release records the live production deployment of its project
+before it deploys its build. When the release fails at any later step, also
+before its Helm upgrade starts, it rolls the project back to that deployment,
+so the previous build serves with the previous API. A project with no earlier
+deployment has nothing to restore. A failed PR release keeps its new build on
+branch `pr-N` until the next push replaces it.
+
+Decision: production and main-preview each use the production branch of
+their own project, because Pages can roll back only a production branch. One
+project with a branch for each environment was rejected, because Pages cannot
+roll back its preview branches.
+
 Existing files resolve from the root of the export, every extensionless
 product route serves the app document, and a missing asset returns 404.
 `/_health` and `/_config` are no-store. `/_config` returns the build
@@ -92,12 +106,11 @@ the revision. Every response carries the Content Security Policy of
 revalidate, and there is no server-side rendering. Every path is
 root-relative; the app serves no path prefix.
 
-Decision: each build is a branch of one Pages project and carries its own
-headers, health and configuration files, so the router adds no serving rule
-except the app document for an extensionless 404. R2 buckets that the router
-serves with its own copy of every serving rule were rejected, because Pages
-already gives each branch its own deployment and the router then needs less
-code.
+Decision: each build is a Pages deployment that carries its own headers,
+health and configuration files, so the router adds no serving rule except the
+app document for an extensionless 404. R2 buckets that the router serves with
+its own copy of every serving rule were rejected, because Pages already gives
+each branch its own deployment and the router then needs less code.
 
 ## Routes
 

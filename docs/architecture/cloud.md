@@ -19,7 +19,7 @@ every boundary live in the [protocol docs](../protocol/cloud/README.md).
 | Producer         | The `@mokly/mokly` CLI in the customer's CI or in a build sandbox                                               | Builds the catalogue, compares it with its base, and publishes the export through the upload exchange                       |
 | Public site      | A static Astro build on Cloudflare Pages                                                                        | Marketing, documentation rendered from the installed Mokly package, changelog, and legal pages                              |
 | Origin router    | A Cloudflare Worker on the public apex and preview hosts                                                        | Gives the site and the product one public origin and selects the site or the app by path                                    |
-| App              | The Expo web build, one per environment on its own branch of the Cloudflare Pages project `mokly-app`           | Account entry, onboarding, settings, and the viewer: the workspace `@mokly/viewer` with the cloud chrome in its slots       |
+| App              | The Expo web build, one per environment, on the Cloudflare Pages projects `mokly-app` and `mokly-app-preview`   | Account entry, onboarding, settings, and the viewer: the workspace `@mokly/viewer` with the cloud chrome in its slots       |
 | Desktop app      | An Electron shell for macOS and Linux, released from a public releases repository                               | Ships the app's web export, serves it from its own origin, and adds the window, browser sign-in, and the updater            |
 | API              | The `mkc-api` Rust binary                                                                                       | Accounts, sessions, workspaces, projects, GitHub integration, publication ingest, viewer reads, billing, and the workers    |
 | Catalogue server | The `mkc-catalogue-server` Rust binary                                                                          | Serves the exact bytes of a ready publication on that publication's own host                                                |
@@ -105,10 +105,10 @@ the catalogue origin. The app and the API never serve publication files, and
 the viewer loads screen frames and catalogue data from the catalogue origin.
 The router sits in front of the public origin only: it passes the site's
 declared paths to the site's Pages project and serves every other path from
-the environment's branch of the app's Pages project, and it holds no state. The API and the catalogue origins are reached
-directly. The desktop app's page is cross-site to both, so they admit the
-desktop origin beside the app origin only where the deployment enables the
-desktop client.
+the environment's build in the app's Pages projects, and it holds no state.
+The API and the catalogue origins are reached directly. The desktop app's page
+is cross-site to both, so they admit the desktop origin beside the app origin
+only where the deployment enables the desktop client.
 
 ### Crate layering
 

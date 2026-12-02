@@ -10,8 +10,8 @@ cost about 40 USD a month. Every app request already passes through the
 Cloudflare origin router Worker (`apps/worker`), which then proxies it to
 `app-origin.<domain>`, the Google load balancer and the pod.
 
-This change deploys each environment's build to a Cloudflare Pages project,
-`mokly-app`, beside the running `app` workload. A second branch, from
+This change deploys each environment's build to Cloudflare Pages, on the
+projects `mokly-app` and `mokly-app-preview`, beside the running `app` workload. A second branch, from
 `plans/follow-ups/app-router-switch-to-pages.md`, then points the router at Pages and
 deletes the `app` workload. The
 browser behaviour stays the same: the same hosts, routes, Content Security
@@ -84,7 +84,7 @@ Contract owners:
 Replaced ways:
 
 - The `app` GKE workload, its image and its Node server → builds on the
-  `mokly-app` Pages project that the router serves at the same public hosts.
+  `mokly-app` and `mokly-app-preview` Pages projects that the router serves at the same public hosts.
   Consumers, each moved or deleted in the milestone named:
   - Chart: `Deployment/app`, `Service/app`, `BackendConfig/app`,
     `HorizontalPodAutoscaler/app`, `PodDisruptionBudget/app`,
@@ -445,7 +445,7 @@ Depends on: 2
 Decision 3 replaced the one `mokly-app` project of Milestone 1 with two
 projects and dropped the PR restore.
 
-- [ ] Update the pages that name the one project or its branches:
+- [x] Update the pages that name the one project or its branches:
       `docs/protocol/cloud/web-app.md` (the hosting section and its decision),
       `origin-router.md`, `marketing-site.md`, `pr-preview-environments.md`,
       `deployment-smoke-checks.md`, `preview-scripts.md`,
@@ -454,12 +454,12 @@ projects and dropped the PR restore.
       `mokly-app.pages.dev`, main-preview on the production branch of
       `mokly-app-preview` at `mokly-app-preview.pages.dev`, and PR previews at
       `pr-N.mokly-app-preview.pages.dev`.
-- [ ] State the restore rules: a failed stable release, at any step after its
+- [x] State the restore rules: a failed stable release, at any step after its
       Pages deploy, rolls the environment's project back to the production
       deployment that was live before the release; a failed PR release keeps
       its new build until the next push.
-- [ ] Update the host map of `plans/follow-ups/app-router-switch-to-pages.md`.
-- [ ] Run `npm run format:check`, `npm test -- tests/markdown_links.test.ts`
+- [x] Update the host map of `plans/follow-ups/app-router-switch-to-pages.md`.
+- [x] Run `npm run format:check`, `npm test -- tests/markdown_links.test.ts`
       and `cargo xtask source-file-length-lint`.
 
 ## Milestone 3: PR Pages deploys run no PR code with the token
@@ -550,7 +550,9 @@ The router and the GKE app do not change yet.
 - [ ] `smoke.py`: the environment's Pages alias answers `/_config` with the
       release revision and passes the app-served and boot-asset checks. It
       sends a browser user agent, because Cloudflare's bot check answers
-      error 1010 to the default Python one, and retries a new alias's TLS
+      error 1010 to the default Python one (check whether the current
+      `User-Agent: mkc-smoke` passes, and update
+      `deployment-smoke-checks.md` if it changes), and retries a new alias's TLS
       failures for up to three minutes. Update `test_smoke.py`.
 
 ## Milestone 6: PR previews deploy to Pages
@@ -561,8 +563,9 @@ Depends on: 2a, 3 and 4
       and the deploy job of Milestone 3 deploys it to branch `pr-N` of
       `mokly-app-preview` before the Helm release.
 - [ ] A failed PR release keeps its new build, as decision 3 says. The PR
-      comment says that the app build is newer than the rolled-back API until
-      the next push.
+      comment says that the app build is newer than the API until the next
+      push. Add that line to the comment texts in
+      `docs/protocol/cloud/preview-seed.md`.
 - [ ] Preview destroy deletes the branch's deployments, as
       `scripts/cloud/site/cleanup.sh` does for the site.
 - [ ] Update `test_lifecycle.py` and the preview workflow `xtask` tests.
@@ -589,5 +592,5 @@ Merge decisions of `origin/main` (f5964a93a): `.context/app-on-cloudflare/merge-
 
 ## Post-merge follow-up (non-blocking)
 
-- [ ] After a Deploy run releases main-preview and production to `mokly-app`,
+- [ ] After a Deploy run releases main-preview and production to Pages,
       start the second branch from `plans/follow-ups/app-router-switch-to-pages.md`.
