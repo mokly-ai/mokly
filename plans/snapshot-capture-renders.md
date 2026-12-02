@@ -3,8 +3,9 @@
 Status: Active. On branch `calummoore/conductive-snapshot-capture-5knn`, no
 pull request yet. The implementation waits for the merge of workspace 443
 ("comparison copies by reference", branch
-`calummoore/comparison-copies-by-reference-nvrk`). The pull request that
-completes the work deletes this plan, as the `plans` skill says.
+`calummoore/comparison-copies-by-reference-nvrk`). Decision 1 has its
+answer, option D. The pull request that completes the work deletes this
+plan, as the `plans` skill says.
 
 A `build` or `publish` with Changes writes one comparison generation in its
 `review.capture` span, inside `output.stage`. After workspace 443, the
@@ -118,6 +119,24 @@ writer of workspace 443:
 - A before route that has no `DocumentComparison`, such as the route of a
   removal that the pairing does not hold, is rendered and written as today.
 
+### Head reads and changed inputs
+
+Under option D of decision 1, the writer makes no head read. Workspace 443
+required that a failed head read fails the build. Its intent holds without
+the read: the build verifies the live digest of every captured input after
+assembly (`crates/mokly-cli/src/static_build.rs:204`), before installation.
+So a head input that changes during the build still fails it with
+`InputsChanged`. These tests prove it:
+
+- `captured_digest_inputs_keep_no_byte_reads_and_verify_live_hashes` in
+  `crates/mokly-static/src/_tests_/fingerprint_tests.rs`: the final check
+  returns `InputsChanged` for an input whose live digest changed.
+- `success_drains_after_staging_and_rechecks_then_installs_once` and
+  `each_preinstall_failure_drains_then_abandons_and_never_installs` in
+  `crates/mokly-cli/src/_tests_/static_build/sequence_tests.rs`: the check
+  runs after assembly, and its failure abandons the output without an
+  installation.
+
 ### Design calls
 
 These are my calls, made on 2026-12-02 under the decision test.
@@ -137,6 +156,23 @@ These are my calls, made on 2026-12-02 under the decision test.
 ## Decisions
 
 ### 1. What the writer learns without a render
+
+Answer (2026-12-02): option D. The performance orchestrator decided it under
+Cal's performance delegation, because it is the only Medium option that
+renders nothing on #709, and it adds two fields to one record with no
+protocol change. Its conditions:
+
+- The plan and the pull request description say how the intent of workspace
+  443's head-read requirement holds, with the tests that prove it. See "Head
+  reads and changed inputs".
+- The generation, its markers, and every written file stay byte-identical to
+  the `main` that contains workspace 443, on Conductive #709, on
+  `examples/basic`, and on one Conductive pull request with changed views, so
+  that a false `same_document` is covered.
+- Before Milestone 3, read the branch of workspace 463 for changes to the two
+  `mokly-compare` files. The branch that merges second merges `main` and
+  resolves the overlap. The change stays small.
+- No product code before workspace 443 merges.
 
 The options check of 2026-12-02 added options F and G, changed the root
 question, and moved the wider fix from E to F. Its report is
@@ -250,17 +286,17 @@ question, and moved the wider fix from E to F. Its report is
 
 ## Milestone 1: Documentation and protocol
 
-Depends on: the merge of workspace 443, and the answer to decision 1
+Depends on: the merge of workspace 443
 
 State that the comparison generation reads its before documents through the
 same window as the output reads, under the decision in force that rejected
-one view at a time. Under options C, D, and E of decision 1, also state that
-the comparison generation reads no head document.
+one view at a time. Under option D of decision 1, also state that the
+comparison generation reads no head document.
 
 - [ ] `docs/protocol/mokly-comparison-serving.md`, "Base And Head Capture":
       the window sentence covers the before documents of the comparison
       generation, and the list of the readers of the head capture matches
-      the answer to decision 1.
+      option D of decision 1.
 - [ ] Check that the memory rule of `docs/protocol/mokly-export.md`, "Output
       Transaction", still holds without a change.
 - [ ] Run `npm run format:check`, `npm test -- tests/markdown_links.test.ts`,
@@ -289,16 +325,20 @@ writer of workspace 443 reads.
 
 ## Milestone 3: The comparison records the writer's facts
 
-Depends on: 1, the answer to decision 1 (C, D, or E), and Cal's
-coordination with workspace 463
+Depends on: 1
 
+- [ ] Read the branch of workspace 463,
+      `calummoore/conductive-compare-views-in-parallel-3fub`, for changes to
+      `comparison_types.rs` and `comparison_consumer.rs`. Keep this change
+      small. The branch that merges second merges `main` and resolves the
+      overlap.
 - [ ] Write the tests first: an engine test in `crates/mokly-compare/tests/`
       with an unchanged view, a changed view, a moved entry, a removed view,
       and a page that embeds a view, which asserts the new fields of each
       document. A test that `render` and `comparison_document` give equal
       bytes for a source generation and for a capture, unless a named test
       already proves it.
-- [ ] Add the fields of the chosen option to `DocumentComparison`
+- [ ] Add `same_document` and `before_frames` to `DocumentComparison`
       (`crates/mokly-compare/src/comparison_types.rs:30-44` on `41d89192c`)
       and set them where `Consumer::consume` builds the record
       (`crates/mokly-compare/src/comparison_consumer.rs:181-192`), from the two
@@ -318,20 +358,26 @@ Depends on: 2, 3
 
 - [ ] Write the tests first: for an equal view, a different view, a
       stylesheet-only change, a component markup change, a moved entry, a
-      renamed entry, added and removed views, and an embedded document,
-      assert the exact before and head reads, the generation files, and the
-      markers.
-- [ ] The writer takes the marker and the deferral from the comparison, and
-      it renders only the documents that the chosen option needs.
+      renamed entry, added and removed views, an equal document with a frame
+      element, an embedded document, and a route without a comparison record,
+      assert the exact before reads, no head read, the generation files, and
+      the markers.
+- [ ] The writer takes the marker and the deferral from `same_document`, and
+      it renders an equal document only when `before_frames` is set or
+      another before document embeds it.
 - [ ] Run the targeted tests. Evidence: `.context/snapshot-capture/m4-checks.md`.
 
 ## Milestone 5: Verification, commit, review, and pull request
 
 Depends on: every other milestone
 
-- [ ] Byte proofs: the full Conductive #709 output, stdout, and the Mokly
-      warnings and diagnostics against `main`, and `examples/basic` with the
-      base equal to `HEAD` and with an older base. Evidence:
+- [ ] Byte proofs against the `main` that contains workspace 443: every
+      output file, the generation and its markers, stdout, and the Mokly
+      warnings and diagnostics. Run them on Conductive #709, on one
+      Conductive pull request with a small mockup edit that changes some
+      views, and on `examples/basic` with the base equal to `HEAD` and with
+      an older base. Report the React console lines of the sidecars apart,
+      because their count follows the number of sidecar processes. Evidence:
       `.context/snapshot-capture/bytes.md`.
 - [ ] Untimed Conductive #709 build pairs against `main`, interleaved, with
       the peak memory and the lowest MemAvailable of each run. One `publish`
@@ -349,4 +395,5 @@ Depends on: every other milestone
       plan".
 - [ ] Open the pull request. Its description gives the decisions and the
       design calls of this plan with their dates, a permalink to this plan,
-      the measurements, and the follow-up items that the change adds.
+      the measurements, "Head reads and changed inputs" with its tests, and
+      the follow-up items that the change adds.
