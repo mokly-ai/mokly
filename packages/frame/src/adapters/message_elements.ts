@@ -1,4 +1,4 @@
-import type { MountedFrame } from "../frame_adapter.js";
+import type { FrameErrorCode, MountedFrame } from "../frame_adapter.js";
 import type { ElementRequest } from "../probe/schema.js";
 
 import { FrameError } from "./frame_error.js";
@@ -16,21 +16,32 @@ type ElementMethods = Pick<
 /** The element methods of a negotiated version 5 session. */
 export function messageElements(
   transport: ReturnType<typeof messageTransport>,
-  checkUsage: () => void,
-): ElementMethods {
+  inspectionFailure: () => FrameErrorCode | undefined,
+) {
+  const checkUsage = (initial?: FrameErrorCode) => {
+    const current = inspectionFailure();
+    const error = current === "disposed" ? current : (initial ?? current);
+    if (error) throw new FrameError(error);
+  };
+  const rejectRequest = (error: unknown, initial?: FrameErrorCode): never => {
+    if (!(error instanceof FrameError && error.code === "timeout"))
+      checkUsage(initial);
+    throw error;
+  };
   const request = (body: ElementRequest) => {
     checkUsage();
-    return transport.request(body).catch((error: unknown) => {
-      if (!(error instanceof FrameError && error.code === "timeout"))
-        checkUsage();
-      throw error;
-    });
+    return transport.request(body).catch(rejectRequest);
   };
   const acknowledge = async (body: ElementRequest) => {
     await request(body);
     checkUsage();
   };
-  return {
+  const stop = () =>
+    transport.request(
+      { type: "pick-elements", active: false },
+      { acceptErrorReply: true },
+    );
+  const methods: ElementMethods = {
     checkElements: ({ count, tagChecksum }) =>
       acknowledge({ type: "check-elements", count, tagChecksum }),
     async listElementBoundaries(elements) {
@@ -61,6 +72,15 @@ export function messageElements(
     },
     scrollToElement: (element) =>
       acknowledge({ type: "scroll-to-element", element }),
-    pickElements: (active) => acknowledge({ type: "pick-elements", active }),
+    async pickElements(active) {
+      if (active) return acknowledge({ type: "pick-elements", active });
+      const initial = inspectionFailure();
+      const reply = await stop().catch((error: unknown) =>
+        rejectRequest(error, initial),
+      );
+      checkUsage(initial);
+      if (reply.type === "error") throw new FrameError(reply.code);
+    },
   };
+  return { methods, stop };
 }

@@ -20,6 +20,7 @@ import { FrameError } from "./frame_error.js";
 interface Pending {
   expected:
     "ack" | "boundaries" | "box-model" | "content-box" | "element-boundaries";
+  acceptErrorReply: boolean;
   resolve(message: Message): void;
   reject(error: FrameError): void;
   timer: number;
@@ -83,7 +84,10 @@ export function messageTransport(
       version = earlier;
     },
     send,
-    request(body: Request): Promise<Message> {
+    request(
+      body: Request,
+      { acceptErrorReply = false } = {},
+    ): Promise<Message> {
       if (disposed) return Promise.reject(new FrameError("disposed"));
       if (pending.size >= 16 || next === Number.MAX_SAFE_INTEGER)
         return Promise.reject(new FrameError("limit"));
@@ -93,6 +97,7 @@ export function messageTransport(
           resolve,
           reject,
           expected: replies[body.type] ?? "ack",
+          acceptErrorReply,
           timer: win.setTimeout(() => {
             settle(requestId, undefined, "timeout");
             timeout();
@@ -124,7 +129,9 @@ export function messageTransport(
             id,
             raw,
             raw.type === "error"
-              ? raw.code
+              ? item.acceptErrorReply
+                ? undefined
+                : raw.code
               : raw.type !== item.expected
                 ? "invalid-message"
                 : undefined,

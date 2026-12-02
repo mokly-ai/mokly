@@ -1,33 +1,14 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import test, { type TestContext } from "node:test";
-import vm from "node:vm";
 
-import { Window as BrowserWindow } from "happy-dom";
+import { probeDocument, probeWire } from "./probe_element_wire_fixture.js";
 
-import { encodeMessage, type MessageBody } from "../dist/probe/schema.js";
-
-const bundle = readFileSync(
-  new URL("../dist/browser/frame-probe.js", import.meta.url),
-  "utf8",
-);
-const host = "https://app.test";
-const nonce = "1".repeat(32);
 const check = { count: 2, tagChecksum: 1536491821 };
 
 function probe(t: TestContext) {
-  const dom = new BrowserWindow({
-    url: `https://frames.test/page?mokly-host=${encodeURIComponent(host)}`,
-  });
-  t.after(() => dom.happyDOM.close());
-  const win = dom as unknown as Window & typeof globalThis;
-  const doc = win.document;
-  doc.head.innerHTML = `<template data-mokly-frame-probe>{"ranges":[],"links":[]}</template>
-    <style>* { visibility: visible; opacity: 1; }</style>`;
-  doc.body.style.display = "contents";
+  const { doc, win } = probeDocument(t);
   doc.body.innerHTML =
     '<a href="#details" style="border:2px solid;padding:6px 12px">Details</a><a hidden>Hidden</a>';
-  Object.defineProperty(doc, "fonts", { value: new win.EventTarget() });
   const root = doc.scrollingElement!;
   Object.defineProperties(root, {
     clientWidth: { value: 100 },
@@ -46,67 +27,13 @@ function probe(t: TestContext) {
   doc.elementFromPoint = () => target;
   doc.elementsFromPoint = () => [target];
 
-  const reports: { origin: string; data: unknown }[] = [];
-  const parent = {
-    postMessage(data: string, origin: string) {
-      reports.push({ origin, data: JSON.parse(data) });
-    },
-  };
-  Object.defineProperty(win, "parent", { value: parent });
-  let tick: FrameRequestCallback | undefined;
-  let time = 0;
-  win.requestAnimationFrame = (callback) => {
-    tick = callback;
-    return 1;
-  };
-  win.cancelAnimationFrame = () => {
-    tick = undefined;
-  };
-  vm.runInNewContext(bundle, {
-    window: win,
-    document: doc,
-    URL,
-    TextEncoder,
-    HTMLAnchorElement: win.HTMLAnchorElement,
-    HTMLAreaElement: win.HTMLAreaElement,
-    SVGAElement: win.SVGAElement,
-  });
-  const send = (body: MessageBody) =>
-    win.dispatchEvent(
-      Object.assign(new win.Event("message"), {
-        data: encodeMessage(nonce, body),
-        origin: host,
-        source: parent,
-        ports: [],
-      }),
-    );
-  const report = (body: MessageBody) => ({
-    origin: host,
-    data: { channel: "mokly-frame-probe", version: 5, nonce, ...body },
-  });
-  const assertReply = (request: MessageBody, reply: MessageBody) => {
-    reports.length = 0;
-    send(request);
-    assert.deepEqual(reports, [report(reply)], request.type);
-  };
-  assertReply({ type: "hello" }, { type: "ready" });
-  t.after(() => {
-    send({ type: "dispose" });
-  });
   return {
-    assertReply,
-    reports,
-    report,
+    ...probeWire(t, win),
     doc,
     win,
     scroll,
     setY: (next: number) => {
       y = next;
-    },
-    flush() {
-      const next = tick;
-      tick = undefined;
-      next?.((time += 17));
     },
     pointer(type: "pointermove" | "click") {
       const event = new win.MouseEvent(type, {
