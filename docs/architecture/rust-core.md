@@ -119,11 +119,12 @@ composed documents, one per view, kept in the render cache
    [document safety rules](../protocol/mokly-document-safety.md).
 4. Serve reads composed documents from the render cache, then from the render
    store. `build` and `publish` render and retain a bounded head capture during
-   the build check. Changes, static output, and comparison output read that
-   capture. An uncaptured head document uses the head source, which renders it
-   again only after the document leaves the render cache. The
-   [comparison contract](../protocol/mokly-comparison.md) reads the ownership
-   tree that composition keeps with each document.
+   the build check. Changes and static output read that capture. The
+   comparison output takes the byte equality of each document from Changes,
+   so it reads no head document. An uncaptured head document uses the head
+   source, which renders it again only after the document leaves the render
+   cache. The [comparison contract](../protocol/mokly-comparison.md) reads the
+   ownership tree that composition keeps with each document.
 
 ## Render Graph
 

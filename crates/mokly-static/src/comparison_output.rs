@@ -11,6 +11,7 @@ use mokly_model::public_detail::EntryDetailV4;
 use mokly_model::public_index::CatalogueReadModel;
 use mokly_model::routes;
 
+use crate::comparison_facts::DocumentFacts;
 use crate::comparison_files::{compare, write_before};
 use crate::error::Result;
 use crate::identity;
@@ -34,6 +35,7 @@ pub(crate) fn append(
     write_before(
         result.before.as_ref(),
         result.after.as_ref(),
+        &DocumentFacts::new(result),
         current_details,
         &details,
         &mut pending,
