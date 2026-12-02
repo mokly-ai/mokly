@@ -178,11 +178,14 @@ routes. In Serve, the comparison snapshots of a current
 the row's own selection. Every other comparison snapshot, a removed entry's
 included, and every removed preview resolve from the generation that the
 index's `comparisonUrl` names. Their `snapshots/before/` and `snapshots/after/`
-paths are generation-local, never current `/static/` paths, and use their own
-adapters, as do transient renders under `mokly-viewer/components/renders/` of
-the [component controls contract](./mokly-component-controls.md). In pinned
-delivery, the comparison loader fetches the current document of an after pane
-at its `/static/mokly-generated/` path. That fetch never goes through a frame
+paths are generation-local, never current `/static/` paths. No frame adapter
+mounts a comparison pane or a removed preview, also when a pinned pane fetches
+a current document under `/static/mokly-generated/`. The
+[pane contract](./mokly-comparison-panes.md#presentation) and the
+[removed preview contract](./mokly-removed-previews.md#frames-and-lifecycle)
+give their fetch and presentation. Transient renders under
+`mokly-viewer/components/renders/` of the
+[component controls contract](./mokly-component-controls.md) use their own
 adapter. A provider-normalized extensionless URL identifies the same document
 through `providerNormalizedHtmlPath`.
 

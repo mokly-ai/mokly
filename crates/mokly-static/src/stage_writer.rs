@@ -33,6 +33,7 @@ pub struct StageWriter {
     complete: Arc<AtomicBool>,
     output: WrittenFiles,
     pending: bool,
+    before_document_memory_limit: usize,
 }
 
 impl StageWriter {
@@ -43,6 +44,7 @@ impl StageWriter {
         rename: Arc<dyn Rename>,
         cancellation: Arc<dyn Cancellation>,
         complete: Arc<AtomicBool>,
+        before_document_memory_limit: usize,
     ) -> Result<Self> {
         let mut output = WrittenFiles::new(root);
         output.paths.insert(&pending_path()).admit()?;
@@ -55,6 +57,7 @@ impl StageWriter {
             complete,
             output,
             pending: false,
+            before_document_memory_limit,
         })
     }
 
@@ -177,6 +180,7 @@ impl PendingComparison<'_> {
         DeferredDocuments::new(
             Arc::clone(&self.stage.files),
             self.stage.output.root.join(".before-documents"),
+            self.stage.before_document_memory_limit,
         )
     }
 

@@ -139,6 +139,8 @@ frame at a time:
   canvas width and reflows its document instead of scaling it.
 - The zoom pill is absent. A pinch zooms the canvas, and the dock's Fit
   refits the shown frame to the canvas.
+- Every frame is [active](./mokly-shell-canvas-stage.md#active-frame), so the
+  wheel and a swipe scroll the shown frame's document without a tap first.
 - The dock floats at the bottom centre of the canvas: a group named
   `Canvas controls` with 44px targets. It holds Catalogue, which opens the
   catalogue sheet; the right panel's current tab, Inspect or Changes, which

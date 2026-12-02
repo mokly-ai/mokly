@@ -4,16 +4,15 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from the branch
   `calummoore/conductive-snapshot-capture-5knn`, when it removed the head
-  read of the comparison writer. It keeps option D of the deleted item
-  `marker-reads-head-twice.md`, from finding 3 of round 1 of the
-  implementation review of the branch
+  read of the comparison writer. It keeps the cancellation work from
+  finding 3 of round 1 of the implementation review of the branch
   `calummoore/comparison-copies-by-reference-nvrk`, and its finding check.
 - **Location:** `crates/mokly-compare/src/capture_generation.rs:173-186`
   (`render` and `comparison_document`),
   `crates/mokly-compare/src/projection_removed.rs:90-91` (the read loop of
   `details`), `crates/mokly-compare/src/projection_inputs.rs:39`,
   `crates/mokly-static/src/comparison_output.rs:32` and `:50` (`append`), and
-  `docs/protocol/mokly-terminal-errors.md:64-65`.
+  `docs/protocol/mokly-terminal-errors.md:68-69`.
 - **Reason:** The fix changes `capture_generation.rs`,
   `projection_removed.rs`, and `projection_inputs.rs` in
   `crates/mokly-compare`, which the branch that found it did not change, and
@@ -30,12 +29,12 @@
   - **Removed entry:** a base catalogue entry that the working tree no longer
     has. Its entry detail lives in the comparison generation of the build.
   - **Checkpoint:** `writer.checkpoint()`, the cancellation check of the
-    private stage writer, in `crates/mokly-static/src/stage_writer.rs:134-136`
-    and `:172-174`. A cancelled build stops there with `Error::Cancelled`.
+    private stage writer, in `crates/mokly-static/src/stage_writer.rs:137-139`
+    and `:175-177`. A cancelled build stops there with `Error::Cancelled`.
   - **First interrupt:** the first SIGINT, SIGTERM, or SIGHUP that
     `mokly build` or `mokly publish` receives. It cancels the command.
 - **Background:**
-  - `docs/protocol/mokly-terminal-errors.md:64-65` says: "The first interrupt
+  - `docs/protocol/mokly-terminal-errors.md:68-69` says: "The first interrupt
     cancels source reads, graph preparation, and queued renders, then drains
     the sidecar pool." A render that already runs finishes, so a fix can only
     stop a read before it starts.
@@ -56,9 +55,9 @@
     views, so their reads copy nothing.
   - Neither `append` nor `details` checks cancellation before or between
     these reads. `StageWriter::comparison`, at
-    `crates/mokly-static/src/stage_writer.rs:143-153`, makes no check either.
+    `crates/mokly-static/src/stage_writer.rs:146-156`, makes no check either.
     The first check after the loop is the checkpoint of `write_before`, at
-    `crates/mokly-static/src/comparison_files.rs:45`. Since commit
+    `crates/mokly-static/src/comparison_files.rs:48`. Since commit
     `10379ccb7`, each read of the writer follows a checkpoint.
   - Whether a read checks by itself depends on `result.before`:
     - `NativeBase`, in `crates/mokly-cli/src/changes_base.rs`, is the base
@@ -85,7 +84,7 @@
       `crates/mokly-compare/src/comparison_capture.rs:114-117`. Its `render`,
       at `crates/mokly-graph/src/session.rs:207-209`, runs
       `CancellableWorkers::document`, which checks cancellation first, at
-      `crates/mokly-cli/src/cancelled_work.rs:186-189`.
+      `crates/mokly-cli/src/cancelled_work.rs:190-193`.
   - After the writer, `projection_workspace::apply` runs at
     `comparison_output.rs:50`. For each removed screen and component, it
     reads the base usage of each view whose usage is ready, at
@@ -94,7 +93,7 @@
     `capture_generation.rs:108-113`. For another view, and on a base without
     a capture, the read goes to `comparison_document` of the source session,
     with no check before it. Each write of the generation before these reads
-    checks cancellation, at `crates/mokly-static/src/stage_writer.rs:234`.
+    checks cancellation, at `crates/mokly-static/src/stage_writer.rs:238`.
   - `CapturedGeneration::check_cancelled`, at
     `capture_generation.rs:151-153`, asks its source. A session asks its
     workers, at `crates/mokly-graph/src/session.rs:136-138`, and
@@ -106,7 +105,7 @@
 - **Problem:** When the first interrupt arrives while
   `projection_removed::details` reads a captured base, each later read of its
   loop still starts. A kept view restores, and another view reads its source
-  session, all before the checkpoint at `comparison_files.rs:45`. The base
+  session, all before the checkpoint at `comparison_files.rs:48`. The base
   usage reads at `projection_inputs.rs:39` can also start after the first
   interrupt.
 - **Impact if no action:** A cancelled build can restore or read the remaining
@@ -153,7 +152,7 @@
     - Other reads keep their own checks. `retained_comparison_input`, at
       `capture_generation.rs:137-150`, restores a kept view without this
       method, after the task check of
-      `crates/mokly-compare/src/comparison_slots.rs:98-99`. `resource_bytes`
+      `crates/mokly-compare/src/comparison_slots.rs:102-103`. `resource_bytes`
       and `render_props` go to the source without the new check.
     - `comparison_usage`, at `capture_generation.rs:108-113`, does not call
       this method. So B does not cover the reads at `projection_inputs.rs:39`.
@@ -254,7 +253,7 @@
   - [ordered-stream-jobs-skip-cancel-check.md](./ordered-stream-jobs-skip-cancel-check.md):
     the same class of cause, work that starts after a stop signal. Its option
     C moves the checks of queued jobs into the shared schedulers, the check of
-    `comparison_slots.rs:98-99` included. The reads here run in a loop on the
+    `comparison_slots.rs:102-103` included. The reads here run in a loop on the
     calling thread, not as scheduler jobs, so C there does not cover them.
     Neither item waits for the other.
   - [build-sigterm-exit-delay.md](./build-sigterm-exit-delay.md): the same

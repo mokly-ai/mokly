@@ -6,9 +6,16 @@ use super::normalize;
 fn unicode_tabs_line_endings_and_invalid_utf8_follow_the_display_contract() {
     assert_eq!(
         normalize("界\ttext\r\nnext\rlast\0\u{8}".as_bytes()),
-        "界\ttext\nnext\nlast"
+        "界\ttext\nnext\rlast"
     );
+    assert_eq!(normalize(b"one\r\n\r\ntwo"), "one\n\ntwo");
     assert_eq!(normalize(b"bad\xffbyte"), "bad\u{fffd}byte");
+}
+
+#[test]
+fn crlf_split_across_chunks_keeps_both_bytes() {
+    assert_eq!(normalize(b"one\r"), "one\r");
+    assert_eq!(normalize(b"\ntwo"), "\ntwo");
 }
 
 #[test]

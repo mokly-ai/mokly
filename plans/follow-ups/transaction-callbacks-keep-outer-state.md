@@ -34,5 +34,6 @@
   - `plans/follow-ups/rejected-plan-skips-race-retry.md`: the same reservation callback. Its option A changes `reserve_candidates`, which the reservation callback calls; option B here moves that callback. Do the two in one branch, or rebase the second onto the first.
   - `plans/follow-ups/build-warning-lost-when-attempt-task-stops.md`: the same review found both. Both fixes change how the finalization warning, the `settled` value, reaches the log.
   - `plans/follow-ups/build-shutdown-counts-lost-attempts.md`: the same file. It points at `crates/mkc-publications/src/build_worker/claim.rs:54-68`, inside the claim callback that option B moves.
+  - `plans/follow-ups/superseding-build-request-can-answer-500.md`: the same code. Its option D can change the claim callback at `crates/mkc-publications/src/build_worker/claim.rs:46-163`, which option B here moves. Do the two in one branch, or rebase the second onto the first.
 - **Recommendation:** B. It removes the class, and the existing rerun tests keep guarding it.
 - **Action:** fix after merge, apply B, because it changes the shared transaction seam outside the branch that found it.

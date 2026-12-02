@@ -8,7 +8,7 @@
   `crates/mokly-compare/src/comparison_capture.rs:44`,
   `crates/mokly-compare/src/capture_collection.rs:68`,
   `crates/mokly-static/src/assembly_views.rs:87`, and
-  `docs/protocol/mokly-comparison-serving.md:142`.
+  `docs/protocol/mokly-comparison-serving.md:146`.
 - **Reason:** Each fix changes requirements of a protocol doc, and on
   2026-11-30 the user chose a parallel second render first and left this fix
   for later.
@@ -30,7 +30,7 @@
     in `docs/protocol/mokly-render-store.md`.
   - Private stage: the directory that assembly writes the output to before
     installation renames it into the output directory
-    (`crates/mokly-static/src/transaction.rs:211`).
+    (`crates/mokly-static/src/transaction.rs:215`).
   - Assembly: the step after the build check that writes every output file
     to the private stage, in `crates/mokly-static/src/assembly.rs`.
     `crates/mokly-static/src/assembly_views.rs` reads its views.
@@ -44,7 +44,7 @@
   twice the worker count, and assembly writes them in route order. With
   Changes on (`--base`, as Mokly Cloud pull request builds run), the
   comparison also reads dropped head views
-  (`crates/mokly-compare/src/comparison_preparation.rs:117` and `:207`), so a
+  (`crates/mokly-compare/src/comparison_preparation.rs:128` and `:229-236`), so a
   dropped view can render a third time. The comparison output reads no head
   view.
 - **Problem:** On a large catalogue most views render twice. For conductive
@@ -73,19 +73,19 @@
     only the stage recursively. This store differs from the render store: it
     holds only the views of one build check and dies with the build, so it
     keeps no result across builds. In
-    `docs/protocol/mokly-comparison-serving.md`, the rules at lines 144,
-    150-152, 168-169, and 188-193 change: a capture keeps every view, in
-    memory or on disk. That page has 248 lines and a cap of 250
-    (`scripts/verification/ratchets/length-policy.mjs:8`), and no page cap
-    can be added, so the change must split the page or stay within two
-    added lines. Effort: Large.
+    `docs/protocol/mokly-comparison-serving.md`, the rules at lines 148,
+    154-156, 172-173, and 192-197 change: a capture keeps every view, in
+    memory or on disk. That page is at its 250-line cap
+    (`scripts/verification/ratchets/length-policy.mjs:8`). A change that
+    adds a line must split the page.
+    Effort: Large.
   - **C.** Let assembly write each head view to the private stage during the
     capture, at its turn in route order, so that assembly does not read the
     views again. The stage writer and its checkpoints then run during the
     build check. This breaks `docs/protocol/mokly-export.md:128-129`, where
     `--strict` fails the build on a warning before any write. It is the
     reordered build that the decision at
-    `docs/protocol/mokly-comparison-serving.md:153-157` rejected. Effort:
+    `docs/protocol/mokly-comparison-serving.md:157-161` rejected. Effort:
     Large.
 - **Left out:** A larger in-memory capture bound, because memory then grows
   with the catalogue, and the bound that fits conductive does not fit a larger

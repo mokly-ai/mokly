@@ -37,6 +37,8 @@
   - Remount the viewer after the error, because the reader loses their place.
 - **Wider fix:** G for the overlay. F removes the failure itself, and `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md` holds the restore of private Changes.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/blocked-cookie-message-has-no-words.md`, same code. The overlay reuses the blocked-cookie card in `packages/app/src/viewer/stage.tsx`, so both answers land in one change.
+- **Related:**
+  - `plans/follow-ups/blocked-cookie-message-has-no-words.md`, same code. The overlay reuses the blocked-cookie card in `packages/app/src/viewer/stage.tsx`, so both answers land in one change.
+  - `plans/follow-ups/viewer-credential-rule.md`: its option B makes every viewer read omit credentials, which reverses the standalone `same-origin` rule that line 22 here relies on. That item recommends A, which keeps the rule. Neither item waits for the other.
 - **Recommendation:** C. It shows the current frames after **Current** with app code alone, and it uses only documented slot properties. F removes the failure best.
 - **Action:** ask the user, because C changes the overlay rule of `docs/protocol/cloud/viewer.md:51-57`, and no recorded user decision covers that change.

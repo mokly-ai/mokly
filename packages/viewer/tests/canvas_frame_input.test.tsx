@@ -75,6 +75,7 @@ function recordingControl(): { calls: unknown[][]; control: CanvasControl } {
   const calls: unknown[][] = [];
   const handle: CanvasStageHandle = {
     fit: () => calls.push(["fit"]),
+    panBy: (dx, dy) => calls.push(["panBy", dx, dy]),
     run: (command) => calls.push(["run", command]),
     zoomAt: (factor, x, y) => calls.push(["zoomAt", factor, x, y]),
     zoomIn: () => calls.push(["zoomIn"]),

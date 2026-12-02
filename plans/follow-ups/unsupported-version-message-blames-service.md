@@ -23,6 +23,8 @@
 - **Left out:** None.
 - **Wider fix:** C, because the CLI then knows which side is older. B is the direct fix.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/upload-plan-index-version-status.md` adds the 426 row for an unsupported index version. Both items change the 426 rules of `docs/protocol/mokly-upload-validation.md`, so one change can carry both answers.
+- **Related:**
+  - `plans/follow-ups/upload-plan-index-version-status.md` adds the 426 row for an unsupported index version. Both items change the 426 rules of `docs/protocol/mokly-upload-validation.md`, so one change can carry both answers.
+  - `plans/follow-ups/cloud-version-gate-copies.md`: its fix corrects the third Background line of this item, which leaves out the ownership marker 3 gate. Neither item waits for the other.
 - **Recommendation:** B. It gives correct advice in both directions without a change at the wire. C protects the codebase best, but only for CLIs that ship after it.
 - **Action:** ask the user, because B changes the 426 message that `docs/protocol/mokly-upload-validation.md:16-18` states.

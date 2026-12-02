@@ -529,7 +529,8 @@ without the measurement, a failed measurement, and a document without
 content keep the desktop size, and a measurement that ends after the frame
 loads another document is dropped. A fitted canvas refits to the measured
 frames. Each live canvas frame, a screen's, a component's or a reading
-frame, mounts with the adapter's canvas input: the mount hook's
+frame, and each step frame of a use case, mounts with the adapter's canvas
+input: the mount hook's
 `onCanvasInput` receives it with the frame element, and the
 `useCanvasFrameInput` hook of `canvas_frame_input.tsx` routes it through
 `CanvasControlContext`.
@@ -545,6 +546,22 @@ While the document reports keyboard focus, the frame's
 `focusVisible` draws its focus glow; `canvas-blur`, a focus without
 `visible`, and the end of the document's mount put the glow out, since the
 mount hook sends `canvas-blur` when it disposes of or replaces the mount.
+`canvas_active_frame.ts` holds the canvas's active frame under the
+[active frame contract](../../../../docs/protocol/mokly-shell-canvas-stage.md#active-frame),
+and `CanvasEntryStage` provides it through `CanvasActiveFrameContext`. Each
+caller of `useCanvasFrameInput` names its frame by a key: a live or a step
+frame by its plan's key, a reading frame by `READING_KEY`, and both panes of a
+compared frame by `compare:` and the frame's key, so the panes of Side by side
+are active together. A `canvas-press`, a `canvas-focus` with `visible`, and a
+live frame's selection make the frame active, and the hook's `forwardScroll`
+tells the frame's mount, or `forwardCanvasInput` for a frame without an
+adapter, to forward the plain wheel while the frame is not active.
+`canvas_input.ts` turns a forwarded `canvas-scroll` into the handle's `panBy`.
+A click on the empty canvas, the Escape of `canvas_escape.ts`, which the
+selection shares, and a change of layout end the active frame, and in the
+compact layout every frame is active. A wheel that the canvas takes never
+claims the scroll owner of a comparison, because `comparison_layer_listeners.ts`
+hears the wheel in the bubble phase, after the document stops it.
 `canvas_reading.tsx` shows a page or a Markdown document as one reading frame,
 named by its source file, through the mount hook of `document_stage_frame.tsx`.
 A Markdown document without a dark render keeps its light document under

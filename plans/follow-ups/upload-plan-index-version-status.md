@@ -86,10 +86,14 @@
   on 2026-10-26. The index rule was added to the validation page, but the
   426 row did not change.
 - **Related:**
-  [unsupported-version-message-blames-service.md](./unsupported-version-message-blames-service.md)
-  asks what the 426 message tells the user. Both items change the 426 rules
-  of `docs/protocol/mokly-upload-validation.md`, so one change can carry
-  both answers.
+  - [unsupported-version-message-blames-service.md](./unsupported-version-message-blames-service.md)
+    asks what the 426 message tells the user. Both items change the 426
+    rules of `docs/protocol/mokly-upload-validation.md`, so one change can
+    carry both answers.
+  - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): the same
+    cause, a list of the version gates that leaves out one gate. There, two
+    cloud pages leave out the marker 3 gate. Neither item waits for the
+    other.
 - **Recommendation:** D. It states the existing 426 requirement once for
   every versioned Plan file and keeps the CLI's update message.
 - **Action:** fix after merge, apply D, because the row restates the 426

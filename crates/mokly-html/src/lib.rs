@@ -4,6 +4,7 @@
 mod compose_start;
 pub mod composition;
 pub mod controls;
+pub mod delivered_document;
 pub mod diagnostic_code;
 pub mod embeds;
 pub mod error;

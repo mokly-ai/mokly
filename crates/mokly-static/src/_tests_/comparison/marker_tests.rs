@@ -13,8 +13,10 @@ use mokly_model::review_affected::ReviewSide;
 use mokly_model::snapshot_records::{EntryRecord, RecordVisual};
 use mokly_model::{canonical, projection, readers, routes};
 
-use crate::stage_support::{active, writer};
-use crate::{assembly_views, comparison_files, comparison_output, identity};
+use crate::comparison_files::generated_snapshot_path;
+use crate::stage_support::{Writes, active, writer};
+use crate::stage_writer::StageWriter;
+use crate::{assembly_views, comparison_output, identity};
 
 use super::marker_support::{
     LIGHT, PUBLIC_HTML, classified, generation, rendered_bytes, route, visual,
@@ -27,6 +29,12 @@ const HEAD_STYLE: &[u8] = b"p { color: red; }";
 
 #[test]
 fn static_generation_keeps_only_different_or_required_before_documents() {
+    let (mut stage, writes) = writer(active());
+    assert_marker_and_retention(&mut stage, &writes);
+}
+
+/// Check the before reads, the markers, and the retained files of the marker fixture.
+pub(super) fn assert_marker_and_retention(stage: &mut StageWriter, writes: &Mutex<Writes>) {
     let before_views = marker_views::before();
     let head_views = marker_views::head();
     let before_reads = Arc::new(Mutex::new(Vec::new()));
@@ -103,21 +111,20 @@ fn static_generation_keeps_only_different_or_required_before_documents() {
         Some(HEAD_STYLE)
     );
 
-    let (mut stage, writes) = writer(active());
-    assembly_views::write(comparison.after.as_ref(), &mut details, &mut stage).unwrap();
+    assembly_views::write(comparison.after.as_ref(), &mut details, stage).unwrap();
     let head_writes = std::mem::take(&mut *head_reads.lock().unwrap());
     assert_eq!(head_writes.len(), head_views.len());
     comparison_output::append(
         &comparison,
         &mut index,
         &mut details,
-        &mut stage,
+        stage,
         b"shell",
         "mokly.config.json",
         &[],
     )
     .unwrap();
-    identity::finalize(&mut index, &mut details, &mut stage).unwrap();
+    identity::finalize(&mut index, &mut details, stage).unwrap();
     let writes = writes.lock().unwrap();
     let files = writes.sorted();
     let current = namespace::generated(&routes::view("equal", Viewport::Desktop, LIGHT));
@@ -188,7 +195,7 @@ fn static_generation_keeps_only_different_or_required_before_documents() {
     let documents: BTreeMap<_, _> = before_views
         .iter()
         .map(|&(path, viewport, html)| {
-            let path = comparison_files::generated_snapshot_path(&route(path, viewport));
+            let path = generated_snapshot_path(&route(path, viewport));
             (path, rendered_bytes(html))
         })
         .collect();
@@ -197,8 +204,8 @@ fn static_generation_keeps_only_different_or_required_before_documents() {
         .filter(|path| documents.contains_key(**path))
     {
         assert_eq!(
-            String::from_utf8_lossy(files[format!("{root}{path}").as_str()]),
-            String::from_utf8_lossy(&documents[*path]),
+            files[format!("{root}{path}").as_str()],
+            documents[*path].as_slice(),
             "{path}"
         );
     }

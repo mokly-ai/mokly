@@ -41,15 +41,25 @@ evidence, the base side, workspace lists, and removed records from the same
 comparison result. The review result and the change snapshot stay private; no
 generation file holds them. The generation omits repeated before documents
 under the [before side rule](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build).
-It keeps the documents that before documents embed or removed previews read.
-The comparison result says which before documents equal their head documents
-and which ones hold an element that loads another document. So the writer reads
-no head document. It renders an equal before document only when that document
-holds such an element, or when another before document or a copied public file
-embeds it.
-It uses the same MIME lookup as Serve and Mokly Cloud when it scans copied
-public files for embeds. The scan includes files with unknown types and skips
-types such as stylesheets and raster images that cannot embed documents.
+It keeps the documents that before documents or copied public files embed
+and those that removed previews read.
+The comparison result supplies byte equality and records which before
+documents hold an element that loads another document. The writer reads no
+head document. It renders an equal before document for the scan when that
+document holds such an element. It defers the other equal documents by
+route and renders them after the scan when an embed needs them.
+
+The `mokly-html` document reader scans copied public files. It uses the same
+MIME lookup as Serve and Mokly Cloud, includes unknown types, and skips types
+such as stylesheets and raster images that cannot embed documents. The scan
+resolves directory indexes and follows active HTML embed sources. An HTML
+`iframe` loads its `srcdoc` when present and its `src` otherwise. The scan
+skips `template` contents and considers embed sources in the HTML namespace.
+The writer keeps every equal before document when the scan cannot resolve a
+local embed address or base, or a target under `mokly-generated/` has no
+planned document or generated resource. It renders any unread documents it
+keeps under this fallback.
+
 Every before resource stays. The after pane and a marked before pane read the
 current document from `static/mokly-generated/`. See the
 [pane contract](../../docs/protocol/mokly-comparison-panes.md#presentation).
@@ -155,9 +165,9 @@ exercise retained recovery bytes through debug-only fault adapters.
   comparison state that assembly reads.
 - [`src/comparison_files.rs`](./src/comparison_files.rs) writes the before
   side and marks eligible views with equal render bytes before detail ids are set.
-  [`src/comparison_facts.rs`](./src/comparison_facts.rs) gives it the
+- [`src/comparison_facts.rs`](./src/comparison_facts.rs) supplies the
   comparison's byte equality and frame facts of each before route.
-  [`src/comparison_deferred.rs`](./src/comparison_deferred.rs) keeps candidate
+- [`src/comparison_deferred.rs`](./src/comparison_deferred.rs) keeps candidate
   documents in a bounded buffer, uses scratch space in the private stage when
   the buffer fills, and holds unread candidates by route until the scan ends.
 - [`src/transaction.rs`](./src/transaction.rs) defines `Transactions`,

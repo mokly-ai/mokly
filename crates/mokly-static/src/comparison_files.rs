@@ -29,10 +29,10 @@ pub(crate) fn graph<T>(result: std::result::Result<T, GraphError>) -> Result<T> 
 
 /// Write before resources and the documents that differ or have a before-side reader.
 /// The comparison's facts decide which documents are equal, so the writer reads no head
-/// document. It reads an equal document only in two cases: the document holds an element
-/// that loads another document, or another before document or a copied public file embeds
-/// it. An equal document without such an element stays unread until the public files are
-/// written, and the writer then renders it only when a reader embeds it.
+/// document. It reads an equal document in the first pass only when the document holds
+/// an element that loads another document. It leaves other equal documents unread until
+/// the public files are written, then renders one when another before document or a copied
+/// public file embeds it, or when the scan requires keeping all before documents.
 pub(crate) fn write_before(
     generation: &dyn RenderGeneration,
     head: &dyn RenderGeneration,
@@ -70,14 +70,14 @@ pub(crate) fn write_before(
             writer.write(&generated_snapshot_path(&plan.route), &artifact.bytes)?;
         }
     }
-    for route in generation.resource_routes() {
+    let resources = generation.resource_routes();
+    for route in &resources {
         writer.checkpoint()?;
-        let path = generated_snapshot_path(&route);
-        let bytes = resource_bytes::generated(generation, &route, &path)?.ok_or_else(|| {
-            Error::Invalid {
+        let path = generated_snapshot_path(route);
+        let bytes =
+            resource_bytes::generated(generation, route, &path)?.ok_or_else(|| Error::Invalid {
                 path: route.clone(),
-            }
-        })?;
+            })?;
         writer.write(&path, &bytes)?;
     }
     for path in generation.public_files() {
@@ -86,39 +86,14 @@ pub(crate) fn write_before(
         let Some(bytes) = graph(generation.resource_bytes(&route))? else {
             return Err(Error::Invalid { path: route });
         };
-        if public_file_may_embed_documents(&path) {
-            embedded.collect_html(&route, &bytes);
-        }
+        embedded.collect_file(&route, &bytes);
         writer.write(
             &routes::comparison_snapshot(ReviewSide::Before, &path),
             &bytes,
         )?;
     }
+    embedded.check_resources(&resources);
     deferred.write_embedded(generation, &embedded, writer)
-}
-
-/// Scan unknown types because a static host can serve them as documents.
-fn public_file_may_embed_documents(path: &str) -> bool {
-    let Some(mime) = mime_guess::from_path(path).first() else {
-        return true;
-    };
-    match mime.essence_str() {
-        "image/svg+xml" => true,
-        "text/css"
-        | "text/plain"
-        | "text/javascript"
-        | "application/javascript"
-        | "application/json"
-        | "application/json5"
-        | "application/hjson"
-        | "application/vnd.ms-fontobject" => false,
-        kind => {
-            !matches!(mime.type_().as_str(), "image" | "audio" | "video" | "font")
-                && !kind.ends_with("+json")
-                && !kind.starts_with("application/font-")
-                && !kind.starts_with("application/x-font-")
-        }
-    }
 }
 
 pub(crate) fn generated_snapshot_path(route: &str) -> String {
@@ -138,7 +113,7 @@ fn same_document(
     plan: &DocumentPlan,
     equal_bytes: bool,
 ) -> bool {
-    let Some(viewport) = plan.viewport else {
+    if plan.viewport.is_none() {
         let Some(current) = head.plans().get(&plan.route) else {
             return false;
         };
@@ -146,7 +121,7 @@ fn same_document(
         return current.metadata.path == entry.metadata.path
             && current.content.kind() == entry.content.kind()
             && equal_bytes;
-    };
+    }
     let Some(detail) = detail else {
         return false;
     };
@@ -158,11 +133,9 @@ fn same_document(
     {
         return false;
     }
-    if let Some(view) = detail
-        .views
-        .iter_mut()
-        .find(|view| view.viewport == viewport && view.color_scheme == plan.color_scheme)
-        && head.plans().contains_key(&plan.route)
+    if let Some(view) = detail.views.iter_mut().find(|view| {
+        routes::view(&entry.metadata.path, view.viewport, view.color_scheme) == plan.route
+    }) && head.plans().contains_key(&plan.route)
         && equal_bytes
     {
         view.same_document = Some(True);

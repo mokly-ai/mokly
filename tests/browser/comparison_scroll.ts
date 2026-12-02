@@ -62,7 +62,8 @@ export function documentExtent(
 
 /**
  * Scroll with the wheel over the centre of a pane frame, after bringing its
- * frame's document into view.
+ * frame's document into view. A press there first makes its frame the
+ * canvas's active frame, whose documents take the plain wheel.
  */
 export async function wheelOver(
   page: Page,
@@ -78,6 +79,8 @@ export async function wheelOver(
   const box = await target.boundingBox();
   if (!box) throw new Error("The wheel target is not rendered");
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.up();
   await page.mouse.wheel(deltaX, deltaY);
 }
 

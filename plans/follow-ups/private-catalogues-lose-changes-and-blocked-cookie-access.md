@@ -45,6 +45,8 @@
   - Private comparison files that need no credential. It breaks the rule that private files are never exposed.
 - **Wider fix:** D, because only a cookie-free access design covers the package's reads without credentials and browsers without partitioned cookies.
 - **Previous examples:** The 0.5.0 private artifact limit that `docs/protocol/cloud/viewer.md` stated before the upgrade.
-- **Related:** `plans/follow-ups/viewer-frames-refuse-desktop-host.md`, same code. The desktop shell's origin decides whether its frames and its cookie test can pass.
+- **Related:**
+  - `plans/follow-ups/viewer-frames-refuse-desktop-host.md`, same code. The desktop shell's origin decides whether its frames and its cookie test can pass.
+  - `plans/follow-ups/viewer-credential-rule.md`: it corrects the viewer READMEs and a doc comment to state the credential rule of lines 20-21 here, with "an embedded viewer sends none". B here adds a host transport for every read of an embedded viewer, which changes that text. Neither item waits for the other.
 - **Recommendation:** A. A partitioned cookie restores private current screens inside the app in every current browser with no token in a URL. B is still needed for private Changes, and D protects the codebase best.
 - **Action:** ask the user, because the recommended option changes the cookie rule of `docs/protocol/cloud/catalogue-hosting.md`, and the user deferred this choice on 2026-11-01.

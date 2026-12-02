@@ -6,9 +6,9 @@
   branch `calummoore/comparison-copies-by-reference-nvrk`: option C of the
   check of finding 53, the blocked wider fix of that finding. The branch
   fixed the finding itself with its option A.
-- **Location:** `docs/protocol/mokly-format-versions.md:86-108` (Comparison
+- **Location:** `docs/protocol/mokly-format-versions.md:87-109` (Comparison
   Generation Layout), `docs/protocol/mokly-viewer-namespace.md:86-91`
-  (Version Gates), and `docs/guides/start/upgrade.md:282-289`.
+  (Version Gates), and `docs/guides/start/upgrade.md:300-307`.
 - **Reason:** The fix adds a requirement for each later layout change, and no
   recorded user decision covers it.
 
@@ -30,7 +30,7 @@
     the generation names the before resources that the build skips, and a
     new viewer resolves a link to one of them to the current file.
 - **Background:**
-  - `docs/protocol/mokly-format-versions.md:86-108` gives the layout rule. A
+  - `docs/protocol/mokly-format-versions.md:87-109` gives the layout rule. A
     layout change keeps the numbers of the index, the entry detail, the
     upload envelope, and the ownership marker. A viewer that does not know a
     layout can request a pane document that the layout omits, and it then
@@ -62,13 +62,23 @@
     layout. A generation of `build` holds no after snapshot. It holds no
     before snapshot that repeats a current page, with these exceptions:
     - A snapshot that a before document or a copied public file embeds, in
-      `crates/mokly-static/src/comparison_files.rs:48-68` and
-      `crates/mokly-static/src/comparison_deferred.rs:74-93`.
+      `crates/mokly-static/src/comparison_files.rs:47-72` and
+      `crates/mokly-static/src/comparison_deferred.rs:73-92`. An equal
+      document without an embedding element can stay unread until this
+      deferred write.
+    - Every such snapshot, when the embed scan meets a local address or a
+      `<base href>` that it cannot resolve, at
+      `crates/mokly-static/src/comparison_embeds.rs:102-105` and `:116-119`.
+      The same holds when an address under `mokly-generated/` names no
+      planned document and no generated resource, which
+      `EmbeddedDocuments::check_resources` finds at `:37-43`.
+      `EmbeddedDocuments::contains`, at `:33-35`, then keeps every held
+      document.
     - The snapshots of moved, renamed, and removed entries, as
-      `docs/guides/start/upgrade.md:273-276` says.
+      `docs/guides/start/upgrade.md:291-295` says.
   - The first docs of that change said that an earlier viewer fails for
     every comparison. The review corrected that on 2026-12-02.
-    `docs/guides/start/upgrade.md:282-289` now ties the failure to a request
+    `docs/guides/start/upgrade.md:300-307` now ties the failure to a request
     for an omitted snapshot. It names the comparisons that still load, which
     are those of removed components and variants. It tells embedders to
     upgrade `@mokly/viewer` with the CLI.
@@ -125,6 +135,12 @@
     options B, C, and D each change the generation layout. Its option C also
     omits before resources and faces, which is the case of this item. So B
     here applies to each of them. Neither item waits for the other.
+  - [stage-entries-before-install.md](./stage-entries-before-install.md):
+    its option E deletes the write loop at
+    `crates/mokly-static/src/comparison_deferred.rs:73-92` that this item
+    cites, and its option C changes how that loop reads a spilled document.
+    Neither changes which files the layout holds. Neither item waits for the
+    other.
 - **Recommendation:** B. Each later layout change then keeps earlier viewers
   correct or fails clearly, and a later decision can still accept wrong
   before panes on purpose.

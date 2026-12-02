@@ -115,15 +115,15 @@ typed error. The API reason and data shape are in
 [REST API](./rest-api.md#reason-catalogue). SemVer syntax is independent; a
 producer version string never authorizes a different schema.
 
-Decision: the envelope 3 and index 9 gates are the only version gates, and the
-receiver has no `moklyVersion` floor. These gates already answer 426 to every
-earlier producer: releases up to 0.16 write envelope 2, and 0.17 writes index 8.
-Rejected: a floor at 0.18.0, because it refuses no extra producer; a separate
-gate for each detail and preview file, because the
-[content check](../mokly-upload-validation.md#catalogue-content) already checks
-each detail version, and the receiver parses no preview file; and accepting only
-the workspace version, because it refuses compatible published releases. A
-layout change of a comparison generation keeps both gates, under the
+Decision: the receiver has no `moklyVersion` floor, because the version gates
+above already answer 426 to every earlier producer: releases up to 0.16 write
+envelope 2, and 0.17 writes index 8. Rejected: a floor at 0.18.0, because it
+refuses no extra producer; a separate gate for each detail and preview file,
+because the [content check](../mokly-upload-validation.md#catalogue-content)
+already checks each detail version, and the receiver parses no preview file;
+and accepting only the workspace version, because it refuses compatible
+published releases. A layout change of a comparison generation keeps every
+version gate above, under the
 [layout rule](../mokly-format-versions.md#comparison-generation-layout).
 
 ### Ownership Schema 3 Boundary
@@ -196,11 +196,11 @@ transport is a change to the viewer package and its protocol. See
 
 ## Frame Boundary
 
-Published pages use `mokly-viewer/client/frame-probe.js`, channel
-`mokly-frame-probe` and frame wire version 4. A viewer and a page with
-different frame wire versions reject each other's frame protocol, so pages
-from a Mokly release with an earlier wire version do not work in the viewer.
-For wire version 3, the viewer asks the reader to update Mokly and publish again.
+Published pages use `mokly-viewer/client/frame-probe.js` on channel
+`mokly-frame-probe` at the [listed](../mokly-format-versions.md#version-inventory)
+wire version. The [earlier probe rules](../mokly-frame-probe-wire.md#earlier-probes)
+say which earlier pages run. For a rejected page, the viewer asks the reader to
+update Mokly and publish again.
 Republish such catalogues after the matching app deploys. Stored publications are not converted.
 
 The public index and detail readers gate versions and return copies.

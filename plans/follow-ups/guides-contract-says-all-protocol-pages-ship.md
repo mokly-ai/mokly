@@ -1,0 +1,27 @@
+# Guides contract says all protocol pages ship
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`: a problem that the check of finding 60 of review round 2 found outside the branch.
+- **Location:** `docs/protocol/mokly-guides.md:130` and `:181` to `:184`, and `docs/protocol/mokly-package.md:19`.
+- **Reason:** The two sentences are older than the branch that found them, which does not change the guides contract.
+- **Category:** Docs or spec.
+
+- **Terms:**
+  - **Guides contract:** `docs/protocol/mokly-guides.md`, which owns the docs that the npm package ships and the site publishes.
+- **Background:**
+  - `docs/protocol/mokly-guides.md:130` says: "The package ships all protocol sources".
+  - `docs/protocol/mokly-guides.md:181` to `:184` say that a packed `@mokly/mokly` package contains "all protocol documents".
+  - `docs/protocol/mokly-package.md:19` says that the package holds the Mokly protocol documents and that cloud protocols are excluded. `scripts/release/packed_docs.mjs` skips `docs/protocol/cloud` when it checks the packed docs.
+- **Problem:** The guides contract and the package contract disagree about the cloud protocol pages.
+- **Impact if no action:** A reader of the guides contract expects the cloud pages in the package, and an author can link to them from a shipped page.
+- **Root question:** Which protocol pages does the guides contract say the package ships?
+- **Options:**
+  - **A.** Say in both places of `mokly-guides.md` that the package ships the protocol documents outside `docs/protocol/cloud/`, and link the package contract. Effort: Small.
+- **Left out:** Shipping the cloud pages, because the package contract excludes them. Only one approach is real, because the package contract settles the content of the package.
+- **Wider fix:** None. The `documentation` skill already requires one owner for each fact.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/installed-docs-link-unshipped-pages.md`: the same package boundary, and the links that cross it. On 2026-12-02 the user chose its option F, which rewrites those links in the package build that `npm run build` and `prepack` both run. Do the two items in one branch.
+- **Recommendation:** A. It makes the guides contract agree with the package contract.
+- **Action:** fix after merge, apply A, because the sentences are older than the branch that found them.
