@@ -12,7 +12,7 @@
   `crates/mokly-model/src/detail_validation.rs:55-61`,
   `crates/mokly-model/src/versions.rs:8`,
   `crates/mokly-model/src/_tests_/public_contract_tests.rs:1`,
-  `crates/mokly-model/src/_tests_/public_reader_tests.rs:83-85` and lines
+  `crates/mokly-model/src/_tests_/public_reader_tests.rs:105-107` and lines
   115-139, `crates/mokly-model/src/_tests_/usage_context_tests.rs:140-145`,
   `crates/mokly-model/src/_tests_/detail_context_tests.rs:107-140`,
   `crates/mokly-model/src/_tests_/reader_tests.rs:8`,
@@ -71,7 +71,7 @@
       Today `workspace_lists_stay_on_parents_and_are_rejected_on_variants`
       (`detail_context_tests.rs:107-140`) and the removed details of
       `current_and_removed_detail_fences_are_exclusive`
-      (`public_reader_tests.rs:115-139`) assert `Workspace`, and
+      (`public_reader_tests.rs:137-161`) assert `Workspace`, and
       `all_versioned_boundaries_reject_versions_before_payloads`
       (`reader_tests.rs:8`) rejects each version below and above the current
       one. No test isolates a current screen or component parent that lacks
@@ -85,7 +85,7 @@
   one. No test feeds a reader a duplicate or invalid tag. So deleting the
   duplicate check at line 183 passes every test. Many mutation tables also
   assert only `is_err()`, for example
-  `crates/mokly-model/src/_tests_/public_reader_tests.rs:83-85` and
+  `crates/mokly-model/src/_tests_/public_reader_tests.rs:105-107` and
   `crates/mokly-model/src/_tests_/usage_context_tests.rs:140-143`. Line 145
   of the same file also asserts only `is_err()`. A reader that returns the
   wrong violation then still passes.
