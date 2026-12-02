@@ -140,11 +140,19 @@ export const decorators = [(Story) => <div><img src={icon} alt="Icon" /><Story /
     fixture.write(".storybook/theme.css", "p {color: teal}");
     let image = r#"<svg xmlns="http://www.w3.org/2000/svg"></svg>"#;
     fixture.write(".storybook/icon.svg", image);
+    // The build gets its own OS cache home. With the host home, its first
+    // cache write can create `~/.cache` in an ancestor of the durable plan
+    // fixtures while another test captures.
+    let cache = tempfile::tempdir().unwrap();
+    let home = dunce::canonicalize(cache.path()).unwrap();
     let result = Command::new("node")
         .arg(workspace().join("packages/mokly/bin/mokly.mjs"))
         .args(["build", "--no-changes", "--strict", "--out=.context/site"])
         .current_dir(fixture.root())
         .env("MOKLY_OUTPUT", "plain")
+        .env("HOME", &home)
+        .env("XDG_CACHE_HOME", home.join(".cache"))
+        .env("LOCALAPPDATA", home.join("AppData").join("Local"))
         .output()
         .unwrap();
     assert!(
