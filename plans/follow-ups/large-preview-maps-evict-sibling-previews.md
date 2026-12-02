@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from branch `calummoore/element-inspection-core-maps-m3-m4-m9-pqv3`, found by the check of review item 80.
-- **Location:** `crates/mokly-server/src/preview.rs` (`MemoryPreviews::prepare`, the charge near line 185, and `MemoryPreviews::insert`, the eviction loop near lines 206-217), `packages/viewer/src/shell/component_controls.tsx:111-171` (`render`) and lines 209-215 (`expire`), `packages/viewer/src/shell/component_preview_expiration.ts:29-43` (`check`, the call of `onExpired` at line 39), `packages/viewer/src/shell/component_controls_state.ts:132-136` (`withExpiredPreview`), `docs/protocol/mokly-component-controls.md:137-138` and lines 227-232.
+- **Location:** `crates/mokly-server/src/preview.rs` (`MemoryPreviews::prepare`, the charge near line 185, and `MemoryPreviews::insert`, the eviction loop near lines 206-217), `packages/viewer/src/shell/component_controls.tsx:111-169` (`render`) and lines 209-215 (`expire`), `packages/viewer/src/shell/component_preview_expiration.ts:29-43` (`check`, the call of `onExpired` at line 39), `packages/viewer/src/shell/component_controls_state.ts:132-136` (`withExpiredPreview`), `docs/protocol/mokly-component-controls.md:137-138` and lines 227-232.
 - **Reason:** Every option changes how the budget of the controls contract counts or evicts a bundle, or what a render request carries, and no recorded decision covers that.
 
 - **Source:** Review.
@@ -13,7 +13,7 @@
   - **Preview budget:** at most sixteen bundles and 32 MiB of encoded document, metadata, and resource bytes. A bundle expires after five minutes, and a valid expired id answers 410 (`docs/protocol/mokly-component-controls.md:227-232`).
   - **Element map:** the JSON that lists the numbered elements of one rendered view.
 - **Background:**
-  - One edit sends one render request for each view context, a viewport and a colour scheme, all at once (`render` in `component_controls.tsx:111-171`, `Promise.all` over `contexts`). The viewer accepts the results together, and then each preview frame loads its preview URL.
+  - One edit sends one render request for each view context, a viewport and a colour scheme, all at once (`render` in `component_controls.tsx:111-169`, `Promise.all` over `contexts`). The viewer accepts the results together, and then each preview frame loads its preview URL.
   - `prepare` charges each bundle for its file paths, file bytes, and content types, and for its response bytes, which hold the map. `insert` evicts the oldest bundles until the new bundle fits (`state.bytes > self.max_bytes - bytes`). The store does not keep the response after `insert` returns it.
   - When a preview frame loads, the viewer asks whether its preview URL expired (`component_preview_expiration.ts:29-43`). For an expired preview it calls `onExpired`, and `withExpiredPreview` drops every preview of the editor and shows the "expired" notice (`component_controls_state.ts:132-136`).
   - Before the branch that found the problem, the charge held the response without a map. That branch added the map to the response and to the charge.

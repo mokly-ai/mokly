@@ -22,6 +22,8 @@
 - **Left out:** An equal document key as the proof, because on Conductive #709 the slow views have different document keys on the two sides although their output is equal. A disk store for the views that a capture drops, because `plans/follow-ups/head-capture-overflow-renders-twice.md` holds that choice.
 - **Wider fix:** The disk-backed capture of `plans/follow-ups/head-capture-overflow-renders-twice.md` removes every second render, also this one.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/head-capture-overflow-renders-twice.md`: its disk-backed capture would make this item unnecessary.
+- **Related:**
+  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its disk-backed capture would make this item unnecessary.
+  - `plans/follow-ups/base-captures-keep-unused-element-maps.md`: the same code. Its options B, D, and E take the element map out of the codec identity and out of the base capture, which frees room in the same 256 MiB bound. Options B and C here keep that identity for each dropped view and compare it with the identity of the head document, so both items must keep `EncodedView::encode_identified` and `EncodedView::comparison_identity` equal for equal documents. Either item can come first.
 - **Recommendation:** B. It removes half of the sidecar renders of the phase for unchanged views at a cost of 32 bytes for each dropped view.
 - **Action:** fix after merge, apply B, because it needs a `mokly-graph` method and a new retained fact in the base capture, which need their own review.

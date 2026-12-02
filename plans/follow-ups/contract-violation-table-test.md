@@ -4,9 +4,22 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-10-29, from PR #223 and its completed plan, the wider fix
   that its first implementation review split off finding 11. Updated on
-  2026-12-02 with the variants of the element map reader.
-- **Location:** `crates/mokly-model/src/read_contract.rs:7` and
-  `crates/mokly-model/src/_tests_/public_contract_tests.rs:1`.
+  2026-12-02 with the variants of the element map reader, a new count of
+  the variants that the tests name, and the rules that PR #223 changed.
+- **Location:** `crates/mokly-model/src/read_contract.rs:7`,
+  `crates/mokly-model/src/public_validation.rs:181-192`,
+  `crates/mokly-model/src/detail_context.rs:74-88`,
+  `crates/mokly-model/src/detail_validation.rs:55-61`,
+  `crates/mokly-model/src/versions.rs:8`,
+  `crates/mokly-model/src/_tests_/public_contract_tests.rs:1`,
+  `crates/mokly-model/src/_tests_/public_reader_tests.rs:83-85` and lines
+  115-139, `crates/mokly-model/src/_tests_/usage_context_tests.rs:140-145`,
+  `crates/mokly-model/src/_tests_/detail_context_tests.rs:107-140`,
+  `crates/mokly-model/src/_tests_/reader_tests.rs:8`,
+  `crates/mokly-model/src/_tests_/comparison_eligibility_tests.rs:42-48`,
+  line 60, and line 77,
+  `crates/mokly-model/src/_tests_/element_map_reader_tests.rs:83` and lines
+  135-162, and `packages/viewer/tests/fixtures/element-maps/cases.json`.
 - **Reason:** PR #223 fixed the finding itself, and no dated user choice
   approves this proposed test of the whole class.
 
@@ -33,6 +46,37 @@
     least one rejected map for each of these rules from
     `packages/viewer/tests/fixtures/element-maps/cases.json`. Its `shape`
     rule accepts `ReadError::Invalid` as well as `ElementShape`.
+  - On 2026-12-02 the tests under `crates/mokly-model/src/_tests_/` name 32
+    of the 66 variants directly, as `ContractViolation::` paths. The helper
+    `reject` of `comparison_eligibility_tests.rs:42-48` checks two more by
+    their error text: `ComponentComparisonEligibility` at line 60 and
+    `ComparisonEligibility` at line 77. So 32 variants have no test that
+    names them, `Tags` among them. To count again, run
+    `grep -cE '^    [A-Z][A-Za-z]*,$' crates/mokly-model/src/read_contract.rs`
+    for the variants, and
+    `grep -rhoE 'ContractViolation::[A-Z][A-Za-z]+' crates/mokly-model/src/_tests_ | sort -u | wc -l`
+    for the variants that the tests name.
+  - Commit `0a1d351df` of PR #223, on 2026-10-28, changed these rules of the
+    Rust readers:
+    - It added the variant `Workspace` with three rules. The workspace of a
+      current component variant has no `usedBy` and no `affected`, and the
+      workspace of each other current screen or component has both
+      (`crates/mokly-model/src/detail_context.rs:74-88`). The workspace of a
+      removed screen or component has both
+      (`crates/mokly-model/src/detail_validation.rs:55-61`).
+    - It raised the entry detail version from 2 to 3. That gate rejects with
+      `ReadError::Version`, not with a `ContractViolation`
+      (`crates/mokly-model/src/versions.rs:8`, version 4 today).
+    - The same commit added a rejected document for each of these rules.
+      Today `workspace_lists_stay_on_parents_and_are_rejected_on_variants`
+      (`detail_context_tests.rs:107-140`) and the removed details of
+      `current_and_removed_detail_fences_are_exclusive`
+      (`public_reader_tests.rs:115-139`) assert `Workspace`, and
+      `all_versioned_boundaries_reject_versions_before_payloads`
+      (`reader_tests.rs:8`) rejects each version below and above the current
+      one. No test isolates a current screen or component parent that lacks
+      only `affected`, or a current component variant with only one of the
+      two lists.
   - A finding of the first implementation review of PR #223, on
     2026-10-27, was fixed in that pull request. Its text was not kept in
     the repository. The review then recorded this test for its class.
@@ -41,23 +85,38 @@
   one. No test feeds a reader a duplicate or invalid tag. So deleting the
   duplicate check at line 183 passes every test. Many mutation tables also
   assert only `is_err()`, for example
-  `crates/mokly-model/src/_tests_/public_reader_tests.rs:83` and
-  `crates/mokly-model/src/_tests_/usage_context_tests.rs:76-81`. A reader
-  that returns the wrong violation then still passes.
+  `crates/mokly-model/src/_tests_/public_reader_tests.rs:83-85` and
+  `crates/mokly-model/src/_tests_/usage_context_tests.rs:140-143`. Line 145
+  of the same file also asserts only `is_err()`. A reader that returns the
+  wrong violation then still passes.
 - **Impact if no action:** A host or a receiver can accept a payload that
   the contract rejects, and the error appears only later in a consumer.
 - **Root question:** How does the test suite show that each contract rule
   rejects the documents that break it?
 - **Options:**
   - **A.** Add one table test with one rejected document for each
-    `ContractViolation`. Effort: Medium.
-  - **B.** Change nothing, and add tests only when a rule changes. Effort:
-    Small.
-  - **C.** Add rejected documents only for the rules that PR #223 changed.
-    Effort: Small.
+    `ContractViolation`. Its cost: a new rejected document for each of the
+    32 variants that no test names, across the readers of the index, the
+    entry detail, and the live descriptor. Its risk: a later variant can
+    still come without a row, because nothing checks that the table is
+    complete. Effort: Medium.
+  - **B.** Change nothing, and add tests only when a rule changes. Its risk:
+    the 32 variants that no test names keep no rejected document, so a
+    deleted check, such as the duplicate check of the tag rule, still
+    passes every test. Effort: Small.
+  - **C.** Add rejected documents only for the rules that PR #223 changed:
+    the three `Workspace` rules and the entry detail version gate of the
+    Background. Its cost is low. PR #223 already added a rejected document
+    for each of these rules, so C adds only the two cases that no test
+    isolates: a current screen or component parent that lacks only
+    `affected`, and a current component variant with only one of the two
+    lists. Its risk: the other 32 variants without a test, `Tags` among
+    them, keep no rejected document. Effort: Small.
   - **D.** Apply A, and build the table through an exhaustive `match` over
     `ContractViolation`. A new variant without a row then fails to compile.
-    This adds a compile-time rejection. Effort: Medium.
+    This adds a compile-time rejection. Its cost: the cost of A, and each
+    later variant needs its row before the tests of `mokly-model` compile.
+    Effort: Medium.
 - **Left out:** A lint that counts the test rows. D gives the same guard
   through the compiler, and each of them adds a new rejection.
 - **Wider fix:** D. Each later variant then needs its own

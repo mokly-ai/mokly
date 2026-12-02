@@ -51,5 +51,6 @@
   - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: the same lines. Its doc fix checks whether `crates/mkc-publications/src/screens.rs:28-40` still drops a screen without views, and option B here changes that code.
   - `plans/follow-ups/index-parse-copies-titles.md`: the same code. Its option C changes the strings of the public `Screen` type, and option B here changes its views, so one branch should change the type once.
   - `plans/follow-ups/detail-view-match-copies.md`: its option C adds a view-axes type in `mokly-model` beside the contract `ViewAxes`.
+  - `plans/follow-ups/cloud-element-comments-alignment-step.md`: the same code. That task gives each view of `Screen.views` its `documentKey`, and option B here changes the type of that field. So the later of the two keeps a document key for each view pair.
 - **Recommendation:** B. It removes repeats in the one type that every reader uses, without the Large content check.
 - **Action:** fix after merge, apply B, because it changes a public type of `crates/mkc-mokly-contract` and its callers, and the removal in `screens::current` covers both readers today.
