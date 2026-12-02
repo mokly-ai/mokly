@@ -177,8 +177,8 @@ same day found the gaps that the items marked "check" close.
 - **A stopping pod hands off.** On `SIGINT` or `SIGTERM`, the API stops
   claiming builds. For each attempt in `publish`, it stops polling, keeps
   the sandbox, and sets the lease expiry to the current time. For each
-  other attempt, it ends the stream with the usual kill (check). Then it
-  exits. HTTP stops as it does today.
+  other attempt, it requeues the attempt without a count (Decision 3). Then
+  it exits. HTTP stops as it does today.
 - **A lost lease detaches only for a takeover.** When renewal fails, the
   worker reads the row. When the row still runs the same attempt, it stops
   polling and keeps the sandbox. After a cancel, a
@@ -343,8 +343,10 @@ The merge with `main` is recorded in
       `plans/follow-ups/build-shutdown-counts-lost-attempts.md`.
 - [x] Review the Decision 3 change once. Record each finding as a
       follow-up item, as Cal asked on 2026-12-02.
-- [ ] Run the complete gate again on the Decision 3 change.
-      The merge resolutions are in `.context/build-takeover-on-worker-stop/merge2-resolutions.md`.
+- [x] Run the complete gate again on the Decision 3 change. Every suite
+      passed at `094497806`, after the merge with `main` at `0af02ed9a`. The
+      merge resolutions are in
+      `.context/build-takeover-on-worker-stop/merge2-resolutions.md`.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
 - [ ] Open the pull request. Its description gives the decisions and the
