@@ -136,7 +136,7 @@ the comparison paths per
 
 ## Stored And Served Paths
 
-Exports use these paths; the cloud stores and serves them unchanged.
+Exports use these paths; the cloud stores them unchanged and serves them unchanged, except the [frame probe](./catalogue-hosting.md#frame-probe).
 
 | Export-relative path                                                        | Purpose                                                                           |
 | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |

@@ -221,8 +221,8 @@ representation whose digest differs from the index: a client may receive a
 prefix, never a complete corrupt body. Decision: a ranged read is not
 re-hashed, because a range cannot recompute the whole digest; it relies on
 the authenticated provider transport and the hash-named immutable object.
-The origin streams every body from storage and never buffers a whole
-representation. A storage read error is logged once and ends the response
+The origin streams every stored body from storage and never buffers a whole
+representation. The [frame probe](#frame-probe) body comes from memory. A storage read error is logged once and ends the response
 body without a second HTTP status.
 
 Streamed GCS media uses a ten-second connect timeout, a 60-second limit on

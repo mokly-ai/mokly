@@ -24,7 +24,7 @@ import uuid
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "scripts/cloud"))
 from smoke_support import Api
-from publication_exchange import ENVELOPE, INDEX, MARKER, publish
+from publication_exchange import ENVELOPE, INDEX, MARKER, publish, with_marker
 from publication_smoke_support import Catalogue, files_from_tar, fixture_mokly_version, project_and_token
 
 
@@ -192,6 +192,9 @@ def rust_smoke(api_root, api_config, catalogue_root, catalogue_config, directory
         owner = api.signup()
         _, project, token = project_and_token(api, owner, "Image smoke")
         fixture = publication_fixture()
+        # The upload's probe differs from the image's, so the probe check sees which one the server sends.
+        probe_path = "mokly-viewer/client/frame-probe.js"
+        fixture = with_marker(dict(fixture, **{probe_path: fixture[probe_path] + b"\n/* uploaded copy */\n"}))
         publication = publish(api, project, token["secret"], fixture)
         command(["sudo", "cp", "-a", str(api_root / "blobs/.") + "/.", str(catalogue_root / "blobs")])
         grant, _ = api.call("POST", "/v1/projects/" + project["id"] + "/publications/" + publication["id"] + "/access-grants", {}, owner, 201)
@@ -206,8 +209,9 @@ def rust_smoke(api_root, api_config, catalogue_root, catalogue_config, directory
             data, headers = Catalogue.fetch(catalogue, publication, route, cookie=cookie, origin=api.origin)
             assert data == fixture[path] and headers["cache-control"] == "no-store"
         probe = (catalogue_root / probe_file.lstrip("/")).read_bytes()
-        data, headers = Catalogue.fetch(catalogue, publication, "/mokly-viewer/client/frame-probe.js", cookie=cookie, origin=api.origin)
-        assert probe and data == probe and headers["cache-control"] == "no-store"
+        assert probe and probe != fixture[probe_path]
+        data, headers = Catalogue.fetch(catalogue, publication, "/" + probe_path, cookie=cookie, origin=api.origin)
+        assert data == probe and headers["cache-control"] == "no-store"
         for subcommand in ("prune", "publication-check-status"):
             result = command(inside(api_root, api_config, [subcommand]), env=environment, capture_output=True, text=True)
             events = [json.loads(line)["fields"] for line in result.stdout.splitlines() if line.startswith("{")]

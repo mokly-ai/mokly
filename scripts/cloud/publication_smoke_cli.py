@@ -97,7 +97,7 @@ def _served_build(api, catalogue, owner, project, publication, destination):
     for entry in marker["files"]:
         path = entry["path"]
         body, _ = catalogue.fetch(publication, "/" + path, cookie=cookie)
-        assert body == (destination / path).read_bytes(), path
+        assert body == catalogue.served(path, (destination / path).read_bytes()), path
     body, _ = catalogue.fetch(publication, "/missing", cookie=cookie, expected=404)
     assert body == (destination / "404.html").read_bytes()
     body, _ = catalogue.fetch(publication, "/view/publication-smoke/", cookie=cookie)

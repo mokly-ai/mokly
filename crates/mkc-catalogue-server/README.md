@@ -61,7 +61,7 @@ Brotli, gzip or identity from RFC quality values and wildcards for the
 documented text and structured MIME types. Partial and `no-store` responses
 stay identity encoded. HEAD and 304 select the same representation as their
 corresponding GET: coded variants carry `Content-Encoding` without a length,
-identity HEAD carries the stored length, and 304 never carries a length. When a
+identity HEAD carries the served length, and 304 never carries a length. When a
 request refuses every supported coding, the origin falls back to identity so
 negotiation cannot replace the application status.
 

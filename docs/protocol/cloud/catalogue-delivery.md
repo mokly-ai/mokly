@@ -92,12 +92,12 @@ coding, the origin sends identity rather than 406. This RFC 9110-permitted
 fallback keeps negotiation from changing the status or semantics of files,
 redirects, errors and `/_access`.
 
-Coding is eligible only for the full public representation whose stored length
+Coding is eligible only for the full public representation whose served length
 is greater than 1,024 bytes, cache class is not `no-store` and MIME matches the
 predicate below. The one negotiation result frames GET, HEAD and 304. A coded
 GET streams through the origin encoder and carries `Content-Encoding` without
 `Content-Length`; its HEAD carries the same fields and no body. An identity 200
-or HEAD carries the stored length. A 206 always carries its selected range
+or HEAD carries the served length. A 206 always carries its selected range
 length and `Content-Range` and is identity. A 304 carries its selected
 `Content-Encoding` when coded, plus `ETag`, `Cache-Control` and `Vary`, but no
 `Content-Length`. The server never infers framing from an empty HEAD or 304
@@ -112,7 +112,7 @@ Ignoring MIME parameters and ASCII case, the exact compressible predicate is:
 
 Everything else, including archive, image other than SVG, audio, video and font
 types, stays identity encoded. A coded body streams through the origin
-encoder with backpressure to storage; the origin never buffers the whole
+encoder with backpressure to its source; the origin never buffers the whole
 representation. Decision: the encoders use Brotli quality 4 and gzip level 4
 rather than the dependency defaults, so that a dependency update cannot
 change origin cost.
