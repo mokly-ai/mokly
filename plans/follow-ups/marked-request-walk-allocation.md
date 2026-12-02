@@ -6,23 +6,22 @@
   `calummoore/mokly-folder-export-evidence-7rox`, after its last allocation
   round.
 - **Location:** `MetafileEdges.requests` in
-  `packages/mokly/src/sidecar/metafile-edges.ts:94`, `serveEditLookups` in
+  `packages/mokly/src/sidecar/metafile-edges.ts:95`, `serveEditLookups` in
   `packages/mokly/src/sidecar/serve-edit-lookups.ts:12`,
   `PackageFolderLookups.accept` in
   `packages/mokly/src/sidecar/package-folder-lookups.ts:78`,
   `PackageFolders.lookup` in `packages/mokly/src/sidecar/package-folders.ts:49`,
   `PackageFolderMaps.describe` in
   `packages/mokly/src/sidecar/package-folder-maps.ts:56`, `packageMapTargets`
-  and `selectedKey` in `packages/mokly/src/sidecar/package-map.ts:21` and
-  line 95, `nearestPackage` and `packageDirectories` in
+  and `selectedKey` in `packages/mokly/src/sidecar/package-map.ts:22` and
+  line 97, `nearestPackage` and `packageDirectories` in
   `packages/mokly/src/sidecar/package-lookup.ts:15` and line 37,
   `parsePackageJson` in `packages/mokly/src/sidecar/package-json.ts:39`,
   `resolutionRequest` in `packages/mokly/src/sidecar/resolution-request.ts:12`
   to line 21, and the `sidecar.bundle.mapped-lookups` phase in
-  `packages/mokly/src/sidecar/bundle-recipe.ts:59`.
-- **Reason:** The parent stopped optimization on 2026-11-20 after one
-  allocation round and ships the correctness fix with this measured residual,
-  so more cost work is a separate later change.
+  `packages/mokly/src/sidecar/bundle-recipe.ts:120`.
+- **Reason:** The folder evidence change of #413 shipped its correctness fix
+  with this measured residual on 2026-11-20, so more cost work is separate.
 
 - **Source:** Implementation.
 - **Category:** Performance.
@@ -45,6 +44,23 @@
     bare or `#` request for package folder mappings after the compile. This
     work runs in the mapped span, also when no import selects through a
     folder mapping.
+  - Later merges added work to the mapped span. Nobody measured the span
+    after them:
+    - On 2026-11-24, #501 added `WorkspaceLookups.marked` to the span, at
+      `packages/mokly/src/sidecar/workspace-lookups.ts:210`. It adds the
+      recorded workspace lookups to the marked evidence.
+    - On 2026-11-27, #596 added `runtimeFiles`, `hasUnresolvedRequire`, and
+      `runtimeBuilds` to the span, at
+      `packages/mokly/src/sidecar/bundle-recipe.ts:123` to line 125.
+    - `runtimeFiles` captures the content of each resolved peer file that the
+      repository owns.
+    - When `hasUnresolvedRequire` finds an unresolved require, `runtimeBuilds`
+      captures each recorded workspace build file, at
+      `packages/mokly/src/sidecar/workspace-lookups.ts:206`.
+    - `hasUnresolvedRequire` can scan the text of each output file. When a
+      regular expression matches the text, it parses the text with Babel.
+    - On 2026-11-24, #501 also made `packageDirectories` collect every root
+      before it yields the first one.
   - Every option below must keep these rules of the branch:
     - Native esbuild output, the reuse rules, and the error order stay the
       same.
@@ -99,8 +115,8 @@
     profiled the build that the round then changed, so the owner shares
     after the round are unknown:
     - One worker for each arm ran at the same installed package path of a
-      local mokly-cloud checkout at commit `55972c860`. The `main` arm used
-      the frozen build of `a2f61eb53`.
+      local `mokly-ai/mokly-cloud` checkout at commit `55972c860`. The `main`
+      arm used the frozen build of `a2f61eb53`.
     - Each worker made genuine public Session calls: one full capture,
       complete and durable, with two native setup compiles and a non-empty
       returned plan, one restore into a fresh Session with no compile, and
@@ -194,6 +210,8 @@
 - **Problem:** A marked edit with no folder selection spends about 17 ms more
   than `main` in the mapped span, as the paired median. The shared request
   walk and the ordinary folder classification own most of the profiled span.
+  The figures of 2026-11-20 predate #501 and #596, which added work to the
+  span.
 - **Impact if no action:** Each marked Serve edit keeps this cost: about
   17 ms as the paired median and 30 ms as the paired mean on the measured
   workload, above the accepted 15 ms. The edit result and its reuse stay
@@ -204,12 +222,15 @@
 - **Options:**
   - **A.** Accept the residual and change nothing. The cost stays above the
     accepted 15 ms. Effort: Small.
-  - **B.** Profile the final build again with the same method. Then make only
-    pure reductions in the owners that the new profile names, such as the
-    generator and loop dispatch of `MetafileEdges.requests` and
+  - **B.** Profile the final build again with the same method. Use the
+    `docs/mockups` catalogue and the same edit of `slug-editor.tsx`, because
+    #350 moved that catalogue here from `mokly-ai/mokly-cloud`. Then make only
+    pure reductions in the owners that the new profile names. Examples are
+    the generator and loop dispatch of `MetafileEdges.requests` and
     `serveEditLookups`, the alias lookup of `resolutionRequest`, and the
     rank test before `substitution` in `selectedKey`. Measure six
-    alternating component pairs again, and keep every rule above. The gain
+    alternating component pairs again, and keep every rule above. Serve with
+    `--debug-timings` also records the mapped span of each edit. The gain
     is unknown until the new profile. Effort: Medium.
   - **C.** Rework the ordinary root and metadata work of
     `PackageFolders.lookup`, such as the `nearestPackage` and
@@ -245,15 +266,29 @@
     mapped span. That item covers the configuration reads of the `paths`
     recorder, 0.47 ms and 0.32 ms of the profiled span. Its cache across
     edits conflicts with the no-new-cache rule of this item.
-  - [marked-post-build-coherence.md](./marked-post-build-coherence.md): its
-    options A, F, and G add checks to the same pass, so their cost adds to
-    this span.
+  - [marked-post-build-coherence.md](./marked-post-build-coherence.md): a
+    shared cost, the `sidecar.bundle` span of a marked compile. Its options
+    A, F, and G add their listing checks to that span after this mapped span
+    ends.
+  - [marked-metadata-owner-timing.md](./marked-metadata-owner-timing.md): the
+    same code, `PackageFolderLookups.accept`. Its option E adds work to this
+    span, after the folder pass.
+  - [runtime-require-reuse-digests.md](./runtime-require-reuse-digests.md):
+    the same code, `runtimeBuilds`, which runs in this span. Its option B
+    changes the files that `runtimeBuilds` captures.
+  - [sidecar-boot-and-encoding.md](./sidecar-boot-and-encoding.md): the same
+    code, `usesRuntimeRequire`, which parses with Babel in this span. Its
+    option B loads Babel lazily.
+  - [docs-text-errors-2026-12-01.md](./docs-text-errors-2026-12-01.md): the
+    same code, this mapped span. `docs/protocol/mokly-sidecar-timings.md`
+    names only configuration reads and mapped candidates, while the span also
+    times the workspace lookups.
 - **Recommendation:** B, when this work starts. It is the only option that
   can lower the cost while it keeps every rule above, and its new profile
   first shows which pure owner is left. D best protects the edit time, but it
   changes when the marker is computed.
-- **Action:** ask the user when this separate work starts, because the
-  parent shipped this residual and stopped optimization on 2026-11-20, and
+- **Action:** ask the user when this separate work starts, because #413
+  shipped this residual and stopped optimization on 2026-11-20, and
   each option has a real trade-off. A keeps a cost above the 15 ms limit. B
   has no proved gain before its profile. C risks the refresh barriers. D
   changes when the marker is computed. So no option is clearly best.

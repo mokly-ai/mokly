@@ -123,6 +123,9 @@
   - [serve-pause-warm-head.md](./serve-pause-warm-head.md), the same code:
     its option B cancels one worker and starts a replacement in that slot. A
     fix here sets the exit rule of that replacement.
+  - [sidecar-limit-named-core-count.md](./sidecar-limit-named-core-count.md):
+    the same class. That item corrects the name of the default slot count,
+    which the **Terms** entry "Slot" here calls "the core count".
 - **Recommendation:** C. One stop-and-exit-wait transition keeps every replacement
   inside the bound and reports every failure, with no second path that can
   drift.

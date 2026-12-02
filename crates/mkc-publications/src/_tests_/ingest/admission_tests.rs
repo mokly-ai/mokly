@@ -192,18 +192,27 @@ fn storage_failure_releases_all_reserved_paths_and_never_becomes_ready() {
             PublicationsMock::publication_by_identity
                 .next_call(matching!(_, _, _))
                 .returns(Ok(None)),
-            BlobsMock::blob
+            BlobsMock::project_blobs
+                .each_call(matching!(_, _))
+                .answers_arc(Arc::new(move |_, _, hashes| {
+                    assert_eq!(hashes.len(), distinct_hashes);
+                    Ok(Vec::new())
+                }))
+                .once(),
+            BlobsMock::reserve_blobs
                 .each_call(matching!(_))
-                .answers(&|_, _, _| Ok(None))
-                .n_times(distinct_hashes),
-            BlobsMock::insert_blob
+                .answers_arc(Arc::new(move |_, rows| {
+                    assert_eq!(rows.len(), distinct_hashes);
+                    Ok(())
+                }))
+                .once(),
+            BlobsMock::insert_publication_files
                 .each_call(matching!(_))
-                .answers(&|_, _| Ok(()))
-                .n_times(distinct_hashes),
-            BlobsMock::insert_publication_file
-                .each_call(matching!(_))
-                .answers(&|_, _| Ok(()))
-                .n_times(file_count),
+                .answers_arc(Arc::new(move |_, files| {
+                    assert_eq!(files.len(), file_count);
+                    Ok(())
+                }))
+                .once(),
             PublicationsMock::fail_publication
                 .next_call(matching!(&PUBLICATION, PublicationFailure::Internal))
                 .returns(Ok(true)),

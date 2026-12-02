@@ -113,6 +113,7 @@ function sideCells(input: ComparisonSectionInput): CanvasSectionFrame[] {
     node: (
       <SideComparisonFrame
         cell={cell}
+        frameKey={`compare:${frame.key}`}
         document={state[side]}
         side={side}
         sync={input.sync(`side:${frame.key}`)}
@@ -144,6 +145,7 @@ function stackedCell(
         after={state.after}
         before={state.before}
         cell={cell}
+        frameKey={`compare:${frame.key}`}
         mode={mode}
         onSplit={input.onSplit}
         split={input.split}

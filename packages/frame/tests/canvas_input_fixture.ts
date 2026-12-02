@@ -46,7 +46,11 @@ export function canvasInputFixture(t: TestContext) {
             cancelable: true,
             ...init,
           }),
-          { deltaMode: init.deltaMode ?? 0, deltaY: init.deltaY ?? 0 },
+          {
+            deltaMode: init.deltaMode ?? 0,
+            deltaX: init.deltaX ?? 0,
+            deltaY: init.deltaY ?? 0,
+          },
         ),
         button,
       );
@@ -67,6 +71,17 @@ export function canvasInputFixture(t: TestContext) {
           }),
           { scale },
         ),
+        button,
+      );
+    },
+    press(init: PointerEventInit) {
+      // Happy DOM's PointerEvent keeps the pointer type of its init.
+      return dispatch(
+        new win.PointerEvent("pointerdown", {
+          bubbles: true,
+          cancelable: true,
+          ...init,
+        }),
         button,
       );
     },

@@ -232,14 +232,14 @@ view keeps its inputs in a comparison-owned slot. At most twice
 ordered pass. The calling thread completes each view in entry and view order
 and then releases its inputs. Each completion lets one more view start.
 
-A task reads the head side and the base input that
-`retained_comparison_input` returns. It makes no base source read and no base
-sidecar call. The base capture answers that lookup from its kept views. A kept
-view that fails to restore returns a deferred source read, so classification
-restores it once. The reader of a kept base checks its own cancellation, then
-forwards the lookup to the kept capture. Through that reader, a failed restore
-returns no retained input, and the ordered pass reads the view through the
-reader, with its cancellation and failure checks.
+A task first asks `retained_comparison_input` for the base input. The base
+capture answers that lookup from its kept views. A kept view that fails to
+restore returns a deferred source read. This fallback runs once in the ordered
+pass under either preparation policy. The reader of a kept base checks its own
+cancellation, then forwards the lookup to the kept capture. Through that
+reader, a failed restore returns no retained input. The comparison then uses
+its uncaptured preparation policy to read through the reader, with its
+cancellation and failure checks.
 
 `Pairing::preserves_document_paths` holds when no entry moved and every
 paired entry keeps its exact path spelling. Then a paired view whose two
@@ -259,12 +259,36 @@ conservative input signals. Both sides' closures, every resource comparison,
 the recorded proof reads, and the memo calls stay as in a full comparison.
 Without equal evidence, the task restores the retained base input.
 
-A view with a base route whose input is deferred or not retained gets all
-of its reads in the ordered pass, after every earlier view. An ordered failure
-stops new views, and the comparison waits for the views that already started.
-The comparison checks both generations for cancellation before each task and
-each ordered view. Results, warnings, the first error, `resource_work`, and the
-parsed CSS cache counts do not depend on the worker count.
+Build and publish use worker preparation for an uncaptured view, whose base
+input no capture kept. Its task reads the base document, head document, base
+closure, and head closure, in that order. Each side permits at most half of
+`before.capture_parallelism()` such reads at once, with a minimum of one. Each
+sidecar serves one source root: the base checkout or the working tree. A full
+pool can restart an idle sidecar of the other root when no sidecar of the
+requested root is idle. The side bound leaves capacity for both roots and
+prevents repeated switches. A read releases its permit on success, error, or
+panic. A thread with a read permit never waits for another, because a blocking
+wait can run another comparison task on that thread. Build and publish have no
+foreground requests.
+
+Serve uses the ordered pass for uncaptured views, with no side bound. Its
+render workers also serve foreground requests, and its base calls wait at an
+admission gate. It reads each uncaptured view after every earlier view.
+
+An ordered failure stops new views, and the comparison waits for the views
+that already started. The comparison returns the first view error in entry
+and view order. Under worker preparation, a later view in the window can read
+its base before an earlier view fails. A later fatal base read can then reach
+the source failure channel. Classification can report that failure in place
+of the comparison error. The comparison checks both generations for
+cancellation before each task and each ordered view. Results, warning order,
+`resource_work`, admitted view counts, and parsed CSS cache counts do not
+depend on the worker count or preparation policy.
+
+Until affected-consumer collection, each view side keeps only its ready usage
+instance links, in usage order. Each link holds the instance key, component
+id, and parent instance key. Other usage keeps no links. The affected-consumer
+records and lookup count stay the same.
 
 `MemoryComparisons` implements `dyn ComparisonReuse` for one Serve process.
 `MemoryComparisons::new` takes the fixed byte bound. `begin` takes an
@@ -478,11 +502,15 @@ dependencies, and no test uses the internet.
   boundary and its retained output.
 - [`src/comparison.rs`](./src/comparison.rs) defines `Engine`, the one
   catalogue-wide comparison for build, Serve, and static projection.
+  [`src/comparison_policy.rs`](./src/comparison_policy.rs) defines the explicit
+  uncaptured preparation policy that build, publish, and Serve select.
 - [`src/comparison_preparation.rs`](./src/comparison_preparation.rs) defines
   `Preparation`, which reads the inputs of one paired view. It admits an equal
   document through the base's retained evidence. The private
   `comparison_documents` and `equal_material` modules build the shared
   matching tree and the material of that view.
+  [`src/comparison_read_limit.rs`](./src/comparison_read_limit.rs) bounds
+  uncaptured worker source reads per side and releases permits on every exit.
 - [`src/comparison_reuse.rs`](./src/comparison_reuse.rs) defines
   `ComparisonReuse`, `ReuseAttempt`, `MemoryComparisons`, `ReuseFence`, and
   `ReuseWork`, the bounded view comparison reuse of Serve. The private

@@ -20,5 +20,6 @@
 - **Left out:** Adding the check to `Required CI` blocks every pull request for a cache state that a pull request cannot change, because only `main` saves.
 - **Wider fix:** None. The report already shows the total on every run.
 - **Previous examples:** The duration budgets started in `warn` mode with the same rule, in `docs/protocol/ci-duration-budgets.md#warnings-and-the-failing-mode`.
+- **Related:** [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md): the same page. It rewords line 129 of the section "Actions Cache" of `docs/protocol/ci-duration-budgets.md`, which this item names.
 - **Recommendation:** A. A pull request cannot change the cache of `main`, so a failing check would fail runs that did nothing wrong.
 - **Action:** ask the user, because B and C add a failing check, and the task asked that making the cache check fail be the user's decision.

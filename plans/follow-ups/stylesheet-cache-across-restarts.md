@@ -7,11 +7,14 @@
   bundle disk cache plan at commit `0677f609`. Updated on 2026-11-21 from
   branch `calummoore/mokly-stylesheet-store-across-restarts-jffu`, which
   chose the start, approved a stored layout, and then parked the store.
-- **Location:** `crates/mokly-render/src/stylesheet_store.rs:51`,
-  `crates/mokly-render/src/stylesheet_cache.rs`,
-  `crates/mokly-render/src/stylesheet_record.rs`,
-  `crates/mokly-source-interface/src/read_evidence.rs`, and
-  `packages/mokly/src/sidecar/postcss-evidence.ts`.
+- **Location:** `crates/mokly-render/src/stylesheet_store.rs:51`
+  (`StylesheetCache::default`),
+  `crates/mokly-render/src/stylesheet_cache.rs:73`
+  (`CachedStylesheets::lookup`),
+  `crates/mokly-render/src/stylesheet_record.rs:34` (`Record`) and line 21
+  (`ContextEvidence`),
+  `crates/mokly-source-interface/src/read_evidence.rs:90` (`ReadCoverage`),
+  and `packages/mokly/src/sidecar/postcss-evidence.ts:284` (`readEvidence`).
 - **Reason:** On 2026-11-21 the performance orchestrator parked this store,
   because no PostCSS result has complete and stable evidence and no mechanism
   that makes it complete is feasible today. The work restarts only after a
@@ -31,7 +34,7 @@
     a witness.
   - **Certificate:** a positive proof that one record has complete and
     stable evidence. No record type has one today.
-  - **Stable capture:** the bundle cache rule that each captured input keeps
+  - **Stable capture:** the bundle cache rule that each checked path keeps
     its identity and change stamps from its first observation until after
     the compile.
 - **Background:**
@@ -39,10 +42,16 @@
     `main` at `793d0c77d`, eight warm restarts of `examples/basic` averaged
     2,293.75 ms to `serve.ready`. Each start had 39 stylesheet bundles
     without a record, with a span union of 1,433.25 ms on average.
+  - On 2026-11-24, #488 grew the CSS files of Basic from 39 to 50. It also
+    grew the CSS files under `docs/mockups` from 39 to 83. The counts,
+    times, and census of this item predate that change.
   - The [read evidence rules](../../docs/protocol/mokly-sidecar-postcss.md#read-evidence)
     report incomplete coverage for every PostCSS result. The record type has
     a consistency check for reuse inside one process, not a durable
     certificate.
+  - The [stable capture rule](../../docs/protocol/mokly-base-cache.md#stable-capture)
+    checks each directory on the path to a recorded input. It also checks
+    each recorded configuration or manifest file.
   - The [prepared context rules](../../docs/protocol/mokly-sidecar-postcss.md#prepared-contexts)
     now state the decision in force: no process keeps a stylesheet bundle or
     a PostCSS result for a later process. They reject reuse under an age
@@ -55,6 +64,9 @@
     plugin configuration reads as private evidence. This closes the dropped
     Browserslist-read bug. Coverage remains incomplete, so this correction
     supplies no complete and stable certificate for a stored PostCSS result.
+  - Changes lists the screens, pages, and documents that differ between the
+    working tree and the base commit. First Changes is the first Changes
+    result of a Serve process, ready or unavailable.
 - **Problem:** No stored record can prove that a later process checks every
   input that its compile read. So a strict store can admit no PostCSS
   record, and no core-only record has a certificate yet.
@@ -69,9 +81,14 @@
   - **B.** Run a feasibility study of a complete PostCSS process boundary
     with deterministic replay. The study names the mechanism, the supported
     platforms, the native plugin behaviour, and the fallback. It reopens the
-    decision that keeps native plugins compatible. Bring the parked design
-    back to the user with the result. Effort: Medium for the study, Large
-    for the build.
+    decision that keeps native plugins compatible, under
+    [Incomplete Coverage](../../docs/protocol/mokly-sidecar-postcss.md#incomplete-coverage).
+    Under that decision, Mokly records a witness only for each read that it
+    observes. Mokly then reports the coverage of every PostCSS result as
+    `incomplete`. The decision rejected enforced immutable inputs, because
+    they need a separate isolation and input-domain contract. Bring the
+    parked design back to the user with the result. Effort: Medium for the
+    study, Large for the build.
   - **C.** Certify core-only records first, under
     [certified-core-stylesheet-records.md](./certified-core-stylesheet-records.md).
     It can help catalogues without PostCSS. It gives Basic under 0.02 s.
@@ -113,6 +130,18 @@
     source of the stylesheet bytes and digest for Serve, build, and comparison
     reads, and it can reach `crates/mokly-render/src/stylesheet_store.rs`.
     That is the store of this item, so design the two changes together.
+  - [basic-stylesheet-chain.md](./basic-stylesheet-chain.md): it names this
+    store as its option F, for the same warm Basic stylesheet time before
+    `serve.ready`.
+  - [stylesheet-key-unread-settings.md](./stylesheet-key-unread-settings.md):
+    the same settings key holds unread fields such as `review`, so a stored
+    entry would miss when such a field changes.
+  - [ancestor-churn-disables-durable-capture.md](./ancestor-churn-disables-durable-capture.md):
+    an unrelated change in an ancestor folder defeats the stable capture rule,
+    which the parked admission of this store reuses.
+  - [postcss-inventory-hashes-esbuild-binary.md](./postcss-inventory-hashes-esbuild-binary.md):
+    its fix drops the 11 MB esbuild binary from the read inventory, which a
+    stored record would digest again at each restart.
 - **Recommendation:** B, before any store code. Only a proven boundary can
   admit a PostCSS record, and the study is the smallest step that shows
   whether one exists.
@@ -331,11 +360,11 @@ complete inventory.
 The census ran on runtime `d5f53f82c` with a release native core of SHA-256
 `ee37da15096d07675aefd1600c252b1760fb520a655233c5698eb711a744bd2f`.
 
-| Catalogue                                                            | Roots | Roots with PostCSS | Core-only candidates | Certified today |
-| -------------------------------------------------------------------- | ----: | -----------------: | -------------------: | --------------: |
-| Basic, `examples/basic/mokly.config.json`                            |    39 |                 36 |                    3 |               0 |
-| Current monorepo cloud, `mokly.config.json`                          |   161 |                  0 |                  161 |               0 |
-| Isolated `mokly-cloud` at `194fdb789b243ca649a592c6488e8d56b0a32be5` |    60 |                  0 |                   60 |               0 |
+| Catalogue                                                                     | Roots | Roots with PostCSS | Core-only candidates | Certified today |
+| ----------------------------------------------------------------------------- | ----: | -----------------: | -------------------: | --------------: |
+| Basic, `examples/basic/mokly.config.json`                                     |    39 |                 36 |                    3 |               0 |
+| Current monorepo cloud, `mokly.config.json`                                   |   161 |                  0 |                  161 |               0 |
+| Isolated `mokly-ai/mokly-cloud` at `194fdb789b243ca649a592c6488e8d56b0a32be5` |    60 |                  0 |                   60 |               0 |
 
 - Basic makes 38 PostCSS calls. Its 3 core-only roots run no PostCSS,
   although the configuration names a PostCSS module. Admission is therefore
@@ -579,9 +608,10 @@ known limit of the stable capture rule.
   the installation root, and the built package files. Reuse it from a
   JavaScript bundle result. Without JavaScript, get it without running
   PostCSS. A typed sidecar request keeps Rust as its type owner.
-- Measure cloud timing on the isolated `mokly-cloud` checkout at
-  `194fdb789b243ca649a592c6488e8d56b0a32be5`, and leave other checkouts
-  unchanged. Keep its 60 roots apart from the 161 roots of the monorepo.
+- Measure cloud timing on an isolated checkout of the archived repository
+  `mokly-ai/mokly-cloud` at `194fdb789b243ca649a592c6488e8d56b0a32be5`. Leave
+  other checkouts unchanged. Keep its 60 roots apart from the 161 roots of the
+  monorepo.
 
 ## Parked test plan
 
@@ -637,3 +667,13 @@ in-process evidence tests.
   Build byte proof, the Basic HTTP proof, restart workloads, interleaved
   timing, encoded sizes, check costs, and memory. Add no sleep, retry,
   elapsed-time assertion, or skipped check.
+  - The four-fixture Build byte proof builds Basic, the cloud catalogue of
+    the root `mokly.config.json`, and the large HTML and React fixtures with
+    `--strict --no-changes --sidecars 2`. `npm run fixture:large` generates
+    the large fixtures. Every path, size, digest, and raw body of the
+    candidate must match the control.
+  - The Basic HTTP proof serves `examples/basic` through a cold start, a warm
+    restart, a label edit, a class add, a class removal, and a restore. In
+    each stage, the raw HTTP body of each document, CSS root, and asset must
+    match the control.
+  - #464 ran both proofs before its merge on 2026-11-21.

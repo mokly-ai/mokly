@@ -22,7 +22,8 @@
 - **Shared assumptions:** Marked edits still capture and store nothing. Source: the Serve edit rule of `docs/protocol/mokly-sidecar-recipes.md`. The use of Node's extension parser is a code choice. B drops it.
 - **Wider fix:** B fixes this bounded suffix derivation. A copied resolver model still requires source audits when esbuild changes.
 - **Previous examples:** The same extension parser omitted preferred candidates in the plan collector. Its actual-core probe selected the wrong module until the Serve plan branch corrected the suffix rule.
-- **Related:** [marked-package-entry-targets.md](./marked-package-entry-targets.md) uses the same marked scan but concerns an unobserved earlier package entry target. Each correction can merge alone.
-  [serve-plan-per-import-evidence.md](./serve-plan-per-import-evidence.md) records the blocked structural alternative for plan admission. It does not replace this marked scan.
+- **Related:**
+  - [marked-package-entry-targets.md](./marked-package-entry-targets.md) uses the same marked scan but concerns an unobserved earlier package entry target. Each correction can merge alone. [serve-plan-per-import-evidence.md](./serve-plan-per-import-evidence.md) records the blocked structural alternative for plan admission. It does not replace this marked scan.
+  - [marked-scope-read-reuse.md](./marked-scope-read-reuse.md): the same `mappedSelection` probes. A reuse of mapped selections must match the rewrite candidates that this fix changes.
 - **Recommendation:** B. It preserves exactness and removes the unnecessary reuse miss.
 - **Action:** fix after merge, apply B. First reproduce the marked reuse miss through its public boundary. The independent review confirmed the source mismatch but ran no marked scan probe.

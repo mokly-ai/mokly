@@ -8,11 +8,13 @@ import {
   compactRanges,
   type ProbeMetadata,
 } from "../probe/metadata.js";
+import type { WireVersion } from "../probe/schema.js";
 import {
   BYTE_LIMIT,
   CANVAS_EVENTS,
   DEFAULT_EVENTS,
   EVENTS,
+  VERSION_5_EVENTS,
   type ProbeEventType,
 } from "../probe/values.js";
 
@@ -43,13 +45,21 @@ export function knownKey(usage: ProbeMetadata, key: string): boolean {
 }
 const NAVIGATION_AND_CANVAS = ["navigation", ...CANVAS_EVENTS] as const;
 
-/** Navigation and canvas input are independent of inspection evidence. */
+/**
+ * Navigation and canvas input are independent of inspection evidence. The
+ * plain wheel goes to the canvas only while `canvasScroll` asks for it too.
+ */
 export function frameEvents(
   usage: ProbeMetadata,
   canvasInput?: boolean,
+  canvasScroll?: boolean,
 ): readonly ProbeEventType[] {
-  if (canvasInput === true) return usage.error ? NAVIGATION_AND_CANVAS : EVENTS;
-  return usage.error ? ["navigation"] : DEFAULT_EVENTS;
+  if (canvasInput !== true)
+    return usage.error ? ["navigation"] : DEFAULT_EVENTS;
+  const events = usage.error ? NAVIGATION_AND_CANVAS : EVENTS;
+  return canvasScroll === true
+    ? events
+    : events.filter((event) => event !== "canvas-scroll");
 }
 export function validateBoundaryUsage(
   boundaries: readonly InstanceBoundary[],
@@ -69,4 +79,14 @@ export function validateBoundaryUsage(
       )
     );
   });
+}
+/** The events of `events` that a probe of wire `version` knows. */
+export function wireEvents(
+  events: readonly ProbeEventType[],
+  version: WireVersion,
+): readonly ProbeEventType[] {
+  if (version === 5) return events;
+  return events.filter(
+    (type) => !VERSION_5_EVENTS.some((name) => name === type),
+  );
 }

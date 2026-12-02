@@ -5,13 +5,16 @@
  * `listenForCanvasInput`. The input moves the canvas of
  * `CanvasControlContext` that holds the frame, and the keys of the shell go
  * to the shell. While a document of the frame reports keyboard focus, the
- * frame shows the focus glow.
+ * frame shows the focus glow. A press in a document of the frame, or a move
+ * into it by Tab, makes the frame the canvas's active frame, and a frame that
+ * is not active forwards its plain wheel, which pans the canvas.
  */
 
-import { useCallback, useContext, useState } from "react";
+import { useCallback, useContext, useEffect, useState } from "react";
 
 import type { CanvasInputEvent } from "@mokly/frame/internal";
 
+import { CanvasActiveFrameContext } from "./canvas_active_frame.js";
 import { isShellKey, routeFrameInput, sendShellKey } from "./canvas_input.js";
 import { CanvasControlContext } from "./canvas_stage.js";
 
@@ -32,28 +35,49 @@ function focusChange(
 }
 
 /**
- * The listener of a canvas frame's documents, and whether one of them shows
- * keyboard focus. Their wheel, pinch and zoom keys move the canvas that
- * holds the frame: a wheel or a pinch zooms about its point in `frame`, and
- * about the stage's centre when the caller names no frame. Escape and the
- * search keys go to the shell from `frame`, or from the canvas when the
- * caller names no frame, as if they were pressed there; the shell needs no
- * canvas for them. `canvas-focus` with `visible` lights the glow for the
- * document in `frame`, and `canvas-blur` or a focus without `visible` puts
- * it out for that document, so a frame whose two layers each hold a
- * document keeps the glow while either shows focus. The mount hook of a
- * live frame sends `canvas-blur` when it disposes of or replaces the
- * document's mount.
+ * The listener of a canvas frame's documents, whether one of them shows
+ * keyboard focus, and whether they forward the plain wheel. Their wheel,
+ * pinch and zoom keys move the canvas that holds the frame: a wheel or a
+ * pinch zooms about its point in `frame`, and about the stage's centre when
+ * the caller names no frame. Escape and the search keys go to the shell from
+ * `frame`, or from the canvas when the caller names no frame, as if they
+ * were pressed there; the shell needs no canvas for them. `canvas-focus`
+ * with `visible` lights the glow for the document in `frame`, and
+ * `canvas-blur` or a focus without `visible` puts it out for that document,
+ * so a frame whose two layers each hold a document keeps the glow while
+ * either shows focus. The mount hook of a live frame sends `canvas-blur`
+ * when it disposes of or replaces the document's mount.
+ *
+ * `key` names the frame among the frames of its canvas, and the panes of
+ * one comparison frame share it, so they are active together. A
+ * `canvas-press`, a `canvas-focus` with `visible` and a `selected` that turns
+ * true make the frame active. `forwardScroll` is true while the canvas holds
+ * another active frame or none, and false outside a canvas.
  */
-export function useCanvasFrameInput(): {
+export function useCanvasFrameInput(
+  key: string,
+  selected = false,
+): {
   focusVisible: boolean;
+  forwardScroll: boolean;
   listener: (event: CanvasInputEvent, frame?: HTMLIFrameElement) => void;
 } {
   const control = useContext(CanvasControlContext);
+  const active = useContext(CanvasActiveFrameContext);
+  const activate = active?.activate;
   const [focused, setFocused] = useState<Focused>(() => new Set());
+  useEffect(() => {
+    if (selected) activate?.(key);
+  }, [activate, key, selected]);
   const listener = useCallback(
     (event: CanvasInputEvent, frame?: HTMLIFrameElement) => {
       const element = frame ?? null;
+      if (
+        event.type === "canvas-press" ||
+        (event.type === "canvas-focus" && event.visible)
+      )
+        activate?.(key);
+      if (event.type === "canvas-press") return;
       if (event.type === "canvas-focus")
         setFocused((current) => focusChange(current, element, event.visible));
       else if (event.type === "canvas-blur")
@@ -66,7 +90,11 @@ export function useCanvasFrameInput(): {
       } else if (control)
         routeFrameInput(control, { type: event.type, key: event.key }, element);
     },
-    [control],
+    [activate, control, key],
   );
-  return { focusVisible: focused.size > 0, listener };
+  return {
+    focusVisible: focused.size > 0,
+    forwardScroll: active ? !active.active(key) : false,
+    listener,
+  };
 }

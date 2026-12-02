@@ -34,5 +34,6 @@
   - The deleted item `merged-plans-still-say-active.md` had the same class: live content that the follow-up list did not count. The plans migration of 2026-10-30 moved that content into follow-up items.
   - `plans/follow-ups/doc-splits-have-no-removal-audit.md`, the split-audit choice that the doc-fixes item first held as a paragraph.
   - `plans/follow-ups/query-parsers-bypass-contract-types.md`, same class. Its task stayed outside the follow-up list until the plans migration, as the previous examples above say.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same code. Its option B adds a report mode to `follow-ups.sh`, whose list options B and D here change.
 - **Recommendation:** D. It fixes the rules and the score where every repository reads them.
 - **Action:** ask the user, because condition 6 holds: the item is about process, and the change lives in the shared skills repository.

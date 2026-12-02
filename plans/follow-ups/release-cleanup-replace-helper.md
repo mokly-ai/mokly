@@ -45,6 +45,10 @@
 - **Wider fix:** A. One function then holds the rule for every owner.
 - **Previous examples:** The return warm-up branch made `Pool::replace` from
   two copies in `pool_exchange.rs` and `pool.rs`.
+- **Related:**
+  - [sidecar-maintenance-admission.md](./sidecar-maintenance-admission.md):
+    the same code. That item counts the slots that `clean_idle` takes in Serve
+    admission.
 - **Recommendation:** A. It removes the copy without a new handle.
 - **Action:** fix after merge, apply A, because the copy is older than the
   branch that found it and changes no behaviour.

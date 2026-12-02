@@ -47,6 +47,11 @@ type ViewEntry = Extract<
 export interface ViewFrameInput {
   entry: ViewEntry;
   fragment?: string | undefined;
+  /**
+   * Whether the frame's document forwards its plain wheel to the canvas,
+   * because the frame is not the canvas's active frame.
+   */
+  forwardScroll?: boolean | undefined;
   /** Receives the canvas input of the frame's document, on a canvas. */
   onCanvasInput?: CanvasInputListener | undefined;
   /** Hears once for each document that the frame mounts, when it is ready. */
@@ -101,6 +106,7 @@ export function useViewFrame(input: ViewFrameInput) {
     enabled: store.interactive,
     generation,
     identity,
+    forwardScroll: input.forwardScroll,
     layout: { stage: input.stage },
     onCanvasInput: input.onCanvasInput,
     onReady: input.onReady,

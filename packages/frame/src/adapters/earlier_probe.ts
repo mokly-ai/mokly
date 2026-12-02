@@ -1,34 +1,48 @@
 import { boundedJson, object, shape } from "../probe/values.js";
 
 /**
- * The wire version of the frame probe that the Mokly release before wire
- * version 4 embeds in its pages. A page built with that release answers only
- * a handshake of this version.
+ * The wire versions of the frame probe that earlier Mokly releases embed in
+ * their pages. A page built with such a release answers only a handshake of
+ * its own version. The adapter runs a session of version 4, whose probe lacks
+ * only the plain-wheel forwarding and the press report, and rejects a page
+ * of version 3.
  */
-const EARLIER_VERSION = 3;
+export type EarlierVersion = 3 | 4;
 
 const CHANNEL = "mokly-frame-probe";
 
-/**
- * The handshake of the earlier probe and, right after it, its disposal. A
- * current probe ignores both. An earlier probe answers the handshake with
- * `ready` and then stops the work that the handshake started, because the
- * mount never runs its session.
- */
-export const earlierHandshake = (nonce: string): readonly string[] =>
-  (["hello", "dispose"] as const).map((type) =>
-    JSON.stringify({ channel: CHANNEL, version: EARLIER_VERSION, nonce, type }),
-  );
+const message = (version: EarlierVersion, nonce: string, type: string) =>
+  JSON.stringify({ channel: CHANNEL, version, nonce, type });
 
-/** Whether a message is the earlier probe's answer to this mount's handshake. */
-export const earlierReady = (data: unknown, nonce: string): boolean => {
+/**
+ * The handshakes of the earlier probes: the version 4 `hello`, then the
+ * version 3 `hello` and, right after it, its disposal. A current probe
+ * ignores all three. A version 4 probe answers its `hello` with `ready` and
+ * runs the session. A version 3 probe answers with `ready` and then stops the
+ * work that the handshake started, because the mount never runs its session.
+ */
+export const earlierHandshake = (nonce: string): readonly string[] => [
+  message(4, nonce, "hello"),
+  message(3, nonce, "hello"),
+  message(3, nonce, "dispose"),
+];
+
+/**
+ * The earlier version whose probe answered this mount's handshake, or
+ * `undefined` when the message is no such answer.
+ */
+export const earlierReady = (
+  data: unknown,
+  nonce: string,
+): EarlierVersion | undefined => {
   const value = boundedJson(data);
-  return (
-    object(value) &&
-    shape(value, 4) &&
-    value.channel === CHANNEL &&
-    value.version === EARLIER_VERSION &&
-    value.nonce === nonce &&
-    value.type === "ready"
-  );
+  if (
+    !object(value) ||
+    !shape(value, 4) ||
+    value.channel !== CHANNEL ||
+    value.nonce !== nonce ||
+    value.type !== "ready"
+  )
+    return;
+  return value.version === 3 || value.version === 4 ? value.version : undefined;
 };

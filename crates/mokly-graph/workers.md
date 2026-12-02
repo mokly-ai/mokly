@@ -10,7 +10,8 @@ workers, the completion of a miss, and the shared finish.
 
 `schedule_comparison_tasks` runs a caller's `ComparisonTask` once for every
 index on the generation's render workers. It returns when every index has run.
-The caller sizes each of these calls by `comparison_parallelism`.
+The workers run at most `comparison_parallelism` indexes at once, so one call
+can pass every index. Each task bounds what it keeps for its index.
 
 `schedule_comparison_stream` runs a `ComparisonTask` as one ordered stream. Its
 `ComparisonConsumer` admits each index into a slot that the caller owns. The

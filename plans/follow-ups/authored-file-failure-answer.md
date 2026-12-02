@@ -97,7 +97,12 @@
   option C uses the same two error kinds as option C here.
   `plans/follow-ups/verified-copy-error-side.md`, the same Serve cause: it
   types the write failure of a verified copy, which the generated-asset half
-  here needs.
+  here needs. `plans/follow-ups/empty-tmpdir-puts-scratch-in-checkout.md`,
+  the same failed copy: with an empty `TMPDIR` in a read-only checkout, each
+  asset copy fails, and Serve gives the answer that this item decides.
+  `plans/follow-ups/publish-directory-hint-misleads-system-services.md`, the
+  same hint text: options C and D here copy the hint of the publish
+  allocation failure, which that item can change.
 - **Recommendation:** C. It names the real cause of each failure, and it
   gives the `TMPDIR` hint only when the temporary storage failed, as the
   publish rule does. D also aligns the generated assets, but it changes an
