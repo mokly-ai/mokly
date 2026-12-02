@@ -8,6 +8,9 @@ under [follow-ups](./follow-ups/).
 
 ## Active Plans
 
+- [Batched plan reservation](./batched-plan-reservation.md) — reserve the
+  files of an upload plan with set-based statements of at most 1,000 rows, in
+  the canonical blob lock order.
 - [Loading states match their content](./loading-states-match-content.md) —
   draw each wait of the app in the layout that it waits for, and show each
   write's wait on its own control.
