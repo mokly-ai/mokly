@@ -15,5 +15,6 @@
 - **Left out:** A test for the class of drift. It needs the user's approval and a shared check removes the drift itself.
 - **Wider fix:** A.
 - **Previous examples:** None found.
+- **Related:** [frame-wire-version-names-two-request-sets.md](./frame-wire-version-names-two-request-sets.md): the same code. Its options B and E change the shape of `ready`, and its option C adds a version 6 `ready`, so the checks that A merges change with them.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A, because it touches the current wire schema.

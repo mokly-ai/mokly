@@ -268,3 +268,7 @@
     This task answers 426 for an unsupported version and 400 or 422 for a
     failed check. So whichever of the two items lands second must check the
     answer that each reader error gets.
+  - [version-failure-card-offers-only-reload.md](./version-failure-card-offers-only-reload.md)
+    shares a cause: until this task lands, an upload with an older entry
+    detail version is stored and shows the version failure card, whose only
+    action cannot open another publication.

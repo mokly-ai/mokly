@@ -73,3 +73,6 @@
   - [cloud-gzip-measurement.md](./cloud-gzip-measurement.md) measures a
     first and a repeated publication too. One pair of publications can
     serve both tasks.
+  - [publish-proof-needs-compatible-release.md](./publish-proof-needs-compatible-release.md)
+    shares a window: a released CLI gets HTTP 426 from a deployed receiver
+    until an npm release writes the formats that the receiver reads.
