@@ -148,6 +148,54 @@ fn a_later_row_claimed_by_two_guesses_leaves_both_changed() {
 }
 
 #[test]
+fn a_claim_that_leads_all_other_qualifying_claims_gets_the_guess() {
+    let earlier = map(&[
+        row("button").text("Same"),
+        row("button").id("old").class("shared").text("Same"),
+        row("button").class("shared").text("Third"),
+    ]);
+    let later = map(&[
+        row("button").id("new").class("shared").text("Same"),
+        row("button").class("other").text("Other"),
+    ]);
+    // The three claims score 50, 65, and 45 for row 0. Each scores 30 for row 1.
+    assert_eq!(
+        align(&earlier, &later),
+        [
+            ElementMatch::Changed,
+            ElementMatch::Matched {
+                element: 0,
+                score: 65
+            },
+            ElementMatch::Changed,
+        ]
+    );
+}
+
+#[test]
+fn a_short_lead_between_qualifying_claims_leaves_both_changed() {
+    let earlier = map(&[
+        row("button").class("fixed").text("Same"),
+        row("button").text("Same"),
+        row("button").class("action").text("Third"),
+    ]);
+    let later = map(&[
+        row("button").class("fixed").text("Same"),
+        row("button").class("action").text("Same"),
+        row("button").class("other").text("Other"),
+    ]);
+    // The claims score 50 and 45 for row 1. Each scores 30 for row 2.
+    assert_eq!(
+        align(&earlier, &later),
+        [
+            ElementMatch::Present { element: 0 },
+            ElementMatch::Changed,
+            ElementMatch::Changed,
+        ]
+    );
+}
+
+#[test]
 fn equal_local_names_in_different_namespaces_do_not_score() {
     let earlier = map(&[row("a").namespace(1).class("link").text("Before")]);
     let later = map(&[row("a").class("link").text("After")]);

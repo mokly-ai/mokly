@@ -81,6 +81,9 @@ fn number_body<'a>(map: &mut ElementMapV1, nodes: &'a [Node], element_limit: usi
         let owner = frame.region;
         match node {
             Node::Element(element) => {
+                if element.is_html() && element.name == "template" {
+                    continue;
+                }
                 let number = map.rows.len();
                 if number >= element_limit {
                     return None;
@@ -105,8 +108,7 @@ fn number_body<'a>(map: &mut ElementMapV1, nodes: &'a [Node], element_limit: usi
                     }),
                     FNV1A_OFFSET_BASIS,
                 ));
-                let opaque =
-                    element.is_html() && matches!(element.name.as_str(), "template" | "noscript");
+                let opaque = element.is_html() && element.name == "noscript";
                 if !opaque && !element.children.is_empty() {
                     open.push(OpenElement {
                         number,
@@ -206,6 +208,9 @@ impl TextDigest {
     }
 }
 
+#[cfg(test)]
+#[path = "_tests_/element_map_template_tests.rs"]
+mod element_map_template_tests;
 #[cfg(test)]
 #[path = "_tests_/element_map_tests.rs"]
 mod element_map_tests;

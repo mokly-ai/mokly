@@ -1,10 +1,12 @@
 //! Version gates must run before any current-format payload decoding.
 
+use crate::element_map;
 use crate::readers::{ReadError, deployment, detail, detail_lenient, index, index_lenient, live};
 use crate::versions;
 
 #[test]
 fn all_versioned_boundaries_reject_versions_before_payloads() {
+    #[derive(Clone, Copy, Debug)]
     enum Reader {
         Index,
         IndexLenient,
@@ -12,6 +14,21 @@ fn all_versioned_boundaries_reject_versions_before_payloads() {
         Detail,
         DetailLenient,
         Live,
+        ElementMap,
+    }
+
+    impl Reader {
+        fn read(self, text: &str) -> Result<(), ReadError> {
+            match self {
+                Self::Index => index(text).map(|_| ()),
+                Self::IndexLenient => index_lenient(text).map(|_| ()),
+                Self::Deployment => deployment(text).map(|_| ()),
+                Self::Detail => detail(text).map(|_| ()),
+                Self::DetailLenient => detail_lenient(text).map(|_| ()),
+                Self::Live => live(text).map(|_| ()),
+                Self::ElementMap => element_map::read(text.as_bytes()).map(|_| ()),
+            }
+        }
     }
     let readers = [
         ("catalogue index", versions::CATALOGUE_INDEX, Reader::Index),
@@ -32,40 +49,37 @@ fn all_versioned_boundaries_reject_versions_before_payloads() {
             Reader::DetailLenient,
         ),
         ("live descriptor", versions::LIVE_DESCRIPTOR, Reader::Live),
+        ("element map", versions::ELEMENT_MAP, Reader::ElementMap),
     ];
     for (boundary, expected, reader) in readers {
         for version in (0..expected).chain([expected + 1, 999]) {
             let text = format!(
                 r#"{{"schemaVersion":{version},"identity":false,"entry":42,"render":null}}"#
             );
-            let error = match reader {
-                Reader::Index => index(&text).map(|_| ()),
-                Reader::IndexLenient => index_lenient(&text).map(|_| ()),
-                Reader::Deployment => deployment(&text).map(|_| ()),
-                Reader::Detail => detail(&text).map(|_| ()),
-                Reader::DetailLenient => detail_lenient(&text).map(|_| ()),
-                Reader::Live => live(&text).map(|_| ()),
-            };
-            assert!(matches!(
-                error,
-                Err(ReadError::Version { boundary: actual, expected: found, .. })
-                    if actual == boundary && found == expected
-            ));
+            let error = reader.read(&text);
+            assert!(
+                matches!(
+                    error,
+                    Err(ReadError::Version { boundary: actual, expected: found, received: Some(received) })
+                        if actual == boundary && found == expected && received == u64::from(version)
+                ),
+                "{reader:?} with {text}: {error:?}"
+            );
         }
         for text in [
             "{}".to_owned(),
             format!(r#"{{"schemaVersion":"{expected}"}}"#),
             format!(r#"{{"schemaVersion":{expected}.0}}"#),
         ] {
-            let error = match reader {
-                Reader::Index => index(&text).map(|_| ()),
-                Reader::IndexLenient => index_lenient(&text).map(|_| ()),
-                Reader::Deployment => deployment(&text).map(|_| ()),
-                Reader::Detail => detail(&text).map(|_| ()),
-                Reader::DetailLenient => detail_lenient(&text).map(|_| ()),
-                Reader::Live => live(&text).map(|_| ()),
-            };
-            assert!(matches!(error, Err(ReadError::Version { .. })));
+            let error = reader.read(&text);
+            assert!(
+                matches!(
+                    error,
+                    Err(ReadError::Version { boundary: actual, expected: found, received: None })
+                        if actual == boundary && found == expected
+                ),
+                "{reader:?} with {text}: {error:?}"
+            );
         }
     }
 }

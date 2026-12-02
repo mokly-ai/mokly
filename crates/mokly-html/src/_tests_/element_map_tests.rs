@@ -30,17 +30,17 @@ fn body_numbers_preserve_foreign_names_and_skip_only_html_inert_content() {
         "<math><mi>π</mi></math></DIV><div id=''>tail</div></body>",
     ))));
     let map = build(&document, MAX_ELEMENTS).unwrap();
-    assert_eq!(map.count, 12);
-    assert_eq!(map.tag_checksum, 118_410_882);
+    assert_eq!(map.count, 11);
+    assert_eq!(map.tag_checksum, 891_744_488);
     assert_eq!(
         map.strings,
         [
             "div",
             "same",
-            "template",
             "noscript",
             "svg",
             "linearGradient",
+            "template",
             "g",
             "math",
             "mi",
@@ -52,15 +52,14 @@ fn body_numbers_preserve_foreign_names_and_skip_only_html_inert_content() {
         [
             ElementRow(0, 0, None, None, Some(1), Some(1), None, EMPTY_TEXT),
             ElementRow(2, 0, Some(0), None, None, None, None, EMPTY_TEXT),
-            ElementRow(3, 0, Some(0), None, None, None, None, EMPTY_TEXT),
-            ElementRow(4, 1, Some(0), None, None, None, None, EMPTY_TEXT),
-            ElementRow(5, 1, Some(3), None, None, None, None, EMPTY_TEXT),
-            ElementRow(2, 1, Some(3), None, None, None, None, EMPTY_TEXT),
-            ElementRow(6, 1, Some(5), None, None, None, None, 1_438_568_559),
-            ElementRow(3, 1, Some(3), None, None, None, None, EMPTY_TEXT),
-            ElementRow(6, 1, Some(7), None, None, None, None, 3_305_273_357),
+            ElementRow(3, 1, Some(0), None, None, None, None, EMPTY_TEXT),
+            ElementRow(4, 1, Some(2), None, None, None, None, EMPTY_TEXT),
+            ElementRow(5, 1, Some(2), None, None, None, None, EMPTY_TEXT),
+            ElementRow(6, 1, Some(4), None, None, None, None, 1_438_568_559),
+            ElementRow(2, 1, Some(2), None, None, None, None, EMPTY_TEXT),
+            ElementRow(6, 1, Some(6), None, None, None, None, 3_305_273_357),
             ElementRow(7, 2, Some(0), None, None, None, None, EMPTY_TEXT),
-            ElementRow(8, 2, Some(9), None, None, None, None, 3_450_233_754),
+            ElementRow(8, 2, Some(8), None, None, None, None, 3_450_233_754),
             ElementRow(0, 0, None, None, Some(9), None, None, 255_436_899),
         ]
     );
@@ -219,7 +218,7 @@ fn ready_empty_body_has_an_empty_map_and_pending_usage_has_none() {
     assert_eq!(build(&document, MAX_ELEMENTS), None);
 }
 
-fn composed(mut tree: Vec<Node>) -> Composed {
+pub(super) fn composed(mut tree: Vec<Node>) -> Composed {
     let ranges = regions::number(&mut tree);
     Composed {
         tree,

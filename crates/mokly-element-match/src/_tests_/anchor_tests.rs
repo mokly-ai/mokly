@@ -172,15 +172,15 @@ fn the_same_text_in_different_namespaces_cannot_certify_a_move() {
 }
 
 #[test]
-fn a_unique_unchanged_textless_element_can_move_past_its_siblings() {
+fn a_textless_element_moves_past_siblings_that_stay_present() {
     let earlier = map(&[row("img").class("portrait"), row("header"), row("footer")]);
     let later = map(&[row("header"), row("footer"), row("img").class("portrait")]);
     assert_eq!(
         align(&earlier, &later),
         [
             ElementMatch::Moved { element: 2 },
-            ElementMatch::Moved { element: 0 },
-            ElementMatch::Moved { element: 1 },
+            ElementMatch::Present { element: 0 },
+            ElementMatch::Present { element: 1 },
         ]
     );
 }

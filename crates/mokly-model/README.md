@@ -212,7 +212,8 @@ with the `test-support` feature in their dev-dependencies.
 - [`src/deployment.rs`](./src/deployment.rs) defines `DeploymentFileV1`, the
   static deployment identity file.
 - [`src/element_map.rs`](./src/element_map.rs) defines `ElementMapV1`,
-  its tuple records, the `read` version gate, and the shared FNV-1a hash functions.
+  its tuple records, the `read` version gate, and the shared FNV-1a hash
+  functions. `ElementMapV1::encode_canonical` writes a map within a byte budget.
 - [`src/routes.rs`](./src/routes.rs) derives the element map path from a
   document key and reads the key back from the path.
 - [`src/public_index.rs`](./src/public_index.rs) and

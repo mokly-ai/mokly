@@ -11,7 +11,6 @@ use mokly_html::{
     controls, element_map, links, markdown, normalization, safety, serialize, url_safety,
 };
 use mokly_model::axes::Viewport;
-use mokly_model::canonical;
 use mokly_model::catalogue::{EntryContent, ModelEntry};
 use mokly_model::element_map::MAX_ELEMENTS;
 use mokly_model::output::validation::FILE_LIMIT;
@@ -92,9 +91,7 @@ pub(crate) fn encode_elements(
     element_limit: usize,
     byte_limit: usize,
 ) -> Option<Arc<[u8]>> {
-    let map = element_map::build(document, element_limit)?;
-    let json = canonical::to_string(&map).ok()?;
-    (json.len() <= byte_limit).then(|| Arc::from(json.into_bytes()))
+    element_map::build(document, element_limit)?.encode_canonical(byte_limit)
 }
 
 fn check_anchors(nodes: &[Node], anchors: &BTreeSet<String>, route: &str) -> Result<()> {

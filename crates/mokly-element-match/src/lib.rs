@@ -3,6 +3,7 @@
 #![doc = include_str!("../README.md")]
 
 mod alignment;
+mod anchor_chain;
 mod anchors;
 mod identities;
 mod regions;
@@ -14,6 +15,12 @@ pub use alignment::{ElementMatch, align};
 #[cfg(test)]
 #[path = "_tests_/anchor_tests.rs"]
 mod anchor_tests;
+#[cfg(test)]
+#[path = "_tests_/bracket_tests.rs"]
+mod bracket_tests;
+#[cfg(test)]
+#[path = "_tests_/crossing_run_tests.rs"]
+mod crossing_run_tests;
 #[cfg(test)]
 #[path = "_tests_/fixtures.rs"]
 mod fixtures;

@@ -116,19 +116,41 @@ async fn control_render_sends_the_bytes_prepared_off_the_request_thread() {
 }
 
 #[tokio::test]
-async fn control_render_delivers_the_view_when_the_map_exceeds_the_preview_budget() {
+async fn control_render_admits_the_view_and_map_at_their_exact_budget_limits() {
+    let map = serde_json::from_slice(COMPONENT_MAP).unwrap();
+    let fixed_clock = clock();
+    for (budget, elements) in [
+        (630, map),         // 80 file bytes + 550 response bytes with the map.
+        (629, Value::Null), // 80 + 550 - 1.
+        (498, Value::Null), // 80 file bytes + 418 response bytes without the map.
+    ] {
+        let previews = Arc::new(MemoryPreviews::with_byte_limit(
+            fixed_clock.clone(),
+            "bundle".into(),
+            budget,
+        ));
+        let (app, render) = preview_request(Some(COMPONENT_MAP), previews);
+        let response = app.clone().oneshot(render).await.unwrap();
+        assert_eq!(response.status(), StatusCode::OK, "budget {budget}");
+        let result: Value = serde_json::from_slice(&body(response).await).unwrap();
+        assert_eq!(result.get("elements"), Some(&elements), "budget {budget}");
+        let url = result["previewUrl"].as_str().unwrap();
+        let response = request(&app, Method::GET, url, &[]).await;
+        assert_eq!(response.status(), StatusCode::OK, "budget {budget}");
+        assert_eq!(body(response).await, "<body></body>", "budget {budget}");
+    }
+
+    let budget = 497; // 80 + 418 - 1.
     let previews = Arc::new(MemoryPreviews::with_byte_limit(
-        clock(),
+        fixed_clock,
         "bundle".into(),
-        530,
+        budget,
     ));
     let (app, render) = preview_request(Some(COMPONENT_MAP), previews);
-    let response = app.clone().oneshot(render).await.unwrap();
-    assert_eq!(response.status(), StatusCode::OK);
-    let result: Value = serde_json::from_slice(&body(response).await).unwrap();
-    assert_eq!(result.get("elements"), Some(&Value::Null));
-    let url = result["previewUrl"].as_str().unwrap();
-    let response = request(&app, Method::GET, url, &[]).await;
-    assert_eq!(response.status(), StatusCode::OK);
-    assert_eq!(body(response).await, "<body></body>");
+    let response = app.oneshot(render).await.unwrap();
+    assert_eq!(
+        response.status(),
+        StatusCode::TOO_MANY_REQUESTS,
+        "budget {budget}"
+    );
 }

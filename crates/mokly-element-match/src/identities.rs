@@ -1,9 +1,42 @@
 //! Identify values that occur exactly once in each owner region.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 use crate::regions::RegionPair;
 use crate::rows::{Row, Signature};
+
+/// Candidate identity pairs, counted over the whole region on each side.
+pub(super) struct IdentityPairs {
+    ids: HashMap<usize, usize>,
+    text: HashMap<usize, usize>,
+    textless: HashMap<usize, usize>,
+}
+
+impl IdentityPairs {
+    pub(super) fn new(pair: &RegionPair<'_>) -> Self {
+        let numbers = |(earlier, later): (&Row<'_>, &Row<'_>)| (earlier.number, later.number);
+        Self {
+            ids: pairs_by(pair, Signature::id).map(numbers).collect(),
+            text: pairs_by(pair, Signature::text_identity)
+                .map(numbers)
+                .collect(),
+            textless: pairs_by(pair, Signature::textless_tag)
+                .filter(|(earlier, later)| earlier.signature == later.signature)
+                .map(numbers)
+                .collect(),
+        }
+    }
+
+    pub(super) fn contains(&self, earlier: usize, later: usize) -> bool {
+        self.in_priority_order()
+            .into_iter()
+            .any(|pairs| pairs.get(&earlier) == Some(&later))
+    }
+
+    fn in_priority_order(&self) -> [&HashMap<usize, usize>; 3] {
+        [&self.ids, &self.text, &self.textless]
+    }
+}
 
 /// Available pairs by unique identity, with one reservation per endpoint.
 #[derive(Default)]
@@ -13,13 +46,13 @@ pub(super) struct Reservations {
 }
 
 impl Reservations {
-    /// Check uniqueness across the whole region and give available ID pairs priority.
-    pub(super) fn new(pair: &RegionPair<'_>, available: impl Fn(usize, usize) -> bool) -> Self {
+    /// Reserve available ID pairs first, then text and textless pairs.
+    pub(super) fn new(
+        identities: &IdentityPairs,
+        available: impl Fn(usize, usize) -> bool,
+    ) -> Self {
         let mut reserved = Self::default();
-        for (earlier, later) in
-            pairs_by(pair, Signature::id).chain(pairs_by(pair, Signature::text_identity))
-        {
-            let (earlier, later) = (earlier.number, later.number);
+        for (&earlier, &later) in identities.in_priority_order().into_iter().flatten() {
             if available(earlier, later)
                 && !reserved.earlier.contains_key(&earlier)
                 && !reserved.later.contains_key(&later)
@@ -35,6 +68,10 @@ impl Reservations {
         self.earlier.into_iter()
     }
 
+    pub(super) fn contains(&self, earlier: usize, later: usize) -> bool {
+        self.earlier.get(&earlier) == Some(&later)
+    }
+
     pub(super) fn conflicts(&self, earlier: usize, later: usize) -> bool {
         self.earlier
             .get(&earlier)
@@ -47,7 +84,7 @@ impl Reservations {
 }
 
 /// Find each pair whose key occurs once on both sides of a region.
-pub(super) fn pairs_by<'rows, 'map, K: Ord>(
+fn pairs_by<'rows, 'map, K: Ord>(
     pair: &'rows RegionPair<'map>,
     key: impl Fn(Signature<'map>) -> Option<K>,
 ) -> impl Iterator<Item = (&'rows Row<'map>, &'rows Row<'map>)> {

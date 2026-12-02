@@ -2,7 +2,8 @@
 
 use std::ops::Range;
 
-use crate::identities::unique;
+use crate::anchor_chain::{self, Weight};
+use crate::identities::{IdentityPairs, unique};
 use crate::rows::{Row, Signature};
 
 #[derive(Clone, Copy)]
@@ -18,7 +19,11 @@ impl<'a, 'map> Span<'a, 'map> {
     }
 }
 
-pub(super) fn find(earlier: &[Row<'_>], later: &[Row<'_>]) -> Vec<(usize, usize)> {
+pub(super) fn find<'evidence>(
+    earlier: &[Row<'_>],
+    later: &[Row<'_>],
+    identities: impl Fn() -> &'evidence IdentityPairs,
+) -> Vec<(usize, usize)> {
     let mut anchors = Vec::new();
     let mut gaps = vec![(
         Span {
@@ -37,7 +42,7 @@ pub(super) fn find(earlier: &[Row<'_>], later: &[Row<'_>]) -> Vec<(usize, usize)
         if anchor_subsequence(earlier, later, &mut anchors) {
             continue;
         }
-        let runs = ordered_runs(earlier.rows, later.rows);
+        let runs = ordered_runs(earlier.rows, later.rows, &identities);
         if runs.is_empty() {
             continue;
         }
@@ -139,9 +144,12 @@ fn runs<'a, 'rows>(rows: &'rows [Row<'a>]) -> impl Iterator<Item = Run<'a>> + us
         })
 }
 
-/// With edits on both sides, require runs unique on both sides and consistent
-/// with the order of every other unique run in this gap.
-fn ordered_runs<'a>(earlier: &[Row<'a>], later: &[Row<'a>]) -> Vec<(Run<'a>, Run<'a>)> {
+/// With edits on both sides, anchor unique runs in every best ordered chain.
+fn ordered_runs<'a, 'evidence>(
+    earlier: &[Row<'a>],
+    later: &[Row<'a>],
+    identities: impl Fn() -> &'evidence IdentityPairs,
+) -> Vec<(Run<'a>, Run<'a>)> {
     let earlier_runs: Vec<_> = runs(earlier).collect();
     let earlier_keys = unique(earlier_runs.iter().map(|run| (run.signature, ())));
     let later_keys = unique(runs(later).map(|run| (run.signature, run)));
@@ -149,29 +157,36 @@ fn ordered_runs<'a>(earlier: &[Row<'a>], later: &[Row<'a>]) -> Vec<(Run<'a>, Run
         .into_iter()
         .filter_map(|run| {
             earlier_keys.get(&run.signature).copied().flatten()?;
-            let later = later_keys.get(&run.signature).copied().flatten()?;
-            Some((run, later))
+            let other = later_keys.get(&run.signature).copied().flatten()?;
+            (run.len == other.len).then_some((run, other))
         })
         .collect();
-    let mut lowest_later = usize::MAX;
-    let clear_after: Vec<_> = candidates
+    if candidates
+        .windows(2)
+        .all(|pair| pair[0].1.start < pair[1].1.start)
+    {
+        return candidates;
+    }
+
+    let identities = identities();
+    let weights: Vec<_> = candidates
         .iter()
-        .rev()
-        .map(|(_, later)| {
-            let clear = later.start < lowest_later;
-            lowest_later = lowest_later.min(later.start);
-            clear
+        .map(|(old, new)| {
+            // Repeated equal rows cannot have a unique identity in their region.
+            let identified = old.len == 1
+                && identities.contains(earlier[old.start].number, later[new.start].number);
+            (
+                new.start,
+                Weight {
+                    without_identity: old.len - usize::from(identified),
+                    rows: old.len,
+                },
+            )
         })
         .collect();
-    let mut highest_later = None;
     candidates
         .into_iter()
-        .zip(clear_after.into_iter().rev())
-        .filter_map(|((earlier, later), clear_after)| {
-            let clear_before = highest_later.is_none_or(|highest| highest < later.start);
-            highest_later =
-                Some(highest_later.map_or(later.start, |highest| later.start.max(highest)));
-            (clear_before && clear_after && earlier.len == later.len).then_some((earlier, later))
-        })
+        .zip(anchor_chain::shared(&weights))
+        .filter_map(|(candidate, shared)| shared.then_some(candidate))
         .collect()
 }

@@ -1,9 +1,9 @@
 //! Score remaining candidates without an order-based tie break.
 
+use std::collections::BTreeMap;
 use std::iter;
 
 use crate::alignment::ElementMatch;
-use crate::identities::unique;
 use crate::regions::RegionPair;
 use crate::rows::Row;
 
@@ -27,6 +27,30 @@ pub(super) struct Guess {
     pub(super) score: u8,
 }
 
+#[derive(Default)]
+struct BestScores {
+    first: Option<Guess>,
+    second: u8,
+}
+
+impl BestScores {
+    fn consider(&mut self, guess: Guess) {
+        if let Some(first) = &self.first {
+            if guess.score <= first.score {
+                self.second = self.second.max(guess.score);
+                return;
+            }
+            self.second = first.score;
+        }
+        self.first = Some(guess);
+    }
+
+    fn qualified(self) -> Option<Guess> {
+        self.first
+            .filter(|guess| guess.score >= MINIMUM && guess.score - self.second >= LEAD)
+    }
+}
+
 pub(super) fn guesses(
     pair: &RegionPair<'_>,
     results: &[ElementMatch],
@@ -45,10 +69,13 @@ pub(super) fn guesses(
             .and_then(|result| result.certain_element());
         let index = available.get_or_insert_with(|| CandidateIndex::new(&pair.later, used));
         let facts = Facts::new(earlier, parent);
-        let guess = best(earlier.number, tag, facts, index, &mut score_count)?;
-        Some((guess.later, guess))
+        best(earlier.number, tag, facts, index, &mut score_count)
     });
-    let guesses = unique(proposed).into_values().flatten();
+    let mut claims: BTreeMap<_, BestScores> = BTreeMap::new();
+    for guess in proposed {
+        claims.entry(guess.later).or_default().consider(guess);
+    }
+    let guesses = claims.into_values().filter_map(BestScores::qualified);
     (guesses, score_count)
 }
 
@@ -69,26 +96,18 @@ fn best(
     }
     let positions = &mut positions[..len];
     positions.sort_unstable();
-    let mut best: Option<Guess> = None;
-    let mut runner_up = 0;
+    let mut scores = BestScores::default();
     for repeated in positions.chunk_by(|left, right| left == right) {
         let later = &index.rows[repeated[0]];
         *score_count += 1;
         let score = facts.score(Facts::new(later, later.parent));
-        if let Some(previous) = &best {
-            if score <= previous.score {
-                runner_up = runner_up.max(score);
-                continue;
-            }
-            runner_up = previous.score;
-        }
-        best = Some(Guess {
+        scores.consider(Guess {
             earlier,
             later: later.number,
             score,
         });
     }
-    best.filter(|guess| guess.score >= MINIMUM && guess.score - runner_up >= LEAD)
+    scores.qualified()
 }
 
 #[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
