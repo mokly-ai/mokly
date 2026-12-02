@@ -185,6 +185,12 @@ export const probeRuntime = (
   };
   on("pointermove", move);
   on("pointerleave", () => move(null));
+  // A press reports at once and keeps its default action, so the press still
+  // reaches the page. A mouse press counts with its primary button only.
+  on("pointerdown", (event) => {
+    if (event.pointerType !== "mouse" || event.button === 0)
+      emit({ type: "canvas-press" });
+  });
   on("click", activate);
   on("auxclick", activate);
   on("keydown", (event) => {

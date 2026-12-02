@@ -49,7 +49,7 @@ function HistoricalFrame({
   /** The removed screen's title. */
   title: string;
 }) {
-  const input = useCanvasFrameInput();
+  const input = useCanvasFrameInput(plan.key);
   if (!plan.view)
     return (
       <CanvasMissingView
@@ -74,6 +74,7 @@ function HistoricalFrame({
       {presentation ? (
         <SnapshotFrame
           canvasInput={input.listener}
+          forwardScroll={input.forwardScroll}
           presentation={presentation}
           title={`${title} — ${plan.viewport} — ${plan.scheme}`}
         />

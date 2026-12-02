@@ -11,7 +11,7 @@
 - **Terms:**
   - **Decision test:** the rule in `outcomes.md` of the `decisions-and-findings` skill that says when an item waits for the user's answer.
   - **Frame probe:** the script that the static build adds to each published page, from `packages/frame/src/probe/index.ts`.
-  - **Probe cap:** the size limit of the frame probe, 12,288 bytes on 2026-12-01, in the section "Delivery Constraints" of `docs/protocol/mokly-frame-probe.md`, which `packages/frame/tests/probe_budget.test.ts` checks.
+  - **Probe cap:** the limit of the frame probe in "Delivery Constraints" of `docs/protocol/mokly-frame-probe.md`, which `packages/frame/tests/probe_budget.test.ts` checks. The limit was 12,288 bytes when the two items below asked for a decision.
 - **Background:**
   - The decision test sends an item to the user when one of its conditions holds.
   - One condition is that the recommended option is blocked. An option that changes a requirement in a protocol doc without a recorded user decision is blocked.
@@ -23,12 +23,13 @@
     - The severity is Low, and the impact is only that the work waits for the answer.
     - The **Action** reason says only that the item is a decision.
   - #634 at 10:45:39Z on 2026-12-01 added `probe-clip-reads-every-ancestor.md` and `probe-nested-range-candidate-search.md`. It left the frame probe at 12,285 bytes, with 3 bytes free under the probe cap.
-  - #633 at 11:26:58Z on the same day cut the probe to 12,251 bytes, as `crates/mkc-mokly-contract/fixtures/inventory.json` recorded then. That left 37 bytes free.
+  - #633 at 11:26:58Z on the same day cut the probe to 12,251 bytes, as `crates/mkc-mokly-contract/fixtures/inventory.json` at `b267fde0e` records. That left 37 bytes free.
   - At commit `aaccbd8a9` of the branch above, both probe items had the kind Needs decision. Each said that its recommended fix may need more than the 37 free bytes. Nobody had counted the bytes of either fix. GitHub keeps that commit in `mokly-ai/mokly`, but no local branch holds it, because #645 merged the branch as one squashed commit. Read it with `gh api repos/mokly-ai/mokly/commits/aaccbd8a9`.
   - Later on 2026-12-01, the review fixes of the same branch made both probe items count first. Both items changed to the kind Fix after merge:
     - The **Action** of `probe-clip-reads-every-ancestor.md` applied B, because a byte count at the time of the fix decided whether B fit under the probe cap. When only A fit, its **Recommendation** applied A. It then recorded B as a new Needs-decision item. It asked the user about the cap only when neither fit.
     - The **Action** of `probe-nested-range-candidate-search.md` applied D, because a byte count at the time of the fix decided whether D fit under the probe cap. Its **Recommendation** timed the list of its option B first. It asked the user only when D added more bytes than were free under the cap.
   - Also on 2026-12-01, Cal chose option B of decision 4 of the element inspection plan, "grow as needed". A change that needs more room raises the probe cap to the measured size of the built probe, rounded up to the next 256 bytes, in minified uncompressed bytes. Since then, a raise of the probe cap needs no user decision.
+  - The active-frame change in #642 built a 12,580-byte probe on 2026-12-01. That left 732 bytes under its 13,312-byte cap.
   - On 2026-12-02 the branch `calummoore/json-data-views-mm0d` fixed `probe-clip-reads-every-ancestor.md` and deleted it. Its review fixes cache each ancestor's clip once per measurement, so a list reads an ancestor's rectangle only when that ancestor clips.
   - On 2026-12-02 the same branch moved `probe-nested-range-candidate-search.md` to that rule. Its **Action** applies D after the timing of its option B, and the byte count only sets the new cap.
 - **Problem:** An item can wait for the user on a condition that an agent could settle alone with a count or a timing. On 2026-12-01 two frame probe items asked the user to decide on the probe cap before anyone counted the bytes of their fixes.

@@ -16,7 +16,7 @@ use mokly_cli::cancellation::BuildCancellation;
 use mokly_cli::grammar::{Build, Common};
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
-use mokly_cli::static_build::{Phase, Phases};
+use mokly_cli::static_build::{Phase, Phases, RenderCount};
 use mokly_compare::comparison_steps::Step;
 use mokly_sidecar::workers::Diagnostics;
 use mokly_static::fingerprint::InputTreeMock;
@@ -178,12 +178,13 @@ fn inspect(root: &Path) {
             ),
             mode: Mode::Plain,
         },
+        Some(diagnostics.clone()),
     )
     .unwrap();
     let service: &dyn BuildService = &CatalogueBuild {
         inputs: None,
         changes: changes_runtime::service(
-            services.runtime.clone(),
+            &services,
             Arc::new(Unimock::new(
                 InputTreeMock::verify
                     .each_call(matching!())
@@ -201,7 +202,6 @@ fn inspect(root: &Path) {
                 cancellation.clone(),
             )
             .unwrap(),
-            services.reporter.clone(),
             diagnostics.clone(),
             None,
         ),
@@ -288,6 +288,7 @@ impl Phases for ProbeDiagnostics {
     fn step(&self, step: Step) {
         self.steps.lock().unwrap().push(step);
     }
+    fn render_count(&self, _: RenderCount) {}
     fn diagnostic(&self, message: &str) {
         eprintln!("{message}");
     }

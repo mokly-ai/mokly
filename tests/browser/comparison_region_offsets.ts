@@ -88,7 +88,10 @@ export async function expectRegionsAtRest(
   return reached;
 }
 
-/** Wheel over the centre of one region inside a pane frame. */
+/**
+ * Wheel over the centre of one region inside a pane frame, after a press
+ * there makes its frame the canvas's active frame.
+ */
 export async function wheelOverRegion(
   page: Page,
   frame: Locator,
@@ -100,6 +103,8 @@ export async function wheelOverRegion(
   const box = await region.boundingBox();
   if (!box) throw new Error(`The region ${selector} is not rendered`);
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.up();
   await page.mouse.wheel(deltaX, deltaY);
 }
 

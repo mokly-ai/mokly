@@ -34,7 +34,9 @@ use the same decimal counts as rich mode. A publish prints one counted line
 or the already-published line. `<viewer-url>` appears only when accepted and
 contains that normalized URL alone.
 
-Plain commands add no phase or watch-event lines.
+Plain `build` and `publish` add the
+[progress lines](./mokly-terminal-progress.md#plain-lines) on stdout. Plain
+Serve adds no phase or watch-event lines.
 [Build warnings](./mokly-build-warnings.md) use stderr. A warning-free
 successful plain command writes nothing to stderr except requested timing
 JSON; errors use stderr. Expected plain errors are exactly
@@ -53,9 +55,11 @@ location prefix. A diagnostic whose exact text lists locations prints
 those locations as following lines, as `git-uncommitted` does. Each line
 escapes its control characters and has its own width bound in rich mode.
 Timing mode keeps the same stdout and adds its JSON
-lines to stderr beside warnings and failures.
+lines to stderr beside warnings and failures. A failed command writes its
+timing lines before its error lines. With `MOKLY_DIAGNOSTIC=1`, the cause chain
+of [rich errors](#rich-errors) follows the error lines in plain output too.
 
-A cancelled build has this exact plain output and exits `1`:
+A cancelled build writes this exact plain error and exits `1`:
 
 ```text
 [mokly/build-invalid] build cancelled
@@ -74,13 +78,13 @@ Its stop request cancels active native work and drains the shared sidecar pool.
 The
 [exchange cancellation rule](./mokly-upload-exchange.md#accounting-and-output)
 decides whether a publish failure is a cancellation or another error. Only a
-classified cancellation has this exact plain output:
+classified cancellation writes this exact plain error:
 
 ```text
 [mokly/upload-failed] Publication was cancelled. Run mokly publish again when you are ready.
 ```
 
-An exhausted retry or transport failure has exact plain output:
+An exhausted retry or transport failure writes this exact plain error:
 
 ```text
 [mokly/upload-failed] The catalogue upload did not complete. Check the endpoint and connection, then retry.
@@ -180,8 +184,9 @@ values and the original typed error are unchanged outside this presentation
 layer.
 
 Private publication-directory allocation failures use `export-invalid`. The
-plain line names the temporary root and says to set `TMPDIR`, or `TMP` on
-Windows, to a writable directory outside the checkout. Rich output uses headline
+plain line names the system temporary directory, the last directory that
+`publish` tries, and says to set `TMPDIR`, or `TMP` on Windows, to a writable
+directory outside the checkout. Rich output uses headline
 `The publish build directory could not be prepared.`, the temporary-root
 detail, and that same hint once. A missing Git checkout or committed HEAD
 uses `git-failed` with `Publish requires a Git checkout with a committed HEAD.`

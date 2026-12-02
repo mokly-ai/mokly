@@ -19,8 +19,8 @@ import {
   type Dispatch,
 } from "react";
 
+import { useCanvasEscape } from "./canvas_escape.js";
 import type { CanvasFramePlan } from "./canvas_frames.js";
-import { listenForShellKeys } from "./canvas_input.js";
 import {
   canvasSelectionReducer,
   NO_SELECTION,
@@ -39,7 +39,6 @@ import {
   useOptionalShellFrameRegistry,
   type ShellFrameSession,
 } from "./frame_registry.js";
-import { useShellRoot } from "./root_context.js";
 import { useShellStore } from "./store_context.js";
 
 /** The canvas selection, and how a reader changes it. */
@@ -66,14 +65,6 @@ export function useCanvasSelectionState(
 ): [CanvasSelectionState, Dispatch<CanvasSelectionAction>] {
   return useReducer(canvasSelectionReducer, routed, (selected) =>
     selected ? { ...NO_SELECTION, selected } : NO_SELECTION,
-  );
-}
-
-/** Whether a key press belongs to a text field, which keeps its Escape. */
-function inTextField(target: EventTarget | null): boolean {
-  return (
-    target instanceof Element &&
-    target.closest("input, select, textarea, [contenteditable]") !== null
   );
 }
 
@@ -180,47 +171,11 @@ export function useCanvasSelection({
     });
   }, [registry]);
 
-  // Escape clears the selection, unless a text field or another part of
-  // the shell took it: Highlight components and a host pick end first. It
-  // acts on the whole document of a standalone shell and only on an
-  // embedded root, so the host page keeps its own keys. A frame's document
-  // forwards an Escape that neither its own listeners nor its text fields
-  // took, and that Escape clears under the same rule.
-  const root = useShellRoot()?.elements.root;
-  const embedded = store.context.embedded ?? false;
-  useEffect(() => {
-    const element = root?.current;
-    if (!element) return;
-    const target: EventTarget = embedded ? element : element.ownerDocument;
-    const clear = () => {
-      const active = registry?.inspection.getSnapshot().active?.kind;
-      if (
-        active === "workspace" ||
-        active === "pick" ||
-        !latest.current.selecting() ||
-        !latest.current.state.selected
-      )
-        return;
+  // Escape clears the selection under the canvas's Escape rule.
+  useCanvasEscape(() => {
+    if (latest.current.selecting() && latest.current.state.selected)
       dispatch({ type: "clear" });
-    };
-    const escape = (event: Event) => {
-      if (
-        (event as KeyboardEvent).key !== "Escape" ||
-        event.defaultPrevented ||
-        inTextField(event.target)
-      )
-        return;
-      clear();
-    };
-    target.addEventListener("keydown", escape);
-    const stop = listenForShellKeys(target, (key) => {
-      if (key === "escape") clear();
-    });
-    return () => {
-      target.removeEventListener("keydown", escape);
-      stop();
-    };
-  }, [embedded, registry, root]);
+  });
 
   return useMemo(
     () => ({

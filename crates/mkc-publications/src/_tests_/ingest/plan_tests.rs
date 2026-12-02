@@ -60,6 +60,7 @@ fn queries_for_project(
     } else {
         sizes.len()
     };
+    let existing = durable.clone();
     Unimock::new((
         PublicationsMock::insert_publication
             .next_call(matching!(_))
@@ -81,11 +82,16 @@ fn queries_for_project(
         PublicationsMock::publication_by_identity
             .next_call(matching!(_, _, _))
             .returns(Ok(None)),
-        BlobsMock::blob
+        BlobsMock::project_blobs
             .each_call(matching!(_, _))
-            .answers_arc(Arc::new(move |_, project, hash| {
-                Ok(
-                    (project == durable_project && durable.contains(hash)).then(|| Blob {
+            .answers_arc(Arc::new(move |_, project, hashes| {
+                if project != durable_project {
+                    return Ok(Vec::new());
+                }
+                Ok(hashes
+                    .iter()
+                    .filter(|hash| durable.contains(*hash))
+                    .map(|hash| Blob {
                         project_id: project,
                         key: BlobKey {
                             hash: hash.clone(),
@@ -97,17 +103,31 @@ fn queries_for_project(
                         deleting: false,
                         unreferenced_at: None,
                         stored_at: Some(now()),
-                    }),
-                )
-            })),
-        BlobsMock::insert_blob
+                    })
+                    .collect())
+            }))
+            .once(),
+        BlobsMock::reserve_blobs
             .each_call(matching!(_))
-            .answers(&|_, _| Ok(()))
-            .n_times(new),
-        BlobsMock::insert_publication_file
+            .answers_arc(Arc::new(move |_, rows| {
+                assert_eq!(
+                    rows.iter()
+                        .filter(|row| {
+                            row.project_id != durable_project || !existing.contains(&row.key.hash)
+                        })
+                        .count(),
+                    new
+                );
+                Ok(())
+            }))
+            .once(),
+        BlobsMock::insert_publication_files
             .each_call(matching!(_))
-            .answers(&|_, _| Ok(()))
-            .n_times(file_count),
+            .answers_arc(Arc::new(move |_, files| {
+                assert_eq!(files.len(), file_count);
+                Ok(())
+            }))
+            .once(),
     ))
 }
 
@@ -217,23 +237,27 @@ fn a_declared_size_that_conflicts_with_stored_content_is_invalid() {
         PublicationsMock::publication_by_identity
             .next_call(matching!(_, _, _))
             .returns(Ok(None)),
-        BlobsMock::blob
+        BlobsMock::project_blobs
             .each_call(matching!(_, _))
-            .answers_arc(Arc::new(move |_, project, hash| {
-                Ok(Some(Blob {
-                    project_id: project,
-                    key: BlobKey {
-                        hash: hash.clone(),
-                        incarnation: Uuid::from_u128(9),
-                    },
-                    size: sizes[hash],
-                    content_type: "text/html".into(),
-                    ref_count: 1,
-                    deleting: false,
-                    unreferenced_at: None,
-                    stored_at: Some(now()),
-                }))
-            })),
+            .answers_arc(Arc::new(move |_, project, hashes| {
+                Ok(hashes
+                    .iter()
+                    .map(|hash| Blob {
+                        project_id: project,
+                        key: BlobKey {
+                            hash: hash.clone(),
+                            incarnation: Uuid::from_u128(9),
+                        },
+                        size: sizes[hash],
+                        content_type: "text/html".into(),
+                        ref_count: 1,
+                        deleting: false,
+                        unreferenced_at: None,
+                        stored_at: Some(now()),
+                    })
+                    .collect())
+            }))
+            .once(),
         PublicationsMock::validate_publication
             .next_call(matching!(&PUBLICATION, _))
             .returns(Ok(true)),

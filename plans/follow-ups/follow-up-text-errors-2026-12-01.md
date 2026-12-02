@@ -31,9 +31,9 @@
   - The free probe bytes:
     - On 2026-12-01, `docs/protocol/mokly-frame-probe.md` capped the frame probe at 12,288 bytes.
     - #634 at 10:45:39Z on 2026-12-01 left the probe at 12,285 bytes. That left 3 bytes free.
-    - #633 at 11:26:58Z on the same day cut the probe to 12,251 bytes, as `crates/mkc-mokly-contract/fixtures/inventory.json` recorded then. That left 37 bytes free.
+    - #633 at 11:26:58Z on the same day cut the probe to 12,251 bytes, as `crates/mkc-mokly-contract/fixtures/inventory.json` at `b267fde0e` records. That left 37 bytes free.
     - Option **A** of `canvas-touch-pinch-over-frames.md` said "The probe needs about 300 more bytes, and it has 3 bytes free under its cap, so the cap rises again."
-    - The cap still had to rise, because 300 bytes do not fit in 37.
+    - At the time, 300 bytes did not fit in the 37 bytes free. The active-frame change in #642 later left 732 bytes free under its 13,312-byte cap.
     - Also on 2026-12-01, Cal chose option B of decision 4 of the element inspection plan, "grow as needed". A change that needs more room raises the probe budget to the measured size of the built probe, rounded up to the next 256 bytes, without a user decision.
     - On 2026-12-02 the branch `calummoore/json-data-views-mm0d` wrote option A of `canvas-touch-pinch-over-frames.md` again under that rule. So this item no longer fixes that sentence.
   - The reuse of a marked Serve edit compile:
@@ -115,7 +115,7 @@
     - In the evidence of `marked-scope-read-reuse.md`, add the owner profile of 2026-11-20, with its date, its limits, and the item that records it.
   - **B.** Do A. Also apply option B of [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md) in the same branch. Cost: B waits for the user's answer to that item, because that option changes the shared skills. Effort: Medium.
 - **Left out:** Change nothing. It fails the goal, because the false facts stay. Fewer than three approaches are real, because each line is right or wrong.
-- **Wider fix:** B, for the copies of protocol sections. B does not cover the copies of the code or of the preload record. For the docs, the `documentation` skill already holds the wider fix.
+- **Wider fix:** B, for the copies of protocol sections. The copies of the code and of the preload record still need review. For the docs, the `documentation` skill already holds the wider fix.
 - **Previous examples:**
   - [follow-up-text-errors-2026-11-22.md](./follow-up-text-errors-2026-11-22.md) and [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md) hold earlier sets of text errors in follow-up items.
   - On 2026-12-01 the review of the same branch found "passed" for "above its budget" in `shard-spread-budget-values.md`. The branch fixed it.

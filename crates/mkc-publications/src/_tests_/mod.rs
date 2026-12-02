@@ -30,6 +30,8 @@ mod move_summary_tests;
 mod moved_screen_tests;
 mod policy_tests;
 mod rejected_check_tests;
+mod reservation_batch_tests;
+mod reservation_fixture;
 mod reservation_partition_tests;
 mod reservation_tests;
 mod retention_tests;

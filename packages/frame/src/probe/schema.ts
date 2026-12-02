@@ -8,16 +8,12 @@ import type {
 
 import {
   array,
-  boxes,
-  coordinate,
-  shape,
   key,
-  navigation,
   object,
-  rangeId,
   requestId,
-  unique,
+  shape,
   textMatch,
+  unique,
   type CANVAS_EVENTS,
   EVENTS,
   type ProbeEventType,
@@ -107,78 +103,34 @@ export type HostMessage = Message & {
     | "measure-content"
     | "subscribe";
 };
+/**
+ * A wire version that a host speaks: 5, the probe's own, and 4, which a page
+ * that the released Mokly built still speaks.
+ */
+export type WireVersion = 4 | 5;
+/** The wire version of this probe. */
+export const WIRE_VERSION = 5;
 export type Message = MessageBody & {
   channel: "mokly-frame-probe";
-  version: 4;
+  version: WireVersion;
   nonce: string;
 };
 export const envelope = (
   value: unknown,
   nonce?: string,
+  version: WireVersion = WIRE_VERSION,
 ): value is Record<string, unknown> =>
   object(value) &&
   value.channel === "mokly-frame-probe" &&
-  value.version === 4 &&
+  value.version === version &&
   textMatch(value.nonce, /^[a-f\d]{32}$/, 32) &&
   (nonce === undefined || value.nonce === nonce);
-const validBoundaries = (value: unknown): value is InstanceBoundary[] => {
-  if (!array(value, 1024)) return false;
-  let previous = "",
-    count = 0,
-    total = 0;
-  const ids = new Set<string>();
-  return value.every((item) => {
-    if (
-      !object(item) ||
-      !shape(item, 2) ||
-      !key(item.key) ||
-      item.key <= previous ||
-      !array(item.ranges, 4096)
-    )
-      return false;
-    previous = item.key;
-    return item.ranges.every((range) => {
-      if (
-        !object(range) ||
-        !shape(range, 2) ||
-        !rangeId(range.id) ||
-        ids.has(range.id) ||
-        !boxes(range.boxes)
-      )
-        return false;
-      ids.add(range.id);
-      count++;
-      total += range.boxes.length;
-      return count <= 4096 && total <= 8192;
-    });
-  });
-};
-const validSides = (value: unknown): boolean =>
-  object(value) &&
-  shape(value, 4) &&
-  ["top", "right", "bottom", "left"].every((side) => {
-    const number = value[side];
-    return typeof number === "number" && number >= 0 && number <= 1000000;
-  });
-const validBoxModel = (value: unknown): boolean =>
-  value === null ||
-  (object(value) &&
-    shape(value, 3) &&
-    boxes([value.box]) &&
-    validSides(value.border) &&
-    validSides(value.padding));
-const messageFields = (
-  value: Record<string, unknown>,
-  count: number,
-  request = false,
-): boolean =>
-  shape(value, 4 + count + +request) &&
-  (!request || requestId(value.requestId));
 export const validHostMessage = (
   value: unknown,
   nonce?: string,
+  version: WireVersion = WIRE_VERSION,
 ): value is HostMessage => {
-  if (!envelope(value, nonce)) return false;
+  if (!envelope(value, nonce, version)) return false;
   const { type } = value;
   if (type === "hello" || type === "dispose") return shape(value, 4);
   if (!requestId(value.requestId)) return false;
@@ -195,7 +147,7 @@ export const validHostMessage = (
   if (type === "scroll-to" || type === "measure") return key(value.key);
   return (
     type === "subscribe" &&
-    uniqueList(value.events, 10, (event) =>
+    uniqueList(value.events, EVENTS.length, (event) =>
       EVENTS.includes(event as ProbeEventType),
     )
   );
@@ -206,95 +158,14 @@ const uniqueList = (
   check: (item: unknown) => boolean,
 ): items is unknown[] =>
   array(items, max) && items.every(check) && unique(items);
-const validFrameMessage = (
-  value: unknown,
-  nonce?: string,
-): value is Message => {
-  if (!envelope(value, nonce)) return false;
-  switch (value.type) {
-    case "ready":
-    case "geometry":
-    case "canvas-blur":
-      return messageFields(value, 0);
-    case "ack":
-      return messageFields(value, 0, true);
-    case "boundaries":
-      return messageFields(value, 1, true) && validBoundaries(value.boundaries);
-    case "box-model":
-      return messageFields(value, 1, true) && validBoxModel(value.boxModel);
-    case "content-box":
-      return (
-        messageFields(value, 1, true) &&
-        (value.contentBox === null || boxes([value.contentBox]))
-      );
-    case "hover":
-    case "click":
-      return (
-        messageFields(value, 2) &&
-        boxes(value.boxes) &&
-        (key(value.key) ||
-          (value.type === "hover" &&
-            value.key === null &&
-            value.boxes.length === 0))
-      );
-    case "navigation":
-      return messageFields(value, 1) && navigation(value.navigation);
-    case "pick-end":
-      return messageFields(value, 1) && value.reason === "escape";
-    case "canvas-wheel":
-      return (
-        messageFields(value, 4) &&
-        coordinate(value.deltaY, -1000000) &&
-        (value.deltaMode === 0 ||
-          value.deltaMode === 1 ||
-          value.deltaMode === 2) &&
-        coordinate(value.x, -1000000) &&
-        coordinate(value.y, -1000000)
-      );
-    case "canvas-pinch":
-      return (
-        messageFields(value, 3) &&
-        coordinate(value.scale, 0) &&
-        value.scale > 0 &&
-        coordinate(value.x, -1000000) &&
-        coordinate(value.y, -1000000)
-      );
-    case "canvas-key":
-      return (
-        messageFields(value, 1) &&
-        (value.key === "zoom-in" ||
-          value.key === "zoom-out" ||
-          value.key === "zoom-100" ||
-          value.key === "fit" ||
-          value.key === "escape" ||
-          value.key === "search")
-      );
-    case "canvas-focus":
-      return messageFields(value, 1) && typeof value.visible === "boolean";
-    case "error":
-      return (
-        messageFields(value, 2) &&
-        (value.requestId === null || requestId(value.requestId)) &&
-        [
-          "unavailable",
-          "invalid-boundary",
-          "limit",
-          "missing-instance",
-        ].includes(value.code as string)
-      );
-    default:
-      return false;
-  }
-};
-export const validMessage = (
-  value: unknown,
-  nonce?: string,
-): value is Message =>
-  validHostMessage(value, nonce) || validFrameMessage(value, nonce);
-export const encodeMessage = (nonce: string, body: MessageBody): string =>
+export const encodeMessage = (
+  nonce: string,
+  body: MessageBody,
+  version: WireVersion = WIRE_VERSION,
+): string =>
   JSON.stringify({
     channel: "mokly-frame-probe",
-    version: 4,
+    version,
     nonce,
     ...body,
   });

@@ -1,6 +1,6 @@
 # Mokly Artifact Compatibility
 
-Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check. Frame wire version 5 does not exist yet, and the app's viewer reads no element maps, until [Milestone 6 of the element inspection plan](../../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5) and [Milestone 7](../../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) add them. No cloud crate links `mokly-element-match` yet. The [cloud element comments step item](../../../plans/follow-ups/cloud-element-comments-alignment-step.md) adds that use.
+Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check. The frame wire carries no element messages until [Milestone 6 of the element inspection plan](../../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5). The app's viewer reads no element maps until [Milestone 7](../../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer). No cloud crate links `mokly-element-match` yet. The [cloud element comments step item](../../../plans/follow-ups/cloud-element-comments-alignment-step.md) adds that use.
 
 The cloud uses the public artifacts and documented exports of the workspace
 packages `@mokly/mokly`, `@mokly/viewer` and `@mokly/ui`, and of the workspace
@@ -202,11 +202,11 @@ viewer's documented exports. See
 
 ## Frame Boundary
 
-Published pages use `mokly-viewer/client/frame-probe.js`, channel
-`mokly-frame-probe` and frame wire version 5. A viewer and a page with
-different frame wire versions reject each other's frame protocol, so pages
-from a Mokly release with an earlier wire version do not work in the viewer.
-For wire version 4, the viewer asks the reader to update Mokly and publish again.
+Published pages use `mokly-viewer/client/frame-probe.js` on channel
+`mokly-frame-probe` at the [listed](../mokly-format-versions.md#version-inventory)
+wire version. The [earlier probe rules](../mokly-frame-probe-wire.md#earlier-probes)
+say which earlier pages run. For a rejected page, the viewer asks the reader to
+update Mokly and publish again.
 Republish such catalogues after the matching app deploys. Stored publications are not converted.
 
 The public index and detail readers gate versions and return copies.

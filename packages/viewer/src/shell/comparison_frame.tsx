@@ -31,17 +31,20 @@ export interface PaneDocument {
  * Reuse the viewer-owned `srcdoc` frame and read-only guard for one version,
  * registered with the enclosing viewport so its document follows the shared
  * offset and its anchors reach its regions and the shared viewport. The
- * document's zoom gestures, canvas keys and focus reach `canvasInput`, and a
+ * document's zoom gestures, canvas keys, presses and focus reach
+ * `canvasInput`, and its plain wheel too while `forwardScroll` is true. A
  * component version's size reaches `onMeasure` once its document loads.
  */
 export function ComparisonFrame({
   canvasInput,
+  forwardScroll,
   onMeasure,
   presentation,
   side,
   title,
 }: PaneDocument & {
   canvasInput: CanvasInputListener;
+  forwardScroll: boolean;
   onMeasure?:
     ((side: ComparisonSide, size: CanvasFrameSize) => void) | undefined;
 }) {
@@ -80,6 +83,7 @@ export function ComparisonFrame({
       <SnapshotFrame
         canvasInput={canvasInput}
         comparison={comparison}
+        forwardScroll={forwardScroll}
         presentation={presentation}
         title={title}
       />

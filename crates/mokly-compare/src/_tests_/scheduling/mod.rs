@@ -4,6 +4,7 @@ mod base_reader_tests;
 mod bound_tests;
 mod control;
 mod order_tests;
+mod policy_support;
 mod support;
 
 mod mixed_fixture;
@@ -19,3 +20,6 @@ mod inputs;
 
 mod window_control;
 mod window_tests;
+
+mod uncaptured_support;
+mod uncaptured_tests;

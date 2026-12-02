@@ -57,6 +57,10 @@ recorded digests. Disabled or unavailable Changes writes no generation. Both
 states remain explicit in the index.
 Assembly trusts the typed index and detail records from the same build.
 Publication takes its base ref and commit from that same result.
+Assembly projects the workspace of each current detail as one task on the
+render workers, so the base views that different details read render at the
+same time. It applies the results in path order and returns the error of the
+earliest failed path.
 
 `OutputTransactions` implements `dyn Transactions` over injected `Files` and
 `mokly_platform::rename::Rename` boundaries. It accepts missing, empty, or owned output.
@@ -132,8 +136,11 @@ exercise retained recovery bytes through debug-only fault adapters.
   `CatalogueAssembler`, which assemble each document and reached resource
   into the private stage.
 - [`src/assembly_views.rs`](./src/assembly_views.rs) renders the planned
-  documents through the ordered stream and writes each with its element map
-  when available.
+  documents through the ordered stream and writes them in route order. It
+  writes each document's element map when available.
+- [`src/comparison_details.rs`](./src/comparison_details.rs) applies the
+  comparison evidence and projects the workspace of every current detail on
+  the render workers.
 - [`src/changes.rs`](./src/changes.rs) defines `ChangeState`, the retained
   comparison state that assembly reads.
 - [`src/transaction.rs`](./src/transaction.rs) defines `Transactions`,

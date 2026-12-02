@@ -130,6 +130,41 @@ The viewer never runs an element pick and an instance pick in one frame at
 the same time. It sets the instance mode `off` before it starts an element
 pick.
 
+## Wire Messages
+
+Version 5 of the [frame probe wire](./mokly-frame-probe-wire.md#wire-protocol-v5)
+adds these element messages.
+
+| Type                 | Direction | Additional fields                                   |
+| -------------------- | --------- | --------------------------------------------------- |
+| `check-elements`     | H → F     | `requestId`, `count: number`, `tagChecksum: number` |
+| `list-elements`      | H → F     | `requestId`, `elements: number[]`                   |
+| `element-boundaries` | F → H     | `requestId`, `boundaries: ElementBoundary[]`        |
+| `measure-element`    | H → F     | `requestId`, `element: number`                      |
+| `scroll-to-element`  | H → F     | `requestId`, `element: number`                      |
+| `pick-elements`      | H → F     | `requestId`, `active: boolean`                      |
+
+`check-elements`, `scroll-to-element` and `pick-elements` return `ack` or
+`error`. `list-elements` returns `element-boundaries` or `error`.
+`measure-element` returns the version 4 `box-model` reply or `error`.
+`ElementBoundary` has exactly the fields `element` and `boxes`. The
+boundaries hold each requested number once, sorted by number, and their boxes
+follow the box bounds of version 3.
+
+`hover` and `click` also accept the optional field `element`, and `click`
+accepts `key: null` with an empty `boxes` list. A `click` carries a key, an
+element, or both. `count` is an integer from 0 to 1,000,000, and `tagChecksum`
+an integer from 0 to 4,294,967,295. Each element number is an integer from 0
+to 999,999. The probe reports no `element` for an element whose number is
+1,000,000 or more. An `elements` list holds at most 1,024 unique numbers. A
+result holds at most 8,192 boxes, with at most 64 boxes for each element.
+
+The errors keep the codes of version 3. A failed or missing runtime check
+gets `invalid-boundary`, a number at or above the checked count gets
+`missing-instance`, and a result outside the bounds gets `limit`. Element data
+contains element numbers, the count, the checksum, and boxes only, never a
+tag, text, attribute, or selector.
+
 ## Related Docs
 
 - [Viewer frame adapter](./mokly-frame-adapter.md)

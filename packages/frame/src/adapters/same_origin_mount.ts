@@ -36,6 +36,7 @@ interface LocalOperations {
   scrollToElement(element: number): void;
   pickElements(active: boolean): void;
   subscribe(enabled: boolean): void;
+  canvasScroll(forward: boolean): void;
   dispose(): void;
 }
 
@@ -226,6 +227,7 @@ export function mountLocalDocument(
         scrollToElement: (element) =>
           run(() => operations!.scrollToElement(element)),
         pickElements: (active) => run(() => operations!.pickElements(active)),
+        canvasScroll: (forward) => run(() => operations!.canvasScroll(forward)),
         subscribe(listener) {
           if (disposed) throw new FrameError("disposed");
           if (initialSubscription === listener) {

@@ -31,6 +31,7 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
       const url = resolveUrl(frame, view, win.location.origin);
       let usage = frameUsage(view.usage);
       const { canvasInput } = view;
+      let canvasScroll = view.canvasScroll;
       view.signal?.throwIfAborted();
       const mounting = mountLocalDocument(
         frame,
@@ -50,7 +51,9 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
           let subscribed = false;
           const subscribe = (enabled: boolean) => {
             subscribed = enabled;
-            runtime.__subscribe(enabled ? frameEvents(usage, canvasInput) : []);
+            runtime.__subscribe(
+              enabled ? frameEvents(usage, canvasInput, canvasScroll) : [],
+            );
           };
           return {
             list: () => runtime.__list(),
@@ -64,6 +67,10 @@ function localAdapter(resolveUrl: typeof frameUrl): FrameAdapter {
             pickElements: (active) => runtime.__pickElements(active),
             highlight: (keys, mode) => runtime.__highlight(keys, mode),
             subscribe,
+            canvasScroll(forward) {
+              canvasScroll = forward;
+              subscribe(subscribed);
+            },
             updateUsage(next) {
               const metadata = frameUsage(next);
               runtime.__dispose();

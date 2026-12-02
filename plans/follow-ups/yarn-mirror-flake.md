@@ -57,6 +57,12 @@
 - **Previous examples:** The cold manager tests in
   `tests/static_base_managers.test.ts` already report the manager output as
   a test diagnostic when a build does not reach tier two.
+- **Related:** `plans/follow-ups/detached-node-child-pid-wait-flaky-macos.md`:
+  the same code. Its test runs a Node manager script through `TimedCommands`
+  in `crates/mokly-compare/src/commands.rs`, the runner of this item's base
+  install at `crates/mokly-cli/src/base_dependencies.rs:200`. The runner keeps
+  only the exit status of a failed manager. Its option E records the exit code
+  in the way that the probe of this item does.
 - **Recommendation:** Wait for the next failure, and read the last line of
   its manager output diagnostic. Then fix the cause that it names.
 - **Action:** fix after merge, when the next failure names the cause.

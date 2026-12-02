@@ -5,6 +5,7 @@ import path from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 
+import { maskDurations } from "./helpers/one_shot_stdout.js";
 import { cleanupAll } from "./helpers/static_cleanup.js";
 import { exchange } from "./helpers/static_exchange.js";
 import {
@@ -160,11 +161,23 @@ test(
         "build",
         ["--no-changes", "--debug-timings"],
         "rich",
-        {},
+        { MOKLY_PROGRESS: "redraw" },
         context.signal,
       ).result;
       assert.equal(built.code, 0, built.stderr);
-      assert.match(built.stdout, /^Built Mokly to/);
+      assert.equal(
+        maskDurations(built.stdout),
+        [
+          "Loading configuration…",
+          "Loading configuration (<duration>)",
+          "Rendering catalogue…",
+          "Rendering catalogue (<duration>)",
+          "Writing static output…",
+          "Built Mokly to mokly-static (15 files).",
+          "Deploy this directory at your site's root with your hosting provider.",
+          "",
+        ].join("\n"),
+      );
       const result = await publish(root, server.endpoint, "rich", {
         args: ["--debug-timings"],
         signal: context.signal,
@@ -207,10 +220,11 @@ test(
         "build",
         ["--base=absent-base", "--debug-timings"],
         "plain",
-        {},
+        { MOKLY_DIAGNOSTIC: "" },
         context.signal,
       ).result;
       assert.equal(badBase.code, 1);
+      assert.match(badBase.stderr, /(?:^|\n)\[mokly\/git-failed\] [^\n]+\n$/u);
       assert.ok(
         timings(badBase.stderr).some(
           (record) =>

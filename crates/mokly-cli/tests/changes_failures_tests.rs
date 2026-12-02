@@ -6,6 +6,11 @@ use std::process::Command;
 
 use tempfile::TempDir;
 
+#[path = "process_support/progress.rs"]
+mod progress;
+
+use progress::{RENDERING, masked_stdout};
+
 fn git(root: &Path, args: &[&str]) {
     let output = Command::new("git")
         .current_dir(root)
@@ -52,15 +57,16 @@ fn commit(root: &Path) {
     );
 }
 
-fn failure(root: &Path, reference: &str, code: &str) -> String {
+fn failure(root: &Path, reference: &str, code: &str, expected_stdout: &str) -> String {
     let result = Command::new(env!("CARGO_BIN_EXE_mokly"))
         .current_dir(root)
         .args(["build", "--base", reference])
         .env("MOKLY_OUTPUT", "plain")
+        .env_remove("MOKLY_PROGRESS")
         .output()
         .unwrap();
     assert_eq!(result.status.code(), Some(1));
-    assert!(result.stdout.is_empty());
+    assert_eq!(masked_stdout(&result.stdout), expected_stdout);
     let stderr = String::from_utf8(result.stderr).unwrap();
     assert!(stderr.contains(code), "{stderr}");
     if code == "git-failed" {
@@ -78,7 +84,8 @@ fn failure(root: &Path, reference: &str, code: &str) -> String {
 #[test]
 fn missing_repository_and_missing_ref_fail_with_git_failed_and_the_ref() {
     let root = catalogue();
-    assert!(failure(root.path(), "required-base", "git-failed").contains("required-base"));
+    let config = "Loading configuration…\n";
+    assert!(failure(root.path(), "required-base", "git-failed", config).contains("required-base"));
     git(root.path(), &["init", "--initial-branch=fixture-base"]);
     commit(root.path());
     fs::write(
@@ -86,7 +93,7 @@ fn missing_repository_and_missing_ref_fail_with_git_failed_and_the_ref() {
         "invalid current front matter",
     )
     .unwrap();
-    assert!(failure(root.path(), "no-such-ref", "git-failed").contains("no-such-ref"));
+    assert!(failure(root.path(), "no-such-ref", "git-failed", config).contains("no-such-ref"));
 }
 
 #[test]
@@ -130,8 +137,13 @@ fn shallow_history_without_a_merge_base_fails_even_when_both_refs_exist() {
     )
     .unwrap();
     assert!(
-        failure(root.path(), "origin/comparison-base", "git-failed")
-            .contains("origin/comparison-base")
+        failure(
+            root.path(),
+            "origin/comparison-base",
+            "git-failed",
+            "Loading configuration…\n"
+        )
+        .contains("origin/comparison-base")
     );
 }
 
@@ -147,7 +159,9 @@ fn deleting_a_current_referenced_resource_is_build_invalid() {
     git(root.path(), &["init", "--initial-branch=fixture-base"]);
     commit(root.path());
     fs::remove_file(root.path().join("image.svg")).unwrap();
-    assert!(failure(root.path(), "fixture-base", "build-invalid").contains("missing target"));
+    assert!(
+        failure(root.path(), "fixture-base", "build-invalid", RENDERING).contains("missing target")
+    );
 }
 
 #[test]
@@ -176,7 +190,15 @@ fn a_missing_historical_blob_is_git_failed_instead_of_unavailable_validation() {
         .output()
         .unwrap();
     let commit = String::from_utf8(commit.stdout).unwrap();
-    let message = failure(root.path(), "fixture-base", "git-failed");
+    let message = failure(
+        root.path(),
+        "fixture-base",
+        "git-failed",
+        &format!(
+            "{RENDERING}Rendering catalogue (<duration>)\nComparing with fixture-base…\n\
+             Comparing with fixture-base · reading base catalogue\n"
+        ),
+    );
     assert!(message.contains(commit.trim()), "{message}");
     assert!(message.contains("base object"), "{message}");
     assert!(message.contains("git fetch origin"), "{message}");

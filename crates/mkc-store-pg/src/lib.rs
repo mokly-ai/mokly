@@ -11,6 +11,8 @@ mod billing_seat_command;
 mod billing_subscription;
 mod blob;
 mod blob_locks;
+mod blob_reservation;
+mod blob_rows;
 mod build;
 mod build_check;
 mod build_grant;

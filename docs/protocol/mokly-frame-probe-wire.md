@@ -1,6 +1,6 @@
 # Frame Probe Handshake And Wire Protocol
 
-Status: Version 5 is not built yet, and both peers speak version 4 until [Milestone 6 of the element inspection plan](../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5) moves them.
+Status: Version 5 carries no element messages until [Milestone 6 of the element inspection plan](../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5).
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines how `postMessageAdapter` mounts a frame on a separate origin and
@@ -134,8 +134,8 @@ the highlight mask and the package labels and to refresh host marker placement.
 
 Version 4 keeps every rule of [version 3](#wire-protocol-v3), and its
 `subscribe` request accepts five more event names. It adds requests for the
-box model of an instance and the content box of a document.
-[Version 5](#wire-protocol-v5) keeps these messages.
+box model of an instance and the content box of a document. Its envelope
+carries `version: 4`. [Version 5](#wire-protocol-v5) keeps these messages.
 
 | Type              | Direction | Additional fields                                                             |
 | ----------------- | --------- | ----------------------------------------------------------------------------- |
@@ -184,51 +184,46 @@ animation frame. It sends at most 60 wheel messages, 60 pinch messages, and
 
 ## Wire Protocol v5
 
-Version 5 keeps every rule of [version 3](#wire-protocol-v3) and
-[version 4](#wire-protocol-v4), and it adds the element messages of the
-[frame elements contract](./mokly-frame-elements.md). Its envelope carries
-`version: 5`. Each peer accepts only its own version, so a version 4 probe and
-a version 5 viewer reject each other's handshake.
+Version 5 keeps every rule of [version 4](#wire-protocol-v4). Its envelope
+carries `version: 5`. Its `subscribe` request accepts two more event names,
+`canvas-scroll` and `canvas-press`, and its list holds at most 12 unique
+names.
 
-After each load, a version 5 adapter also sends the version 4 `hello` and then
-the version 4 `dispose`, both with the same nonce. A version 5 probe ignores
-them. A version 4 probe answers `ready` and then stops its work. A version 4
-`ready` with that nonce, from the exact frame and origin, rejects the pending
-mount with `version`. The adapter never runs a version 4 session. Decision:
-the viewer names a page that an earlier Mokly built, so the reader knows to
-build it again. A session of the earlier version was rejected, because the
-format rule allows one version, and the viewer would lose element inspection
-on those pages.
+| Type            | Direction | Additional fields                                            |
+| --------------- | --------- | ------------------------------------------------------------ |
+| `canvas-scroll` | F → H     | `deltaX: number`, `deltaY: number`, `deltaMode: 0 \| 1 \| 2` |
+| `canvas-press`  | F → H     | none                                                         |
 
-| Type                 | Direction | Additional fields                                   |
-| -------------------- | --------- | --------------------------------------------------- |
-| `check-elements`     | H → F     | `requestId`, `count: number`, `tagChecksum: number` |
-| `list-elements`      | H → F     | `requestId`, `elements: number[]`                   |
-| `element-boundaries` | F → H     | `requestId`, `boundaries: ElementBoundary[]`        |
-| `measure-element`    | H → F     | `requestId`, `element: number`                      |
-| `scroll-to-element`  | H → F     | `requestId`, `element: number`                      |
-| `pick-elements`      | H → F     | `requestId`, `active: boolean`                      |
+`deltaX` and `deltaY` are finite numbers in `[-1000000, 1000000]`. The probe
+reports both events under the
+[canvas input rules](./mokly-frame-canvas-input.md#scroll-and-press). It sends
+at most one scroll message per animation frame and at most 60 per second. It
+sends a press message immediately.
 
-`check-elements`, `scroll-to-element` and `pick-elements` return `ack` or
-`error`. `list-elements` returns `element-boundaries` or `error`.
-`measure-element` returns the version 4 `box-model` reply or `error`.
-`ElementBoundary` has exactly the fields `element` and `boxes`. The
-boundaries hold each requested number once, sorted by number, and their boxes
-follow the box bounds of version 3.
+The [element messages](./mokly-frame-elements.md#wire-messages) extend
+this envelope with element requests and replies and fields for pointer events.
 
-`hover` and `click` also accept the optional field `element`, and `click`
-accepts `key: null` with an empty `boxes` list. A `click` carries a key, an
-element, or both. `count` is an integer from 0 to 1,000,000, and `tagChecksum`
-an integer from 0 to 4,294,967,295. Each element number is an integer from 0
-to 999,999. The probe reports no `element` for an element whose number is
-1,000,000 or more. An `elements` list holds at most 1,024 unique numbers. A
-result holds at most 8,192 boxes, with at most 64 boxes for each element.
+### Earlier Probes
 
-The errors keep the codes of version 3. A failed or missing runtime check
-gets `invalid-boundary`, a number at or above the checked count gets
-`missing-instance`, and a result outside the bounds gets `limit`. Element data
-contains element numbers, the count, the checksum, and boxes only, never a
-tag, text, attribute, or selector.
+After each load, a version 5 adapter sends the version 5 `hello`. Then it
+sends the version 4 `hello`, and then the version 3 `hello` and the version 3
+`dispose`, all with the same nonce. A probe ignores a message of another
+version. Only a `ready` with the mount's nonce, from the exact frame and
+origin, counts.
+
+- A version 4 `ready` starts a version 4 session. Every later message in both
+  directions carries `version: 4` and follows the version 4 rules. Its
+  subscription never names `canvas-scroll` or `canvas-press`, so the frame's
+  plain wheel keeps scrolling its document.
+- A version 3 `ready` rejects the pending mount with `version`. The version 3
+  probe has already stopped its work, because the `dispose` follows its
+  `hello`.
+
+Decision: the adapter runs a version 4 session, not a rejection, because a
+page that the released Mokly built then still works and loses only the
+plain-wheel pan. Decision: the adapter rejects a version 3 page and names it
+as built by an earlier Mokly, not a version 3 session, because that session
+would lose measurement and canvas input.
 
 ## Frame Probe Script
 

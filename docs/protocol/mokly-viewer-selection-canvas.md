@@ -13,7 +13,9 @@ on the canvas.
 
 The selected tab of the right panel sets what a click on the canvas does. In
 the [compact layout](./mokly-shell-device-chrome.md#compact-layout), the dock
-names that tab.
+names that tab. In both tabs, a press in a frame also makes it the
+[active frame](./mokly-shell-canvas-stage.md#active-frame), the one frame
+that the wheel scrolls.
 
 In Inspect, a click on an element of a frame selects the innermost component
 instance under the pointer, under the
