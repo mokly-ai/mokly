@@ -1,0 +1,70 @@
+# Detached Node child test times out on macOS
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-02, from the branch `calummoore/conductive-batched-upload-plan-oc1h` (pull request #651), CI run 46832939106, job `Native (macos-26, shard 3/5)`, on commit `72fa1b9fa`.
+- **Location:** `crates/mokly-compare/tests/script_session_tests.rs:23-49`, `:108-120`, `:169-183`, `:190-204`, `:207-216` and `:218-226`, `crates/mokly-compare/tests/program_tests.rs:180-246`, `crates/mokly-compare/tests/support/`, and `.config/nextest.toml:25-41`.
+- **Reason:** The branch that found the failure does not change `crates/mokly-compare`, and no fix is clearly best until a measurement names the source.
+
+- **Terms:**
+  - **Manager script:** `manager.js`, a Node script that the test writes, which spawns a detached Node child and writes the child's process ID into the named pipe.
+  - **Named pipe:** the FIFO file `child.pid` that the test creates with `mkfifo` in its temporary folder.
+  - **Command runner:** `TimedCommands` in `crates/mokly-compare/src/commands.rs:84-178`, which runs a package-manager command and stops its process tree at a time limit or on cancellation.
+  - **nextest:** `cargo-nextest`, the Rust test runner of the gate, which runs each test in its own process and reads `.config/nextest.toml`.
+  - **Required CI:** the summary job of `.github/workflows/ci.yml` that a pull request needs before it merges.
+- **Background:**
+  - `fixture` at `script_session_tests.rs:23-49` creates the named pipe and the manager script.
+  - `Running::start` at `:169-183` runs the manager script through the command runner on a worker thread. Then it calls `read_pid`.
+  - `read_pid` at `:108-120` reads the named pipe on a helper thread. It waits for the process ID with `recv_timeout(Duration::from_secs(10))` and panics on `unwrap()` after 10 s.
+  - The `File::open` of the helper thread at line 113 blocks until a writer opens the named pipe. Its `read_to_string` at line 115 returns when the writer closes the named pipe.
+  - So when the manager script never opens the named pipe, the helper thread never ends. The wait then fails with `Timeout` and gives no cause.
+  - When `read_pid` panics, `Running::drop` at `:190-204` discards the result of the worker thread. So the log shows neither an exit status nor a start error.
+  - The 10-second deadline is the minimum that "Allowed clock uses" of the shared `testing` skill gives a wait for an expected state.
+  - `timeout_kills_a_detached_node_child` at `:207-216` moves a test clock past the 120-second install time limit. Then it checks that the command runner kills the detached child.
+  - The sibling test `cancellation_kills_a_detached_node_child` at `:218-226` uses the same start and the same wait.
+  - Both tests guard the requirement of `docs/protocol/mokly-base-install-processes.md:56-65` that a stop signals every descendant of a package manager, also a process in a new session.
+  - The command runner drops the stderr of the manager script, at `crates/mokly-compare/src/process.rs:126` and `:175-183`. When the manager script fails, the runner returns only its exit status, at `commands.rs:170-175`.
+  - `[profile.default]` of `.config/nextest.toml` sets no `test-threads`, so nextest runs one test on each core at a time. The `macos-26` runner has 3 cores, as `plans/follow-ups/native-ci-timeout-headroom.md:16` records.
+  - `Required CI` runs also after a failed `native` job, at `.github/workflows/ci.yml:1053`. It fails when the `native` job failed, at `ci.yml:1098`.
+  - The timing in the failed run, from the CI log:
+    - The failing test started at about 07:34:32.625, 10.294 s before its failure at 07:34:42.919.
+    - The sibling test passed in 0.419 s and ended at 07:34:32.639.
+    - So the two tests ran at the same time for about 14 ms.
+  - The candidate sources, none of them confirmed:
+    - The command runner failed to start the manager script, at `crates/mokly-compare/src/process.rs:66-69` or `:73-84`. Then the worker thread ends with an error, and the helper thread waits until the deadline.
+    - The manager script ended before it opened the named pipe. The command runner drops its stderr, so the log cannot show why.
+    - The start took more than 10 s on the loaded runner. The sibling test did the same start within its 0.419 s, so this is a weak suspect.
+    - An effect of the sibling test. Its tree stop signals only processes that it reaches through parent links from its own manager script, at `crates/mokly-platform/src/unix_process_tree/walk.rs:19-23`. The walk checks the identity of each process.
+    - The `Running::drop` of the sibling test also sends `kill -9` to the raw process ID of its child, at `script_session_tests.rs:193-198`. That kill reaches another process only when the process ID was reused. So an effect of the sibling test is unlikely.
+- **Problem:** On 2026-12-02 the macOS runner failed the test after 10.294 s with "thread 'unix::timeout_kills_a_detached_node_child' (43099) panicked at crates/mokly-compare/tests/script_session_tests.rs:119:56: called `Result::unwrap()` on an `Err` value: Timeout". One rerun of the same commit passed. The source is unknown, and the failure text cannot name it.
+- **Impact if no action:** `Required CI` fails now and then on macOS for changes that do not touch the test. Each failure costs a rerun of the job.
+- **Root question:** How does the test learn the detached child's process ID without false failures, and name the cause when the manager script fails?
+- **Options:**
+  - **A.** Raise the 10-second limit of `read_pid`. Cost: the flaky-test rule allows a longer time limit only with the user's approval, and a real hang then fails later. Effort: Small.
+  - **B.** End the wait also when the worker thread ends. Then a failed start or a manager script that exits fails the test at once. Put the result of the worker thread in the failure message. Let the manager script write its exit code and its errors to a file in the test's temporary folder. Read that file in `read_pid` before the panic, because `Running` deletes the folder when it drops. Cost: more test code, and a slow start still fails at the 10-second limit. Effort: Small.
+  - **C.** Put both tests of `script_session_tests.rs` in one nextest test group with `max-threads = 1`. Add an override filter, as `.config/nextest.toml:35-41` shows for another group. Then the two tests never run at the same time. Cost: it helps only when the overlap is the source. Effort: Small.
+  - **D.** Give both tests `threads-required` in an override, so that fewer other tests run beside them. Cost: it helps only when the load is the source. Effort: Small.
+  - **E.** Reproduce the flake first, as the flaky-test rule of the `testing` skill asks:
+    - Add a temporary CI job on the `macos-26` runner, where the flake happened.
+    - In it, run `cargo nextest run -p mokly-compare --test script_session_tests` 1,000 times. nextest runs each test in its own process, as in CI.
+    - Then repeat 20 times the nextest command that `cargo xtask check --suite native --shard 3/5` prints. This adds the load of the shard and skips the build.
+    - Let the manager script write its exit code and its errors to a file in the test's temporary folder. The probe in `tests/helpers/base_manager_tools.ts:176-206` records an exit code in the same way.
+    - When the wait fails, print that file, and the result of the worker thread when it has ended. Read both in `read_pid` before the panic.
+    - Record the pass counts. Then choose A, B, C, D or F from the source.
+
+    Cost: CI time and a temporary diagnostic change. Effort: Medium.
+
+  - **F.** Add one shared test helper in `crates/mokly-compare/tests/support/` for the named-pipe handshake that reads a process ID. Use it in `read_pid` and in `cancellation_kills_a_script_child_tree` at `crates/mokly-compare/tests/program_tests.rs:180-246`. The helper keeps the 10-second deadline. It also ends the wait when the script that writes the named pipe exits. Its failure message gives the exit status and the errors of that script. `program_tests.rs:223` reads its named pipe on the test thread with no deadline. So a failed start there blocks until the 300-second hang guard of `.config/nextest.toml:17-21`, and the helper gives that wait a deadline. Cost: a shared test module and a change in two test files. Effort: Medium.
+- **Left out:**
+  - A retry of the test, and a skip on macOS. A retry lets a real failure pass, and a skip drops the check of a requirement on macOS.
+  - A faster macOS runner. The `testing` skill says that a test that fails on a slow machine is a bug in the test.
+- **Wider fix:** F. One helper ends the wait on a failed script, with its cause, in the three tests that read a process ID through a named pipe.
+- **Previous examples:**
+  - Commit `4eb342907` (#392) fixed a flaky named-pipe handshake in `cancellation_kills_a_script_child_tree` of `crates/mokly-compare/tests/program_tests.rs`. Its 1,000 whole-binary runs before the fix gave 996 full passes, one interpreter failure, and three cancellation hangs. The cause was `ETXTBSY`: the test wrote an executable script that a parallel child process held open for writing. That cause does not apply here, because `node` reads `manager.js` and does not execute it.
+  - `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md` records a 15-second start wait that failed under parallel test load, with no output of the API process.
+- **Related:**
+  - `plans/follow-ups/threaded-test-waits-without-exit.md`: a shared wider fix. Its option C asks for a deadline and a failure message on each wait for a thread that can block. `read_pid` has the deadline, but it fails with `Timeout` and no message.
+  - `plans/follow-ups/preview-plan-smoke-start-wait-too-short.md`: the same cause, if option E here shows a slow start under parallel test load. Its option A also ends the wait when the started process exits, as options B and F here do.
+  - `plans/follow-ups/yarn-mirror-flake.md`: the same code. Its base install also runs through the command runner, at `crates/mokly-cli/src/base_dependencies.rs:200`, which keeps only the exit status of a failed manager. Option E here records the exit code in the way that its probe does.
+- **Recommendation:** E. The source is unknown, and each fix fits only some of the candidate sources. F best protects the codebase, because it ends every named-pipe wait on a failed script with its cause.
+- **Action:** ask the user, because no fix is clearly best before a measurement names the source, and the `testing` skill gives an unknown source that outcome.
