@@ -35,10 +35,26 @@ pub(super) fn reading(reads: Reads, failing: &'static [&'static str]) -> Unimock
 }
 
 /// A base read that signals its start and waits for the test's release.
+///
+/// The read takes the start sender, so the start wait fails when the held task
+/// ends without the read. The release wait ends when the test drops its release
+/// sender, also when the test panics.
 pub(super) struct Hold {
     pub(super) route: String,
-    pub(super) started: Sender<()>,
+    pub(super) started: Arc<Mutex<Option<Sender<()>>>>,
     pub(super) release: Mutex<Receiver<()>>,
+}
+
+/// Drops the start sender of a hold when the held task ends, also in a panic.
+pub(super) struct Closes<'a>(pub(super) &'a Mutex<Option<Sender<()>>>);
+
+impl Drop for Closes<'_> {
+    fn drop(&mut self) {
+        self.0
+            .lock()
+            .unwrap_or_else(|error| error.into_inner())
+            .take();
+    }
 }
 
 /// Like `reading`, and the read of the held route waits inside the base side.
@@ -56,8 +72,10 @@ pub(super) fn holding(
             .answers_arc(Arc::new(move |_, route: &str| {
                 reads.0.lock().unwrap().push(route.to_owned());
                 if let Some(hold) = hold.as_ref().filter(|hold| hold.route == route) {
-                    hold.started.send(()).unwrap();
-                    hold.release.lock().unwrap().recv().unwrap();
+                    if let Some(started) = hold.started.lock().unwrap().take() {
+                        let _ = started.send(());
+                    }
+                    let _ = hold.release.lock().unwrap().recv();
                 }
                 if failing.contains(&route) {
                     return Err(GraphError::InputsChanged {
