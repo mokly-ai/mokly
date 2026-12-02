@@ -199,24 +199,29 @@ The current maintenance choices are:
 - `wrangler` 4.164.0 is an exact development pin for preview deployment, the
   Cloudflare local static-host checks, the cloud site, and the cloud origin
   router. It resolves prerelease Miniflare `5.20261117.0-beta`, which pins
-  `undici` 7.30.1. `@cloudflare/vitest-plugin` 1.8.4 pins the same Wrangler.
-  Update the pin in a reviewed tooling change after static URL, header,
-  preview cleanup, origin-router tests, and live dependency-audit checks pass.
+  `undici` 7.30.1 and `ws` 8.21.0. `@cloudflare/vitest-plugin` 1.8.4 pins the
+  same Wrangler. Update the pin in a reviewed tooling change after static URL,
+  header, preview cleanup, origin-router tests, and live dependency-audit
+  checks pass. A `ws` 8.23.1 override scoped to `miniflare` selects the
+  release that fixes GHSA-37g9-w4hg-h9qr. Remove that scope when Miniflare
+  accepts `ws` 8.23.0 or newer.
 
-- `minimatch` 11.0.3 is an override scoped to `eslint`,
+- `minimatch` 11.0.10 is an override scoped to `eslint`,
   `@typescript-eslint/typescript-estree`, `@google-automations/git-file-utils`,
   and `code-suggester`. Packages under these parents declare `minimatch` 10
-  or 3, which have GHSA-g3hv-75wg-m249. Release 11.0.1 is the first patched
-  release, and no current release of these packages accepts it. The
-  `code-suggester` scope reaches its `glob` 7, which cannot use `minimatch`
-  11, but `code-suggester` never loads `glob`. Remove a scope when, without
-  it, every `minimatch` under its parent resolves to 11.0.1 or newer.
+  or 3. Every `minimatch` release from 10.0.0 to 11.0.7 has an advisory, such
+  as GHSA-c859-jr93-m5j4, and no current release of these packages accepts
+  11.0.8 or newer. The `code-suggester` scope reaches its `glob` 7, which
+  cannot use `minimatch` 11, but `code-suggester` never loads `glob`. Remove a
+  scope when, without it, every `minimatch` under its parent resolves to
+  11.0.8 or newer.
 
 - `eslint-plugin-import-x` shares hoisted `minimatch` 10.2.6 with private
-  cloud tools. A private-app exception covers GHSA-g3hv-75wg-m249 at this
-  location. The plugin cannot load `minimatch` 11, which removed its imported
-  `makeRe` export. Remove this record only after every affected parent accepts
-  a fixed release or the vulnerable install disappears.
+  cloud tools. Private-app exceptions cover GHSA-g3hv-75wg-m249 and
+  GHSA-c859-jr93-m5j4 at this location. The plugin cannot load `minimatch` 11,
+  which removed its imported `makeRe` export. Remove these records only after
+  every affected parent accepts a fixed release or the vulnerable install
+  disappears.
 
 - `release-please` 17.6.0 is an exact development pin. The repository's
   release configuration checks use its real manifest parser, changelog

@@ -128,16 +128,19 @@
   },
   "overrides": {
     "@google-automations/git-file-utils": {
-      "minimatch": "11.0.3"
+      "minimatch": "11.0.10"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.3"
+      "minimatch": "11.0.10"
     },
     "code-suggester": {
-      "minimatch": "11.0.3"
+      "minimatch": "11.0.10"
     },
     "eslint": {
-      "minimatch": "11.0.3"
+      "minimatch": "11.0.10"
+    },
+    "miniflare": {
+      "ws": "8.23.1"
     }
   },
   "workspaces": [
