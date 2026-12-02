@@ -130,16 +130,14 @@ type ClipEntry = {
   readonly descendants: [normal?: Edges, fixedBelow?: Edges];
   overflow?: Edges | null;
   own?: Edges;
+  hiddenByStyle?: boolean;
 };
 
 const invisible = (style: CSSStyleDeclaration): boolean =>
   style.visibility !== "visible" || style.opacity === "0";
 
 /** Read ancestor clips once for all boxes in one measurement. */
-export function nodeClipper(
-  doc: Document,
-  bounds: Edges,
-): (node: Node) => Edges {
+export function nodeClipper(doc: Document, bounds: Edges) {
   const win = doc.defaultView!;
   const entries = new Map<Element, ClipEntry>();
   const hidden: Edges = [bounds[0], bounds[1], bounds[0], bounds[1]];
@@ -150,6 +148,28 @@ export function nodeClipper(
       entries.set(element, entry);
     }
     return entry;
+  };
+  const hiddenByStyle = (element: Element): boolean => {
+    const pending: ClipEntry[] = [];
+    let hidden = false;
+    for (
+      let current: Element | null = element;
+      current;
+      current = current.parentElement
+    ) {
+      const entry = entryFor(current);
+      if (entry.hiddenByStyle !== undefined) {
+        hidden = entry.hiddenByStyle;
+        break;
+      }
+      pending.push(entry);
+      if (invisible(entry.style)) {
+        hidden = true;
+        break;
+      }
+    }
+    for (const entry of pending) entry.hiddenByStyle = hidden;
+    return hidden;
   };
   const ancestorClip = (start: Element | null, fixed: boolean): Edges => {
     const pending: [ClipEntry, 0 | 1, Edges | null][] = [];
@@ -178,16 +198,17 @@ export function nodeClipper(
     }
     return clip;
   };
-  return (node) => {
+  const clip = (node: Node): Edges => {
     if (node.nodeType !== 1) return ancestorClip(node.parentElement, false);
     const entry = entryFor(node as Element);
     return (entry.own ??= invisible(entry.style)
       ? hidden
       : ancestorClip(node.parentElement, entry.style.position === "fixed"));
   };
+  return { clip, hiddenByStyle };
 }
 
 /** Clip one node in the host page to its supplied bounds and ancestors. */
 export function clipNode(node: Node, bounds: Edges): Edges {
-  return nodeClipper(node.ownerDocument!, bounds)(node);
+  return nodeClipper(node.ownerDocument!, bounds).clip(node);
 }

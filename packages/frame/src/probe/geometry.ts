@@ -21,7 +21,7 @@ const GRID = 16;
 const clippedGeometry = (doc: Document) => {
   const frame = viewport(doc);
   frame.forEach((value) => boundedPixel(value));
-  const clipOf = nodeClipper(doc, frame);
+  const { clip: clipOf, hiddenByStyle } = nodeClipper(doc, frame);
   // Every box lies inside the viewport, so only a rectangle that meets the
   // viewport can cut one. A grid over the viewport finds the rectangles that
   // meet a box, in document order.
@@ -63,17 +63,29 @@ const clippedGeometry = (doc: Document) => {
     return boxes;
   };
   const hits = new Map<Edges, Map<number, boolean>>();
-  const covers = (box: Edges, index: number, cut: Edges) => {
+  const stacks = new Map<string, readonly Element[]>();
+  const covers = (node: Node, box: Edges, index: number, cut: Edges) => {
     const known = hits.get(box) ?? new Map<number, boolean>();
     hits.set(box, known);
     let hit = known.get(index);
-    if (hit === undefined)
-      known.set(
-        index,
-        (hit = occluders[index]![0].contains(
-          doc.elementFromPoint((cut[0] + cut[2]) / 2, (cut[1] + cut[3]) / 2),
-        )),
-      );
+    if (hit !== undefined) return hit;
+
+    const x = (cut[0] + cut[2]) / 2;
+    const y = (cut[1] + cut[3]) / 2;
+    const point = `${x},${y}`;
+    let stack = stacks.get(point);
+    if (!stack) stacks.set(point, (stack = doc.elementsFromPoint(x, y)));
+
+    const cover = occluders[index]![0];
+    hit = false;
+    for (const element of stack) {
+      if (element.contains(node) || node.contains(element)) break;
+      if (cover.contains(element) && !hiddenByStyle(element)) {
+        hit = true;
+        break;
+      }
+    }
+    known.set(index, hit);
     return hit;
   };
   return (
@@ -90,7 +102,7 @@ const clippedGeometry = (doc: Document) => {
         const overlap = combineEdges(box, rect);
         if (!visible(overlap) || !outside(candidate)) continue;
         const cut = combineEdges(overlap, clipOf(candidate));
-        if (visible(cut) && covers(box, index, cut))
+        if (visible(cut) && covers(node, box, index, cut))
           pieces = cutPieces(pieces, cut);
       }
       result.push(...pieces);

@@ -64,6 +64,10 @@ export function runtimeFixture(
   style.textContent = "* { visibility: visible; opacity: 1; }";
   doc.head.append(style);
   Object.defineProperty(doc, "fonts", { value: new win.EventTarget() });
+  doc.elementsFromPoint = (x, y) => {
+    const hit = doc.elementFromPoint(x, y);
+    return hit ? [hit] : [];
+  };
   for (const [name, box] of Object.entries({
     outer: outerBox,
     inner: innerBox,

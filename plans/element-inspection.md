@@ -219,6 +219,9 @@ minified, uncompressed bytes.
 - On 2026-12-02, the review fixes of Milestone 5 raised the budget to 14,848
   bytes under the same rule. The shared scrollport, the clip cache, and the
   shared box budget made the probe 14,643 bytes.
+- On 2026-12-02, the second review fix of Milestone 5 raised the budget to
+  15,104 bytes under the same rule. The cover check that walks the browser's
+  hit stack made the probe 15,002 bytes.
 - The live presence plan states the older 11,264-byte budget. Whichever change
   lands second raises the budget again, under the same rule.
 
