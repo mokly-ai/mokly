@@ -29,7 +29,7 @@ use mokly_source_interface::tree::SourceTree;
 
 use crate::bundle_runtime::Reporting;
 use crate::cache_directory::ServeDirectory;
-use crate::render_runtime::Services;
+use crate::render_runtime::{CommandProfile, Services};
 use crate::render_store_runtime;
 use crate::serve_eager::{EagerAttempts, EagerStarts};
 use crate::serve_eager_diagnostics::{DiagnosticRouting, RootDiagnostics};
@@ -115,7 +115,7 @@ impl ServeServices {
             diagnostics.clone(),
             reporting.mode,
         );
-        let services = match Services::new(
+        let services = match Services::with_profile(
             tree.clone(),
             cwd,
             &config.repo_root,
@@ -124,6 +124,7 @@ impl ServeServices {
             cancellation,
             cache,
             reporting,
+            CommandProfile::Serve,
         ) {
             Ok(services) => services,
             Err(source) => {

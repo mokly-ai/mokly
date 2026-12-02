@@ -18,7 +18,6 @@ use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
 use mokly_cli::static_build::{Phase, Phases};
 use mokly_compare::comparison_steps::Step;
-use mokly_sidecar::workers::Diagnostics;
 use mokly_static::fingerprint::InputTreeMock;
 use tempfile::TempDir;
 use unimock::{MockFn, Unimock, matching};
@@ -51,6 +50,10 @@ mod changes_validation_admission;
 #[path = "../src/_tests_/dependency_source_support.rs"]
 mod dependency_source_support;
 #[path = "../src/render_runtime.rs"]
+#[expect(
+    dead_code,
+    reason = "this probe uses only the one-shot command profile"
+)]
 mod render_runtime;
 #[path = "../src/serve_eager_diagnostics.rs"]
 #[expect(dead_code, reason = "this probe creates no eager Serve task")]
@@ -155,28 +158,23 @@ fn inspect(root: &Path) {
     let loader = Arc::new(Loader { tree: tree.clone() });
     let config = loader.load(root, common.config.as_deref()).unwrap();
     let cancellation = Arc::new(BuildCancellation::new(Arc::new(Unimock::new(()))));
-    let redactor = Arc::new(Redactor::default());
     let diagnostics = Arc::new(ProbeDiagnostics::default());
-    let services = render_runtime::Services::new(
+    let services = render_runtime::one_shot_services(
         tree.clone(),
         root,
         &config.repo_root,
         &common,
-        diagnostics.clone(),
         cancellation.clone(),
         render_runtime::cache(),
-        crate::bundle_runtime::Reporting {
-            directory: changes_runtime::reporter(
-                diagnostics.clone(),
-                Style {
-                    mode: Mode::Plain,
-                    color: false,
-                    ascii: true,
-                    columns: 120,
-                },
-                redactor.clone(),
-            ),
-            mode: Mode::Plain,
+        render_runtime::OneShotOutput {
+            phases: diagnostics.clone(),
+            style: Style {
+                mode: Mode::Plain,
+                color: false,
+                ascii: true,
+                columns: 120,
+            },
+            redactor: Arc::new(Redactor::default()),
         },
     )
     .unwrap();
@@ -272,12 +270,6 @@ fn inspect(root: &Path) {
 struct ProbeDiagnostics {
     steps: Mutex<Vec<Step>>,
 }
-impl Diagnostics for ProbeDiagnostics {
-    fn emit(&self, message: &str) {
-        eprintln!("{message}");
-    }
-}
-
 impl Phases for ProbeDiagnostics {
     fn note(&self, message: &str) {
         print!("{message}");

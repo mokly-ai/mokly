@@ -1,8 +1,10 @@
 //! Waiting later routes cannot spend the capacity of an earlier retained view.
 
 use std::sync::atomic::Ordering;
+use std::sync::{Arc, Mutex};
 
 use mokly_graph::collection::ComparisonCollectorMock;
+use mokly_graph::workers::RenderWorkersMock;
 use unimock::{MockFn, Unimock, matching};
 
 use crate::capture_window_fixture::{self, Schedule};
@@ -173,5 +175,73 @@ fn a_dropped_view_refills_its_slot_while_waiting_views_exceed_the_room() {
     assert!(
         fixture.refilled.load(Ordering::SeqCst),
         "route 4 must start while route 0 waits and routes 1 and 2 exceed the room"
+    );
+}
+
+#[test]
+fn a_delayed_report_releases_an_oversized_views_slot_at_its_turn() {
+    let lengths = [128, 16_384, 128, 128, 4096, 4096];
+    let mut all = Collector::new(usize::MAX);
+    capture_window_fixture::fixture_with_lengths(Schedule::Ordered, &[], &lengths)
+        .generation
+        .collect_comparison(&mut all)
+        .unwrap();
+    let [first, oversized, second, third, waiting_one, waiting_two] = all
+        .views
+        .iter()
+        .map(|(route, view)| view.charge(route))
+        .collect::<Vec<_>>()
+        .try_into()
+        .unwrap();
+    let room = first + second + third + waiting_one;
+    assert!(oversized > room);
+    assert!(waiting_two <= third + waiting_one);
+    assert!(waiting_two > third);
+
+    let releases = Arc::new(Mutex::new(None));
+    let observed = releases.clone();
+    let workers = Unimock::new((
+        RenderWorkersMock::capture_parallelism
+            .some_call(matching!())
+            .returns(6_usize),
+        RenderWorkersMock::capture_window
+            .some_call(matching!(6, _, _))
+            .answers_arc(Arc::new(move |_, _, task, consumer| {
+                for index in 0..6 {
+                    assert!(consumer.admit(index));
+                }
+                task.run(1);
+                for index in [2, 0, 4] {
+                    task.run(index);
+                    consumer.complete(index);
+                }
+                task.run(5);
+                let waiting_released = consumer.complete(5);
+                let oversized_released = consumer.complete(1);
+                *observed.lock().unwrap() = Some((waiting_released, oversized_released));
+                task.run(3);
+                consumer.complete(3);
+            })),
+    ));
+    let generation = capture_window_fixture::generation(Arc::new(workers), &[], &lengths, |_| {});
+    let mut collector = Collector::new(all.fixed + room);
+    generation.collect_comparison(&mut collector).unwrap();
+    assert_eq!(
+        collector
+            .views
+            .keys()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        [
+            "0/index.html",
+            "2/index.html",
+            "3/index.html",
+            "4/index.html"
+        ]
+    );
+    assert_eq!(
+        *releases.lock().unwrap(),
+        Some((false, true)),
+        "the oversized view must release its slot on its own report while other views wait"
     );
 }

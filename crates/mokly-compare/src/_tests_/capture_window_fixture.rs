@@ -147,36 +147,53 @@ pub(super) fn fixture_with_lengths(
     } else {
         pool
     };
+    let generation = generation(workers, warnings, lengths, move |index| {
+        if controlled {
+            match index {
+                0 => {
+                    pending.store(true, Ordering::SeqCst);
+                    started.send(()).unwrap();
+                    wait.lock().unwrap().recv().unwrap();
+                    pending.store(false, Ordering::SeqCst);
+                }
+                1 => started_wait.lock().unwrap().recv().unwrap(),
+                _ => {}
+            }
+        }
+        if let Schedule::ObserveRefill { after } = schedule {
+            match index {
+                index if (2..=after).contains(&index) => {
+                    completion_waits[index - 2].lock().unwrap().recv().unwrap();
+                }
+                index if index == after + 1 => {
+                    observed_refill.store(pending.load(Ordering::SeqCst), Ordering::SeqCst);
+                    release_from_job.send(()).unwrap();
+                }
+                _ => {}
+            }
+        }
+    });
+    Fixture {
+        generation,
+        filled,
+        refilled,
+    }
+}
+
+/// Prepare views with controlled sizes on the supplied capture workers.
+pub(super) fn generation(
+    workers: Arc<dyn RenderWorkers>,
+    warnings: &[usize],
+    lengths: &[usize],
+    before_render: impl Fn(usize) + Send + Sync + 'static,
+) -> Arc<dyn RenderGeneration> {
     let warning_routes = warnings.to_vec();
     let lengths = lengths.to_vec();
     let count = lengths.len();
     let composer = Arc::new(Unimock::new(ComposerMock::compose.each_call(matching!(_))
         .answers_arc(Arc::new(move |_, request| {
             let index: usize = request.entry.metadata.path.parse().unwrap();
-            if controlled {
-                match index {
-                    0 => {
-                        pending.store(true, Ordering::SeqCst);
-                        started.send(()).unwrap();
-                        wait.lock().unwrap().recv().unwrap();
-                        pending.store(false, Ordering::SeqCst);
-                    }
-                    1 => started_wait.lock().unwrap().recv().unwrap(),
-                    _ => {}
-                }
-            }
-            if let Schedule::ObserveRefill { after } = schedule {
-                match index {
-                    index if (2..=after).contains(&index) => {
-                        completion_waits[index - 2].lock().unwrap().recv().unwrap();
-                    }
-                    index if index == after + 1 => {
-                        observed_refill.store(pending.load(Ordering::SeqCst), Ordering::SeqCst);
-                        release_from_job.send(()).unwrap();
-                    }
-                    _ => {}
-                }
-            }
+            before_render(index);
             let text = body(lengths[index], index as u32 + 1);
             let warnings = if warning_routes.contains(&index) {
                 vec![Warning {
@@ -216,7 +233,7 @@ pub(super) fn fixture_with_lengths(
         workers,
         version: "test".into(),
     };
-    let generation = graph
+    graph
         .prepare(
             ResolvedConfig {
                 input: Config::default(),
@@ -245,10 +262,5 @@ pub(super) fn fixture_with_lengths(
             },
             None,
         )
-        .unwrap();
-    Fixture {
-        generation,
-        filled,
-        refilled,
-    }
+        .unwrap()
 }

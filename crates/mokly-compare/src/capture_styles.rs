@@ -1,6 +1,6 @@
 //! Retain generated CSS and every generated asset digest without source-root revisits.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::io::{Read, Write};
 use std::mem;
 use std::sync::{Mutex, MutexGuard};
@@ -114,6 +114,7 @@ struct Consumer<'a> {
     tasks: &'a Tasks<'a>,
     count: usize,
     next: usize,
+    reported: BTreeSet<usize>,
     budget: &'a mut Budget,
     reclaim: &'a mut dyn FnMut(usize),
     resources: BTreeMap<String, EncodedResource>,
@@ -126,10 +127,11 @@ impl CaptureConsumer for Consumer<'_> {
     }
 
     fn complete(&mut self, index: usize) -> bool {
-        if self.failure.is_some() {
+        if self.failure.is_some() || index < self.next {
             return true;
         }
-        loop {
+        self.reported.insert(index);
+        while self.reported.remove(&self.next) {
             let completed = self.tasks.lock().completed.remove(&self.next);
             let Some((route, result)) = completed else {
                 break;
@@ -176,6 +178,7 @@ pub(crate) fn capture(
         tasks: &tasks,
         count,
         next: 0,
+        reported: BTreeSet::new(),
         budget,
         reclaim,
         resources: BTreeMap::new(),

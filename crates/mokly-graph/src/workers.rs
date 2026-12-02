@@ -116,13 +116,18 @@ pub trait RenderWorkers: Send + Sync {
     fn capture_parallelism(&self) -> usize {
         self.comparison_parallelism()
     }
-    /// Run early document jobs on the same workers as bounded capture.
+    /// Choose workers for one early-render batch. `None` uses the capture workers.
+    fn early_render_workers(&self, _limit: usize) -> Option<ThreadWorkers> {
+        None
+    }
+    /// Run a bounded batch of early document jobs and release each completed slot.
     fn prefetch_tasks(&self, count: usize, task: &dyn ComparisonTask) {
-        self.capture_window(
-            self.capture_parallelism(),
-            task,
-            &mut capture_window::All { count },
-        );
+        let limit = self.capture_parallelism();
+        let mut consumer = capture_window::All { count };
+        match self.early_render_workers(limit) {
+            Some(workers) => workers.capture_window(limit, task, &mut consumer),
+            None => self.capture_window(limit, task, &mut consumer),
+        }
     }
     /// Run one background lookup on an existing worker and retain its typed outcome.
     fn background(&self, route: &str, worker: &dyn BackgroundWorker) -> Result<BackgroundRead> {

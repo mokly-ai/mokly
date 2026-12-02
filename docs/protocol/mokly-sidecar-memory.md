@@ -37,20 +37,23 @@ after the render request that brings its render count to 500. A warm-up replay
 never brings the count to 500. `build` and `publish` have no render-count rule,
 so only the memory checks recycle their sidecars.
 
-A sidecar of `build` and `publish` lets its V8 heap grow to at most twice its
-live size between collections, when its Node supports that setting. It sets no
-heap limit, so a render that fits today's heap still fits. When its Node does
-not support that setting, the sidecar keeps V8's default heap growth and prints
-nothing, and the memory checks still recycle it.
+A sidecar of `build` and `publish` sets a fixed V8 heap growth factor of at
+most two, when its Node supports that setting. The factor replaces V8's
+adaptive factor, which can reach four, when V8 sizes the heap for its next
+collection. It is not a limit on the heap: V8 still adds its own minimum step
+and the young generation, and the memory checks stay the safeguard. The
+sidecar sets no heap limit, so no render fails because of this setting. When
+its Node does not support that setting, the sidecar keeps V8's adaptive heap
+growth and prints nothing, and the memory checks still recycle it.
 
-Decision: one-shot commands recycle by memory alone, with a smaller heap growth.
-Rejected: the 500-render rule in `build` and `publish`, because a build of
-13,736 views restarted about 100 sidecars whose memory stayed bounded, and each
-restart repeats `describe` and loses compiled code. Rejected: V8's default heap
-growth without the rule, because it lets the heap grow to four times its live
-size, so sidecars reach 1 GiB within a few hundred renders. Rejected: a heap
-limit, because a render that needs more heap would fail where it works today,
-and a limit near the live heap makes V8 collect without pause.
+Decision: one-shot commands recycle by memory alone, with a fixed heap growth
+factor. Rejected: the 500-render rule in `build` and `publish`, because a
+build of 13,736 views restarted about 100 sidecars whose memory stayed
+bounded, and each restart repeats `describe` and loses compiled code.
+Rejected: V8's adaptive heap growth without the rule, because its factor of
+up to four let sidecars reach 1 GiB within a few hundred renders. Rejected: a
+heap limit, because a render that needs more heap would fail where it works
+today, and a limit near the live heap makes V8 collect without pause.
 
 For direct native runs, `MOKLY_NODE_EXECUTABLE` must name the real Node binary
 when PATH supplies a launcher that starts Node as a child. A non-Node launcher

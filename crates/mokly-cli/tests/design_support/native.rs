@@ -22,7 +22,6 @@ use mokly_css::parsed_cache::MemoryParsedCss;
 use mokly_graph::types::{GraphFactory, RenderGeneration};
 use mokly_model::material::catalogue_key;
 use mokly_sidecar::pool::SidecarPool;
-use mokly_sidecar::workers::Diagnostics;
 use mokly_static::fingerprint::InputTreeMock;
 use unimock::{MockFn, Unimock, matching};
 
@@ -52,27 +51,22 @@ impl Session {
         let loader = Arc::new(Loader { tree: tree.clone() });
         let config = loader.load(root, common.config.as_deref()).unwrap();
         let cancellation = Arc::new(BuildCancellation::new(Arc::new(Unimock::new(()))));
-        let redactor = Arc::new(Redactor::default());
-        let services = render_runtime::Services::new(
+        let services = render_runtime::one_shot_services(
             tree.clone(),
             root,
             &config.repo_root,
             &common,
-            Arc::new(ProbeDiagnostics),
             cancellation.clone(),
             render_runtime::cache(),
-            crate::bundle_runtime::Reporting {
-                directory: changes_runtime::reporter(
-                    Arc::new(ProbeDiagnostics),
-                    Style {
-                        mode: Mode::Plain,
-                        color: false,
-                        ascii: true,
-                        columns: 120,
-                    },
-                    redactor.clone(),
-                ),
-                mode: Mode::Plain,
+            render_runtime::OneShotOutput {
+                phases: Arc::new(ProbeDiagnostics),
+                style: Style {
+                    mode: Mode::Plain,
+                    color: false,
+                    ascii: true,
+                    columns: 120,
+                },
+                redactor: Arc::new(Redactor::default()),
             },
         )
         .unwrap();
@@ -175,12 +169,6 @@ impl Drop for Session {
 }
 
 struct ProbeDiagnostics;
-impl Diagnostics for ProbeDiagnostics {
-    fn emit(&self, message: &str) {
-        eprintln!("{message}");
-    }
-}
-
 impl Phases for ProbeDiagnostics {
     fn note(&self, message: &str) {
         print!("{message}");

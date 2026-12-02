@@ -129,11 +129,12 @@ the capture bound. `ComparisonCollector::remaining` gives the room that the
 bound has left for views, and encoded views that wait for their turn share
 that room. `ComparisonCollector::may_keep` tells whether the collector can
 still keep an input of a given charge at its turn. A `false` answer is final.
-The window's `CaptureConsumer` drops the encoded input of each waiting view
-that the collector cannot keep. That view keeps its validation facts and frees
-its slot at once. Its turn still checks cancellation. The consumer frees the
-slots of the other finished views only when the encoded inputs that still wait
-fit the room. The default `may_keep` always answers `true`, so with it a view
+The window's `CaptureConsumer` takes only results whose completion the window
+has reported. It drops the encoded input of a reported view that the collector
+cannot keep. That view keeps its validation facts and frees its slot at once.
+Its turn still checks cancellation. The consumer frees the slots of other
+reported views only when the encoded inputs that still wait fit the room.
+The default `may_keep` always answers `true`, so with it a view
 that does not fit keeps its place until its turn. A waiting view never changes which earlier views the
 collector keeps. Validation keeps only cross-view facts, and it records them,
 the warnings, and the aggregate failures at each view's turn. Inputs stay
@@ -145,9 +146,10 @@ view for each render worker.
 cache tier or prepared render-store index holds. Its store probe uses the full
 native and JavaScript build identity and restores no document. `RenderGeneration::prefetch_comparison` starts their early
 renders through `RenderWorkers::prefetch_tasks`, and it returns a
-`PrefetchGuard`. The default `prefetch_tasks` runs them on the workers of the
-capture window. A `RenderWorkers` implementation can give them threads of their
-own, as `mokly-cli` does in `build` and `publish`.
+`PrefetchGuard`. The default `prefetch_tasks` gets the capture limit and asks
+`RenderWorkers::early_render_workers` for the batch's workers. The default
+selection uses the workers of the capture window. `mokly-cli` supplies
+threads of their own for `build` and `publish`.
 Each early render enters the render cache. A capture read of the same route waits for an
 early render that still runs, and it takes over one that has not started. When
 the guard drops, it stops new early renders and waits for every running one.

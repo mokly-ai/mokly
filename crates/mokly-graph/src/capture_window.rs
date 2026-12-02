@@ -12,8 +12,8 @@ use crate::workers::ComparisonTask;
 pub trait CaptureConsumer {
     /// Admit the next route index, or return false at the end of the side.
     fn admit(&mut self, index: usize) -> bool;
-    /// Record completion and return whether this index can release its slot.
-    /// False keeps the slot and permits another call after a later completion.
+    /// The first call reports completion after the task returns.
+    /// False keeps the slot and permits another call after a later report.
     fn complete(&mut self, index: usize) -> bool;
 }
 
@@ -62,7 +62,7 @@ pub(crate) fn parallel(
         let mut active = 0;
         let mut next = 0;
         let mut ended = false;
-        let mut completed = BTreeSet::new();
+        let mut held = BTreeSet::new();
         loop {
             while !ended && active < limit {
                 if !consumer.admit(next) {
@@ -90,15 +90,16 @@ pub(crate) fn parallel(
             let Ok((index, true)) = receive.recv() else {
                 break;
             };
-            completed.insert(index);
-            let released: Vec<_> = completed
-                .iter()
-                .copied()
-                .filter(|index| consumer.complete(*index))
-                .collect();
-            for index in released {
-                completed.remove(&index);
+            let released = consumer.complete(index);
+            held.retain(|index| {
+                let released = consumer.complete(*index);
+                active -= usize::from(released);
+                !released
+            });
+            if released {
                 active -= 1;
+            } else {
+                held.insert(index);
             }
         }
     });

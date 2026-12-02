@@ -22,7 +22,9 @@ pub(crate) struct Completed {
 pub(crate) struct Outputs {
     views: BTreeMap<usize, Result<ValidatedView>>,
     encoded: BTreeMap<usize, (usize, Result<EncodedComparisonDocument>)>,
+    reported: BTreeSet<usize>,
     dropped: BTreeSet<usize>,
+    /// Unreported inputs still occupy their own worker slots.
     bytes: usize,
 }
 
@@ -59,9 +61,8 @@ impl ComparisonTask for Jobs<'_> {
             .lock()
             .unwrap_or_else(|error| error.into_inner());
         outputs.views.insert(index, view);
-        if let Some((charge, result)) = encoded {
-            outputs.bytes = outputs.bytes.saturating_add(charge);
-            outputs.encoded.insert(index, (charge, result));
+        if let Some(encoded) = encoded {
+            outputs.encoded.insert(index, encoded);
         }
     }
 }
@@ -74,12 +75,37 @@ impl ComparisonWorker for Session {
 }
 
 impl Jobs<'_> {
-    /// Remove the facts and any encoded input for this route.
+    /// Admit a completion to the ordered queue. A final drop can release the
+    /// slot even if the same report also makes this route ready to consume.
+    pub(crate) fn report(&self, index: usize, collector: &dyn ComparisonCollector) -> bool {
+        let mut outputs = self
+            .outputs
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        if !outputs.views.contains_key(&index) || !outputs.reported.insert(index) {
+            return outputs.dropped.contains(&index);
+        }
+        let Some(&(charge, _)) = outputs.encoded.get(&index) else {
+            return false;
+        };
+        if charge == 0 || collector.may_keep(charge) {
+            outputs.bytes = outputs.bytes.saturating_add(charge);
+            return false;
+        }
+        outputs.encoded.remove(&index);
+        outputs.dropped.insert(index);
+        true
+    }
+
+    /// Remove the reported facts and any encoded input for this route.
     pub(crate) fn take(&self, index: usize) -> Option<Completed> {
         let mut outputs = self
             .outputs
             .lock()
             .unwrap_or_else(|error| error.into_inner());
+        if !outputs.reported.remove(&index) {
+            return None;
+        }
         let view = outputs.views.remove(&index)?;
         outputs.dropped.remove(&index);
         let encoded = outputs.encoded.remove(&index).map(|(charge, result)| {
@@ -89,11 +115,10 @@ impl Jobs<'_> {
         Some(Completed { view, encoded })
     }
 
-    /// Drop waiting inputs that can never fit. Return the queued charge and
-    /// whether the completed index still waits with a dropped input.
+    /// Drop reported inputs that can never fit after the ordered drain.
+    /// Return the queued charge and whether this index waits with a dropped input.
     pub(crate) fn discard_waiting(
         &self,
-        next: usize,
         completed: usize,
         collector: &dyn ComparisonCollector,
     ) -> (usize, bool) {
@@ -103,12 +128,13 @@ impl Jobs<'_> {
             .unwrap_or_else(|error| error.into_inner());
         let Outputs {
             encoded,
+            reported,
             dropped,
             bytes,
             ..
         } = &mut *outputs;
         encoded.retain(|index, (charge, _)| {
-            if *index <= next || *charge == 0 || collector.may_keep(*charge) {
+            if !reported.contains(index) || *charge == 0 || collector.may_keep(*charge) {
                 return true;
             }
             *bytes -= *charge;

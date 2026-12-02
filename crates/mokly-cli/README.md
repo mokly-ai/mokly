@@ -54,7 +54,7 @@ window by the current admission bound of the sidecar pool, under the
 A `CommandProfile` selects the few policies that differ between the commands.
 `build` and `publish` use `CommandProfile::OneShot`. Their pool recycles a
 sidecar only when its resident memory passes the recycle bound, and each
-sidecar uses a smaller V8 heap growth when its Node supports it. The early
+sidecar uses a fixed V8 heap growth factor when its Node supports it. The early
 renders of a fresh base run on a short-lived pool of their own, with as many
 threads as the capture window limit. Serve uses `CommandProfile::Serve`. Its
 pool also recycles a sidecar after 500 renders, its sidecars keep V8's default
@@ -353,21 +353,21 @@ changed.
   cache reporter for the Changes of `build` and `publish`. It also composes
   the host and process-limit estimate for default sidecar admission, and it
   wraps the render workers of the command in `CaptureWorkers`.
-  `Services::with_profile` takes the `CommandProfile` of the command, which
-  selects the `Recycling` of the pool, the heap growth request of
-  `NodeFactory`, and the `Prefetch` of the early renders. `Services::new` uses
-  `CommandProfile::Serve`, and
-  [`src/static_setup.rs`](./src/static_setup.rs) passes
-  `CommandProfile::OneShot` for `build` and `publish`.
+  `Services::with_profile` takes the explicit `CommandProfile`, which selects
+  the pool's `Recycling`, the heap growth request of `NodeFactory`, and the
+  `EarlyRenderThreads` policy. Serve passes `CommandProfile::Serve`.
+  [`src/static_setup.rs`](./src/static_setup.rs) uses `one_shot_services` for
+  `build` and `publish`. That function shares their diagnostics and cache
+  reporting and passes `CommandProfile::OneShot`.
 - [`src/capture_workers.rs`](./src/capture_workers.rs) defines
   `CaptureWorkers`, which forwards ordinary reads to its inner render workers
-  and runs the capture window on its capture pool. Its `prefetch` field
-  selects where the early renders run. `Prefetch::Shared` runs them on the
-  capture pool. `Prefetch::OwnThreads` runs each batch on a short-lived
-  `ThreadWorkers` pool with as many threads as the capture window limit, or on
-  the capture pool when that pool cannot start. `PoolCaptureCapacity` reads
-  the current admission bound of the process pool, which limits each capture
-  window.
+  and runs the capture window on its capture pool. Its `early_render_threads`
+  field selects the workers returned by `early_render_workers`.
+  `EarlyRenderThreads::Shared` uses the capture pool. `EarlyRenderThreads::Own`
+  creates a short-lived `ThreadWorkers` pool for each batch, with as many
+  threads as the capture window limit. The graph scheduler uses the capture
+  pool if the short-lived pool cannot start. `PoolCaptureCapacity` reads the
+  current admission bound of the process pool, which limits each capture window.
 - [`src/bundle_runtime.rs`](./src/bundle_runtime.rs) composes the bundle store
   of one command over a `DiskCache` that the command's cancellation stops,
   and maps each store outcome to its warning lines.

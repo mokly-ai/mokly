@@ -12,12 +12,12 @@ use mokly_graph::workers::{ArtifactWorkerMock, ComparisonTaskMock, RenderWorkers
 use mokly_test_support::capture::Trace;
 use unimock::{MockFn, Unimock, matching};
 
-use super::{CaptureCapacityMock, CaptureWorkers, Prefetch};
+use super::{CaptureCapacityMock, CaptureWorkers, EarlyRenderThreads};
 
 #[test]
 fn early_renders_share_capture_threads_only_in_serve() {
     let capture: Arc<dyn RenderWorkers> = Arc::new(ThreadWorkers::new(1).unwrap());
-    let workers = |prefetch| CaptureWorkers {
+    let workers = |early_render_threads| CaptureWorkers {
         inner: capture.clone(),
         capture: capture.clone(),
         capacity: Arc::new(Unimock::new(
@@ -25,7 +25,7 @@ fn early_renders_share_capture_threads_only_in_serve() {
                 .each_call(matching!())
                 .returns(1_usize),
         )),
-        prefetch,
+        early_render_threads,
     };
     let ids = Arc::new(Mutex::new(Vec::new()));
     let recorded = ids.clone();
@@ -46,10 +46,10 @@ fn early_renders_share_capture_threads_only_in_serve() {
             .returns(true),
     ));
 
-    let serve = workers(Prefetch::Shared);
+    let serve = workers(EarlyRenderThreads::Shared);
     serve.capture_window(1, &task, &mut consumer);
     serve.prefetch_tasks(1, &task);
-    let one_shot = workers(Prefetch::OwnThreads);
+    let one_shot = workers(EarlyRenderThreads::Own);
     one_shot.prefetch_tasks(1, &task);
     one_shot.prefetch_tasks(1, &task);
 
@@ -95,7 +95,7 @@ fn a_base_capture_wait_leaves_the_foreground_worker_available() {
         inner: shared.clone(),
         capture: Arc::new(ThreadWorkers::new(1).unwrap()),
         capacity: Arc::new(capacity.clone()),
-        prefetch: Prefetch::Shared,
+        early_render_threads: EarlyRenderThreads::Shared,
     };
     let pending = Arc::new(AtomicBool::new(false));
     let running = pending.clone();
@@ -173,7 +173,7 @@ fn background_lookup_reuses_the_inner_worker_without_capture_capacity_reads() {
             )
             .no_verify_in_drop(),
         ),
-        prefetch: Prefetch::Shared,
+        early_render_threads: EarlyRenderThreads::Shared,
     };
     let observed = Arc::new(Mutex::new(Vec::new()));
     let recorded = observed.clone();

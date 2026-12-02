@@ -63,8 +63,9 @@ The [crate README](./README.md) describes the public entry points and usage.
   returns. Its `capture_parallelism` method gives the window limit, which
   includes the sidecar bound of the runtime.
 - [`src/capture_window.rs`](./src/capture_window.rs) defines `CaptureConsumer`,
-  which admits each route index of a capture window and frees the slot of a
-  finished view only when its queued bytes fit.
+  which admits each route index of a capture window and receives its completion
+  report. The ordered view consumer frees the slot of a discarded input at
+  once. Other slots free when the waiting encoded inputs fit the remaining room.
 - [`src/render_class.rs`](./src/render_class.rs) defines `RenderClass`, the
   scheduling class of a blocking render, `Foreground` by default.
   `RenderClass::in_scope` sets a class for one operation and restores the

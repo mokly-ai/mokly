@@ -4,8 +4,8 @@ use std::ffi::{OsStr, OsString};
 use std::path::Path;
 use std::process::Command;
 
-/// V8 heap growth between collections, in percent, that a one-shot sidecar
-/// requests: its heap grows to at most one and a half times its live size.
+/// Request a fixed V8 heap growth factor of 1.5 in place of its adaptive factor.
+/// V8 still applies its minimum step and adds young-generation capacity.
 const HEAP_GROWTH_PERCENT: &str = "50";
 
 /// Apply the sidecar environment policy to a command.

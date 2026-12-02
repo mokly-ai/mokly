@@ -304,10 +304,11 @@ inherited variable whose name starts with `MOKLY_`, matched without case on
 Windows, and `INIT_CWD`, `npm_package_json`, and `npm_config_local_prefix`.
 Then it sets `PWD` to that directory and `MOKLY_POSTCSS_PHASES=1`.
 `NodeFactory::with_heap_growth(true)` also sets
-`MOKLY_HEAP_GROWTH_PERCENT=50`. With it, the sidecar lets its V8 heap grow to
-at most one and a half times its live size between collections, when its Node
-supports that setting. The default leaves the value unset. Other environment values are
-inherited, and PostCSS children inherit this environment. The source directory
+`MOKLY_HEAP_GROWTH_PERCENT=50`. The sidecar uses a fixed V8 heap growth factor
+of 1.5 in place of V8's adaptive factor when Node supports the setting. V8
+still applies its minimum step and adds young-generation capacity. Resident
+memory still triggers recycling. The default leaves the value unset. Other
+environment values are inherited, and PostCSS children inherit this environment. The source directory
 uses `dunce::canonicalize` for Windows path compatibility. A missing source
 directory names that directory in the unavailable result. It uses a persistent
 launch thread for Linux parent-death signals. The Node watchdog observes
@@ -587,7 +588,7 @@ spawn the built sidecar and render a component, screen, story, and page. The
   `CaptureHint` in `hello` when the launch asks for capture durability. Its
   `spawn` decides whether each failure is `SpawnFailure::NotStarted` or
   `SpawnFailure::Started`. `NodeFactory::with_heap_growth` asks each sidecar
-  for the smaller V8 heap growth.
+  to use a fixed V8 heap growth factor.
 - [`src/process_threads.rs`](./src/process_threads.rs) defines the `PipeThreads`
   boundary and its `SystemPipeThreads` host implementation.
 - [`src/process_environment.rs`](./src/process_environment.rs) holds the pure

@@ -27,6 +27,7 @@ impl CaptureConsumer for Consumer<'_> {
     }
 
     fn complete(&mut self, index: usize) -> bool {
+        let dropped_on_report = self.jobs.report(index, self.collector);
         while let Some(completed) = self.jobs.take(self.next) {
             let route = &self.jobs.routes[self.next];
             let validated = completed.view.is_ok();
@@ -45,8 +46,8 @@ impl CaptureConsumer for Consumer<'_> {
             }
             self.next += 1;
         }
-        let (queued_bytes, dropped) = self.jobs.discard_waiting(self.next, index, self.collector);
-        dropped || queued_bytes <= self.collector.remaining()
+        let (queued_bytes, dropped) = self.jobs.discard_waiting(index, self.collector);
+        dropped_on_report || dropped || queued_bytes <= self.collector.remaining()
     }
 }
 

@@ -38,6 +38,10 @@ mod design_support;
 #[path = "../src/bundle_runtime.rs"]
 mod bundle_runtime;
 #[path = "../src/render_runtime.rs"]
+#[expect(
+    dead_code,
+    reason = "this matrix uses only the one-shot command profile"
+)]
 mod render_runtime;
 #[path = "../src/serve_eager_diagnostics.rs"]
 #[expect(dead_code, reason = "this matrix creates no eager Serve task")]
