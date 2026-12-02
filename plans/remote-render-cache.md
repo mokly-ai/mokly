@@ -1475,7 +1475,7 @@ Depends on: 3
 
 - The merge resolution report is in
   `.context/remote-render-cache/merge-2026-12-02/resolution-report.md`.
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
   - Gate run 3, 2026-12-02, at `d50477642`, failed. The repository suite
     passed. Five Node tests of the viewer suite and the determinism test of
     the `cloud-mockups` suite failed because of stage 1: `build` and
@@ -1486,6 +1486,13 @@ Depends on: 3
     `.context/remote-render-cache/gate-stage1-run3.log`,
     `.context/remote-render-cache/gate-run3-failures.md`, and the single
     suite runs in `.context/remote-render-cache/gate-run3-suites/`.
+  - Gate run 4, 2026-12-02, after fix round 1, at `f5754f8d5`: all 20
+    suites passed. Evidence: `.context/remote-render-cache/gate-r1/`.
+  - Gate run 5, 2026-12-02, after fix round 2, on the code of `afdaf06b8`:
+    all 20 suites passed. The first browser run passed every case, then
+    its teardown hit the known flaky stop of
+    `plans/follow-ups/flaky-example-serve-stop-git-revision.md`. Its one
+    rerun passed. Evidence: `.context/remote-render-cache/gate-r2/`.
 - [x] Commit with Conventional Commits and push the branch.
 - [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,

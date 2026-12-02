@@ -72,6 +72,20 @@
   - The file watch failure was a separate machine prerequisite. The machine had 63,308 watches against a limit of 65,536. The Conductive runner owned 63,215 of those watches. Raising the machine limit to 1,048,576 changed no product, test, assertion, or workflow.
   - One narrow lifecycle check passed on `a177da3ca`, and one passed on the frozen main control `36cfd7cf7`. Both reached Browse readiness and Changes unavailable, kept exactly one expected Git diagnostic, and stopped with exit code 0 and no signal. These narrow checks did not reproduce the full Browser workload.
   - The unchanged full Browser rerun at `7f4220e7a` then passed all 2,305 cases, with zero failures, skips, or cancellations. Its strict reporter completed without errors. An ignored Node diagnostics-channel observer recorded the shared Example native binary, shim, and Node worker. All three exited with code 0 and no signal. The observer added no signal handler or stop policy. This pass identifies no cause for the earlier cleanup failure. No product, test, or workflow fix was made.
+  - On 2026-12-02, the complete local gate of the branch `calummoore/remote-cache-feature-jkjb` hit the same cleanup failure. All 919 browser cases passed, and only the global teardown failed. The source was `fcd108768` with the uncommitted changes of its review fix round 2, which became commits `7b4022ac9` to `afdaf06b8`. It used Node 24.21.0 and one Playwright worker, on a 4-vCPU computer with a load average near 7.
+  - The error named the exit code and the signal for the first time, as the option B change of 2026-11-26 asks:
+
+    ```text
+    Error: Example Serve worker 1 (http://127.0.0.1:{port}) cleanup failed
+      [cause]: Error: Example Serve did not stop cleanly, exit code null, signal SIGKILL:
+      Mokly listening at http://127.0.0.1:{port}
+      Mokly cache: {cache path}
+      [mokly/git-failed] Git exited with status 128: fatal: Needed a single revision
+    ```
+
+  - So the stop guard sent SIGKILL 10 seconds after SIGINT, because the Serve process chain had not exited. The failure is a slow or stuck stop, not an exit with an error code. The output held only the one expected `[mokly/git-failed]` line.
+  - The one rerun of the browser suite on the same code, at `afdaf06b8`, passed all 919 cases, and its teardown passed.
+  - A guess, not a confirmed cause: the shutdown of the Serve process chain took more than 10 seconds on the loaded computer. The branch restructured the shutdown of the render store writer, which Serve joins at exit, but kept its steps for Serve: stop, then join.
 - **Problem:** Global teardown sometimes fails after every test passed because the Example Serve worker does not exit with code 0. Its output contains the same `[mokly/git-failed]` text as the expected initial diagnostic. The error omits the exit code and signal, so it cannot identify a second Git failure or another stop cause.
 - **Impact if no action:** Required CI fails on healthy pull requests, and each author must rerun the job or ask why. One rerun of PR #341 failed again.
 - **Root question:** Why does the Example Serve worker sometimes end with an exit code other than 0 when the global teardown stops it?
