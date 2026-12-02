@@ -18,7 +18,7 @@ import { comparedFrames } from "../src/shell/comparison_selection.js";
 import type { FramesChoice } from "../src/shell/frames_filter.js";
 import { publicWorkspace } from "../src/shell/public_workspace.js";
 
-import { heldDetails, shellModelFixture } from "./catalogue_v9_fixture.js";
+import { heldDetails, shellModelFixture } from "./catalogue_v10_fixture.js";
 
 const ENTRY = { path: "components/card/archived", title: "Archived" };
 

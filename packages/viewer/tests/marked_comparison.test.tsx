@@ -13,7 +13,7 @@ import {
 import { SnapshotFrame } from "../src/shell/preview_frame.js";
 import { publicComparedEntry } from "../src/shell/public_compared.js";
 
-import { shellModelFixture } from "./catalogue_v9_fixture.js";
+import { shellModelFixture } from "./catalogue_v10_fixture.js";
 import { response } from "./comparison_lifecycle_harness.js";
 import { unregisterDom } from "./dom_teardown.js";
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { rawIndexFixture } from "./catalogue_v9_fixture.js";
+import { rawIndexFixture } from "./catalogue_v10_fixture.js";
 import {
   embeddedMarkup,
   offeredModeTiles,

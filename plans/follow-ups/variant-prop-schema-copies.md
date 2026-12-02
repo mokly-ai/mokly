@@ -48,11 +48,9 @@
     Commit `b2196424` of 2026-11-06 removed that check from
     `packages/viewer/src/catalogue/detail_fences.ts`. The viewer now trusts
     the output of the same Mokly version.
-  - Release 0.18.0 shipped index version 9. A format change needs index
-    version 10. The Mokly Cloud receiver in this repository accepts index
-    version 9 only, and it answers 426 to another version, in
-    `crates/mkc-mokly-contract/src/index.rs:28-43`. So the change also moves
-    that reader and its fixtures.
+  - The Mokly Cloud receiver accepts index version 10 only and answers 426
+    to another version, in `crates/mkc-mokly-contract/src/index.rs:28-43`.
+    So the change also moves that reader and its fixtures.
 - **Problem:** The index stores each prop schema once for the parent and
   once more for each variant. Here the copies are 53% of the index.
 - **Impact if no action:** Each variant adds another schema copy to a file
@@ -62,9 +60,9 @@
 - **Options:**
   - **A.** Change nothing. Effort: Small.
   - **B.** Leave out `propSchema` and `controls` on a variant when they
-    equal the parent's. Readers take them from the parent. It needs index
-    version 10, the Rust writer, the viewer reader, and the Mokly Cloud
-    reader in `crates/mkc-mokly-contract`, in one change. Effort: Large.
+    equal the parent's. Readers take them from the parent. It needs a new
+    index version and changes to the Rust writer, the viewer reader, and
+    the Mokly Cloud reader in `crates/mkc-mokly-contract`. Effort: Large.
   - **C.** Move `propSchema`, `props`, and `controls` from the index to the
     entry details. The Rust detail reader then needs another source for
     the parent schemas. Effort: Large.

@@ -30,8 +30,8 @@
   `crates/mokly-compare/src/comparison_slots.rs:102-103`, and static assembly in
   `crates/mokly-static/src/assembly_views.rs` since commit `d2155653a`
   (#639, 2026-12-01).
-  Collection jobs check through `Session::input`
-  (`crates/mokly-graph/src/collection_jobs.rs:69`), and prefetch jobs at
+  Collection jobs call `Session::input` at `crates/mokly-graph/src/collection_jobs.rs:92`.
+  It checks cancellation at line 125. Prefetch jobs check at
   `crates/mokly-graph/src/session_prefetch.rs:26-29`. Render-key jobs have no
   check (`render_exporters.rs:49-63`). Graph preparation stops at its next
   checkpoint, such as `crates/mokly-graph/src/planning.rs:37`, so render-key

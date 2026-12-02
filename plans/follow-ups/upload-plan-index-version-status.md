@@ -33,18 +33,18 @@
   - `docs/protocol/mokly-upload-validation.md:22` gives 426 for an
     unsupported envelope or a present ownership `schemaVersion` other than 3. A malformed archive gets 400 or 422.
   - Each receiver accepts exactly the index versions that it knows. The
-    Mokly Cloud receiver in this repository reads index version 9 only. Its
+    Mokly Cloud receiver in this repository reads index version 10 only. Its
     parser moves with each new index version.
-  - `docs/protocol/mokly-format-versions.md:78` says that a receiver that
+  - `docs/protocol/mokly-format-versions.md:80` says that a receiver that
     does not support these versions answers HTTP 426. The inventory at
-    line 7 of that page lists the public catalogue index, version 9. So
+    line 7 of that page lists the public catalogue index, version 10. So
     the 426 answer for an unsupported index version is already a
     requirement. Only the rejection table lacks its row.
   - Mokly Cloud already answers 426 with `upload-unsupported-version` for
     an unsupported index version. Checked on 2026-11-18 at the Cloud `main`
-    commit `767be7b2`, with the same lines in this repository:
+    commit `767be7b2`, when index version 9 was current. In this repository,
     `crates/mkc-mokly-contract/src/index.rs:30-36` turns an index
-    `schemaVersion` other than 9 into an unsupported-version error.
+    `schemaVersion` other than 10 into an unsupported-version error.
     `crates/mkc-mokly-contract/src/error.rs:143` maps that error to 426,
     and line 154 maps it to `upload-unsupported-version`.
 - **Problem:** The table gives no status for a catalogue index in the Plan
@@ -53,7 +53,7 @@
 - **Impact if no action:** A user whose release is newer than the receiver
   can see `upload-invalid-bundle` or `upload-failed` instead of the update
   message. This case occurs after each index version change, such as the
-  move to version 9.
+  move to version 10.
 - **Root question:** What does a receiver answer when the Plan archive holds
   an index version that it does not support?
 - **Options:**
@@ -62,11 +62,11 @@
     Effort: Small.
   - **B.** Answer 400 or 422, as for an invalid archive. The CLI reports
     `upload-invalid-bundle`. Add the row to the table. This changes the
-    426 rule of `mokly-format-versions.md:78`, which needs the user.
+    426 rule of `mokly-format-versions.md:80`, which needs the user.
     Effort: Small.
   - **C.** Leave the status to each receiver, and state in the table that
     the receiver chooses it. This changes the 426 rule of
-    `mokly-format-versions.md:78`, which needs the user. Effort: Small.
+    `mokly-format-versions.md:80`, which needs the user. Effort: Small.
   - **D.** Change the 426 row to cover every versioned file in the Plan
     archive: the envelope, the ownership marker, and the catalogue index.
     Future versioned Plan files then fall under the same row. This changes
@@ -97,7 +97,7 @@
 - **Recommendation:** D. It states the existing 426 requirement once for
   every versioned Plan file and keeps the CLI's update message.
 - **Action:** fix after merge, apply D, because the row restates the 426
-  rule of `docs/protocol/mokly-format-versions.md:78`. The review found the
+  rule of `docs/protocol/mokly-format-versions.md:80`. The review found the
   gap outside its change, so the fix stays in a separate branch.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/remove-review-json.md?plain=1#L187).

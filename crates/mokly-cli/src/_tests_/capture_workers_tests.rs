@@ -12,7 +12,97 @@ use mokly_graph::workers::{ArtifactWorkerMock, ComparisonTaskMock, RenderWorkers
 use mokly_test_support::capture::Trace;
 use unimock::{MockFn, Unimock, matching};
 
-use super::{CaptureCapacityMock, CaptureWorkers};
+use crate::render_counts::CaptureCounts;
+use crate::static_build::PhasesMock;
+
+use super::{CaptureCapacityMock, CaptureWorkers, CountedWorkers, EarlyRenderThreads};
+
+#[test]
+fn counted_workers_forward_early_render_worker_selection() {
+    let capture: Arc<dyn RenderWorkers> = Arc::new(ThreadWorkers::new(2).unwrap());
+    let phases = Unimock::new(PhasesMock::render_count.each_call(matching!(_)).returns(()))
+        .no_verify_in_drop();
+    let counts = Arc::new(CaptureCounts::new(Arc::new(phases)));
+    let workers = |early_render_threads| CountedWorkers {
+        inner: Arc::new(CaptureWorkers {
+            inner: capture.clone(),
+            capture: capture.clone(),
+            capacity: Arc::new(Unimock::new(
+                CaptureCapacityMock::capacity
+                    .each_call(matching!())
+                    .returns(2_usize),
+            )),
+            early_render_threads,
+        }),
+        counts: counts.clone(),
+    };
+
+    let shared = workers(EarlyRenderThreads::Shared);
+    assert!(
+        shared
+            .early_render_workers(shared.capture_parallelism())
+            .is_none(),
+        "counted workers must preserve the shared pool choice"
+    );
+
+    let own = workers(EarlyRenderThreads::Own);
+    assert_eq!(
+        own.early_render_workers(own.capture_parallelism())
+            .map(|pool| pool.comparison_parallelism()),
+        Some(2),
+        "counted workers must forward the dedicated pool and its limit"
+    );
+}
+
+#[test]
+fn early_renders_share_capture_threads_only_in_serve() {
+    let capture: Arc<dyn RenderWorkers> = Arc::new(ThreadWorkers::new(1).unwrap());
+    let workers = |early_render_threads| CaptureWorkers {
+        inner: capture.clone(),
+        capture: capture.clone(),
+        capacity: Arc::new(Unimock::new(
+            CaptureCapacityMock::capacity
+                .each_call(matching!())
+                .returns(1_usize),
+        )),
+        early_render_threads,
+    };
+    let ids = Arc::new(Mutex::new(Vec::new()));
+    let recorded = ids.clone();
+    let task = Unimock::new(
+        ComparisonTaskMock::run
+            .each_call(matching!(0))
+            .answers_arc(Arc::new(move |_, _| {
+                recorded.lock().unwrap().push(thread::current().id());
+            }))
+            .n_times(4),
+    );
+    let mut consumer = Unimock::new((
+        CaptureConsumerMock::admit
+            .each_call(matching!(_))
+            .answers(&|_, index| index == 0),
+        CaptureConsumerMock::complete
+            .each_call(matching!(_))
+            .returns(true),
+    ));
+
+    let serve = workers(EarlyRenderThreads::Shared);
+    serve.capture_window(1, &task, &mut consumer);
+    serve.prefetch_tasks(1, &task);
+    let one_shot = workers(EarlyRenderThreads::Own);
+    one_shot.prefetch_tasks(1, &task);
+    one_shot.prefetch_tasks(1, &task);
+
+    let ids = ids.lock().unwrap();
+    assert_eq!(ids.len(), 4);
+    assert_eq!(ids[0], ids[1], "Serve early renders use the capture pool");
+    assert_ne!(ids[0], ids[2], "one-shot early renders use a separate pool");
+    assert_ne!(ids[0], ids[3], "one-shot early renders use a separate pool");
+    assert_ne!(
+        ids[2], ids[3],
+        "each batch of early renders gets fresh threads"
+    );
+}
 
 #[test]
 fn a_base_capture_wait_leaves_the_foreground_worker_available() {
@@ -45,6 +135,7 @@ fn a_base_capture_wait_leaves_the_foreground_worker_available() {
         inner: shared.clone(),
         capture: Arc::new(ThreadWorkers::new(1).unwrap()),
         capacity: Arc::new(capacity.clone()),
+        early_render_threads: EarlyRenderThreads::Shared,
     };
     let pending = Arc::new(AtomicBool::new(false));
     let running = pending.clone();
@@ -122,6 +213,7 @@ fn background_lookup_reuses_the_inner_worker_without_capture_capacity_reads() {
             )
             .no_verify_in_drop(),
         ),
+        early_render_threads: EarlyRenderThreads::Shared,
     };
     let observed = Arc::new(Mutex::new(Vec::new()));
     let recorded = observed.clone();

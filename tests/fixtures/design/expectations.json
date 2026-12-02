@@ -1376,7 +1376,7 @@
       "source": "design/canvas/components/removed/consumer",
       "viewports": ["desktop"],
       "within": "mbk-nav",
-      "namePattern": "^Compact",
+      "namePattern": "^Action",
       "target": "design/canvas/components/removed"
     },
     {
@@ -1401,7 +1401,7 @@
       "source": "design/canvas/components/removed/consumer-changes",
       "viewports": ["desktop"],
       "within": "mbk-nav",
-      "namePattern": "^Compact",
+      "namePattern": "^Action",
       "target": "design/canvas/components/removed/changes"
     },
     {

@@ -143,10 +143,10 @@ fn lenient_readers_keep_schema_props_and_known_field_checks() {
         Err(ReadError::Invalid { .. })
     ));
     let mut value = reader_fixtures::index();
-    value["schemaVersion"] = json!(8);
+    value["schemaVersion"] = json!(9);
     value["token"] = Value::Null;
     assert!(matches!(
         readers::index_lenient(&value.to_string()),
-        Err(ReadError::Version { expected: 9, .. })
+        Err(ReadError::Version { expected: 10, .. })
     ));
 }

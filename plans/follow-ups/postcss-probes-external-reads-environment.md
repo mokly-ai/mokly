@@ -16,7 +16,7 @@
   `packages/mokly/src/sidecar/workspace-lookups.ts`,
   `packages/mokly/src/sidecar/postcss-worker.ts`,
   `crates/mokly-render/src/stylesheet_cache.rs`,
-  `crates/mokly-sidecar/src/process_environment.rs:8` to line 33, and the
+  `crates/mokly-sidecar/src/process_environment.rs:12` to line 41, and the
   "Read Evidence" section of `docs/protocol/mokly-sidecar-postcss.md`.
 - **Reason:** On 2026-11-21 the performance orchestrator kept this class out
   of the fix branch, and each evidence kind that it needs changes the

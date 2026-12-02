@@ -31,6 +31,12 @@
   - The failure also hits an unmodified view that a changed component
     affects, because such a view can compare, under
     `docs/guides/catalogue/changes.md:140-143`.
+  - `main` also moved the catalogue index to version 10, in #646
+    (2026-12-02). A viewer that reads only index version 9 rejects an index
+    10 catalogue as a whole, with the version failure, under the section
+    "Upgrade to catalogue index 10" of `docs/guides/start/upgrade.md`. So
+    when the npm release carries both changes, an older desktop app cannot
+    open a publication of the new CLI at all.
   - `docs/guides/start/upgrade.md` ("Upgrade to comparisons that reuse
     current pages") tells embedders to upgrade `@mokly/viewer` with the CLI.
   - Customers and cloud builds publish with released CLIs. A cloud build runs
@@ -77,9 +83,11 @@
      prints its `v{version}`.
   3. Then merge the npm release pull request, whose CLI writes the new
      layout.
-- **Impact if no action:** A desktop user who opens a publication that the
-  new CLI built sees "The comparison could not be loaded." for each view that
-  is not removed, until the desktop app updates. Once the npm release ships
+- **Impact if no action:** A desktop user cannot open a publication that the
+  new CLI built, when the desktop app reads only index version 9. When the app
+  already reads index version 10, the user sees "The comparison could not be
+  loaded." for each view that is not removed. This lasts until the desktop app
+  updates. Once the npm release ships
   first, no later step can restore the order, so the task gets harder later.
 - **Needs:** The desktop release pull request and the npm release pull
   request after the merge, and the right to merge them. A Mac for the hand

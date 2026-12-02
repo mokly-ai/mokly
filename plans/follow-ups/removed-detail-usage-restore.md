@@ -70,7 +70,7 @@
     - `FrozenResources` checks the document digest on both reads, at
       `crates/mokly-server/src/comparison_graph.rs:104` and line 109.
     - Complete base validation walks every closure before the comparison
-      starts, at `crates/mokly-graph/src/session_collection.rs:74`.
+      starts, at `crates/mokly-graph/src/session_collection.rs:81`.
   - The performance task of 2026-11-16 that found this path required equal
     public output, errors, input change order, and capture memory bounds.
 - **Problem:** Each kept base view of a removed entry decompresses and

@@ -209,12 +209,13 @@ linked screen through the catalogue, where it has its own comparison.
 
 ## Variants and views
 
-A screen or component variant is its own row in Changes and counts on its own.
-When only a variant changed, the parent still shows a changed mark on its row
-so the group stays visible, and opening the parent from Changes takes you to
-the first changed variant. A deleted variant keeps a Removed row under the
-parent it belonged to, shown in Changes and hidden in All; if the parent went
-too, the row joins the others at the top level.
+A screen or component variant counts on its own in Changes, but the tree
+shows only its parent's row. When only a variant changed, the parent's row
+shows a changed mark, and opening it opens the parent. Inspect's Variants list
+marks each changed variant with a dot and names each deleted one
+`{title} · Removed`. Previous change and Next change also step through each
+changed variant. If a deleted variant's parent went too, the variant keeps a
+Removed row of its own at the top level.
 
 A change confined to one viewport or scheme, such as a dark-only edit, shows
 on that view's frame. When a toggle under Frames in Inspect hides a frame

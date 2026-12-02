@@ -23,7 +23,8 @@ publishes the same bytes as a full comparison of the same inputs: the index,
 the entry details, the generation files, and the snapshots. It reports the
 same Changes, moved, and ignored-only counts, the same warnings, and the same
 failure diagnostics. Reuse changes no cancellation, publication, or capture
-rule of the [comparison serving contract](./mokly-comparison-serving.md).
+rule of the [comparison serving contract](./mokly-comparison-serving.md) or the
+[base and head capture contract](./mokly-comparison-capture.md).
 
 The kept comparisons hold no document, no document tree, no resource bytes,
 and no usage. They keep no base capture, no render generation, and no base

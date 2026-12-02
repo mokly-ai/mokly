@@ -11,7 +11,7 @@
 - **Background:**
   - A receiver answers HTTP 426 when it does not support the format versions of an upload. The CLI maps statuses by value alone and reads no rejection body, as `docs/protocol/mokly-upload-validation.md:11-18` states.
   - On every 426 the CLI prints "The catalogue service does not support this Mokly version. Update the service and try again.", from `crates/mokly-cli/src/publish_errors.rs:30` and `crates/mokly-publish/src/error.rs:25`.
-  - Mokly Cloud reads upload envelope 3 and catalogue index 9 only, and it answers 426 to any other version, in `crates/mkc-mokly-contract/src/index.rs:29-36` and `crates/mkc-mokly-contract/src/error.rs:143`.
+  - Mokly Cloud reads upload envelope 3 and catalogue index 10 only, and it answers 426 to any other version, in `crates/mkc-mokly-contract/src/index.rs:29-36` and `crates/mkc-mokly-contract/src/error.rs:143`.
   - So an older CLI, such as 0.17.0, gets 426 from Mokly Cloud and tells its user to update the service, while the user must update Mokly. Each released CLI keeps the message that it shipped with.
 - **Problem:** The 426 message names one fix, an update of the service, also when the CLI is the older side.
 - **Impact if no action:** A user with an older Mokly follows wrong advice and cannot publish until someone explains the refusal. Each new release with the message adds more CLIs that give the wrong advice later.

@@ -172,7 +172,7 @@ test("a removed variant is hidden in All and visible in Changes", () => {
   );
 });
 
-test("an active variant opens its persisted list and ancestry", () => {
+test("an active variant opens its parent's ancestry and has no disclosure of its own", () => {
   const failure = leaf(
     "welcome-failure",
     "welcome-failure/index.html",
@@ -186,13 +186,11 @@ test("an active variant opens its persisted list and ancestry", () => {
   };
   const sections = [section];
 
-  assert.equal(
-    defaultDisclosures(sections, failure.entryId)["variants:welcome"],
-    true,
-  );
+  assert.deepEqual(Object.keys(defaultDisclosures(sections, failure.entryId)), [
+    "section:specs",
+  ]);
   assert.deepEqual(disclosurePath(sections, failure.entryId), [
     "section:specs",
-    "variants:welcome",
   ]);
 });
 

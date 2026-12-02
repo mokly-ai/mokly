@@ -5,9 +5,9 @@
 - **Added:** 2026-12-01, from branch `calummoore/cpu-performance-issue-59gf`,
   the wider fixes that its review split off finding 1 (a cancel check) and
   finding 7 (a stop after a failed write).
-- **Location:** `crates/mokly-cli/src/cancelled_work.rs:151`,
+- **Location:** `crates/mokly-cli/src/cancelled_work.rs:156`,
   `crates/mokly-graph/src/workers.rs:26`,
-  `crates/mokly-graph/src/workers.rs:131`,
+  `crates/mokly-graph/src/workers.rs:141`,
   `crates/mokly-graph/src/comparison_stream.rs:38`,
   `crates/mokly-graph/workers.md:26-27`.
 - **Reason:** The fix changes shared schedulers in `mokly-graph` and
@@ -33,7 +33,7 @@
     `crates/mokly-cli/src/serve_changes_native.rs:158`), where the signal is
     a base lifetime, not Ctrl+C.
 - **Background:** The contract of the task schedulers leaves the checks to
-  each task: `crates/mokly-graph/src/workers.rs:131-133` and
+  each task: `crates/mokly-graph/src/workers.rs:141-142` and
   `crates/mokly-graph/workers.md:26-27` say that the caller keeps "the
   cancellation checks". The tasks today: the comparison slots check
   generation cancellation before a restore
@@ -44,7 +44,7 @@
   `crates/mokly-static/src/comparison_details.rs` skip when the command
   signal is set or an earlier path failed (`Projections::run`); collection
   jobs check through `Session::input`
-  (`crates/mokly-graph/src/collection_jobs.rs:35`); prefetch jobs check at
+  (`crates/mokly-graph/src/collection_jobs.rs:92`); prefetch jobs check at
   `crates/mokly-graph/src/session_prefetch.rs:26-29`. Render-key jobs,
   `ExporterKeys::run` at `crates/mokly-graph/src/render_exporters.rs:49-63`,
   run through `comparison_tasks` with no check.
@@ -73,7 +73,7 @@
     `comparison_stream::parallel` skip admitted jobs once `consume` returned
     `false`. Change the rule at `workers.rs:26` to "at most once, and a
     skipped index leaves no result", and the text that states the same rule
-    at `workers.rs:131-133`, `workers.md:11-12`, `workers.md:26-27`, and
+    at `workers.rs:141-142`, `workers.md:11-12`, `workers.md:26-27`, and
     `crates/mokly-graph/src/types.rs:206-207`. Remove the task checks that
     this makes redundant: the
     stop flag and cancel check in `Reads::run` of `assembly_views.rs`, and the

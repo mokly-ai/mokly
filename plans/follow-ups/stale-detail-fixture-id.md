@@ -7,9 +7,9 @@
   note of the docs and plans review, checked again at the code.
 - **Location:** `docs/protocol/fixtures/entry-details-v4.json:13` and the
   `detailId` of each other example in that file,
-  `docs/protocol/fixtures/catalogue-v9.json` (the same ids),
-  `crates/mkc-mokly-contract/fixtures/catalogue-v9.json` and
-  `crates/mkc-mokly-contract/fixtures/index-v9-cases.json` (copies of the
+  `docs/protocol/fixtures/catalogue-v10.json` (the same ids),
+  `crates/mkc-mokly-contract/fixtures/catalogue-v10.json` and
+  `crates/mkc-mokly-contract/fixtures/index-v10-cases.json` (copies of the
   ids), and `docs/protocol/mokly-catalogue-serialization.md:66-73`.
 - **Reason:** The stale ids are on `origin/main`, and the branch that found
   them did not add them.
@@ -35,7 +35,7 @@
     `detailId` in `tests/helpers/static_identity.ts` computes it the same way
     for built output.
   - `docs/protocol/fixtures/entry-details-v4.json` holds 8 current and 2
-    removed example details. `docs/protocol/fixtures/catalogue-v9.json`
+    removed example details. `docs/protocol/fixtures/catalogue-v10.json`
     lists the same 10 ids in its records.
   - On `origin/main` at `41d89192c`, the `components/action` example carries
     the `detailId` `7734ac0c…` at line 13. The hash of its preimage starts
@@ -47,20 +47,20 @@
     and kept its id. The hash of that example now starts with `e98b3eda…`.
   - No test recomputes these ids. The Rust readers
     (`crates/mokly-model/src/_tests_/reader_fixtures.rs:35-38`), the viewer
-    tests (`packages/viewer/tests/catalogue_v9_fixture.ts:50-54`),
+    tests (`packages/viewer/tests/catalogue_v10_fixture.ts:50-54`),
     `tests/helpers/viewer_catalogue.ts:35`, the cloud app test
     (`packages/app/src/_tests_/viewer/catalogue-source.test.ts:22`), and the
     release smoke (`scripts/release/smoke_browser.mjs:19`) read them as
     opaque values. The viewer compares the id of a detail only with its index
     record, and the two fixtures agree.
   - `cargo xtask mokly-fixtures` copies
-    `docs/protocol/fixtures/catalogue-v9.json` into
-    `crates/mkc-mokly-contract/fixtures/catalogue-v9.json`, in
+    `docs/protocol/fixtures/catalogue-v10.json` into
+    `crates/mkc-mokly-contract/fixtures/catalogue-v10.json`, in
     `xtask/scripts/mokly-fixtures.mjs:101-111`, and records its checksum at
     `:125-137`. The authored
-    cloud corpus `crates/mkc-mokly-contract/fixtures/index-v9-cases.json`
+    cloud corpus `crates/mkc-mokly-contract/fixtures/index-v10-cases.json`
     repeats the same ids. No generator writes `docs/protocol/fixtures/`.
-  - `docs/protocol/cloud/mokly-artifact-compatibility.md:47` names
+  - `docs/protocol/cloud/mokly-artifact-compatibility.md:45` names
     `entry-details-v4.json` in the public contract of the viewer.
 - **Problem:** No example detail of
   `docs/protocol/fixtures/entry-details-v4.json` carries the SHA-256 of its
@@ -76,8 +76,8 @@
   - **A.** Change nothing. The ids stay opaque labels that agree between the
     two fixtures. Effort: Small.
   - **B.** Recompute the ten ids with the rule. Write them into
-    `entry-details-v4.json` and `catalogue-v9.json`, and into
-    `index-v9-cases.json` where it repeats them. Run
+    `entry-details-v4.json` and `catalogue-v10.json`, and into
+    `index-v10-cases.json` where it repeats them. Run
     `cargo xtask mokly-fixtures` and commit its output, because the drift
     check of the gate fails until then. The next edit of an example can make
     its id stale again. Effort: Small.
@@ -103,6 +103,6 @@
   edit. D protects best.
 - **Action:** fix after merge, apply B, because the ids were stale before the
   branch that found them, since `f93afceaa`, and B also edits
-  `catalogue-v9.json` and `index-v9-cases.json`, which that branch does not
-  change. The branch that applies B records D as a Needs decision item,
-  because D adds a check to the gate.
+  the authored index fixtures `catalogue-v10.json` and `index-v10-cases.json`.
+  The branch that applies B records D as a Needs decision item, because D adds
+  a check to the gate.
