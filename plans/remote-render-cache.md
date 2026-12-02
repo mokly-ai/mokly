@@ -1025,9 +1025,10 @@ Answered on 2026-12-02: Cal chose E.
 - **Background:** The plan calls the right the "writer right" and its scope
   the "shared CI scope". Neither name is product copy. The drawing names the
   right in two places: the switch label of the create modal and a line on
-  the token row. The protocol pages, the guide, and the app copy these
-  words. The project pane names a similar setting "Automatic builds", with
-  one line under it.
+  the token row. The guide and the app copy these words. The protocol pages
+  say "writer right" and "shared CI scope", apart from "shared cache right"
+  in `docs/protocol/cloud/settings-dialog.md`. The project pane names a
+  similar setting "Automatic builds", with one line under it.
 - **Problem:** No doc or decision gives the product words for the right.
 - **Impact if no action:** The drawn words go into the guide and the app
   without a review.
@@ -1050,8 +1051,12 @@ Answered on 2026-12-02: Cal chose E.
 - **Previous examples:** The "Automatic builds" switch of the project pane.
 - **Related:** Decision 7. Option B adds a helper line, and decision 7 keeps
   one under the Branch field.
-- **Recommendation:** A. A developer who sets up CI knows the word "cache",
-  and the verb says what the token may do, with no second line.
+- **Recommendation:** A. Its verb names only what this token adds, and that
+  stays true, because an ordinary token still reads the shared cache. B's
+  label "Shared cache" reads as "no cache" when the switch is off, and B and
+  C claim "every branch", which is false for branches that publish through
+  cloud builds, because cloud builds never read a CI scope. The options
+  check of 2026-12-02 found no new option.
 - **Action:** ask the user, because all three options are correct texts, and
   no copy rule picks one.
 
@@ -1070,12 +1075,13 @@ Answered on 2026-12-02: Cal chose E.
   (`docs/protocol/cloud/product-copy.md:53-67`) keeps information needed
   before acting at the decision point, and puts optional background in
   contextual help.
-- **Problem:** The GitHub example may be optional background, which the copy
+- **Problem:** The drawn GitHub example is incomplete, and it may be optional
+  background, which the copy
   contract moves out of the screen.
 - **Impact if no action:** The line ships with an example that names one CI
   provider.
-- **Root question:** What must the create modal say so that an admin stores
-  a writer token safely?
+- **Root question:** Where, and in how much detail, does the product tell an
+  admin to keep a writer token in a secret that only its branch can read?
 - **Options:**
   - **A.** Keep the line with its example. The admin learns what to use
     without the guide. Effort: Small.
@@ -1083,18 +1089,30 @@ Answered on 2026-12-02: Cal chose E.
     can read." The guide gives the GitHub steps. Effort: Small.
   - **C.** Move the line to the reveal modal, where the admin copies the
     secret. Effort: Small.
+  - **D.** B's line, plus a link to the guide section that gives the steps.
+    It is the first help link in the product: the helper takes plain text
+    only today, and product navigation must record the link. Effort: Medium.
+  - **E.** A, corrected: "Keep this token in a secret only this branch can
+    read, such as a GitHub environment that only this branch can deploy."
+    It keeps a concrete step, but it names one provider. Effort: Small.
 - **Left out:** No line at all, because a writer token in a secret that every
-  branch can read brings back the risk that decision 1 removes.
-- **Wider fix:** None, because a choice of words is not a class of defect.
+  branch can read brings back the risk that decision 1 removes. A line in
+  both the create and the reveal state, because the copy contract says each
+  thing once.
+- **Wider fix:** D. A line that names no CI provider, with a link, keeps each
+  provider's steps in the guide, so the screen stays correct when a provider
+  changes.
 - **Previous examples:** None found. No other product drawing gives helper
   text to an input.
 - **Related:** Decision 6.
-- **Recommendation:** B. The rule is needed before acting, so it stays at the
-  decision point, and the copy contract puts the optional example in the
-  guide. The mockup agent recommended A, because the example gives a
-  concrete next step.
-- **Action:** ask the user, because the options are correct texts, and the
-  copy contract leaves room for both A and B.
+- **Recommendation:** B. A is not a correct text: a GitHub environment limits
+  branches only after its optional deployment branch rule names them, and
+  private repositories need a paid GitHub plan for environments. C shows the
+  rule too late, after the token exists. Choose D if the steps must be one
+  click away. The mockup agent recommended A. The options check of
+  2026-12-02 added D and E and kept B.
+- **Action:** ask the user, because B, D, and E are correct texts with
+  different trade-offs, and no copy rule picks one.
 
 ## Earlier Work
 
@@ -1361,7 +1379,10 @@ authorization. This milestone has no screen work.
 - [ ] Update `docs/guides/ci/project-tokens.md` and
       `apps/site/src/content/docs/cloud/settings.md`: the writer right, and
       how to keep a writer token in a secret that only default-branch jobs
-      can read, such as a GitHub environment secret.
+      can read. For GitHub, give the deployment branch rule of an
+      environment, and say that environments on private repositories need a
+      paid GitHub plan. Say to leave the right off when the CI cannot limit a
+      secret to one branch.
 - [ ] Tests, each seen to fail first:
   - [ ] Unit tests at the store and clock boundaries: the scopes of each
         trigger and token kind, a pull request build that cannot write the
