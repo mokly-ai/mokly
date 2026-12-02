@@ -64,8 +64,10 @@ The [crate README](./README.md) describes the public entry points and usage.
   includes the sidecar bound of the runtime.
 - [`src/capture_window.rs`](./src/capture_window.rs) defines `CaptureConsumer`,
   which admits each route index of a capture window and receives its completion
-  report. The ordered view consumer frees the slot of a discarded input at
-  once. Other slots free when the waiting encoded inputs fit the remaining room.
+  report. The ordered view consumer frees a discarded input's slot on the
+  same pass whether it drops at the report, while waiting, or at its turn.
+  The view record tracks the outcome until both the turn and the slot release.
+  Other slots free when the waiting encoded inputs fit the remaining room.
 - [`src/render_class.rs`](./src/render_class.rs) defines `RenderClass`, the
   scheduling class of a blocking render, `Foreground` by default.
   `RenderClass::in_scope` sets a class for one operation and restores the

@@ -18,7 +18,7 @@ impl Pool {
     }
 
     /// Render count at which this pool retires a process, if it uses a count.
-    pub(super) fn render_limit(&self) -> Option<u64> {
+    pub fn render_limit(&self) -> Option<u64> {
         match self.recycling {
             Recycling::RenderCountAndMemory => Some(RENDER_LIMIT),
             Recycling::MemoryOnly => None,

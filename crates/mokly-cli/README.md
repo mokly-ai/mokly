@@ -358,7 +358,11 @@ changed.
   `EarlyRenderThreads` policy. Serve passes `CommandProfile::Serve`.
   [`src/static_setup.rs`](./src/static_setup.rs) uses `one_shot_services` for
   `build` and `publish`. That function shares their diagnostics and cache
-  reporting and passes `CommandProfile::OneShot`.
+  reporting and passes `CommandProfile::OneShot`. The
+  [command profile tests](./tests/changes_support/command_profile_tests.rs)
+  build both profiles through these functions. They check the render limit
+  of each composed pool, the heap request that a launched sidecar receives,
+  and the threads of the one-shot early renders.
 - [`src/capture_workers.rs`](./src/capture_workers.rs) defines
   `CaptureWorkers`, which forwards ordinary reads to its inner render workers
   and runs the capture window on its capture pool. Its `early_render_threads`
@@ -525,7 +529,8 @@ changed.
   defines `Source::classify_native`, which composes each classification with
   its `ServeBase` provider, its cancellations, and `AdoptingBase`.
   [`src/serve_capture_workers.rs`](./src/serve_capture_workers.rs) builds the
-  separate capture pool of one Serve classification.
+  separate capture pool of one Serve classification and runs its early
+  renders on that pool.
   [`src/serve_delivery.rs`](./src/serve_delivery.rs) composes the one
   `comparison_reuse::MemoryComparisons` service. It also composes `UsagePass`,
   whose `UsageCapacity` gives both background stages the smaller of the worker

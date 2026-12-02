@@ -12,7 +12,7 @@ its requests and results. The paths below are relative to the package root.
 - [`src/sidecar.ts`](../sidecar.ts) is the sidecar process entry, which
   reads framed requests from the binary and writes one response for each. For
   a request with `quiet: true`, it silences consumer output until the reply.
-- [`src/sidecar/heap-growth.ts`](./heap-growth.ts) holds
+- [`src/sidecar/heap_growth.ts`](./heap_growth.ts) holds
   `configureHeapGrowth`, which `src/sidecar.ts` calls before it loads
   `Session`. When `MOKLY_HEAP_GROWTH_PERCENT` holds a whole percent from 1 to
   100, it runs the same Node once with `--heap-growing-percent` at that

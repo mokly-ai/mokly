@@ -27,27 +27,30 @@ impl CaptureConsumer for Consumer<'_> {
     }
 
     fn complete(&mut self, index: usize) -> bool {
-        let dropped_on_report = self.jobs.report(index, self.collector);
+        self.jobs.report(index, self.collector);
         while let Some(completed) = self.jobs.take(self.next) {
             let route = &self.jobs.routes[self.next];
+            let charge = completed.charge();
             let validated = completed.view.is_ok();
             self.summary.record(completed.view);
             self.collector.summary(&self.summary.value);
+            if charge != 0 && !self.collector.may_keep(charge) {
+                self.jobs.mark_dropped(self.next);
+            }
             if self.failure.is_none() && validated {
                 self.failure = self
                     .jobs
                     .session
                     .check_cancelled()
                     .and_then(|()| match completed.encoded {
-                        Some(encoded) => self.collector.collect(route, encoded?),
+                        Some((_, encoded)) => self.collector.collect(route, encoded?),
                         None => Ok(()),
                     })
                     .err();
             }
             self.next += 1;
         }
-        let (queued_bytes, dropped) = self.jobs.discard_waiting(index, self.collector);
-        dropped_on_report || dropped || queued_bytes <= self.collector.remaining()
+        self.jobs.release(index, self.collector)
     }
 }
 

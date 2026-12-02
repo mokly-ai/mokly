@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { configureHeapGrowth } from "../packages/mokly/src/sidecar/heap-growth.js";
+import { configureHeapGrowth } from "../packages/mokly/src/sidecar/heap_growth.js";
 
 type FlagCall = [operation: "probe" | "set", flag: string];
 

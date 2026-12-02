@@ -1,7 +1,7 @@
 //! Per-worker encoding leaves only bounded encoded outputs and validation facts.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard};
 
 use crate::collection::ComparisonCollector;
 use crate::collection_input::{ComparisonEncoder, EncodedComparisonDocument};
@@ -14,18 +14,67 @@ use crate::workers::{ComparisonTask, ComparisonWorker, ValidatedView};
 /// Validation facts and any encoded input still available for its turn.
 pub(crate) struct Completed {
     pub(crate) view: Result<ValidatedView>,
-    pub(crate) encoded: Option<Result<EncodedComparisonDocument>>,
+    pub(crate) encoded: Option<(usize, Result<EncodedComparisonDocument>)>,
 }
 
-/// Keep facts after dropping bytes and scan only outputs that still have an encoding result.
+impl Completed {
+    /// Count the encoded bytes charged while this input waits for its turn.
+    pub(crate) fn charge(&self) -> usize {
+        self.encoded.as_ref().map_or(0, |(charge, _)| *charge)
+    }
+}
+
+#[derive(PartialEq, Eq)]
+enum Outcome {
+    Unreported,
+    Reported,
+    Dropped,
+}
+
+/// Retain one record until the ordered turn and the slot release both occur.
+struct ViewRecord {
+    completed: Option<Completed>,
+    outcome: Outcome,
+    released: bool,
+}
+
+impl ViewRecord {
+    fn charge(&self) -> usize {
+        self.completed.as_ref().map_or(0, Completed::charge)
+    }
+
+    fn discard(&mut self) {
+        if let Some(completed) = &mut self.completed {
+            completed.encoded = None;
+        }
+        self.outcome = Outcome::Dropped;
+    }
+}
+
+/// Keep each view's result and index only the reported inputs that still carry a charge.
 #[derive(Default)]
 pub(crate) struct Outputs {
-    views: BTreeMap<usize, Result<ValidatedView>>,
-    encoded: BTreeMap<usize, (usize, Result<EncodedComparisonDocument>)>,
-    reported: BTreeSet<usize>,
-    dropped: BTreeSet<usize>,
+    records: BTreeMap<usize, ViewRecord>,
+    waiting: BTreeSet<usize>,
     /// Unreported inputs still occupy their own worker slots.
     bytes: usize,
+}
+
+impl Outputs {
+    fn discard_waiting(&mut self, collector: &dyn ComparisonCollector) {
+        self.waiting.retain(|index| {
+            let Some(record) = self.records.get_mut(index) else {
+                return false;
+            };
+            let charge = record.charge();
+            if collector.may_keep(charge) {
+                return true;
+            }
+            record.discard();
+            self.bytes -= charge;
+            false
+        });
+    }
 }
 
 /// Capture jobs share an indexed queue with their ordered consumer.
@@ -56,14 +105,14 @@ impl ComparisonTask for Jobs<'_> {
                 .map_or(0, |input| input.retained_bytes(route));
             (charge, result)
         });
-        let mut outputs = self
-            .outputs
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        outputs.views.insert(index, view);
-        if let Some(encoded) = encoded {
-            outputs.encoded.insert(index, encoded);
-        }
+        self.lock().records.insert(
+            index,
+            ViewRecord {
+                completed: Some(Completed { view, encoded }),
+                outcome: Outcome::Unreported,
+                released: false,
+            },
+        );
     }
 }
 
@@ -75,72 +124,77 @@ impl ComparisonWorker for Session {
 }
 
 impl Jobs<'_> {
-    /// Admit a completion to the ordered queue. A final drop can release the
-    /// slot even if the same report also makes this route ready to consume.
-    pub(crate) fn report(&self, index: usize, collector: &dyn ComparisonCollector) -> bool {
-        let mut outputs = self
-            .outputs
+    fn lock(&self) -> MutexGuard<'_, Outputs> {
+        self.outputs
             .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        if !outputs.views.contains_key(&index) || !outputs.reported.insert(index) {
-            return outputs.dropped.contains(&index);
-        }
-        let Some(&(charge, _)) = outputs.encoded.get(&index) else {
-            return false;
+            .unwrap_or_else(|error| error.into_inner())
+    }
+
+    /// Admit a completion to the ordered queue and charge any input that still fits.
+    pub(crate) fn report(&self, index: usize, collector: &dyn ComparisonCollector) {
+        let mut outputs = self.lock();
+        let Some(record) = outputs.records.get_mut(&index) else {
+            return;
         };
-        if charge == 0 || collector.may_keep(charge) {
-            outputs.bytes = outputs.bytes.saturating_add(charge);
-            return false;
+        if record.outcome != Outcome::Unreported {
+            return;
         }
-        outputs.encoded.remove(&index);
-        outputs.dropped.insert(index);
-        true
+        record.outcome = Outcome::Reported;
+        let charge = record.charge();
+        if charge == 0 {
+            return;
+        }
+        if !collector.may_keep(charge) {
+            record.discard();
+            return;
+        }
+        outputs.waiting.insert(index);
+        outputs.bytes = outputs.bytes.saturating_add(charge);
     }
 
     /// Remove the reported facts and any encoded input for this route.
     pub(crate) fn take(&self, index: usize) -> Option<Completed> {
-        let mut outputs = self
-            .outputs
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        if !outputs.reported.remove(&index) {
+        let mut outputs = self.lock();
+        let record = outputs.records.get_mut(&index)?;
+        if record.outcome == Outcome::Unreported {
             return None;
         }
-        let view = outputs.views.remove(&index)?;
-        outputs.dropped.remove(&index);
-        let encoded = outputs.encoded.remove(&index).map(|(charge, result)| {
-            outputs.bytes -= charge;
-            result
-        });
-        Some(Completed { view, encoded })
+        let completed = record.completed.take()?;
+        if record.released {
+            outputs.records.remove(&index);
+        }
+        if outputs.waiting.remove(&index) {
+            outputs.bytes -= completed.charge();
+        }
+        Some(completed)
     }
 
-    /// Drop reported inputs that can never fit after the ordered drain.
-    /// Return the queued charge and whether this index waits with a dropped input.
-    pub(crate) fn discard_waiting(
-        &self,
-        completed: usize,
-        collector: &dyn ComparisonCollector,
-    ) -> (usize, bool) {
-        let mut outputs = self
-            .outputs
-            .lock()
-            .unwrap_or_else(|error| error.into_inner());
-        let Outputs {
-            encoded,
-            reported,
-            dropped,
-            bytes,
-            ..
-        } = &mut *outputs;
-        encoded.retain(|index, (charge, _)| {
-            if !reported.contains(index) || *charge == 0 || collector.may_keep(*charge) {
-                return true;
+    /// Save a rejection at the ordered turn for a slot that is still held.
+    pub(crate) fn mark_dropped(&self, index: usize) {
+        if let Some(record) = self.lock().records.get_mut(&index) {
+            record.discard();
+        }
+    }
+
+    /// Drop inputs that no longer fit and decide whether this slot can release.
+    pub(crate) fn release(&self, index: usize, collector: &dyn ComparisonCollector) -> bool {
+        let mut outputs = self.lock();
+        outputs.discard_waiting(collector);
+        let queued_bytes = outputs.bytes;
+        let record = outputs.records.get_mut(&index);
+        let dropped = record
+            .as_ref()
+            .is_some_and(|record| record.outcome == Outcome::Dropped);
+        if !dropped && queued_bytes > collector.remaining() {
+            return false;
+        }
+        if let Some(record) = record {
+            if record.completed.is_none() {
+                outputs.records.remove(&index);
+            } else {
+                record.released = true;
             }
-            *bytes -= *charge;
-            dropped.insert(*index);
-            false
-        });
-        (*bytes, dropped.contains(&completed))
+        }
+        true
     }
 }

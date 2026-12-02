@@ -510,8 +510,10 @@ spawn the built sidecar and render a component, screen, story, and page. The
   `Pool::with_recycling` and the recycle check after each request. The check
   samples resident memory when a sample is due, and it recycles a process
   above the memory bound. With `Recycling::RenderCountAndMemory`, it also
-  recycles a process after 500 renders. The file also holds `Pool::replace`,
-  which ends a process that a failure left unusable.
+  recycles a process after 500 renders. `Pool::render_limit` reads the
+  configured count and returns `None` for memory-only recycling.
+  The file also holds `Pool::replace`, which ends a process that a failure
+  left unusable.
 - [`src/pool_admission.rs`](./src/pool_admission.rs) defines `PoolCapacity`,
   with the read-only `capacity`, the atomic `try_claim` and `try_eager_claim`,
   and `observe_admission`, and the shared slot reservation calculation.

@@ -5,7 +5,7 @@ import { performance } from "node:perf_hooks";
 
 import type { Request } from "./generated/sidecar/Request.js";
 import { SidecarError, detail } from "./sidecar/errors.js";
-import { configureHeapGrowth } from "./sidecar/heap-growth.js";
+import { configureHeapGrowth } from "./sidecar/heap_growth.js";
 import { parentInput } from "./sidecar/parent-input.js";
 import { guardParentOutput } from "./sidecar/parent-output.js";
 import { timingOutput } from "./sidecar/timing-output.js";

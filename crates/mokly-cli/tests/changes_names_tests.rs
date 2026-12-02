@@ -18,6 +18,7 @@ use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
 use mokly_cli::static_build::{Phase, Phases};
 use mokly_compare::comparison_steps::Step;
+use mokly_sidecar::pool::SidecarPool;
 use mokly_static::fingerprint::InputTreeMock;
 use tempfile::TempDir;
 use unimock::{MockFn, Unimock, matching};
@@ -50,10 +51,6 @@ mod changes_validation_admission;
 #[path = "../src/_tests_/dependency_source_support.rs"]
 mod dependency_source_support;
 #[path = "../src/render_runtime.rs"]
-#[expect(
-    dead_code,
-    reason = "this probe uses only the one-shot command profile"
-)]
 mod render_runtime;
 #[path = "../src/serve_eager_diagnostics.rs"]
 #[expect(dead_code, reason = "this probe creates no eager Serve task")]
@@ -71,6 +68,8 @@ mod terminal;
 )]
 mod changes_support;
 use changes_support::{base, write};
+#[path = "changes_support/command_profile_tests.rs"]
+mod command_profile_tests;
 #[path = "process_support/parallel.rs"]
 mod parallel;
 

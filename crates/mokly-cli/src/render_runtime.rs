@@ -27,7 +27,6 @@ use mokly_sidecar::cgroup_memory::{CgroupMemory, SystemMemoryFiles};
 use mokly_sidecar::host_memory::NoMemoryLimits;
 use mokly_sidecar::host_memory::{HostMemory, MemoryEstimate, MemoryLimits, SysinfoMemory};
 use mokly_sidecar::pool::{Pool, SidecarPool};
-use mokly_sidecar::pool_admission::PoolCapacity;
 use mokly_sidecar::pool_options::{Launch, PoolOptions, Recycling};
 use mokly_sidecar::process_clock::SystemClock;
 use mokly_sidecar::process_factory::NodeFactory;
@@ -52,11 +51,6 @@ pub(super) fn cache() -> Arc<dyn RenderCache> {
     ))
 }
 
-/// One command's request and capacity capabilities share the same process pool.
-pub(super) trait CommandPool: SidecarPool + PoolCapacity {}
-
-impl CommandPool for Pool {}
-
 /// Select the runtime policy of the command that owns these services.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum CommandProfile {
@@ -68,7 +62,7 @@ pub(super) enum CommandProfile {
 
 pub(super) struct Services {
     pub(super) runtime: Arc<Runtime>,
-    pub(super) pool: Arc<dyn CommandPool>,
+    pub(super) pool: Arc<Pool>,
     pub(super) reporter: Arc<dyn Reporter>,
 }
 
@@ -181,7 +175,7 @@ impl Services {
         .with_bundle_store(bundles);
         #[cfg(debug_assertions)]
         let pool = test_render_deadline(pool);
-        let pool: Arc<dyn CommandPool> = Arc::new(match common.sidecar_source {
+        let pool = Arc::new(match common.sidecar_source {
             SidecarSource::Default => pool.with_memory_admission(memory()),
             SidecarSource::Explicit => pool,
         });

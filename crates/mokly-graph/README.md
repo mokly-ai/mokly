@@ -130,13 +130,15 @@ bound has left for views, and encoded views that wait for their turn share
 that room. `ComparisonCollector::may_keep` tells whether the collector can
 still keep an input of a given charge at its turn. A `false` answer is final.
 The window's `CaptureConsumer` takes only results whose completion the window
-has reported. It drops the encoded input of a reported view that the collector
-cannot keep. That view keeps its validation facts and frees its slot at once.
-Its turn still checks cancellation. The consumer frees the slots of other
-reported views only when the encoded inputs that still wait fit the room.
-The default `may_keep` always answers `true`, so with it a view
-that does not fit keeps its place until its turn. A waiting view never changes which earlier views the
-collector keeps. Validation keeps only cross-view facts, and it records them,
+has reported. The capture can decide to discard an encoded input at its
+report, while it waits, or at its ordered turn after charging the validation
+summary. The view frees its slot in the same pass. Its turn still records
+validation facts and checks cancellation. An input that reaches its turn
+still goes through the collector. Other completed views release their slots
+when the encoded inputs that still wait fit the room. The default
+`may_keep` always answers `true`, so a waiting view uses the shared room
+check. A waiting view never changes which earlier views the collector keeps.
+Validation keeps only cross-view facts, and it records them,
 the warnings, and the aggregate failures at each view's turn. Inputs stay
 provisional until the final anchor and output-name checks succeed. Apart from
 the capture bound, the window holds at most one transient input or finished

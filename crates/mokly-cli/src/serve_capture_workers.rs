@@ -32,3 +32,7 @@ pub(super) fn workers(
         early_render_threads: EarlyRenderThreads::Shared,
     }))
 }
+
+#[cfg(test)]
+#[path = "_tests_/serve_capture_policy_tests.rs"]
+mod serve_capture_policy_tests;
