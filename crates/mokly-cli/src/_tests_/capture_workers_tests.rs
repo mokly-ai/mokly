@@ -12,7 +12,47 @@ use mokly_graph::workers::{ArtifactWorkerMock, ComparisonTaskMock, RenderWorkers
 use mokly_test_support::capture::Trace;
 use unimock::{MockFn, Unimock, matching};
 
-use super::{CaptureCapacityMock, CaptureWorkers, EarlyRenderThreads};
+use crate::render_counts::CaptureCounts;
+use crate::static_build::PhasesMock;
+
+use super::{CaptureCapacityMock, CaptureWorkers, CountedWorkers, EarlyRenderThreads};
+
+#[test]
+fn counted_workers_forward_early_render_worker_selection() {
+    let capture: Arc<dyn RenderWorkers> = Arc::new(ThreadWorkers::new(2).unwrap());
+    let phases = Unimock::new(PhasesMock::render_count.each_call(matching!(_)).returns(()))
+        .no_verify_in_drop();
+    let counts = Arc::new(CaptureCounts::new(Arc::new(phases)));
+    let workers = |early_render_threads| CountedWorkers {
+        inner: Arc::new(CaptureWorkers {
+            inner: capture.clone(),
+            capture: capture.clone(),
+            capacity: Arc::new(Unimock::new(
+                CaptureCapacityMock::capacity
+                    .each_call(matching!())
+                    .returns(2_usize),
+            )),
+            early_render_threads,
+        }),
+        counts: counts.clone(),
+    };
+
+    let shared = workers(EarlyRenderThreads::Shared);
+    assert!(
+        shared
+            .early_render_workers(shared.capture_parallelism())
+            .is_none(),
+        "counted workers must preserve the shared pool choice"
+    );
+
+    let own = workers(EarlyRenderThreads::Own);
+    assert_eq!(
+        own.early_render_workers(own.capture_parallelism())
+            .map(|pool| pool.comparison_parallelism()),
+        Some(2),
+        "counted workers must forward the dedicated pool and its limit"
+    );
+}
 
 #[test]
 fn early_renders_share_capture_threads_only_in_serve() {

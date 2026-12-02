@@ -132,6 +132,9 @@ impl RenderWorkers for CountedWorkers {
     ) {
         self.inner.capture_window(limit, task, consumer);
     }
+    fn early_render_workers(&self, limit: usize) -> Option<ThreadWorkers> {
+        self.inner.early_render_workers(limit)
+    }
     fn prefetch_tasks(&self, count: usize, task: &dyn ComparisonTask) {
         self.inner.prefetch_tasks(count, task);
     }
