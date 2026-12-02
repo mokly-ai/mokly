@@ -11,6 +11,9 @@ under [follow-ups](./follow-ups/).
 - [Loading states match their content](./loading-states-match-content.md) —
   draw each wait of the app in the layout that it waits for, and show each
   write's wait on its own control.
+- [Page writes at full CPU](./page-writes-at-full-cpu.md) — project the
+  workspace of every entry detail on the render workers, so that the base
+  usage reads of `output.stage` stop rendering one view at a time.
 
 ## Completed Plans
 
