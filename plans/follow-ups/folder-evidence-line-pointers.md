@@ -16,7 +16,8 @@
   its review. Updated on 2026-12-02 on the branch
   `calummoore/element-inspection-answered-follow-ups-b9o4`: a history
   mention in **Previous examples** links the deleted item at the commit that
-  it names.
+  it names, and **Related** names the item that lists the overlay's
+  leftovers and the item of older text errors.
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
@@ -226,6 +227,13 @@
     the seven pointers that it moved, with a symbol beside each.
   - On 2026-11-20, #410 re-anchored two stale pointers with a symbol beside
     each.
+- **Related:**
+  - `plans/follow-ups/private-comparison-overlay-leftovers.md`, same kind of
+    fix: it re-anchors the line pointers that later changes moved in eight
+    open items. Its **Left out** and **Previous examples** rely on this item.
+  - `plans/follow-ups/follow-up-text-errors-2026-12-02.md`, same kind of fix:
+    it re-anchors moved line pointers in other open items. The cost of its
+    option A and its **Left out** rely on this item.
 - **Recommendation:** B. It fixes the 51 recorded pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator

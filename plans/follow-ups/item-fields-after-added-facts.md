@@ -4,10 +4,14 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-22, from rounds 4 and 5 of the review of the branch
   `calummoore/mokly-edit-background-render-olos`: the wider fix of findings
-  11, 12, 14, 15, 16, 17, and 18.
+  11, 12, 14, 15, 16, 17, and 18. Updated on 2026-12-02 on the branch
+  `calummoore/element-inspection-answered-follow-ups-b9o4`: a new option C,
+  which **Wider fix** now names, a new **Terms** entry, a new case in
+  **Previous examples**, a **Related** link to the item that records the
+  one-way links, and the section of option C in **Location**.
 - **Location:** `skills/plans/references/follow-up-items.md`, the sections
-  "Writing an item" and "Keeping an item current", in the `Firna-AI/skills`
-  repository.
+  "Writing an item", "Keeping an item current", and "Checking new items", in
+  the `Firna-AI/skills` repository.
 - **Reason:** The fix is a new rule in the shared `plans` skill, which changes
   the instructions of every repository that uses the skills, so the user
   decides.
@@ -17,6 +21,11 @@
 - **Terms:**
   - **Follow-up item:** one Markdown file under `plans/follow-ups/` that holds
     every fact of work that waits until after a merge.
+  - **Item check:** the fresh read-only check that "Checking new items" in
+    `skills/plans/references/follow-up-items.md` asks for before a commit
+    that adds or rewrites items. Its point 4 reports each other item that
+    shares a cause, a file, or a fix with an item and has no **Related**
+    link.
 - **Background:**
   - The `plans` skill updates an item when a change replaces a decision or
     edits a protocol section ("Keeping an item current"). It asks for a
@@ -70,14 +79,25 @@
     re-checks each item that names the changed item or waits for it, and
     calls a cause suspected, with the result that would confirm or reject it,
     until a test, a run, or a read of the code shows it. Effort: Small.
+  - **C.** Do B. Also extend point 4 of the item check, so that it reports
+    each link that only one of the two **Related** fields holds. Cost: the
+    shared skills change for every repository, and each item check reads
+    both ends of each link. Effort: Small.
 - **Left out:** A check over item text, because the `testing` skill says
   plans never get a test apart from the link check.
-- **Wider fix:** B.
+- **Wider fix:** C. It keeps the rule of B and adds the step that finds a
+  return entry that the writer missed. On 2026-12-02 the pairing rule of
+  "Writing an item" was in force, and a branch still added seven one-way
+  links. Neither of its two item checks found all of them.
 - **Previous examples:** On 2026-11-22,
   `plans/follow-ups/serve-edit-background-pass-split.md` missed the cuts of
   its own branch, and
   [experiment-records-related-lines.md](./experiment-records-related-lines.md)
-  records missing **Related** lines.
+  records missing **Related** lines. On 2026-12-02 the branch
+  `calummoore/element-inspection-answered-follow-ups-b9o4` added seven
+  **Related** links without a return entry. Its review found them, and
+  neither of its two item checks found all of them. A scan of that day found
+  139 one-way **Related** links among the open items, the seven included.
 - **Related:**
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md):
     another rule for "Keeping an item current", for lists of code places. The
@@ -91,6 +111,9 @@
     request can change that page for both items.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): another change to "Keeping an item current" in the shared `plans` skill.
   - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same cause, facts added to an item. Its option B limits the **Reason** and the **Action** that such facts make longer, and it changes the item check of the same page.
+  - `plans/follow-ups/related-links-lack-return-entries.md`: a shared wider
+    fix. That item adds the missing return entries among the open items, and
+    option C here makes the item check report a new one-way link.
 - **Recommendation:** B. One rule covers every case of the reviews of one
   change.
 - **Action:** ask the user, because B changes the shared skills of every

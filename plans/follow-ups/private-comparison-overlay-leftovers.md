@@ -2,7 +2,7 @@
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
-- **Added:** 2026-12-01, from round 1 of the review of the branch `calummoore/element-inspection-host-transport-m10-cin5`, findings 4 and 5. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: that branch applied part of option A, and this item keeps the other stale facts of eight items.
+- **Added:** 2026-12-01, from round 1 of the review of the branch `calummoore/element-inspection-host-transport-m10-cin5`, findings 4 and 5. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: that branch applied part of option A, and this item keeps the other stale facts of eight items. **Related** names each of them, the item of older text errors, and the item of one-way links.
 - **Location:** `plans/follow-ups/blocked-cookie-message-has-no-words.md:6`. `plans/follow-ups/preview-sample-project-needs-log-access.md:19-21`, `:23-24`, `:27`, `:38`, and `:40`. `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md:6`, `:20`, `:21`, and `:52`. `plans/follow-ups/stage-overlay-has-no-static-mode.md:21-22`. `plans/follow-ups/viewer-credential-rule.md:6`, `:17`, `:27`, and `:57`. `plans/follow-ups/private-frames-break-after-cookie-expiry.md:16` and `:18`. `plans/follow-ups/compact-viewer-hides-pull-request-context.md:27`. `plans/follow-ups/viewer-access-cookie-check-reads-no-cookies.md:6`, `:14`, and `:15`.
 - **Reason:** Two earlier branches kept these stale facts out of their tasks, so this item holds them for the primary branch `calummoore/json-data-views-mm0d`.
 - **Category:** Docs or spec.
@@ -40,5 +40,8 @@
 - **Related:**
   - `plans/follow-ups/private-reads-renew-twice-after-a-late-401.md`, same code: two of the eight items describe the 401 renewal that it changes, and option A links them to it.
   - `plans/follow-ups/folder-evidence-line-pointers.md`, same kind of fix: it re-anchors line pointers that other changes moved in open items. **Left out** and **Previous examples** here rely on it, and its option B holds the symbol-name choice for its own pointers.
+  - `plans/follow-ups/blocked-cookie-message-has-no-words.md`, `plans/follow-ups/preview-sample-project-needs-log-access.md`, `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, `plans/follow-ups/stage-overlay-has-no-static-mode.md`, `plans/follow-ups/viewer-credential-rule.md`, `plans/follow-ups/private-frames-break-after-cookie-expiry.md`, `plans/follow-ups/compact-viewer-hides-pull-request-context.md`, and `plans/follow-ups/viewer-access-cookie-check-reads-no-cookies.md`, same lines: this item lists stale facts of each of them, and option A updates them.
+  - `plans/follow-ups/follow-up-text-errors-2026-12-02.md`, same file: it adds a test step to line 6 of `blocked-cookie-message-has-no-words.md`, where option A here re-anchors a pointer. One branch can make both changes.
+  - `plans/follow-ups/related-links-lack-return-entries.md`, shared fix: it records the one-way link from `plans/follow-ups/private-reads-renew-twice-after-a-late-401.md` to `plans/follow-ups/private-frames-break-after-cookie-expiry.md`, and option A here adds its return entry.
 - **Recommendation:** A. It makes each item true and standalone in one Small commit, with no user decision.
 - **Action:** fix after merge, apply A, because the tasks of both branches that touched these items kept their stale facts out of scope.
