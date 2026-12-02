@@ -31,5 +31,6 @@
 - **Related:**
   - `plans/follow-ups/transaction-callbacks-keep-outer-state.md`: the same seam. Its option B adds the value-returning function that B here builds on. Do the two together.
   - `plans/follow-ups/rejected-plan-skips-race-retry.md`: the same reservation callback. Its option A adds a write before a rejection, which B here must pass to the store in the same way.
+  - `plans/follow-ups/superseding-build-request-can-answer-500.md`: the same code. Its option A lets `crates/mkc-store-pg/src/retry.rs` also retry a deadlock error. That is a narrow form of the store that retries after any failed statement, which the **Left out** here names.
 - **Recommendation:** B. It prevents the class and fits the seam change that the related item already plans.
 - **Action:** fix after merge, apply B, because it changes the shared transaction seam and 27 write callbacks outside the branch that found it.

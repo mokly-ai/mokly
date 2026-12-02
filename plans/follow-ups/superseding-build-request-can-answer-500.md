@@ -1,0 +1,39 @@
+# Superseding build request can answer 500
+
+- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-02, from pull request #658, CI run 46861870427, job `Workspace checks (Rust)`, attempt 1, on commit `478f8b79f`.
+- **Location:** `crates/mkc-api/tests/github/build_api/request_tests.rs:69` and `:114-120`, `crates/mkc-api/tests/github/harness.rs:41` and `:134-139`, `crates/mkc-api/src/builds/scheduling.rs:41-144`, `crates/mkc-store-pg/src/build/schedule.rs`, `crates/mkc-store-pg/src/build/supersede.sql`, `crates/mkc-store-pg/src/build/claim.rs`, `crates/mkc-store-pg/src/build/claim_build.sql`, and `crates/mkc-store-pg/src/retry.rs:42-50`.
+- **Reason:** Pull request #658 changes only follow-up items, and the database error behind the 500 is unknown.
+
+- **Terms:**
+  - **Superseding request:** a build request for a branch whose head moved, which schedules a new build and supersedes the active build of the older head.
+  - **Build claim:** the worker step that takes a queued build to run it, through `claim_build` at `crates/mkc-store-pg/src/build/queries.rs:58-60`.
+  - **Required CI:** the summary job of `.github/workflows/ci.yml` that a pull request needs before it merges.
+- **Background:**
+  - The test `request_refusals_cover_unavailable_plan_duplicates_and_pull_eligibility` at `request_tests.rs:69` requests a build for the branch `topic` and gets 201. A second request for the same head gets 409 `build-already-active`.
+  - Then the test moves the head of the branch and requests again, at `:114-120`. It expects 201, because this request supersedes the active build.
+  - `request` at `crates/mkc-api/src/builds/scheduling.rs:41-144` runs one write transaction. It records the head, checks for a publication and an active build, and schedules the new build.
+  - The store schedules the build in `crates/mkc-store-pg/src/build/schedule.rs`. It locks the project, inserts the new build, and supersedes the older builds of the same reference with `supersede.sql`.
+  - A build claim locks the organization and then a queued build, both with `SKIP LOCKED`, in `crates/mkc-store-pg/src/build/claim.rs`, `claim_organization.sql` and `claim_build.sql`.
+  - The test server runs the build claim every 20 ms, at `crates/mkc-api/tests/github/harness.rs:41` and `:134-139`. Production runs the same request path, and its build claim runs every 2 s, at `crates/mkc-api/src/worker_intervals.rs:30`.
+  - The store runs a transaction again only after a serialization or uniqueness failure, at `crates/mkc-store-pg/src/retry.rs:42-50`. Each other database error ends the request with `ApiError::Internal`, HTTP 500 `internal-error`, at `crates/mkc-api/src/error.rs:270-276`.
+  - The suspected source, not checked yet: a build claim ran beside the superseding request on the same builds. If the two transactions lock rows in different orders, Postgres ends one of them with a deadlock error. The store does not retry that error, so the request answers 500.
+- **Problem:** CI run 46861870427, attempt 1, failed the test at `crates/mkc-api/tests/github/harness.rs:227` with "assertion `left == right` failed: {"error":{"code":"internal","reason":"internal-error","message":"Please try again shortly.", ...}} left: 500 right: 201". The captured output shows the HTTP answers only, not the database error. Attempt 2 of the same commit passed the test in 1.425 s.
+- **Impact if no action:** As a flaky test, it can fail `Required CI` at random. As a possible product bug, a user who requests a build after a push can get HTTP 500 in place of a new build. The likelihood for users is unknown until a reproduction exists.
+- **Root question:** How does a build request that supersedes an active build answer 201, also when a build claim runs beside it?
+- **Options:**
+  - **A.** Run a transaction again after a deadlock error too, as after a serialization failure, at `crates/mkc-store-pg/src/retry.rs:42-50`. Cost: it changes the retry rule of every transaction, and it helps only when the error is a deadlock. Effort: Small.
+  - **B.** Reproduce the failure first, as the flaky-test rule of the `testing` skill asks. Run the test in a loop, for example 1,000 times, against Postgres. Use `cargo nextest run -p mkc-api --test github_tests` with a filter on its name. Log the database error behind each 500, and record the pass count. Then choose A or C. Cost: test time and a temporary log line. Effort: Medium.
+  - **C.** Lock the rows of the superseding request and of the build claim in one order, so that they cannot deadlock. Add a Postgres test that runs both at the same time. Cost: it needs the cause first, and it changes two store paths and their tests. Effort: Medium.
+- **Left out:**
+  - Stop the build claim worker in this test, or slow it down. It hides a race that users can meet.
+  - A retry of the test. It lets a real 500 pass.
+- **Wider fix:** A. Every transaction then retries a deadlock error, if a deadlock is the cause.
+- **Previous examples:** None found.
+- **Related:**
+  - `plans/follow-ups/transaction-callbacks-can-hide-store-failures.md`: the same code. It describes the retry rule of `crates/mkc-store-pg/src/retry.rs`, and it leaves out a store that retries after any failed statement. Option A here widens that rule to deadlock errors only.
+  - `plans/follow-ups/lease-count-misses-concurrent-renewal.md`: the same code. It records another unchecked race between the build claim and a build update in `crates/mkc-store-pg/src/build/`.
+  - `plans/follow-ups/api-worker-pause-wiring-untested.md`: the same code. It concerns the worker intervals of the same test server, at `harness.rs:136-137`. A change of the build claim interval changes how often this race can happen in the test.
+- **Recommendation:** B. The database error is unknown, and each fix fits only one cause. A best protects the codebase if the error is a deadlock, because every transaction then retries it.
+- **Action:** ask the user, because the database error is unknown, so no fix is clearly best, and the `testing` skill gives an unknown source that outcome.
