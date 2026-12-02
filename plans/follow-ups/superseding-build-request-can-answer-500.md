@@ -1,39 +1,57 @@
 # Superseding build request can answer 500
 
-- **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from pull request #658, CI run 46861870427, job `Workspace checks (Rust)`, attempt 1, on commit `478f8b79f`.
-- **Location:** `crates/mkc-api/tests/github/build_api/request_tests.rs:69` and `:114-120`, `crates/mkc-api/tests/github/harness.rs:41` and `:134-139`, `crates/mkc-api/src/builds/scheduling.rs:41-144`, `crates/mkc-store-pg/src/build/schedule.rs`, `crates/mkc-store-pg/src/build/supersede.sql`, `crates/mkc-store-pg/src/build/claim.rs`, `crates/mkc-store-pg/src/build/claim_build.sql`, and `crates/mkc-store-pg/src/retry.rs:42-50`.
-- **Reason:** Pull request #658 changes only follow-up items, and the database error behind the 500 is unknown.
+- **Location:** `crates/mkc-api/tests/github/build_api/request_tests.rs:69` and `:113-120`, `crates/mkc-api/tests/github/harness.rs:41` and `:134-139`, `crates/mkc-api/src/builds/scheduling.rs:41-145`, `crates/mkc-api/src/router.rs:202`, `crates/mkc-store-pg/src/retry.rs:31` and `:42-55`, `crates/mkc-store-pg/src/build/schedule.rs:26-31`, `crates/mkc-store-pg/src/build/supersede.sql:7`, `crates/mkc-store-pg/src/build/claim_organization.sql:13`, `crates/mkc-store-pg/src/build/claim_build.sql:8`, and `crates/mkc-publications/src/build_worker/claim.rs:50-146`.
+- **Reason:** Pull request #658 changes only follow-up items, and the error behind the 500 is unknown.
 
 - **Terms:**
   - **Superseding request:** a build request for a branch whose head moved, which schedules a new build and supersedes the active build of the older head.
   - **Build claim:** the worker step that takes a queued build to run it, through `claim_build` at `crates/mkc-store-pg/src/build/queries.rs:58-60`.
+  - **Organization:** the database name of a workspace, as `docs/protocol/cloud/persistence-boundaries.md:18-20` says.
+  - **Lock order:** the order of row locks that `docs/protocol/cloud/persistence-publication-storage.md:32-42` sets: workspace, project, build with its upload grant, publications, then blobs.
   - **Required CI:** the summary job of `.github/workflows/ci.yml` that a pull request needs before it merges.
 - **Background:**
-  - The test `request_refusals_cover_unavailable_plan_duplicates_and_pull_eligibility` at `request_tests.rs:69` requests a build for the branch `topic` and gets 201. A second request for the same head gets 409 `build-already-active`.
-  - Then the test moves the head of the branch and requests again, at `:114-120`. It expects 201, because this request supersedes the active build.
-  - `request` at `crates/mkc-api/src/builds/scheduling.rs:41-144` runs one write transaction. It records the head, checks for a publication and an active build, and schedules the new build.
-  - The store schedules the build in `crates/mkc-store-pg/src/build/schedule.rs`. It locks the project, inserts the new build, and supersedes the older builds of the same reference with `supersede.sql`.
-  - A build claim locks the organization and then a queued build, both with `SKIP LOCKED`, in `crates/mkc-store-pg/src/build/claim.rs`, `claim_organization.sql` and `claim_build.sql`.
-  - The test server runs the build claim every 20 ms, at `crates/mkc-api/tests/github/harness.rs:41` and `:134-139`. Production runs the same request path, and its build claim runs every 2 s, at `crates/mkc-api/src/worker_intervals.rs:30`.
-  - The store runs a transaction again only after a serialization or uniqueness failure, at `crates/mkc-store-pg/src/retry.rs:42-50`. Each other database error ends the request with `ApiError::Internal`, HTTP 500 `internal-error`, at `crates/mkc-api/src/error.rs:270-276`.
-  - The suspected source, not checked yet: a build claim ran beside the superseding request on the same builds. If the two transactions lock rows in different orders, Postgres ends one of them with a deadlock error. The store does not retry that error, so the request answers 500.
-- **Problem:** CI run 46861870427, attempt 1, failed the test at `crates/mkc-api/tests/github/harness.rs:227` with "assertion `left == right` failed: {"error":{"code":"internal","reason":"internal-error","message":"Please try again shortly.", ...}} left: 500 right: 201". The captured output shows the HTTP answers only, not the database error. Attempt 2 of the same commit passed the test in 1.425 s.
-- **Impact if no action:** As a flaky test, it can fail `Required CI` at random. As a possible product bug, a user who requests a build after a push can get HTTP 500 in place of a new build. The likelihood for users is unknown until a reproduction exists.
-- **Root question:** How does a build request that supersedes an active build answer 201, also when a build claim runs beside it?
+  - The test `request_refusals_cover_unavailable_plan_duplicates_and_pull_eligibility` at `request_tests.rs:69` requests a build for the branch `topic` and gets 201.
+  - A second request for the same head gets 409 `build-already-active`.
+  - The test then moves the head of the branch at `:113`. It requests again at `:114-120` and expects 201, because this request supersedes the active build.
+  - `request` at `crates/mkc-api/src/builds/scheduling.rs:41-145` first runs a read-only transaction at `:48-52`.
+  - It then reads the branch from GitHub at `:54`. A GitHub provider error of the kind `Internal` or `Http` ends the request with 500 `internal-error`, at `crates/mkc-api/src/github/mapping.rs:19-20`.
+  - Then one write transaction records the head, checks for a publication and an active build, and schedules the new build.
+  - The store locks the project for the schedule, at `crates/mkc-store-pg/src/build/schedule.rs:26-31`. It then locks and supersedes the older builds, at `supersede.sql:7`.
+  - A build claim locks an organization and then a queued build, both with `SKIP LOCKED`, at `claim_organization.sql:13` and `claim_build.sql:8`. The rest of the claim transaction is at `crates/mkc-publications/src/build_worker/claim.rs:50-146`.
+  - Both transactions follow the lock order. A deadlock between them therefore needs a wait outside that order, and nobody has found one.
+  - `docs/protocol/cloud/persistence-publication-storage.md:73-74` prevents lock cycles "without adding deadlock retries".
+  - The store runs a write transaction again after a serialization or uniqueness failure, at most eight times, at `crates/mkc-store-pg/src/retry.rs:42-55`. It returns the eighth failure, at `retry.rs:31`.
+  - `docs/protocol/cloud/persistence-transactions.md:15-19` states this rule. An exhausted conflict answers 500 `internal-error`.
+  - Each other database error, such as a deadlock, also ends the request with 500 `internal-error`, through `ApiError::Internal` at `crates/mkc-api/src/error.rs:270-276`.
+  - The API logs each 500 with its source chain, through `log_errors` at `crates/mkc-api/src/router.rs:202`. The GitHub test binary installs no tracing subscriber, so the test output does not show that log.
+  - The test server pauses its workers for 20 ms, at `crates/mkc-api/tests/github/harness.rs:41` and `:134-139`.
+  - The build claim pauses only after a claim that finds no build, at `crates/mkc-api/src/worker_intervals.rs:20`. After a claim that starts a build, it claims again at once, at `crates/mkc-api/src/build_runtime.rs:37-46`.
+  - Other work writes the same rows during the test. The check delivery loop runs every 20 ms, at `harness.rs:136`. The started build writes its step, at `crates/mkc-api/tests/github/build_provider.rs:108-121`.
+  - Production runs the same request path. Its build claim pauses for 2 s after a claim that finds no build, at `worker_intervals.rs:30`.
+  - The candidate sources, none of them confirmed:
+    - Eight serialization failures in a row against the workers of the test server. An earlier fix in this harness found serialization failures against the same workers.
+    - A deadlock that a wait outside the lock order causes. The store does not retry a deadlock.
+    - A GitHub provider error while the request reads the branch.
+- **Problem:** CI run 46861870427, attempt 1, failed the test at `crates/mkc-api/tests/github/harness.rs:227` with "assertion `left == right` failed: {"error":{"code":"internal","reason":"internal-error","message":"Please try again shortly.", ...}} left: 500 right: 201". The captured output shows the HTTP answers only, not the error. Attempt 2 of the same commit passed the test in 1.425 s.
+- **Impact if no action:** As a flaky test, it can fail `Required CI` at random. As a possible product bug, a user who requests a build after a push may get HTTP 500 in place of a new build. The likelihood for users is unknown until a reproduction exists.
+- **Root question:** How does a build request that supersedes an active build answer 201 every time, and name the cause when it cannot?
 - **Options:**
-  - **A.** Run a transaction again after a deadlock error too, as after a serialization failure, at `crates/mkc-store-pg/src/retry.rs:42-50`. Cost: it changes the retry rule of every transaction, and it helps only when the error is a deadlock. Effort: Small.
-  - **B.** Reproduce the failure first, as the flaky-test rule of the `testing` skill asks. Run the test in a loop, for example 1,000 times, against Postgres. Use `cargo nextest run -p mkc-api --test github_tests` with a filter on its name. Log the database error behind each 500, and record the pass count. Then choose A or C. Cost: test time and a temporary log line. Effort: Medium.
-  - **C.** Lock the rows of the superseding request and of the build claim in one order, so that they cannot deadlock. Add a Postgres test that runs both at the same time. Cost: it needs the cause first, and it changes two store paths and their tests. Effort: Medium.
+  - **A.** Install a tracing subscriber in the GitHub test binary, like the one at `crates/mkc-api/tests/browser_build/server.rs:31-34`. Then the API log of each 500, with its source chain, reaches the test output at the next failure. Cost: it names the error only when the test fails again. Effort: Small.
+  - **B.** Reproduce the failure first, as the flaky-test rule of the `testing` skill asks. Run the test in a loop against Postgres, for example 1,000 times, with the subscriber of A. Set `MKC_TEST_DATABASE_URL`, because an unreachable Postgres otherwise makes the test print `SKIP github: Postgres is unreachable` and pass, at `crates/mkc-test-pg/src/scratch_schema.rs:29-41`. Record the pass count and the error behind each 500. Then choose a fix for that error. Cost: test time. Effort: Medium.
+  - **C.** Run a write transaction again after a deadlock error too. Cost: Diesel 2.3.13 gives the deadlock code 40P01 the kind `DatabaseErrorKind::Unknown`. So the check must match the message "deadlock detected", which depends on the language of the server. It changes the rule of `docs/protocol/cloud/persistence-transactions.md:15-19` and the decision of `persistence-publication-storage.md:73-74`. Effort: Medium.
+  - **D.** Find the wait outside the lock order, and make the claim and the superseding request keep the lock order at every step. Add a Postgres test that runs both at the same time. Cost: it needs the cause first. Effort: Medium.
 - **Left out:**
-  - Stop the build claim worker in this test, or slow it down. It hides a race that users can meet.
+  - Stop or slow the workers in this test. It hides a race that users may meet.
   - A retry of the test. It lets a real 500 pass.
-- **Wider fix:** A. Every transaction then retries a deadlock error, if a deadlock is the cause.
-- **Previous examples:** None found.
+- **Wider fix:** A, if the subscriber goes into a helper that every API test server uses. Each 500 in an API test then shows its cause.
+- **Previous examples:** Commit `1578b776f` (#556) found build tests of this harness that failed with "could not serialize access due to concurrent update". The conflicts came from the API's own workers, after the worker pauses became 20 ms. `crates/mkc-api/README.md:290-294` keeps the rule of that fix: a test operation returns each store error, so that the store retries a serialization failure.
 - **Related:**
-  - `plans/follow-ups/transaction-callbacks-can-hide-store-failures.md`: the same code. It describes the retry rule of `crates/mkc-store-pg/src/retry.rs`, and it leaves out a store that retries after any failed statement. Option A here widens that rule to deadlock errors only.
-  - `plans/follow-ups/lease-count-misses-concurrent-renewal.md`: the same code. It records another unchecked race between the build claim and a build update in `crates/mkc-store-pg/src/build/`.
-  - `plans/follow-ups/api-worker-pause-wiring-untested.md`: the same code. It concerns the worker intervals of the same test server, at `harness.rs:136-137`. A change of the build claim interval changes how often this race can happen in the test.
-- **Recommendation:** B. The database error is unknown, and each fix fits only one cause. A best protects the codebase if the error is a deadlock, because every transaction then retries it.
-- **Action:** ask the user, because the database error is unknown, so no fix is clearly best, and the `testing` skill gives an unknown source that outcome.
+  - `plans/follow-ups/transaction-callbacks-can-hide-store-failures.md`: the same code. It describes the retry rule of `crates/mkc-store-pg/src/retry.rs`. With option C here, a deadlock becomes a store failure, and a callback that turns it into a rejection hides it from the retry.
+  - `plans/follow-ups/transaction-callbacks-keep-outer-state.md`: the same code. Its option B moves the claim callback at `crates/mkc-publications/src/build_worker/claim.rs:46-163`, which option D here can change.
+  - `plans/follow-ups/lease-count-misses-concurrent-renewal.md`: the same code. It records an unchecked race between the build claim and a lease renewal, `renew_build` at `crates/mkc-store-pg/src/build/queries.rs:66-92`. Option D here and its option C both change the lock rules of the claim path, so the two must agree.
+  - `plans/follow-ups/api-worker-pause-wiring-untested.md`: the same code. It concerns the worker pauses of the same test server, at `harness.rs:136-137`. A change of those pauses changes how often the suspected race can happen in the test.
+- **Recommendation:** A. It names the error at the next failure at the lowest cost, and each fix depends on that error. D best protects the codebase if the cause is a wait outside the lock order, because it keeps the documented order without deadlock retries.
+- **Action:** ask the user, because no fix is clearly best while the error behind the 500 is unknown.

@@ -25,6 +25,6 @@
 - **Left out:** An elapsed-time assertion on the two tests, because tests must not assert wall-clock time.
 - **Wider fix:** C. It observes what the running server does, so it covers each future loop that gets a configured pause.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/superseding-build-request-can-answer-500.md`: the same code. Its flaky test runs on the test server of `crates/mkc-api/tests/github/harness.rs`, whose build claim runs every 20 ms. A change of that interval changes how often its race can happen in the test.
+- **Related:** `plans/follow-ups/superseding-build-request-can-answer-500.md`: the same code. Its flaky test runs on the test server of `crates/mkc-api/tests/github/harness.rs`, whose workers pause 20 ms. A change of those pauses changes how often its suspected race can happen in the test.
 - **Recommendation:** A. The break costs only CI time, the CI timing report shows it, and B would not catch it.
 - **Action:** ask the user, because A accepts a known test gap.

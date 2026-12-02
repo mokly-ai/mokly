@@ -23,7 +23,7 @@
 - **Left out:** A retry that recounts after commit. A commit cannot be undone, so a recount finds the third lease too late.
 - **Wider fix:** C. One lock order for every lease write removes the class. A only narrows the window to transactions slower than ten seconds.
 - **Previous examples:** PR #61 fixed the same class for claims and grant consumption: it reads the clock after all required locks.
-- **Related:** `plans/follow-ups/superseding-build-request-can-answer-500.md`: the same code. It records another unchecked race in `crates/mkc-store-pg/src/build/`, between the build claim and a superseding build request.
+- **Related:** `plans/follow-ups/superseding-build-request-can-answer-500.md`: the same code. It records a superseding build request that answered 500 beside the build claim, with an unchecked race as one suspect. Its option D and option C here both change the lock rules of the claim path, so the two must agree.
 - **Recommendation:** C. It removes the unsynchronized write, while A only narrows the window to transactions faster than ten seconds. First reproduce the overlap with the real store. The review recommended A, because it needs no new lock on the busy workspace row.
 - **Action:** ask the user, because condition 1 holds: A and C change the renewal or lock rule in `persistence-transactions.md`, and no recorded decision covers it.
 
