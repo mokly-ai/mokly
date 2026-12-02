@@ -21,7 +21,7 @@ import {
   indexFixture,
   rawDetailFixtures,
   shellModelFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_v10_fixture.js";
 import { storeMarkup } from "./shell_markup.js";
 
 export const BASE = "origin/main";

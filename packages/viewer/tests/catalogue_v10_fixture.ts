@@ -33,7 +33,7 @@ function fixtureJson(name: string): unknown {
 /** A fresh, mutable copy of the index fixture before validation. */
 export function rawIndexFixture(): CatalogueReadModel {
   return structuredClone(
-    fixtureJson("catalogue-v9.json"),
+    fixtureJson("catalogue-v10.json"),
   ) as CatalogueReadModel;
 }
 

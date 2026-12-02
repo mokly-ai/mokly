@@ -1,28 +1,17 @@
 /** Changes-filter navigation shared by standalone and embedded shells. */
 
 import { resolveCatalogueSelection } from "../catalogue/entry_selection.js";
-import type { ShellCatalogueRoutedEntry } from "../catalogue/scoped_types.js";
 import type { ViewerSelection } from "../host/types.js";
 
 import type { Catalogue } from "./catalogue.js";
 import type { ShellContext } from "./context.js";
-import {
-  catalogueNavSections,
-  navEntryRow,
-  navLeafVisible,
-} from "./nav_model.js";
-import type { NavLeafNode, NavNode } from "./nav_tree.js";
+import type { ShellElements } from "./root_context.js";
 import type { ShellRoute } from "./routes.js";
 import { workspaceData } from "./workspace_data.js";
 import { workspaceEvidenceEntry } from "./workspace_entry.js";
 import { selectedChangedViews } from "./workspace_views_data.js";
 
-interface ChangedDestination {
-  entry: ShellCatalogueRoutedEntry;
-  snapshotId?: string;
-}
-
-/** Apply the destination and first-arrival view rules for a visible Changes row. */
+/** Apply the first-arrival view rules for a changed entry opened from Changes. */
 export function changesActivation(
   catalogue: Catalogue,
   context: ShellContext,
@@ -35,46 +24,27 @@ export function changesActivation(
     route.view.kind !== "target"
   )
     return route;
-  const requested = route.view.target.entry;
-  const destination = context.changedEntries.includes(requested.path)
-    ? {
-        entry: requested,
-        ...(route.snapshot ? { snapshotId: route.snapshot } : {}),
-      }
-    : firstVisibleChangedEntry(catalogue, context, selection, requested);
-  if (!destination) return route;
-  const redirected = destination.entry.path !== requested.path;
-  const next: ShellRoute = redirected
-    ? {
-        ...route,
-        view: {
-          kind: "target",
-          target: { kind: "entry", entry: destination.entry },
-        },
-      }
-    : route;
-  if (redirected) {
-    if (destination.snapshotId) next.snapshot = destination.snapshotId;
-    else delete next.snapshot;
-  }
+  // A row opens its own entry. The tree lists no variants, so a parent whose
+  // variants changed opens the parent, and Inspect marks the changed ones.
+  const entry = route.view.target.entry;
   if (
+    !context.changedEntries.includes(entry.path) ||
     selectionHasChangedRoute(catalogue, context, selection) ||
     route.viewport !== undefined ||
     route.colorScheme !== undefined ||
-    (destination.entry.kind !== "screen" &&
-      destination.entry.kind !== "component")
+    (entry.kind !== "screen" && entry.kind !== "component")
   )
-    return next;
-  const data = workspaceData(catalogue, context, destination.entry);
+    return route;
+  const data = workspaceData(catalogue, context, entry);
   const first = selectedChangedViews(
     workspaceEvidenceEntry(data),
     data.changedViews,
-    data.variants.find(({ value }) => value.path === destination.entry.path)
-      ?.value.path ?? data.variants[0]?.value.path,
+    data.variants.find(({ value }) => value.path === entry.path)?.value.path ??
+      data.variants[0]?.value.path,
   )[0];
   return first
-    ? { ...next, viewport: first.viewport, colorScheme: first.colorScheme }
-    : next;
+    ? { ...route, viewport: first.viewport, colorScheme: first.colorScheme }
+    : route;
 }
 
 function selectionHasChangedRoute(
@@ -95,42 +65,15 @@ function selectionHasChangedRoute(
 }
 
 /**
- * The first visible changed row an unmodified container row lists, in the
- * built tree's row order: its variants, then the removed variants attached
- * after them, then its folder members, descending into member folders and
- * member lists. Only a current screen or component row lists entries.
+ * Whether a link is a Changes row: a catalogue row, or a variant in Inspect's
+ * Variants list, because the catalogue lists no variants.
  */
-function firstVisibleChangedEntry(
-  catalogue: Catalogue,
-  context: ShellContext,
-  selection: ViewerSelection,
-  container: ShellCatalogueRoutedEntry,
-): ChangedDestination | undefined {
-  const row = navEntryRow(catalogueNavSections(catalogue), container.path);
-  for (const listed of row ? listedRows(row) : []) {
-    if (!navLeafVisible(listed, selection, context)) continue;
-    const entry = resolveCatalogueSelection(
-      catalogue.publicModel,
-      listed.entryId,
-      listed.snapshotId,
-    )?.entry;
-    if (entry)
-      return {
-        entry,
-        ...(listed.snapshotId ? { snapshotId: listed.snapshotId } : {}),
-      };
-  }
-  return undefined;
-}
-
-/** The rows a list discloses, in the order the list shows them. */
-function listedRows(row: NavLeafNode): NavLeafNode[] {
-  return [...(row.variants ?? []), ...(row.members ?? []).flatMap(memberRows)];
-}
-
-/** A member row followed by everything its folder or list holds. */
-function memberRows(node: NavNode): NavLeafNode[] {
-  return node.kind === "group"
-    ? node.children.flatMap(memberRows)
-    : [node, ...listedRows(node)];
+export function changesRow(
+  anchor: HTMLAnchorElement,
+  elements: Pick<ShellElements, "navigation" | "variants"> | undefined,
+): boolean {
+  return (
+    elements?.navigation.current?.contains(anchor) === true ||
+    elements?.variants.current?.contains(anchor) === true
+  );
 }

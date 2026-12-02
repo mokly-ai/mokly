@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/build-logs-progress-m2em`, finding 56 of review round 2.
-- **Location:** `crates/mokly-graph/src/collection_jobs.rs:40` to `:46` (the job reports before its cancellation check), `crates/mokly-graph/src/collection.rs:11` to `:14` (`CaptureObserver`), `crates/mokly-cli/src/_tests_/render_counts_tests.rs:91` (the interrupt test), `crates/mokly-cli/src/_tests_/render_count_support.rs:250` (a test helper that reports from a mocked task), and `docs/protocol/mokly-terminal-progress.md:24` to `:27` (the count rule).
+- **Location:** `crates/mokly-graph/src/collection_jobs.rs:95` to `:46` (the job reports before its cancellation check), `crates/mokly-graph/src/collection.rs:11` to `:14` (`CaptureObserver`), `crates/mokly-cli/src/_tests_/render_counts_tests.rs:91` (the interrupt test), `crates/mokly-cli/src/_tests_/render_count_support.rs:253` (a test helper that reports from a mocked task), and `docs/protocol/mokly-terminal-progress.md:24` to `:27` (the count rule).
 - **Reason:** The extra count shows only between an interrupt and its cancellation error, and the fix does not get harder after the merge.
 - **Category:** Product bug.
 

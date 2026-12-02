@@ -66,7 +66,7 @@ fn load_fill(reader: &Arc<BoundedStoredIndexReader>, key: &BlobKey, failure: &st
 }
 
 fn reader_fixture() -> (BoundedStoredIndexReader, BlobKey, Arc<AtomicUsize>) {
-    let bytes = include_bytes!("../../../mkc-mokly-contract/fixtures/index-v9.json");
+    let bytes = include_bytes!("../../../mkc-mokly-contract/fixtures/index-v10.json");
     let key = BlobKey {
         hash: BlobHash::digest(bytes),
         incarnation: Uuid::from_u128(1),

@@ -36,7 +36,7 @@ import {
   rawIndexFixture,
   shellModelFixture,
   type DetailFixtures,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_v10_fixture.js";
 
 const PARENT = "components/action";
 /** The fixture's saved variant, which changed Card affects. */

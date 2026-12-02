@@ -61,40 +61,33 @@ test("the skip link adds fragment history without reading the route again", asyn
 test("saved-variant routes and fragment history keep separate entries", async ({
   page,
 }) => {
-  await page.goto(route(ACTION));
-  // The catalogue's rows open the set and its saved variant in the shell.
+  const disabledRoute = route(`${ACTION}/disabled`);
+  await page.goto(disabledRoute);
+  // The tree lists no variants, so the set's row is current on the variant's
+  // route too, and its click opens the set in the shell.
   const base = navLink(page, ACTION);
-  const disabled = navLink(page, `${ACTION}/disabled`);
   await expect(base).toHaveAttribute("aria-current", "page");
-  if (!(await disabled.isVisible()))
-    await page.getByRole("button", { name: "Show variants of Action" }).click();
+  await expect(navLink(page, `${ACTION}/disabled`)).toHaveCount(0);
   await expect(page.locator("#mb-main iframe").first()).toBeVisible();
   const reads = readsOf(page);
   const loads = loadsOf(page);
-  await disabled.click();
-  await expect(page).toHaveURL(new RegExp(`${route(`${ACTION}/disabled`)}$`));
-  await expect(disabled).toHaveAttribute("aria-current", "page");
   await skipToContent(page);
-  await expect(page).toHaveURL(
-    new RegExp(`${route(`${ACTION}/disabled`)}#mb-main$`),
-  );
+  await expect(page).toHaveURL(new RegExp(`${disabledRoute}#mb-main$`));
   await expect(page.locator("#mb-main")).toBeFocused();
-  await page.goBack();
-  await expect(page).toHaveURL(new RegExp(`${route(`${ACTION}/disabled`)}$`));
-  await expect(disabled).toHaveAttribute("aria-current", "page");
-  await page.goBack();
+  await base.click();
   await expect(page).toHaveURL(new RegExp(`${route(ACTION)}$`));
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`${disabledRoute}#mb-main$`));
+  await page.goBack();
+  await expect(page).toHaveURL(new RegExp(`${disabledRoute}$`));
   await expect(base).toHaveAttribute("aria-current", "page");
   await page.goForward();
-  await expect(page).toHaveURL(new RegExp(`${route(`${ACTION}/disabled`)}$`));
-  await expect(disabled).toHaveAttribute("aria-current", "page");
+  await expect(page).toHaveURL(new RegExp(`${disabledRoute}#mb-main$`));
   await page.goForward();
-  await expect(page).toHaveURL(
-    new RegExp(`${route(`${ACTION}/disabled`)}#mb-main$`),
-  );
-  await expect(disabled).toHaveAttribute("aria-current", "page");
-  // The component's route read each saved variant's detail for its variant
-  // set, so the variant's route and its history read nothing more.
+  await expect(page).toHaveURL(new RegExp(`${route(ACTION)}$`));
+  await expect(base).toHaveAttribute("aria-current", "page");
+  // The variant's route read each saved variant's detail for its variant
+  // set, so the set's route and its history read nothing more.
   expect(reads).toEqual([]);
   expect(loads.count).toBe(0);
 });

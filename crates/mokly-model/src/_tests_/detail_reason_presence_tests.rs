@@ -13,7 +13,7 @@ use super::validate;
 
 fn fixture(kind: EntryKind, changes: CatalogueChanges) -> (CatalogueReadModel, EntryDetailV4) {
     let mut index = readers::index(include_str!(
-        "../../../../docs/protocol/fixtures/catalogue-v9.json"
+        "../../../../docs/protocol/fixtures/catalogue-v10.json"
     ))
     .unwrap();
     let identity = index.identity.clone();

@@ -282,8 +282,9 @@ The test repository is the private
 It holds one HTML screen with one variant, the published `@mokly/mokly` and a
 tracked `package-lock.json`, so a build runs `npm ci` and the repository's own
 `mokly` binary. Install each environment's GitHub App on it, and create the
-environment's project from it. Any test repository must use Mokly 0.18.0 or
-later with a `mokly.config.json` configuration, and the project's config path
+environment's project from it. Any test repository must use the Mokly version that the
+[runner's `MIN_MOKLY_VERSION`](../protocol/cloud/cloud-build-runner.md#steps)
+names or later, with a `mokly.config.json` configuration, and the project's config path
 must name that file.
 Its install must keep optional dependencies, which hold the
 CLI's native binary. It publishes from a clean checkout. Ignore

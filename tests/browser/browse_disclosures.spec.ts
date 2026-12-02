@@ -42,14 +42,6 @@ test("earlier storage versions naming current folders are never read", async ({
   await expect(
     components.locator('[data-nav-disclosure="folder:components:example"]'),
   ).toHaveAttribute("open", "");
-  await expect(
-    page.locator(
-      '[data-nav-variants-toggle][data-nav-variants-label="Welcome"]',
-    ),
-  ).toHaveAttribute("aria-expanded", "false");
-  await expect(
-    page.locator('[data-nav-disclosure="variants:example/screens/welcome"]'),
-  ).toHaveAttribute("hidden", "");
 });
 
 test("saving v4 leaves earlier storage versions untouched", async ({

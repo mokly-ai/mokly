@@ -1,14 +1,14 @@
 /**
- * The plain records that the catalogue tree draws: sections, folders, entry
- * rows, and the lists that entries disclose. The host builds them from its
- * catalogue and its state; the tree reads nothing else.
+ * The plain records that the catalogue tree draws: sections, folders, and
+ * entry rows. The host builds them from its catalogue and its state; the tree
+ * reads nothing else.
  */
 
 /** The kind of catalogue entry that a row links to; each has its own glyph. */
 export type NavigationEntryKind =
   "component" | "document" | "page" | "screen" | "use-case";
 
-/** One row link: an entry, or a variant in an entry's list. */
+/** One row link: an entry. */
 export interface NavigationLink {
   /** Unique among the link's siblings. */
   key: string;
@@ -26,7 +26,10 @@ export interface NavigationLink {
   label: string;
   /** The nesting depth, which sets the indent and the guide lines. */
   depth: number;
-  /** Whether the row is the current page. */
+  /**
+   * Whether the row is the current page, or the parent of the current
+   * variant, because the tree lists no variants.
+   */
   current: boolean;
   hidden: boolean;
   /** Whether the entry changed, which draws the changed mark. */
@@ -46,8 +49,8 @@ export interface NavigationLink {
 }
 
 /**
- * The open state of a section, a folder, or an entry's list, and the key
- * that `onDisclosure` reports for it.
+ * The open state of a section or a folder, and the key that `onDisclosure`
+ * reports for it.
  */
 export interface NavigationDisclosure {
   /** The disclosure key, which `data-nav-disclosure` carries. */
@@ -82,27 +85,11 @@ export interface NavigationFolder extends NavigationDisclosure {
   rows: readonly NavigationRow[];
 }
 
-/**
- * The list that an entry's toggle discloses: the entry's variants, then the
- * other members of the folder whose own page the entry is.
- */
-export interface NavigationList extends NavigationDisclosure {
-  /** The id of the list, unique in the document. */
-  id: string;
-  /** The entry's title, which names the toggle. */
-  title: string;
-  /** Whether the filters hide the entry's row, which also hides the list. */
-  hidden: boolean;
-  variants: readonly NavigationLink[];
-  rows: readonly NavigationRow[];
-}
-
-/** An entry row, with the list that it discloses when it has one. */
+/** An entry row. */
 export interface NavigationLeaf {
   kind: "leaf";
   link: NavigationLink;
-  list?: NavigationList | undefined;
 }
 
-/** One row of a section, a folder, or a list. */
+/** One row of a section or a folder. */
 export type NavigationRow = NavigationFolder | NavigationLeaf;

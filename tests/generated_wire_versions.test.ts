@@ -10,7 +10,7 @@ import {
 import { readLiveDescriptor } from "../packages/viewer/dist/catalogue/live_reader.js";
 
 for (const [boundary, supported, read] of [
-  ["catalogue", 9, readCatalogueIndex],
+  ["catalogue", 10, readCatalogueIndex],
   ["detail", 4, readEntryDetail],
   ["live", 3, readLiveDescriptor],
 ] as const) {

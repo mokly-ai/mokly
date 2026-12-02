@@ -171,21 +171,24 @@ export async function expectViewportToggles(
 }
 
 /**
- * A row of the shown component's variant set in the Variants list of Inspect,
- * by its title: the component's own example, then each saved variant. Each
- * row is a button that selects its frame, and the row whose frame holds the
- * selection is pressed. An address that names a saved variant opens with its
- * frame selected. A dialog makes the page beneath it inert and hides it from
- * assistive technology, so a read beneath one sets `includeHidden`.
+ * A saved variant's row of the shown component's variant set in the Variants
+ * list of Inspect, by its title. The row is a link to the variant's own page,
+ * which selects its frame, and the row of the shown variant is the current
+ * page. An address that names a saved variant opens with its frame selected.
+ * The title is a plain word, which the pattern takes as it is.
+ * A dialog makes the page beneath it inert and hides it from assistive
+ * technology, so a read beneath one sets `includeHidden`.
  */
 export function savedVariant(
   page: Page,
   title: string,
   { includeHidden = false }: { includeHidden?: boolean } = {},
 ): Locator {
+  // A changed row's name ends in the word of its changed mark.
+  const name = new RegExp(`^${title}( Changed)?$`, "u");
   return page
     .getByRole("region", { name: "Variants", exact: true, includeHidden })
-    .getByRole("button", { name: title, exact: true, includeHidden });
+    .getByRole("link", { name, includeHidden });
 }
 
 /**
