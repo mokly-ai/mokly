@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 6 by 2026-12-01. Decisions 7, 8, and 9, review items 46 and 3 of the core maps branch, and finding 81 of the Milestone 5 review (`plans/follow-ups/element-pick-ends-on-instance-box-limit.md`) wait for Cal.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. The questions that option I leaves open are decisions 13 and later, which wait for Cal.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -282,6 +282,19 @@ viewer's own reads keep omitting credentials.
 
 ### 7. Which component decides whether a click selects an element
 
+Chosen: **D**, on 2026-12-02, by Cal. The innermost component under the
+pointer decides. A click selects the element under the pointer only when
+that component is the selected component, or the component that holds the
+selected element. Otherwise the click selects that component.
+
+- Reason: it keeps the component-first click of decision 2 at every nesting
+  level, with no remembered state.
+- Rejected: the other options of the record below. Cal chose D without
+  F's extension, so the rules of the hover, Escape, the owner chip, the
+  path, and the pill for nested components and slot content are open.
+  The decisions of option I of decision 8 settle them.
+- The record of the question follows.
+
 - **Severity:** Medium. **Effort:** Small.
 - **Source:** Implementation. The mockups of Milestone 1 found it on 2026-12-01, and the options check of the same day widened it.
 - **Category:** Docs or spec.
@@ -309,6 +322,39 @@ viewer's own reads keep omitting credentials.
 - **Action:** ask the user, because each option completes the words of decision 2, which Cal answered, and the options trade one extra click against a hidden or visible scope.
 
 ### 8. What a click on a link does when it could select an element
+
+Chosen: a new option **I**, on 2026-12-02, by Cal. The canvas gets two
+modes.
+
+- **Browse**, or View: the canvas acts as the page. It scrolls, and a click
+  on a link follows the link. The panel shows how the views and screens
+  show: the entry's title and state, its description, path, source,
+  schemes, changed views, the screen that it varies, its related docs, its
+  variants, its frames, and Highlight components.
+- **Inspect**: the canvas digs into the page's layers and shows the details
+  of components and elements. A Layers tab, as in other design tools,
+  lists the layers of every element, and the tree expands as the reader
+  clicks down. Inspect also shows the details of the selection, such as a
+  component's props, size, box model, slots, and source, and its Props,
+  Usage, and Components sections.
+- Cal's words: "I'm thinking of basically having a split between inspect
+  and view/browse mode - so browse would enable scrolling, clicking on
+  links, inspect would dig into a pages layers and show detail info about
+  the components, elements, etc." For Inspect: "a layers tab, like other
+  design tools have, which shows the layers for every element, and so as
+  you click down you see those elements expand". For Browse: "anything
+  related to how views/screens show". His two screenshots showed today's
+  component details for Inspect, and today's entry, variant, and frame
+  sections for Browse.
+- Reason: one mode for each intent removes the conflict between a click
+  that selects and a click that follows a link.
+- Rejected: options A to H of the record below, which keep one canvas mode
+  and give each click a link rule.
+- Design call (2026-12-02): no input kind on the wire, because the mode
+  decides what a click does. H's wire change is not needed.
+- The questions that option I leaves open are decisions 13 and later.
+  Numbers 10 to 12 name other items of the same conversation.
+- The record of the question follows.
 
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Implementation. The options check of decision 7 found it on 2026-12-01, and a second options check of the same day widened it.
@@ -341,6 +387,21 @@ viewer's own reads keep omitting credentials.
 - **Action:** ask the user, because each option except A changes the link rule of the canvas selection contract, and A leaves links unselectable by a click.
 
 ### 9. How a broken element map is kept from showing wrong details
+
+Chosen: **E**, on 2026-12-02, by Cal. The element map page lists the rules
+of a valid map once. The viewer's map reader and a Rust reader in
+`mokly-model` both check them, and one corpus of broken maps and of the
+core's real output runs against both readers.
+
+- Reason: one rule list and one corpus protect both readers, so a broken
+  map costs only its element details in the viewer and only its references
+  on a server.
+- Rejected: options A to D of the record below. Option F, the parent links
+  in the runtime checksum, was not chosen.
+- Review item 44 of the core maps branch follows this answer: `align` gets
+  a map that the Rust reader checked
+  (`plans/follow-ups/alignment-invalid-owner-gives-certain-match.md`).
+- The record of the question follows.
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium.
 - **Source:** Implementation. Milestone 2 found it on 2026-12-01, and the options check of the same day widened it.
