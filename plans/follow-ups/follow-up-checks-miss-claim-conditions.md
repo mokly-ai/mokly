@@ -70,6 +70,7 @@
 - **Wider fix:** C. Each copied claim then carries its conditions. The check then compares them with the source, whoever writes the item.
 - **Previous examples:**
   - The twelve problems of 2026-12-01 and the four problems of 2026-12-02 that **Background** lists.
+  - On 2026-12-02 the review of pull request #669 found four more in new items whose fresh item checks had passed: a count with the wrong unit (export candidates called modules read), a measurement asked for in a mode that does not print it, memory bars without the runs they compare, and an "only" claim that missed a second way to select the Node executable. They are findings 15, 16, 18, and 20 of round 4 of the branch `calummoore/conductive-captures-at-full-cpu-75ve`.
   - On 2026-11-22, [item-fields-after-added-facts.md](./item-fields-after-added-facts.md) recorded that `plans/follow-ups/core-rss-retained-free-pages.md` gave a cause whose probe ran before the event that the cause names.
 - **Related:**
   - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same page. Its option B also changes the follow-up template and the prompt of the item check.
