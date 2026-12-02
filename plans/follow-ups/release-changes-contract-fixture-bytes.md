@@ -6,7 +6,7 @@
   the workspace branch `calummoore/mokly-npm-release-f3p9`.
 - **Location:** `xtask/scripts/mokly-fixtures.mjs:151-156` (the version check)
   and `:176-180` (the drift message), `xtask/scripts/mokly-fixture-normalize.mjs:5`
-  and `:11-71`, `crates/mokly-cli/build.rs:40-60`,
+  and `:11-72`, `crates/mokly-cli/build.rs:40-60`,
   `crates/mokly-graph/src/config_key.rs:9-24`,
   `docs/protocol/ci-verification.md:131-133`, and
   `docs/protocol/cloud/mokly-fixture-regeneration.md:63-66`, `:78-79`, and
@@ -70,18 +70,30 @@
     `docs/protocol/cloud/mokly-fixture-regeneration.md` to say that each
     release pull request regenerates the fixtures after the last Release Please
     update. The manual step and its wait stay. Effort: Small.
-  - **B.** Add a job to the Release workflow that regenerates the fixtures on
-    the release branch after each Release Please update. It needs a full
-    workspace build in that job. It must push with `RELEASE_PLEASE_TOKEN`,
-    because a commit pushed with the fallback `github.token` starts no CI.
+  - **B.** Add Release workflow jobs that regenerate the fixtures on the
+    release branch after each Release Please update. The `release-please` job
+    at `.github/workflows/release.yml:24-45` passes on only release outputs, so
+    it must also pass on the `prs_created` or `pr` output of the action. A build
+    job without secrets runs the full workspace build and the generator and
+    passes the fixtures on as an artifact. A separate push job runs no build
+    code and commits them with a credential whose push starts CI: the token in
+    `RELEASE_PLEASE_TOKEN`, today a personal token, or a GitHub App
+    installation token that the job creates. A push with the fallback
+    `github.token` does not start the checks by itself. Run 29927733915 of
+    2026-07-22, a `pull_request` run that such a push made, waited with the
+    result `action_required` until a maintainer started it.
+    `docs/protocol/dependency-audit-update-pr.md:184-185` says instead that
+    such a push triggers no CI, so the option must also correct that page.
     Effort: Medium.
   - **C.** Make the generator build its own fixture binary and sidecar with the
     placeholder version `0.0.0`, so that no release number reaches a fixture
     byte. Three places must agree on `0.0.0`: the version that
     `crates/mokly-cli/build.rs` embeds, the `package.json` that the sidecar
-    reads, and the native package version that the shim requires. Today the
-    generator runs the `npm run build` output through
-    `packages/mokly/bin/mokly.mjs`, so C adds a second native and sidecar build
+    reads (`packages/mokly/src/sidecar.ts:20`), and the native package version
+    that the shim requires (`assertNativeVersion` at
+    `packages/mokly/src/shim.mjs:21`). Today the generator runs the
+    `npm run build` output through `packages/mokly/bin/mokly.mjs`, set at
+    `xtask/scripts/mokly-fixture-runtime.mjs:42`, so C adds a second native and sidecar build
     to each fixture run, or a version override in `build.rs`. The generator
     then checks the captured version against the placeholder. Effort: Medium.
 - **Left out:**
@@ -93,13 +105,22 @@
   - Skipping the drift check on release pull requests: the fixtures on `main`
     would then go stale, and the next pull request would fail.
 - **Wider fix:** C. It removes the cause for every later release.
-- **Previous examples:** The release commits of 0.23.0 (`fe43e4a04`, #601) and
-  0.24.0 (`66b35ddd8`, #619) each hold the same ten fixture changes, from a
-  regeneration commit on the release branch.
+- **Previous examples:** The release commits of 0.20.0 (`78b08fdf8`, #292),
+  0.21.0 (`586e74a3c`, #418), 0.22.0 (`a03541019`, #445), 0.23.0
+  (`fe43e4a04`, #601), and 0.24.0 (`66b35ddd8`, #619) each hold the fixture
+  changes of a regeneration commit on the release branch.
 - **Related:**
-  - `plans/follow-ups/release-please-shared-token-rate-limit.md`: its options
-    change or remove `RELEASE_PLEASE_TOKEN`, which option B needs to start CI.
-    The options conflict.
+  - `plans/follow-ups/release-please-shared-token-rate-limit.md`: it changes
+    the credential of Release Please. Its options A and C keep a token in
+    `RELEASE_PLEASE_TOKEN` that the push job of option B here can use. Its
+    option B means that the push job creates its own app installation token.
+    Its option D removes that token, so the push job must then create its own
+    app token, or the checks of the fixture commit wait for approval.
+  - `plans/follow-ups/pr-39-doc-fixes-still-apply.md`: its fix of
+    `docs/protocol/cloud/mokly-fixture-regeneration.md:108-111` is in the
+    paragraph whose rule option A here changes.
+  - `plans/follow-ups/xtask-fixture-runtime-host-cache.md`: option C here
+    changes the same fixture runtime file.
   - `plans/follow-ups/tar-audit-exceptions-end.md`: it changes the fixture
     packer, and its drift check uses the same generator and archives.
 - **Recommendation:** C. It meets the requirement in force and removes the

@@ -218,8 +218,7 @@ The current maintenance choices are:
   advisories at this location. Remove these records only after every affected
   parent accepts a fixed release or the vulnerable install disappears.
 
-- `tar` 7.5.24 is the exact fixture packer of the
-  [pinned toolchains](./cloud/repository-layout.md#pinned-toolchains).
+- `tar` 7.5.24 is the exact development pin that packs the contract fixtures.
   `app-builder-lib` and `node-gyp` share it and accept only `tar` 7, so
   private-app exceptions through `packages/desktop` cover the advisories that
   only `tar` 8 fixes. Move to `tar` 8 when both parents accept it.

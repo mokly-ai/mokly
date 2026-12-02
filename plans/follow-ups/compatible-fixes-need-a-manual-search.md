@@ -61,7 +61,7 @@
     update pull request body each override scope whose locked parent already
     accepts a fixed release. This changes step 5 of
     `docs/protocol/dependency-audit-update-pr.md`, and its tests in
-    `tests/verification_dependency_audit_pr*.test.ts` and
+    `tests/verification_dependency_audit_pr_*.test.ts` and
     `tests/dependency_audit_workflow.test.ts`. It does not cover an exact pin.
     Effort: Medium.
   - **B.** Do A, and make the updater propose a patch release for each exact
@@ -92,7 +92,7 @@
   stayed until the review of #624.
 - **Related:**
   - `plans/follow-ups/code-suggester-override-breaks-shared-glob.md`: its
-    option D reports removable override scopes in the same daily workflow, and
+    option E reports removable override scopes in the same daily workflow, and
     its option C changes the same audit. One change can serve both.
   - `plans/follow-ups/tar-audit-exceptions-end.md`: its Task is the same
     manual search for parent releases that accept a fixed `tar`. B or C would
