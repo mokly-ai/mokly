@@ -19,7 +19,7 @@
   - The app keys the overlay to the selection. `comparisonKey`, at `published.web.tsx:29-43`, holds the origin, the screen, the snapshot, the view, the viewport, the scheme, the search, and the tags. The app clears the overlay on each selection change from the viewer, at lines 92-98.
   - The compare mode is not part of the controlled selection, as `docs/protocol/mokly-viewer-selection.md:15-17` says, and the viewer sends no event when it changes. So a pick of **Current** changes nothing that the app sees, and the overlay stays over the current frames. With `pointerEvents: "auto"`, it also takes the pointer from the canvas under it.
   - A viewport or scheme change keeps the compare mode, because the mode belongs to the entry, at `packages/viewer/src/shell/use_comparison.ts:150-152`. So the comparison fails again.
-  - With the 0.18.0 viewer, the card's new tab never loaded a private catalogue. Since release 0.19.0, the standalone shell sends `credentials: "same-origin"` with every read, as `docs/protocol/mokly-shell-fences.md:57-59` requires. Nobody has checked whether the tab now loads a private catalogue in a browser that keeps the cookie in the catalogue's own store.
+  - With the 0.18.0 viewer, the card's new tab never loaded a private catalogue. Since release 0.19.0, the standalone shell sends `credentials: "same-origin"` with every read, as `docs/protocol/mokly-shell-fences.md:59-64` requires. Nobody has checked whether the tab now loads a private catalogue in a browser that keeps the cookie in the catalogue's own store.
   - The cloud app under `packages/app` owns the fix. The Canvas redesign (PR #488) rebuilt the cloud viewer's chrome there on 2026-11-24, and left this overlay as it was, because its fix needs a new `@mokly/viewer` event or a change to the overlay rule.
 - **Problem:** After a private comparison fails, the overlay stays over the current frames when the reader picks **Current**, until the selection changes. So the reader cannot see or use the current screen without a move to another screen or view. The card also still offers the new tab that Decision 5 removed.
 - **Impact if no action:** Readers think that the current screen is broken too, and they must pick another screen to recover.
@@ -37,6 +37,8 @@
   - Remount the viewer after the error, because the reader loses their place.
 - **Wider fix:** G for the overlay. F removes the failure itself, and `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md` holds the restore of private Changes.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/blocked-cookie-message-has-no-words.md`, same code. The overlay reuses the blocked-cookie card in `packages/app/src/viewer/stage.tsx`, so both answers land in one change.
+- **Related:**
+  - `plans/follow-ups/blocked-cookie-message-has-no-words.md`, same code. The overlay reuses the blocked-cookie card in `packages/app/src/viewer/stage.tsx`, so both answers land in one change.
+  - `plans/follow-ups/viewer-credential-rule.md`, options that conflict. Its option B reverses the user decision of 2026-11-12, and every viewer request then omits credentials. That removes the same-origin cookie of the standalone shell, on which the new tab of the card here counts to load a private catalogue.
 - **Recommendation:** C. It shows the current frames after **Current** with app code alone, and it uses only documented slot properties. F removes the failure best.
 - **Action:** ask the user, because C changes the overlay rule of `docs/protocol/cloud/viewer.md:51-57`, and no recorded user decision covers that change.

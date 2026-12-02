@@ -15,5 +15,7 @@
 - **Left out:** A test for the class of drift. It needs the user's approval and a shared check removes the drift itself.
 - **Wider fix:** A.
 - **Previous examples:** None found.
+- **Related:**
+  - [static-tabs-mix-held-details.md](./static-tabs-mix-held-details.md): the same reply, under its option C only. That option adds a document key to the `ready` reply and raises the wire version of the frame probe, so one more version shares the envelope check that A here builds. The change that lands second adapts.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A, because it touches the current wire schema.

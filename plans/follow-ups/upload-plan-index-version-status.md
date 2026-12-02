@@ -102,6 +102,11 @@
     asks which format number guards a new detail field. Under its option A,
     an upload of the new index number gets the answer of this item from an
     older receiver.
+  - [receiver-read-model-validation.md](./receiver-read-model-validation.md):
+    the same gate and the same page. Step 6 of its receiver task keeps the
+    426 version gate before the content check. Its step 9 edits the status
+    line of `docs/protocol/mokly-upload-validation.md`. D here changes the
+    426 row of the same page, so one change can carry both edits.
 - **Recommendation:** D. It states the existing 426 requirement once for
   every versioned Plan file and keeps the CLI's update message.
 - **Action:** fix after merge, apply D, because the row restates the 426

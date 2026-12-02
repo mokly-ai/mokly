@@ -54,6 +54,21 @@
 - **Wider fix:** D. Each later variant then needs its own
   rejected document.
 - **Previous examples:** None found, as the review of PR #223 recorded.
+- **Related:**
+  - [static-sequence-tests-untyped-errors.md](./static-sequence-tests-untyped-errors.md):
+    a shared wider fix, a weak link. That item records the same class in the
+    static build tests of `crates/mokly-cli`: a failure loop that accepts any
+    error. Its option B, one lint against Rust test assertions that stop at
+    `is_err()`, also covers the mutation tables here.
+  - [index-reader-quadratic-scans.md](./index-reader-quadratic-scans.md): the
+    same tests. Its option A adds one rejected index for each of four
+    violations: `ScreenVariant`, `ComponentVariant`, `FlowMembership` and
+    `FlowStep`. A here adds one rejected document for each
+    `ContractViolation`, so it adds the four rejected documents that its A
+    needs. Both items name `crates/mokly-model/src/public_validation.rs` and
+    the `is_err()` loop of
+    `crates/mokly-model/src/_tests_/public_reader_tests.rs`. One branch can
+    add the four rows once.
 - **Recommendation:** A. It is the test that the review proposed,
   and it gives every rule a rejected document without a new rejection. D
   best protects the codebase, but its exhaustive `match` adds a compile-time

@@ -295,6 +295,7 @@
     its option E is the same kind of esbuild observer as I. Each item can
     merge alone.
   - [marked-scope-read-reuse.md](./marked-scope-read-reuse.md): the same configuration chain. A cache of scope reads changes nothing for a package `extends`, because that file gets no scope read result.
+  - [serve-edit-salted-identities.md](./serve-edit-salted-identities.md): the same cause, a fresh identity at each compile, in Serve edit compiles. Here a `full` compile with a package-name `extends` gets that fresh identity. Option B there measures a catalogue with a package-name `extends`. Each item can merge alone.
 - **Recommendation:** G. It gives captured reuse and removes the marked stale
   output, also after a base change, and a lookup-order miss costs only
   reuse. With F, a parity miss gives complete but wrong evidence, so every

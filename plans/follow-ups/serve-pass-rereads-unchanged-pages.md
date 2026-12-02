@@ -118,6 +118,13 @@
   - [duplicate-head-closure-walk.md](./duplicate-head-closure-walk.md) cuts
     another repeated closure walk in the same `Session` code: the second walk
     of each closure read.
+  - [serve-size-warning-for-reused-families.md](./serve-size-warning-for-reused-families.md)
+    holds the same rule for family files that Serve reuses with no encode.
+    Each attempt after a successful one clears the set of printed warnings,
+    at `crates/mokly-cli/src/serve_warnings.rs:79-81`, so skipped work must
+    report its warnings again. Its option B replays the stored warning of a
+    reused record, as B here prints the kept warnings of a skipped read. The
+    two B options can share one store of kept warnings.
 - **Recommendation:** B, if a ranking of the performance orchestrator chooses
   this cost. It removes the reads and keeps the printed warnings. On the data
   of 2026-11-22 the cost ranks last, because it is zero on mokly-cloud.

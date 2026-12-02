@@ -3,7 +3,7 @@
 - **Severity:** Low (estimate). **Effort:** Small (estimate). **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-10-30, from the review of the branch `calummoore/reland-follow-ups`, finding 1, as its wider fix. Findings 7 and 8 of round 2 added cases.
-- **Location:** None in this repository. The change is in the shared `plans` skill of `futex-ai/skills`: `scripts/follow-ups.sh` and `references/follow-up-items.md`.
+- **Location:** None in this repository. The change is in the shared `plans` skill of `Firna-AI/skills`: `scripts/follow-ups.sh` and `references/follow-up-items.md`.
 - **Reason:** The fix changes rules that every repository shares, in another repository, so the user decides.
 - **Checked:** 2026-10-31, at commit `f568853e`. The decision is still open. The shared `follow-ups.sh` still prints only the first-line grades and the kind, and it does not read the effort of the recommended option. Record cleanups in this repository do not complete this proposal.
 - **Category:** Process.
@@ -35,5 +35,6 @@
   - `plans/follow-ups/doc-splits-have-no-removal-audit.md`, the split-audit choice that the doc-fixes item first held as a paragraph.
   - `plans/follow-ups/query-parsers-bypass-contract-types.md`, same class. Its task stayed outside the follow-up list until the plans migration, as the previous examples above say.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same code. Its option B adds a report mode to `follow-ups.sh`, whose list options B and D here change.
+  - [plan-template-lacks-status-line-slot.md](./plan-template-lacks-status-line-slot.md): the same shared `plans` skill in `Firna-AI/skills`. That item adds a status-line slot to `skills/plans/templates/plan.md`, and D here changes `scripts/follow-ups.sh` and `references/follow-up-items.md` of the same skill. One skills pull request can carry both.
 - **Recommendation:** D. It fixes the rules and the score where every repository reads them.
 - **Action:** ask the user, because condition 6 holds: the item is about process, and the change lives in the shared skills repository.

@@ -11,10 +11,10 @@
     to line 291 (`bundleRecipe`): the salt, the identity inputs, and the late
     salt.
   - `crates/mokly-render/src/graph.rs:149` to line 161.
-  - `crates/mokly-graph/src/graph.rs:250` to line 258
+  - `crates/mokly-graph/src/graph.rs:248` to line 258
     (`Graph::prepare_generation`).
-  - `crates/mokly-server/src/changes_execution.rs:141` to line 150
-    (`ChangesPass::prepare`).
+  - `crates/mokly-server/src/changes_execution.rs:143` to line 151: the
+    classification id in `ChangesPass::prepare`, which starts at line 127.
   - `crates/mokly-render/src/persistent_identity.rs:6`.
   - The section "Reuse And Identity" of
     `docs/protocol/mokly-sidecar-recipes.md`.
@@ -50,38 +50,37 @@
     identity, and unchanged inputs, directory membership, and private lookup
     files. Source:
     [Reuse And Identity](../../docs/protocol/mokly-sidecar-recipes.md#reuse-and-identity).
-  - The identity chain on `main` at `793d0c77d1b096eb988e681963be4bca7a8df353`:
-    - `packages/mokly/src/sidecar/bundle.ts:185` makes a new runtime key for
-      each compile attempt. `bundle-recipe.ts:137` to line 138 hashes it into
+  - The identity chain at commit `cf50a84bd`:
+    - `packages/mokly/src/sidecar/bundle.ts:189` makes a new runtime key for
+      each compile attempt. `bundle-recipe.ts:205` to line 206 hashes it into
       the compilation identity when the reuse evidence is not complete.
-    - Lines 214 to 222 do the same when the frame limit drops the evidence. A
+    - Lines 283 to 291 do the same when the frame limit drops the evidence. A
       Serve edit compile records no capture evidence, so it always gets the
       salt.
     - The frame limit is the 64 MiB cap on the JSON bytes of one sidecar
       frame, under [Transport](../../docs/protocol/mokly-sidecar.md#transport).
-    - `generationId` at `packages/mokly/src/sidecar/compiled.ts:31` hashes the
+    - `generationId` at `packages/mokly/src/sidecar/compiled.ts:33` hashes the
       identity. `crates/mokly-render/src/graph.rs:149` to line 161 hashes the
       generation id, the class maps, and the bindings into the whole-bundle key.
     - The generation key hashes the config key, each document key, each
       resource document key, and the whole-bundle key, at
-      `crates/mokly-graph/src/graph.rs:269` to line 279.
+      `crates/mokly-graph/src/graph.rs:248` to line 258.
     - Serve publishes the generation key as `live.generation` and in
       `live.json`, at `crates/mokly-server/src/snapshot.rs:147`.
     - The classification id hashes the review, the snapshot record, and the
-      head generation key, at `changes_execution.rs:133` to line 143.
-      `crates/mokly-server/src/changes.rs:187` puts it in `comparisonUrl`.
-    - A static build names its generation from its files, at
-      `crates/mokly-static/src/comparison_output.rs:67`. Serve captures
-      snapshots on demand, so it hashes the classification inputs instead.
-      On 2026-11-30, #629 moved that naming to `PendingComparison::finish`,
-      at `crates/mokly-static/src/stage_writer.rs:175`.
+      head generation key, at `changes_execution.rs:143` to line 151.
+      `crates/mokly-server/src/changes.rs:198` puts it in `comparisonUrl`.
+    - A static build names its generation from its files, in
+      `PendingComparison::finish` at `crates/mokly-static/src/stage_writer.rs:175`.
+      #629 moved that naming there on 2026-11-30. Serve captures snapshots on
+      demand, so it hashes the classification inputs instead.
   - The purpose of the salt:
     - The recipe rules give each incomplete compilation a fresh identity at
       each compile. Then the binary never reuses the definitions of an earlier
       generation for it.
-    - `describe` at `crates/mokly-render/src/bundle.rs:152` to line 168 reuses
-      the definitions of a live bundle with an equal generation id. The salt
-      prevents that match.
+    - `describe` reuses the definitions of a live bundle with an equal
+      generation id, at `crates/mokly-render/src/bundle.rs:147` to line 165.
+      The salt prevents that match.
     - The whole-bundle views of an incomplete compile also never reuse an
       earlier render, because their key carries the same id.
   - Other compiles that get the salt:
@@ -92,7 +91,7 @@
       also get different ids.
   - A fresh process differs even without the salt:
     - A `full` compile also hashes its identity inputs, at
-      `bundle-recipe.ts:139` to line 147. They are the `jsconfig.json`
+      `bundle-recipe.ts:207` to line 215. They are the `jsconfig.json`
       candidates, the `extends` targets, and the resolved peer manifests.
     - They also include the `tsconfig.json` and `package.json` candidates above
       the source root, present or absent, from `physical-inputs.ts:87`.
@@ -348,6 +347,13 @@
     shared trigger: in one process, an editor file in a consumed-module
     directory gives the next Serve edit compile a new salt. Of the options of
     that item, only option B would remove this salt case.
+  - [comparison-generation-name-rule.md](./comparison-generation-name-rule.md):
+    the same code, the id of the Serve comparison root, which that item calls
+    the generation name. That item decides the words of the sentence of
+    Generation And Serving that says the generation name hashes the files.
+    This item leaves those words open. Serve names the root before it
+    captures the files, also under option C here, so neither item waits for
+    the other.
 - **Recommendation:** B. No option is clearly best until a count shows work
   that only the salt repeats. Since #485, code reading finds one possible loss
   across a restart: the browser cannot reuse comparison files under a new root.

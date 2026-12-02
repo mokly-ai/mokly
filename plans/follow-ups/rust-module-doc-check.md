@@ -44,6 +44,11 @@
   Rust file.
 - **Previous examples:** None found before PR #223, as its review recorded.
   The seven test modules above are current cases.
+- **Related:** [mokly-production-expect-rule.md](./mokly-production-expect-rule.md):
+  the same lint. Option C here turns on a compiler missing-docs lint. One way
+  of option D there, `[lints] workspace = true` in the Mokly crates, turns on
+  the same `missing_docs` lint. Under `-D warnings`, that lint fails each
+  undocumented public item. So one answer can settle both.
 - **Recommendation:** B. It checks the exact repository rule for
   every Rust file.
 - **Action:** ask the user, because the recommended option adds a new repository

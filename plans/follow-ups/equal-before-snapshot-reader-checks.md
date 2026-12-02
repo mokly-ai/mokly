@@ -36,5 +36,6 @@
   - [skip-equal-before-snapshots.md](./skip-equal-before-snapshots.md): the parent item. Its work waits for this answer.
   - [equal-before-snapshot-version-guard.md](./equal-before-snapshot-version-guard.md) and [equal-before-snapshot-embedded-documents.md](./equal-before-snapshot-embedded-documents.md): the other decision items of the same work.
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md): it makes Mokly Cloud run these readers on each upload, and its Background states the same misplaced-field rule. A rejection that A adds reaches the uploads through that work.
+  - [detail-readers-copy-shared-records.md](./detail-readers-copy-shared-records.md): the same code. Its options C and E change the member checks of `crates/mokly-model/src/detail_validation.rs`, where A here adds the check of `sameDocument` to `comparison`. The change that lands second adapts.
 - **Recommendation:** A. It applies the misplaced-field rule to the new field with the smallest change. C best protects the codebase, because the shape excludes most misplaced cases.
 - **Action:** ask the user, because A adds a rejection to the detail readers, and the always-on rules reserve each new rejection for the user.

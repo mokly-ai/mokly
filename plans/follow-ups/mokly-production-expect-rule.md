@@ -5,11 +5,12 @@
 - **Added:** 2026-11-22, from the round 3 review of the branch
   `calummoore/mokly-edit-background-render-olos`, list of problems outside
   the scope, and the checks of its round 4 review.
-- **Location:** `crates/mokly-server/src/revision_file.rs:21`
-  (`RevisionFile::new`) and `crates/mokly-server/src/snapshot.rs:246`
-  (`encode`), the two calls that the review found; `Cargo.toml:67-76`, the
-  workspace lint tables; `xtask/src/check/commands.rs:84`, the Clippy stage of
-  the Mokly crates; and the shared `rust` skill in the `Firna-AI/skills`
+- **Location:** `crates/mokly-server/src/revision_file.rs:21-22`
+  (`RevisionFile::new`) and `crates/mokly-server/src/snapshot.rs:245-247`
+  (`encode`), the two calls that the review found. `Cargo.toml:67-76`, the
+  workspace lint tables. `xtask/src/check/rust_commands.rs:167-174`, the
+  Clippy stage of the Mokly crates, and `:152-165`, the Clippy run of the
+  design matrix target. The shared `rust` skill in the `Firna-AI/skills`
   repository, which forbids `expect` in production code.
 - **Reason:** The rule that applies is the shared `rust` skill, which the user
   said on 2026-11-03 that the user changes, and a new lint is the user's
@@ -34,24 +35,54 @@
     user changes the shared `typescript` and `rust` skills. The `rust` skill
     still forbids `expect`.
   - The two calls that the review found are of this kind.
-    `RevisionFile::new` expects a numeric `revision` in every Serve index and
-    current detail. `encode` expects only Mokly JSON shapes with string map
-    keys; #284 replaced its `Result` with `InternalError::Model` by this call.
-    `encode` also writes the HTTP body of a preview render
-    (`crates/mokly-server/src/application.rs:189`), not only a publication.
+    `RevisionFile::new` expects a numeric `revision` in every Serve index.
+    `encode` expects only Mokly JSON shapes with string map keys. #284
+    replaced its `Result` with `InternalError::Model` by this call.
+    `encode` also writes the HTTP body of a preview render, at
+    `crates/mokly-server/src/preview_route.rs:105`, not only a publication.
+  - `RevisionFile::new` searches the encoded index for its `revision`. The
+    three index sites call it, at `crates/mokly-server/src/snapshot.rs:180`,
+    `crates/mokly-server/src/evidence.rs:98` and
+    `crates/mokly-server/src/changes.rs:214`. On 2026-11-22, when this item
+    was added, each current detail also went through it. Since commit
+    `412ab3ff5` of 2026-12-02, `EncodedDetails::encode` at
+    `crates/mokly-server/src/detail_encoding.rs:47-53` takes the revision
+    range from the shared encoder. It builds the `RevisionFile` of a current
+    family file from that range, with no search. A missing range returns
+    `EncodeError::Slots`, not a panic.
+  - The message of the `expect` at `revision_file.rs:22` still says "Serve
+    indexes and current details always encode a numeric revision". Current
+    details no longer reach `RevisionFile::new`.
   - `mokly-server` has five more production `expect` calls of the same
-    kind: `response.rs:54`, `preview.rs:136`, and `render_request.rs:183`,
-    `:189`, and `:201`. The Mokly crates have about 115 production `expect`
-    and 5 production `unwrap` calls in 66 files of 12 crates, and
-    `mokly-test-support` has 14 more. Eight more production `expect` lines
-    came after #284.
+    kind: `response.rs:65-66`, `preview.rs:135-136`, and
+    `render_request.rs:194-195`, `:200-201`, and `:212-213`.
+  - At commit `cf50a84bd`, the Mokly crates other than `mokly-test-support`
+    have 103 production `expect` lines in 59 files of 11 crates. The count
+    leaves out the `_tests_` files and the `#[cfg(test)]` items.
+  - They have no production `unwrap`. The five `unwrap` calls of their source
+    files, at `crates/mokly-sidecar/src/pool_releases.rs:57-60` and
+    `crates/mokly-cli/src/serve_return.rs:115-116`, are in `#[cfg(test)]`
+    items. The test-only crate `mokly-test-support` has 1 `expect` line and 13
+    `unwrap` lines.
+  - When this item was added on 2026-11-22, eight production `expect` lines
+    had come after #284.
   - `Cargo.toml:73-76` already denies `unwrap_used`, `expect_used`, and
-    `panic` for Clippy, and `:70-71` sets `unsafe_code = "forbid"`. All 28
-    `mkc-*` crates set `[lints] workspace = true`. No `mokly-*` crate and not
-    `xtask` sets it, and the Clippy stage of the Mokly crates passes only
+    `panic` for Clippy. `:71` sets `unsafe_code = "forbid"`, and `:70` sets
+    `missing_docs = "warn"`. All 28 `mkc-*` crates set
+    `[lints] workspace = true`. No `mokly-*` crate and not `xtask` sets it.
+  - The Mokly Clippy stage, `rust_clippy` at
+    `xtask/src/check/rust_commands.rs:167-169`, runs
+    `cargo clippy --locked -p mokly-* -p xtask --all-targets -- -D warnings`
+    through `mokly_cargo` at `:172-174`. `design_matrix_clippy` at `:152-165`
+    lints `mokly-cli` with its `design-matrix` feature under the same
     `-D warnings`.
-  - Six Mokly crates hold FFI `unsafe` code in 13 production files, so a plain
-    opt-in of the workspace lints would also reject that code.
+  - Six Mokly crates hold FFI `unsafe` code in 14 production files. The 14th
+    is `crates/mokly-cli/src/allocator.rs`, added on 2026-11-22. The count
+    leaves out the debug-only `crates/mokly-cli/src/test_faults/allocator_probe.rs`
+    and `mokly-test-support`.
+  - So a plain opt-in of the workspace lints would also reject that FFI code.
+    Under `-D warnings`, it would also turn `missing_docs` into an error for
+    each undocumented public item.
 - **Problem:** The shared `rust` skill forbids the `expect` calls that #284
   added under a user decision, and no lint checks either rule in the Mokly
   crates. So each review finds a rule break that the user decided on purpose.
@@ -62,19 +93,30 @@
 - **Options:**
   - **A.** Keep each `expect` with the invariant in its message, and change
     the shared `rust` skill to allow it for an impossible state of
-    same-version output, as the user said on 2026-11-03. Effort: Small.
+    same-version output, as the user said on 2026-11-03. Correct the message
+    at `revision_file.rs:22`, which still names current details. Effort:
+    Small.
   - **B.** Give the invariants types first, such as a record type that always
     holds a revision, and then deny `expect_used`, `unwrap_used`, and `panic`
     crate by crate, as `crates/mkc-mokly-contract/src/lib.rs:4` allows them
-    in unit tests. Effort: Medium.
+    in unit tests. A plain opt-in of the workspace lints also forbids the FFI
+    code and fails each undocumented public item. So B denies the three
+    Clippy lints without the rest of the table. Effort: Medium.
   - **C.** Return typed errors again. This brings back what #284 removed and
     reverses part of the decision of 2026-11-03. Effort: Medium.
-  - **D.** Opt the Mokly crates into the Clippy rules only: a lint table in
-    each Mokly manifest, `unsafe_code = "deny"` with a local allow in each FFI
-    module, or flags in the Mokly Clippy stage. It is a new lint, so the user
-    decides. Effort: Medium.
+  - **D.** Opt the Mokly crates into the Clippy rules only. It is a new lint,
+    so the user decides. Effort: Medium.
+    - One way is a lint table in each Mokly manifest, or flags in the Mokly
+      Clippy stage.
+    - Another way is `[lints] workspace = true`, with `unsafe_code = "deny"`
+      and a local allow in each FFI module. That way also turns on
+      `missing_docs`, which `-D warnings` makes an error for each
+      undocumented public item.
 - **Left out:** Change nothing. Each review would keep finding the same calls.
-- **Wider fix:** D, which needs the user.
+- **Wider fix:** B. Its types remove the impossible states, so those states
+  need no `expect`, and its lint keeps new calls out. D only detects new
+  calls, and a structural fix ranks above a detection fix. Both B and D add
+  a new lint, so both need the user.
 - **Previous examples:**
   [record-release-expect.md](./record-release-expect.md): three `expect`
   calls in `crates/mokly-sidecar/src/pool_releases.rs`, which #284 also
@@ -85,7 +127,17 @@
   [log-text-states-unsettled-outcome.md](./log-text-states-unsettled-outcome.md)
   also changes `skills/rust/SKILL.md` with its option B, so one skills branch
   can carry both rules.
-- **Recommendation:** A. It follows the decision of 2026-11-03 and needs no
-  code change. B best protects the codebase.
+  [revision-slot-found-by-search.md](./revision-slot-found-by-search.md), the
+  same code. Its option D removes the `expect` of `RevisionFile::new` with
+  `revision_range`, because the canonical writer then records the revision
+  range while it writes. That gives the typed invariant that option B here
+  asks for.
+  [rust-module-doc-check.md](./rust-module-doc-check.md), the same lint. Its
+  option C turns on a compiler missing-docs lint. One way of D here, a plain
+  opt-in with `[lints] workspace = true`, turns on the same `missing_docs`
+  lint, so one answer can settle both. B denies only the three Clippy lints,
+  so it does not turn on `missing_docs`.
+- **Recommendation:** A. It follows the decision of 2026-11-03 and changes
+  only the skill and one `expect` message. B best protects the codebase.
 - **Action:** ask the user, because the user said on 2026-11-03 that the user
   changes the shared `rust` skill, and a new lint is the user's choice.

@@ -14,45 +14,58 @@
   for later.
 
 - **Terms:**
-  - Conductive: the repository `Firna-AI/conductive`, a large Mokly catalogue
-    that the team uses to measure build time. Commit `3371d05f2` is in that
-    repository.
-  - Build check: the step of `mokly build` and `mokly publish` that renders and
-    validates every view before any output write. It is not the GitHub check
-    of Mokly Cloud.
-  - Head capture: the bounded in-memory store of the head side's rendered
-    views that the build check fills once. `DEFAULT_HEAD_CAPTURE_BYTES` in
-    `crates/mokly-compare/src/capture_weight.rs` sets its bound to 256 MiB.
-  - Render cache: the separate 256 MiB in-memory cache of rendered documents,
-    `RENDER_CACHE_BYTES` in `crates/mokly-cli/src/render_runtime.rs`. Both of
-    its tiers are in memory.
-  - Render store: the disk store of rendered documents that only Serve uses,
-    in `docs/protocol/mokly-render-store.md`.
-  - Private stage: the directory that assembly writes the output to before
-    installation renames it into the output directory
-    (`crates/mokly-static/src/transaction.rs:211`).
-  - Assembly: the step after the build check that writes every output file
-    to the private stage, in `crates/mokly-static/src/assembly.rs`.
-    `crates/mokly-static/src/assembly_views.rs` reads its views.
-- **Background:** The head capture renders every view in a sliding window
-  over all sidecars. At each view's turn in route order, it keeps the view
-  while the view fits its bound and skips it when it does not
-  (`crates/mokly-compare/src/capture_collection.rs:68-76`). Assembly then
-  reads each view again. A view that neither the capture nor the render cache
-  holds renders a second time, at `assembly_views.rs:87`. Since 2026-11-30
-  these second renders run in parallel on every sidecar, through a window of
-  twice the worker count, and assembly writes them in route order. With
-  Changes on (`--base`, as Mokly Cloud pull request builds run), the
-  comparison also reads dropped head views
-  (`crates/mokly-compare/src/comparison_preparation.rs:117` and `:207`), so a
-  dropped view can render a third time.
-- **Problem:** On a large catalogue most views render twice. For conductive
-  at `3371d05f2`, the capture keeps 986 of 6,884 views, so 5,898 views render
-  a second time. With `mokly build --no-changes` on a 4 vCPU, 7.7 GiB
-  computer, assembly took 93 s and 110 s in two runs, out of 255 s and 272 s
-  of build time. That assembly time also holds the file writes and the
-  restore of the 986 kept views. Each second render took 43 to 49 ms, because
-  4 sidecars share 4 cores with the native process.
+  - **Conductive:** `Firna-AI/conductive`, a large Mokly catalogue in another
+    repository, which the team uses to measure build time.
+  - **Build check:** the step of `mokly build` and `mokly publish` that
+    renders and validates every view before any output write, not the GitHub
+    check of Mokly Cloud.
+  - **Head capture:** the 256 MiB in-memory store of rendered head views that
+    the build check fills once, set by `DEFAULT_HEAD_CAPTURE_BYTES` in
+    `crates/mokly-compare/src/capture_weight.rs`.
+  - **Render cache:** the separate 256 MiB cache of rendered documents, whose
+    two tiers are both in memory, set by `RENDER_CACHE_BYTES` in
+    `crates/mokly-cli/src/render_runtime.rs`.
+  - **Assembly:** the step after the build check that writes every output
+    file to the private stage, in `crates/mokly-static/src/assembly.rs`.
+- **Background:**
+  - Installation renames the private stage into the output directory, at
+    `crates/mokly-static/src/transaction.rs:211`.
+    `crates/mokly-static/src/assembly_views.rs` reads the views of assembly.
+  - The render store is the disk store of rendered documents that only Serve
+    uses, in `docs/protocol/mokly-render-store.md`.
+  - The head capture renders every view in a sliding window. The smaller of
+    the worker count and the sidecar capacity limits that window, at
+    `crates/mokly-cli/src/capture_workers.rs:50-55`. At each view's turn in
+    route order, the capture keeps the view while the view fits its bound,
+    and skips it when it does not, at
+    `crates/mokly-compare/src/capture_collection.rs:68-76`.
+  - Assembly then reads each view again. A view that neither the capture nor
+    the render cache holds renders a second time, at `assembly_views.rs:87`.
+  - The user chose a parallel second render on 2026-11-30, and #639 merged it
+    as commit `d2155653a` on 2026-12-01. Since then these second renders run
+    in parallel, through a window of twice the worker count, at
+    `crates/mokly-graph/src/comparison_stream.rs:48`. The number of sidecars
+    that the pool can run limits how many of them render at once, and low
+    free memory can lower that number. Assembly writes them in route order.
+  - With Changes on, as in the pull request builds of Mokly Cloud with
+    `--base`, the comparison also reads dropped head views, at
+    `crates/mokly-compare/src/comparison_preparation.rs:117` and `:207`. So
+    a dropped view can render a third time.
+  - The runs of the **Problem** used release builds of the CLI from before
+    and after the change of #639, in turn, on a 4 vCPU, 7.7 GiB computer.
+    Before it, with one render at a time, assembly took 193 s and 185 s, of
+    349 s and 330 s of build time. After it, 4 views rendered at once, and
+    each second render took 43 to 49 ms, because 4 sidecars share 4 cores
+    with the native process. All 11,031 output files had equal bytes in the
+    four runs.
+  - The assembly time also holds the file writes and the restore of the 986
+    kept views.
+- **Problem:** On a large catalogue most views render twice: for conductive at
+  its commit `3371d05f2`, the capture keeps 986 of 6,884 views, so 5,898 views
+  render a second time. On the branch of #639, before it merged on
+  2026-12-01, two runs of `mokly build --no-changes` with the parallel second
+  render measured the cost. Assembly still took 93 s and 110 s, of 255 s and
+  272 s of build time.
 - **Impact if no action:** Large builds and publishes spend most of their
   assembly time on renders that already ran. The cost grows with the number
   of views beyond the capture bound, and doubles again for pull request
@@ -81,11 +94,17 @@
   - **C.** Let assembly write each head view to the private stage during the
     capture, at its turn in route order, so that assembly does not read the
     views again. The stage writer and its checkpoints then run during the
-    build check. This breaks `docs/protocol/mokly-export.md:127-128`, where
-    `--strict` fails the build on a warning before any write. It is the
-    reordered build that the decision at
-    `docs/protocol/mokly-comparison-serving.md:111-115` rejected. Effort:
-    Large.
+    build check. A build that fails validation, and a strict build that
+    counts a preparation warning, then write the private stage before they
+    fail. The strict rule allows that. Since commit `b513abd6d`,
+    `docs/protocol/mokly-export.md:126` says that a warning fails the build
+    before it writes its output directory, and the build already writes the
+    private stage before it fails on an assembly warning, at
+    `crates/mokly-cli/src/static_build.rs:192-211`. But C is the reordered
+    build that the decision at
+    `docs/protocol/mokly-comparison-serving.md:111-115` rejected, because a
+    reorder changes the stage order of the build. So C changes that decision.
+    Effort: Large.
 - **Left out:** A larger in-memory capture bound, because memory then grows
   with the catalogue, and the bound that fits conductive does not fit a larger
   catalogue. A disk tier for the render cache, because the cache serves Serve
@@ -115,6 +134,19 @@
     the render cache holds. Since #639, the number of sidecars that the pool
     can run now limits how many of them render at once. That item decides the
     default sidecar limit, which bounds that number.
+  - [ordered-results-helper.md](./ordered-results-helper.md): the same code,
+    the ordered stream that assembly reads its views through. Its option B
+    moves those reads onto a shared helper, and option C here removes them.
+    The change that lands second adapts.
+  - [input-failures-discard-warnings.md](./input-failures-discard-warnings.md):
+    the same code. Its options B and E move the strict decision after
+    assembly in `Builder::prepare`, at
+    `crates/mokly-cli/src/static_build.rs:161-219`, and option C here changes
+    the stage order of the same function. Its option F reads every assembly
+    document a second time before the stage opens, so F renders again each
+    view that the head capture drops, 5,898 views for conductive. B here
+    restores those views from disk, which also removes that cost of F. The
+    change that lands second adapts.
 - **Recommendation:** B. It removes the second render for every catalogue
   size and keeps the build check before any output write.
 - **Action:** ask the user, because each fix changes requirements in a

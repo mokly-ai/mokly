@@ -79,7 +79,7 @@
     `[mokly/export-invalid] Inputs changed during the build`. After any other
     comparison failure it calls `verify` again, at line 53. The build also
     verifies once more before installation, at
-    `crates/mokly-cli/src/static_build.rs:207`.
+    `crates/mokly-cli/src/static_build.rs:217`.
   - A fix must keep these requirements:
     - The output bytes and the terminal error of `build` and `publish` stay
       equal.
@@ -153,11 +153,18 @@
   `crates/mokly-graph/src/types.rs:98` and line 121 record forwarded calls
   that bypass the checks of a wrapper. The static PostCSS evidence test found
   the first early-render case on 2026-11-19.
-- **Related:** `plans/follow-ups/scripts-off-flag-record.md` changes how
-  `BasePreparationError` carries the scripts-off flag. `admit` builds that
-  error. `NativeBase` drops its flag at
-  `crates/mokly-cli/src/changes_base.rs:180` and adds it again at line 60. A
-  fix of either item touches the same code.
+- **Related:**
+  - `plans/follow-ups/scripts-off-flag-record.md` changes how
+    `BasePreparationError` carries the scripts-off flag. `admit` builds that
+    error. `NativeBase` drops its flag at
+    `crates/mokly-cli/src/changes_base.rs:180` and adds it again at line 60.
+    A fix of either item touches the same code.
+  - [input-failures-discard-warnings.md](./input-failures-discard-warnings.md):
+    the same code, the changed-input exits of `classify_changes` at
+    `crates/mokly-cli/src/build_changes.rs:46-57`. This item keeps their
+    failure order: a recorded base source failure first, then a changed
+    input, then the other comparison failures. Options A and B there change
+    what those exits return, and they must keep the same order.
 - **Recommendation:** B. It covers every callback path, and it keeps the
   check point, the thread, the typed errors, and the failure order of every
   current path. C is simpler, but it changes when and where a static build

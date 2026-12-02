@@ -48,6 +48,8 @@
 - **Related:**
   - `plans/follow-ups/changed-files-have-no-length-check.md` shares the wider fix. Its check would report this README in the change that grows it.
   - `plans/follow-ups/mockups-readme-passes-300-lines.md` is the same class for the mockups README. Its open options cut Key Code mechanics into doc comments, which this item leaves out.
+  - `plans/follow-ups/viewer-readme-passes-300-lines.md` is the same class for `packages/viewer/README.md`, with the same shared wider fix. Each item splits its own README, so neither waits for the other.
   - `plans/follow-ups/flaky-site-lighthouse-performance.md` cites README lines that the split moves. The split updates those citations.
+  - `plans/follow-ups/operator-docs-pass-300-lines.md` is the same class for four operator docs, `xtask/README.md` and the root `README.md`, with the same shared wider fix. Each item splits its own files, so neither waits for the other.
 - **Recommendation:** D. Of the options, it is the smallest that brings the README under the split limit, it keeps every fact, and it follows the sibling pages of `packages/app` and `docs/mockups`. E keeps each entry point closest to its code, at Medium effort.
 - **Action:** fix after merge, apply D, because the README passed the split limit before the branch of the Added line, and the move touches none of the site work of that branch.

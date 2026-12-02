@@ -48,5 +48,6 @@
   - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md): the same code. Its options B and D change the list of `follow-ups.sh`, which option B here extends.
   - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): the same code. Its option B changes the list of `follow-ups.sh`, which option B here extends.
   - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same code. Its option C changes the score of `follow-ups.sh`, which option B here extends.
+  - [plan-template-lacks-status-line-slot.md](./plan-template-lacks-status-line-slot.md): the same shared `plans` skill in `Firna-AI/skills`. That item adds a status-line slot to `skills/plans/templates/plan.md`, and B here changes `scripts/follow-ups.sh` and `references/follow-up-items.md` of the same skill. One skills pull request can carry both.
 - **Recommendation:** B. It finds the copies to check at each change, without a manual search.
 - **Action:** ask the user, because B changes two rules and a script of the shared skills of every repository that uses them.

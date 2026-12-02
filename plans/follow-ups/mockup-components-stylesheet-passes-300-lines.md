@@ -19,6 +19,8 @@
 - **Left out:** Keep the file as it is. It fails the goal, and no exception for generated code, large data or cohesion covers it.
 - **Wider fix:** C. Only a check stops a file from passing the target again, and that check is a pending choice of the user.
 - **Previous examples:** `plans/follow-ups/app-test-files-pass-300-lines.md` and `plans/follow-ups/mockups-readme-passes-300-lines.md` record the same class.
-- **Related:** `plans/follow-ups/changed-files-have-no-length-check.md`, shared wider fix.
+- **Related:**
+  - `plans/follow-ups/changed-files-have-no-length-check.md`, shared wider fix.
+  - `plans/follow-ups/mockups-readme-passes-300-lines.md`, the same file. Options B to E of that item add a header comment to `docs/mockups/styles/components.css`, and A here splits that file. The change that lands second adapts: after the split, each part gets its own header.
 - **Recommendation:** A. One move restores the target, and it changes no rule's effect.
 - **Action:** fix after merge, apply A, because the file was already long on `origin/main`, and the split reaches files outside this change.

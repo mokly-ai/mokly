@@ -195,6 +195,12 @@
     unreverted edits compiles the head with capture. Its option C moves the
     physical finish check and the recipe save off the critical path of the
     bundle result, which shortens both.
+  - [serve-edit-salted-identities.md](./serve-edit-salted-identities.md), the
+    same restart. That item counts the work that the random identity of a
+    Serve edit compile repeats, also across a restart. Its option D gives
+    each Serve edit compile complete and stable evidence, by capture or by
+    promotion, the mechanisms that this item owns. So D there waits for this
+    decision, because both change the decision of 2026-11-18.
 - **Recommendation:** B, in its own change after the plan reuse work. It
   makes restarts after a pause warm and keeps each edit on the C1 path. C
   and D stay alternatives for that change. C is smaller, but the restart

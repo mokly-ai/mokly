@@ -114,8 +114,10 @@
     gaps, the release thread and the file bodies, stay uncovered. Effort:
     Small.
   - **C.** Add one `mokly-server` helper that runs each blocking Serve job
-    under a lease, and move all 14 `spawn_blocking` sites in nine files to it.
-    A later blocking job then cannot miss the lease. It does not cover the
+    under a lease, and move every `spawn_blocking` site of `mokly-server` to
+    it. The crate had 14 such sites in nine files on 2026-11-20. At commit
+    `cf50a84bd` it has 19 sites in 11 files outside its tests. A later
+    blocking job then cannot miss the lease. It does not cover the
     CLI Git wrapper, the sidecar release thread, or a response body after its
     job. Effort: Medium.
   - **D.** Narrow the idle rule instead of the code. State that
@@ -159,6 +161,11 @@
   - [store-served-startup-head-slots.md](./store-served-startup-head-slots.md):
     the same code, the write activity lease of the maintenance worker. Its
     fill of head slots adds no owner, because it holds that existing lease.
+  - [serve-scoped-tracing-context.md](./serve-scoped-tracing-context.md): a
+    shared helper. Its options B and D give each Serve thread hop one helper
+    that carries the tracing span and the subscriber dispatch. C here puts
+    its helper at the same `spawn_blocking` sites. One helper can carry the
+    lease, the span and the dispatch, so one branch can build both.
 - **Recommendation:** A. It uses the existing controller at each complete
   owner, keeps every output and scheduling rule, and adds no counter, gate,
   or lint.

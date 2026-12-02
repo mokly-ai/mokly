@@ -1,0 +1,66 @@
+# The package hides the decoder's position error
+
+- **Severity:** Low. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: a problem inside the scope of its review that the check of review finding 207 found after the last fix round.
+- **Location:** `packages/viewer/src/index.ts:26-30`, `packages/viewer/src/catalogue/detail_reader.ts:127-153`, `packages/viewer/src/shell/data_loading.ts:207-217`, `docs/protocol/mokly-viewer.md:15-17`, and `packages/viewer/docs/api/README.md:52` and `:77-78`.
+- **Reason:** Option A adds a public export to `@mokly/viewer`, a new behaviour at the package boundary that no requirement covers, so it waits for the user.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **`decodeEntryDetail`:** the public function of `@mokly/viewer` that expands one detail file into one entry value for each entry of the file.
+  - **Record position:** a number in a view of a detail file that names one record of the file's record table.
+  - **`DetailPositionError`:** the error class that the decoder throws for a position that names no record of its table.
+  - **Route delivery and failed outcome:** the route delivery is the step of the shell that loads the files of a route. Its failed outcome shows the unavailable state of that route only.
+  - **Status line:** a line below the title of a page that names the behaviour of the page that is not built yet.
+- **Background:**
+  - `packages/viewer/src/index.ts:26-29` exports `decodeEntryDetail` and `readEntryDetail`. Line 30 exports `MoklyVersionError`, the typed error of the version gates.
+  - `decodeEntryDetail` throws `DetailPositionError` when a view holds a position that names no record, at `packages/viewer/src/catalogue/detail_reader.ts:134-152`.
+  - Line 128 declares the class as `export class DetailPositionError extends Error {}`. The module exports the class, and the package entry does not. The class sets no `name` and no `code`.
+  - The shell catches the error by its class, at `packages/viewer/src/shell/data_loading.ts:207-217`, and fails only that route. Any other error of the decode fails the whole catalogue.
+  - `MoklyVersionError` at `packages/viewer/src/catalogue/version_error.ts:8-21` sets its `name` and the `code` `"unsupported-mokly-version"`, and the package exports it.
+  - Three passages describe the root entry or the decoder, and none of them names an error class:
+    - `docs/protocol/mokly-viewer.md:15-17` lists the root exports: `MoklyViewer`, its types, the frame adapters, `resolveInstance`, and the readers of the catalogue index and the entry detail. It also leaves out `MoklyVersionError` and `decodeEntryDetail`, which the API reference calls "not a reader".
+    - The entry table of the API reference, at `packages/viewer/docs/api/README.md:52`, names `decodeEntryDetail`.
+    - The throw sentence at `packages/viewer/docs/api/README.md:77-78` says that the decoder throws, and it does not name the error. Only the code map of the package, `packages/viewer/code.md:163`, names `DetailPositionError`.
+  - `docs/protocol/mokly-viewer.md` has 250 lines, the cap of the length gate for a changed protocol page. `xtask/protocol-document-caps.json` holds no exception for it.
+  - Milestone 8 of `plans/smaller-catalogue-json.md` rewrites the decoder before the merge into `main`. So a branch that takes this item after the merge meets the rewritten decoder.
+  - After the rewrite, records also name other records by position, such as the instance that owns them. The decoder then computes three fields of each record that the file no longer stores. They are `key`, which identifies the record, `propsKey`, the digest of its props, and `order`, its place among its siblings. A reader can see that the rewrite landed: the records of a detail file then have no `key`, `propsKey` and `order`.
+  - After that rewrite, the decoder also throws on a cycle of positions. The route delivery then gives that file the failed outcome, as for a position outside the table. So `decode` at `packages/viewer/src/shell/data_loading.ts:207-217` must catch the cycle error too.
+  - Until that milestone ends, the status line at `docs/protocol/mokly-shell-fences.md:3` names both cases. They are a record that names a position outside its table, and a cycle of positions.
+  - The same milestone decides whether `decodeEntryDetail` still shares the record objects of the table between views. It states the result in `packages/viewer/docs/api/README.md:75-77`, or it removes the no-copy claim there. So the paragraph of the throw sentence can change before a branch takes this item.
+  - Mokly writes only valid positions. Only a hand-made or damaged file holds a position that names no record, or a cycle.
+  - Outside the viewer, only test code calls `decodeEntryDetail` today: the helpers `tests/helpers/detail_files.ts`, `tests/helpers/react_publication.ts` and `tests/helpers/served_design.ts`, the test `tests/mokly_serve_runtime.test.ts`, and `docs/mockups/src/_tests_/catalogue-index.ts`.
+  - `plans/follow-ups/workspace-presentation-rule-not-exported.md` waits for the user for the same reason: its fix adds a public export to a Mokly package, which the user decides.
+- **Problem:** The package exports a function that throws `DetailPositionError`, but not that class. A host can tell the error from another error only by its message, `Missing detail record at position`, because the error sets no `name` and no `code`.
+- **Impact if no action:** For a bad position or a cycle, a host that decodes a file cannot fail one entry and keep the rest, as the shell does. It must match a message text, which can change.
+- **Root question:** How does a host that calls `decodeEntryDetail` tell a file whose record positions do not resolve from other errors?
+- **Options:**
+  - **A.** Export `DetailPositionError` from `packages/viewer/src/index.ts`, and set its `name`, as `MoklyVersionError` does. Let the rewritten decoder throw the same class for a cycle of positions. Effort: Small.
+    - The shell and a host handle a cycle and a position outside the table in the same way: they fail that entry. So one class serves both, and `decode` in the shell needs no change.
+    - Name the error in the export list of the protocol at `docs/protocol/mokly-viewer.md:15-17`, in the entry table at `packages/viewer/docs/api/README.md:52`, and in the throw sentence at lines 77-78.
+    - The viewer page is at its 250-line cap. So the new name must fit in its current lines, or a change that frees lines on that page lands first.
+    - Add a test that imports the class from the package entry. It checks that `decodeEntryDetail` throws it for a position past the table and for a cycle.
+    - Cost: one more public export, and a new name in the export list of a protocol page. A later removal must name it in the upgrade guide.
+  - **B.** Give the error a `code`, such as `"detail-position"`, and state the code in the API reference, with no export of the class. A cycle gets the same code, for the reason of A. A host compares `error.code`. Cost: a new public string, and no `instanceof` check. A code still works when a host loads two copies of the package, where `instanceof` fails. Effort: Small.
+  - **C.** Return a result from the decoder in place of a throw: the entries, or a failure that names the bad position or the cycle. Cost: it changes the signature of a public function and its caller in the shell, and it differs from the readers, which throw. Effort: Medium.
+  - **D.** Export one base class for the public errors of the package, such as `MoklyViewerError`, with a `name` and a `code`. Effort: Medium.
+    - `MoklyVersionError`, `DetailPositionError`, which a cycle also throws, and `ComponentValidationError` extend it, each with its own `code`. A host tells each error apart by its `code`, and a new public error gets the same shape from the base.
+    - Export the base from the root entry and from `@mokly/viewer/data`, whose validators throw `ComponentValidationError`. Name it in the same lists as A, within the same cap of the viewer page.
+    - Cost: a public base class at two entries, and a public `code` string for each error. `MoklyVersionError` keeps its `code`.
+- **Left out:**
+  - Remove `decodeEntryDetail` from the package exports. A host that reads a detail file itself then cannot get the entries, and the test code above uses the export.
+  - Change nothing, and document the message text. A message is display text, not a contract, so it fails the goal.
+  - A check that the package exports each error class that a public function throws. It is a detection fix, D prevents the class without a check, and a new check needs the user.
+  - A second class or a second code for a cycle of positions. One class and one code serve both cases, because the shell and a host handle them in the same way.
+- **Wider fix:** D. One base class with a `name` and a `code` gives each public error of the package the same shape. So a host can tell each error apart, also a later one.
+- **Previous examples:** `validatePropSchema`, `validateProps` and `validatePropValues` of `@mokly/viewer/data` throw `ComponentValidationError`, from `packages/viewer/src/components/data.ts:11-19`, and the package does not export that class either. The class sets its `name`, and `packages/viewer/docs/api/README.md:97-101` says that the error message names the context and the property path.
+- **Related:**
+  - [record-position-text-rule.md](./record-position-text-rule.md): the same code and the same sentence. Its recommended option makes more values throw `DetailPositionError`, such as a position written as text. It also gives the throw sentence at `packages/viewer/docs/api/README.md:77-78` and `packages/viewer/code.md:163` one term, and A here names the error in that sentence. Make both edits in one pass when both apply. The options do not conflict, and neither waits for the other.
+  - [deployment-trigger-rule-copied.md](./deployment-trigger-rule-copied.md): the same page and its cap. Its option A replaces the trigger copies at `docs/protocol/mokly-viewer.md:69-74` and `:84-85` with a link. So it frees lines on the page where A here adds a name. Neither waits for the other.
+  - [fence-page-omits-path-and-kind.md](./fence-page-omits-path-and-kind.md): the same page and its cap. Its option C replaces the copy of the fence rules at `docs/protocol/mokly-viewer.md:75-84` with a link. So it frees lines on the page where A here adds a name. Neither waits for the other.
+  - [workspace-presentation-rule-not-exported.md](./workspace-presentation-rule-not-exported.md): the same kind of decision. Its fix adds a public export to a Mokly package, as A, B and D here do, and the user decides each one. The user can answer both with one rule for new public exports.
+  - [viewer-data-hides-detail-paths.md](./viewer-data-hides-detail-paths.md): the same entry, under option D here only. Its option B adds exports to `@mokly/viewer/data`, and D here exports the base class from the same entry. When both apply, make the two edits in one pass.
+- **Recommendation:** A. It follows `MoklyVersionError`, the one typed error that the package exports, at Small effort. D best protects the codebase, because each public error then shares one base and a code, but it adds more public names at Medium effort.
+- **Action:** ask the user, because A adds a public export to `@mokly/viewer`, a new behaviour at the package boundary that no requirement covers.

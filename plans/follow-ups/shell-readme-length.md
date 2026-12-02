@@ -44,6 +44,30 @@
   before it. An earlier decision kept the browser test guide,
   `tests/browser/README.md`, as one page with a heading for each subject and
   a recorded exception.
+- **Related:**
+  - [viewer-readme-passes-300-lines.md](./viewer-readme-passes-300-lines.md):
+    the same class, the same package and the same shared wider fix. It moves
+    the build mechanics of `packages/viewer/README.md` to their homes. Each
+    item edits its own README, so neither waits for the other.
+  - [mockups-readme-passes-300-lines.md](./mockups-readme-passes-300-lines.md):
+    the same class and the same shared wider fix. Its options B to E move the
+    Key Code mechanics of `docs/mockups/README.md` into doc comments. D here
+    moves the mechanics of the shell README into module doc comments in the
+    same way. Each item splits its own README, so neither waits for the
+    other.
+  - [changed-files-have-no-length-check.md](./changed-files-have-no-length-check.md):
+    a shared wider fix. Its option B extends the changed-file length audit to
+    changed Markdown outside `docs/protocol/`, so it would report this README
+    in the change that grows it. That check is a new gate, so it waits for
+    the user.
+  - [operator-docs-pass-300-lines.md](./operator-docs-pass-300-lines.md):
+    the same class and the same shared wider fix, for four operator docs,
+    `xtask/README.md` and the root `README.md`. Each item splits its own
+    files, so neither waits for the other.
+  - [record-position-text-rule.md](./record-position-text-rule.md): the same
+    file. Its option D rewords the position sentence at
+    `packages/viewer/src/shell/README.md:306-308`, and each option here can
+    move that sentence. The change that lands second moves or rewords it.
 - **Recommendation:** D. Module comments keep mechanics beside their owners and
   leave the README as an entry-point index, as the documentation rules require.
 - **Action:** fix after merge, apply D, because the documentation rules move

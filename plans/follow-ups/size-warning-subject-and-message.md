@@ -1,0 +1,61 @@
+# No page states the size warning
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: review finding 205, its repeat 12, and option C of finding 208. The orchestrator asked it as user item 20 on 2026-12-02. The item letters are the letters of finding 205. Option D is option F of finding 12, and option E is option C of finding 208.
+- **Location:** `docs/protocol/mokly-catalogue-serialization.md:103-114`, `docs/protocol/mokly-build-warnings.md:54` and `:69-70`, `crates/mokly-model/src/detail_encoding.rs:30-31` and `:81-111`, `crates/mokly-static/src/identity.rs:44-50`, `crates/mokly-server/src/detail_encoding.rs:32-41`, and `crates/mokly-catalogue/src/provided_entries.rs:96-100`.
+- **Reason:** Each option adds the subject and the message of the warning as a new requirement, which the user's choice of 2026-11-30 does not cover.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Warning subject:** the type and path at the start of a warning line, such as `component "ui/x"`. `WarningSubject` at `crates/mokly-catalogue/src/diagnostic.rs:179-190` defines the types.
+  - **Family file:** the detail file of a parent entry and all its variants. A warning about it names the parent path.
+  - **`warn` argument:** the callback that the shared encoder function `family` calls with the parent path when a family file passes 32 MiB.
+- **Background:**
+  - On 2026-11-30 the user chose the size rule of family files. A family file must fit the 64 MiB file ceiling, and the encoder warns at half of it. The build error names the family and the fix. The `detail-size` warning is that warning.
+  - The warning rules at `docs/protocol/mokly-build-warnings.md:69-70` say that the protocol page of each feature that makes a warning defines its message. The `detail-size` row at line 54 links the Family Schema section of `docs/protocol/mokly-catalogue-serialization.md`.
+  - That section gives the limit, the build error and the Serve behaviour, at lines 103-114. It gives neither the subject nor the message of the warning.
+  - The code prints `entry "{parent path}"` and the message of `FAMILY_SIZE_WARNING` at `crates/mokly-model/src/detail_encoding.rs:30-31`: "Family detail exceeds 32 MiB. Move variants to another entry, or pass less nested data."
+  - Two places make the warning, each with `WarningSubject::Entry`. One is `identity::finalize` at `crates/mokly-static/src/identity.rs:44-50`. The other is Serve, at `crates/mokly-server/src/detail_encoding.rs:32-41`.
+  - `build` and `publish` both run `identity::finalize`, through `crates/mokly-static/src/assembly.rs:169`. So options B to E reach `build`, `publish` and Serve, which the `detail-size` row names.
+  - `family` gives its `warn` argument only the parent path, at `crates/mokly-model/src/detail_encoding.rs:84` and `:104-105`.
+  - `WarningSubject::Entry` stands for a screen, page, document or use-case entry. `WarningSubject::Component` stands for a component.
+  - Other warnings about a component use the subject `component "{path}"`, such as `props-unsafe-integer`, `props-control-bounds` and `html-foster-parented`. `docs/protocol/mokly-build-warnings.md:36` shows `component "ui/action"`.
+  - The tests `reports_a_detail_size_warning_when_assembling_a_large_page` at `crates/mokly-static/src/_tests_/assembly_tests.rs:127` and `reports_a_detail_size_warning_when_encoding_a_large_screen` at `crates/mokly-server/src/_tests_/detail_encoding_tests.rs:14` check the record of a page and of a screen. No test checks a component family.
+  - The `props-not-data` warning at `crates/mokly-catalogue/src/provided_entries.rs:96-100` also uses `WarningSubject::Entry`. A Storybook stories file becomes a component entry, under `docs/protocol/mokly-sidecar.md:185`. So that warning prints `entry` for a Storybook component. `main` has the same code.
+  - Above 64 MiB, Serve shows the same 32 MiB text and still delivers the file, while `build` and `publish` refuse it. Only `FamilyOutput::Build` fails above the ceiling, at `crates/mokly-model/src/detail_encoding.rs:107-109`.
+- **Problem:** No page states the subject or the message of the warning. A component family also gets the wrong subject type.
+- **Impact if no action:** An author must read Rust code to learn the warning. A component family prints `entry "ui/x"` where other warnings print `component "ui/x"`.
+- **Root question:** Which subject and which message must the size warning show, and which page states them?
+- **Options:**
+  - **A.** Write the current subject and message on the page. A component family keeps the `entry` subject. Effort: Small.
+  - **B.** Give a component family the `component` subject, and every other family the `entry` subject. Keep the message, and write both on the page. Each of the two places that make the warning chooses the subject type. A test checks the warning of a component family. Effort: Small.
+  - **C.** B, with one shared function that builds the warning for both places. It lives in `mokly-catalogue`, which owns the `Warning` type. Effort: Small.
+    - The `warn` argument of `family` receives the parent's `DetailEntry` in place of its path. `DetailEntry` at `crates/mokly-model/src/public_detail.rs:20-29` holds the path and the kind of the entry.
+    - The shared function picks the subject type from that kind, and it adds the message.
+    - Its test checks a component parent and a screen parent.
+  - **D.** One shared rule that picks the subject type from the entry type, for every warning about an entry. Effort: Medium.
+    - It is one constructor on `WarningSubject`. The function of C uses it. So does each place that picks the type by hand from the entry content: `crates/mokly-catalogue/src/numeric_warnings.rs:77-81`, `crates/mokly-catalogue/src/control_warnings.rs:13-21` and `crates/mokly-html/src/normalization.rs:142-146`.
+    - `TemplateRole::warning_subject` at `crates/mokly-catalogue/src/template_role.rs:39-49` uses it too. That function names the subject of a warning about an HTML fragment: an entry body or a saved slot.
+    - Today that function picks `Component` when the fragment has slots, and `Entry` when it has none. To call the new constructor, it needs the entry type instead.
+    - `crates/mokly-catalogue/src/templates.rs:56`, `:106` and `:215` call it for `html-ignore-attribute`, `html-unused-props` and `html-foster-parented`.
+    - `crates/mokly-catalogue/src/provided_entries.rs:98` picks no type. It always writes `WarningSubject::Entry`. D replaces that fixed type, so it also fixes the `props-not-data` warning, which already prints `entry` for a Storybook component on `main`. It adds a sentence to `docs/protocol/mokly-entry-props.md:116`, and a Storybook case beside `inference_warnings_name_the_final_entry_path_and_key` at `crates/mokly-render/tests/integration/validation_tests.rs:39`.
+  - **E.** C, and above 64 MiB the Serve warning says that `build` and `publish` refuse the family. The `warn` argument of `family` also tells its caller that the file passes the ceiling. The page states both texts. Extend `build_refuses_an_oversized_family_with_its_path_and_recovery` at `crates/mokly-model/tests/detail_files.rs:145`, which already encodes such a file for Serve. Effort: Small.
+- **Left out:**
+  - A second copy of the message in the warnings table breaks the rule that each message has one home.
+  - A test that compares the page with the code breaks the rule that no test checks the words of a protocol page.
+  - An entry in a guide is out, because guides hold no requirements and list no warning messages.
+  - A new `family` subject type is out. C names the parent with an existing subject type, which follows the kind in its `DetailEntry`. The message already says "Family detail".
+  - A lint or a test for the class cannot tell whether a subject path names a component.
+- **Wider fix:** D. One rule then gives every warning about an entry the right subject type, also future ones.
+- **Previous examples:** `89c12ef17` stated the `stylesheet-owner` message on the page that owns that warning, `docs/protocol/mokly-rendering.md`.
+- **Related:**
+  - [serve-size-warning-for-reused-families.md](./serve-size-warning-for-reused-families.md): the same warning and the same Serve producer. Its fix moves or adds the Serve place that makes this warning. Under C, D or E, that place calls the shared function. Under A or B, it copies the subject and the message again.
+  - [input-failures-discard-warnings.md](./input-failures-discard-warnings.md): the same warning path in `build`. Its fix changes when `build` collects and counts this warning, not its subject or its message.
+  - [detail-readers-copy-shared-records.md](./detail-readers-copy-shared-records.md): the same code, under its option D only. That option adds a second size warning beside this one in the shared encoder. The rule that this item chooses then applies to that warning too.
+  - [failed-stage-spans-report-ok.md](./failed-stage-spans-report-ok.md): the same code, the `family` call of `crates/mokly-model/src/detail_encoding.rs` and its two callers. That item changes how the `detail.build` span of each call reports a failed encode. B to E here change the `warn` argument of the same call. The options do not conflict. The change that lands second adapts to the first.
+  - [revision-slot-found-by-search.md](./revision-slot-found-by-search.md): the same code. Its option C leaves the revision out of the Serve bytes. The size check of `family` at `crates/mokly-model/src/detail_encoding.rs:104-109` must then add the digits of the revision. C and E here change the `warn` argument and the ceiling signal of the same check. The options do not conflict. The change that lands second adapts.
+  - [serve-copies-unchanged-family-members.md](./serve-copies-unchanged-family-members.md): the same function, `EncodedDetails::encode` at `crates/mokly-server/src/detail_encoding.rs:26-54`, a weak link. B to E here change the `warn` argument that it passes, at lines 32-41. Option C there changes the `detailId` writes and the result of the same function. The change that lands second adapts to the first.
+- **Recommendation:** C. It states the subject and the message once in the code and once on the page, and it fixes the subject of a component family. D protects best, but it also changes warnings that `main` already prints, such as `props-not-data`.
+- **Action:** ask the user, because each option adds the subject and the message as a new requirement, which the user's choice of 2026-11-30 does not cover.

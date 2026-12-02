@@ -1,0 +1,65 @@
+# Static tabs mix new previews with old details
+
+- **Severity:** High. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: the blocked wider fix B of review finding 101, and the problem outside the scope that the check of finding 101 found. The orchestrator asked it as user item 17 on 2026-12-02. Options A, B and C stand for options B, C and D of finding 101.
+- **Location:** `packages/viewer/src/shell/data_detail_loader.ts:46-62`, `:84-99` and `:165-169`, `packages/viewer/src/shell/data_controller.ts:139-145`, `packages/viewer/src/shell/data_loading.ts:44`, `docs/protocol/mokly-shell-fences.md:17-26`, and `docs/protocol/mokly-export-delivery.md:131-136` and `:145-146`.
+- **Reason:** The recommended option changes the protocol rule that ties the deployment check to a detail request, and no user decision covers that change.
+
+- **Source:** Review.
+- **Category:** Product bug.
+- **Terms:**
+  - **Family file:** one JSON file with the details of a parent entry and all its variants. A variant uses the family file of its parent.
+  - **Held file:** a family file that the viewer keeps after it loads it. The viewer does not request a held file again.
+  - **Standalone shell and embedded viewer:** the standalone shell is the viewer page of `mokly build` and `mokly serve`. An embedded viewer is the `MoklyViewer` React component in a host application.
+  - **Deployment check:** a read of `mokly-viewer/deployment.json`, which tells a static viewer whether the host replaced its catalogue. Another `deploymentId` reloads the standalone shell, and an embedded viewer reports one error to its host through `onError`.
+  - **In-shell navigation:** a route change inside an open viewer page, with no page load.
+  - **Stage and route delivery:** the stage shows the preview frames of the routed entry. The route delivery loads the files of a route, and the stage shows its loading state meanwhile.
+  - **Usage records:** the records of the component instances, slots and ranges of one preview, which the Inspect panel of the viewer shows.
+  - **Frame probe and frame adapter:** the frame probe is the script inside each preview page that answers the viewer. The frame adapter is the viewer code that loads the page and talks to the probe.
+- **Background:**
+  - A static host can replace the catalogue and the preview pages at the same URLs while a reader keeps a tab open. `docs/protocol/mokly-export-delivery.md:92-93` says that a new deployment replaces them at the same paths.
+  - `docs/protocol/mokly-export-delivery.md:145-146` says that an open tab keeps the deployment that it loaded for the page's lifetime.
+  - The viewer requests only the files that it does not hold, at `packages/viewer/src/shell/data_detail_loader.ts:84-91`. `docs/protocol/mokly-viewer.md:60-62` states that rule.
+  - The viewer makes a deployment check with each detail request of an in-shell navigation, at lines 94-99. `startDeploymentCheck` at `packages/viewer/src/shell/data_loading.ts:44` starts no check when the step requests no file.
+  - The change that put each family into one family file lost the check on the first visit to a screen variant. The parent's file already held that variant, so the visit made no request. A review fix of 2026-12-02, commit `af84622d8`, brought the check back.
+  - Since that fix, `heldScreenToCheck` at `packages/viewer/src/shell/data_detail_loader.ts:46-62` checks the deployment on the first in-shell visit to a screen whose family file arrived with another entry.
+  - The stage waits for that check. `waitsForScreenDeployment` at `packages/viewer/src/shell/data_controller.ts:139-145` passes the result of `heldScreenToCheck` to the route delivery. The route delivery then keeps the stage loading until the check ends.
+  - The regression test of that check is `packages/viewer/tests/data_screen_deployment.test.tsx`. Commit `af84622d8` added it, and commit `412ab3ff5` extended it.
+  - Today's check, which runs with each detail request, does not hold the stage. It runs beside the request, and the stage waits only for the details. So a deployment can land between that check and the request of the preview document.
+  - `currentScreenPath` at lines 165-169 gives a path only for a screen. So a component variant gets no such check.
+  - The gap on a second visit already exists on `main`. Its loader also starts the check only with a detail request.
+  - Four protocol pages state the triggers of the deployment check: `docs/protocol/mokly-shell-fences.md:17-26`, `docs/protocol/mokly-viewer.md:69-74`, `docs/protocol/mokly-export-delivery.md:131-136` and `docs/protocol/mokly-export-browser.md:28-33`. Two viewer READMEs list them too: `packages/viewer/docs/concepts/README.md:29-35` and `packages/viewer/docs/deployment/README.md:53-60`.
+  - Serve does not read the deployment file. An embedded viewer reads it only when it fetched the index from a URL, not when the host passes the index as a value.
+- **Problem:** On a second visit to an entry, the viewer loads the preview from its current URL. It shows the details of its held file, with no deployment check. The same happens for a component variant that a reader opens after its parent. After a new deployment, the preview is new, but the Inspect panel shows the old usage records and props.
+- **Screenshot:** None, because no picture of the problem exists yet. A picture needs a static host that replaces the catalogue while one tab stays open, and this item comes from a read of the code.
+- **Impact if no action:** A reader can inspect new markup with old usage records, props or comparison data. Nothing shows the mismatch.
+- **Root question:** How does a static viewer keep each preview on the same deployment as the details that it holds?
+- **Options:**
+  - **A.** Make a deployment check before each preview of a static catalogue opens, also when the viewer already holds the details. Wait for the check before the preview loads. This adds one small request to each such step. Effort: Medium.
+    - Extend `heldScreenToCheck`, which limits the check to the first visit of a screen, and `waitsForScreenDeployment`, which holds the stage.
+    - Extend the test `packages/viewer/tests/data_screen_deployment.test.tsx` with a second visit and with a component variant.
+    - A deployment can still land between the check and the request of the preview document. Today's check, which runs with each detail request, accepts the same short window.
+    - A changes the triggers on the four protocol pages and in the two viewer READMEs above.
+  - **B.** Give each preview page a URL that is unique to its deployment. The static output paths change, and the resources need the same change. Hosts must keep old files for open tabs. Effort: Large.
+  - **C.** Write a document key into each preview page. The frame probe sends that key when the preview is ready. The viewer compares it with the `documentKey` of that view in the held file. Effort: Large.
+    - A key that differs counts as a replaced deployment. The viewer keeps the loading state over the frame until the check passes.
+    - C adds no request, and it works on every host and for every step.
+    - Every preview page changes, and the message version of the frame probe rises.
+    - The rendering, frame-probe and fence contracts change: `docs/protocol/mokly-rendering.md`, `docs/protocol/mokly-frame-probe.md`, `docs/protocol/mokly-frame-probe-wire.md` and `docs/protocol/mokly-shell-fences.md`.
+    - Both checks of the `ready` reply change: `packages/frame/src/probe/schema.ts` for the current version, and `packages/frame/src/adapters/earlier_probe.ts` for the earlier version.
+    - In Serve, a preview page can show a newer revision before the viewer installs that revision. So in Serve, a key that differs must wait for that install, not count as a replaced deployment.
+- **Left out:**
+  - A new request for the held file at each step breaks the rule that the viewer requests only files that it does not hold. It also parses up to 64 MiB again.
+  - A check on a timer or on tab focus fails the goal. It leaves a window of any length between the last check and the preview load. A leaves only the short window between its check and the document request. Today's check, which runs with each detail request, already accepts that window.
+  - A fetch of the preview documents of all members, together with the family file, fails the goal. The viewer would then show each preview from memory, not from its URL. A current preview needs its real URL for the frame adapter, its scripts and its relative resources. The shell would also download the documents of every member each time it opens a family.
+- **Wider fix:** C. Only C checks the document that actually loaded, so no window stays between a check and the load, however the details arrived.
+- **Previous examples:** `f93afceaa` of 2026-10-29 added the deployment file for open static tabs. `af84622d8` of 2026-12-02 brought the check back on the first visit to a screen variant.
+- **Related:**
+  - [deployment-trigger-rule-copied.md](./deployment-trigger-rule-copied.md): the same rule. Option A changes the deployment-file triggers, which four protocol pages and two READMEs state. If that item gives the triggers one home first, A edits one page.
+  - [fence-page-omits-path-and-kind.md](./fence-page-omits-path-and-kind.md): the same protocol section. Option A edits the trigger rule at `docs/protocol/mokly-shell-fences.md:17-26`, and that item edits the fence rule below it. When both apply, make the two edits in one pass.
+  - [kept-file-rule-misstated.md](./kept-file-rule-misstated.md): the same section and the same promise. Each option there corrects the sentence at `docs/protocol/mokly-shell-fences.md:68`: "The shell keeps the index and the details for the page's lifetime". This item reports a gap in that promise. A static tab keeps its held files while the host replaces its preview pages. Option A here edits the trigger rule at lines 17-26 of the same section. When both apply, make the edits in one pass.
+  - [refresh-restart-refetches-files.md](./refresh-restart-refetches-files.md): the same code. Its option D changes the request and abort rules of `DetailLoader.request` in `packages/viewer/src/shell/data_detail_loader.ts`, where option A here adds its check. The options do not conflict. The change that lands second adapts.
+  - [frame-ready-validator-per-version.md](./frame-ready-validator-per-version.md): the same reply, under option C only. C adds a document key to the `ready` reply and raises the message version of the frame probe. That item joins the two checks of the same reply, in `packages/frame/src/probe/schema.ts` and `packages/frame/src/adapters/earlier_probe.ts`. The change that lands second adapts.
+- **Recommendation:** A. It closes the gap for each step with one small request and no change to the output or the preview messages. Its window is the short one that today's check, which runs with each detail request, already accepts. C protects best, because only C checks the document that actually loaded, but it changes every preview page and three contracts at Large effort.
+- **Action:** ask the user, because A changes the protocol rule that ties the deployment check to a detail request, and no user decision covers that change.

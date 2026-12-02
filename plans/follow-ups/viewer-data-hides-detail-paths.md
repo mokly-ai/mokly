@@ -31,5 +31,6 @@
 - **Related:**
   - `plans/follow-ups/workspace-presentation-rule-not-exported.md` has the same class of problem: a consumer restates a rule of the viewer, and the same kind of export answers it.
   - `plans/follow-ups/cloud-removed-detail-source.md` checks the same `detailUrl` of the cloud app, which option B here changes.
+  - `plans/follow-ups/detail-position-error-not-exported.md`: the same entry, under its option D only. That option exports one base class for the public errors of `@mokly/viewer` from `@mokly/viewer/data` too, where B here adds exports. When both apply, make the two edits in one pass.
 - **Recommendation:** B. The host then uses the rules that the viewer uses.
 - **Action:** ask the user, because B adds exports to the public API of `@mokly/viewer`, which no requirement covers.

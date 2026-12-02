@@ -22,6 +22,8 @@
 - **Left out:** Draw the live shell inside the mockups. A static mockup has no live viewer.
 - **Wider fix:** B. The shell and every drawing then share one rule.
 - **Previous examples:** `plans/follow-ups/viewer-data-hides-detail-paths.md` records the same class for the detail path rules.
-- **Related:** `plans/follow-ups/viewer-data-hides-detail-paths.md` has the same class of problem, and the same kind of export answers both.
+- **Related:**
+  - `plans/follow-ups/viewer-data-hides-detail-paths.md` has the same class of problem, and the same kind of export answers both.
+  - `plans/follow-ups/detail-position-error-not-exported.md`: the same kind of decision. Its recommended option exports the position error of the detail decoder from `@mokly/viewer`, a new public export, as B here adds one. The user can answer both with one rule for new public exports.
 - **Recommendation:** B. One rule then drives the shell and its drawings.
 - **Action:** ask the user, because B adds a public export to a Mokly package, which no requirement covers.

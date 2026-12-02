@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-22, from the branch `calummoore/mokly-viewer-refresh-identity-q13s`, the open options of its second user decision.
-- **Location:** `packages/viewer/src/shell/data_controller.ts`, `packages/viewer/src/shell/data_refresh.ts`, `packages/viewer/src/shell/data_requests.ts` (`loadRefresh`), `packages/viewer/src/shell/data_commit.ts` (`withIndex`), `packages/viewer/src/shell/store.tsx`, `packages/viewer/src/shell/frame_mount_hook.ts`.
+- **Location:** `packages/viewer/src/shell/data_controller.ts`, `packages/viewer/src/shell/data_refresh.ts`, `packages/viewer/src/shell/data_loading.ts:122` (`loadRefresh`), `packages/viewer/src/shell/data_commit.ts` (`withIndex`), `packages/viewer/src/shell/store.tsx`, `packages/viewer/src/shell/frame_mount_hook.ts`.
 - **Reason:** A decision of 2026-11-22 defers the hold of refreshes until a fresh measurement on `main` justifies it.
 
 - **Terms:**
@@ -44,6 +44,10 @@
     - The trace met the 20 ms rule on one edit only. The same measure gave 8.0 ms and 31.6 ms on two other edits.
     - The hold can save only part of that time on the last paint. The larger wait there is the cold second sidecar process.
     - The paint noise is about ±65 ms over 12 edits. So a gain of 10 to 30 ms needs a long series to verify.
+  - Every measurement above predates the smaller catalogue JSON work of the branch `calummoore/json-optimisation-plan-4bg8`. At commit `cf50a84bd` that work is not on `main` yet:
+    - Commit `6aae9c8bb` of 2026-12-01 raises the index to version 10. It moves seven fields of each record into the entry details. They are the prop schema, the props, the controls, the description, the rationale, the related docs and the document keys. On the catalogue of `Firna-AI/conductive`, the index fell from 20.8 MB to 1,403,573 bytes.
+    - Commit `b513abd6d` of the same day writes one detail file for each family, a parent and its variants. So each publication fetches the family files of the open page as its route details.
+    - So each publication parses a smaller index and compares fewer fields for each record. A fresh measurement must say which index version it ran on.
 - **Problem:** The identity reuse removes the copy and most React and builder work for unchanged parts. Each publication still fetches and parses the whole index, compares each record, and commits, also while frames load. One traced edit found 44.3 ms of viewer tasks inside the frame-load window. The measure varies a lot between edits, so the saving of a hold is not known.
 - **Impact if no action:** When the remaining cost is too high, each warm edit in Serve keeps a visible delay in the viewer on large catalogues.
 - **Root question:** After the identity reuse, how does a warm edit in Serve reach its final view with the least renderer work?
@@ -61,5 +65,8 @@
   - [nav-section-reuse-field-contract.md](./nav-section-reuse-field-contract.md): the same code, the call of `shareNavSections` in `withIndex` of `packages/viewer/src/shell/data_commit.ts`. Its option C changes the fields that `sameNavigation` compares for a reuse.
   - [frame-ready-overwrites-error.md](./frame-ready-overwrites-error.md): the same code, the frame hook in `frame_mount_hook.ts`. That item fixes a race in which a `ready` status hides an earlier `error`.
   - `plans/follow-ups/evidence-harness-equal-update-check.md`: the same frame hook, whose equal-update rule lets an unchanged frame keep its probe in the identity reuse.
+  - [serve-refresh-refetches-unchanged-families.md](./serve-refresh-refetches-unchanged-families.md): the same class. Each publication still requests and parses each unchanged family file of the open page. Its options B and C remove that work for a family whose `detailId` did not change.
+  - [kept-file-rule-misstated.md](./kept-file-rule-misstated.md): the same function, `withIndex` in `packages/viewer/src/shell/data_commit.ts`. Its options decide which held files a publication keeps, so they decide which files each refresh fetches again. Option B here changes when a refresh runs, not which files it keeps. The options do not conflict.
+  - [refresh-restart-refetches-files.md](./refresh-restart-refetches-files.md): the same function, `loadRefresh` in `packages/viewer/src/shell/data_loading.ts`. Its option C keeps the index and each fetched file that a restarted refresh still needs. Then a restart fetches nothing again that its first pass fetched. Option B here changes when a refresh runs, not what a restart fetches. The options do not conflict.
 - **Recommendation:** B, only when a fresh measurement on `main` still justifies it. That measurement needs a series long enough to show a gain beyond the paint noise. B cuts the adoptions of one edit at Medium effort and changes no contract. F cuts the most work, but it changes the Serve contract.
 - **Action:** ask the user, because the decision of 2026-11-22 defers the hold until a fresh measurement on `main`, and no other option is clearly best before that measurement.

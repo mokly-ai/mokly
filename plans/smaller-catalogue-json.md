@@ -715,7 +715,7 @@ Item 4 D: the inspector head draws the waiting, loaded and failed states of Mile
 - [ ] Draw the three states in `packages/ui/src/inspect-panel/inspect-head.tsx`: the waiting line with `role="status"` and the failed line with `role="alert"` and its action, where the description goes, with `focusRef`, `onRetry` and `retryHref` as `PropsStatus` and `UsageStatus` have. Take the copy of `DESCRIPTION_COPY` in `examples/basic/specs/design/canvas/loading/parts/details.tsx`, and the label of the action from the answer to item 11. Load the package text button sheet where the head renders. Leave out the rationale section and the Related docs row until the detail arrives. Let `EntryInspectHead` in `packages/viewer/src/shell/inspect_head.tsx` read its own text state, and the route state with `useRouteDelivery()`, so that `TargetPanel` and the visual workspace get no new prop.
 - [ ] Add a test for each state, and a rendered test of a use case's head and of a removed entry's head, which no test covers today. Test that the head's action moves focus as the recovery focus rule of `docs/protocol/mokly-viewer.md:112-130` says. Update the comment at `tests/browser/document_pages.spec.ts:56`, which says that the head shows at once.
 - [ ] Open a screen, a component, a variant, the example document, the example tour and a removed entry of a comparison through `npm run dev`. Save screenshots under `.context/smaller-catalogue-json/`.
-- [ ] Remove or narrow each status line that links this milestone, and correct each rule on another page that the new behaviour contradicts.
+- [ ] Remove or narrow each status line that links this milestone, and correct each rule on another page that the new behaviour contradicts. Also check each other clause of each status line that this milestone edits, and each status line whose pending behaviour this milestone builds.
 
 ## Milestone 5: Share panel without a screens list
 
@@ -767,12 +767,13 @@ Rows 5, 7 and 8 of the table: the details of conductive, with the document keys 
 
 - [ ] Write records without `key`, `propsKey`, `order` and `source` in the detail encoder. A record names its owner instance, its receiving slot, a slot's receiving instance and source slot, and a range's target by the position of the first table record with that key. Each view lists its instance references by ascending saved `order`, then by key.
 - [ ] Compute each key from its preimage, each `propsKey` from the props and each `order` from the list of the view, in the Rust decoders and in the viewer with `packages/viewer/src/data/sha256.ts` and `packages/viewer/src/components/keys.ts`. The Rust decoders compute the keys and the `propsKey` of each referenced table record, and check its props, once, and only then give each view its records and their `order`. Resolve positions without recursion, with an own stack of visiting and done marks, as `acyclic` in `crates/mokly-model/src/usage_references.rs` does. The viewer resolves the owner, slot, source-slot and range-target references through the accessor `recordAt` of `packages/viewer/src/catalogue/detail_reader.ts`. `resolveInstance`, Changes and inspection keep their inputs.
+- [ ] Decide whether `decodeEntryDetail` still shares the record objects of the table between views after this rewrite. State the result in `packages/viewer/docs/api/README.md`, which says today that the decoder makes no copy, and test it with an object identity assertion, or remove the claim. No test checks the claim today.
 - [ ] Extend the round-trip tests with siblings of one owner and slot, an instance in a slot, an owner with two records whose props differ, and a range of each target kind. Assert that each computed key equals the key of today's record.
 - [ ] Add a version 5 reader fixture under `docs/protocol/fixtures/` with a family whose scope is the `first, inner, last` scope of `crates/mokly-render/tests/integration/slot_order_tests.rs:39`, whose keys sort as `first, last, inner`. Add a file of its expected decoded records in today's shape. Let `crates/mokly-model/src/_tests_/reader_fixtures.rs` and the viewer fixture test compare every decoded field with that file, including each `order`.
 - [ ] Add to that fixture set a cycle and a record that names a position outside its table. Test them through `readers::detail_lenient`, which gives `UsageCycle` and `UsageReference`, and through the viewer's route delivery, `loadFencedDetail`, which gives the `failed` outcome. This extends the route delivery failure test of `packages/viewer/tests/data_requests_failures.test.ts`, which holds a numeric and a `"length"` view position. Also test that a valid owner chain of about 50,000 records decodes.
 - [ ] Run `cargo xtask mokly-fixtures`, and measure the details of conductive.
 - [ ] End with the checks of the rule in Implementation Order.
-- [ ] Remove or narrow each status line that links this milestone, and correct each rule on another page that the new behaviour contradicts.
+- [ ] Remove or narrow each status line that links this milestone, and correct each rule on another page that the new behaviour contradicts. Also check each other clause of each status line that this milestone edits, and each status line whose pending behaviour this milestone builds.
 
 ## Milestone 9: Snapshots only where a reader opens them
 
@@ -795,7 +796,7 @@ Item 5 C of W-404: a current-only build does not change. A pull request without 
 - [ ] Run `cargo xtask generate-types` and `cargo xtask mokly-fixtures`.
 - [ ] Delete `plans/follow-ups/unread-comparison-snapshots.md` and `snapshot-resource-copies.md`. Check that `skip-equal-before-snapshots.md` and its decision items `equal-before-snapshot-version-guard.md`, `equal-before-snapshot-embedded-documents.md` and `equal-before-snapshot-reader-checks.md` still match the snapshot rules that this milestone builds. Update `embedded-document-closures.md`, which describes static comparisons.
 - [ ] End with the checks of the rule in Implementation Order.
-- [ ] Remove or narrow each status line that links this milestone, and correct each rule on another page that the new behaviour contradicts.
+- [ ] Remove or narrow each status line that links this milestone, and correct each rule on another page that the new behaviour contradicts. Also check each other clause of each status line that this milestone edits, and each status line whose pending behaviour this milestone builds.
 
 ## Milestone 10: Large catalogue check
 
@@ -810,6 +811,13 @@ Conductive is the large example catalogue. No change goes to its repository, and
 - [ ] Record the JSON bytes, the gzip bytes, the files, the index nodes, the index parse time, the bytes of a page, the build time and the peak RSS. Compare them with the tables of this plan. Item 9 A of W-404 sets no time target.
 - [ ] Open both catalogues in the viewer. Check Browse, Props of a screen variant and of a component, Used by, Inspect, a use case and each comparison mode. Save the screenshots under `.context/smaller-catalogue-json/`.
 - [ ] Add the upgrade section for index version 10 and entry detail version 5 to `docs/guides/start/upgrade.md`, with the `external docs implementor` action. Give cross-origin hosts the one origin rule of item 10 B, also in `docs/guides/catalogue/export-and-host.md:37`, and state the 64 MiB bound of a family file of item 8 D, which `build` and `publish` apply.
+  - The section "Upgrade to index version 10 and entry detail version 5" holds only the `UsageRow` change of Milestone 6. Also name what Milestone 7 changed:
+    - Each current family has one file at `mokly-viewer/entries/{parent path}.json`, and a current variant record carries no `detailId`.
+    - `EntryDetailV5`, which replaces `EntryDetailV4`, names the file: a `FamilyDetailFile` or a `HistoricalDetailFile`. `EntryDetail` names one decoded entry.
+    - `@mokly/viewer` exports `decodeEntryDetail`, which expands a file into its entries.
+    - The `detail` source of the viewer API gets the parent path of a current family, or the path and the `snapshotId` of a removed entry.
+    - The 64 MiB bound of a family file binds `build`, `publish`, the upload and the receiver.
+    - `@mokly/model` exports the new generated record types `CatalogueScreenParent`, `CatalogueScreenVariant`, `CatalogueComponentParent`, `CatalogueComponentVariant`, `RemovedCatalogueScreen`, `RemovedCatalogueComponent` and `RemovedCatalogueRecord`, and `@mokly/viewer` re-exports them. `CatalogueRecord` now names only current records, and the `entry` of a `RemovedEntry` is a `RemovedCatalogueRecord`.
 
 ## Milestone 11: Verification, commit, review, and pull request
 

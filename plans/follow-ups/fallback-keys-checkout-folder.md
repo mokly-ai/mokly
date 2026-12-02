@@ -179,6 +179,10 @@
     the PostCSS module, one resolved form. That fix removed the renderer
     trigger of this fallback. It covers neither the linked preview nor the
     folder in the fallback key, so this item stays open.
+  - [serve-edit-salted-identities.md](./serve-edit-salted-identities.md): the
+    same code. That item covers the random runtime key that a Serve edit
+    compile adds to the generation id. This item removes the checkout folder
+    from document keys. Each item can merge alone.
 - **Recommendation:** A, with the three conditions. It is the only Medium
   option that removes the folder from the fallback key for every trigger. B
   is wider but Large, and C leaves any later unnamed case folder-dependent.

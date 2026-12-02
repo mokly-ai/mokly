@@ -1,0 +1,71 @@
+# The fence page misstates which held files stay
+
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from the branch `calummoore/smaller-json-milestone-7-family-files-jxf1`: review finding 210, with the problem outside the scope that its check found at `docs/protocol/mokly-shell-fences.md:68`. The orchestrator asked it as user item 23 on 2026-12-02. The item letters are the letters of finding 210.
+- **Location:** `docs/protocol/mokly-shell-fences.md:56-57` and `:68`, `packages/viewer/src/shell/data_commit.ts:100-131`, `packages/viewer/src/catalogue/detail_fences.ts:46-80` and `:104-106`, and `packages/viewer/tests/data_commit.test.ts:57` and `:82`.
+- **Reason:** Option A changes a protocol rule with no recorded user decision, and options B, C and D change tested behaviour that `main` has.
+
+- **Source:** Review.
+- **Category:** Docs or spec.
+- **Terms:**
+  - **Held file:** a detail file that the viewer keeps after it loads it. The viewer requests a file through its detail source only when it does not hold it.
+  - **Publication and `revision`:** a publication is one new state that Serve sends to the viewer after a change. Each publication raises the `revision` by one, and a static build writes `revision: 0`.
+  - **Historical file and comparison generation:** a historical file is the detail file of a removed entry. It lives in its comparison generation, the folder of one comparison, which the index field `comparisonUrl` names.
+  - **Fence:** the checks that link a fetched detail file to the catalogue index before the viewer uses it, in `fenceDetail` at `packages/viewer/src/catalogue/detail_fences.ts:46-80`.
+  - **Held-file rule:** the sentence at `docs/protocol/mokly-shell-fences.md:56-57`: "Held files stay installed when a new index lists the same `detailId`; a current family file also keeps its `revision`."
+- **Background:**
+  - After the viewer installs a new index, `withIndex` at `packages/viewer/src/shell/data_commit.ts:105-131` keeps some held files. A page that needs another file requests it again.
+  - The code drops a held family file when the `revision` changes, also when its `detailId` did not change, at lines 113-116. The test at `packages/viewer/tests/data_commit.test.ts:57` requires this.
+  - The code drops a held historical file when the comparison generation changes, at lines 118-119, also when the new index lists the same record. The test at `packages/viewer/tests/data_commit.test.ts:82` requires this.
+  - The doc comment of `withIndex` at lines 100-104 states both conditions.
+  - Two reviewers read the family sentence of the held-file rule in opposite ways. One read it as a rule that keeps the file across revisions. The other read it as a rule that also requires the same `revision`.
+  - The comparison condition dates from #199, commit `d935e6a66` of 2026-10-25. A historical file then carried a `generation` field.
+  - On 2026-10-27 the user chose that historical files carry `detailId` in place of `generation`. Commit `f93afceaa` of 2026-10-29 records that decision.
+  - `f93afceaa` also wrote the first held-file sentence: "Held details stay installed when a new index lists the same `detailId`". `main` keeps those words. `c3e1026b3` of 2026-12-01 wrote the current words for family files.
+  - The fence of a family file checks the `revision`, the `detailId`, the catalogue identity, and the `path` and `kind` through `matchesEntry`, at `packages/viewer/src/catalogue/detail_fences.ts:51-62` and `:104-106`.
+  - The fence of a historical file is at lines 64-79. It checks the catalogue identity and the removed record with the same path and `snapshotId`. It also checks that the file has no `revision`, and its `detailId`, `path` and `kind`.
+  - The fence of a historical file reads no generation. The test at `packages/viewer/tests/detail_fences.test.ts:176-188` accepts the same file against an index that names another comparison generation.
+  - Another sentence of the page, at line 68, says that "the shell keeps the index and the details for the page's lifetime". That is not true across Serve publications.
+  - `main` has both conditions and both tests. Its fence page has both sentences, in words for the earlier layout, with one detail file for each entry.
+- **Problem:** The page states a rule that the code does not follow, and its family sentence has two readings.
+- **Impact if no action:** A host can expect the viewer to reuse a held file, and then see a `detail` request that it did not expect.
+- **Root question:** After the viewer installs a new index, which held files does it keep, and which does it request again?
+- **Options:**
+  - **A.** Write the code's rules on the page. A held family file stays only while its `revision` and its `detailId` stay the same. A held historical file stays only within the same comparison generation. Effort: Small.
+    - Replace the sentence at line 68 with two sentences: "A static catalogue keeps its index and its held files for the page's lifetime. In Serve, each newer index that the shell installs keeps only the held files that the held-file rule keeps."
+    - Cost: the page then promises the comparison condition, whose reason ended when historical files lost their `generation` field. The held-file rule also stays a second copy of part of the fence, which can drift again.
+  - **B.** Keep each held family file across publications while the new index lists its `detailId`, and give it the new `revision`. This is option C of `serve-refresh-refetches-unchanged-families.md`, so the answer to that item decides it. Effort: Medium.
+    - Replace the sentence at line 68 with the two sentences of A.
+    - Cost: the viewer keeps each visited family in memory until it changes, and a family file can be up to 64 MiB.
+  - **C.** Write the family rule of the code in words with one reading. A held family file stays only while the new index has the same `revision` and the same `detailId` on the parent's record. Effort: Small.
+    - Remove the comparison condition from the code at `packages/viewer/src/shell/data_commit.ts:119`, and correct the doc comment.
+    - A held historical file then stays while the new index lists its removed record with the same path, `snapshotId` and `detailId`. Serve then does not request an unchanged historical file again after a new comparison generation.
+    - The fence of a historical file checks more: the catalogue identity, the `kind`, and that the file has no `revision`. C does not check those again for a held file. So the held-file rule stays a second, smaller copy of the fence.
+    - Change the test at `packages/viewer/tests/data_commit.test.ts:82`. An equal record after a generation change stays, and a record with another `detailId` goes.
+    - Replace the sentence at line 68 with the two sentences of A.
+  - **D.** One rule for all held files: the viewer keeps a file exactly when the fence would still accept it against the new index. Effort: Medium.
+    - `withIndex` then asks the fence in place of its own conditions.
+    - The held file already gives each field that the fence reads. `HeldDetailFile` at `packages/viewer/src/catalogue/held_details.ts:13-18` keeps the `revision` and the `detailId`. Each decoded entry copies `identity`, `kind`, `path` and `snapshotId` from the file head, at `packages/viewer/src/catalogue/detail_reader.ts:66-74`. So D needs no new field.
+    - The fence takes the whole file today, at `packages/viewer/src/catalogue/detail_fences.ts:46-50`. D lets it read these fields from a held file too.
+    - Family files keep the `revision` condition through the fence, and the comparison condition goes, as in C. A later fence change then also reaches held files.
+    - If the user chooses C in `serve-refresh-refetches-unchanged-families.md`, the rule needs one stated exception. A held family file then takes the new `revision`, so the `revision` check of the fence keeps it.
+    - The page then states one rule for held files. A held file stays installed while the fence of this section still accepts it against the new index.
+    - Replace the sentence at line 68 with the two sentences of A.
+- **Left out:**
+  - Describing the reuse of decoded entries on the page adds nothing, because no host can see that reuse. #483, commit `10800cee9` of 2026-11-23, added the reuse of unchanged data across Serve publications with no protocol change. The doc comment of `reuseDetailFile` at `packages/viewer/src/shell/data_reuse.ts:93` states the reuse of decoded entries.
+  - Deleting the held-file sentence leaves a behaviour at the boundary unstated, because the `detail` rule at `docs/protocol/mokly-viewer.md:60-62` depends on which files the viewer holds.
+  - A `revision` for each family, in place of one for each publication. It changes the head of each family file: the fields that the file holds once, at its top. That head is part of the detail format of version 5. It also changes the order of the fence checks. B gives the same result with no format change.
+- **Wider fix:** D. The code of `withIndex` then calls the fence, so its rule and the fence cannot drift apart. The comparison condition is such a drift: the fence stopped reading a generation, and `withIndex` did not. A later fence change also reaches held files.
+- **Previous examples:**
+  - [fence-page-omits-path-and-kind.md](./fence-page-omits-path-and-kind.md): #285, commit `b2196424d` of 2026-11-06, wrote the decision of the same section that the fence compares no other field. The code kept its `path` and `kind` checks.
+  - [strict-warning-summaries.md](./strict-warning-summaries.md) records summaries of the Strict Mode rule on other pages that drifted from that rule.
+  - Commit `af84622d8` of 2026-12-02 corrected the "detail-root `reasons`" sentences of `crates/mokly-model/README.md` and `crates/mokly-static/README.md`. They still described one detail file for each entry.
+- **Related:**
+  - [serve-refresh-refetches-unchanged-families.md](./serve-refresh-refetches-unchanged-families.md): the same code and options that overlap. Option B here is option C there. If the user chooses C there, its page edit replaces the family sentence here.
+  - [fence-page-omits-path-and-kind.md](./fence-page-omits-path-and-kind.md): the same paragraph. The held-file sentence ends the paragraph whose fence rule that item edits, so one doc edit can carry both. Under D here, held files follow the fence fields that the answer there keeps, with no second edit.
+  - [static-tabs-mix-held-details.md](./static-tabs-mix-held-details.md): the same section and the same promise. Each option here corrects the sentence at `docs/protocol/mokly-shell-fences.md:68`, which promises that the shell keeps the details for the page's lifetime. That item reports a gap in that promise for static tabs. Its option A edits the trigger rule at lines 17-26 of the same section. When both apply, make the edits in one pass.
+  - [refresh-restart-refetches-files.md](./refresh-restart-refetches-files.md): the same code, `withIndex` at `packages/viewer/src/shell/data_commit.ts:105-131`. That item keeps the responses of a restarted Serve refresh at the same revision. Its **Left out** line that adopts the files of the first route rests on today's rule. That rule drops a held family file of an older `revision`. Options B and D here change which held files `withIndex` keeps. The options do not conflict, and neither waits for the other.
+  - [viewer-refresh-next-cut.md](./viewer-refresh-next-cut.md): the same function, `withIndex` in `packages/viewer/src/shell/data_commit.ts`. That item weighs the remaining viewer work of each Serve refresh. The options here decide which held files a publication keeps, so they decide which files each refresh fetches again. Its option B holds refreshes while frames load, which changes when a refresh runs, not which files it keeps. The options do not conflict.
+- **Recommendation:** D. `withIndex` then follows the fence, so the held-file rule cannot drift from the fence again, and D needs no new field. C costs less, but it keeps a second, smaller copy of the fence, and the comparison condition shows that such a copy drifts.
+- **Action:** ask the user, because A changes a protocol rule with no recorded decision, and B, C and D change tested behaviour that `main` has.

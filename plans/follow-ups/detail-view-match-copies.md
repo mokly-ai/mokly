@@ -5,11 +5,11 @@
 - **Added:** 2026-12-01, from branch `calummoore/cpu-performance-issue-59gf`,
   outside the scope of its review, from the check of finding 3.
 - **Location:** `crates/mokly-static/src/assembly_views.rs:137`,
-  `crates/mokly-compare/src/projection_removed.rs:97`,
+  `crates/mokly-compare/src/projection_removed.rs:90-92`,
   `crates/mokly-compare/src/projection_detail.rs:59`,
   `crates/mokly-compare/src/projection_inputs.rs:29`,
-  `crates/mokly-server/src/evidence.rs:130`,
-  `crates/mokly-server/src/replacement.rs:50`.
+  `crates/mokly-server/src/evidence.rs:187`,
+  `crates/mokly-server/src/replacement.rs:51`.
 - **Reason:** The fix reaches `mokly-compare`, `mokly-server`, and
   `mokly-model`, and the branch that found it only moved the assembly copy.
 
@@ -31,9 +31,9 @@
   `ViewKey` in `crates/mokly-compare/src/comparison_types.rs:22`, and
   `mokly-model` has another `ViewKey` at `crates/mokly-model/src/projection.rs:23`.
   The same axis match also runs on other view types:
-  `crates/mokly-compare/src/projection_index.rs:89-90`,
+  `crates/mokly-compare/src/projection_index.rs:94-95`,
   `crates/mokly-compare/src/projection_context.rs:122-123`, and
-  `crates/mokly-server/src/render_request.rs:123`.
+  `crates/mokly-server/src/render_request.rs:126`.
 - **Problem:** The rule that names a view is copied six times. A new view axis
   must change every copy, and a missed copy attaches usage or evidence to the
   wrong view.
@@ -63,7 +63,7 @@
   the evidence.
 - **Related:**
   - `plans/follow-ups/removed-detail-usage-restore.md`: it changes
-    `projection_removed::details`, which holds the match at line 97.
+    `projection_removed::details`, which holds the match at lines 90-92.
   - `plans/follow-ups/cloud-contract-types-use-mokly-model.md`: option C adds a view-axes type in `mokly-model` beside the contract types that item replaces.
   - `plans/follow-ups/contract-view-pairs-type.md`: it builds on the contract `ViewAxes` type, beside the type of option C.
 - **Recommendation:** C. It is the structural fix and is not blocked, and it
