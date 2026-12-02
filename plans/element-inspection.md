@@ -77,14 +77,6 @@ Contract owners:
 
 Replaced ways:
 
-- Frame probe wire version 4 → version 5. Moved in Milestone 6. Version 4 is
-  deleted in Milestone 6. Consumers:
-  - the shipped upgrade guide `docs/guides/start/upgrade.md`;
-  - the frame probe and `postMessageAdapter` in `packages/frame`;
-  - the earlier-version check that names pages of an earlier Mokly;
-  - the frame tests in `packages/frame/tests` and `tests/`;
-  - the wire and format docs and the cloud compatibility doc;
-  - the cloud runbook `docs/ops/mokly-release-cutover.md`.
 - Mokly Cloud's private comparison overlay → the comparison itself, through
   the host transport of decision 6. The mockups move in Milestone 1. The app
   moves, and the overlay is deleted, in Milestone 11. Consumers:
@@ -690,7 +682,7 @@ core's real output runs against both readers.
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Design. The brainstorm made it a design call on 2026-12-02, and the options check found a real choice in it. The options check of 2026-12-02 ran on it.
 - **Category:** Docs or spec.
-- **Location:** `docs/protocol/mokly-frame-adapter.md:78-90` and `:165-167`, `packages/frame/src/frame_adapter.ts:110-131`, the click handler of `packages/frame/src/probe/runtime.ts`, the design section "Browse and Inspect" of this plan, and Milestone 6.
+- **Location:** `docs/protocol/mokly-frame-adapter.md:78-90` and `:165-167`, `packages/frame/src/frame_adapter.ts:110-131`, the click handler of `packages/frame/src/probe/runtime.ts`, the design section "Browse and Inspect" of this plan, and Milestone 20.
 - **Terms:**
   - **Frame mode:** the mode that `highlight(keys, mode)` gives a frame: `off`, `highlight`, or `pick`. In `highlight` and `pick`, a click on a listed component runs no default action.
   - **Custom adapter:** a frame adapter that a host writes itself. It can leave out each optional `MountedFrame` method.
@@ -700,7 +692,7 @@ core's real output runs against both readers.
   - The brainstorm's design adds an optional `MountedFrame` method, in the pattern of `canvasScroll(forward)`, and one new wire message.
   - Decision 8's design call said no input kind goes on the wire. It did not choose how a frame learns that Inspect is on.
 - **Problem:** No contract gives a frame a state in which it stops the page's default actions. The design's choice adds a public method and a wire message that no requirement covers.
-- **Impact if no action:** Milestone 6 cannot build the frame's part of Inspect, and links that the frame handles itself still act in Inspect.
+- **Impact if no action:** Milestone 20 cannot build the frame's part of Inspect, and links that the frame handles itself still act in Inspect.
 - **Root question:** How does a frame learn that a click in it must select something and must not act on the page?
 - **Options:**
   - **A.** A new optional method, such as `inspect(on)`, with one wire message. While the state is on, the frame stops the default action of each unmodified primary press and click, and still reports the click. A mount without the method keeps today's rule. The cost: a public method, a message, and more probe bytes. Effort: Medium.
@@ -1453,11 +1445,11 @@ decisions above already state.
   changes any state, until Milestone 7 adds the element selection. Reason:
   the frame contract adds such clicks, and the viewer stays as it was when
   they sent no event.
-- The frame probe keeps wire version 4 until Milestone 6. It sends no
-  `element` and no click without an instance key, and only
-  `sameOriginAdapter` gives the shared runtime its element inspection.
-  Reason: wire version 5 is Milestone 6, and the version 4 schema needs a
-  key on each click.
+- The frame probe sends no `element` and no click without an instance key
+  until Milestone 6, and only `sameOriginAdapter` gives the shared runtime
+  its element inspection. Reason: the element messages need the wire
+  version of the design call in Milestone 6, and the earlier wire versions
+  need a key on each click.
 
 ### Size and cost
 
@@ -1742,7 +1734,15 @@ inspection, as a version 4 session gets no plain-wheel pan.
 - [ ] When the element messages take a new wire version, add its "Upgrade to
       frame wire version" section to the shipped guide
       `docs/guides/start/upgrade.md`, beside the version 5 section, with the
-      `external docs implementor`.
+      `external docs implementor`. Add the new version to the cloud runbook
+      `docs/ops/mokly-release-cutover.md`.
+- [ ] Name the wire version of the element messages in
+      `docs/protocol/mokly-frame-probe-wire.md`,
+      `docs/protocol/mokly-format-versions.md`, and
+      `docs/protocol/cloud/mokly-artifact-compatibility.md`. Remove the
+      status-line parts that link this milestone from those pages and from
+      `mokly-frame-probe.md`, `mokly-frame-adapter.md`, and
+      `mokly-frame-elements.md` under `docs/protocol`.
 - [ ] Regenerate the cloud contract fixtures, which hold the probe bytes.
 
 ## Milestone 7: Element selection in the viewer
@@ -1783,7 +1783,7 @@ and 17 are Milestone 21, so that this milestone does not wait for decisions
 
 Tags: ui
 
-Depends on: 1, 7, 16, 17, 18
+Depends on: 1, 7, 16, 17, 18, 21
 
 Show element selection on the canvas and in Inspect, as the mockups of
 Milestones 1 and 16 draw it. Under decision 8's option I, the element clicks
@@ -1950,7 +1950,7 @@ Depends on: 1
 Draw option I of decision 8 in the design catalogue and in the cloud mockups:
 the two modes, the split of the right panel, and the Layers tab. Every TODO
 waits for Cal's answers to decisions 13 to 22. The design section "Browse and
-Inspect" and the new TODOs of Milestones 6, 7, 8, and 16 to 19 follow the
+Inspect" and the new TODOs of Milestones 8 and 16 to 21 follow the
 recommended options. Update them to the chosen options before this milestone
 starts.
 
@@ -2041,7 +2041,7 @@ and for Cal's answers to decisions 13 to 22.
       table of the inspector design, and the cloud page
       `docs/protocol/cloud/product-mockups-viewer.md`.
 - [ ] Start each changed page whose behaviour is not built with a status line.
-      Link the milestone that builds it: Milestone 6, 7, 8, 18, or 19. Keep
+      Link the milestone that builds it: Milestone 6, 7, 8, 18, 19, 20, or 21. Keep
       each page under the 250-line cap.
 - [ ] Add the new page to `docs/protocol/README.md`.
 
@@ -2052,7 +2052,7 @@ Tags: ui
 Depends on: 6, 7, 17, 20
 
 Add the two modes to the shell: the switch, the split panel, the first mode,
-and the canvas rules of each mode. Milestone 6 gives the frame's Inspect
+and the canvas rules of each mode. Milestone 20 gives the frame's Inspect
 state. Milestone 7 gives the canvas selection with its element and its
 Escape rules, which the rules of each mode extend.
 
@@ -2067,7 +2067,7 @@ Escape rules, which the rules of each mode extend.
 - [ ] Set the first mode of a full page load under decision 18, and select
       Inspect for a route that names an instance.
 - [ ] Apply decision 20 while Inspect is selected. Under its A, turn the
-      frame's Inspect state on through the method that Milestone 6 adds.
+      frame's Inspect state on through the method that Milestone 20 adds.
 - [ ] Apply the rules of each mode to the canvas selection of Milestone 7, as
       the table of the design section "Browse and Inspect" gives them. Apply
       the scroll rule of decision 19 and the highlight rule of decision 21,
@@ -2092,7 +2092,7 @@ Tags: ui
 
 Depends on: 7, 8, 17, 21, and 18 under decision 14's C or F
 
-Show the Layers tab of option I, with the Layers model of Milestone 7.
+Show the Layers tab of option I, with the Layers model of Milestone 21.
 
 - [ ] Add the tree to `@mokly/ui` under `packages/ui/src`, with kebab-case
       file names, from the mockups' design part.
