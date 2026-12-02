@@ -6,7 +6,7 @@ import type { InputOwner } from "../generated/sidecar/InputOwner.js";
 import type { InstanceDraft } from "../generated/sidecar/InstanceDraft.js";
 import type { InvocationSource } from "../generated/sidecar/InvocationSource.js";
 
-import { digest, encodeData, reviewMaterialKey } from "./data.js";
+import { digest, encodeProps } from "./data.js";
 import type {
   AuthoringRuntime,
   Owner,
@@ -55,12 +55,8 @@ export function instancePlacement(
 }
 
 export function instanceProps(props: Record<string, unknown>) {
-  return {
-    props: Object.fromEntries(
-      Object.entries(props).map(([name, value]) => [name, encodeData(value)]),
-    ),
-    propsKey: reviewMaterialKey(props),
-  };
+  const encoded = encodeProps(props);
+  return { props: encoded.props, propsKey: encoded.key };
 }
 
 export function renderInstance(

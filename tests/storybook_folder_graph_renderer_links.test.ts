@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { currentDocumentPath } from "@mokly/model";
+
 import { readCatalogueIndex } from "../packages/viewer/src/catalogue/index_reader.js";
 
 import {
@@ -50,6 +52,18 @@ function rendererLinkFiles() {
   };
 }
 
+async function readServedView(
+  url: string,
+  route: string,
+  signal: AbortSignal,
+): Promise<string> {
+  const response = await fetch(`${url}/${currentDocumentPath(route)}`, {
+    signal,
+  });
+  assert.equal(response.status, 200, route);
+  return response.text();
+}
+
 test("HTML links the renderer sheets of its React content in folder order, and plain HTML keeps the standard link", async (context) => {
   const root = await consumer(context, rendererLinkFiles());
   await build(root, buildArgs, "plain", context.signal);
@@ -59,13 +73,13 @@ test("HTML links the renderer sheets of its React content in folder order, and p
   assert.ok(uiCss.includes(`.${rendererClass(embedded)} {`), uiCss);
   assert.match(uiCss, /color: maroon/u);
 
-  const entryLinks = async () =>
+  const entryLinks = (read: (route: string) => Promise<string>) =>
     Promise.all(
       ["embedded", "mixed", "conditional", "plain", "ui"].map(async (entry) =>
-        stylesheetLinks(await generated(root, view(entry))),
+        stylesheetLinks(await read(view(entry))),
       ),
     );
-  const initial = await entryLinks();
+  const initial = await entryLinks((route) => generated(root, route));
   assert.deepEqual(initial, [
     [uiRoute],
     [legacyRoute, uiRoute],
@@ -74,7 +88,7 @@ test("HTML links the renderer sheets of its React content in folder order, and p
     [uiRoute, moduleRoute(uiScreen)],
   ]);
 
-  // The pool retires its worker after 500 renders. Distinct props prevent fragment reuse.
+  // Serve retires its worker after 500 renders. Distinct props prevent fragment reuse.
   const uses = Array.from(
     { length: 501 },
     (_, index) =>
@@ -85,13 +99,14 @@ test("HTML links the renderer sheets of its React content in folder order, and p
     `${web}/specs/replayed.screen.html`,
     `---\ntitle: Replayed\n---\n${uses.join("\n")}`,
   );
-  const replay = await build(
-    root,
-    [...buildArgs, "--debug-timings"],
-    "plain",
-    context.signal,
-  );
-  const records = timings(replay.stderr);
+  const running = await serve(context, root, process.env, ["--debug-timings"]);
+  const url = await running.ready();
+  const read = (route: string) => readServedView(url, route, running.signal);
+  const replayed = await read(view("replayed"));
+  const served = await entryLinks(read);
+  await running.close();
+
+  const records = timings(running.output.stderr);
   const compilers = records.filter(
     ({ stage, event }) => stage === "sidecar.bundle" && event === "end",
   );
@@ -104,11 +119,8 @@ test("HTML links the renderer sheets of its React content in folder order, and p
     renderers.some(({ pid }) => pid !== compilers[0]?.pid),
     "A worker must render a component from the replayed recipe",
   );
-  assert.deepEqual(await entryLinks(), initial);
-  assert.deepEqual(
-    stylesheetLinks(await generated(root, view("replayed"))),
-    initial[0],
-  );
+  assert.deepEqual(served, initial);
+  assert.deepEqual(stylesheetLinks(replayed), initial[0]);
 });
 
 test("a first React folder without renderer CSS leaves the standard route absent", async (context) => {
@@ -152,13 +164,7 @@ test("editing a linked renderer stylesheet moves the HTML document key in Serve"
   const root = await consumer(context, rendererLinkFiles());
   const running = await serve(context, root, process.env, [], true);
   const url = await running.ready();
-  const read = async (route: string) => {
-    const response = await fetch(`${url}/static/mokly-generated/${route}`, {
-      signal: running.signal,
-    });
-    assert.equal(response.status, 200, route);
-    return response.text();
-  };
+  const read = (route: string) => readServedView(url, route, running.signal);
   const before = await completed(url, running.signal, "embedded");
   const beforeLinks = stylesheetLinks(await read(view("embedded")));
   await write(root, uiInk, ".renderer-ink { color: olive }");

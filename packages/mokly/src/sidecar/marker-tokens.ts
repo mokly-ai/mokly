@@ -1,13 +1,15 @@
-import { randomBytes } from "node:crypto";
-
 import type { RenderSession } from "../authoring/runtime.js";
 
+import { boundaryTokens, TOKEN_BYTES } from "./boundary-tokens.js";
+
 const prefix = "mokly-boundary-";
-const tokenLength = 24;
-const tokenPattern = new RegExp(`${prefix}[a-f0-9]{${2 * tokenLength}}`, "gu");
+const tokenPattern = new RegExp(`${prefix}[a-f0-9]{${2 * TOKEN_BYTES}}`, "gu");
+
+/** One token pool for the sidecar process, shared by its render sessions. */
+const nextToken = boundaryTokens();
 
 export function markerToken(): string {
-  return prefix + randomBytes(tokenLength).toString("hex");
+  return prefix + nextToken();
 }
 
 export function checkMarkerTokens(
