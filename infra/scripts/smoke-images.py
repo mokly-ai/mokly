@@ -5,6 +5,7 @@ database. This is local image evidence, not a cloud deployment. Never run this
 script against archives from an untrusted source.
 """
 
+import argparse
 import json
 from html.parser import HTMLParser
 import os
@@ -27,6 +28,8 @@ from smoke_support import Api
 from publication_exchange import ENVELOPE, INDEX, MARKER, publish
 from publication_smoke_support import Catalogue, files_from_tar, fixture_mokly_version, project_and_token
 
+IMAGES = ROOT / ".context/images"
+
 
 def command(args, **options):
     return subprocess.run(args, check=True, timeout=options.pop("timeout", 60), **options)
@@ -47,8 +50,7 @@ def publication_fixture():
     return files
 
 
-def unpack(name, directory):
-    archive = ROOT / ".context/images" / (name + ".tar")
+def unpack(archive, directory, name):
     with tarfile.open(archive) as source:
         manifest = json.load(source.extractfile("manifest.json"))[0]
         config = json.load(source.extractfile(manifest["Config"]))["config"]
@@ -216,9 +218,15 @@ def rust_smoke(api_root, api_config, catalogue_root, catalogue_config, directory
         command(["psql", database, "-v", "ON_ERROR_STOP=1", "-c", "DROP ROLE IF EXISTS " + reader], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def main():
-    if sys.argv[1:]:
-        raise SystemExit("Usage: smoke-images.py")
+def app_archives(argv):
+    parser = argparse.ArgumentParser(prog="smoke-images.py", description="Run the built image archives as UID/GID 65532.")
+    parser.add_argument("--app-archive", action="extend", nargs="+", type=Path, metavar="PATH",
+                        help="app image archives to run, one for each app build (default: .context/images/app.tar)")
+    return [path.resolve() for path in parser.parse_args(argv).app_archive or [IMAGES / "app.tar"]]
+
+
+def main(argv=None):
+    apps = app_archives(sys.argv[1:] if argv is None else argv)
     os.environ["MKC_TEST_DATABASE_URL"]
     scratch = ROOT / ".context"
     scratch.mkdir(exist_ok=True)
@@ -226,12 +234,14 @@ def main():
         directory = Path(temporary)
         directory.chmod(0o755)
         try:
-            api_root, api_config = unpack("mkc-api", directory)
-            catalogue_root, catalogue_config = unpack("mkc-catalogue-server", directory)
-            app_root, app_config = unpack("app", directory)
+            api_root, api_config = unpack(IMAGES / "mkc-api.tar", directory, "mkc-api")
+            catalogue_root, catalogue_config = unpack(IMAGES / "mkc-catalogue-server.tar", directory, "mkc-catalogue-server")
             rust_smoke(api_root, api_config, catalogue_root, catalogue_config, directory)
-            app_smoke(app_root, app_config, directory)
-            print("PASS all three image filesystems ran as UID/GID 65532 with SIGINT shutdown", flush=True)
+            for index, archive in enumerate(apps):
+                print("RUN app image " + str(archive), flush=True)
+                app_root, app_config = unpack(archive, directory, "app-" + str(index))
+                app_smoke(app_root, app_config, directory)
+            print("PASS all image filesystems ran as UID/GID 65532 with SIGINT shutdown", flush=True)
         finally:
             command(["sudo", "rm", "-rf", str(directory)], timeout=600)
 

@@ -163,8 +163,14 @@ MKC_TEST_DATABASE_URL=postgres://postgres:postgres@localhost/mkc_test \
 
 The smoke executes product image filesystems in chroot as UID/GID 65532,
 using real migrations, random signing material, private catalogue access and
-app SPA/asset requests. It is a local runtime test, not OCI/GKE isolation
-proof. `check-image.sh` builds the three archives and needs neither Postgres
+app SPA/asset requests. It is a runtime test, not OCI/GKE isolation proof.
+It reads `mkc-api.tar` and `mkc-catalogue-server.tar` from
+`.context/images/`, and the app archive from `.context/images/app.tar`
+(`check-image.sh` output). Pass `--app-archive` with one or more other app
+archives, such as the `app-ENVIRONMENT.tar` files of `build-release.sh`. The
+`build` job of the Deploy workflow runs it on every `app-*.tar` archive that it
+built, so a failed smoke stops the deploy before any image is published. Run it only on archives built from trusted source; the Preview
+workflow does not run it on pull request archives. `check-image.sh` builds the three archives and needs neither Postgres
 nor cloud credentials. Neither local verification nor the image build requires
 a Docker daemon.
 
