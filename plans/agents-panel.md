@@ -39,7 +39,10 @@ Contract owners:
 - [GitHub App](../docs/protocol/cloud/github-app.md) for the new Contents
   write permission.
 - [Viewer chrome](../docs/protocol/cloud/viewer-chrome.md) for the
-  `sidePanel` slot, and [Settings dialog](../docs/protocol/cloud/settings-dialog.md)
+  Agent tab of the right panel (decision 30 C), the
+  [embeddable viewer API](../docs/protocol/mokly-viewer-api.md) and
+  [embeddable viewer](../docs/protocol/mokly-viewer.md) for the host tab
+  that the viewer gains, and [Settings dialog](../docs/protocol/cloud/settings-dialog.md)
   for the login panes.
 - [Catalogue hosting](../docs/protocol/cloud/catalogue-hosting.md) for the
   session host of decision 2 F.
@@ -493,6 +496,16 @@ values, and a Clippy ban on the raw `tracing` macros in `runner-sidecar`.
 Not chosen: **B**, a capture test for each warning. **C**, a check in every
 gateway test. Built in Milestone 21.
 
+### 30. Where the panel sits on desktop: C
+
+Decided 2026-12-02, Cal: **C**, in his words "can we just make the agent a
+tab in the normal inspect window?". The agents panel becomes a tab of the
+viewer's right panel, beside Inspect and Changes, in place of the
+`sidePanel` slot. The canvas then keeps its room, and Inspect and the agent
+never show at once. Not chosen: **A**, keep the 360px side panel and zoom in
+to pick. **B**, the viewer closes its right panel while a host side panel
+is open. **D**, a host side panel collapses the catalogue.
+
 ### 16. Private projects on Free: B
 
 Decided 2026-12-02, Cal: **B**. A private project of a Free workspace cannot
@@ -765,9 +778,16 @@ My calls of 2026-12-02, from the mockups of Milestone 23:
 
 **Panel and publish**
 
-- The panel fills the viewer's `sidePanel` slot on desktop and opens as a
-  sheet on compact widths. An agent control in the bar opens it. Its parts
-  live in `@mokly/ui` and take props and callbacks.
+- The panel is a tab of the viewer's right panel, after Inspect and
+  Changes (decision 30 C). An agent control in the bar opens the right panel
+  on that tab. Its parts live in `@mokly/ui` and take props and callbacks.
+- My calls of 2026-12-02 for decision 30 C: `@mokly/viewer` gains one host
+  tab option for its right panel: a host gives an ID, a label, an icon and
+  the content, and the compact dock lists the tab beside Inspect and
+  Changes. The host can select the tab and hears when the reader changes
+  tabs, so that the Agent control opens it. The option names no cloud, so
+  Mokly still never depends on the cloud. The `sidePanel` slot stays for
+  other hosts.
 - Click-to-reference uses the viewer's `startPick` and `onPickEnd`, and the
   instance record's source location.
 - Publish commits as the App's bot and names the member in the commit. When
@@ -781,7 +801,8 @@ My calls of 2026-12-02, from the mockups of Milestone 23:
 
 My calls of 2026-12-02, from the mockups of Milestone 1:
 
-- The panel takes 360px of the `sidePanel` slot on desktop. On a phone it
+- The panel took 360px of the `sidePanel` slot on desktop, before
+  decision 30 C replaced it with a tab. On a phone it
   opens as the package's `FloatingPanel` bottom sheet at its compact height,
   so that a strip of the stage stays visible for a pick. It opens at its
   expanded height where a notice or a refusal stands under the log.
@@ -882,11 +903,11 @@ Depends on: 1
       the logins that each kind of machine uses (decision 15). Add the same
       kinds to the member's Agents pane in `settings-dialog.md`.
 - [x] Add Contents write and the commit rules to `github-app.md`.
-- [ ] Add to `viewer-chrome.md`, which holds the agent control and the
-      `sidePanel` use, whether the viewer closes its own right panel while
-      the agents panel is open (decision 30). The login panes are in
-      `settings-dialog.md`, and the compact bar keeps the agent glyph before
-      More.
+- [ ] Change `viewer-chrome.md` and `viewer-chrome-agent.md` from the
+      `sidePanel` use to the Agent tab of the right panel (decision 30 C).
+      Add the host tab option to `mokly-viewer-api.md` and `mokly-viewer.md`,
+      with a status line. The login panes are in `settings-dialog.md`, and
+      the compact bar keeps the agent glyph before More.
 - [ ] List the Connect drawings of the member's Agents pane in
       `product-mockups-settings.md`, with the kinds of login that decision 15
       keeps. The rest of this TODO is done.
@@ -1063,13 +1084,13 @@ Depends on: 10, and the release of local mode milestones 3 to 5
 
 Tags: ui
 
-Depends on: 1, 11, 12, 23
+Depends on: 1, 11, 12, 23, 24, 25
 
 - [ ] Add the panel parts to `@mokly/ui`, and build the connect screens
       that `mokly-connect` Milestone 1 draws.
 - [ ] Add the app container that reads the session, the notices and the
-      picked element, and fills `sidePanel`. It polls every 3 seconds until
-      Milestone 5 lands.
+      picked element, and fills the Agent tab of Milestone 25. It polls
+      every 3 seconds until Milestone 5 lands.
 - [ ] Add the credit notices.
 - [ ] Add the Agent control to the app's bar, as the drawings draw it.
   - [ ] Move Agent's label rule from
@@ -1223,6 +1244,43 @@ milestones 7 and 13.
 
 The check logs and the smoke-test screenshots are in
 `.context/agents-panel/mockups/m23/`.
+
+## Milestone 24: Mockups of the Agent tab
+
+Tags: mockup
+
+Depends on: 1, 23
+
+Decision 30 C moves the panel from the `sidePanel` slot into a tab of the
+viewer's right panel. Redraw every panel drawing for it.
+
+- [ ] Redraw the agents panel as an Agent tab after Inspect and Changes, on
+      desktop, and in the compact dock and its sheet on a phone.
+- [ ] Draw the pick: the reader clicks Pick in the Agent tab, picks an
+      element on the frame, and the element chip shows in the composer.
+- [ ] Draw how the Agent control of the bar opens the right panel on the
+      Agent tab.
+- [ ] Update the panel inventory in `product-mockups-viewer-agent.md`.
+- [ ] Run the mockup checks named in `docs/mockups/README.md`. Smoke-test
+      the changed pages.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      mockups show.
+
+## Milestone 25: A host tab in the viewer's right panel
+
+Tags: ui
+
+Depends on: 2, 24
+
+The MIT `@mokly/viewer` and `@mokly/ui` packages gain the host tab option of
+decision 30 C. No cloud code changes in this milestone.
+
+- [ ] Add the host tab to the right panel's tabs and to the compact dock in
+      `@mokly/ui`, with props and callbacks only.
+- [ ] Add the host tab option, the selected tab, and the tab change
+      callback to `@mokly/viewer`, with tests.
+- [ ] Add the option to the example catalogue's design mockups under
+      `examples/basic/specs/design` if the viewer draws something new.
 
 ## Milestone 22: Verification, commit, review, and pull request
 
