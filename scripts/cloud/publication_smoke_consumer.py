@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 import json
 from pathlib import Path
+import re
 import subprocess
 
 from publication_smoke_fixture import cli_result, fixture_environment
@@ -45,12 +46,41 @@ def _cutoff(published, now):
     return cutoff.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 
-def install_published_cli(workspace, now=None):
+def _release(version):
+    """A SemVer release as numbers, without its pre-release or build part."""
+    return tuple(int(part) for part in re.split(r"[-+]", version, maxsplit=1)[0].split("."))
+
+
+def minimum_cli_version(root):
+    """The cloud's CLI floor, `MIN_MOKLY_VERSION` of the build sandbox."""
+    source = (root / "crates/mkc-build-sandbox/src/versions.rs").read_text(encoding="utf8")
+    match = re.search(r'pub const MIN_MOKLY_VERSION: &str = "([^"]+)";', source)
+    if not match:
+        raise AssertionError("MIN_MOKLY_VERSION is missing from the build sandbox")
+    return match.group(1)
+
+
+def workspace_cli(root):
+    """The workspace CLI, which stands in for npm `latest` below the floor."""
+    version = json.loads((root / "packages/mokly/package.json").read_bytes())["version"]
+    print("Workspace CLI used: @mokly/mokly@" + version)
+    return PublishedCli(root, root / "packages/mokly/bin/mokly.mjs", version)
+
+
+def install_published_cli(workspace, now=None, floor=None):
+    """
+    Install npm `latest` in its own prefix. With a `floor`, return nothing
+    when `latest` is below it, because the cloud refuses that release until
+    the first release at the floor ships.
+    """
     installation = workspace / "consumer"
     installation.mkdir(parents=True)
     (installation / "package.json").write_text(json.dumps({"private": True, "type": "module"}) + "\n")
     environment = fixture_environment(workspace)
     version, published = _latest_release(installation, environment)
+    if floor is not None and _release(version) < _release(floor):
+        print(f"Published CLI @mokly/mokly@{version} is below the cloud floor {floor}")
+        return None
     # The install admits only packages published an hour ago or earlier, so a
     # third-party release that npm finishes within that hour cannot be half
     # present. The CLI publishes last in its own release, so the cutoff never

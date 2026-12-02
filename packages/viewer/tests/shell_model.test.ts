@@ -13,7 +13,7 @@ import {
   heldDetails,
   indexFixture,
   shellModelFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_v10_fixture.js";
 
 const HOME = "product/browse/home";
 const RETIRED =

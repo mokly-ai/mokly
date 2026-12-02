@@ -51,15 +51,7 @@ function navRows(
   return nodes.map((node) =>
     node.kind === "group"
       ? navFolder(node, depth, sectionId, source)
-      : navLeaf(
-          node,
-          depth,
-          sectionId,
-          source,
-          node.members
-            ? navRows(node.members, depth + 1, sectionId, source)
-            : [],
-        ),
+      : navLeaf(node, depth, source),
   );
 }
 

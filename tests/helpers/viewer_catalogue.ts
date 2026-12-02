@@ -31,7 +31,7 @@ function fixtureJson(name: string): unknown {
   );
 }
 
-const index = readCatalogueIndex(fixtureJson("catalogue-v9.json"));
+const index = readCatalogueIndex(fixtureJson("catalogue-v10.json"));
 const detailFixtures = fixtureJson("entry-details-v4.json") as {
   current: Record<string, unknown>;
   removed: Record<string, unknown>;

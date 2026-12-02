@@ -164,6 +164,9 @@ subpaths and exports:
   `ShellResizing` keeps `navigation`.
 - `SavedPropsPanel` of `@mokly/ui/controls-panel` no longer takes `current`,
   `currentHref`, or `onCurrent`, and it draws no Switch to Current action.
+- `NavigationList` of `@mokly/ui/catalogue-tree`. A `NavigationLeaf` no longer
+  takes `list`, because the catalogue tree lists no variants. Inspect's
+  Variants list opens them.
 
 ## Republish hosted catalogues
 
@@ -281,3 +284,22 @@ unreadable file does not change viewer state.
 - Update the viewer and each receiver that validates catalogue versions before
   you deploy a catalogue with these shapes. Mokly Cloud must accept index
   version 9 before it stores a publication of this release.
+
+## Upgrade to catalogue index 10
+
+A folder with its own page now stays a folder row, also when that page is a
+screen or component. When a screen or component is its folder's own page and
+the folder's only member, its row takes the folder's place, unless a folder
+record names the folder. A folder record can set `title` for such a folder.
+The catalogue tree lists no variants. Open a variant from Inspect's Variants
+list.
+
+- `readCatalogueIndex` reads index version 10 only. In the index tree, an
+  entry node holds only its variants. It never holds a folder member, `hidden`,
+  or `order`. A folder's own page is that folder node's first child.
+- `NavigationList` of `@mokly/ui/catalogue-tree` is removed, as the section
+  on `@mokly/ui` imports above says.
+- Update each receiver that validates catalogue versions before you deploy a
+  catalogue of this release. Mokly Cloud accepts index version 10 only.
+- Rebuild and republish every hosted catalogue, because a published index 9
+  catalogue no longer opens in this viewer.

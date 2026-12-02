@@ -18,7 +18,7 @@ import {
   catalogueFixture,
   detailFixture,
   indexFixture,
-} from "./catalogue_v9_fixture.js";
+} from "./catalogue_v10_fixture.js";
 
 const OTHER = "e".repeat(64);
 const signal = new AbortController().signal;

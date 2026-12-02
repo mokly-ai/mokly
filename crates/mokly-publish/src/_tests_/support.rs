@@ -85,9 +85,9 @@ pub(super) fn catalogue(inventory: &BuildInventory, extra: Option<(&str, Bytes)>
     .collect();
     let index = match &inventory.comparison {
         Some(comparison) => {
-            json!({"schemaVersion":9,"base":comparison.base_ref,"baseCommit":comparison.base_sha,"changesStatus":"ready"})
+            json!({"schemaVersion":10,"base":comparison.base_ref,"baseCommit":comparison.base_sha,"changesStatus":"ready"})
         }
-        None => json!({"schemaVersion":9,"base":"origin/main","changesStatus":"unavailable"}),
+        None => json!({"schemaVersion":10,"base":"origin/main","changesStatus":"unavailable"}),
     };
     files.insert(INDEX.to_owned(), serde_json::to_vec(&index).unwrap().into());
     if let Some((path, bytes)) = extra {
