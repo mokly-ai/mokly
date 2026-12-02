@@ -10,6 +10,7 @@ This page belongs to the [`@mokly/viewer` README](../../README.md). It lists the
 | `detail`                             | Function from an entry path and an optional snapshot id to one entry detail v4, its URL, or a promise of either                    |
 | `baseUrl`                            | Required origin root for an object `index`; invalid for a URL `index`                                                              |
 | `frameAdapter`                       | Preview transport; defaults to `sameOriginAdapter()`                                                                               |
+| `transport`                          | Optional `ViewerTransport` for comparison documents and previous-version reads                                                     |
 | `theme`                              | Interface appearance, independent of preview selection; defaults to `"auto"`                                                       |
 | `defaultSelection`                   | Partial initial selection for uncontrolled mode                                                                                    |
 | `selection`                          | Complete host-owned `ViewerSelection`                                                                                              |
@@ -28,6 +29,26 @@ middle of the bar, and `topBarEnd` after the search. `sidePanel` takes
 `{ content, width }`, and `stageOverlay` takes `{ content, pointerEvents }`,
 where the host chooses `"none"` or `"auto"`. `emptyState` replaces only the
 home body when no entry is selected.
+
+### `ViewerTransport`
+
+Import `ViewerRead` and `ViewerTransport` from `@mokly/viewer`. A transport
+takes a `ViewerRead` and returns a `Promise<Response>`. Each read has a copy of
+the requested `url`, an abort `signal`, and a `kind`. Comparison documents
+use `"comparison"`. Previous-version metadata and documents use
+`"previous-version"`.
+
+This example sends the catalogue cookie and passes the signal to Fetch.
+
+```ts
+import type { ViewerTransport } from "@mokly/viewer";
+
+const transport: ViewerTransport = ({ url, signal }) =>
+  fetch(url, { credentials: "include", signal });
+```
+
+The viewer checks the returned response and handles read failures. See
+[Deployment and security](../deployment/README.md).
 
 ## `MoklyViewerHandle`
 

@@ -208,6 +208,10 @@ Without frames, the routed row is keyed on the selection's axes.
 `comparison_request.ts` establishes one row's generation root: a pinned
 catalogue's advertised root without a request, or the root that Serve's
 selection endpoint redirects to, which a HEAD request renews.
+`comparison_context.tsx` supplies the read environment to the shared snapshot
+loader. The embedded environment resolves the host transport for each read.
+Replacing the transport keeps the environment, pending work and accepted
+presentations in place.
 `comparison_row_lifecycle.ts` runs each demanded row on its own. A row without
 a generation gets one request, a loaded row whose key changes renews first,
 and a key change while the row's work runs keeps that work, whose completion
@@ -957,8 +961,10 @@ public catalogue publishes one, so a delivery without that descriptor stays
 quiet. A removed screen uses the route's held, fenced detail. Its stage waits
 for that detail and shows the unavailable state with Retry if the detail fails
 or is rejected. Retry requests the route detail again. Page and document
-previews fetch their own metadata. The stage also waits for its historical
-documents and offers Retry if that request fails. The request fencing lives in
+previews fetch their own metadata. If provided, the host transport receives
+metadata and historical document reads as `previous-version`. The stage
+also waits for its historical documents and offers Retry if a read fails.
+The request fencing lives in
 `use_removed_preview.ts`; it creates the
 shared snapshot-presentation loader for the loaded generation with only the
 `before` side enabled, then fetches and validates the historical document of

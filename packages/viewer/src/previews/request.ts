@@ -14,6 +14,7 @@ import { previewMetadataPath } from "../navigation/routes.js";
 import type { RemovedPreviewData } from "../shell/previews.js";
 
 import { pageContent, screenContent } from "./content.js";
+import { readSnapshot, type SnapshotReadEnvironment } from "./presentation.js";
 
 /** One historical screen view rendered in its own canvas frame. */
 export interface PreviewScreenView {
@@ -59,8 +60,7 @@ export interface PreviewDelivery {
 }
 
 /** Fetch boundary supplied by the shell that owns the preview. */
-export interface PreviewRequestEnvironment {
-  fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
+export interface PreviewRequestEnvironment extends SnapshotReadEnvironment {
   deploymentCheck?: DeploymentCheck;
 }
 
@@ -141,7 +141,7 @@ async function pageRequest(
   signal: AbortSignal,
 ): Promise<PreviewContent> {
   const { value } = await fetchJson(request.endpoint, signal, (input, init) =>
-    environment.fetch(input, init),
+    readSnapshot(environment, "previous-version", input, { ...init, signal }),
   );
   const parsed = pageContent(data, value, request.generation.href);
   if (!baseMatches(data, parsed.baseCommit)) unavailable();

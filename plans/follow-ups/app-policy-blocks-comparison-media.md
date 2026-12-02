@@ -1,0 +1,41 @@
+# App policy blocks media in comparison documents
+
+- **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-02, from round 2 of the review of the branch `calummoore/element-inspection-host-transport-m10-cin5`, finding 9, which its check moved outside the scope.
+- **Location:** `infra/docker/app-server.mjs:33-46`, the web app's policy and its comment. `packages/desktop/src/config.ts:41-54` and `:68-76`, the desktop shell's catalogue source and policy. `docs/protocol/cloud/viewer.md:120-141`, section "Catalogue Isolation", the policy text and the exact header. `infra/tests/test_app_server.py:95-107`, `infra/scripts/smoke-images.py:108-111`, and `packages/desktop/src/_tests_/config.test.ts:77-79`, which pin the exact policy.
+- **Reason:** The branch that found it changes neither policy, and public comparisons met the same block before that branch.
+- **Category:** Product bug.
+
+- **Terms:**
+  - **Packaged media:** audio and video files that a publication serves from its own host.
+  - **Comparison document:** a page that the viewer reads itself and presents in a script-disabled `srcdoc` frame. Both comparison panes and previous versions are such documents.
+  - **Publication host:** the per-publication host on the catalogue domain that serves a publication's files.
+  - **Current:** the compare mode that shows the current frames, each loaded from the publication host.
+- **Background:**
+  - The viewer presents each comparison document in a `srcdoc` frame with `sandbox="allow-same-origin"` (`packages/ui/src/preview-frame/preview-frame.tsx:106`). So each document inherits the policy of the app page.
+  - `docs/protocol/mokly-comparison-panes.md`, section "Embedded Fetch Set", says that an embedded host must allow the artifact origin for the resources a pane document needs.
+  - The viewer rewrites each relative `src` and `poster` of such a document to an absolute address on the publication host. An absolute address stays as authored (`packages/viewer/src/previews/presentation_url.ts:21-30`).
+  - The web app's policy and the desktop shell's policy list `img-src`, `font-src`, and `style-src` with the catalogue source, but no `media-src`. So audio and video fall back to `default-src 'self'`.
+  - The publication host's own policy allows `media-src 'self'` (`crates/mkc-catalogue-server/src/response.rs:208`, and `docs/protocol/cloud/catalogue-delivery.md:13`). So Current plays packaged media.
+  - Mokly's own strict-policy browser fixture allows `media-src` from the artifact origin (`tests/browser/comparison_viewer_host.ts:98`).
+  - No catalogue in this repository has audio or video today.
+- **Problem:** The browser blocks the packaged media of every comparison document, for public and private catalogues alike. The policy strings at `app-server.mjs:38-46` and `config.ts:68-76` show the missing `media-src`. A video keeps its poster, which loads under `img-src`, but it does not play.
+- **Impact if no action:** Both versions of a comparison lose their media in the same way, so the reader sees a difference only against Current. A reader can then mistake missing playback for a change in the published screen.
+- **Root question:** How does Mokly Cloud show the packaged media of a publication in its comparison documents?
+- **Options:**
+  - **A.** Keep both policies. In `docs/protocol/cloud/viewer.md`, section "Catalogue Isolation", say that comparison documents load no packaged media. Cost: comparisons stay without media. Effort: Small.
+  - **B.** Add `media-src 'self'` and the catalogue source that each policy already uses for `img-src` to the web app's policy and to the desktop shell's policy. The desktop source can be the development source `http://*.localhost:{port}`. Also update the three tests and the smoke script that pin the exact policy, the two comments that list only stylesheets, images and fonts, and the policy text and exact header of `viewer.md`. Check playback with a test entry that has a video, in a public and a private publication of the local stack of `npm run dev:cloud`. A media element without `crossorigin` sends the `SameSite=None` catalogue cookie, so private publications play too. Cost: the policy admits one more resource type from the catalogue domain. Effort: Medium.
+  - **C.** Tie the app's policy for comparison documents to the publication host's own policy. Define one list of the resource types that the publication host allows for its own pages, and build the web and desktop policies from it with their catalogue source. The protocol states the rule, not the exact string. Cost: a protocol change and a shared definition across Rust, the app server, and the desktop shell. Effort: Large.
+- **Left out:**
+  - Serving the comparison frames from the publication host loses the app's same-origin access to them, which the comparison needs for measurement and scrolling.
+  - A placeholder for blocked media in the viewer fails the goal, because the reader still sees no media.
+  - Reading the media through the host transport needs the viewer to fetch each file itself and serve it from a `blob:` address, which also needs a `media-src` change, so B is better on every point.
+- **Wider fix:** C. It ties the app's list to the publication host's policy, so a resource type that the host allows cannot be missing from the app again.
+- **Previous examples:** The web fonts of the same documents, which load in CORS mode without the catalogue cookie, are a limit in `docs/protocol/cloud/viewer.md:42-48`, section "Private Artifact Limit".
+- **Related:**
+  - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, same sections: its location names the sections "Private Artifact Limit" and "Catalogue Isolation" of `viewer.md`, and it states the web-font limit of the same documents.
+  - `plans/follow-ups/preview-sample-project-needs-log-access.md`, same check: it defines the private artifact limit as the web fonts only, and option B's check can run in its private sample project.
+  - `plans/follow-ups/private-frames-break-after-cookie-expiry.md`, same cause under option B: private media reads then use the 300-second cookie, which a media read does not renew.
+- **Recommendation:** B. It restores playback within the catalogue domain at Medium effort. C best protects against a missing resource type later.
+- **Action:** ask the user, because B changes the exact policy that `docs/protocol/cloud/viewer.md` states.

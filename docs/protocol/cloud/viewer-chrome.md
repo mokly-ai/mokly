@@ -1,7 +1,5 @@
 # Viewer Chrome
 
-Status: The app still fills `stageOverlay` after a failed private comparison, until [Milestone 11 of the element inspection plan](../../../plans/element-inspection.md#milestone-11-private-comparisons-in-mokly-clouds-app) removes that overlay.
-
 This is the slot and publication-chrome sub-contract of [Viewer](./viewer.md).
 The slots are those of the workspace `@mokly/viewer` of
 [Viewer host](./viewer-host.md). The account trigger, the account menu and its

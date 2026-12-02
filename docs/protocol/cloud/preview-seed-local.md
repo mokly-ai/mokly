@@ -1,7 +1,5 @@
 # Local Preview Seed
 
-Status: The local stack still covers the private comparison with an overlay, until [Milestone 11 of the element inspection plan](../../../plans/element-inspection.md#milestone-11-private-comparisons-in-mokly-clouds-app) loads it through the host transport.
-
 This sub-contract of [Preview seed](./preview-seed.md) defines the local
 preview account and the local capture and seed commands.
 

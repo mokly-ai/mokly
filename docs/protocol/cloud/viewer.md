@@ -1,6 +1,6 @@
 # Publication Viewer
 
-Status: The app reads private comparisons and previous versions without the cookie, and covers a failed private comparison with an overlay, until [Milestone 10 of the element inspection plan](../../../plans/element-inspection.md#milestone-10-host-transport-for-the-viewers-own-reads) adds the host transport and [Milestone 11](../../../plans/element-inspection.md#milestone-11-private-comparisons-in-mokly-clouds-app) removes the overlay.
+Status: The package reads no element maps and offers no element inspection yet, until [Milestone 7 of the element inspection plan](../../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) and [Milestone 8](../../../plans/element-inspection.md#milestone-8-element-selection-ui) add them.
 
 The viewer is the application: once signed in with a project, the user is
 always inside it, and one viewer serves standalone browsing and pull request
@@ -47,9 +47,13 @@ sends same-origin cookies, but needs a cookie in its own browser store. Cloud
 must not patch the package, replace global `fetch`, deep-import internals or
 expose private files.
 
-A private read that still fails shows the package's own failure state with
-its **Try again**. Decision: no app overlay for a failed private read, because
-the package's failure state already names the failure and offers Try again.
+A detail read or a transport read that still fails shows the package's own
+state for that read, as the
+[comparison panes](../mokly-comparison-panes.md#lifecycle),
+[removed previews](../mokly-removed-previews.md#behavior) and
+[element map](../mokly-element-map.md#reads) contracts define. Decision: no
+app overlay for a failed private read, because the package's own state already
+names the failure and offers its recovery.
 
 Decision: the blocked-cookie message of
 [Catalogue isolation](#catalogue-isolation) does not offer the catalogue in a
