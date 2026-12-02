@@ -11,11 +11,41 @@ use mokly_html::composition::Composed;
 use mokly_model::usage::CatalogueUsage;
 use unimock::{MockFn, Unimock, matching};
 
+use crate::render_identity::NativeIdentityMock;
 use crate::render_pending::StoreObserverMock;
 use crate::render_store::DocumentBackendMock;
 use crate::render_store::WriteOutcome;
+use crate::render_writer_control::{Preparation, Startup};
 
 use super::{DocumentWriter, WriterLimits};
+
+fn startup() -> Startup {
+    Startup {
+        identity: Arc::new(Unimock::new(
+            NativeIdentityMock::current
+                .each_call(matching!())
+                .returns(Some([7; 32])),
+        )),
+        context: "build".into(),
+    }
+}
+
+#[test]
+fn one_shot_constructor_accepts_an_immediate_offer() {
+    let writer = DocumentWriter::one_shot(
+        Arc::new(Unimock::new(())),
+        Arc::new(MemoryCache::new(0, 0)),
+        WriterLimits::default(),
+        Arc::new(Unimock::new(
+            StoreObserverMock::state.each_call(matching!(_)).returns(()),
+        )),
+        startup(),
+    );
+    let key = NodeKey("first".into());
+    let offered = writer.offer(StoreKey::new(&key, "build"), key);
+    writer.shutdown();
+    assert_eq!(offered, OfferOutcome::Queued);
+}
 
 fn end_command(success: bool) -> (usize, usize) {
     let cache = Arc::new(MemoryCache::new(256 * 1024 * 1024, 128 * 1024 * 1024));
@@ -53,6 +83,9 @@ fn end_command(success: bool) -> (usize, usize) {
                 }
                 WriteOutcome::Written(batch.documents())
             })),
+        DocumentBackendMock::finish
+            .next_call(matching!())
+            .returns(Ok(())),
     )));
     let (idle, waiting) = mpsc::channel();
     let ending = Arc::new(AtomicBool::new(false));
@@ -72,7 +105,7 @@ fn end_command(success: bool) -> (usize, usize) {
         cache,
         WriterLimits::default(),
         observer,
-        None,
+        Some(Preparation::OneShot(startup())),
         Some(idle),
     );
     waiting.recv().unwrap();

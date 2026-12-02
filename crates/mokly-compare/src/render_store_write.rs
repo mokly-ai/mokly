@@ -82,7 +82,7 @@ impl CachedDocuments {
                     }
                 }
                 if fault {
-                    self.enabled.store(false, Ordering::Release);
+                    self.disable();
                     WriteOutcome::WrittenWithStoreFault(built.documents())
                 } else {
                     WriteOutcome::Written(built.documents())
@@ -90,7 +90,7 @@ impl CachedDocuments {
             }
             Ok(_) | Err(Error::Cancelled | Error::CacheLimit { .. }) => WriteOutcome::Skipped,
             Err(_) => {
-                self.enabled.store(false, Ordering::Release);
+                self.disable();
                 WriteOutcome::Unavailable
             }
         }

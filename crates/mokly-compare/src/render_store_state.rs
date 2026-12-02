@@ -33,7 +33,7 @@ impl CachedDocuments {
             .unwrap_or_else(|error| error.into_inner())
             .pop_front();
         if store_fault {
-            self.enabled.store(false, Ordering::Release);
+            self.disable();
             entry_fault.map_or(
                 ReadOutcome::Unavailable,
                 ReadOutcome::RejectedWithStoreFault,
@@ -47,7 +47,7 @@ impl CachedDocuments {
         if matches!(error, Error::Cancelled) {
             return ReadOutcome::Miss;
         }
-        if !self.enabled.swap(false, Ordering::AcqRel) {
+        if !self.disable() {
             return ReadOutcome::Miss;
         }
         self.faults
@@ -60,6 +60,14 @@ impl CachedDocuments {
             )
     }
 
+    pub(crate) fn disable(&self) -> bool {
+        let enabled = self.enabled.swap(false, Ordering::AcqRel);
+        if enabled {
+            self.cache.release_leases();
+        }
+        enabled
+    }
+
     pub(crate) fn reject(
         &self,
         segment: &str,
@@ -69,7 +77,7 @@ impl CachedDocuments {
         match self.cache.invalidate(segment, token) {
             Err(Error::Cancelled) => ReadOutcome::Miss,
             Err(_) => {
-                self.enabled.store(false, Ordering::Release);
+                self.disable();
                 ReadOutcome::RejectedWithStoreFault(fault)
             }
             Ok(_) => ReadOutcome::Rejected(fault),

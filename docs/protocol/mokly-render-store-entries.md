@@ -45,3 +45,6 @@ read. After an entry fault, Mokly tries once, without waiting, to remove the
 rejected entry, under the removal rule of the bundle cache. The
 [cache warnings](./mokly-terminal-cache.md#cache-warnings) give the text of
 both warnings.
+
+When a store fault turns off the store, a `build` or `publish` immediately
+releases all its command leases.

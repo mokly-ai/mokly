@@ -118,13 +118,15 @@ gives a cache location. The
 [bundle cache contract](../../docs/protocol/mokly-base-cache.md#bundle-entries)
 owns the entry format, the fault classes, the locks, and the bound.
 
-`RenderDisk` implements `SegmentCache` over the `renders` kind of the same
-namespace. It shares the receipts, the durable publication, the stripes, and
-the eviction of the bundle kind, under its own fixed bound of 2 GiB,
+`RenderDisk` implements `SegmentCache` in `renders/v2/` under the same
+namespace. It uses the bundle kind's receipts, durable publication, and
+eviction rules under its own fixed bound of 2 GiB,
 `render_store::CAPACITY`. `CachedDocuments` implements `DocumentBackend` over
 it. Each entry is one segment of at most 64 documents and 2 MiB, keyed by the
 digest of its bytes. A process inventories the kind once, evicts it back to
-the bound, and checks each whole segment. Serve then indexes at most 16,384
+the bound, and checks each whole segment. On this open, it also tries to
+remove unversioned render data under the legacy entry and state locks.
+Serve then indexes at most 16,384
 documents, from the most recently used segment down.
 `CachedDocuments::for_command` lifts that limit for `build` and `publish`, so
 they index every stored document. Each read then checks the identity of its
@@ -135,13 +137,15 @@ scans the kind to make room under the bound.
 `RenderDisk::with_command_leases` gives the render kind of a `build` or
 `publish` the command leases of the private `render_leases` module. The
 command holds a shared lease on each segment that it reads or publishes until
-it ends. Eviction, a replacement, and the removal of a rejected entry take the
-lease of their segment exclusively, so they skip a held segment. A lease locks
-the whole stripe of its segment, so these operations, in every process, also
-skip each other segment whose key starts with the same byte. When held stripes
+it ends or a store fault turns off the store. Reads and writes share one open
+handle per held stripe. Each segment has a separate publication token.
+Rejection removes its matching hold, and the last hold closes the stripe.
+Eviction, replacement, and rejected-entry removal take the stripe exclusively.
+They skip each segment whose stripe the command holds. When held stripes
 leave no room, a publication of the command still proceeds, and the store
-passes its bound. `DocumentBackend::finish` releases the leases after the
-writer joins, and then evicts the kind back to the bound through a `DiskCache`
+passes its bound. A store fault releases all command leases at once.
+`DocumentBackend::finish` releases any remaining leases after the writer
+joins, and then evicts the kind back to the bound through a `DiskCache`
 that no command cancellation stops, so a failed or cancelled command also
 cleans up. A namespace lock that another process holds skips that eviction,
 and a later open or publication evicts instead.
@@ -160,9 +164,10 @@ buffers in `StoreMemory`.
 `DocumentWriter::prepared` starts that thread with its writes paused. The
 thread first prepares the native identity of its `Startup` and the index, and
 `resume` then releases the writes. Serve uses this start.
-`DocumentWriter::one_shot` starts the writer of a `build` or `publish`. It
-prepares the identity and the index on the calling thread before the command
-renders, and it admits each write at once. Through
+`one_shot_store` starts the disk-backed writer of a `build` or `publish`. It
+prepares the identity and the index on the calling thread. The constructor
+returns after the writer first waits for work or exits. The writer admits
+each write at once. Through
 `DocumentStore::writes_during_capture`, it lets a capture offer a view before
 the whole side passes validation, and it lets a comparison read offer a view
 that renders again, under the offer rules of `mokly-graph`. The
@@ -185,9 +190,9 @@ from `render_leases::lock_path`, selected by the same `stripe` function. So the
 lock files of the render kind stay bounded. The source and dependency kinds
 keep one lock file for each key, because their callers wait for locks and hold
 long leases. A shared stripe there could make a build wait for an unrelated
-lease, or for its own. The stripe layouts are fixed for the `bundles` and
-`renders` directories, because every release must use the same lock file for
-an entry. A later layout needs a new directory.
+lease, or for its own. Every release that shares a cache directory must use
+the same lock layout, including which locks protect an entry. An incompatible
+layout requires a new directory, as with `renders/v2/` for command leases.
 
 `DependencyTiers` implements `dyn Dependencies`. `InputReader` and
 `WorkingInputs` read manifests and lockfiles from the base blobs and from the
@@ -673,10 +678,11 @@ dependencies, and no test uses the internet.
 - [`src/render_store.rs`](./src/render_store.rs) defines `RenderDisk`,
   `SegmentCache`, `CachedDocuments`, `DocumentBackend`, `WriteOutcome`, and
   `CAPACITY`, the render kind and its document backend.
-  `RenderDisk::with_command_leases` and `CachedDocuments::for_command` set up
-  the store of a `build` or `publish`. The private
+  `one_shot_store` sets up the disk, command leases, full index, and writer
+  of a `build` or `publish` under `OneShotOptions`. The private
   [`src/render_disk.rs`](./src/render_disk.rs) runs the one inventory, which
-  evicts back to the bound, and takes the command lease of each read. The
+  evicts back to the bound, cleans the legacy layout, and takes the command
+  lease of each read. The
   private [`src/render_leases.rs`](./src/render_leases.rs) holds the command
   leases and releases them before the final eviction.
   [`src/render_store_state.rs`](./src/render_store_state.rs) prepares the
@@ -708,8 +714,8 @@ dependencies, and no test uses the internet.
 - [`src/render_writer_control.rs`](./src/render_writer_control.rs) defines
   `Startup`, `DocumentWriter::prepared`, the paused writer start of Serve,
   which prepares the identity and the index on the writer thread, and
-  `DocumentWriter::one_shot`, the writer start of `build` and `publish`, which
-  prepares them before the command renders. It also defines
+  the one-shot writer startup, which prepares them before the command renders
+  and waits for the writer to reach its first idle state. It also defines
   `DocumentWriter::activity`, `DocumentWriter::bind_readiness`,
   `DocumentWriter::finish`, which drains the held writes, and
   `DocumentWriter::shutdown`, which drops them.

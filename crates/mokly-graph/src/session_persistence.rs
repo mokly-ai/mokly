@@ -15,7 +15,7 @@ impl Session {
         }
     }
 
-    /// Remember the completed closure walk so a later one-shot read can reuse it.
+    /// Remember that the side validated this route, so a checked rerender can be offered.
     pub(crate) fn offer_validated_document(&self, route: &str) {
         if self.writes_during_capture() {
             self.state
@@ -27,7 +27,7 @@ impl Session {
         self.offer_document(route);
     }
 
-    /// Offer a fresh composition after its link checks and this generation's closure walk.
+    /// Offer a checked rerender when the route has already passed side validation.
     pub(crate) fn offer_comparison_document(&self, route: &str) {
         let validated = self
             .state
@@ -40,7 +40,7 @@ impl Session {
         }
     }
 
-    fn writes_during_capture(&self) -> bool {
+    pub(crate) fn writes_during_capture(&self) -> bool {
         self.state
             .inputs
             .persistence
@@ -88,14 +88,18 @@ impl Session {
         ))
     }
 
-    fn offer_document(&self, route: &str) {
-        let key = self
-            .state
+    pub(crate) fn take_fresh_key(&self, route: &str) -> Option<StoreKey> {
+        self.state
             .fresh
             .lock()
             .unwrap_or_else(|error| error.into_inner())
-            .remove(&self.state.plans[route].key.0);
-        if let (Some(key), Some(persistence)) = (key, &self.state.inputs.persistence) {
+            .remove(&self.state.plans[route].key.0)
+    }
+
+    fn offer_document(&self, route: &str) {
+        if let (Some(key), Some(persistence)) =
+            (self.take_fresh_key(route), &self.state.inputs.persistence)
+        {
             persistence
                 .store
                 .offer(key, self.state.plans[route].key.clone());

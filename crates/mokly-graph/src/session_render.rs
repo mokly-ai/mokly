@@ -2,6 +2,7 @@
 
 use std::sync::{Arc, Weak};
 
+use mokly_html::composition::Composed;
 use mokly_model::axes::Viewport;
 
 use crate::cache::Artifact;
@@ -47,7 +48,7 @@ impl Session {
         self.read_composition(route).map(|(artifact, _)| artifact)
     }
 
-    /// Read a composition and report whether this read produced a fresh store candidate.
+    /// Read a composition and report whether this read rendered it from sources.
     #[tracing::instrument(
         name = "render.document",
         skip_all,
@@ -57,11 +58,36 @@ impl Session {
     pub(crate) fn read_composition(&self, route: &str) -> Result<(Arc<Artifact>, bool)> {
         match self.raw_lookup(route)? {
             DocumentRead::Hit(artifact) => Ok((artifact, false)),
-            DocumentRead::Miss(key) => {
-                let fresh = key.is_some();
-                Ok((self.compose_miss(route, key, None)?, fresh))
+            DocumentRead::Miss(key) => Ok((self.compose_miss(route, key, None)?, true)),
+        }
+    }
+
+    pub(crate) fn read_comparison_document(&self, route: &str) -> Result<Arc<Artifact>> {
+        let (artifact, fresh) = self.read_composition(route)?;
+        let mut closure = None;
+        if let Some(document) = &artifact.document {
+            if fresh && self.writes_during_capture() {
+                let Ok(walked) = self.walk_document(route, document, &Unrecorded) else {
+                    self.take_fresh_key(route);
+                    return Ok(artifact);
+                };
+                closure = Some(walked);
+            }
+            if let Err(error) = validation::links(self, &document.links) {
+                if closure.is_some() {
+                    self.take_fresh_key(route);
+                }
+                return Err(error);
             }
         }
+        self.state
+            .cache
+            .insert(self.state.plans[route].key.clone(), artifact.clone());
+        if let Some(closure) = closure {
+            self.record_closure_files(route, &closure);
+            self.offer_comparison_document(route);
+        }
+        Ok(artifact)
     }
 
     pub(crate) fn finish_artifact(
@@ -80,13 +106,7 @@ impl Session {
             .document
             .as_ref()
             .expect("rendered document artifacts carry their composed tree");
-        let closure = match self.walker().collect_recorded(
-            route,
-            &document.tree,
-            &document.resources,
-            self.viewer_fonts(route),
-            walk,
-        ) {
+        let closure = match self.walk_document(route, document, walk) {
             Ok(closure) => closure,
             Err(source) => {
                 return Err(GraphError::Attempt {
@@ -111,10 +131,7 @@ impl Session {
         self.state
             .cache
             .insert(self.state.plans[route].key.clone(), composed);
-        let key = &self.state.plans[route].key.0;
-        for path in &closure.files {
-            self.state.inputs.closures.record(key, path);
-        }
+        self.record_closure_files(route, &closure);
         self.offer_validated_document(route);
         if let Some(steps) = recorder.and_then(PassRecorder::finish) {
             let closure = ClosureFacts {
@@ -127,6 +144,28 @@ impl Session {
                 .insert(route, WalkRecord { steps, closure });
         }
         Ok(artifact)
+    }
+
+    fn walk_document(
+        &self,
+        route: &str,
+        document: &Composed,
+        recorder: &dyn ValidationRecorder,
+    ) -> Result<Closure> {
+        self.walker().collect_recorded(
+            route,
+            &document.tree,
+            &document.resources,
+            self.viewer_fonts(route),
+            recorder,
+        )
+    }
+
+    fn record_closure_files(&self, route: &str, closure: &Closure) {
+        let key = &self.state.plans[route].key.0;
+        for path in &closure.files {
+            self.state.inputs.closures.record(key, path);
+        }
     }
 }
 

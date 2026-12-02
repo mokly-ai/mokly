@@ -2,7 +2,6 @@
 
 use std::mem;
 use std::sync::atomic::Ordering;
-use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::thread::JoinHandle;
 
@@ -180,14 +179,9 @@ pub(crate) fn run(
     backend: Arc<dyn DocumentBackend>,
     limits: WriterLimits,
     observer: Arc<dyn StoreObserver>,
-    idle: Option<Sender<()>>,
+    waiting: &mut dyn FnMut(),
     cancellation: Option<&dyn NativeIdentity>,
 ) {
-    let waiting = || {
-        if let Some(idle) = &idle {
-            let _ = idle.send(());
-        }
-    };
     loop {
         let (epoch, closed, allowed) = shared.admission.status();
         if closed || cancellation.is_some_and(NativeIdentity::cancelled) {

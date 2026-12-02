@@ -17,7 +17,7 @@ use mokly_publish::runtime;
 use mokly_publish::snapshot::Prepared;
 use mokly_sidecar::pool::SidecarPool;
 
-use crate::render_store_runtime::CommandDocuments;
+use crate::render_store_runtime::{self, CommandDocuments};
 use crate::static_runtime::{self, Context, PublicationInput};
 
 pub(super) struct Output {
@@ -72,6 +72,10 @@ impl StaticOutput for Output {
         self.phases.start(Phase::PreparingUpload);
         let source = Arc::new(InstalledBlobs::open(&artifact.directory).publication()?);
         Ok(Arc::new(Prepared::new(artifact, source).publication()?))
+    }
+
+    fn complete(&self) {
+        render_store_runtime::finish(&self.documents, true, self.cancellation.as_ref());
     }
 }
 

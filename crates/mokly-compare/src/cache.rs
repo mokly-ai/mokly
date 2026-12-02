@@ -177,7 +177,7 @@ impl Cache for DiskCache {
                 path: self.root.join(key),
             });
         }
-        let namespace = self.root.join(kind.directory());
+        let namespace = kind.namespace(&self.root);
         for path in [
             &namespace,
             &namespace.join("locks"),
@@ -205,7 +205,7 @@ impl Cache for DiskCache {
                 path: self.root.join(key),
             });
         }
-        let namespace = self.root.join(kind.directory());
+        let namespace = kind.namespace(&self.root);
         if !self.storage.directory(&namespace.join("entries"))?
             || !self.storage.directory(&namespace.join("locks"))?
         {

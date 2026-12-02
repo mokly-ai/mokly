@@ -2,9 +2,12 @@
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(any(test, feature = "mock"))]
+use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
 use arc_swap::ArcSwapOption;
+use mokly_graph::cache::RenderCache;
 use mokly_graph::document_store::{EntryFault, ReadOutcome, StoreKey};
 use mokly_sidecar::bundle_store::RecordToken;
 
@@ -12,12 +15,63 @@ use crate::bundle_cache_types::{Mutation, RawRead};
 use crate::cache::DiskCache;
 use crate::error::Result;
 use crate::render_leases::RenderLeases;
+use crate::render_pending::StoreObserver;
 use crate::render_segment_buffer::BuiltSegment;
+use crate::render_writer::{DocumentWriter, WriterLimits};
+use crate::render_writer_control::{Preparation, Startup};
 
 /// Fixed production disk bound, independent of the process render cache.
 pub const CAPACITY: u64 = 2 * 1024 * 1024 * 1024;
 
 const SERVE_INDEX_LIMIT: usize = 16_384;
+
+/// Disk and writer limits for a build or publication.
+pub struct OneShotOptions {
+    /// Retained segment bytes before command holds.
+    pub capacity: u64,
+    /// Pending key and segment encoding limits.
+    pub writer: WriterLimits,
+    /// Observe each time the writer waits for work without the pending lock.
+    #[cfg(any(test, feature = "mock"))]
+    pub idle: Option<Sender<()>>,
+}
+
+impl Default for OneShotOptions {
+    fn default() -> Self {
+        Self {
+            capacity: CAPACITY,
+            writer: WriterLimits::default(),
+            #[cfg(any(test, feature = "mock"))]
+            idle: None,
+        }
+    }
+}
+
+/// Open a one-shot disk store, hold its segments, and start its command writer.
+pub fn one_shot_store(
+    active: Arc<DiskCache>,
+    cleanup: Arc<DiskCache>,
+    version: String,
+    cache: Arc<dyn RenderCache>,
+    options: OneShotOptions,
+    observer: Arc<dyn StoreObserver>,
+    startup: Startup,
+) -> DocumentWriter {
+    let disk = RenderDisk::new(active, options.capacity).with_command_leases(cleanup);
+    let backend = Arc::new(CachedDocuments::new(Arc::new(disk), version).for_command());
+    #[cfg(any(test, feature = "mock"))]
+    let idle = options.idle;
+    #[cfg(not(any(test, feature = "mock")))]
+    let idle = None;
+    DocumentWriter::start(
+        backend,
+        cache,
+        options.writer,
+        observer,
+        Some(Preparation::OneShot(startup)),
+        idle,
+    )
+}
 
 /// A completed optional segment write.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -49,6 +103,8 @@ pub trait SegmentCache: Send + Sync {
     }
     /// Reject only the observed publication.
     fn invalidate(&self, key: &str, token: Option<RecordToken>) -> Result<Mutation>;
+    /// Release command holds immediately when this store cannot be used again.
+    fn release_leases(&self) {}
     /// Release command leases and restore the retained bound.
     fn finish(&self) -> Result<()> {
         Ok(())

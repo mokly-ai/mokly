@@ -1,6 +1,7 @@
 //! Bounded raw bundle-cache IO behind the shared storage and lock boundaries.
 
 use std::io::{Read, Seek};
+use std::path::{Path, PathBuf};
 
 use mokly_platform::locks::FileLock;
 use mokly_sidecar::bundle_outcomes::SkipReason;
@@ -12,6 +13,16 @@ use crate::error::{Error, Result};
 pub(crate) const CAPACITY: u64 = 512 * 1024 * 1024;
 /// Space reserved for one bounded completion receipt.
 pub(crate) const RECEIPT_BYTES: u64 = 1024;
+
+/// Directory that holds complete entries in a raw cache namespace.
+pub fn entries_path(namespace: &Path) -> PathBuf {
+    namespace.join("entries")
+}
+
+/// Payload path in a raw cache entry or staging directory.
+pub fn data_path(entry: &Path) -> PathBuf {
+    entry.join("data").join("bundle.json")
+}
 
 /// Streaming input that can return to its payload after digest verification.
 pub trait BundleInput: Read + Seek + Send + Sync {}

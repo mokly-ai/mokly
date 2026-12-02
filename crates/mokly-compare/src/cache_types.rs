@@ -24,14 +24,19 @@ pub enum Kind {
 }
 
 impl Kind {
-    pub(crate) fn directory(self) -> &'static str {
+    /// Get the cache namespace of this kind under a repository's cache root.
+    pub fn namespace(self, root: &Path) -> PathBuf {
         match self {
-            Self::Sources => "sources",
-            Self::Dependencies => "dependencies",
-            Self::Bundles => "bundles",
-            Self::Renders => "renders",
+            Self::Sources => root.join("sources"),
+            Self::Dependencies => root.join("dependencies"),
+            Self::Bundles => root.join("bundles"),
+            Self::Renders => legacy_render_namespace(root).join("v2"),
         }
     }
+}
+
+pub(crate) fn legacy_render_namespace(root: &Path) -> PathBuf {
+    root.join("renders")
 }
 
 /// Receipt written only after a cache entry is complete.

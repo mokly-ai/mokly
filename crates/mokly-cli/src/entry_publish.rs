@@ -174,7 +174,9 @@ pub(super) fn run(
         }
     };
     let result = runtime.block_on(command.run(&options, &settings, &cancellation));
-    render_store_runtime::finish(&documents, result.is_ok(), interrupts.cancellation.as_ref());
+    if result.is_err() {
+        render_store_runtime::finish(&documents, false, interrupts.cancellation.as_ref());
+    }
     lines.clear();
     match result {
         Ok(receipt) => {

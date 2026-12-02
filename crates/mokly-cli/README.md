@@ -122,7 +122,7 @@ offer nothing to the bundle cache. The base side of Serve, `build`, and
 
 Every command also composes the
 [render store](../../docs/protocol/mokly-render-store.md). `render_store_runtime`
-builds one `DocumentWriter` over the `renders` kind at the same cache location,
+builds one `DocumentWriter` over `renders/v2/` at the same cache location,
 with the `CAPACITY` bound, and `Runtime::with_document_store` gives it to the
 head and base graphs. In Serve, the writer reads the native build identity and
 indexes the store while Serve starts. `serve_changes` calls `resume` after each
@@ -136,15 +136,15 @@ diagnostics, and its state reaches `--debug-timings` as `render.store` records.
 
 In `build` and `publish`, `static_setup` opens the store once per command with
 the `OneShot` lifetime, after the rendering services exist and before the head
-renders. `DocumentWriter::one_shot` prepares the identity and the index on
-that thread, and the writer then starts each write at once, with no wait for
-Changes or idle work. The store holds each entry that the command reads or
-writes until the command ends, also above its bound. `CommandDocuments` keeps
-the writer for the whole command, so `publish` keeps it through the upload.
-When the command ends, `render_store_runtime::finish` drains the held writes
-of a success and drops them after a failure or a cancellation. In both cases
-the writer joins, and the store releases the held entries and tries once,
-without a wait, to evict back to its bound.
+renders. The `mokly-compare` constructor prepares the identity and the index
+on that thread, and it returns after the writer first waits for work or exits.
+The writer then starts each write as it arrives. The store holds each entry
+that the command reads or writes, also above its bound, until the command
+ends or a store fault turns the store off. `CommandDocuments` keeps the writer
+for the whole command, so `publish` keeps it through the upload.
+`render_store_runtime::finish` drains held writes for a confirmed success and
+drops them after a failure or cancellation. The writer joins, and the store
+releases any remaining holds and tries once to evict back to its bound.
 
 Serve validates an HTML, JavaScript, or mixed catalogue before it reserves a
 loopback port, then serves it through `mokly-server` under the
@@ -413,14 +413,17 @@ changed.
   of one command over a `DiskCache` that the command's cancellation stops,
   and maps each store outcome to its warning lines.
 - [`src/render_store_runtime.rs`](./src/render_store_runtime.rs) composes the
-  render store of every command: the `DocumentWriter` over the `renders` kind,
+  render store of every command: the `DocumentWriter` over `renders/v2/`,
   paused in the `Serve` lifetime and immediate in the `OneShot` lifetime, its
   `Startup` identity, its warning lines, and the binding of its
   `WriteReadiness` to the current Changes status in Serve. `CommandDocuments`
   keeps the writer of a `build` or `publish`, and `finish` drains or drops its
-  held writes. [`src/entry_build.rs`](./src/entry_build.rs) and
-  [`src/entry_publish.rs`](./src/entry_publish.rs) call `finish` with the
-  result of the command.
+  held writes. [`src/entry_build.rs`](./src/entry_build.rs) finishes with the
+  build result. The publish command calls `StaticOutput::complete` after a
+  successful Complete reply. The adapter in
+  [`src/publication_runtime.rs`](./src/publication_runtime.rs) then finishes
+  the writer with its cancellation check.
+  [`src/entry_publish.rs`](./src/entry_publish.rs) finishes on the error path.
 - [`src/changes_runtime.rs`](./src/changes_runtime.rs) composes the Changes
   service of `build` and `publish`. Its `reporter` gives the one-shot
   `OnceReporter` that the bundle store and the render store share.

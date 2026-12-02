@@ -39,7 +39,7 @@ use crate::types::{
 };
 use crate::validation_summary::Summary;
 use crate::workers::{ComparisonTask, RenderWorkers, check_cancelled};
-use crate::{session_prefetch, styles, temporary, validation};
+use crate::{session_prefetch, styles, temporary};
 
 #[derive(Clone)]
 pub(crate) struct Session {
@@ -190,17 +190,7 @@ impl RenderGeneration for Session {
         self.state.workers.comparison_tasks(count, task);
     }
     fn comparison_document(&self, route: &str) -> Result<Arc<Artifact>> {
-        let (artifact, fresh) = self.read_composition(route)?;
-        if let Some(document) = &artifact.document {
-            validation::links(self, &document.links)?;
-        }
-        self.state
-            .cache
-            .insert(self.state.plans[route].key.clone(), artifact.clone());
-        if fresh {
-            self.offer_comparison_document(route);
-        }
-        Ok(artifact)
+        self.read_comparison_document(route)
     }
     fn resource_bytes(&self, route: &str) -> Result<Option<Vec<u8>>> {
         self.read_resource(route)

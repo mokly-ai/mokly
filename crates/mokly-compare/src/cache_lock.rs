@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use crate::cache_types::Kind;
 
 /// Entry locks for bundles and renders use the fixed first-byte stripe mapping.
+/// Use a new namespace directory if an incompatible lock layout changes this mapping.
 pub(crate) fn entry_lock_path(namespace: &Path, kind: Kind, key: &str) -> PathBuf {
     let name = match kind {
         Kind::Sources | Kind::Dependencies => format!("{key}.lock"),

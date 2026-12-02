@@ -13,7 +13,8 @@ use mokly_compare::render_image::{ImageIdentity, SystemImage};
 use mokly_compare::render_pending::{StoreObserver, StoreWarning, TraceStoreObserver};
 use mokly_compare::render_segment_buffer::BuiltSegment;
 use mokly_compare::render_store::{
-    CAPACITY, CachedDocuments, DocumentBackend, RenderDisk, WriteOutcome,
+    CAPACITY, CachedDocuments, DocumentBackend, OneShotOptions, RenderDisk, WriteOutcome,
+    one_shot_store,
 };
 use mokly_compare::render_writer::{DocumentWriter, WriterLimits};
 use mokly_compare::render_writer_control::Startup;
@@ -56,29 +57,11 @@ pub(super) fn store(
     lifetime: Lifetime,
 ) -> Arc<DocumentWriter> {
     let cancellation: Arc<dyn control::Cancellation> = Arc::new(CommandCancellation(cancellation));
-    let backend: Arc<dyn DocumentBackend> = match SystemLocations.repository(repository) {
-        Ok(root) => {
-            let active = disk(root.clone(), cancellation.clone(), reporter.clone());
-            let renders = RenderDisk::new(active, CAPACITY);
-            let documents = if lifetime == Lifetime::OneShot {
-                let cleanup = disk(root, Arc::new(Token::default()), reporter);
-                CachedDocuments::new(
-                    Arc::new(renders.with_command_leases(cleanup)),
-                    VERSION.into(),
-                )
-                .for_command()
-            } else {
-                CachedDocuments::new(Arc::new(renders), VERSION.into())
-            };
-            Arc::new(documents)
-        }
-        Err(_) => Arc::new(Unavailable),
-    };
     let observer = Arc::new(Reported { diagnostics, mode });
     let startup = Startup {
         identity: Arc::new(ImageIdentity::new(Arc::new(SystemImage {
             embedded: env!("MOKLY_NATIVE_BUILD").into(),
-            cancellation,
+            cancellation: cancellation.clone(),
         }))),
         context: format!(
             "{VERSION}:{}:{}",
@@ -86,17 +69,35 @@ pub(super) fn store(
             std::env::consts::ARCH
         ),
     };
-    let start = match lifetime {
-        Lifetime::Serve => DocumentWriter::prepared,
-        Lifetime::OneShot => DocumentWriter::one_shot,
+    let writer = match (lifetime, SystemLocations.repository(repository)) {
+        (Lifetime::OneShot, Ok(root)) => one_shot_store(
+            disk(root.clone(), cancellation, reporter.clone()),
+            disk(root, Arc::new(Token::default()), reporter),
+            VERSION.into(),
+            cache,
+            OneShotOptions::default(),
+            observer,
+            startup,
+        ),
+        (lifetime, root) => {
+            let backend: Arc<dyn DocumentBackend> = match root {
+                Ok(root) => Arc::new(CachedDocuments::new(
+                    Arc::new(RenderDisk::new(
+                        disk(root, cancellation, reporter),
+                        CAPACITY,
+                    )),
+                    VERSION.into(),
+                )),
+                Err(_) => Arc::new(Unavailable),
+            };
+            let start = match lifetime {
+                Lifetime::Serve => DocumentWriter::prepared,
+                Lifetime::OneShot => DocumentWriter::one_shot,
+            };
+            start(backend, cache, WriterLimits::default(), observer, startup)
+        }
     };
-    Arc::new(start(
-        backend,
-        cache,
-        WriterLimits::default(),
-        observer,
-        startup,
-    ))
+    Arc::new(writer)
 }
 
 fn disk(

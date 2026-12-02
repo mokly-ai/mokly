@@ -1,6 +1,6 @@
 # Render Store
 
-Status: The sidecar release thread and finite file response bodies do not pause the writer yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them.
+Status: The sidecar release thread and finite file response bodies do not pause the writer yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them. Serve still skips [offers of views that render again](../../plans/follow-ups/serve-skips-offers-of-rerendered-views.md) and has a [store index limit](../../plans/follow-ups/serve-store-index-limit.md).
 
 The render store keeps the complete documents that `mokly serve`, `mokly build`,
 and `mokly publish` render, so that a later command reuses them instead of
@@ -14,9 +14,9 @@ of each process keeps its own bound and its own rules.
 ## Stored Documents
 
 Serve, `build`, and `publish` read and write the store for the head side and
-the base side of Changes. The three commands share the one render kind of the
-repository's cache, so a later Serve reuses the documents of a `build`, and
-the reverse. The store has no setting.
+the base side of Changes. The three commands share the versioned render
+directory of the repository's cache. A later Serve reuses the documents of a
+`build`, and the reverse. The store has no setting.
 Decision: the commands share one render kind. A separate namespace for `build`
 and `publish` was rejected, because the store key already separates builds, so
 a second namespace would only lose reuse.
@@ -81,6 +81,8 @@ store announces the cache directory, also when the store holds no entry. The
 [cache output rule](./mokly-terminal-cache.md#cache-directory) decides when
 that line prints: a line from Serve's startup waits for its ready output. The
 preparation never waits for the line.
+In `build` and `publish`, rendering starts after the writer first waits for
+work or exits.
 
 Each command reads the store after a render cache miss and before it renders
 the document, on both sides. So in `build` and `publish`, a view that the head
@@ -114,6 +116,12 @@ changes neither which documents the store keeps nor the entry format.
 Each command offers each document that it renders to the store, after the
 document passes the closure walk and the link checks of its side. A render and
 a Serve publication never wait for a store write.
+
+When `build` or `publish` renders a view again outside a capture, the new
+composition passes its own closure walk and link checks before it enters the
+render cache. Its successful checks add the files it reaches to the public
+closure. A failed closure walk returns the composition for the current read
+and skips cache insertion and the offer.
 
 In Serve, the writer may write only after Serve completes its first Changes
 result, ready or unavailable. After that, it starts a new encoding or save only
@@ -195,9 +203,9 @@ room for the whole new entry: it evicts the least recently used entries first,
 under the common eviction rule. When it cannot make room, Serve drops the
 write.
 
-A `build` or `publish` holds each entry that it adds to the store until the
-command ends, as a lease holds an entry under the common rules. Eviction never
-removes a held entry. When the held entries leave no room, a `build` or
+A `build` or `publish` holds each entry that it reads or adds until the command
+ends or a [store fault](./mokly-render-store-entries.md#faults) turns off the
+store. Eviction never removes a held entry. When the held entries leave no room, a `build` or
 `publish` still adds its entry, and the store passes its bound. When the
 command ends, eviction brings the store back within the bound. This eviction
 does not wait for a lock. When another process holds a lock that the eviction

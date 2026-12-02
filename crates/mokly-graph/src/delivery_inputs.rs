@@ -20,7 +20,7 @@ pub const STYLE_REFERENCE_BYTES: usize = 4 * 1024 * 1024;
 /// that related generations share.
 #[derive(Clone, Debug)]
 pub struct DeliveryInputs {
-    /// Serve-only document reuse. Direct and one-shot callers leave it absent.
+    /// Optional disk document reuse for Serve, build, and publish.
     pub persistence: Option<Persistence>,
     /// Lazy resource dependencies shared by related graph generations.
     pub resources: Arc<dyn ResourceInputs>,

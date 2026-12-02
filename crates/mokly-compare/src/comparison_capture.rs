@@ -182,3 +182,11 @@ mod capture_usage_tests;
 #[cfg(test)]
 #[path = "_tests_/one_shot_capture_store_tests.rs"]
 mod one_shot_capture_store_tests;
+
+#[cfg(test)]
+#[path = "_tests_/one_shot_store_fixture.rs"]
+mod one_shot_store_fixture;
+
+#[cfg(test)]
+#[path = "_tests_/one_shot_fallback_store_tests.rs"]
+mod one_shot_fallback_store_tests;

@@ -1,7 +1,7 @@
 //! Command-owned writer startup, identity preparation, bootstrap, and join.
 
 use std::sync::atomic::Ordering;
-use std::sync::mpsc::Sender;
+use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
 
@@ -130,6 +130,13 @@ impl DocumentWriter {
         let storage = backend.clone();
         let initializing = startup.clone();
         let dispatch = tracing::dispatcher::get_default(Clone::clone);
+        let (mut first_wait, started) = match one_shot {
+            true => {
+                let (send, receive) = mpsc::channel();
+                (Some(send), Some(receive))
+            }
+            false => (None, None),
+        };
         let worker = thread::Builder::new()
             .name("mokly-documents".into())
             .spawn(move || {
@@ -146,11 +153,32 @@ impl DocumentWriter {
                         .as_ref()
                         .filter(|_| one_shot)
                         .map(|startup| startup.identity.as_ref());
-                    render_writer::run(pending, cache, storage, limits, sink, idle, cancellation);
+                    let mut waiting = || {
+                        if let Some(signal) = first_wait.take() {
+                            let _ = signal.send(());
+                        }
+                        if let Some(idle) = &idle {
+                            let _ = idle.send(());
+                        }
+                    };
+                    render_writer::run(
+                        pending,
+                        cache,
+                        storage,
+                        limits,
+                        sink,
+                        &mut waiting,
+                        cancellation,
+                    );
                 })
             });
         let (worker, unavailable) = match worker {
-            Ok(worker) => (Some(worker), false),
+            Ok(worker) => {
+                if let Some(started) = started {
+                    let _ = started.recv();
+                }
+                (Some(worker), false)
+            }
             Err(_) => {
                 observer.warning(StoreWarning::Directory);
                 (None, true)

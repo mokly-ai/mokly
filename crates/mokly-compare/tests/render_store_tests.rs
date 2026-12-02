@@ -248,43 +248,5 @@ fn durable_restart_keeps_document_bytes_and_changed_keys_miss() {
     ));
 }
 
-#[test]
-fn command_leases_share_lock_files_and_release_segments_for_eviction() {
-    let temporary = tempfile::tempdir().unwrap();
-    let cache = Arc::new(support::cache(
-        temporary.path().canonicalize().unwrap().join("cache"),
-    ));
-    let capacity = 2 * 1024;
-    let first = "a".repeat(64);
-    let second = format!("aa{}", "b".repeat(62));
-    let bytes = [0; 512];
-    let original = RenderDisk::new(cache.clone(), capacity);
-    assert_eq!(original.replace(&first, &bytes).unwrap(), Mutation::Written);
-
-    let command = RenderDisk::new(cache.clone(), capacity).with_command_leases(cache.clone());
-    assert!(matches!(command.read(&first).unwrap(), RawRead::Entry(_)));
-    let lock_count = || {
-        fs::read_dir(support::namespace(&cache).join("locks"))
-            .unwrap()
-            .count()
-    };
-    assert_eq!(lock_count(), 2);
-    assert_eq!(command.replace(&second, &bytes).unwrap(), Mutation::Written);
-    assert_eq!(lock_count(), 2, "both segments share the lease stripe");
-
-    let competing = RenderDisk::new(cache.clone(), capacity);
-    assert_eq!(
-        competing.entries().unwrap(),
-        Some(vec![first.clone(), second.clone()]),
-        "both leases protect their segment during eviction"
-    );
-    command.finish().unwrap();
-    assert!(matches!(
-        competing.inspect(&first).unwrap(),
-        RawRead::Absent
-    ));
-    assert!(matches!(
-        competing.inspect(&second).unwrap(),
-        RawRead::Entry(_)
-    ));
-}
+#[path = "render_store_support/leases.rs"]
+mod leases;

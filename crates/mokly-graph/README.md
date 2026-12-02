@@ -156,9 +156,10 @@ captures. A view that the capture then drops can come back from the store
 instead of rendering again, because each later read of the generation looks up
 the render cache, then the store. When neither holds the view,
 `RenderGeneration::comparison_document` renders it again. For a store that
-writes during captures, that read then offers the new document after its link
-checks, when the generation already recorded the closure walk of the view, as
-the validation of its side does for each view.
+writes during captures, that read walks the new composition and checks its
+links before it caches the composition and records its public files. It can
+then offer a view that already passed side validation. A failed walk returns
+the composition for the current read and skips cache insertion.
 
 `RenderGeneration::uncached_documents` lists the routes whose document keys no
 cache tier or prepared render-store index holds. Its store probe uses the full

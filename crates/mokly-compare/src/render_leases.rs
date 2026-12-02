@@ -1,7 +1,7 @@
 //! Command leases keep complete segments independent of short-lived IO stripes.
 
 use std::collections::BTreeMap;
-use std::mem;
+use std::collections::btree_map::Entry;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
@@ -21,78 +21,91 @@ pub(crate) fn lock_path(namespace: &Path, key: &str) -> PathBuf {
 }
 
 pub(crate) struct RenderLeases {
-    entries: Mutex<BTreeMap<String, HeldSegment>>,
+    stripes: Mutex<Option<BTreeMap<String, HeldStripe>>>,
     cleanup: Arc<DiskCache>,
 }
 
-struct HeldSegment {
+struct HeldStripe {
     _lock: Box<dyn FileLock>,
-    publication: RecordToken,
+    publications: BTreeMap<String, RecordToken>,
 }
 
 impl RenderLeases {
     pub(crate) fn new(cleanup: Arc<DiskCache>) -> Self {
         Self {
-            entries: Mutex::new(BTreeMap::new()),
+            stripes: Mutex::new(Some(BTreeMap::new())),
             cleanup,
         }
     }
 
     pub(crate) fn hold(&self, cache: &DiskCache, key: &str, token: RecordToken) -> Result<bool> {
-        if self.publication(key) == Some(token) {
-            return Ok(true);
-        }
-        let namespace = cache.root.join(Kind::Renders.directory());
-        let Some(lease) = cache.bundle_lock(&lock_path(&namespace, key), true)? else {
+        let mut state = self
+            .stripes
+            .lock()
+            .unwrap_or_else(|error| error.into_inner());
+        let Some(stripes) = state.as_mut() else {
             return Ok(false);
         };
-        self.retain(key, token, lease);
+        let held = match stripes.entry(stripe(key)) {
+            Entry::Occupied(held) => held.into_mut(),
+            Entry::Vacant(slot) => {
+                let namespace = Kind::Renders.namespace(&cache.root);
+                let Some(lease) = cache.bundle_lock(&lock_path(&namespace, key), true)? else {
+                    return Ok(false);
+                };
+                slot.insert(HeldStripe {
+                    _lock: lease,
+                    publications: BTreeMap::new(),
+                })
+            }
+        };
+        held.publications.insert(key.to_owned(), token);
         Ok(true)
     }
 
     pub(crate) fn publication(&self, key: &str) -> Option<RecordToken> {
-        self.entries
+        self.stripes
             .lock()
             .unwrap_or_else(|error| error.into_inner())
+            .as_ref()?
+            .get(&stripe(key))?
+            .publications
             .get(key)
-            .map(|entry| entry.publication)
+            .copied()
     }
 
-    pub(crate) fn retain(&self, key: &str, publication: RecordToken, lock: Box<dyn FileLock>) {
-        let _previous = self
-            .entries
+    pub(crate) fn reject(&self, key: &str, token: Option<RecordToken>) {
+        let mut state = self
+            .stripes
             .lock()
-            .unwrap_or_else(|error| error.into_inner())
-            .insert(
-                key.to_owned(),
-                HeldSegment {
-                    _lock: lock,
-                    publication,
-                },
-            );
+            .unwrap_or_else(|error| error.into_inner());
+        if let Some(stripes) = state.as_mut()
+            && let Entry::Occupied(mut held) = stripes.entry(stripe(key))
+            && let Some(token) = token
+            && held.get().publications.get(key) == Some(&token)
+        {
+            held.get_mut().publications.remove(key);
+            if held.get().publications.is_empty() {
+                held.remove();
+            }
+        }
     }
 
-    pub(crate) fn reject(&self, key: &str) {
-        let _lease = self
-            .entries
+    /// Release every stripe and prevent new holds for the rest of the command.
+    pub(crate) fn disable(&self) {
+        let _leases = self
+            .stripes
             .lock()
             .unwrap_or_else(|error| error.into_inner())
-            .remove(key);
+            .take();
     }
 
     pub(crate) fn release(&self, capacity: u64) -> Result<()> {
-        {
-            let _leases = mem::take(
-                &mut *self
-                    .entries
-                    .lock()
-                    .unwrap_or_else(|error| error.into_inner()),
-            );
-        }
+        self.disable();
         if !self
             .cleanup
             .storage
-            .directory(&self.cleanup.root.join(Kind::Renders.directory()))?
+            .directory(&Kind::Renders.namespace(&self.cleanup.root))?
         {
             return Ok(());
         }

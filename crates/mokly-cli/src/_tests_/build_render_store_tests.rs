@@ -9,6 +9,8 @@ use mokly_cli::cancellation::BuildCancellation;
 use mokly_cli::grammar::{Build, Common};
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
+use mokly_compare::bundle_cache_types::{data_path, entries_path};
+use mokly_compare::cache_types::Kind;
 use mokly_compare::locations::{Locations, SystemLocations};
 use mokly_model::output::validation::MARKER;
 use serde_json::Value;
@@ -124,7 +126,7 @@ impl Fixture {
     }
 
     fn damage_entry(&self) {
-        let entries = self.cache.join("renders/entries");
+        let entries = entries_path(&Kind::Renders.namespace(&self.cache));
         let segments: Vec<_> = entries
             .read_dir()
             .into_iter()
@@ -132,7 +134,7 @@ impl Fixture {
             .map(|entry| entry.unwrap().path())
             .collect();
         assert_eq!(segments.len(), 1, "the first build must write its document");
-        fs::write(segments[0].join("data/bundle.json"), b"damaged").unwrap();
+        fs::write(data_path(&segments[0]), b"damaged").unwrap();
     }
 }
 

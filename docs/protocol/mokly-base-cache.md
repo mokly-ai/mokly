@@ -18,6 +18,14 @@ the repository is invalid. Below that canonical root, directory links are
 rejected before writes. Dependency links remain data entries; traversal does
 not follow them.
 
+The render store uses the `renders/v2/` directory inside the repository
+cache namespace for entries, staging, trash, access order, and locks. An
+incompatible lock layout requires a new directory, so releases with
+different lock rules operate on separate entries. On its first open, the
+store attempts to remove data from the unversioned layout under that layout's
+entry and state locks. It skips removal when it cannot take a required lock
+and leaves that data for a later open.
+
 Source, dependency, bundle, and render namespaces have separate byte bounds. Each
 complete entry reserves 1,024 bytes for its receipt. Retained size counts
 regular-file bytes and link targets without following links. A hit checks the

@@ -6,7 +6,7 @@ use mokly_platform::error;
 use mokly_platform::locks::FileLock;
 use mokly_sidecar::bundle_store::RecordToken;
 
-use crate::bundle_cache_types::{BundleCache, CompilationRead, Mutation, RawRead};
+use crate::bundle_cache_types::{BundleCache, CompilationRead, Mutation, RawRead, entries_path};
 use crate::cache::DiskCache;
 use crate::cache_types::Kind;
 use crate::error::{Error, InternalError, Result};
@@ -25,11 +25,11 @@ impl DiskCache {
             });
         }
         self.reporter.opened(&self.root);
-        let namespace = self.root.join(kind.directory());
+        let namespace = kind.namespace(&self.root);
         for path in [
             namespace.clone(),
             namespace.join("locks"),
-            namespace.join("entries"),
+            entries_path(&namespace),
             namespace.join("staging"),
             namespace.join("trash"),
         ] {

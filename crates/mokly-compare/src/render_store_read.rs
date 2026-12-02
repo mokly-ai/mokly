@@ -91,7 +91,7 @@ impl CachedDocuments {
             decoded
         };
         if store_fault {
-            self.enabled.store(false, Ordering::Release);
+            self.disable();
         }
         match decoded {
             Ok(artifact) if store_fault => ReadOutcome::HitWithStoreFault(Arc::new(artifact)),

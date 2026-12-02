@@ -28,7 +28,7 @@ impl StripeGuards {
         }
     }
 
-    fn acquire(
+    pub(crate) fn acquire(
         &mut self,
         cache: &DiskCache,
         namespace: &Path,

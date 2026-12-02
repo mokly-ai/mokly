@@ -3,8 +3,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use mokly_compare::bundle_cache_types::{data_path, entries_path};
 use mokly_compare::cache::DiskCache;
-use mokly_compare::cache_types::Reporter;
+use mokly_compare::cache_types::{Kind, Reporter};
 use mokly_compare::storage::SystemStorage;
 use mokly_git::control::{SystemClock, Token};
 use mokly_platform::flush::SystemFlush;
@@ -34,13 +35,10 @@ pub fn cache(root: PathBuf) -> DiskCache {
 }
 
 pub fn namespace(cache: &DiskCache) -> PathBuf {
-    cache.root.join("renders")
+    Kind::Renders.namespace(&cache.root)
 }
 pub fn data(cache: &DiskCache, key: &str) -> PathBuf {
-    namespace(cache)
-        .join("entries")
-        .join(key)
-        .join("data/bundle.json")
+    data_path(&entries_path(&namespace(cache)).join(key))
 }
 
 pub mod document;

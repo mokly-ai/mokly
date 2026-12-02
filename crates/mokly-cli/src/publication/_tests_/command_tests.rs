@@ -49,7 +49,7 @@ pub(super) fn command(mock: Arc<Unimock>) -> Command {
 }
 
 #[tokio::test]
-async fn command_reports_the_directory_once_then_builds_rechecks_and_uploads_the_snapshot() {
+async fn command_builds_rechecks_uploads_and_finishes_confirmed_publication() {
     for (outcome, cleanup_failed) in [
         (Outcome::Published, false),
         (Outcome::AlreadyPublished, false),
@@ -100,6 +100,9 @@ async fn command_reports_the_directory_once_then_builds_rechecks_and_uploads_the
                     assert!(std::ptr::eq(upload, expected_upload.as_ref()));
                     Ok(receipt.clone())
                 })),
+            StaticOutputMock::complete
+                .next_call(matching!())
+                .returns(()),
             DirectoriesMock::remove
                 .next_call(matching!((path) if *path == Path::new("/private/publish")))
                 .returns(if cleanup_failed {
@@ -240,4 +243,38 @@ async fn changed_head_or_new_paths_after_the_build_stop_before_plan() {
             )
         });
     }
+}
+
+#[tokio::test]
+async fn a_failed_exchange_leaves_completion_and_cleanup_uncalled() {
+    let mock = Arc::new(Unimock::new((
+        CheckoutMock::inspect
+            .next_call(matching!(_, _, _))
+            .returns(Ok(inspection())),
+        CheckoutMock::publication
+            .next_call(matching!(_, _, _, _, _))
+            .returns(Ok(publication())),
+        DirectoriesMock::create
+            .next_call(matching!(_))
+            .returns(Ok(PathBuf::from("/private/publish"))),
+        BuildReporterMock::build_directory
+            .next_call(matching!(_))
+            .returns(()),
+        StaticOutputMock::build
+            .next_call(matching!(_, _))
+            .returns(Ok(prepared(false))),
+        CheckoutMock::inspect
+            .next_call(matching!(_, _, _))
+            .returns(Ok(inspection())),
+        ExchangeMock::publish
+            .next_call(matching!(_, _, _))
+            .returns(Err(error::Error::Cancelled)),
+    )));
+    let command: &dyn Publish = &command(mock);
+    assert!(matches!(
+        command.run(&options(), &settings(1), &active()).await,
+        Err(Error::Exchange {
+            source: error::Error::Cancelled
+        })
+    ));
 }

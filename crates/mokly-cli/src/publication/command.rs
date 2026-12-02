@@ -138,6 +138,7 @@ impl Publish for Command {
                 .await
                 .publication()?
         };
+        self.output.complete();
         if self.directories.remove(&private_directory).is_err() {
             self.reporter.retained_directory(&private_directory);
         }

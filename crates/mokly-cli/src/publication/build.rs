@@ -49,6 +49,9 @@ pub trait StaticOutput: Send + Sync {
         request: &BuildRequest,
         cancellation: &dyn Cancellation,
     ) -> Result<Arc<Prepared>>;
+
+    /// Finish the optional writes held by a confirmed publication.
+    fn complete(&self);
 }
 
 /// Private build allocation and cleanup after a confirmed publication.
