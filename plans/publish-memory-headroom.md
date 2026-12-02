@@ -250,10 +250,15 @@ passes. Otherwise it records a follow-up item instead.
 
 Depends on: every other milestone
 
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-- [ ] Commit with Conventional Commits and push the branch. Send the SHA to the
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`. The
+      gate at `9cc1e3608` passed every suite through `cloud-helm` and the
+      infrastructure tests; the workload image builds of `cloud-infrastructure`
+      could not run on this machine (BuildKit socket, disk), and
+      `cloud-desktop` passed alone. Evidence:
+      `.context/publish-memory-headroom/LEDGER.md`.
+- [x] Commit with Conventional Commits and push the branch. Send the SHA to the
       performance orchestrator for its official check.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
