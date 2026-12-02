@@ -1,6 +1,6 @@
 # Element inspection
 
-Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. The questions that option I leaves open are decisions 13 and later, which wait for Cal.
+Status: Active. On branch `calummoore/json-data-views-mm0d`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Cal answered decisions 1 to 9 by 2026-12-02, and on 2026-12-02 also review items 46 (E) and 3 (B) of the core maps branch and finding 81 (D) of the Milestone 5 review. Decision 8 chose a new option I, a split between a Browse mode and an Inspect mode. The questions that option I leaves open are decisions 13 to 22, which wait for Cal.
 
 The viewer selects only component instances. In Inspect, a click on a frame
 selects the innermost instance under the pointer, and a host attaches markers
@@ -51,6 +51,16 @@ Contract owners:
   [frame probe](../docs/protocol/mokly-frame-probe.md).
 - [Canvas selection](../docs/protocol/mokly-viewer-selection-canvas.md) and
   the [component inspector design](../docs/protocol/mokly-component-inspector-design.md).
+- For option I of decision 8: a new page for the Layers tab, such as
+  `docs/protocol/mokly-viewer-layers.md`, the
+  [navigation design](../docs/protocol/mokly-shell-design-navigation.md) under
+  decision 14's A, and the
+  [frame adapter](../docs/protocol/mokly-frame-adapter.md) for the frame's
+  Inspect state of decision 20. The
+  [selection contract](../docs/protocol/mokly-viewer-selection.md), the
+  [component explorer](../docs/protocol/mokly-component-explorer.md), the
+  [canvas stage](../docs/protocol/mokly-shell-canvas-stage.md), and the
+  [device chrome](../docs/protocol/mokly-shell-device-chrome.md) change too.
 - [Artifact paths](../docs/protocol/mokly-artifact-paths.md),
   [shell delivery](../docs/protocol/mokly-shell-delivery.md),
   [static build](../docs/protocol/mokly-export.md), and
@@ -67,14 +77,6 @@ Contract owners:
 
 Replaced ways:
 
-- Frame probe wire version 4 → version 5. Moved in Milestone 6. Version 4 is
-  deleted in Milestone 6. Consumers:
-  - the shipped upgrade guide `docs/guides/start/upgrade.md`;
-  - the frame probe and `postMessageAdapter` in `packages/frame`;
-  - the earlier-version check that names pages of an earlier Mokly;
-  - the frame tests in `packages/frame/tests` and `tests/`;
-  - the wire and format docs and the cloud compatibility doc;
-  - the cloud runbook `docs/ops/mokly-release-cutover.md`.
 - Mokly Cloud's private comparison overlay → the comparison itself, through
   the host transport of decision 6. The mockups move in Milestone 1. The app
   moves, and the overlay is deleted, in Milestone 11. Consumers:
@@ -225,6 +227,9 @@ minified, uncompressed bytes.
 - On 2026-12-02, the merge of `main` with pull request #642 raised the
   budget to 15,360 bytes under the same rule. The probe with the canvas pan
   over inactive frames and the element inspection is 15,339 bytes.
+- On 2026-12-02, Milestone 14 raised the budget to 15,616 bytes under the
+  same rule. The element pick under a box limit made the probe 15,440
+  bytes.
 - The live presence plan states the older 11,264-byte budget. Whichever change
   lands second raises the budget again, under the same rule.
 
@@ -355,7 +360,7 @@ modes.
   and give each click a link rule.
 - Design call (2026-12-02): no input kind on the wire, because the mode
   decides what a click does. H's wire change is not needed.
-- The questions that option I leaves open are decisions 13 and later.
+- The questions that option I leaves open are decisions 13 to 22.
   Numbers 10 to 12 name other items of the same conversation.
 - The record of the question follows.
 
@@ -433,6 +438,334 @@ core's real output runs against both readers.
 - **Related:** Decision 3: the alignment crate reads maps on a host server. Milestone 7 builds the viewer's reader, and Milestone 9 built the Rust reader with its version gate. Review item 44 of the core maps branch, an invalid owner that can produce a match, follows this answer: with E it applies E's Rust reader, with B or C a Rust reader that checks the map rules and gives `align` a checked map, and with A or D a tolerant rule: a region pair with a broken row gives no certain result, and a broken row gets its owner's result.
 - **Recommendation:** E, after the options check. The first recommendation was B. For a little more work than B, one rule list and one corpus protect both readers, so a broken map costs only its element details in the viewer and only its references on a server. F adds the parent links to the runtime check at small cost.
 - **Action:** ask the user, because B and E add a rejection rule that no requirement covers, and they narrow the recorded no-check decision of the viewer.
+
+### 13. No control switches between Browse and Inspect
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design. The brainstorm of option I of decision 8 raised it on 2026-12-02. The options check of 2026-12-02 ran on it.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-viewer-selection-canvas.md:12-21`, `docs/protocol/mokly-component-inspector-design.md:5-40`, `docs/protocol/mokly-shell-device-chrome.md:144-156`, `packages/viewer/src/shell/right_panel.tsx`, `packages/ui/src/panel-tabs/panel-tabs.tsx`, and `packages/ui/src/canvas-dock/canvas-dock.tsx`.
+- **Terms:**
+  - **Compact layout:** the shell's layout below 900px. It shows one frame, a dock of controls at the bottom, and each panel as a bottom sheet.
+  - **Dock:** the group of controls at the bottom of the compact layout: Catalogue, the selected tab's name, and Fit.
+- **Background:**
+  - The right panel's head is a strip of text tabs: Inspect, and Changes where the entry has it.
+  - The selected tab already sets what a click on a frame does. Inspect selects, and Changes selects nothing.
+  - On a phone, the dock names the selected tab and opens the panel sheet. The sheet's strip switches the tab.
+  - Decision 8 chose two modes, each with its own panel content. It did not choose the control.
+  - All options assume that the mode sets the click and the panel content, and that one mode covers the whole canvas, as decision 8 records.
+  - Options A to C also assume that Changes stays a third state, as the inspector design says. D drops that assumption.
+- **Problem:** No rule says how a reader switches between Browse and Inspect, or how the reader sees which mode is on.
+- **Impact if no action:** Option I cannot be drawn, documented, or built, because every part of it hangs on the switch.
+- **Root question:** How does a reader choose between using the page, inspecting it, and comparing it, and see which one is on, also on a phone?
+- **Options:**
+  - **A.** The right panel's tabs are the switch: Browse, Inspect, and Changes. The selected tab sets what a click does and what the panel shows, as it does today for Inspect and Changes. An entry without inspection shows Browse alone. On a phone, the dock names the tab, and the sheet's strip switches it. It needs one new label and no new control. Effort: Medium.
+  - **B.** A canvas control beside the zoom pill, and in the dock on a phone, switches between Browse and Inspect. The panel follows it, and Changes stays a tab. A rule must say what the control does while Changes is selected. It adds a control, copy, and a second state that can disagree with the tab. Effort: Large.
+  - **C.** A, and the phone's dock also holds a Browse and Inspect switch, so a phone reader changes the mode with one tap. The dock grows to four controls on a 390px screen, with new copy and mockup states. Effort: Medium.
+  - **D.** Two tabs, Browse and Inspect. Where the entry has Changes, Browse also holds today's Changes content: the stepper, the host slot, Compared, the compare modes with Current first, and the details. The canvas shows the chosen compare mode while Browse is selected. This reads Cal's "a split between inspect and view/browse mode" as two modes in all, and it removes one state. It drops the assumption that Changes stays a third state, which `docs/protocol/mokly-component-inspector-design.md:11-19` gives a tab of its own. The click reason of that tab is gone, because Browse also selects nothing. Browse grows long on a changed entry, Mokly Cloud's check moves with the `changesStart` slot, and the Changes tab on `origin/main` goes. Effort: Large.
+- **Left out:**
+  - A one-shot picker that ends after each selection, as in browser developer tools, because decision 2's second click needs Inspect to stay on.
+  - A held key that inspects while it is pressed, because decision 2 rejected hidden gestures, and a touch screen has no keys.
+  - A switch in the top bar, because its middle column is a host slot. The shell design also says that the standalone bar has no preview mode switch (`docs/protocol/mokly-shell-design.md:132-133`).
+  - A toggle beside the tabs in the panel's head, because A gives the same place with one control.
+  - A switch in the section head on the canvas, because B already puts a control on the canvas. The section head also moves with pan and zoom.
+  - A keyboard shortcut alone, because a phone has no keyboard. A key can join any option later.
+- **Wider fix:** A. One control for the mode and the panel leaves no state in which the canvas and the panel disagree.
+- **Previous examples:** The selected tab sets the click today, in `docs/protocol/mokly-viewer-selection-canvas.md:12-21`. Decision 2 rejected a canvas control on 2026-12-01, because it added a mode.
+- **Related:** Decision 22 names the new tab. Decision 18 sets the tab of a full page load. Decision 14 places the Layers tab, which shows in Inspect. Decision 19 sets what the wheel does in Inspect.
+- **Recommendation:** A. It keeps the contract that the selected tab sets what a click does. It reuses the tab strip and the dock with one new label. D is the option if Cal meant two modes in all.
+- **Action:** ask the user, because A changes the right panel's tab strip, which the inspector design fixes as Inspect and Changes. Decision 8 did not choose the control.
+
+### 14. The Layers tree has no place yet
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design. The brainstorm of option I of decision 8 raised it on 2026-12-02. The options check of 2026-12-02 ran on it.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-shell-design-navigation.md:7-31`, `docs/protocol/mokly-shell-canvas-stage.md:15-20`, `docs/protocol/mokly-shell-device-chrome.md:110-166`, and `packages/ui/src/catalogue-navigation/catalogue-navigation.tsx`.
+- **Terms:**
+  - **Components section:** Inspect's folded section that lists the instances of one frame's view as a tree by owner. It is on `origin/main`.
+- **Background:**
+  - The catalogue panel floats at the left. It is 252px wide, or 224px below 1180px, and the reader resizes it from 192px to 480px. Its head holds the title `Catalogue` and `Collapse all`.
+  - The navigation design kept that resize because "a deep tree needs the width".
+  - The right panel floats at the right. It is 312px wide, or 284px below 1180px. A new selection scrolls Inspect to its Selection section.
+  - On a phone, each panel opens as a bottom sheet, one at a time.
+  - Figma, Penpot, and Framer keep their layers at the left.
+  - Mokly Cloud's site calls its docs section tree the Layers panel and draws it at the left, with an Inspect panel at the right. That tree is the site's page tree, which matches the catalogue (`docs/protocol/cloud/site-docs-layout.md:3-6`). So the site has one tree at the left, not two.
+  - All options assume one tree for one frame's page, drawn by `@mokly/ui`, while Inspect is selected. Decision 8 and the product rules of `AGENTS.md` give these.
+  - Every option needs a new protocol page for the tree, the label `Layers`, and new mockup states.
+- **Problem:** Decision 8 chose a Layers tab, but no rule says where the tab lives.
+- **Impact if no action:** The mockups cannot draw the tree, and readers get no Layers tab.
+- **Root question:** Where does a reader in Inspect see a page's layers together with the canvas, the selection's details, and the catalogue, on a wide screen and on a phone?
+- **Options:**
+  - **A.** A tab of the left panel beside the catalogue: Catalogue and Layers. The Layers tab shows while Inspect is selected. In Inspect, the panel shows the tab that the reader last chose there, the catalogue at first. The tree and the details show at the same time, and the tree gets the left panel's width. The catalogue hides while Layers shows. On a phone, the catalogue sheet holds both tabs behind the dock's Catalogue control. It also needs a tab strip in the catalogue panel's head and a new section of the navigation design. Effort: Medium.
+  - **B.** The top part of Inspect in the right panel, above Selection, in its own scroll region. The catalogue stays in view. The tree gets 312px and shares the panel's height with the details. On a phone, the panel sheet holds both. Effort: Medium.
+  - **C.** A fourth tab of the right panel, Layers, beside Inspect. A click selects in both tabs. The tree and the details never show at the same time. On a phone, the panel sheet has four tabs. Effort: Small.
+  - **D.** In Inspect, the left panel stacks the catalogue above the tree, as Figma and Penpot stack their page list above their layers. The catalogue folds to its head, and a split sets the two heights. The tree, the catalogue, and the details all stay in view. Each tree gets only part of the height, and the panel needs a fold, a split, and new mockup states. On a phone, the catalogue sheet holds both. Effort: Medium.
+  - **E.** In Inspect, the left panel shows the tree in place of the catalogue. Browse and Changes show the catalogue. No tab strip is needed. In Inspect the catalogue is out of reach except through search, and the dock's Catalogue control must open Layers. Effort: Medium.
+  - **F.** The tree replaces the Components section as the last folded section of Inspect. It changes the least layout, and it is where Cal's first screenshot shows Components. A new selection scrolls Inspect to Selection, away from the tree's open path. It fits only an answer to decision 15 that removes the Components section. Effort: Medium.
+- **Left out:**
+  - A third floating panel, because two panels at the left leave little canvas between 900px and 1180px. At 900px, panels of 224px, 224px, and 284px leave about 140px of canvas.
+  - The host's side panel slot, because the tree is viewer chrome, not host content.
+- **Wider fix:** None. The item chooses one place, and no class of defect follows from the choice.
+- **Previous examples:** `docs/mockups/src/screens/design/site/parts/docs_navigation.tsx` draws the site's Layers panel at the left, and `docs-inspect.tsx` draws its Inspect panel at the right. `docs-sheet.tsx` opens the Layers panel as a sheet on a phone. That Layers panel is the site's page tree, not a second tree beside a catalogue.
+- **Related:** Decision 13 sets the mode that shows the tab. Decision 15 asks whether the Selection section keeps its own path, which matters most when the tree sits in another sheet on a phone. F needs an answer to decision 15 that removes the Components section. Decision 17: under its B, Escape follows the tree wherever the tree lives. Decision 19: under its B and C, the Layers rows become the main way to content below the fold.
+- **Recommendation:** A. The tree and the details show together, and the left panel's resize suits a deep tree. D is the option if Cal wants the catalogue to stay in view.
+- **Action:** ask the user, because each place trades the catalogue's visibility against the tree's room, and no option is clearly best.
+
+### 15. Two trees and a path would overlap
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design. The brainstorm of option I of decision 8 raised it on 2026-12-02. The options check of 2026-12-02 ran on it.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-component-explorer.md:115-153`, `docs/protocol/mokly-viewer-element-selection.md:95-108`, `docs/protocol/mokly-component-inspector-design.md:62-65` and `:96-103`, `packages/ui/src/instance-tree/instance-tree.tsx`, and `packages/viewer/src/shell/workspace_instances.tsx`.
+- **Terms:**
+  - **Components section:** Inspect's folded section that lists the instances of one frame's view as a tree by owner, after a count line. It is on `origin/main`.
+  - **Keyboard path:** the planned buttons of the Selection section: the path from the component to the element, the element's children, and a component's Elements row. It is not built.
+- **Background:**
+  - Cal's first screenshot lists the Components section among Inspect's parts.
+  - The Layers tree lists the same instances, and their elements too.
+  - The Components section nests instances by the region that wrote them. A tree in the page's shape nests them where they sit on the page. The two differ for slot content.
+  - The keyboard path exists because no other keyboard route to an element existed, as the design call of 2026-11-30 says. The Layers tree gives one.
+  - The tree's default depth shows the outermost components, as the Components section shows its top instances today.
+  - All options assume that the Selection section keeps the details of the selection, as Cal's screenshot shows.
+- **Problem:** With the Layers tree, Inspect would hold two trees and a path that show the same structure in two shapes.
+- **Impact if no action:** Readers meet two trees that disagree for slot content, and the milestones build both.
+- **Root question:** How does a reader see a view's components and elements, and move between them by pointer, keyboard, and touch, once Inspect has a Layers tree?
+- **Options:**
+  - **A.** Keep all three: Layers, the Components section, and the keyboard path. Effort: Large.
+  - **B.** Layers replaces the keyboard path. The Components section stays. Effort: Medium.
+  - **C.** Layers replaces both. Inspect keeps Selection, Props, and Usage. The tree's head takes the Components count line and its waiting and unavailable states, so it needs no new copy. Effort: Medium.
+  - **D.** Layers replaces the Components section. The Selection section keeps its path and its children as buttons, which a phone reaches without the tree's sheet. It keeps the path for the phone, so it drops the assumption of the design call of 2026-11-30 that the path serves only the keyboard. Effort: Medium.
+  - **E.** C, plus a Components-only switch at the tree's head that hides the element rows. The tree then also reads as today's Components section, at every depth. It needs a control, its copy, and a mockup state. Effort: Medium.
+- **Left out:** None. The options check brought back the Components-only switch as E. At its default depth, the tree shows a nested component only below its elements, so the depth does not replace the switch.
+- **Wider fix:** C. One tree for every view of the structure cannot drift into two shapes.
+- **Previous examples:** The keyboard path design call of 2026-11-30 in the design section "Viewer". The owner rule of the Components section in `docs/protocol/mokly-component-explorer.md:115-133`.
+- **Related:** Decision 14: with Layers at the left, D keeps a phone's way up inside the panel sheet. Decision 14's F needs C, D, or E. Decision 16 sets the tree's shape for slot content, and under its C the tree and the Components section agree. Decision 17: under its B, Escape follows the tree. The open note on the highlight's nested focus, in the design section "Browse and Inspect", applies under C.
+- **Recommendation:** C. One tree in one shape serves the pointer, the keyboard, and the overview. E is the option if Cal wants to keep the component list that his screenshot shows.
+- **Action:** ask the user, because C deletes the Components section, which is on `origin/main` and which Cal listed among Inspect's parts. C also drops the keyboard path that the element selection page requires.
+
+### 16. No rule names the component of slot content
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Design. The brainstorm of option I of decision 8 raised it on 2026-12-02, as the first root question of its item 16. The options check of 2026-12-02 ran on it, and a second options check of the same day read it after the split.
+- **Category:** Docs or spec.
+- **Location:** decision 7 of this plan, `docs/protocol/mokly-viewer-element-selection.md:13-20` and `:110-117`, `docs/protocol/mokly-component-inspector-design.md:105-117`, and `docs/protocol/mokly-component-usage-records.md:19-22`.
+- **Terms:**
+  - **Slot content:** markup that a screen or a component passes into another component's slot. Welcome passes a paragraph into the Toolbar's slot.
+  - **Holding component:** the innermost component whose region holds an element on the page. For Welcome's paragraph, it is the Toolbar.
+  - **Writer:** the region that wrote an element, which the map records as the element's owner region. For Welcome's paragraph, it is Welcome.
+- **Background:**
+  - Decision 7 chose D: the innermost component under the pointer decides the next click. That rule uses the holding component.
+  - The chip, the compact pill, and the path of the Selection section name the component that an element belongs to. The writer and the holding component differ for 11.2% of the elements of the example's product views (52 of 465), and for 28.0% of the design mockups' elements (28,599 of 102,125). One view reaches 48%.
+  - The element selection page says that an element belongs to an instance when its owner region is a region of that instance (`docs/protocol/mokly-viewer-element-selection.md:15-16`). It does not say whose region a slot region is.
+  - The slot key comes from the receiving instance (`docs/protocol/mokly-component-usage-records.md:21-22`). So the docs leave the choice open, and the writer is one reading, not today's rule.
+  - Decision 7 records that these rules stay open for nested components and slot content, for the decisions of option I to settle.
+  - All options keep D's click rule and the map's owner region for decision 3. A source line still names the file that wrote the element.
+  - A slot row needs new copy, such as `children · from Welcome`, and a mockup state. Each option changes sections of the element selection page.
+- **Problem:** For slot content, the chip can name Welcome while the next click acts inside the Toolbar. No rule says which component the reader sees as the component of slot content. The answer also sets where the path starts and where Escape goes from slot content, because both rules use the same "belongs to".
+- **Impact if no action:** The docs cannot state the chip, the pill, or the tree's shape for these elements. A reader cannot predict them.
+- **Root question:** When an element sits in another component's slot, which component does the reader see as its component: the writer or the holder?
+- **Options:**
+  - **A.** The writer, which is one reading of the element selection page. The chip and the pill name Welcome for its paragraph. The tree follows the page, and a slot row names the writer. The chip can name another component than the one whose elements the next click selects. A also needs a change to the Terms of the element selection page, because under the writer reading Welcome's slot region is neither an instance's region nor the entry's, and the click rules do not cover a click on Welcome's paragraph while the Toolbar is selected. Effort: Small.
+  - **B.** The holding component everywhere, as D already uses it for the click. The chip and the pill name the Toolbar for Welcome's paragraph. The source line names Welcome's file when the element has its own source line, and a slot row names Welcome as the writer. React slot content has no own line, so its source falls back to the holder's invocation, which is in the writer's file only for a direct slot. The chip then names another owner than Changes and the Components section use for the same element. This is decision 7's F extension, which Cal did not choose on 2026-12-02, now with a tree that shows the page's nesting. Effort: Small.
+  - **C.** The writer everywhere, as the Components section and the comparison use it. The tree nests slot content under its writer, not where it sits on the page. The tree then differs from what the reader sees on the canvas. C still needs a rule for slot content that the entry wrote, because the entry has no component row. Effort: Medium.
+  - **F.** B without the slot row. The tree nests slot content under its parent on the page, and only the source line names the writer. It saves the copy and a mockup state. The tree no longer shows that the content came from another region. It drops the slot row, which a design call of the brainstorm added and no requirement needs. Effort: Small.
+  - **G.** F, plus one line under the Selection head for slot content that names the slot and its writer, such as `children · from Welcome`. The writer then shows where the reader reads the source, also while the Layers tab is hidden, on a phone, and for React content without its own source line. React DevTools lists "rendered by" beside its tree in the same way. It reuses the copy of B's slot row and changes the planned mockup state "Slot content selected". The tree no longer marks where slot content starts. The second options check of 2026-12-02 added it. Effort: Small.
+- **Left out:**
+  - Rules that depend on the reader's earlier clicks, because decision 7 chose no remembered state.
+  - No chip for slot content, because the chip is the quick way to the component.
+  - Both names in the chip, because G gives the writer's name without a chip that names a component it does not select, and without a longer pill on a 390px screen.
+  - A rule by the writer's kind, because the chip would then depend on who wrote the content, which the canvas does not show.
+  - The slot as the chip, such as `Toolbar › children`, because a chip selects what it names, and the canvas selects only a frame, an instance, or an element.
+  - Options D and E of the options check, because each paired a chip rule with an Escape rule. After the split, D's chip rule is A's, and E's chip rule is B's. Decision 17 holds their Escape rules.
+- **Wider fix:** B. One measure for every rule that names a component keeps the chip, the pill, and the tree in step with D's click rule.
+- **Previous examples:** Decision 7's option F of 2026-12-01. The ownership rule of the comparison in `docs/protocol/mokly-comparison-tree.md:12-16`.
+- **Related:** Decision 17 holds the second root question of the same brainstorm item, and under its B, Escape follows the tree that this decision shapes. Decision 15: the tree's shape follows this decision, and under C the tree and the Components section agree. The design section "Browse and Inspect" has an open note on the nesting of a frame without element details. Only the nesting of the usage ranges on the page matches B.
+- **Recommendation:** B. The chip, the pill, and the tree then name the component whose elements the next click selects, and the slot marker itself names the Toolbar's region. G is the option if Cal wants the writer beside the details instead of in the tree. A second options check of 2026-12-02 kept B.
+- **Action:** ask the user, because B is decision 7's F extension, which Cal did not choose on 2026-12-02. No requirement says which component slot content belongs to.
+
+### 17. Escape from a nested component is undecided
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Design. The brainstorm of option I of decision 8 raised it on 2026-12-02, inside its item 16. The options check found a second root question in that item, so the item split in two. The options check of 2026-12-02 ran on it, and a second options check of the same day read the split, with its option C.
+- **Category:** Docs or spec.
+- **Location:** decision 7 of this plan, `docs/protocol/mokly-viewer-element-selection.md:58-66`, `docs/protocol/mokly-viewer-selection-canvas.md:30-32`, and `packages/viewer/src/shell/canvas_selection.ts`.
+- **Background:**
+  - Escape steps up one level, as decision 2 chose. On an element it selects the parent element, and on a top element of its component's region it selects that component.
+  - On a selected component, Escape clears the selection, also on a component inside another component. The canvas selection contract and the element selection page state this rule.
+  - Decision 7 records that Escape for nested components and slot content stays open, for the decisions of option I to settle.
+  - The Layers tree of option I draws each component row inside the element rows of the component that holds it.
+  - All options keep the element steps of decision 2.
+- **Problem:** From an element, Escape steps up, but from a component inside another component, it clears the selection. With the Layers tree, no rule says whether Escape climbs from a nested component.
+- **Impact if no action:** The docs and the shell keep a rule that decision 7 left open. A keyboard reader on a nested component then loses the selection where the tree shows a parent row.
+- **Root question:** What does Escape select after a selected component, at any depth: the element that holds it on the page, the component that holds it, its frame, or nothing? The second options check wrote this question, because B also changes Escape on an outermost component, and on a variant set the frame is a level above the component.
+- **Options:**
+  - **A.** Keep today's rule: Escape from any selected component clears the selection. A keyboard reader moves up from a nested component only through the tree, or through the Components section where decision 15 keeps it, because a component's chip opens its component page. This is the Escape of options A and E of the brainstorm item. Effort: Small.
+  - **B.** Escape selects the parent row of the Layers tree at every level, and it clears only at the top. It must skip a slot row, because the selection cannot hold a slot. From a nested component it selects the parent row, which is usually an element of the outer component. From an outermost component it climbs through the screen's elements and the renderer's wrappers: in Welcome, Escape on the Toolbar clears on the fourth press. This is the Escape of options B and D of the brainstorm item. Effort: Small.
+  - **C.** From a nested component, Escape selects the component that holds it, under decision 16's measure. From an outermost component, it clears the selection. A reader climbs the components in fewer presses, but Escape skips the element rows between two components. It needs no map, because the usage ranges give the holding component. Effort: Small.
+  - **D.** B inside components only. From a nested component, Escape selects the parent row. From an outermost component, it clears, as today. It adds one exception to the tree's order, and the screen's elements around a component are reached by a click or by the tree. The second options check of 2026-12-02 added it. Effort: Small.
+  - **E.** On a variant set, the Escape that would clear selects the frame instead, and the next Escape clears. It joins A, B, C, or D. Props keeps the frame's variant, and the compact layout keeps showing its one frame. It costs one more press on a component page and changes the Escape rule of the canvas selection contract. The second options check of 2026-12-02 added it. Effort: Small.
+- **Left out:**
+  - The Escape of the brainstorm item's option C, from slot content to its writer, because that is an element step, which decision 16's C sets under every option here.
+  - Rules that depend on the reader's earlier clicks, because decision 2 chose "up one step" in the page's structure, and a step back in history is hidden from the reader.
+  - Separate keys for "step up" and "clear", because decision 2 gave the step up to Escape, a click on the empty canvas clears, and the tree's arrow keys give a second step size.
+- **Wider fix:** C, after the second options check. A step on the kinds that the canvas selects holds whatever rows the tree gains. B's step on the tree's rows already meets a row that selects nothing, the slot row. The first draft named B.
+- **Previous examples:** The design call of 2026-12-01 in the design section "Viewer": Escape follows the path that the Selection section draws. Decision 7's option F of 2026-12-01.
+- **Related:** Decision 16 holds the first root question of the same brainstorm item: it shapes the tree that B follows, and C's "component that holds it" is its measure. Decision 15: under its C, the Layers tree replaces the path that Escape follows today. Decision 14: under B, Escape follows the tree wherever the tree lives. On a frame without element details, B and C climb component rows in the order of the open note "nested from its usage". The open note on the active frame, in the design section "Browse and Inspect", applies to every step-up Escape.
+- **Recommendation:** C, changed from B by the second options check. Under decision 7's D, the first click selects the innermost component, so Escape usually starts on a nested component. From there B needs a median of 5 presses to clear on the example's product views and 11 on the design mockups, and C needs 1 and 2, while it still climbs out of every nested component. B is the option if Cal wants Escape to follow the tree row by row, and E can join C.
+- **Action:** ask the user, because C changes the built rule that Escape clears a selected component. Decision 7 left Escape for nested components to Cal.
+
+### 18. A full page load opens Inspect
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Design. The brainstorm of option I of decision 8 raised it on 2026-12-02. The options check of 2026-12-02 ran on it.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-viewer-selection.md:177-179` and `docs/protocol/mokly-component-inspector-design.md:27-34`.
+- **Background:**
+  - Today a full page load selects Inspect. In-shell navigation keeps the selected tab when the destination has it.
+  - An honoured comparison intent selects Changes, because only Changes shows the comparison.
+  - Under option I, Browse holds the entry's title, description, Variants, and Frames. Inspect holds the selection.
+  - All options keep the links and intents that select a tab, as the explorer contract and the inspector design say.
+  - Options A to F keep the tab across in-shell navigation, as the selection contract says. G drops that assumption.
+  - Options A to D and G keep the mode out of every public input, as a design call of the brainstorm says. E and F drop that assumption.
+  - No option needs new copy. C needs a new stored preference.
+- **Problem:** No rule says which mode a full page load opens, now that the entry's details live in Browse.
+- **Impact if no action:** A reader can open on an empty Selection hint, with the entry's details one tab away. Or the docs keep a rule that no longer fits.
+- **Root question:** Which mode does a reader see first when an entry opens without a kept tab?
+- **Options:**
+  - **A.** Browse. A route that names an instance opens Inspect, and an honoured comparison intent opens Changes. Effort: Small.
+  - **B.** Inspect, as today. The panel opens on the Selection hint, and the entry's details wait one tab away. Effort: Small.
+  - **C.** The last mode that the reader chose, stored for each origin as the catalogue's width is. Browse at first. A shared address then opens differently for each reader. Effort: Small.
+  - **D.** Browse for screens, and Inspect for components, whose Props and nested components are the point of their page. The reader learns one rule for each kind. Effort: Small.
+  - **E.** A, plus an optional viewer prop that sets the first mode of an embedded viewer, such as Mokly Cloud's. It needs a public prop, its docs and tests, and a change to the design call that keeps the mode out of public inputs. Effort: Medium.
+  - **F.** A, plus an address query beside `viewport` that names Inspect. A copied address then opens in the mode where the reader copied it. A mode change replaces the query of the current history entry, as a viewport change does. It changes the same design call for the address. Effort: Medium.
+  - **G.** Every navigation to another entry opens Browse, also inside the shell. A route that names an instance and an honoured comparison intent keep their tabs. A reader who inspects several entries in a row must select Inspect again on each one. It drops the rule of `docs/protocol/mokly-viewer-selection.md:177-179` that the tab survives in-shell navigation. Effort: Small.
+- **Left out:** None. The options check brought back the host prop as E and the address query as F. Their reasons described today's code and timing, not the goal.
+- **Wider fix:** None. The item sets one default.
+- **Previous examples:** An honoured comparison intent selects Changes, in `docs/protocol/mokly-component-inspector-design.md:27-34`.
+- **Related:** Decision 13: under its A, the first mode is a tab. Decision 21: under its C, the first mode decides how often a host highlight hides. The shell-state call of the design section "Browse and Inspect" keeps its address and prop parts open until this answer.
+- **Recommendation:** A. A reader first sees what the entry is and uses the page, and a Used by link still opens Inspect. E and F can be added to A later.
+- **Action:** ask the user, because A changes the requirement that a full page load selects Inspect.
+
+### 19. Scrolling in Inspect rests on a guess
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Design. The brainstorm made it a design call on 2026-12-02, and the options check found a real choice in it. The options check of 2026-12-02 ran on it.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-shell-canvas-stage.md:122-127` and `:139-171`, `docs/protocol/mokly-frame-canvas-input.md:43-49` and `:91-111`, `packages/viewer/src/shell/canvas_active_frame.ts`, and the design section "Browse and Inspect" of this plan.
+- **Terms:**
+  - **Active frame:** the one canvas frame whose page the wheel scrolls. A press in a frame makes it active. Pull request #642 added it.
+- **Background:**
+  - Only the active frame scrolls its page with the wheel. An inactive frame sends each plain wheel to the canvas, which pans.
+  - A press in a frame makes it active and still reaches the page. In Inspect, a selection also makes its frame active.
+  - Over an inactive frame, a touch swipe still scrolls the page. Every frame of the compact layout is active.
+  - On 2026-12-01, Cal chose one active-frame rule for both tabs, because Changes selects nothing and its frames must still scroll.
+  - Cal's answer to decision 8 says "browse would enable scrolling, clicking on links". The design reads this as a statement about Browse only, and keeps the scroll rules in Inspect.
+- **Problem:** The wheel in Inspect rests on a reading of Cal's words that he has not confirmed. Under the other reading, the wheel in Inspect pans the canvas, as in a design tool, and no page scrolls.
+- **Impact if no action:** The mockups, the docs, and the shell can build the wrong wheel behaviour for Inspect. The reading also decides how a reader reaches content below a frame's fold.
+- **Root question:** In Inspect, does the wheel scroll a frame's page or move the canvas, and how does a reader reach content below the fold?
+- **Options:**
+  - **A.** Keep today's rules in every mode, as the design says. In Inspect, a click selects and makes its frame active, so the wheel over that frame scrolls the page. The cost: Inspect pans or scrolls depending on where the pointer is, unlike a design tool. Effort: Small.
+  - **B.** Inspect has no active frame on the wide layout. Every frame sends the wheel to the canvas, which pans. A touch swipe still scrolls a page. A mouse reader reaches lower content through a Layers row or through Browse. The cost: this changes Cal's active-frame decision for Inspect. Effort: Medium.
+  - **C.** No page scrolls in Inspect on any layout. The frame also stops touch scrolling and the scroll keys. A phone reader reaches lower content only through the Layers sheet or Browse. The cost: a frame change, more probe bytes, and new compact layout rules. Effort: Large.
+- **Left out:**
+  - Frames that grow to the full page height in Inspect, because the page then lays out at another viewport height. Inspect would then show another layout than Browse.
+  - A modifier key that scrolls the page, because decision 2 rejected hidden gestures, and a touch screen has no keys.
+- **Wider fix:** None. The item sets one rule.
+- **Previous examples:** Pull request #642, commit `30f5f86d7`, with Cal's decisions 2C and 3B of 2026-12-01.
+- **Related:** Decision 13 sets the switch between the modes. Decision 14: under B and C, the Layers rows become the main way to content below the fold. Decision 20: under C, the frame's Inspect state must also stop scrolling.
+- **Recommendation:** A. A reader must reach content below the fold to click it, and A keeps the one scroll rule that Cal chose. B is the option if Cal meant that Inspect pans like a design tool.
+- **Action:** ask the user, because "browse would enable scrolling" can mean that Inspect does not scroll, which B or C builds. No answer says which reading Cal meant.
+
+### 20. The frame has no Inspect state
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design. The brainstorm made it a design call on 2026-12-02, and the options check found a real choice in it. The options check of 2026-12-02 ran on it.
+- **Category:** Docs or spec.
+- **Location:** `docs/protocol/mokly-frame-adapter.md:78-90` and `:165-167`, `packages/frame/src/frame_adapter.ts:110-131`, the click handler of `packages/frame/src/probe/runtime.ts`, the design section "Browse and Inspect" of this plan, and Milestone 20.
+- **Terms:**
+  - **Frame mode:** the mode that `highlight(keys, mode)` gives a frame: `off`, `highlight`, or `pick`. In `highlight` and `pick`, a click on a listed component runs no default action.
+  - **Custom adapter:** a frame adapter that a host writes itself. It can leave out each optional `MountedFrame` method.
+- **Background:**
+  - Under decision 8, a click in Inspect never follows a link.
+  - Some links and controls act inside the frame before the viewer hears the click. Examples are an external link, a hash link, and the page's own controls. Only the frame can stop them.
+  - The brainstorm's design adds an optional `MountedFrame` method, in the pattern of `canvasScroll(forward)`, and one new wire message.
+  - Decision 8's design call said no input kind goes on the wire. It did not choose how a frame learns that Inspect is on.
+- **Problem:** No contract gives a frame a state in which it stops the page's default actions. The design's choice adds a public method and a wire message that no requirement covers.
+- **Impact if no action:** Milestone 20 cannot build the frame's part of Inspect, and links that the frame handles itself still act in Inspect.
+- **Root question:** How does a frame learn that a click in it must select something and must not act on the page?
+- **Options:**
+  - **A.** A new optional method, such as `inspect(on)`, with one wire message. While the state is on, the frame stops the default action of each unmodified primary press and click, and still reports the click. A mount without the method keeps today's rule. The cost: a public method, a message, and more probe bytes. Effort: Medium.
+  - **B.** A fourth frame mode, such as `inspect`. Hover and click report any component, as in `off`, and no click runs its default action, as in `pick`. No new method or message is needed. The cost: a custom adapter can get a mode that it does not know. Each highlight or pick also replaces the mode, so the viewer must set it again. Effort: Medium.
+  - **C.** In Inspect, a shell layer over the frames takes every pointer event. It asks the frame which component and element sit at a point, so no page action can run. The cost: a new point request on the wire, a round trip for each hover, and separate paths for focus and the wheel. Effort: Large.
+- **Left out:**
+  - The viewer ignores only the frame's request to follow a marked link, because external, unmarked, and hash links, and the page's controls, still act. That fails decision 8.
+  - A lasting element pick while Inspect is selected, because a host pick would end it. A pick's Escape also sends no `escape` key, so Escape could not step up.
+- **Wider fix:** A. One optional method for each frame state keeps custom adapters and pages built by earlier Mokly versions working, as `canvasScroll` and the element methods do.
+- **Previous examples:** `MountedFrame.canvasScroll(forward)` from pull request #642. The element pick also stops a click's default action (`docs/protocol/mokly-frame-elements.md`, section "Element Pick").
+- **Related:** Decision 19: under its C, the same state must also stop scrolling. Decision 21: its B adds one more frame mode. The open note on presses, in the design section "Browse and Inspect", waits for this answer.
+- **Recommendation:** A. It keeps custom adapters and older pages working, and it keeps the Inspect state separate from highlights and picks, which replace the frame mode.
+- **Action:** ask the user, because each option adds behaviour at the public frame adapter or the probe wire. No requirement covers a frame state that stops a page's actions.
+
+### 21. A highlight stops links in Browse
+
+- **Severity:** Medium. **Effort:** Small.
+- **Source:** Design. The brainstorm made it a design call on 2026-12-02, and the options check found a real choice in it. The options check of 2026-12-02 ran on it.
+- **Category:** Docs or spec.
+- **Location:** `packages/viewer/src/shell/workspace_inspection_runtime.ts:143`, `packages/viewer/src/shell/frame_inspection_controller.ts:158`, the hit read and the click handler of `packages/frame/src/probe/runtime.ts`, `docs/protocol/mokly-viewer-selection.md:108-112`, `docs/protocol/mokly-viewer-element-selection.md:179-180`, and the design section "Browse and Inspect" of this plan.
+- **Terms:**
+  - **Frame mode:** the mode that `highlight(keys, mode)` gives a frame: `off`, `highlight`, or `pick`. In `highlight` and `pick`, a click on a listed component runs no default action.
+- **Background:**
+  - Highlight components puts each frame in mode `pick`. A host's `highlightInstances` puts each frame in mode `highlight`.
+  - In both modes, a click inside a highlighted component runs no default action, so its link does not follow. Hover and click report only the highlighted components.
+  - An element highlight only draws. It does not change what hover and click report.
+  - The brainstorm's design lets links follow under Highlight components in Browse. It also keeps the host highlight rules unchanged in every mode.
+- **Problem:** In Browse, a link inside a highlighted component follows under Highlight components but not under a host highlight. No rule says what hover and click report to a host during a highlight in Browse.
+- **Impact if no action:** A reader meets links that stop working while a host highlights a component, for example for a comment. Or the build changes the host event rule without a decision.
+- **Root question:** In Browse, how does a highlight show components and still keep the page's links working, and what do hover and click report to the host meanwhile?
+- **Options:**
+  - **A.** In Browse, every highlight only draws, as an element highlight does. The frames stay in mode `off`, so links follow, and hover and click report any component. Inspect and Changes keep today's rules. The cost: this changes the selection contract's highlight rule for Browse. Effort: Small.
+  - **B.** A new frame mode limits hover and click to the highlighted components and keeps every default action. Browse uses this mode for both kinds of highlight. It keeps the host event rule and decision 8. The cost: a frame change, a new wire value, and more probe bytes. Effort: Medium.
+  - **C.** A host highlight shows only in Inspect and Changes, and Highlight components only draws in Browse. The cost: a host's highlight does not show while the reader browses, and under decision 18's A, Browse is the first mode. Effort: Small.
+- **Left out:**
+  - The calls as written, where a host highlight keeps its mode in Browse, because links inside it then stop following, against decision 8.
+  - Every highlight keeps its mode in Browse, because links inside Highlight components then also stop following, against decision 8.
+- **Wider fix:** A. One rule for every highlight in Browse, the rule that element highlights already follow, also covers a future kind of highlight.
+- **Previous examples:** The element highlight rule at `docs/protocol/mokly-viewer-element-selection.md:179-180`. Decision 8's record: "A host pick and Highlight components already cancel links before navigation."
+- **Related:** Decision 20 adds the frame's Inspect state, and B adds another frame mode. Decision 18 sets the first mode, which decides how often C hides a host highlight.
+- **Recommendation:** A. It keeps decision 8's rule for Browse with no frame change, and it gives instance highlights the rule that element highlights already have.
+- **Action:** ask the user, because A changes the contract rule that a highlight limits hover and click to its components. B adds a frame mode at the public adapter, and C hides a host highlight.
+
+### 22. The page mode has no name yet
+
+- **Severity:** Low. **Effort:** Small.
+- **Source:** Design. The brainstorm of option I of decision 8 raised it on 2026-12-02. The options check of 2026-12-02 ran on it.
+- **Category:** UX wording.
+- **Location:** `docs/protocol/README.md:158`, `docs/guides/catalogue/browse.md:2`, `packages/ui/src/empty-state/empty-state.tsx:223`, and `packages/ui/src/panel-tabs/panel-tabs.tsx:15`.
+- **Background:**
+  - Cal called the mode "view/browse". Its label shows in the tab strip and in the phone's dock, beside Inspect and Changes.
+  - The protocol docs use "Browse" 102 times in 56 pages, mostly as the name of the whole shell, such as "the Browse shell". Four shipped guides use it too, and the guide titled "Browse" covers the whole shell.
+  - "View" names each rendered document, such as "Changed views" and "No mobile view", and the `view` field of the public selection.
+  - "Preview" names the frames' documents in copy such as "Waiting for the component preview."
+  - All options assume one word, as the other tabs have, because the tab strip and the dock's 44px controls must fit a 390px screen.
+  - Options A to D keep "Browse" as the docs' name of the whole shell. E drops that assumption.
+- **Problem:** The tab and the dock need a label, and each candidate already means something in Mokly.
+- **Impact if no action:** A name that collides with an existing term confuses the readers of the guides and the agents that read the docs.
+- **Root question:** What label beside Inspect and Changes tells a reader that the canvas acts as the page, without a word that already means something else in Mokly?
+- **Options:**
+  - **A.** Browse. It is Cal's first word, and a verb beside Inspect. New docs must say "the Browse tab", so that they do not mean the shell. The guide titled "Browse" can keep its title or get a new one. Effort: Small.
+  - **B.** View. It is Cal's other word. It collides with "view" for a rendered document in the same panel. Effort: Small.
+  - **C.** Preview. Design tools such as Webflow and Framer use it for this mode. It collides with the frames' previews. Effort: Small.
+  - **D.** Interact. It has no meaning in Mokly yet, and it says what the reader does. It is longer, and rare as a tab label. Effort: Small.
+  - **E.** A, and the docs stop calling the whole shell "Browse", a name that no requirement gives it. They call it "the shell" or "the viewer", and the guide titled "Browse" gets a new title. The tab then owns the word. The cost: about 102 uses in 56 pages, plus 4 guides through the `external docs implementor`. Effort: Medium.
+- **Left out:**
+  - Play, because it suggests a prototype player.
+  - Navigate, because it covers links only, not scrolling or the page's controls.
+- **Wider fix:** None. The item chooses one label.
+- **Previous examples:** None found.
+- **Related:** Decision 13 places the label.
+- **Recommendation:** A. It is Cal's first word, and the collision is only in the docs, not beside the other tabs. E removes the collision for about a day of docs work.
+- **Action:** ask the user, because each option is a correct name that needs new copy, and no copy rule chooses between them.
 
 ## Design
 
@@ -594,11 +927,14 @@ core's real output runs against both readers.
   the selected element, selects the element under the pointer. A click
   outside every component selects its element at once. Escape goes up one
   step, and hover outlines what the next click selects. Decision 7 sets which
-  component decides when components nest or hold slot content, and
-  decision 8 sets what a click on a link does.
-- A frame without element details keeps today's clicks: a click selects a
-  component, and a click on a link follows it. Design call (2026-12-01): the
-  scope of element clicks exists only where the viewer can name elements.
+  component decides when components nest or hold slot content. Under
+  decision 8's option I, these clicks apply in Inspect only. No click in
+  Inspect follows a link, as the section "Browse and Inspect" says.
+- A frame without element details keeps today's component clicks in
+  Inspect: a click selects a component, and a click outside every component
+  selects nothing. Its links follow the rules of the section "Browse and
+  Inspect" and of decision 20. Design call (2026-12-01): the scope of element
+  clicks exists only where the viewer can name elements.
 - While Highlight components is on, a click selects components only, as
   today, and element clicks resume when it is off. Design call (2026-12-01):
   the switch is a component view, and its frame reports only the outlined
@@ -607,20 +943,26 @@ core's real output runs against both readers.
   of the owner it goes to the owner, and from a component it clears the
   selection, as today. Design call (2026-12-01): Escape follows the path
   that the Selection section draws, and the owner chip stays the quick way
-  to the component.
+  to the component. Decision 16 sets the owner of slot content. Decision 17
+  sets where Escape goes from a component inside another component.
+  Decision 15 sets whether the path stays.
 - The element selection draws the instance selection visuals: the outline,
   the handles, a name tag, a size tag, and the padding redline. The name tag
   shows the tag name and the first class.
 - Inspect's Selection section shows the selected element: its path from the
   owning component, its tag, `id`, and classes, its source location, and its
   size and box model. A chip names the owning component and selects it.
+  Decision 15 sets whether the path stays, and decision 16 sets which
+  component the chip names for slot content.
 - An element selection clears when its frame is replaced, when its map is not
   available, or when the runtime check fails, as an instance selection clears.
 - The compact layout's pill names the selected element, the word "in", its
   owner, and its left padding, such as `a.firna-view in Action padding 10`.
+  Decision 16 sets the owner of slot content.
 - A component's Selection section ends with an Elements row that names the
   component's top element as a button. A child that is the top element of a
-  nested component shows and selects that component.
+  nested component shows and selects that component. Decision 15 sets
+  whether the Elements row stays.
 - The owner chip of an element outside every component names the screen,
   and its source is the screen's file without a line. The source of an
   element that a React render made names its owner first, such as
@@ -641,7 +983,267 @@ core's real output runs against both readers.
   reader moves up and down from a selected component. Design call
   (2026-11-30): a keyboard path beside the clicks of decision 2, because the
   options check found none, and the Components section already gives one for
-  instances.
+  instances. Decision 15 asks whether the Layers tab of the section "Browse
+  and Inspect" replaces this path and the Components section.
+
+### Browse and Inspect
+
+Option I of decision 8 splits the canvas into a Browse mode and an Inspect
+mode. This section holds its design. A part that depends on an open decision
+names the decision and assumes its recommended option. The options check of
+2026-12-02 confirmed each design call below. Three other calls of the
+brainstorm became decisions 19, 20, and 21.
+
+#### Modes
+
+- The canvas has two modes, Browse and Inspect. Changes stays a third state,
+  in which the canvas compares.
+- Under decision 13's A, the right panel's tabs are the switch: Browse,
+  Inspect, and Changes, in that order. Decision 22 names the first tab. Under
+  decision 18's A, a full page load opens Browse.
+- Design call (2026-12-02): the mode is shell state, as the panel tab is
+  today. No field of the public selection, no address query, no prop, and no
+  event names it. Reason: the selection contract keeps the panel tab out of
+  the public selection, and a host pick already takes the click in every tab.
+  Options E and F of decision 18 would add a prop or an address query.
+- Design call (2026-12-02): a route that names an instance, such as a Used by
+  link, selects Inspect. Reason: the explorer contract says that Inspect then
+  shows the instance in Selection, as an honoured comparison intent selects
+  Changes.
+- Design call (2026-12-02): a component or element selection made in Inspect
+  stays while Browse or Changes shows, and only Inspect draws it. A route
+  change clears it, as today. Reason: Changes keeps the selection in this way
+  today.
+
+#### The canvas in each mode
+
+| Input                                | Browse                                                            | Inspect                                                      | Changes          |
+| ------------------------------------ | ----------------------------------------------------------------- | ------------------------------------------------------------ | ---------------- |
+| A click or a tap in a frame          | Acts on the page. A link follows. Nothing is selected.            | Selects under decisions 2 and 7. No default action runs.     | As today.        |
+| Enter or Space on a focused control  | Acts on the page.                                                 | Selects, as a click does.                                    | As today.        |
+| A modified or middle click on a link | Opens the destination in a new tab.                               | Opens the destination in a new tab.                          | As today.        |
+| Hover                                | No outline.                                                       | A 1px outline shows what the next click selects.             | No outline.      |
+| Wheel, swipe, pinch, pan, zoom, Fit  | As today: the active frame scrolls, and elsewhere the wheel pans. | Decision 19. Its option A keeps today's rules.               | As today.        |
+| A frame's label on a variant set     | Selects the frame.                                                | Selects the frame.                                           | Selects nothing. |
+| Escape                               | Ends a highlight or a pick, then clears a selected frame.         | Ends a highlight or a pick, then steps up under decision 17. | As today.        |
+| A click on the empty canvas          | Clears a selected frame and ends the active frame.                | Clears the selection and ends the active frame, as today.    | As today.        |
+
+- Design call (2026-12-02): in Inspect, no activation runs its default action.
+  A pointer click, Enter, or Space on a focused control selects under
+  decisions 2 and 7. A link does not follow, and a checkbox or a disclosure in
+  the page does not toggle. Reason: decision 8's design call says that the
+  mode decides what a click does, with no input kind on the wire. A click
+  without a pointer position already reports its target. Decision 20 sets how
+  the frame stops these actions.
+- Design call (2026-12-02): in every mode, a modified or a middle click on a
+  marked link opens its destination in a new tab. It selects nothing. Reason:
+  the navigation contract requires it, the canvas stays as it is, and no
+  selecting gesture uses a modifier.
+- Decision 19 sets how the wheel, a swipe, and the active frame act in
+  Inspect. Its option A keeps today's rules in every mode, as the table
+  assumes.
+- Design call (2026-12-02): Browse selects no component and no element. It
+  draws no hover outline, no component or element selection, and no pill.
+  Reason: hover shows what the next click selects, and a click in Browse acts
+  on the page.
+- Design call (2026-12-02): Browse keeps the selection of a frame. Variants
+  and a frame's label select a frame of a variant set in both modes, and the
+  selection makes that frame active. Reason: Props in Inspect edits the
+  variant of the selected frame, and Variants moves to Browse.
+- Design call (2026-12-02): Escape in Browse ends Highlight components or a
+  host pick first. Then it clears a selected frame and ends the active frame.
+  Reason: Inspect's Escape follows this order for a frame today.
+
+#### The panels
+
+- Design call (2026-12-02): Browse shows the entry. Reason: decision 8 lists
+  the head, Variants, and Frames for Browse, and the rationale and the
+  evidence follow the head today. Browse holds these parts:
+  - The head, with its Details rows and its breadcrumbs.
+  - The rationale.
+  - The comparison evidence of an entry without Changes.
+  - Variants.
+  - Frames, with Highlight components.
+- Design call (2026-12-02): Inspect shows the selection: Selection, Props,
+  and Usage. Decision 15 decides whether Components stays. Reason: decision 8
+  lists these parts for Inspect.
+- Under decision 13's A, an entry whose Inspect would hold nothing shows
+  Browse alone, with Changes where the entry has it. These entries are a
+  page, a Markdown document, a use case, and a removed screen's previous
+  version.
+- In Inspect, the section head on the canvas and the compact entry bar still
+  name the entry.
+
+#### Highlight components
+
+- Design call (2026-12-02): the switch stays in Browse's Frames section, and
+  it keeps one state in every mode. Reason: decision 8 lists it for Browse.
+- Decision 21 sets what a highlight does to the page in Browse. Under its A,
+  every highlight in Browse only draws its masks and its labels, and the page
+  keeps its clicks and its links.
+- Design call (2026-12-02): a highlight label is a shell control. In Browse
+  it selects its component and selects Inspect. Reason: the explorer contract
+  says that a selected region shows in Selection, which Inspect holds. Below
+  60% zoom the labels hide, so a fitted canvas in Browse then offers no label
+  to select.
+- Design call (2026-12-02): in Inspect, the highlight keeps today's rules. A
+  click selects highlighted components only, and Escape ends the highlight.
+  Reason: the element selection contract.
+- Open note (2026-12-02), under decision 15's C: today a selected or expanded
+  nested entry of the Components section focuses the highlight on its
+  instance (`docs/protocol/mokly-component-explorer.md:167-171`). No call
+  says which part takes over that focus when the Components section goes. The
+  highlight sits in Browse, where the Layers tab is hidden.
+
+#### The Layers tab
+
+- Decision 14 sets its place. Under its A, the tab sits in the left panel
+  beside the catalogue, and it shows while Inspect is selected.
+- Design call (2026-12-02): the tree lists one frame's page: the frame that
+  holds the selection, else the first shown frame. Reason: the Components
+  section uses this rule today.
+- Design call (2026-12-02): the tree reads three sources. Reason: the viewer
+  reads element details from the map, and the usage records name each
+  instance.
+  - The element map of the frame's document key gives each element's tag,
+    parent, owner region, `id`, and `class`.
+  - The map's region table gives each component region and each slot region.
+  - The frame's usage records give each component's title and instance id.
+- Design call (2026-12-02): the tree has these rows, and no row shows text.
+  Reason: the canvas selection holds a component or an element, so each needs
+  a row. The map holds no text, and no text leaves the frame.
+  - A component row stands above the top elements of each component region.
+    It reads as the Components section reads today, such as
+    `Action · primary`.
+  - An element row names the element by its tag and its first class, such as
+    `div.example-toolbar-actions`, as the selection's name tag does.
+  - Decision 16 sets whether a slot row stands above slot content. Under its
+    A and B, a slot row names the slot and the region that wrote the
+    content. Its F has no slot row.
+- Design call (2026-12-02): with nothing selected, the tree opens the element
+  rows down to the outermost components. It keeps the component rows closed.
+  Reason: the Components section shows its top instances with nested lists
+  closed, and Highlight components starts with the outermost components.
+- Design call (2026-12-02): a canvas selection opens each row on its path,
+  marks its row, and scrolls the row into view. Every other row stays as the
+  reader left it. Reason: Cal's "as you click down you see those elements
+  expand", and the catalogue tree's rule for its active row.
+- Design call (2026-12-02): a row press selects its component or element on
+  the tree's frame. The frame becomes active, its page scrolls to the
+  selection, and Inspect shows it. Reason: a Components row does this today.
+- Design call (2026-12-02): a row hover draws the canvas hover outline of its
+  component or element. Reason: the outline shows what a selection would be,
+  so the reader finds the layer on the canvas.
+- Design call (2026-12-02): the tree is a tree widget. Up and Down move
+  between rows, Right opens a row, Left closes it or moves to its parent, and
+  Enter selects. The mockups draw it as a picture of itself, as they draw the
+  panel tabs. Reason: a view has a median of 222 elements, so a tab stop on
+  every row is too slow.
+- Design call (2026-12-02): opening the tab reads the map of the tree's
+  frame. Reason: the map is the tree's data, and the element selection
+  contract reads a map on the first element interaction of a frame.
+- Design call (2026-12-02): a frame without element details shows its
+  component rows only, nested from its usage, with the line "Element details
+  aren’t available for this frame." Reason: the element selection contract
+  gives this state, and a failed check means that the numbers can point at
+  the wrong elements. The rule covers these frames:
+  - A mount whose adapter has no element methods.
+  - A frame whose map is missing or fails the check of decision 9.
+  - A frame whose runtime check failed.
+- Open note (2026-12-02): "nested from its usage" can mean the owner tree of
+  today's Components section, or the nesting of the usage ranges on the
+  page. Only the nesting of the ranges matches the holding component of
+  decision 16's B.
+- Design call (2026-12-02): the tree draws the rows under open rows only.
+  Milestone 19 measures it on the example and on the large fixture. Reason: a
+  map can hold 1,000,000 rows, and the example's median view holds 222.
+- Design call (2026-12-02): the mockups draw the tree as a design part under
+  `examples/basic/specs/design/library` until Milestone 19 adds it to
+  `@mokly/ui`. Reason: the element states made the same call on 2026-12-01.
+- Under decision 15's C, the tree's head holds the frame's label and today's
+  Components count line, such as "12 instances · 5 components".
+
+#### Decisions 2 and 7 inside Inspect
+
+- The click rules of decision 2's F and decision 7's D apply in Inspect only,
+  to every click.
+- The first click selects the innermost component under the pointer. A later
+  click selects the element under the pointer when that component is the
+  selected component or the component that holds the selected element.
+  Otherwise it selects that component. A click outside every component
+  selects its element at once.
+- Design call (2026-12-02): the element selection page drops "a click outside
+  every link". Reason: under option I, no click in Inspect follows a link.
+- Hover outlines what the next click selects, and a phone draws no hover, as
+  the element selection contract says.
+- The chip and the pill follow decision 16, and Escape follows decision 17.
+  The tree's nesting follows decision 16, and decision 15 sets whether the
+  path stays.
+- While Highlight components is on, a click selects components only, as the
+  contract says.
+- A frame without element details keeps its component clicks. A click
+  outside every component then selects nothing.
+
+#### The host features of decision 5
+
+- Design call (2026-12-02): the host features keep their rules in every mode,
+  except a host highlight in Browse, which decision 21 sets. Hover and click
+  events carry `element`. The element pick, element markers, element
+  highlights, and scroll to an element work in Browse, Inspect, and Changes.
+  Reason: they follow the instance features, which work in either tab today.
+- A host pick takes the click in every mode and stops its link, as today.
+- Markers show in Browse too, so a host's comment pins stay on the page while
+  the reader browses.
+- Under the recommended options, the change adds no viewer prop, no event,
+  and no slot. Option E of decision 18 would add a prop.
+
+#### How the frame stops links in Inspect
+
+- Decision 20 sets how a frame learns that Inspect is on. Its option A is the
+  design of the brainstorm: an optional `MountedFrame` method and one wire
+  message, in the pattern of `canvasScroll(forward)`.
+- Whatever decision 20 chooses, the calls above still hold. A modified or a
+  middle click on a marked link opens a new tab, and Escape steps up the
+  selection.
+- Open note (2026-12-02), for decisions 2 and 17: each Escape ends the
+  active frame today (`docs/protocol/mokly-shell-canvas-stage.md:152-154`),
+  and the effect in `packages/viewer/src/shell/canvas_frame_input.tsx:69-71`
+  does not make the frame active again when the selection stays in it. An
+  Escape that steps up then stops the wheel from scrolling the frame that
+  still holds the selection. This already applies to decision 2's element
+  steps. Milestone 17 states the rule, and Milestone 8 builds it.
+- Open note (2026-12-02), for decision 20: the call that stops default
+  actions in Inspect covers clicks only. A press keeps its default action, so
+  a press in Inspect still focuses a text field, opens a `select`, and drags
+  a range (`docs/protocol/mokly-frame-canvas-input.md:107-110`). Option A of
+  decision 20 also stops each unmodified primary press, and its C keeps every
+  pointer event out of the page. Its B stops clicks only. The answer to
+  decision 20 settles this note.
+
+#### Changes
+
+- Design call (2026-12-02): Changes keeps its rules. A click selects nothing,
+  and links act in each compare mode as they do today. The chosen compare
+  mode shows only while Changes is selected, so Browse and Inspect show the
+  current frames. Reason: the canvas selection contract says this of Inspect
+  today, and Changes compares.
+- The Layers tab hides while Changes is selected.
+- Under decision 13's D, Browse holds the Changes content and shows the
+  chosen compare mode.
+
+#### Phone and compact layout
+
+- Under decision 13's A, the dock names the selected tab: Browse, Inspect, or
+  Changes. It opens the panel sheet, and the sheet's tab strip switches the
+  mode.
+- Design call (2026-12-02): a tap in Browse acts on the page, and a tap in
+  Inspect selects. The pill above the dock shows in Inspect only, and a phone
+  draws no hover in either mode. Reason: the compact layout contract and the
+  element selection contract.
+- Under decision 14's A, the catalogue sheet holds the Catalogue and Layers
+  tabs.
+- Under decision 19's A and B, every frame of the compact layout stays
+  active, so a swipe scrolls the page in both modes.
 
 ### Public API
 
@@ -843,11 +1445,11 @@ decisions above already state.
   changes any state, until Milestone 7 adds the element selection. Reason:
   the frame contract adds such clicks, and the viewer stays as it was when
   they sent no event.
-- The frame probe keeps wire version 4 until Milestone 6. It sends no
-  `element` and no click without an instance key, and only
-  `sameOriginAdapter` gives the shared runtime its element inspection.
-  Reason: wire version 5 is Milestone 6, and the version 4 schema needs a
-  key on each click.
+- The frame probe sends no `element` and no click without an instance key
+  until Milestone 6, and only `sameOriginAdapter` gives the shared runtime
+  its element inspection. Reason: the element messages need the wire
+  version of the design call in Milestone 6, and the earlier wire versions
+  need a key on each click.
 
 ### Size and cost
 
@@ -916,8 +1518,6 @@ decision 6 removes.
       and `docs/mockups/composition.md`.
 - [x] Update the design and the TODOs of this plan for each problem that the
       mockups show.
-- [ ] Redraw the hover and the selected states of `design/canvas/elements`
-      under Cal's answers to decisions 7 and 8, and rerun both mockup checks.
 
 Evidence: `.context/element-inspection/milestone-1/report.md` and the
 screenshots beside it.
@@ -998,12 +1598,6 @@ that links the milestone that builds it.
       `docs/architecture/rust-core.md` with the maps and the
       `mokly-element-match` crate, and split it if it passes 250 lines.
 - [x] Add the new pages to `docs/protocol/README.md`.
-- [ ] Write the click rules that decisions 7 and 8 settle in
-      `docs/protocol/mokly-viewer-element-selection.md`,
-      `docs/protocol/mokly-viewer-selection-canvas.md`, and
-      `docs/protocol/mokly-component-inspector-design.md`: the clicks on
-      nested components and slot content, the clicks on links, the hover,
-      and the component chip and source of slot content.
 - [ ] Write the map content rules that decision 9 settles in
       `docs/protocol/mokly-element-map.md`, section "Reads", and in
       `docs/protocol/mokly-viewer.md` and
@@ -1105,16 +1699,21 @@ Evidence: `.context/element-inspection/checks/m5-orchestrator.log` and
 
 Depends on: 5, 14
 
-Carry the element messages across origins. The frame's part of the Inspect
-mode of decision 8 waits for decisions 13 and later.
+Carry the element messages across origins. The frame's Inspect state of
+decision 20 is Milestone 20, so that this milestone does not wait for
+decisions 13 to 22.
 
 Design call (2026-12-02): pull request #642 on `main` took wire version 5
 for the canvas pan over inactive frames, and keeps a version 4 session for a
 page that an earlier Mokly built. The element messages go into the first wire
-version that no release has shipped when this milestone merges: version 5
-while no release has shipped it, else version 6. The adapter keeps every
-earlier session that the wire page keeps, and such a session gets no element
-inspection, as a version 4 session gets no plain-wheel pan.
+version that no release has shipped when the pull request of this plan
+merges into `main`: version 5 while no release has shipped it, else
+version 6. The adapter keeps every earlier session that the wire page keeps,
+and such a session gets no element inspection, as a version 4 session gets
+no plain-wheel pan. On 2026-12-02 the orchestrator changed "when this
+milestone merges" to the merge into `main`, because a release ships only
+from `main`. Milestone 12 checks the latest release before that pull
+request.
 
 - [ ] Add the element requests and events to `packages/frame/src/probe/schema.ts`
       and `packages/frame/src/probe/values.ts`, in the wire version of the
@@ -1139,15 +1738,25 @@ inspection, as a version 4 session gets no plain-wheel pan.
 - [ ] When the element messages take a new wire version, add its "Upgrade to
       frame wire version" section to the shipped guide
       `docs/guides/start/upgrade.md`, beside the version 5 section, with the
-      `external docs implementor`.
+      `external docs implementor`. Add the new version to the cloud runbook
+      `docs/ops/mokly-release-cutover.md`.
+- [ ] Name the wire version of the element messages in
+      `docs/protocol/mokly-frame-probe-wire.md`,
+      `docs/protocol/mokly-format-versions.md`, and
+      `docs/protocol/cloud/mokly-artifact-compatibility.md`. Remove the
+      status-line parts that link this milestone from those pages and from
+      `mokly-frame-probe.md`, `mokly-frame-adapter.md`, and
+      `mokly-frame-elements.md` under `docs/protocol`.
 - [ ] Regenerate the cloud contract fixtures, which hold the probe bytes.
 
 ## Milestone 7: Element selection in the viewer
 
-Depends on: 4, 6, 10
+Depends on: 4, 6, 10, 13
 
 Load the maps, hold an element selection, and add the host features. This
-milestone has no visible UI.
+milestone has no visible UI. The Layers model and the rules of decisions 16
+and 17 are Milestone 21, so that this milestone does not wait for decisions
+13 to 22. The map reader runs the shared corpus of Milestone 13.
 
 - [ ] Add the map path and the map reader, with its version gate and the
       content check that decision 9 chooses, beside the index and detail
@@ -1178,18 +1787,26 @@ milestone has no visible UI.
 
 Tags: ui
 
-Depends on: 1, 7
+Depends on: 1, 7, 16, 17, 18, 21
 
-Show element selection on the canvas and in Inspect, as the mockups draw it.
+Show element selection on the canvas and in Inspect, as the mockups of
+Milestones 1 and 16 draw it. Under decision 8's option I, the element clicks
+apply in Inspect only.
 
-- [ ] Add the clicks of decisions 2 and 7 to the canvas: the second click,
-      the first click outside every component, Escape, and the hover outline
-      of the element that the next click selects.
-- [ ] Add the Elements row to a component's Selection section, and change
-      the empty hint in `packages/ui/src/inspect-selection/inspect-selection.tsx`
-      to "Click an element on a frame to inspect it."
-- [ ] Extend `CanvasSelection`, `InspectSelection`, `BoxModel`, and
-      `SelectionPill` in `packages/ui/src` for an element.
+- [ ] Add the clicks of decisions 2 and 7 to the canvas in Inspect: the
+      second click, the first click outside every component, Escape, and the
+      hover outline of the element that the next click selects. Escape waits
+      for decision 17.
+- [ ] Waits for decision 15. Change the empty hint in
+      `packages/ui/src/inspect-selection/inspect-selection.tsx` to "Click an
+      element on a frame to inspect it." Add the Elements row to a
+      component's Selection section only under decision 15's A or D, which
+      keep the keyboard path.
+- [ ] Waits for decisions 15 and 16. Extend `CanvasSelection`,
+      `InspectSelection`, `BoxModel`, and `SelectionPill` in
+      `packages/ui/src` for an element. The chip and the pill name the
+      component that decision 16 chooses. The path and the children are
+      buttons only under decision 15's A or D.
 - [ ] Wire the element details in `packages/viewer/src/shell/selection_details.ts`
       and the Inspect container.
 - [ ] Show the state of a frame whose element details are not available.
@@ -1298,18 +1915,21 @@ Depends on: 5
 
 Apply Cal's answer of 2026-12-02 to finding 81 of the Milestone 5 review.
 
-- [ ] Option D: in the shared runtime, read the element from the browser's
+- [x] Option D: in the shared runtime, read the element from the browser's
       hit test before the instance read. During an element pick, a box limit
       of the instance read gives the pick's hover and click `key: null` and
       empty `boxes`, and the frame sends no `limit` event. A click on any
       numbered element reports it and stops its default action. A usage or
       marker failure still ends the pick.
-- [ ] Write both changed rules in `docs/protocol/mokly-frame-elements.md`,
+- [x] Write both changed rules in `docs/protocol/mokly-frame-elements.md`,
       section "Element Pick", and in the reuse rule of
       `docs/protocol/mokly-frame-probe-wire.md`.
-- [ ] Add runtime tests for hover and click with targets outside and inside
+- [x] Add runtime tests for hover and click with targets outside and inside
       an instance that passes each of the three box limits. Delete
       `plans/follow-ups/element-pick-ends-on-instance-box-limit.md`.
+
+Evidence: `.context/element-inspection/checks/m14-orchestrator.log` and
+`.context/element-inspection/item-check-m14.md`. Commit `1f84fac39`.
 
 ## Milestone 15: Answered follow-up items
 
@@ -1325,10 +1945,216 @@ the host transport branch raised.
       the stale references to deleted items, check the follow-up references
       in `tests/markdown_links.test.ts`, and delete the item. Branch: `calummoore/element-inspection-answered-follow-ups-b9o4`.
 
+## Milestone 16: Mockups of Browse, Inspect, and Layers
+
+Tags: mockup
+
+Depends on: 1
+
+Draw option I of decision 8 in the design catalogue and in the cloud mockups:
+the two modes, the split of the right panel, and the Layers tab. Every TODO
+waits for Cal's answers to decisions 13 to 22. The design section "Browse and
+Inspect" and the new TODOs of Milestones 8 and 16 to 21 follow the
+recommended options. Update them to the chosen options before this milestone
+starts.
+
+- [ ] Draw the right panel's tabs under decision 13, with the label of
+      decision 22, in `examples/basic/specs/design/canvas/parts/panel.tsx`.
+      Draw them also in the library parts `panels/panel-tabs.tsx` and
+      `panels/phone-dock.tsx` under `examples/basic/specs/design/library`.
+- [ ] Split today's Inspect drawing between Browse and Inspect, as the design
+      section "Browse and Inspect" says, in the `inspect*.tsx` parts of
+      `examples/basic/specs/design/canvas/parts`. Inspect keeps the sections
+      that decision 15 keeps.
+- [ ] Give every Canvas artboard its tab. For example, `design/canvas/overview`,
+      `inspect/unchanged`, and `inspect/frames` move to Browse.
+- [ ] Add a Canvas page for Browse with at most five screens:
+  - [ ] Welcome in Browse, with the pointer on a link and no outline.
+  - [ ] Highlight components on in Browse, under decision 21.
+  - [ ] A variant set in Browse, with a frame chosen from Variants.
+  - [ ] A page or a document with Browse alone.
+  - [ ] A phone whose dock names Browse.
+- [ ] Add the Canvas page `design/canvas/layers` with at most five screens:
+  - [ ] The Layers tab with nothing selected, at its default depth.
+  - [ ] An element selected on the canvas, its path open in the tree, and a
+        saved state with a row hover and its canvas outline.
+  - [ ] Slot content selected under decision 16.
+  - [ ] A frame without element details, with component rows only.
+  - [ ] The phone's Layers sheet under decision 14.
+- [ ] Draw the tree as a design part under `examples/basic/specs/design/library`,
+      with its styles under `examples/basic/design-library`.
+- [ ] Moved from Milestone 1: redraw the hover and the selected states of
+      `design/canvas/elements` under decision 7's D in Inspect. Redraw
+      `elements/path` under decision 15.
+- [ ] Update the cloud mockups that draw the viewer's panel:
+      `docs/mockups/src/screens/product/viewer/published-panel.tsx`,
+      `published-inspect.tsx`, and `published-workspace.tsx`, and their tests
+      such as `docs/mockups/src/_tests_/viewer-ready-stage.spec.ts`.
+- [ ] Add the new screens to `tests/fixtures/design/inventory.json` and
+      `tests/fixtures/design-library/browser-inventory.json`.
+- [ ] Run the mockup check named in `AGENTS.md` and the cloud mockup check of
+      `docs/mockups/README.md`. Smoke-test the changed pages through
+      `npm run dev`.
+- [ ] Update the READMEs next to the changed mockups.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      mockups show. Settle each open note of the design section "Browse and
+      Inspect" with a design call, or raise it as a decision.
+
+## Milestone 17: Documentation of Browse, Inspect, and Layers
+
+Depends on: 16
+
+Write the requirements and the decisions in force for option I of decision 8
+and for Cal's answers to decisions 13 to 22.
+
+- [ ] Moved from Milestone 2: write the click rules of decisions 7 and 8 as
+      the rules of each mode. Inspect never follows a link, and Browse never
+      selects a component or an element. The pages:
+  - [ ] `docs/protocol/mokly-viewer-selection-canvas.md`, section "Clicks By
+        Tab".
+  - [ ] `docs/protocol/mokly-component-inspector-design.md`: the tabs, the
+        panel split, and the full page load of decision 18.
+  - [ ] `docs/protocol/mokly-viewer-selection.md`: the panel state.
+  - [ ] `docs/protocol/mokly-shell-device-chrome.md`: the dock and the pill.
+- [ ] Write decision 7's D for nested components, the component of slot
+      content of decision 16, and the Escape of decision 17 in
+      `docs/protocol/mokly-viewer-element-selection.md`. Drop "a click
+      outside every link" there. Write the chip and the source of slot
+      content in `docs/protocol/mokly-component-inspector-design.md`.
+- [ ] Add a page for the Layers tab, such as `docs/protocol/mokly-viewer-layers.md`,
+      with the tree's data, rows, default depth, following rules, keys, and
+      unavailable state. Under decision 14's A, update
+      `docs/protocol/mokly-shell-design-navigation.md` with the left panel's
+      tabs.
+- [ ] Under decision 15, update the Components section of
+      `docs/protocol/mokly-component-explorer.md`, Inspect's sections in the
+      inspector design, and the keyboard path of the element selection page.
+- [ ] Move the Frames filter and Highlight components to Browse in
+      `docs/protocol/mokly-shell-canvas-stage.md`,
+      `docs/protocol/mokly-component-workspace-design.md`, and
+      `docs/protocol/mokly-component-explorer.md`. Write the highlight rule of
+      decision 21 in `docs/protocol/mokly-viewer-selection.md` and in the
+      element selection page.
+- [ ] When decision 19 changes the scroll rules of Inspect, write them in
+      `docs/protocol/mokly-shell-canvas-stage.md`, section "Active Frame".
+- [ ] Add the frame's Inspect state of decision 20 to
+      `docs/protocol/mokly-frame-adapter.md` and to the wire messages of
+      `docs/protocol/mokly-frame-elements.md`.
+- [ ] Update `docs/protocol/mokly-shell-canvas-inventory.md`,
+      `docs/protocol/mokly-design-component-library-canvas.md`, the artboard
+      table of the inspector design, and the cloud page
+      `docs/protocol/cloud/product-mockups-viewer.md`.
+- [ ] Start each changed page whose behaviour is not built with a status line.
+      Link the milestone that builds it: Milestone 6, 7, 8, 18, 19, 20, or 21. Keep
+      each page under the 250-line cap.
+- [ ] Add the new page to `docs/protocol/README.md`.
+
+## Milestone 18: Browse and Inspect in the shell
+
+Tags: ui
+
+Depends on: 6, 7, 17, 20
+
+Add the two modes to the shell: the switch, the split panel, the first mode,
+and the canvas rules of each mode. Milestone 20 gives the frame's Inspect
+state. Milestone 7 gives the canvas selection with its element and its
+Escape rules, which the rules of each mode extend.
+
+- [ ] Add the page mode to the right panel's tabs under decision 13, with the
+      label of decision 22. Change `PanelTab` in
+      `packages/ui/src/panel-tabs/panel-tabs.tsx`, the dock's names and glyphs
+      in `packages/ui/src/canvas-dock/canvas-dock.tsx`, the store, and
+      `packages/viewer/src/shell/right_panel.tsx`.
+- [ ] Split the panel in `packages/viewer/src/shell/workspace_panel.tsx`,
+      `workspace_inspect.tsx`, and `target_panel.tsx`. Show Browse alone
+      where Inspect would hold nothing.
+- [ ] Set the first mode of a full page load under decision 18, and select
+      Inspect for a route that names an instance.
+- [ ] Apply decision 20 while Inspect is selected. Under its A, turn the
+      frame's Inspect state on through the method that Milestone 20 adds.
+- [ ] Apply the rules of each mode to the canvas selection of Milestone 7, as
+      the table of the design section "Browse and Inspect" gives them. Apply
+      the scroll rule of decision 19 and the highlight rule of decision 21,
+      with the highlight labels.
+- [ ] Update the browser specs that name the tabs, such as
+      `tests/browser/right_panel_tabs.spec.ts`, and the cloud app's test
+      support `packages/app/src/_tests_/viewer/support.ts`, which reads the
+      Inspect tab panel.
+- [ ] Update the shipped guides that name Inspect's head, Address row, tags,
+      Variants, or Frames. Use the `external docs implementor`. The guides:
+  - [ ] `docs/guides/catalogue/browse.md`, `details.md`, `changes.md`, and
+        `search-and-filters.md`
+  - [ ] `docs/guides/authoring/screens.md` and
+        `docs/guides/authoring/collections-and-tags.md`
+  - [ ] `docs/guides/start/your-first-screen.md`
+- [ ] Add browser specs. A link follows in Browse and not in Inspect, Enter
+      selects in Inspect, and a modified click opens a new tab in both modes.
+
+## Milestone 19: The Layers tab
+
+Tags: ui
+
+Depends on: 7, 8, 17, 21, and 18 under decision 14's C or F
+
+Show the Layers tab of option I, with the Layers model of Milestone 21.
+
+- [ ] Add the tree to `@mokly/ui` under `packages/ui/src`, with kebab-case
+      file names, from the mockups' design part.
+- [ ] Place it under decision 14, with its phone sheet.
+- [ ] Wire it in a container under `packages/viewer/src/shell`, with the
+      following rules, the row hover, and the unavailable state.
+- [ ] Waits for decision 15. Under its C, D, or E, delete Inspect's
+      Components section and the instance tree, and list them under "Replaced
+      ways" with their consumers. Milestone 16 moves the mockups that draw the section, and
+      Milestone 17 moves its protocol pages. The other consumers:
+  - [ ] `packages/ui/src/instance-tree/` and its tests
+  - [ ] `packages/viewer/src/shell/workspace_instances.tsx` and
+        `workspace_panel.tsx`, and their tests
+  - [ ] `docs/guides/catalogue/details.md`, with the
+        `external docs implementor`
+- [ ] Measure the tree on the example and with `npm run benchmark:large`.
+      Save the numbers under `.context/element-inspection/`.
+- [ ] Add UI tests, and browser specs in Serve, in a static build, and with
+      `postMessageAdapter`.
+
+## Milestone 20: The frame's Inspect state
+
+Depends on: 6, 17
+
+Give the frame the part of the Inspect mode that only the frame can do. It
+waits for decisions 19 and 20.
+
+- [ ] Waits for decision 20. Add the frame's part of decision 20 to the
+      shared runtime, the probe, and `postMessageAdapter`, with its wire
+      change and frame tests. Use the wire version of the design call above.
+      Under decision 20's A, that part is the frame's Inspect state, set by an
+      optional `MountedFrame` method. Under decision 19's C, the state also
+      stops scrolling.
+
+## Milestone 21: The Layers model in the viewer
+
+Depends on: 7, 17
+
+Build the data of the Layers tab and the rules of decisions 16 and 17. This
+milestone has no visible UI. It waits for decisions 15 to 17.
+
+- [ ] Waits for decisions 16 and 17. Apply the component of slot content of
+      decision 16 and the Escape of decision 17 in
+      `packages/viewer/src/shell/canvas_selection.ts`.
+- [ ] Waits for decisions 15 and 16. Build the Layers model in
+      `packages/viewer/src/shell`. Its rows come from the map, the region
+      table, and the usage. It gives the default depth and the path of a
+      selection. Read the map when the Layers tab opens.
+- [ ] Waits for decisions 15 to 17. Add viewer tests for the Layers model and
+      for the rules of decisions 16 and 17.
+
 ## Milestone 12: Verification, commit, review, and pull request
 
 Depends on: every other milestone
 
+- [ ] Check the latest Mokly release with `gh release list`. When a release
+      has shipped frame wire version 5 without the element messages, move
+      them to version 6, as the design call of Milestone 6 says.
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
 - [ ] Commit with Conventional Commits and push the branch.
 - [ ] Review the complete local diff against `origin/main` with the

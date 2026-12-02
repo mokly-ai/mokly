@@ -58,8 +58,15 @@ export const probeRuntime = (
       throw error;
     }
   };
-  const fail = (error: unknown) => {
+  const handleInstanceBoxLimit = (error: unknown) => {
+    if (!pickingElement || error !== "limit" || metadata.error) return false;
     active = false;
+    return true;
+  };
+  const fail = (error: unknown) => {
+    if (handleInstanceBoxLimit(error)) return;
+    active = false;
+    pickingElement = false;
     send({ type: "error", code: inspectionError(error) });
   };
   const point = (event: MouseEvent | null): Hit => {
@@ -67,12 +74,18 @@ export const probeRuntime = (
     if (!event) return { key: null, boxes: [] };
     if (elements) flushMutations();
     const target = activationTarget(event);
-    const instance = reader.__hit(event, target, active ? keys : undefined);
     const element = elements?.numberAt(
       target === undefined
         ? doc.elementFromPoint(event.clientX, event.clientY)
         : target,
     );
+    let instance: Hit;
+    try {
+      instance = reader.__hit(event, target, active ? keys : undefined);
+    } catch (error) {
+      if (!handleInstanceBoxLimit(error)) throw error;
+      instance = { key: null, boxes: [] };
+    }
     return element === undefined ? instance : { ...instance, element };
   };
   const tick = (time: number) => {

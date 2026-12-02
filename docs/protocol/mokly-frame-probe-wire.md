@@ -120,9 +120,14 @@ Hover/geometry updates coalesce to one of each per animation frame, at most
 after geometry events. `hover` and `click` use the result of the last
 measurement, its boxes or its error, until the next geometry event, `list`, or
 `highlight`. So a style change that raises no geometry event keeps the earlier
-result. Decision: reuse, not a new measurement
-for each pointer frame, because one measurement of a page with many instances
-can take longer than a frame. Inspection data contains keys and boxes only, plus range
+result. Decision: reuse, not a new measurement for each pointer frame, because
+one measurement of a page with many instances can take longer than a frame.
+
+During an [element pick](./mokly-frame-elements.md#element-pick), an instance
+box limit leaves the pick active. The pick sends `hover` and `click` with
+`key: null` and `boxes: []` and the frame suppresses the `limit` event.
+
+Inspection data contains keys and boxes only, plus range
 ids and the bounded control/navigation metadata above: never consumer text,
 HTML, prop values, source paths, selectors, or arbitrary attributes. Labels come
 from the catalogue in the host, not DOM text. Host validation rejects unknown
