@@ -104,8 +104,9 @@ can check an output. The scope rules of the receiver protect that content.
 
 ## Upload
 
-`publish` prints the lines of its Complete answer, the summary and the viewer
-URL, before the cache upload starts. After a successful
+`publish` prints its result lines, which the
+[upload exchange](./mokly-upload-exchange.md#accounting-and-output) defines,
+before the cache upload starts. After a successful
 [Complete](./mokly-upload-exchange.md#complete) answer, the CLI uploads the
 documents that this command rendered and that no lookup found. A key whose
 fetch answered 404 counts as a key that no lookup found. The CLI reads the
@@ -231,6 +232,4 @@ A receiver decides which keys a caller may read, and where the writes of the
 caller go. It can decide from the bearer token, and from the branch and the
 pull request that each lookup, upload request, and commit names. A fetch and a
 pack write name neither, so a receiver that limits them can put a capability
-in the URLs of its answers. The
-[Mokly Cloud render cache rules](./cloud/render-cache.md) give the scopes, the
-authorization, the storage, and the retention of Mokly Cloud.
+in the URLs of its answers.

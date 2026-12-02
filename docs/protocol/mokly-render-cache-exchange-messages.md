@@ -5,8 +5,7 @@ Status: `mokly publish` sends no render cache message yet. The [stage 2 cache ex
 Continuation of [Render Cache Exchange](./mokly-render-cache-exchange.md),
 which owns the order of the requests, the credentials, the time limits, and
 the faults. This page gives the wire form of each request and answer. The
-[exchange fixture](./fixtures/render-cache-exchange-v1.json) holds one example
-of each.
+[exchange fixture](./fixtures/render-cache-exchange-v1.json) holds examples.
 
 ## Common Rules
 
@@ -77,8 +76,7 @@ The answer:
 }
 ```
 
-- `packs` may be empty. Each item has a `url` of its own and at least one
-  entry.
+- `packs` may be empty. Each item has its own `url` and at least one entry.
 - `packVersion` is the format version of that pack, the version that its
   upload request named. It is the number `1`. Another value makes the answer
   invalid, so the CLI fetches no range of it.
@@ -226,13 +224,22 @@ A receiver may impose lower bounds and answer 413 above them.
 ## Fixture
 
 The [exchange fixture](./fixtures/render-cache-exchange-v1.json) has the root
-fields `schemaVersion`, the number `1`, `endpoint`, and `cases`. Each case has
-a unique `name`, a `step`, `valid`, a `request`, and an `answer`. The step is
-`lookup`, `fetch`, `upload`, `write`, or `commit`. `valid` is `true` when the
-answer is a success of its step. A case whose answer is a miss, not a fault,
-also has `miss`, the boolean `true`. A request has `method`, `url`, `headers`,
-and a JSON `document` when its body is JSON. An answer has `status`, and
-optionally `contentType`, `headers`, and a JSON `document`.
+fields `schemaVersion`, the number `1`, `endpoint`, `storedPacks`, and `cases`.
+`storedPacks` lists the packs that the receiver holds at the lookup. A
+stored pack has the `url` that a lookup answer gives for it, `packVersion`,
+`body`, and `entries` that cover the pack with no gap.
+
+Each case is an independent example with a unique `name`, a `step`, `valid`, a
+`request`, and an `answer`. The step is `lookup`, `fetch`, `upload`, `write`,
+or `commit`. `valid` is `true` when the answer is a success of its step. A case
+whose answer is a miss, not a fault, also has `miss`, the boolean `true`. A
+request has `method`, `url`, `headers`, and a JSON `document` or a `body`. An
+answer has `status`, and optionally `contentType`, `headers`, and a `document`
+or a `body`. A `body` holds its bytes in standard base64.
+
+Each size, digest, range, and `Content-Range` comes from these bytes. Fixture
+packs are opaque bytes, not remote entries, because a receiver parses no entry.
+The cases whose names end in `-at-mokly-cloud` give the answers of Mokly Cloud.
 
 Decision: the messages follow the upload exchange, with JSON bodies, version
 numbers, lowercase hexadecimal keys, and `Range` fetches. Shapes only in the

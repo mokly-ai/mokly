@@ -42,18 +42,25 @@ The API signs and checks it as the catalogue capability of
 its own. It binds the bearer identity, the project, the scope that the lookup
 resolved, the pack, and the set of pack entries that the answer grants. It
 expires no earlier than 300 seconds after the answer, the limit of the CLI for
-the lookup and the fetches of one side, retries included. A pack read with
-another bearer, or with a range outside the granted entries, fails the
-capability. A read that fails it is `upload-forbidden`, also for a pack that
-does not exist. It is never `not-found`, because the exchange reads a 404 of a
-fetch as a miss. A read with a valid capability of a removed pack is
-`not-found`.
+the lookup and the fetches of one side, retries included.
+
+A pack read checks the signature, the expiry, and the bearer of its
+capability first. A read that fails one of these checks is `upload-forbidden`,
+also for a pack that does not exist. It is never `not-found`, because the
+exchange reads a 404 of a fetch as a miss. When these checks pass, a read of a
+removed pack is `not-found` for any range. A read of a stored pack with a
+range outside the granted entries is `upload-forbidden`.
 
 Decision: the capability binds the granted entries as a set over the entries
 of the pack. A list of byte ranges was rejected, because a pack of 16 MiB can
 hold about a thousand entries. A check of the scope alone was rejected,
 because a pack read names no branch or pull request, and every entry of the
 pack would be open to the caller.
+Decision: a removed pack is `not-found` for any range once the signature, the
+expiry, and the bearer pass, so no range data outlives its pack. A 403 for an
+ungranted range of a removed pack was rejected. The receiver would then keep
+the byte ranges of each removed pack until its capabilities expire, and a
+removed pack serves no byte.
 
 The receiver has no route that lists keys or entries. Decision: a lookup must
 name each key, and only a caller with the sources and the same Mokly build can
@@ -173,7 +180,9 @@ At the commit, the receiver checks that each byte range lies inside its pack.
 It also checks that no two ranges of a pack overlap. A commit that fails a
 check is `validation-failed`. So is a commit that names a pack that was not
 written in full, or a pack of another upload. A key that the write scope
-already holds keeps its stored entry, so the first write wins.
+already holds keeps its stored entry, so the first write wins. A key of an
+evicted or expired pack no longer counts as held, also while the collector
+still keeps the object of that pack.
 
 The receiver parses no entry. Decision: a new Mokly entry format then needs no
 cloud change. Entries of an earlier Mokly build never match a new key, and

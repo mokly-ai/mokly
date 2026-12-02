@@ -1,6 +1,30 @@
 {
   "schemaVersion": 1,
   "endpoint": "https://api.example.com/v1/projects/p-123/render-cache",
+  "storedPacks": [
+    {
+      "url": "https://api.example.com/v1/projects/p-123/render-cache/packs/pack-1?capability=CAPABILITY",
+      "packVersion": 1,
+      "body": "Zml4dHVyZSBwYWNrIDEsIGVudHJ5IDEKZml4dHVyZSBwYWNrIDEsIGVudHJ5IDIsIGxvbmdlcgpmaXh0dXJlIHBhY2sgMSwgZW50cnkgMywgbm90IGxvb2tlZCB1cAo=",
+      "entries": [
+        {
+          "key": "67d0bc9f6350f1f8ba694c20ad024d4526c18221aecbfb5bd78a1e806461317f",
+          "offset": 0,
+          "length": 24
+        },
+        {
+          "key": "f350b9c776b53ef4bfc6ee631eb9255be51f977a3cc25326d3ff383494077bc8",
+          "offset": 24,
+          "length": 32
+        },
+        {
+          "key": "c3bd6a4cd85c36517711a4bb0de778d60ec15dee5d83c02fa137934590defd81",
+          "offset": 56,
+          "length": 39
+        }
+      ]
+    }
+  ],
   "cases": [
     {
       "name": "lookup-finds-two-of-three-keys",
@@ -38,12 +62,12 @@
                 {
                   "key": "67d0bc9f6350f1f8ba694c20ad024d4526c18221aecbfb5bd78a1e806461317f",
                   "offset": 0,
-                  "length": 15360
+                  "length": 24
                 },
                 {
                   "key": "f350b9c776b53ef4bfc6ee631eb9255be51f977a3cc25326d3ff383494077bc8",
-                  "offset": 15360,
-                  "length": 20480
+                  "offset": 24,
+                  "length": 32
                 }
               ]
             }
@@ -61,15 +85,16 @@
         "url": "https://api.example.com/v1/projects/p-123/render-cache/packs/pack-1?capability=CAPABILITY",
         "headers": {
           "Authorization": "Bearer TOKEN",
-          "Range": "bytes=0-35839"
+          "Range": "bytes=0-55"
         }
       },
       "answer": {
         "status": 206,
         "contentType": "application/octet-stream",
         "headers": {
-          "Content-Range": "bytes 0-35839/52224"
-        }
+          "Content-Range": "bytes 0-55/95"
+        },
+        "body": "Zml4dHVyZSBwYWNrIDEsIGVudHJ5IDEKZml4dHVyZSBwYWNrIDEsIGVudHJ5IDIsIGxvbmdlcgo="
       }
     },
     {
@@ -82,7 +107,7 @@
         "url": "https://api.example.com/v1/projects/p-123/render-cache/packs/pack-1?capability=CAPABILITY",
         "headers": {
           "Authorization": "Bearer TOKEN",
-          "Range": "bytes=0-35839"
+          "Range": "bytes=0-55"
         }
       },
       "answer": {
@@ -108,8 +133,8 @@
           "packVersion": 1,
           "packs": [
             {
-              "size": 18432,
-              "sha256": "bc32d2bfda48d1429731eeb598927281a9e99803c6da6cdac752a378a2ef57f5"
+              "size": 34,
+              "sha256": "1e607cee4fe7f13593bf1b7fce466a0ec284353674452e62716c1e288eb91283"
             }
           ]
         }
@@ -140,12 +165,49 @@
         "url": "https://api.example.com/v1/projects/p-123/render-cache/packs/pack-2",
         "headers": {
           "Authorization": "Bearer TOKEN",
-          "Content-Length": "18432",
+          "Content-Length": "34",
           "Content-Type": "application/octet-stream"
-        }
+        },
+        "body": "Zml4dHVyZSBwYWNrIDIsIGVudHJ5IDEsIHVwbG9hZGVkCg=="
       },
       "answer": {
         "status": 204
+      }
+    },
+    {
+      "name": "pack-write-created-at-mokly-cloud",
+      "step": "write",
+      "valid": true,
+      "request": {
+        "method": "PUT",
+        "url": "https://api.example.com/v1/projects/p-123/render-cache/packs/pack-2",
+        "headers": {
+          "Authorization": "Bearer TOKEN",
+          "Content-Length": "34",
+          "Content-Type": "application/octet-stream"
+        },
+        "body": "Zml4dHVyZSBwYWNrIDIsIGVudHJ5IDEsIHVwbG9hZGVkCg=="
+      },
+      "answer": {
+        "status": 201
+      }
+    },
+    {
+      "name": "pack-write-repeated-at-mokly-cloud",
+      "step": "write",
+      "valid": true,
+      "request": {
+        "method": "PUT",
+        "url": "https://api.example.com/v1/projects/p-123/render-cache/packs/pack-2",
+        "headers": {
+          "Authorization": "Bearer TOKEN",
+          "Content-Length": "34",
+          "Content-Type": "application/octet-stream"
+        },
+        "body": "Zml4dHVyZSBwYWNrIDIsIGVudHJ5IDEsIHVwbG9hZGVkCg=="
+      },
+      "answer": {
+        "status": 200
       }
     },
     {
@@ -166,12 +228,12 @@
           "pullRequest": 42,
           "packs": [
             {
-              "sha256": "bc32d2bfda48d1429731eeb598927281a9e99803c6da6cdac752a378a2ef57f5",
+              "sha256": "1e607cee4fe7f13593bf1b7fce466a0ec284353674452e62716c1e288eb91283",
               "entries": [
                 {
                   "key": "bb06251b513330e500c333c198798894bf37b7ae4dd0d2fd4e44893342281229",
                   "offset": 0,
-                  "length": 18432
+                  "length": 34
                 }
               ]
             }
@@ -180,6 +242,40 @@
       },
       "answer": {
         "status": 204
+      }
+    },
+    {
+      "name": "commit-of-one-pack-at-mokly-cloud",
+      "step": "commit",
+      "valid": true,
+      "request": {
+        "method": "POST",
+        "url": "https://api.example.com/v1/projects/p-123/render-cache/uploads/u-1/commit",
+        "headers": {
+          "Authorization": "Bearer TOKEN",
+          "Content-Type": "application/json",
+          "Accept": "application/json"
+        },
+        "document": {
+          "schemaVersion": 1,
+          "branch": "feature/menu",
+          "pullRequest": 42,
+          "packs": [
+            {
+              "sha256": "1e607cee4fe7f13593bf1b7fce466a0ec284353674452e62716c1e288eb91283",
+              "entries": [
+                {
+                  "key": "bb06251b513330e500c333c198798894bf37b7ae4dd0d2fd4e44893342281229",
+                  "offset": 0,
+                  "length": 34
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "answer": {
+        "status": 200
       }
     }
   ]

@@ -33,7 +33,7 @@ time of that pack.
 
 - A pack goes 14 days after its write, also when builds still read it. A
   lookup never answers a pack that is 14 days old or older.
-- The bound of each project is 20 GiB, or 21,474,836,480 bytes. It counts the
+- The bound of each project is 20 GB, 20,000,000,000 bytes. It counts the
   committed packs and the declared sizes of the open uploads of the project.
 - An upload request first evicts least-recently-used committed packs until
   its declared sizes fit. When they still do not fit, the request is
@@ -52,9 +52,11 @@ Decision: a pack goes 14 days after its write, used or not, so a wrong entry
 lives at most 14 days. Expiry 30 days after the last use was rejected,
 because a wrong entry that builds keep reading would then never expire.
 
-Decision: the bound is 20 GiB for each project. Storage at that bound costs
-little, so a bound of 8 GiB was rejected. The bound uses the binary unit, as
-every other cache bound does.
+Decision: the bound is 20 GB for each project. Storage at that bound costs
+little, so a bound of 8 GiB was rejected.
+Decision: sizes are decimal: 1 GB is 10^9 bytes. The binary 20 GiB,
+21,474,836,480 bytes, was rejected, because it is about 7 percent above the
+chosen 20 GB.
 
 ## Deletion
 

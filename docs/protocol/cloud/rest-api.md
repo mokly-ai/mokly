@@ -128,10 +128,13 @@ Comments and approvals are registered, documented and unavailable.
 The document marks every deferred operation with `x-deferred: true` and omits
 the marker on implemented operations.
 Inaccessible reads return 404 even when the ID exists. A render cache pack
-read that fails its read capability is the exception. It returns 403
-`upload-forbidden` also for a missing pack, because the render cache exchange
-reads a 404 of a fetch as a miss. Authentication precedes
-private store access. Publishing bearer authentication is implemented only on
+read whose capability fails its signature, expiry or bearer check is the
+exception. It returns 403 `upload-forbidden` also for a missing pack, because
+the render cache exchange reads a 404 of a fetch as a miss. When those checks
+pass, a read of a removed pack returns 404 `not-found` for any range, and a
+range outside the granted entries of a stored pack returns 403
+`upload-forbidden`. Authentication precedes private store access.
+Publishing bearer authentication is implemented only on
 the plan, blob and completion upload routes and on the five
 [render cache routes](./render-cache.md#routes). The render cache routes add
 no reason. They reuse reasons of this catalogue. The three upload reasons
