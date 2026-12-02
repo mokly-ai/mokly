@@ -8,10 +8,11 @@
   The branch fixed the Storybook id of such a file and kept its entry title,
   which the base branch already had.
 - **Location:**
-  - `packages/mokly/src/sidecar/story-reader.ts:70`, where `readStories`
-    takes `module.default` as the meta.
-  - `packages/mokly/src/sidecar/story-reader.ts:261`, `entryTitle`, and
-    `packages/mokly/src/sidecar/story-ids.ts:15`, `storybookTitle`.
+  - `packages/mokly/src/sidecar/story-reader.ts:75`, where `readStories`
+    takes `module.default` as the raw meta, and `:76`, where it makes the
+    meta view from it.
+  - `packages/mokly/src/sidecar/story-reader.ts:271-285`, `entryTitle`, and
+    `packages/mokly/src/sidecar/story-ids.ts:18-25`, `storybookTitle`.
   - `docs/protocol/mokly-storybook.md:22`, the CSF Factories form, and the
     section "Names, Tags, And The Description".
 - **Reason:** The defect predates the branch that found it, which fixed only
@@ -36,12 +37,17 @@
   - Storybook also indexes a factories file that ends with
     `export default meta`. Its indexer reads the title from
     `preview.meta({ title })`.
-  - `readStories` sets `meta` to `module.default ?? factory?.meta.input`, at
-    `story-reader.ts:70`. With `export default meta`, `module.default` is the
-    factory meta, not its `input`.
-  - `entryTitle` then reads `meta.title` and `meta.component`. Both live
-    under `input`, so both are undefined. The title falls back to the stem of
-    the file name, such as `menu` for `menu.stories.tsx`.
+  - `readStories` sets `rawMeta` to `module.default ?? factory?.meta.input`,
+    at `story-reader.ts:75`. With `export default meta`, `module.default` is
+    the factory meta, not its `input`.
+  - Since the commit
+    `fix(sidecar): select stories from enumerable meta fields` of
+    2026-12-01, `readStories` also makes `meta`, a view of the own enumerable
+    fields of `rawMeta`, at line 76. Selection and composition read that
+    view.
+  - `entryTitle` then reads the `title` and the `component` of `rawMeta`.
+    Both live under `input`, so both are undefined. The title falls back to
+    the stem of the file name, such as `menu` for `menu.stories.tsx`.
   - The section "Names, Tags, And The Description" says that the entry's
     title is the last segment of the meta `title`. Its decision is that the
     catalogue shows the names of Storybook's sidebar.
@@ -50,10 +56,11 @@
   - On 2026-11-28 the branch made the Storybook id of such a file follow
     Storybook's indexer, so the id uses `preview.meta({ title })`. The title
     code stayed as it was.
-  - Not checked: line 115 copies the same `meta` value as the default export
-    of the composition. Mokly's hook wrapper there finds no `beforeEach` at
-    the top level of a factory meta. Nobody checked whether a `beforeEach`
-    of the factory's `input` then escapes the cleanup of each render.
+  - Not checked: line 134 gives the composition a copy of the meta view,
+    with the top-level fields of the factory meta. Mokly's hook wrapper
+    there finds no `beforeEach` at the top level of a factory meta. Nobody
+    checked whether a `beforeEach` of the factory's `input` then escapes the
+    cleanup of each render.
 - **Problem:** A CSF Factories file that also has `export default meta` gets
   the factory meta as its meta. So its entry title ignores
   `preview.meta({ title })` and falls back to the file name.
@@ -65,9 +72,11 @@
   get the entry title that Storybook's sidebar shows?
 - **Options:**
   - **A.** Read the authored fields of a factory meta. Effort: Small.
-    - When `module.default` is a factory meta, use its `input` as the meta.
-      Storybook's `isMeta` tells. `readStories` already loads
-      `storybook/internal/csf`, which exports it, at `story-reader.ts:68`.
+    - When `module.default` is a factory meta, use its `input` as the raw
+      meta, at `story-reader.ts:75`. Storybook's `isMeta` tells.
+      `readStories` already loads `storybook/internal/csf`, which exports
+      it, at `story-reader.ts:72`. The meta view, the entry title, and the
+      component then come from `input`.
     - Add a test for a factories file with `export default meta` and a
       literal `preview.meta({ title })`. The CSF Factories tests live in
       `tests/sidecar_storybook_exports.test.ts`.
@@ -98,6 +107,11 @@
     meta's `beforeEach` gets its cleanup at all.
   - [untitled-index-story-title.md](./untitled-index-story-title.md): the same
     `entryTitle` function, another defect. Neither item waits for the other.
+  - [meta-inherited-title-component.md](./meta-inherited-title-component.md):
+    the same code, the raw meta at `story-reader.ts:75` and the `entryTitle`
+    function. That item reads the entry title and the component from the
+    meta view, not from the raw meta, at lines 85 and 165. With both fixes,
+    they come from the view of the meta that A here selects.
 - **Recommendation:** A. It reads the fields that the author wrote, as
   Storybook does, and it also gives the composition the factory's `input`.
 - **Action:** fix after merge, apply A, because the Low and Rare defect

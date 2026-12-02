@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, the two new problems of the check of finding 307, with option D of that check. The branch applied option C of the same check on 2026-12-01.
-- **Location:** `packages/mokly/src/sidecar/story-render.ts:75-108`, the `renderStoredStory` function, `:110-153`, the `prepareStory` function, which captures the prepared story context and calls the story function at lines 146-149, `packages/mokly/src/sidecar/story-reader.ts:86-88`, the `setProject` function, which calls `setProjectAnnotations`, `:116-141`, the `compose` function, and `packages/mokly/src/sidecar/story-setup.ts:26-68`, the active setup record and `setupStories`.
+- **Location:** `packages/mokly/src/sidecar/story-render.ts:75-108`, the `renderStoredStory` function, `:110-153`, the `prepareStory` function, which captures the prepared story context and calls the story function at lines 146-149, `packages/mokly/src/sidecar/story-reader.ts:86-88`, the `setProject` function, which calls `setProjectAnnotations`, `:116-141`, the `compose` function, and `packages/mokly/src/sidecar/story-setup.ts:27-69`, the active setup record and `setupStories`.
 - **Reason:** The leak costs memory only until the pool recycles the process, and it gives no wrong output.
 
 - **Source:** Review.
@@ -99,7 +99,7 @@
   - **F.** Give bundle code no strong reference to its generation. The
     compiled JSX module source sets `moklyStory` to `runtime.storyUses`, and
     `StoryUses` keeps the generation, at
-    `packages/mokly/src/sidecar/story-use.ts:51`. Effort: Medium.
+    `packages/mokly/src/sidecar/story-use.ts:54`. Effort: Medium.
   - **G.** Run the cleanup of the active setup when the sidecar releases its
     generation, and then drop the record. This changes the rule of
     `docs/protocol/mokly-storybook-setup.md` that the release of a
@@ -127,7 +127,7 @@
     waits for the other.
   - [repeat-bundle-resets-story-setup.md](./repeat-bundle-resets-story-setup.md):
     the same setup record. It records a defect of the identity check at
-    `story-setup.ts:42-45`. Option B here keys the setup by a token of each
+    `story-setup.ts:43-47`. Option B here keys the setup by a token of each
     generation object, so B would keep that defect. C keeps the same object
     identity check. Neither item waits for the other.
   - [storybook-listing-composition-failures.md](./storybook-listing-composition-failures.md):
@@ -135,6 +135,11 @@
     That item decides how a composition error while Mokly reads the stories
     of a file fails. D here restores the global after each composition on
     that path.
+  - [storybook-renderer-defaults-composition.md](./storybook-renderer-defaults-composition.md):
+    a weak link, the same `setProject` call at `story-reader.ts:86-87`. Its
+    option A changes the default annotations that the call composes for a
+    `definePreview` preview, and D here restores the global that the call
+    writes. Neither item waits for the other.
 - **Recommendation:** D. It removes both holders that the probe found, so
   the fix of the setup record can free the generation. F best protects the
   codebase.

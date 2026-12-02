@@ -102,9 +102,10 @@
     Storybook guide. Its text must use the rule that D gives. Neither item
     waits for the other.
   - [story-parent-order-storybook-index.md](./story-parent-order-storybook-index.md):
-    the same code. Its options D and E read the index inputs of `loadCsf` in
-    `story-ids.ts`, where D here changes the ID check. Use one parse and one
-    cache for both.
+    the same code. Its options D, E, F, and H read the index inputs of
+    `loadCsf` in `story-ids.ts`, where D here changes the ID check. Use one
+    parse and one cache for both. Its option G takes the order from
+    `buildIndex` in place of that parse.
   - [index-readers-accept-any-story-url.md](./index-readers-accept-any-story-url.md)
     and
     [storybook-url-schema-host-rule.md](./storybook-url-schema-host-rule.md):

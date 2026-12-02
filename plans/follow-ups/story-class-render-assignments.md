@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review round 2, finding 94, with the new problems of its check.
-- **Location:** `packages/mokly/src/sidecar/story-class-renders.ts:16-61`, the `attach` method, `packages/mokly/src/sidecar/story-body-functions.ts:52-61`, the `instrumentClass` function, `packages/mokly/src/sidecar/story-use.ts:222-227`, the `classRender` method, the entry of `story-class-renders.ts` in `packages/mokly/src/sidecar/README.md`, section "Story Component Uses", `docs/protocol/mokly-story-component-uses.md`, section "Class Renders", `docs/guides/authoring/storybook.md`, section "JSX that records no use", and design call I13 of track I in `plans/storybook-support.md`.
+- **Location:** `packages/mokly/src/sidecar/story-class-renders.ts:16-61`, the `attach` method, `packages/mokly/src/sidecar/story-body-functions.ts:52-61`, the `instrumentClass` function, `packages/mokly/src/sidecar/story-use.ts:240-245`, the `classRender` method, the entry of `story-class-renders.ts` in `packages/mokly/src/sidecar/README.md`, section "Story Component Uses", `docs/protocol/mokly-story-component-uses.md`, section "Class Renders", `docs/guides/authoring/storybook.md`, section "JSX that records no use", and design call I13 of track I in `plans/storybook-support.md`.
 - **Reason:** Only a class that assigns its `render` after its fields initialize, or whose base class or mixin defines an own accessor `render`, meets the bug. The fix costs the same after the merge.
 
 - **Source:** Review.

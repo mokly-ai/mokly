@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, found by the docs agent of fix round 2.
-- **Location:** `packages/mokly/src/sidecar/story-body-transform.ts:34`, the `componentName` check, `:36-72`, the `exportedComponents` function, and `:100`, the `include` check in `transformStoryBodies`, with its uses at `:181`, `:191`, and `:204`, `packages/mokly/src/sidecar/story-body-values.ts:54-73`, the `componentValue` function, `packages/mokly/src/sidecar/story-use-bindings.ts:62-77`, the `binding` method of `BodyBindings`, `docs/protocol/mokly-story-component-uses.md`, section "Rendering", design call I13 of track I in `plans/storybook-support.md`, `docs/guides/authoring/storybook.md`, section "Keep React element types", and the entry of `story-body-transform.ts` in `packages/mokly/src/sidecar/README.md`, section "Story Component Uses".
+- **Location:** `packages/mokly/src/sidecar/story-body-transform.ts:37`, the `componentName` check, `:39-75`, the `exportedComponents` function, and `:103`, the `include` check in `transformStoryBodies`, with its uses at `:196`, `:206`, and `:219`, `packages/mokly/src/sidecar/story-body-values.ts:54-73`, the `componentValue` function, `packages/mokly/src/sidecar/story-use-bindings.ts:66-87`, the `binding` method of `BodyBindings`, `docs/protocol/mokly-story-component-uses.md`, section "Rendering", design call I13 of track I in `plans/storybook-support.md`, `docs/guides/authoring/storybook.md`, section "Keep React element types", and the entry of `story-body-transform.ts` in `packages/mokly/src/sidecar/README.md`, section "Story Component Uses".
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option changes the section "Rendering" and design call I13, and no recorded user decision covers the uppercase condition.
 
 - **Source:** Review.
@@ -34,8 +34,8 @@
     Mokly does not compile. The other is each use of a story component that
     Mokly does not compile.
   - The story body transform reads only some top-level bindings. Its
-    `include` check, at `story-body-transform.ts:100`, accepts a name that
-    starts with an uppercase letter, through `componentName` at `:34`.
+    `include` check, at `story-body-transform.ts:103`, accepts a name that
+    starts with an uppercase letter, through `componentName` at `:37`.
   - It also accepts a binding that `exportedComponents` finds: one that the
     module exports under such a name, or as its default export. Each
     declaration branch skips every other binding.
@@ -83,7 +83,9 @@
     case. B also instruments hooks and helpers that are not components:
     - Each call of such a function runs through the usage hook.
     - A function that a top-level call returns gets a component wrapper in
-      place of the original value, through `BodyBindings.binding`.
+      place of the original value, through `BodyBindings.binding`. Only a
+      class, or a function with prototype members, that is not a React class
+      keeps its value.
     - Test a lowercase function, a lowercase `forwardRef` value, a hook, and
       a call result that returns a helper, on both compilers.
     - Effort: Medium.
@@ -121,6 +123,12 @@
     shares the code path. A module-level element of a component that Mokly
     does not compile gets a Mokly element, so a lowercase component meets
     that item too.
+  - [factory-binding-original-identity.md](./factory-binding-original-identity.md):
+    options that interact. B here also sends each lowercase call result
+    through `BodyBindings.binding`, so more values get the wrapper and the
+    identity gaps of that item. Its option B keeps the original object of
+    each function that a repository-owned module creates, so it also closes
+    those gaps for such a value.
 - **Recommendation:** A. The narrower rule loses only rare aliases, and the
   rule then predicts compilation. B protects the codebase best, because the
   code then follows the rule, but it instruments functions that are not

@@ -80,9 +80,17 @@
 - **Previous examples:** The Vite path had the same defect for external
   dependencies. The branch `calummoore/storybook-track-d-finish-nkpi` fixed
   it on 2026-11-25 with a worker key on the evaluated dependency inputs.
-- **Related:** `plans/follow-ups/worker-native-load-versions.md`: its option
-  G is C here. When that item lands with hooks for the whole worker, check
-  this case, and close this item with it.
+- **Related:**
+  - `plans/follow-ups/worker-native-load-versions.md`: its option G is C
+    here. When that item lands with hooks for the whole worker, check this
+    case, and close this item with it.
+  - [storybook-renderer-defaults-composition.md](./storybook-renderer-defaults-composition.md):
+    the same class, under its option A. That option keeps `storybook` and its
+    subpaths external on the esbuild path, as React is, so `storybook` joins
+    `compiled.peers`. A retained worker then also keeps an old copy of
+    `storybook` after an update in place. A here records each peer that
+    `generation.require` loads, so it also covers that peer. Neither item
+    waits for the other.
 - **Recommendation:** C. It fixes this path and every other native load path
   with one rule. A is the direct fix, if the user wants this case fixed
   before C.

@@ -1,10 +1,10 @@
 # Content copies break identity lookups of supplied values
 
-- **Severity:** High. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 252, with the new problem of its check.
+- **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 252, with the new problem of its check. Review round 2 of the same milestone added option G, the open cases of each option, and the closing rule, from finding 557 and its check.
 - **Location:** `packages/mokly/src/sidecar/story-content-values.ts:32-54`, the `shape` function, and `:116-131`, the `writeCopy` function. `packages/mokly/src/sidecar/story-use-content.ts:44-94`, the `elementSlot` function, and `:96-109`, in the `storyUseContent` function. `docs/protocol/mokly-story-component-uses.md`, section "Content". `tests/fixtures/sidecar/story-component-content.ts:129`, the `map` case, which `tests/sidecar_story_component_content.test.ts` renders.
-- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option D changes the placement rule of the section "Content" of `docs/protocol/mokly-story-component-uses.md`, and no recorded user decision covers that change.
+- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option G changes the placement rule and the slot name rule of the section "Content" of `docs/protocol/mokly-story-component-uses.md`, and no recorded user decision covers that change.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -59,8 +59,10 @@
   - The render fixture has a `Map` with string keys only, at
     `tests/fixtures/sidecar/story-component-content.ts:129`. So no test
     catches either case.
-- **Screenshot:** Open the consumer screen with an element-keyed `Map`, and
-  mark the `missing` text where the selected content should appear.
+- **Screenshot:** None, because the problem needs its own reproduction
+  project in a running Serve. A picture would show a consumer screen that
+  selects content from an element-keyed `Map`, with a box around the place
+  where the selected content does not appear.
 - **Impact if no action:** A component can omit or replace visible content
   only because its story has slot tracking on. A select or tabs component
   can show no selection.
@@ -70,21 +72,28 @@
 - **Options:**
   - **A.** Keep `Map` keys as supplied, and project the values. Record each
     element inside a key as a slot without a placement, and write that rule
-    in the section "Content". Cost: a key that reaches the component through
-    another prop or a function still misses, and `Set` members stay as they
-    are. Effort: Small.
+    in the section "Content". A key that a function returns then finds its
+    value, because the `Map` keeps the original key. Open cases: a key that
+    reaches the component through another prop still misses, because that
+    prop gets its own slot element. `Set` members and a value that two props
+    hold stay copies. Effort: Small.
   - **B.** Translate the original keys in the lookup methods of the copied
     `Map`, and keep the slot elements as keys for iteration. A direct call of
-    a native `Map` method on the copy still sees the slot elements. Effort:
-    Medium.
+    a native `Map` method on the copy still sees the slot elements. Open
+    cases: a key that another prop holds is that prop's own slot element, so
+    it still misses. `Set` members and a value that two props hold stay
+    copies. Effort: Medium.
   - **C.** Keep the original identity of each supplied value in all props.
     Move slot placement to render-time tracking. Cover a value that two props
     hold as well as `Map` keys. This needs two open parts:
     - A placement path for a supplied HTML element, through the compiled
       body that returns it.
-    - A slot for an element that `cloneElement` copies. The JSX shim gives
-      an HTML element no hidden prop, because the `element` method of
-      `packages/mokly/src/sidecar/story-use.ts` returns it unchanged at line 167.
+    - A slot for an element that `cloneElement` copies. Mokly's JSX shim,
+      the `element` method of `packages/mokly/src/sidecar/story-use.ts`,
+      gives a story component element a hidden `storyInvocation` prop that
+      carries its use. It gives an HTML element no such prop, because it
+      returns that element unchanged at line 178.
+    - Open cases: none of the three.
     - Effort: Large.
   - **D.** Do A for each `Map` key and each `Set` member that is an element
     or holds one:
@@ -96,18 +105,38 @@
       renders: an element-keyed `Map` read through a function, the same
       `Map` read through a second prop, and a `Set`.
     - Cost: a `Set` of elements that renders loses its placements, so the use
-      becomes a transparent region. A value that two props hold still becomes
-      two copies.
+      becomes a transparent region.
+    - Open case: a value that two props hold, outside a `Map` key and a `Set`
+      member, still becomes two copies.
     - Effort: Small.
   - **E.** Project all props of one use together. Make one copy for each
     original container and one slot element for each original element, with
-    one slot named at its first place. A reference from outside the props
-    still misses. It changes the slot name rule for a repeated element.
-    Effort: Small.
+    one slot named at its first place. It changes the slot name rule for a
+    repeated element. Open cases: a `Map` key or a `Set` member that reaches
+    the component from outside its props, such as through a function, still
+    misses. Effort: Small.
   - **F.** When the props of a use hold an element in a `Map` key or a `Set`
     member, pass all props unchanged. Record each element as a slot without
     a placement, so the use becomes a transparent region. Cost: every content
-    edit of such a use then shows on the screen. Effort: Small.
+    edit of such a use then shows on the screen. Open case: in a use without
+    such a key or member, a value that two props hold still becomes two
+    copies. Effort: Small.
+  - **G.** Do D and E together:
+    - Keep each `Map` key and each `Set` member that is an element or holds
+      one as supplied, wherever it occurs in the props of the use. Record
+      each element in it as a slot without a placement, as in D.
+    - Project the other values of all props of the use together, with one
+      copy for each original container and one slot element for each original
+      element, named at its first place, as in E.
+    - Write both rules in the section "Content".
+    - Add the fixture cases of D, and a value that two props hold, such as
+      one object in `items` and in `selected`, read with `indexOf`.
+    - Costs: those of D and E. A `Set` of elements that renders loses its
+      placements, and the slot name rule for a repeated element changes.
+    - Open case: an original value that reaches the component from outside
+      its props still misses in a copied array or plain object. The item
+      records no such case.
+    - Effort: Medium.
 - **Left out:**
   - Change the original `Map` in place. It changes the data of the
     application.
@@ -129,14 +158,13 @@
 - **Related:**
   - [story-class-initialization-slots.md](./story-class-initialization-slots.md):
     the same cause, a shared wider fix, options that conflict, and work that
-    waits for this answer. Option C here is option D there. Under C here,
-    that item needs only its step for factory-created classes. Decide this
-    item first.
+    waits for this answer. Option C here is option D there. Decide this item
+    first.
   - [story-content-container-copies.md](./story-content-container-copies.md):
     the same `shape` and `copy` functions. Its option E uses the same rule
-    of a slot without a placement as A, D, and F here.
+    of a slot without a placement as A, D, F, and G here.
   - [story-use-implementation-proof.md](./story-use-implementation-proof.md):
-    A, D, and F leave the elements of a key without a slot region. A code
+    A, D, F, and G leave the elements of a key without a slot region. A code
     edit of a component inside such a key can then give a false
     `implementation` reason until that item has an answer.
   - [content-slots-switch-and-mokly-elements.md](./content-slots-switch-and-mokly-elements.md):
@@ -144,18 +172,32 @@
     `elementSlot` makes at `story-use-content.ts:79-93`, which that item's
     switch handles.
   - [slot-marker-free-text.md](./slot-marker-free-text.md): a weak link. E
-    here changes the slot name rule of `elementSlot`, and that item decides
-    how the marker carries the slot name.
-- **Recommendation:** D, changed from the review's A by its check. A fixes
-  only a key that reaches the component outside its props, and it leaves
-  `Set` members as they are. Add E when the user also wants the problem of a
-  value that two props hold fixed. C best protects the codebase, once
+    and G here change the slot name rule of `elementSlot`, and that item
+    decides how the marker carries the slot name.
+  - [story-slot-placements-with-different-inputs.md](./story-slot-placements-with-different-inputs.md):
+    the same code, for E and G. They give one slot element to an element
+    that two props hold. A component that renders both props then places
+    one slot twice. That item decides the rule for repeated placements of
+    one slot, which stop the build when their inputs differ.
+  - [story-ref-number-equality.md](./story-ref-number-equality.md) and
+    [story-uses-in-module-scope-jsx.md](./story-uses-in-module-scope-jsx.md):
+    weak links. They cite lines 51 and 70-75 of `story-use-content.ts`, in
+    the `elementSlot` function that C here rewrites. Neither item waits for
+    this one.
+- **Recommendation:** G, changed from "D, and E when the user wants the
+  two-prop case fixed" by the second review, which asks for one letter. G
+  closes all three cases that the item records, with the Small rules of D
+  and E.
+  D alone leaves a value that two props hold as two copies, and A fixes
+  only a key that a function returns. C best protects the codebase, once
   render-time placement covers every supported element.
-- **Action:** ask the user, because D changes the placement rule of the
-  section "Content" of `docs/protocol/mokly-story-component-uses.md`, and no
-  recorded user decision covers that change.
-- **Done when:** The section "Content" states the chosen rule for `Map` keys,
-  `Set` members, and a value that two props hold, and the code and a test
-  agree with it. The status line of
-  `docs/protocol/mokly-story-component-uses.md` then no longer names these
-  cases.
+- **Action:** ask the user, because G changes the placement rule and the
+  slot name rule of the section "Content" of
+  `docs/protocol/mokly-story-component-uses.md`, and no recorded user
+  decision covers that change.
+- **Done when:** The section "Content" states the chosen rule, and the code
+  and a test agree with it. The closing branch removes from the status line
+  of `docs/protocol/mokly-story-component-uses.md` each case that the
+  applied option fixes: `Map` keys, `Set` members, and a value that two
+  props hold. For each case that stays open, the branch narrows the status
+  line to that case and adds a follow-up item that the line links.

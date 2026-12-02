@@ -22,7 +22,7 @@
     Storybook range tested.
   - `package.json:78-81` and `package-lock.json:24569`, the Storybook
     packages of the workspace.
-  - `tests/sidecar_vite_storybook.test.ts:156`, the render test of the
+  - `tests/sidecar_vite_storybook.test.ts:172`, the render test of the
     `react-vite` and `nextjs-vite` frameworks.
   - The open TODO "Test the supported Storybook range in CI" of Milestone 32
     in `plans/storybook-support.md`, which waits for this item.
@@ -103,7 +103,7 @@
     `^10.6.2`, at `package.json:78-81`. The lockfile installs `storybook`
     10.6.2, at `package-lock.json:24569`. So the tests run only the floor of
     the Storybook range.
-  - The render test at `tests/sidecar_vite_storybook.test.ts:156` compiles a
+  - The render test at `tests/sidecar_vite_storybook.test.ts:172` compiles a
     story with the `react-vite` framework and with the `nextjs-vite`
     framework, both on that one release.
   - On 2026-11-29 the branch `calummoore/storybook-track-h-storybook-setup-on-mc34`

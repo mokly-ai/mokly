@@ -78,8 +78,9 @@
   - `plans/follow-ups/upgrade-guide-overstates-component-providers.md`,
     the same file. One branch can fix both. Neither fix waits for the other.
   - [story-parent-order-storybook-index.md](./story-parent-order-storybook-index.md):
-    under option D of that item, the source-order rule that this item copies
-    changes to Storybook's story order.
+    under options D to H of that item, the source-order rule that this item
+    copies changes to an order that Storybook gives: the order of its index
+    under D to G, or the first story of its autodocs page under H.
 - **Recommendation:** A. The bullet then matches the protocol, and the reader
   still sees what changes for a stories file.
 - **Action:** fix after merge, apply A, because the line is outside the scope

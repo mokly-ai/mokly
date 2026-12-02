@@ -142,6 +142,12 @@
     that conflict at the rule level. Its option A compares the props of a
     forwarded-ref use with `Object.is`. D here must compare the inputs of
     slot placements with the same equality.
+  - [story-content-identity-keys.md](./story-content-identity-keys.md): the
+    same code, for its options E and G. They give one slot element to an
+    element that two props of a use hold. A component that renders both
+    props then places one slot twice, and the rule here decides that
+    repeated placement. Until this item has an answer, two such placements
+    with different inputs stop the build.
 - **Recommendation:** C. With A or B, every `--strict` build of such a screen
   still fails on a warning that the author cannot clear. A `cloneElement` key
   never reaches the id.

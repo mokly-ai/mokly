@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 256 and its check. The check added the lost slot placement.
-- **Location:** `packages/mokly/src/sidecar/story-use-refs.ts:71-98`, the `find` method, with the `===` comparison at line 89, `packages/mokly/src/sidecar/story-use.ts:249-269`, the `forBody` method, which calls the matcher, `packages/mokly/src/sidecar/story-use-content.ts:62-77`, where the content step marks a supplied element of a story component, `tests/sidecar_story_component_refs.test.ts:105`, the forwarded-ref test, and `docs/protocol/mokly-story-component-uses.md`, section "Explicit Refs".
+- **Location:** `packages/mokly/src/sidecar/story-use-refs.ts:71-98`, the `find` method, with the `===` comparison at line 89, `packages/mokly/src/sidecar/story-use.ts:260-280`, the `forBody` method, which calls the matcher, `packages/mokly/src/sidecar/story-use-content.ts:62-77`, where the content step marks a supplied element of a story component, `tests/sidecar_story_component_refs.test.ts:105`, the forwarded-ref test, and `docs/protocol/mokly-story-component-uses.md`, section "Explicit Refs".
 - **Reason:** Only a forwarded-ref use with a `NaN` prop, or a clone that changes `0` to `-0`, meets the bug, and the fix costs the same after the merge.
 
 - **Source:** Review.
@@ -99,6 +99,11 @@
   - [story-class-initialization-slots.md](./story-class-initialization-slots.md):
     the same code under its option E, which reuses this matcher for class
     uses. Apply A here before that option.
+  - [story-content-identity-keys.md](./story-content-identity-keys.md): a
+    weak link. Its option C rewrites the `elementSlot` function of
+    `story-use-content.ts`. That function holds the content step at lines
+    70-75, which marks a supplied forwarded-ref element here. Neither item
+    waits for the other.
 - **Recommendation:** A. It fixes both number cases and keeps the current
   matching rule.
 - **Action:** fix after merge, apply A, because it is a Medium and Rare

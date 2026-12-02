@@ -5,8 +5,8 @@
 - **Added:** 2026-11-25, from round 2 of the implementation review of the
   branch `calummoore/storybook-track-d-finish-nkpi`: the finding check of
   finding 132 put it outside the scope.
-- **Location:** `packages/mokly/src/sidecar/render.ts:133`,
-  `node_modules/react/cjs/react.production.js:264`, and
+- **Location:** `packages/mokly/src/sidecar/render-markup.ts:57`, in
+  `renderMarkup`, `node_modules/react/cjs/react.production.js:264`, and
   `node_modules/react-dom/cjs/react-dom-server-legacy.node.production.js:6658`.
 - **Reason:** The render call predates the Vite adapter work of the branch
   that found it, and no requirement says how a render handles a lazy
@@ -22,8 +22,9 @@
     one generation.
 - **Background:**
   - The sidecar renders each view with React's synchronous
-    `renderToStaticMarkup`, at `packages/mokly/src/sidecar/render.ts:133`,
-    through the style collection of Emotion and styled-components.
+    `renderToStaticMarkup`, at
+    `packages/mokly/src/sidecar/render-markup.ts:57`, through the style
+    collection of Emotion and styled-components.
   - That renderer aborts pending work
     (`node_modules/react-dom/cjs/react-dom-server-legacy.node.production.js:6658`
     to line 6673). No code waits for a pending `React.lazy` import.
@@ -36,8 +37,10 @@
     Suspense boundary.
   - A view shows lazy content when its module loaded before the render, for
     example after a top-level `await import()`
-    (`tests/fixtures/vite/src/page.mockup.ts:7`) or a Storybook loader
-    (`docs/protocol/mokly-storybook.md:138`).
+    (`tests/fixtures/vite/src/page.mockup.ts:7`) or a Storybook loader. A
+    loader runs before the render of its story, under
+    `docs/protocol/mokly-storybook-setup.md:11-13`, in the section
+    [Setup Before Render](../../docs/protocol/mokly-storybook-setup.md#setup-before-render).
 - **Problem:** The first render of a generation that reaches a `React.lazy`
   component gives its Suspense fallback, or fails when no boundary encloses
   it. A later view of the same generation in the same worker can render the

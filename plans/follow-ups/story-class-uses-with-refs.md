@@ -3,7 +3,7 @@
 - **Severity:** Low. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-28, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, design call I17. Updated on 2026-11-30 from the re-check of finding 7 in review round 2.
-- **Location:** `packages/mokly/src/sidecar/story-use.ts:222-227`, the `classRender` method, and `:170`, the class case of the `element` method, `packages/mokly/src/sidecar/story-class-renders.ts:16-61`, the `attach` method, and `packages/mokly/src/sidecar/jsx-module-source.ts:10-58`, the JSX development shim in `jsxModuleSource`.
+- **Location:** `packages/mokly/src/sidecar/story-use.ts:240-245`, the `classRender` method, and `:188`, the class case of the `element` method, `packages/mokly/src/sidecar/story-class-renders.ts:16-61`, the `attach` method, and `packages/mokly/src/sidecar/jsx-module-source.ts:10-58`, the JSX development shim in `jsxModuleSource`.
 - **Reason:** The use renders correctly and its output stays in the screen's comparison, and the case is rare in React 19 code.
 
 - **Source:** Implementation.

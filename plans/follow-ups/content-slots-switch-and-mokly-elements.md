@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 87, its wider fix: option D of its check, with options E and F. Updated on 2026-11-30 from the re-check of finding 4 in review round 2.
-- **Location:** `packages/mokly/src/sidecar/story-use.ts:190-200`, the Mokly element path of the `element` method, `packages/mokly/src/sidecar/story-use-content.ts:79-93`, `packages/mokly/src/sidecar/story-use-instance.ts:73-84`, in `prepareStoryUse`, `packages/mokly/src/authoring/components.ts:116-143`, the `wrapSlot` function, `docs/protocol/mokly-story-component-uses.md`, sections "Rendering" and "Content Without Slots", `docs/protocol/mokly-storybook-setup.md`, section "Globals For Views", and `docs/guides/authoring/storybook.md`, section "Keep React element types".
+- **Location:** `packages/mokly/src/sidecar/story-use.ts:208-218`, the Mokly element path of the `element` method, `packages/mokly/src/sidecar/story-use-content.ts:79-93`, `packages/mokly/src/sidecar/story-use-instance.ts:73-84`, in `prepareStoryUse`, `packages/mokly/src/authoring/components.ts:116-143`, the `wrapSlot` function, `docs/protocol/mokly-story-component-uses.md`, sections "Rendering" and "Content Without Slots", `docs/protocol/mokly-storybook-setup.md`, section "Globals For Views", and `docs/guides/authoring/storybook.md`, section "Keep React element types".
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option changes the Rendering rule of the story uses page, and no recorded user decision covers that change.
 
 - **Source:** Review.
@@ -38,7 +38,7 @@
   - Four kinds of Mokly element can still reach a component whose entry sets
     `contentSlots: false`:
     - A use of a story component that Mokly does not compile renders through
-      its own Mokly element, at `story-use.ts:190-200`. Design call I14 of
+      its own Mokly element, at `story-use.ts:208-218`. Design call I14 of
       2026-11-28 keeps that element.
     - A use whose entry keeps content slots puts a slot Mokly element around
       a supplied HTML element. It does the same for a supplied element of an
@@ -130,6 +130,11 @@
   - [story-content-identity-keys.md](./story-content-identity-keys.md): the same
     `elementSlot` function. Option C of that item removes the Mokly element that
     the switch handles here.
+  - [factory-binding-original-identity.md](./factory-binding-original-identity.md):
+    a weak link. Its option A gives a `require` call result no wrapper, so
+    the uses of such a component render through their own Mokly element, the
+    first kind here, at `story-use.ts:208-218`. D here restores the original
+    of such an element too. Neither item waits for the other.
 - **Recommendation:** D. It makes the switch keep its promise for all four
   kinds, with no author action. If the user keeps C, add the third and the
   fourth kind to the three pages. Say that the third kind has no author

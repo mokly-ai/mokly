@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 4, with its repeat, finding 83. Updated on 2026-11-30 from the re-check of finding 4 in review round 2.
-- **Location:** `packages/mokly/src/sidecar/story-use.ts:153-201`, the `element` method, `:242-262`, the `forBody` method, and `:81-82`, the `readInvocation` field, `packages/mokly/src/sidecar/story-use-content.ts:51`, in `storyUseContent`, `packages/mokly/src/sidecar/story-class-renders.ts:39-40`, in `renderWithUsage` of the `attach` method, `packages/mokly/src/sidecar/describe.ts:219`, the `registrationInputs` call in `describe`, `docs/protocol/mokly-story-component-uses.md`, section "Rendering", `docs/guides/authoring/storybook.md`, sections "Keep React element types" and "JSX that records no use", and `tests/fixtures/sidecar/story-component-content.ts:111`, the `installed` case.
+- **Location:** `packages/mokly/src/sidecar/story-use.ts:171-219`, the `element` method, `:260-280`, the `forBody` method, and `:84-85`, the `readInvocation` field, `packages/mokly/src/sidecar/story-use-content.ts:51`, in `storyUseContent`, `packages/mokly/src/sidecar/story-class-renders.ts:39-40`, in `renderWithUsage` of the `attach` method, `packages/mokly/src/sidecar/describe.ts:219`, the `registrationInputs` call in `describe`, `docs/protocol/mokly-story-component-uses.md`, section "Rendering", `docs/guides/authoring/storybook.md`, sections "Keep React element types" and "JSX that records no use", and `tests/fixtures/sidecar/story-component-content.ts:111`, the `installed` case.
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. No option is clearly best, because each option drops covered uses or depends on a mechanism that nobody built.
 
 - **Source:** Review.
@@ -38,17 +38,17 @@
     source is an installed runtime, such as `@emotion/react`. Before that
     round, such modules bypassed the shim.
   - After registration, an element whose type no story names stays a plain
-    element, at `story-use.ts:164-166`.
+    element, at `story-use.ts:182-184`.
   - Before registration, the shim cannot know whether a story names the
     type:
     - An element of a compiled component keeps its type. Its pending use
       goes into a weak map keyed by the props object of the element, at
-      `story-use.ts:184`. `forBody` reads that map, at `:248`.
+      `story-use.ts:202`. `forBody` reads that map, at `:266`.
     - An element of a component that Mokly does not compile gets a Mokly
-      element around it, at `story-use.ts:190-200`.
+      element around it, at `story-use.ts:208-218`.
     - Both rules hold unless the selected JSX runtime replaces the type. Then
       the element gets no Mokly element and no pending use, at
-      `story-use.ts:180-183` and `:191`.
+      `story-use.ts:198-201` and `:209`.
   - The section "Rendering" of `docs/protocol/mokly-story-component-uses.md`
     requires that a compiled component keeps its type, also as a use and as
     content. Only a supplied HTML element, a supplied element of an
@@ -71,7 +71,7 @@
   - A module-level compiled story element loses its invocation source when
     another use receives it as content. The content step, at
     `story-use-content.ts:51`, reads the use through `readInvocation` of the
-    runtime, at `story-use.ts:81-82`. That reader checks the hidden
+    runtime, at `story-use.ts:84-85`. That reader checks the hidden
     invocation prop and the props copies of an installed JSX factory, but not
     the map of early elements.
   - The re-check of 2026-11-30 reproduced all three symptoms on esbuild, on
@@ -185,6 +185,10 @@
   - [story-class-initialization-slots.md](./story-class-initialization-slots.md):
     the same class hook at `story-class-renders.ts:39-40`, for the slots that a
     class reads outside `render`. A change of the hook must keep both fixes.
+  - [story-content-identity-keys.md](./story-content-identity-keys.md): a
+    weak link. Its option C rewrites the `elementSlot` function of
+    `story-use-content.ts`. That function holds the content step at line 51,
+    where the third symptom here starts. Neither item waits for the other.
 - **Recommendation:** E. It gives each early element the late result when
   Mokly knows the story components, fixes all three symptoms, and keeps the
   fallback for installed story components.

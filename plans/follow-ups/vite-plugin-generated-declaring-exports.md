@@ -138,8 +138,9 @@
     that the split clause matches must use the same names.
   - [story-parent-order-storybook-index.md](./story-parent-order-storybook-index.md):
     the same file. Its option C moves the `bindingNames` walker of
-    `vite-declaring-exports.ts` into the shared export-name module. The two
-    changes do not conflict.
+    `vite-declaring-exports.ts` into the shared export-name module. Its
+    options D to H also use that walker, for the stories that Storybook's
+    indexer does not list. The changes do not conflict.
   - [vite-virtual-module-entry-name.md](./vite-virtual-module-entry-name.md):
     the same code. `viteName` and `viteModuleName` in
     `packages/mokly/src/sidecar/vite-urls.ts:53-73` give every virtual module

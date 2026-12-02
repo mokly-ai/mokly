@@ -19,8 +19,10 @@
     with the longest matching key. A key matches the whole specifier or its
     prefix up to a `/`.
 - **Background:**
-  - `docs/protocol/mokly-configuration.md:187` states that JavaScript and
-    CSS apply one longest-key alias substitution.
+  - `docs/protocol/mokly-configuration-module-resolution.md:13`, in the
+    section
+    [Module Resolution](../../docs/protocol/mokly-configuration-module-resolution.md#module-resolution),
+    states that JavaScript and CSS apply one longest-key alias substitution.
   - esbuild applies the aliases of the JavaScript compile itself, through
     `resolutionOptions` in `packages/mokly/src/sidecar/resolution.ts:7`.
   - The sidecar also applies the rule in its own code:

@@ -31,8 +31,11 @@
   - **Source inventory:** The list of source files that Mokly uses to stop
     their publication through document links.
 - **Background:**
-  - `docs/protocol/mokly-vite-adapter-inputs.md:24` makes each plugin report
-    an input of the compile. `docs/protocol/mokly-vite-adapter-styles.md:32`
+  - `docs/protocol/mokly-vite-adapter-inputs.md:33-35`, in the section
+    [Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve),
+    makes each plugin report an input of the compile.
+    `docs/protocol/mokly-vite-adapter-styles.md:36-39`, in the section
+    [Stylesheet Transforms](../../docs/protocol/mokly-vite-adapter-styles.md#stylesheet-transforms),
     makes each file that a stylesheet transform reports a watched input and a
     protected input of the source inventory.
   - Vite runs each `order: "pre"` hook before the normal hooks, at

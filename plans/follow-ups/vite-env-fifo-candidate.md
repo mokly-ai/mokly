@@ -26,8 +26,10 @@
     secrets can give an env file as a FIFO.
   - `docs/protocol/mokly-vite-adapter-inputs.md:16` makes the env files that
     Vite reads setup inputs, present or absent. Each setup uses one snapshot
-    of the bytes or absence of each dotenv candidate, at line 36. The page
-    does not name FIFOs.
+    of the bytes or absence of each dotenv candidate, at line 72, in the
+    section
+    [Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve).
+    The page does not name FIFOs.
   - The read hook passes a read of a candidate that is not a regular file
     through, without a byte snapshot, at
     `packages/mokly/src/sidecar/vite-working-env.ts:169`.
@@ -71,6 +73,11 @@
 - **Previous examples:** `plans/follow-ups/evidence-metadata-fifo-open.md`
   and `plans/follow-ups/module-source-read-fifo-wait.md` record FIFO waits on
   other read paths.
+- **Related:**
+  - [nextjs-dotenv-other-node-env.md](./nextjs-dotenv-other-node-env.md): the
+    same read hook. `@next/env` also reads a FIFO, so under option D of that
+    item a FIFO `.env.production` of a Next.js Storybook setup falls under
+    this item.
 - **Recommendation:** A. A FIFO env file is rare, and a clear failure keeps
   the output right at Small effort. Choose C if the user wants Vite's FIFO
   support.

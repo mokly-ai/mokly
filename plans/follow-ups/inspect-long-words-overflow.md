@@ -49,14 +49,16 @@
 - **Background:**
   - A story name is the story's `name`, else its `storyName`, else
     Storybook's start case of the export name.
-    `packages/mokly/src/sidecar/story-reader.ts:154` reads it in that order.
+    `packages/mokly/src/sidecar/story-reader.ts:147-152` reads it in that
+    order.
   - Start case puts a space at each change from a lower-case to an upper-case
     letter, at each digit, and at each `_`, `-`, or `.`. So `VeryLongName`
     gives `Very Long Name`, but `Supercalifragilisticexpialidocious` stays
     one word. An authored `name` or `storyName` can hold any word.
   - The entry title of a stories entry is the last part of the meta `title`.
     Without one, it is the name of the meta `component`, else the file name,
-    at `story-reader.ts:261`. Start case does not change it.
+    in `entryTitle` at `story-reader.ts:271-285`. Start case does not change
+    it.
   - The Story row shows the name as plain text. Each row of the variant list
     shows the name of a variant. The head shows the entry title in an `h2`.
   - The right panel is 312px wide, and 284px below a window width of

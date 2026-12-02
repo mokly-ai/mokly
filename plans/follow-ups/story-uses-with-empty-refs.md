@@ -3,7 +3,7 @@
 - **Severity:** High. **Likelihood:** Common. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review finding 7. Updated on 2026-11-30 from the re-check of finding 7 in review round 2.
-- **Location:** `packages/mokly/src/sidecar/story-use-refs.ts:31-53`, the `record` method, and `:55-98`, the `match` and `find` methods, `packages/mokly/src/sidecar/story-use.ts:59-79`, `createSupplied`, `:153-201`, the `element` method, and `:242-262`, the `forBody` method, and `docs/protocol/mokly-story-component-uses.md`, section "Explicit Refs".
+- **Location:** `packages/mokly/src/sidecar/story-use-refs.ts:31-53`, the `record` method, and `:55-98`, the `match` and `find` methods, `packages/mokly/src/sidecar/story-use.ts:62-82`, `createSupplied`, `:171-219`, the `element` method, and `:260-280`, the `forBody` method, and `docs/protocol/mokly-story-component-uses.md`, section "Explicit Refs".
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option adds a rule at the boundary, that an empty ref counts as no ref, and no requirement covers it.
 
 - **Source:** Review.
@@ -32,9 +32,9 @@
   - A weak map key must be an object or a function. So `record` keeps nothing
     for `ref={null}` or `ref={undefined}`, at `story-use-refs.ts:37-39`, and
     `match` gives no use for them, at `:66`. `forBody` skips the lookup for a
-    null ref, at `story-use.ts:249`.
+    null ref, at `story-use.ts:267`.
   - The body accepts a use when the use carries a slot or when its type has a
-    story, in `forBody` at `story-use.ts:256-261`. This is the `forBody`
+    story, in `forBody` at `story-use.ts:274-279`. This is the `forBody`
     rule. The ref lookup keeps only a candidate whose type has a story, at
     `story-use-refs.ts:91`.
   - The section "Explicit Refs" of the story uses page gives the rule. A use
@@ -59,7 +59,7 @@
     the slot placement of `Box`. The same probe confirmed each case.
   - A class story component element with an empty ref records no use either.
     The shim treats every `ref` key as an explicit ref, at
-    `story-use.ts:167-170`.
+    `story-use.ts:185-188`.
   - The re-check of 2026-11-30, after the first fix round, reproduced every
     case on esbuild and on Vite. The HTML equaled the plain render in each
     case.
@@ -90,7 +90,7 @@
     compiled `forwardRef` component. Do this on the JSX path and in
     `createSupplied`. State that an empty ref counts as no ref. F removes an
     empty ref only for `forwardRef` components, so a class element with an
-    empty ref still records no use, at `story-use.ts:170`. Effort: Small.
+    empty ref still records no use, at `story-use.ts:188`. Effort: Small.
 - **Left out:**
   - Treat the missing records as unrendered content. React renders the
     elements in both cases.
@@ -105,7 +105,7 @@
 - **Related:**
   - [story-uses-in-module-scope-jsx.md](./story-uses-in-module-scope-jsx.md)
     shares code: `forBody` and `createSupplied` read the pending weak map of
-    early elements, at `story-use.ts:248` and `:76`. The content step does not
+    early elements, at `story-use.ts:266` and `:79`. The content step does not
     read it. The fix here must also work before registration.
   - [story-ref-ambiguity-rule.md](./story-ref-ambiguity-rule.md) has the same
     cause and a shared wider fix. Its option D is the matcher half of D and F

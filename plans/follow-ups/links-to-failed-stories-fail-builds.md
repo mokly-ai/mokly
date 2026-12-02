@@ -117,11 +117,17 @@
   `a_transient_target_error_is_not_retained_as_an_anchor_result` in
   `crates/mokly-graph/src/_tests_/validation_retry_tests.rs:21`, keeps a
   render failure apart from a missing anchor.
-- **Related:** `plans/follow-ups/story-failures-travel-as-fragments.md`, the
-  same cause: a story failure reaches the graph as a successful render with a
-  warning marker. When that item gives the renderer a typed result and this
-  item chooses C, both read one failed-view state. Neither fix waits for the
-  other.
+- **Related:**
+  - `plans/follow-ups/story-failures-travel-as-fragments.md`, the same cause:
+    a story failure reaches the graph as a successful render with a warning
+    marker. When that item gives the renderer a typed result and this item
+    chooses C, both read one failed-view state. Neither fix waits for the
+    other.
+  - [storybook-listing-composition-failures.md](./storybook-listing-composition-failures.md):
+    a weak link, the same failed views. Its option B also gives failed views
+    to a story whose composition fails while Mokly lists the stories. A link
+    to an anchor of such a story then meets the problem here. Neither item
+    waits for the other.
 - **Recommendation:** C. It keeps the non-strict catalogue and the anchor
   check for every view that renders, and the failed story still fails
   `--strict` through its own warning.

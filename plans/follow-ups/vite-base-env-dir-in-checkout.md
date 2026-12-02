@@ -24,7 +24,10 @@
     checks pass.
 - **Background:**
   - The base side applies precedence rules to each env candidate, under
-    `docs/protocol/mokly-vite-adapter-inputs.md:96` to line 97. A file that
+    `docs/protocol/mokly-vite-adapter-inputs.md:128` to line 134, in the
+    section
+    [The Base Side](../../docs/protocol/mokly-vite-adapter-inputs.md#the-base-side).
+    A file that
     the base commit holds comes from the base commit. A file that the base
     commit lacks and the Git index holds is absent. Each other file comes
     from the working tree. The working-tree reads take part in the freshness

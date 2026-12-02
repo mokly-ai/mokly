@@ -117,8 +117,22 @@
     shows such a swap on the screen. A here alone drops the swap from
     Changes, so apply that item or C here before or with A.
   - [story-content-identity-keys.md](./story-content-identity-keys.md): waits
-    for this answer, only for its options A, D, and F. They leave the elements
-    of a `Map` key or a `Set` member without a slot region.
+    for this answer, only for its options A, D, F, and G. They leave the
+    elements of a `Map` key or a `Set` member without a slot region.
+  - [recorded-props-accessor-objects.md](./recorded-props-accessor-objects.md):
+    the same effect. An object with a non-enumerable field and a plain object
+    with the same enumerable fields give one props key. So do an object with
+    an accessor field and an object with the authored string
+    `"mokly:accessor"` in that field. When a swap between two such objects
+    changes the output, the pair gives a false proof of the receiving
+    component. A here alone drops that swap from Changes, and C here shows it
+    on the screen. Option B of that item gives each such pair two props keys.
+  - [story-class-initialization-slots.md](./story-class-initialization-slots.md):
+    a weak link, the same `uses_with_unplaced_slots` method and the same rule
+    of a transparent region. A class that reads its content outside `render`
+    leaves its slot without a placement, so its use becomes transparent. Such
+    a use can get the false proof of the problem here. Neither item waits for
+    the other.
   - [story-recorded-props-value-kinds.md](./story-recorded-props-value-kinds.md):
     work that waits. Its option G applies C here to inputs that the record
     cannot tell apart. A here alone drops those input swaps out of Changes,

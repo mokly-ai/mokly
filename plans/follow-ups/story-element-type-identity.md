@@ -150,9 +150,21 @@
   - [usage-record-format-versions.md](./usage-record-format-versions.md)
     shares a format raise with C only.
   - [story-recorded-props-value-kinds.md](./story-recorded-props-value-kinds.md):
-    the same cause: two caller inputs that give one record. Option C of that
-    item and E here both change the recorded form of a supplied element. Make
-    them one change.
+    the same cause: two caller inputs that give one record. Options C and H
+    of that item and E here change the recorded form of a supplied element.
+    Make them one change. If the user takes E here, that item prefers its H
+    to its E, so that the element form changes once.
+  - [recorded-props-accessor-objects.md](./recorded-props-accessor-objects.md):
+    a weak link, the same class: two caller inputs that give one record.
+    That item covers an object with an accessor field or a non-enumerable
+    field. Neither item waits for the other.
+  - [factory-binding-original-identity.md](./factory-binding-original-identity.md):
+    a weak link, the same `binding` method of `StoryUses`. It declares the
+    binding name of a factory result, at
+    `packages/mokly/src/sidecar/story-use.ts:167`, and `declaredName` gives
+    that name to the type name rule here. Option B of that item must keep
+    that declaration for the original object. Neither item waits for the
+    other.
 - **Recommendation:** E, with C as the fallback for each type that E cannot
   identify. E changes the props digest for a swap of two types with one name,
   which C alone does not cover. Option C of the implementation proof item

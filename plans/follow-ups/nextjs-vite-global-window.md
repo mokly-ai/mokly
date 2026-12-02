@@ -18,10 +18,12 @@
     `storybookEnvPlugin`, which
     `packages/mokly/src/sidecar/storybook-vite.ts:143` applies to each plugin
     of Storybook's setup. Option A adds a wrapper of the same kind there.
-  - `tests/sidecar_vite_storybook.test.ts:156-167`, the render test of the
+  - `tests/sidecar_vite_storybook.test.ts:172-183`, the render test of the
     `nextjs-vite` framework, beside which option A adds its test.
-  - `packages/mokly/src/sidecar/README.md:874-887`, which describes the SWC
-    adapter and `storybookEnvPlugin`.
+  - `packages/mokly/src/sidecar/README.md:1047-1053`, the entry of
+    `storybook-vite-next-io.ts`, which describes the SWC adapter, and
+    `:1079-1085`, the entry of `storybook-vite-plugins.ts`, which describes
+    `storybookEnvPlugin`.
   - `docs/protocol/mokly-vite-adapter-storybook.md`, section "Storybook's
     Merged Setup", where option A adds its rule.
   - `docs/guides/authoring/storybook.md`, section "Use the Storybook Vite

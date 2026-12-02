@@ -22,7 +22,10 @@
 - **Background:**
   - The base Vite setup resolves committed links at any component of an env
     candidate path, also at `envDir`, under
-    `docs/protocol/mokly-vite-adapter-inputs.md:91` to line 92. The working
+    `docs/protocol/mokly-vite-adapter-inputs.md:125` to line 127, in the
+    section
+    [The Base Side](../../docs/protocol/mokly-vite-adapter-inputs.md#the-base-side).
+    The working
     agent of the branch that found this item chose this on 2026-11-25. The
     binary sends the link targets to the base sidecar, because the sidecar
     starts no Git process.

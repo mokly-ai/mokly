@@ -69,7 +69,9 @@
     The map is complete, because an attached extraction lists the whole tree
     (`crates/mokly-compare/src/sources_extraction.rs:27`).
   - The setup identity uses logical names and digests, under
-    `docs/protocol/mokly-vite-adapter-inputs.md:44`. The config record probes
+    `docs/protocol/mokly-vite-adapter-inputs.md:78-79`, in the section
+    [Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve).
+    The config record probes
     each config candidate again at snapshot time
     (`packages/mokly/src/sidecar/vite-setup-snapshot.ts:39`), and the reuse
     stamp probes again (`packages/mokly/src/sidecar/vite-context.ts:110`).
@@ -196,7 +198,9 @@
     defect. Effort: Medium.
   - **G.** For a committed config link whose target the base commit does not
     hold, apply the env precedence rules of
-    `docs/protocol/mokly-vite-adapter-inputs.md:96` to the target. The target
+    `docs/protocol/mokly-vite-adapter-inputs.md:128-134`, in the section
+    [The Base Side](../../docs/protocol/mokly-vite-adapter-inputs.md#the-base-side),
+    to the target. The target
     is absent when the Git index holds it. Else the base reads the
     working-tree file that the head reads, and that read takes part in the
     freshness checks. G pairs with C or F, and it needs the read redirection
@@ -263,6 +267,10 @@
     `bundleViteConfig`, where esbuild now resolves the entry itself. That
     check reads the file that the side finds, so a committed link that the
     extraction drops reads as absent before the check.
+  - [nextjs-dotenv-other-node-env.md](./nextjs-dotenv-other-node-env.md): the
+    same cause for a dotenv file. A tracked `.env.production` that is a
+    committed link reads as absent on the base side, because the read hook
+    does not observe that read and the extraction keeps no link.
 - **Recommendation:** C with E, decided together, in place of C alone. C
   alone reaches the native and plugin readers and base JavaScript. E turns
   the silent false differences into a named failure at Small effort, until C

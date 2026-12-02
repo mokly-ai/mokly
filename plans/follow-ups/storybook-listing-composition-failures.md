@@ -2,7 +2,7 @@
 
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 452, its code part, which is also option C of the check of finding 301.
+- **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 452, its code part, which is also option C of the check of finding 301. Review round 2 of the same milestone added option E, from the check of finding 552.
 - **Location:** `packages/mokly/src/sidecar/describe.ts:33-45`, the `withSource` function, and `:207-218`, the loop over the stories files. `packages/mokly/src/sidecar/story-reader.ts:89-114`, where `readStories` reads the inclusion of each story, and `:142-161`, where it composes each included story for the listing. `packages/mokly/src/sidecar/story-render.ts:55-59`, where `renderStory` gives a failed view, `:65-73`, the `isFatalRenderError` function, and `:151`, where `prepareStory` wraps an error as the story's own work. `tests/sidecar_methods.test.ts:153-170`, the test `describe names only the stories file whose collection fails`. `docs/protocol/mokly-storybook-failures.md:10-16` and `:26-33`, section "Failed Views". `docs/protocol/mokly-sidecar.md:223`, the `bundle-failed` row of the fail-closed rules. `docs/guides/authoring/storybook.md`, section "When a story cannot render".
 - **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option B adds listing rules for a story whose name, args, or inclusion Mokly cannot read, and no requirement covers them.
 
@@ -46,18 +46,34 @@
     Storybook's filter and tag rules before any composition, at
     `story-reader.ts:89-114`. Then it composes each included story on its
     own, at lines 142-161. So an excluded story is never composed.
+  - The section "Included Stories" of `docs/protocol/mokly-storybook.md`
+    says that Mokly composes no story that its tags or its filters leave out.
   - Since a guide change of 2026-12-01 on the same branch, the guide's
     section "When a story cannot render" limits its promise of a failed view
     to an error while Mokly renders a view. It says that an error while
     Mokly reads the stories in a file stops the build with `bundle-failed`.
-    Its remedy is to fix the story, or to add `!mokly` to its tags.
+  - Since the commit
+    `docs(guides): give one remedy for each story read error source` of
+    2026-12-01, that section gives one remedy for each source of such an
+    error:
+    - When the composition of one story throws, for example its `args`, fix
+      the story or add `!mokly` to its tags.
+    - When the stories file, or a module that only it imports, cannot load
+      on the server, fix that code, or leave the file out with the `exclude`
+      glob of a folder record. Storybook still shows the file.
+    - When the meta, the preview, or a module that several stories share
+      throws, fix that code. A `!mokly` tag on one story does not skip it.
 - **Problem:** An included story whose composition throws while Mokly lists
   the stories stops the whole build with `bundle-failed` for its file. A
-  throwing args enhancer or `args` getter is an example. The test at
+  throwing `args` getter is an example, and so is a throwing args enhancer,
+  a preview function that changes the args of each story. The test at
   `tests/sidecar_methods.test.ts:153-170` expects that. The failures page
   counts the composition as the story's own work, so it promises a failed
-  view, and no rule covers the listing. An error of the preview's own
-  composition also stops the whole file, and `!mokly` cannot skip it.
+  view, and no rule covers the listing. An error of the meta or of the
+  preview's own composition also stops the whole file, and `!mokly` cannot
+  skip it. An in-memory probe showed this for a throwing meta `title`
+  getter, a preview `args` getter, and a preview `beforeAll` getter. The
+  error names the stories file but not the export, at `describe.ts:43`.
 - **Impact if no action:** One broken story stops the catalogue build before
   any view renders, and reviewers see no failed view in its place.
 - **Root question:** Which Storybook errors allow a build to continue?
@@ -94,6 +110,19 @@
     - It needs protocol rules, and it also covers an error of the preview's
       composition.
     - Effort: Medium.
+  - **E.** Do C. Also put the recovery step in the error. When the
+    composition of one story throws while Mokly reads the stories, fail with
+    `{file} export {name}` and the `!mokly` hint of the render warning, so
+    the error names the export. Keep the other read errors as they are.
+    Change the expected message of the test at
+    `tests/sidecar_methods.test.ts:153-170`, and the sidecar README. Costs:
+    the failures page rejects the tag as the only remedy for a failure that
+    stops the build, at `docs/protocol/mokly-storybook-failures.md:30-33`.
+    So E fits only with C, which writes today's boundary as the rule. An
+    error of the meta or the preview that throws inside the composition of
+    one story also gets that story's name and the hint. A probe moved a
+    throwing preview `argsEnhancers` function to the next story when the
+    first story had `!mokly`. Effort: Small.
 - **Left out:**
   - Remove the guide section. It loses useful recovery instructions.
   - Leave out a story whose composition throws, with a warning. The user's
@@ -114,7 +143,8 @@
     here must say what such an error gives.
   - [describe-preview-error-names-a-story.md](./describe-preview-error-names-a-story.md):
     the same code, not a repeat. B and C here must not say that the error
-    names the failing file.
+    names the failing file. Under E here, an error of the preview that throws
+    inside the composition of one story names that story and its export.
   - [mokly-parameter-getters-run-early.md](./mokly-parameter-getters-run-early.md):
     the same class. The catch of B can also cover a throwing getter of the
     `mokly` parameter at `describe`.
@@ -128,10 +158,16 @@
     a weak link, the same composition path in `story-reader.ts`. Its option
     D restores the global project annotations after each composition, so B
     here must keep that restore on the path of a failed listing.
+  - [links-to-failed-stories-fail-builds.md](./links-to-failed-stories-fail-builds.md):
+    a weak link, the same failed views. Under B here, a story whose listing
+    fails gets failed views, but a link to an anchor of such a story still
+    stops the build until that item has an answer.
 - **Recommendation:** B, on the composition path of each story that the
   branch built, changed from the review's A by its check. It keeps the
   user's promise of a failed view for an error while Mokly lists the
-  stories. Choose C if the user wants the boundary written as it is today.
+  stories. If the user wants the boundary written as it is today, choose C.
+  E adds the recovery step to the error, but it can also give the hint for
+  an error of the meta or the preview.
 - **Action:** ask the user, because B adds listing rules for a story whose
   name, args, or inclusion Mokly cannot read, and no requirement covers them.
 - **Done when:** The failures page and the guide state the chosen boundary,

@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-30, from the branch `calummoore/storybook-track-i-story-component-usage-mpng`, track I of the Storybook support plan, review round 2, finding 91, with a new problem of its check.
-- **Location:** `packages/mokly/src/sidecar/story-use-refs.ts:31-53`, the `record` method, and `:71-98`, the `find` method, `packages/mokly/src/sidecar/story-use.ts:187`, the call of `recordRefUse` in the `element` method, and `:203-220`, the `body` method, and `tests/sidecar_story_component_refs.test.ts:78` and `:183`, the `retry` case.
+- **Location:** `packages/mokly/src/sidecar/story-use-refs.ts:31-53`, the `record` method, and `:71-98`, the `find` method, `packages/mokly/src/sidecar/story-use.ts:205`, the call of `recordRefUse` in the `element` method, and `:221-238`, the `body` method, and `tests/sidecar_story_component_refs.test.ts:78` and `:183`, the `retry` case.
 - **Reason:** Only a parent that sets its state during its first render, or an element that a render creates but never renders, meets the bug. The fix costs the same after the merge.
 
 - **Source:** Review.

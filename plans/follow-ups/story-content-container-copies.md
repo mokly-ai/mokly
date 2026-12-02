@@ -85,7 +85,7 @@
   rebuild exactly. E keeps that rule and adds the transparent region.
 - **Previous examples:** None found. The `array` and `map` cases of
   `tests/fixtures/sidecar/story-component-content.ts` cover plain arrays and
-  a `Map`. `packages/mokly/src/sidecar/story-reader.ts:215`, in the
+  a `Map`. `packages/mokly/src/sidecar/story-reader.ts:218`, in the
   `wrapStoryHooks` function, already keeps the prototype when it copies a
   value.
 - **Related:**
@@ -101,6 +101,11 @@
   - [story-recorded-props-value-kinds.md](./story-recorded-props-value-kinds.md):
     a weak link, the same `copyContainer` function, for the record of inputs
     that the record cannot tell apart.
+  - [recorded-props-accessor-objects.md](./recorded-props-accessor-objects.md):
+    a weak link, the same `copyContainer` function, which records an array
+    subclass as an array. Its option B records an array or a plain object
+    with an accessor field or a non-enumerable own field as a digest text,
+    an array subclass included. Neither item waits for the other.
 - **Recommendation:** E. It removes the throw for every array subclass. The
   transparent region keeps each edit of such content in the consumer's
   comparison, as for a slot that never renders.

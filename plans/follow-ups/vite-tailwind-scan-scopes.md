@@ -10,7 +10,8 @@
   `packages/mokly/src/sidecar/vite-urls.ts:27`,
   `crates/mokly-css/src/vite.rs:62`,
   `crates/mokly-render/src/stylesheet_record.rs:162`, and the plugin report
-  rule at `docs/protocol/mokly-vite-adapter-inputs.md:60`.
+  rule at `docs/protocol/mokly-vite-adapter-inputs.md:94-102`, in the section
+  "Inputs And Serve".
 - **Reason:** Each option adds a rule for the scan patterns that plugins
   report, and the input rules of the Vite adapter cover only reported
   regular files and absent paths.
@@ -36,7 +37,9 @@
     supports both forms, at `docs/guides/authoring/vite.md:92`. The Basic
     example uses the PostCSS form on the esbuild path, at
     `examples/basic/postcss.config.mjs:1`.
-  - The plugin report rule at `docs/protocol/mokly-vite-adapter-inputs.md:60`
+  - The plugin report rule at
+    `docs/protocol/mokly-vite-adapter-inputs.md:94-102`, in the section
+    [Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve),
     keeps each reported regular file or absent path inside the roots. It
     skips each other existing path, such as a directory, with a `diagnostic`
     event that names a `watch.rules` `rebuild` rule. The branch that found
@@ -101,11 +104,13 @@
   - **A.** Keep the file rule. Send one `diagnostic` event for each pattern
     report that Mokly drops. Name the pattern and a `watch.rules` `rebuild`
     rule that covers it. State the rule at
-    `docs/protocol/mokly-vite-adapter-inputs.md:60` and in the Vite guide.
-    Cost: the author must keep the rule in step with Tailwind's `@source`
-    paths. Each file that starts to match the rule reloads the setup and
-    moves every render key, under
-    `docs/protocol/mokly-vite-adapter-inputs.md:28`. The PostCSS form sends
+    `docs/protocol/mokly-vite-adapter-inputs.md:94-102`, in the section
+    [Inputs And Serve](../../docs/protocol/mokly-vite-adapter-inputs.md#inputs-and-serve),
+    and in the Vite guide. Cost: the author must keep the rule in step with
+    Tailwind's `@source` paths. Each file that starts to match the rule
+    reloads the setup and moves every render key, under
+    `docs/protocol/mokly-vite-adapter-inputs.md:37-40` of the same section.
+    The PostCSS form sends
     no pattern, so it gets no diagnostic. Effort: Small.
   - **B.** Keep a relative scan pattern of a stylesheet transform as a scope
     in the core's directory record:

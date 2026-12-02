@@ -14,8 +14,8 @@
   `crates/mokly-graph/src/document_composition.rs:16`,
   `crates/mokly-graph/src/session_render.rs:47`,
   `crates/mokly-graph/src/temporary.rs:114`,
-  `docs/protocol/mokly-export.md:168`, and
-  `docs/protocol/mokly-base-preparation.md:69`.
+  `docs/protocol/mokly-export.md:184-185`, in the section "Input
+  Fingerprint", and `docs/protocol/mokly-base-preparation.md:70`.
 - **Reason:** No current path breaks the rule, and a check at the callback
   boundary needs its own proof that output and error precedence stay equal.
 
@@ -39,9 +39,11 @@
     `crates/mokly-graph/src/document_composition.rs:16`, which composes each
     document and runs its callback.
 - **Background:**
-  - The rule in force is at `docs/protocol/mokly-export.md:168`: "Bundled
-    modules and PostCSS witnesses are compared before document callbacks
-    run." `docs/protocol/mokly-base-preparation.md:69` adds: "Static
+  - The rule in force is at `docs/protocol/mokly-export.md:184-185`, in the
+    section
+    [Input Fingerprint](../../docs/protocol/mokly-export.md#input-fingerprint):
+    "Bundled modules and PostCSS witnesses are compared before document
+    callbacks run." `docs/protocol/mokly-base-preparation.md:70` adds: "Static
     commands verify their source evidence before early renders start."
   - Before the miss-first branch, `StaticBase` wrapped the base provider. It
     verified the evidence after the provider returned. Every base callback
@@ -118,7 +120,7 @@
     so the check before installation rejects the build later, with the same
     `BuildError::Static`. A failed check becomes a render failure, so the
     failure order can change. The sentence at
-    `docs/protocol/mokly-base-preparation.md:69` changes to "before any base
+    `docs/protocol/mokly-base-preparation.md:70` changes to "before any base
     document callback". Effort: Medium.
   - **D.** Split the base provider into a prepared-key phase and an
     admitted-render phase for every caller. A render handle then exists only
@@ -143,7 +145,8 @@
     adds a gate or a test for the class, which the rules reserve for the
     user.
   - Removing the static check. It breaks the rule at
-    `docs/protocol/mokly-export.md:168`.
+    `docs/protocol/mokly-export.md:184-185`, in the section
+    [Input Fingerprint](../../docs/protocol/mokly-export.md#input-fingerprint).
   - Delaying the Serve early renders until the capture. It breaks their start
     point in `docs/protocol/mokly-base-preparation.md`.
 - **Wider fix:** B. Every callback passes its check, so a new start cannot

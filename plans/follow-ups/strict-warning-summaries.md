@@ -3,9 +3,10 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-10-29, from PR #199 and the completed Rust rebuild plan: user item 186, with more lines from the second delta review.
-- **Location:** `docs/protocol/mokly-build-warnings.md:165`,
-  `crates/mokly-cli/src/grammar.rs:97`,
-  `crates/mokly-cli/src/grammar.rs:123`, and `README.md:153`.
+- **Location:** `docs/protocol/mokly-build-warnings.md:172-176`, the
+  section "Strict Mode", `crates/mokly-cli/src/grammar.rs:111`,
+  `crates/mokly-cli/src/grammar.rs:137`, `README.md:166`, and each other
+  place that the **Problem** lists.
 - **Reason:** The Rust rebuild merged with these summaries stale, and the fix
   reaches guides, protocol pages, and the CLI help, so it needs a separate docs
   branch.
@@ -27,17 +28,22 @@
   - The record also named `docs/architecture/build-pipeline.md:114`. That page
     later merged into `docs/architecture/rust-core.md` without this summary.
 - **Problem:** Short summaries elsewhere still say that every warning
-  fails. On `main` they are at:
-  - `README.md:153` and `:160`, and `docs/guides/start/build.md:52`.
+  fails. They are at:
+  - `README.md:166` and `:173`, and `docs/guides/start/build.md:52`.
   - `docs/guides/cli/check.md:16`, `docs/guides/cli/build.md:26`, and
-    `docs/guides/cli/publish.md:33` and `:80`.
-  - `docs/guides/cli/serve.md:70`, `docs/guides/authoring/screens.md:235`,
-    and `docs/guides/cli/options-and-exit-status.md:51`.
+    `docs/guides/cli/publish.md:33` and `:95`.
+  - `docs/guides/cli/serve.md:70`, `docs/guides/authoring/screens.md:236`,
+    and `docs/guides/cli/options-and-exit-status.md:34` and `:51`.
   - `docs/protocol/mokly-upload.md:63`, `docs/protocol/README.md:19`, and
-    `docs/protocol/mokly-export.md:35`, `:126`, and `:225`.
-  - `docs/protocol/mokly-runtime.md:99`, `docs/protocol/mokly-package.md:86`,
+    `docs/protocol/mokly-export.md:37`, `:128`, and `:241`, in the sections
+    [Command](../../docs/protocol/mokly-export.md#command),
+    [Output Transaction](../../docs/protocol/mokly-export.md#output-transaction),
+    and [Publish](../../docs/protocol/mokly-export.md#publish).
+  - `docs/protocol/mokly-runtime.md:102`, `docs/protocol/mokly-package.md:90`,
     and `docs/protocol/mokly-terminal-help.md:84` and `:120`.
-  - `examples/basic/specs/design/library/README.md:204`.
+  - `examples/basic/specs/design/library/README.md:354-355`, and
+    `docs/protocol/cloud/mockup-links-and-flows.md:19-20`, which says that
+    warnings must be fixed in source under `--strict`.
   - The CLI help in `grammar.rs`. The `publish` help says "Fail on every
     build warning before uploading.".
 - **Impact if no action:** A user can expect a failed exit when only a

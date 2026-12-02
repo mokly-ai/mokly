@@ -81,8 +81,10 @@
     asset token, as each other known asset type of Vite gets. Update
     `mokly-imported-assets.md` at lines 66 and 97-100, the Styles guide, and
     the Vite guide. Add a `.txt` case to `tests/sidecar_vite_assets.test.ts`.
-    Cost: code that fetches the imported URL during a render gets a token, as
-    for each other asset type. Effort: Medium.
+    The Rust core needs no change for the type: `imported_content_type`, at
+    `crates/mokly-content-types/src/lib.rs:45-50`, already reads the `.txt`
+    row of line 42. Cost: code that fetches the imported URL during a render
+    gets a token, as for each other asset type. Effort: Medium.
 - **Left out:**
   - State the limit only: under the adapter, Mokly delivers no `.txt` file,
     and `?raw` gives its text. It fails the goal, because a story that links
@@ -103,8 +105,16 @@
 - **Related:**
   - [data-url-error-advice.md](./data-url-error-advice.md): the same cause,
     loader advice that holds only for the default compiler. Under the
-    adapter, a `.txt` file has no import that delivers it unless D applies,
-    so the repair advice there depends on this answer for a `.txt` file.
+    adapter, a `.txt` file has no import that delivers it unless D applies.
+    So only the import half of the repair advice there waits for this answer
+    for a `.txt` file. A relative URL to an eligible public `.txt` file works
+    in Mokly today, under `docs/protocol/mokly-public-closure.md:52-56`. It
+    needs a file that no module imports and no stylesheet transform reports,
+    with no hidden or dependency segment in its path. A Markdown document
+    renders such a link as plain text. The URL must resolve from the route
+    of each rendered document, and Mokly does not serve Storybook
+    `staticDirs`. So a component that several documents share, or a story
+    that must also work in Storybook, can still need the import of D.
   - [file-loader-token-wording.md](./file-loader-token-wording.md): the same
     guide paragraphs. The branch applied its guide part on 2026-12-01.
   - [generated-asset-type-table.md](./generated-asset-type-table.md): the

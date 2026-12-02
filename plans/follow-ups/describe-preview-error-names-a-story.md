@@ -4,13 +4,13 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-25, from the implementation review of the branch
   `calummoore/storybook-track-b-finish-ekj1`, finding 3 of round 1.
-- **Location:** `packages/mokly/src/sidecar/describe.ts:184-195`, the loop over
+- **Location:** `packages/mokly/src/sidecar/describe.ts:207-218`, the loop over
   the stories files, which makes each stories file the error source of
-  `withSource` while Storybook composes it, and `:32-44`, `withSource`.
-  `packages/mokly/src/sidecar/story-reader.ts:73`, where
+  `withSource` while Storybook composes it, and `:33-45`, `withSource`.
+  `packages/mokly/src/sidecar/story-reader.ts:86-88`, where
   `setProjectAnnotations` reads the settings of the preview file.
   `packages/mokly/src/sidecar/bundle-entry.ts:62-65`, where the virtual entry
-  exports the selected preview module. `docs/protocol/mokly-sidecar.md:202`,
+  exports the selected preview module. `docs/protocol/mokly-sidecar.md:223`,
   the `bundle-failed` row of the fail-closed rules.
 - **Reason:** The build already stops with `bundle-failed` for such an error,
   so only the named file is wrong, and the fix costs the same after the merge.
@@ -86,7 +86,11 @@
     file a preview error names. The two changes do not conflict.
   - [storybook-listing-composition-failures.md](./storybook-listing-composition-failures.md):
     the same code, not a repeat. That item decides whether a story error while
-    Mokly lists the stories gives a failed view.
+    Mokly lists the stories gives a failed view. Its option E names the story
+    and its export, with the `!mokly` hint, when the composition of one story
+    throws. A preview function that throws inside that composition, such as
+    an `argsEnhancers` function, then also names a story, and the hint only
+    moves the error to the next story.
 - **Recommendation:** C. One step composes the preview, so its errors name the
   preview file, and the change stays Small on the one-walk `describe`. Test a
   throwing preview setting, which must name the preview file, apart from a

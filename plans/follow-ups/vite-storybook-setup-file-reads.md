@@ -6,10 +6,10 @@
   `calummoore/storybook-track-g-storybook-links-gkdf`, review round 3. The
   finding check of finding 95 found it outside the scope.
 - **Location:**
-  - `docs/protocol/mokly-vite-adapter-inputs.md:20` to line 22, the inputs
+  - `docs/protocol/mokly-vite-adapter-inputs.md:20` to line 24, the inputs
     of a Storybook setup in the section "Inputs And Serve".
-  - The same page, line 75 to line 80, the decision on the other reads of a
-    setup.
+  - The same page, line 87 to line 92 of the same section, the decision on
+    the other reads of a setup.
   - `packages/mokly/src/sidecar/storybook-vite-files.ts:59` to line 95, the
     `fs.readFileSync` wrapper that records each synchronous read of the setup
     load.

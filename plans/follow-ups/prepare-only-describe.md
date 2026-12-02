@@ -91,11 +91,12 @@
 - **Options:**
   - **A.** Change nothing. This withdraws the work that the user approved.
     Effort: Small.
-  - **B.** Add an optional `prepareOnly` flag to a new `DescribeParams` in
-    `methods.rs`, with `generation`. A prepare-only call returns
-    `result: null`, and `wire.rs` selects an empty result for it. `dispose`
-    keeps `GenerationParams`. A null reply skips the Node encoding and
-    frame-limit failures and the definitions check. Effort: Medium.
+  - **B.** Add an optional `prepareOnly` flag to the `Describe` request at
+    `methods.rs:41-48`, which TypeScript names `DescribeParams`. A
+    prepare-only call returns `result: null`, and `wire.rs` selects an empty
+    result for it. `dispose` keeps `GenerationParams`. A null reply skips the
+    Node encoding and frame-limit failures and the definitions check.
+    Effort: Medium.
   - **C.** Add a new method, such as `prepareGeneration`, with the same
     evaluation and no result. Cost: a new method row, a dispatch case, and a
     timeout rule. It loses the same failures as B. Effort: Medium.
@@ -115,8 +116,9 @@
     with the same code and message. It leaves the same handles,
     registrations, saved slots, and stories. A later full call equals a fresh
     call.
-  - Add the wire shape in `methods.rs`, and move every `Call::Describe` use to
-    it. Regenerate the TypeScript modules with the `shared-types` skill.
+  - Add the flag to the `Describe` request in `methods.rs`, and set it in each
+    `Describe` value that Rust builds. Regenerate the TypeScript modules with
+    the `shared-types` skill.
   - Select the empty result in `wire.rs`, send prepare-only calls from
     `restore` and the warm-up, and return `null` in `session.ts` after the
     same collection.
@@ -134,6 +136,14 @@
     records of a process across a `bundle` reply that returns a held
     generation, so the pool sends fewer preparation describes. Options B to
     F here make each of them cheaper. Neither waits for the other.
+  - [storybook-setup-before-describe.md](./storybook-setup-before-describe.md):
+    the same code, for its option E only. Both change the preparation
+    `describe` that a new process runs before its first render, at
+    `pool_preparation.rs:204-214`. Its option E adds a field to the
+    `Describe` request that marks the `describe` whose reply the catalogue
+    keeps, and only that `describe` runs the `beforeAll` setup. B and D here
+    add a `prepareOnly` flag to the same request. When both are built, make
+    one change of the `Describe` request.
 - **Recommendation:** A. Each other option drops a failure check or changes
   the contract, and the measured gain is about 3 ms per warm edit. Measure
   again when the reply grows.

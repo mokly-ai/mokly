@@ -1,17 +1,14 @@
-# Control characters in slot names stop the build
+# Slot names that the core rejects stop builds
 
 - **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 254, its option E, which the fix round split off, with the new problem of its check.
-- **Location:** `packages/mokly/src/authoring/supplied-slots.ts:64-72`, the `markerName` function, and `:86-89`, where `slotRegion` writes the slot marker. `packages/mokly/src/sidecar/story-use-content.ts:44-49`, in the `elementSlot` function, which builds the slot name. `packages/mokly/src/sidecar/markup-records.ts:33-80`, the `add` method, which parses the sidecar's own marker at lines 34-44. `packages/mokly/src/sidecar/marker-ids.ts:4-57`, the `uniqueMarkerIds` function. `crates/mokly-html/src/marker_syntax.rs:15-67`, the `parse` and `attributes_of` functions. `crates/mokly-catalogue/src/html_tokens.rs:58`, in the `parse_attributes` function. `crates/mokly-html/src/marker_auth.rs:32-39`, the slot check. `crates/mokly-html/src/marker_regions.rs:45-53`. `crates/mokly-html/src/serialize.rs:217-228`, the published slot marker. `docs/protocol/mokly-sidecar-render-records.md:130-133`, the marker form.
-- **Reason:** On 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`. The recommended option E changes the documented form of the sidecar's slot marker, and no recorded user decision covers that change.
+- **Added:** 2026-12-01, from the branch `calummoore/mokly-storybook-integration`, Milestone 38 review round 1 of `plans/storybook-support.md`, finding 254, its option E, which the fix round split off, with the new problem of its check. Narrowed on 2026-12-01 by Milestone 38 review round 2 of the same plan: finding 556, its option B, limits the title, the test case of option E, and **Done when** to the characters that the core's attribute parse rejects.
+- **Location:** `packages/mokly/src/authoring/supplied-slots.ts:64-72`, the `markerName` function, and `:86-89`, where `slotRegion` writes the slot marker. `packages/mokly/src/sidecar/story-use-content.ts:44-49`, in the `elementSlot` function, which builds the slot name. `packages/mokly/src/sidecar/markup-records.ts:33-80`, the `add` method, which parses the sidecar's own marker at lines 34-44. `packages/mokly/src/sidecar/marker-ids.ts:4-57`, the `uniqueMarkerIds` function. `crates/mokly-html/src/marker_syntax.rs:15-67`, the `parse` and `attributes_of` functions. `crates/mokly-catalogue/src/html_tokens.rs:58`, in the `parse_attributes` function. `crates/mokly-html/src/marker_auth.rs:32-39`, the slot check. `crates/mokly-html/src/marker_regions.rs:45-53`. `crates/mokly-html/src/serialize.rs:217-228`, the published slot marker. `docs/protocol/mokly-sidecar-render-records.md:130-133`, the marker form, and `docs/protocol/mokly-comparison.md:13-16` and `:29`, the marker table.
+- **Reason:** The recommended option E changes the documented form of the sidecar's slot marker, which no recorded user decision covers, and on 2026-11-30 the user chose to decide every open follow-up item after the Storybook branch `calummoore/mokly-storybook-integration` merges into `main`.
 
 - **Source:** Review.
 - **Category:** Product bug.
 - **Terms:**
-  - **Implicit slot:** each element that a screen supplies to a story
-    component use in a prop value. Its slot region keeps the element in the
-    screen's comparison.
   - **Slot marker:** the HTML comment that the sidecar writes around each
     placement of a slot, such as
     `<!--mokly-slot:start id="r-4" instance="r-3" name="children"-->`.
@@ -44,19 +41,26 @@
     `fix(sidecar): read Unicode slot name separators`. The sidecar's marker
     parser now reads U+2028 and U+2029 in a slot name.
 - **Problem:**
-  - html5gum reports `&#13;` as a `control-character-reference` error, at
+  - html5gum reports `&#13;`, the escaped carriage return, as a
+    `control-character-reference` error, at
     `html5gum-0.8.4/src/machine.rs:2089-2092`. It reports each raw control
     character other than tab, line feed, and form feed, and each Unicode
     noncharacter, as an input-stream error, at `src/char_validator.rs:95`
-    and `:104`.
+    and `:104`. These raw control characters are U+0001 to U+0008, U+000B,
+    U+000E to U+001F, DEL, and the C1 controls from U+0080 to U+009F.
+  - The core's attribute parse accepts a raw tab, a raw form feed, and the
+    escaped line feed `&#10;`. NUL never reaches it, because `elementSlot`
+    replaces NUL with U+FFFD.
   - `parse_attributes` returns no attributes on any tokenizer error, at
-    `html_tokens.rs:58`. So a slot name with a carriage return, another such
-    control character, or a noncharacter passes the sidecar, but it stops the
-    build in the core with `malformed fragment marker attributes`.
+    `html_tokens.rs:58`. So a slot name with a carriage return, one of the
+    other rejected control characters, or a noncharacter passes the sidecar,
+    but it stops the build in the core with
+    `malformed fragment marker attributes`.
   - A realistic source is a key from `text.split("\n")` on text with Windows
     line endings.
-  - This comes from a read of the code of both sides and of html5gum 0.8.4.
-    Nobody ran it.
+  - The core side comes from a read of the code and of html5gum 0.8.4.
+    Nobody ran it. An in-memory probe of 2026-12-01 showed that the
+    sidecar's own marker parser accepts each of these characters.
 - **Impact if no action:** A valid React key can stop the catalogue build.
 - **Root question:** How does each marker reader get the exact slot name for
   any text in a key, a prop name, or a field name?
@@ -79,19 +83,25 @@
   - **E.** Write no free text in the sidecar's slot marker:
     - Keep only `id` and `instance` in the marker.
     - The core takes the name from the authenticated slot record, and it
-      drops the name check at `marker_auth.rs:35`. The core needs no rule for
-      an old marker form, because the sidecar version must equal the CLI
-      version, and the render store keeps no fragments.
+      drops the name check at `marker_auth.rs:35`. It also drops `name` from
+      the allowed attributes of a slot marker, at `marker_syntax.rs:36`. The
+      core needs no rule for an old marker form, because the sidecar version
+      must equal the CLI version, and the render store keeps no fragments.
     - The published marker keeps its name.
-    - Update the marker form at `mokly-sidecar-render-records.md:130-133`,
-      and each place that holds the sidecar's marker with its `name`:
+    - Update the marker form at `mokly-sidecar-render-records.md:130-133`.
+      Update the marker table of `docs/protocol/mokly-comparison.md`, whose
+      text at lines 13-16 says that a sidecar fragment carries these markers,
+      and whose slot row at line 29 holds `name="children"`. Update each
+      other place that holds the sidecar's marker with its `name`:
       `crates/mokly-sidecar/tests/snapshots/smoke_tests__smoke_1.snap`, the
       check at `tests/sidecar_methods.test.ts:90`, and the test input at
       `crates/mokly-html/src/_tests_/fragment_tests.rs:195`. The fragment
       snapshots of `mokly-html` hold the published marker, which stays.
-    - Add a case with U+2028, a carriage return, another control character,
-      and a Unicode noncharacter to
-      `tests/static_story_component_content.test.ts`.
+    - Add a case to `tests/static_story_component_content.test.ts` with
+      U+2028, a carriage return, one raw control character that the core's
+      attribute parse rejects, such as U+000B, and a Unicode noncharacter.
+      A tab, a line feed, or a form feed does not count, because the core's
+      attribute parse accepts each of them today.
     - It changes a documented marker form.
     - Effort: Medium.
   - **F.** Encode the name with one reversible printable-ASCII encoding, such
@@ -120,16 +130,28 @@
     a weak link, the same class. One character in an authored string stops
     the whole build there too.
   - [story-content-identity-keys.md](./story-content-identity-keys.md): a
-    weak link. Its option E changes the slot name rule for a repeated
-    element, and this item decides how the marker carries the name.
+    weak link. Its options E and G change the slot name rule for a repeated
+    element, where G is its option D together with E. This item decides how
+    the marker carries the name.
+  - [story-class-initialization-slots.md](./story-class-initialization-slots.md):
+    the same code. Its fix changes how a class phase places the slots that
+    `slotRegion` marks, and E here changes the marker that `slotRegion`
+    writes. Neither waits for the other.
+  - [story-slot-placements-with-different-inputs.md](./story-slot-placements-with-different-inputs.md):
+    a weak link, the same function. It changes the element that `slotRegion`
+    places, at `supplied-slots.ts:84`.
 - **Recommendation:** E, changed from the review's split of A and C by its
   check. A and C keep the core's strict parse of the same text, and a
   carriage return already fails there.
 - **Action:** ask the user, because E changes the documented form of the
-  sidecar's slot marker in `docs/protocol/mokly-sidecar-render-records.md`,
-  and no recorded user decision covers that change.
-- **Done when:** A slot name with a carriage return, another control
-  character, or a Unicode noncharacter renders and keeps its placement, and
-  a test shows it. The status line of
-  `docs/protocol/mokly-story-component-uses.md` then no longer names this
-  case.
+  sidecar's slot marker in `docs/protocol/mokly-sidecar-render-records.md`
+  and `docs/protocol/mokly-comparison.md`, and no recorded user decision
+  covers that change.
+- **Done when:** A slot name with a character that the core's attribute
+  parse rejects today renders and keeps its placement: a carriage return, a
+  raw control character such as U+000B, and a Unicode noncharacter. A test
+  shows each of the three, with U+000B or another raw control character
+  that the parse rejects. A test with a tab, a line feed, or a form feed
+  does not show it, because the core's attribute parse accepts them today.
+  The status line of `docs/protocol/mokly-story-component-uses.md` then no
+  longer names this case.

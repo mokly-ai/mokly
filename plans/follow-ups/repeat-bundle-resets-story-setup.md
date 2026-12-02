@@ -8,7 +8,7 @@
   stores each `bundle` result under its generation ID.
   `packages/mokly/src/sidecar/compiled.ts:164`, the candidate loop of
   `reuse`, and line 211, where it restores a new object for the requested ID.
-  `packages/mokly/src/sidecar/story-setup.ts:42-45`, where the active setup
+  `packages/mokly/src/sidecar/story-setup.ts:43-47`, where the active setup
   is compared with the story's generation by object identity.
 - **Reason:** No render fails, because the pool sends the preparation again,
   so only one extra evaluation and one extra setup remain.
