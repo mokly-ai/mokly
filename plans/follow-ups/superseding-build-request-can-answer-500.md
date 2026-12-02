@@ -2,7 +2,7 @@
 
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-02, from pull request #658, CI run 46861870427, job `Workspace checks (Rust)`, attempt 1, on commit `478f8b79f`.
+- **Added:** 2026-12-02, from pull request #658, CI run 46861870427, job `Workspace checks (Rust)`, attempt 1, on commit `478f8b79f`. Widened on 2026-12-02 by pull request #669, CI run 46965794189, job `Workspace checks (Rust)`, attempt 1, on commit `a2a5636a6`.
 - **Location:** `crates/mkc-api/tests/github/build_api/request_tests.rs:69` and `:113-120`, `crates/mkc-api/tests/github/harness.rs:41` and `:134-139`, `crates/mkc-api/src/builds/scheduling.rs:41-145`, `crates/mkc-api/src/router.rs:202`, `crates/mkc-store-pg/src/retry.rs:31` and `:42-55`, `crates/mkc-store-pg/src/build/schedule.rs:26-31`, `crates/mkc-store-pg/src/build/supersede.sql:7`, `crates/mkc-store-pg/src/build/claim_organization.sql:13`, `crates/mkc-store-pg/src/build/claim_build.sql:8`, and `crates/mkc-publications/src/build_worker/claim.rs:50-146`.
 - **Reason:** Pull request #658 changes only follow-up items, and the error behind the 500 is unknown.
 
@@ -36,6 +36,7 @@
     - A deadlock that a wait outside the lock order causes. The store does not retry a deadlock.
     - A GitHub provider error while the request reads the branch.
 - **Problem:** CI run 46861870427, attempt 1, failed the test at `crates/mkc-api/tests/github/harness.rs:227` with "assertion `left == right` failed: {"error":{"code":"internal","reason":"internal-error","message":"Please try again shortly.", ...}} left: 500 right: 201". The captured output shows the HTTP answers only, not the error. Attempt 2 of the same commit passed the test in 1.425 s.
+  - A second failure came on the same day. CI run 46965794189, job `Workspace checks (Rust)`, attempt 1, on commit `a2a5636a6` of pull request #669, failed the test at 20:44:39Z after 1.886 s. It failed at the same line with the same assertion: `CONTRACT_RESPONSE requestBuild 500`, reason `internal-error`, left 500, right 201. That pull request changes only follow-up items.
 - **Impact if no action:** As a flaky test, it can fail `Required CI` at random. As a possible product bug, a user who requests a build after a push may get HTTP 500 in place of a new build. The likelihood for users is unknown until a reproduction exists.
 - **Root question:** How does a build request that supersedes an active build answer 201 every time, and name the cause when it cannot?
 - **Options:**
