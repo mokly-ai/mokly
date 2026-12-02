@@ -8,6 +8,7 @@ and the JavaScript fragment boundary. `mokly-catalogue` prepares definitions.
 ## Responsibilities
 
 - Parse HTML through a package-owned HTML5 arena and keep owned, thread-safe trees.
+- Read delivered HTML and XML files for document references.
 - Coerce component attributes with the shared prop schemas.
 - Apply substitutions, conditions, viewports, slots, and ignore scopes.
 - Attach instance, slot, root, and ignore regions as tree nodes.
@@ -70,6 +71,11 @@ browser tree. Split instance, slot, and ignore regions lose their regions.
 A re-owned instance with a colliding identity also loses its region. The
 `html-foster-parented` warning names the component element and parent; shared
 body warnings use the parent entry once across its variants.
+
+`delivered_document::read` selects markup by the file's inferred media type
+and decodes UTF-8 and UTF-16 byte-order marks. It reads HTML and unknown
+types as HTML. For XML types it also visits the XML elements with their
+namespace URIs and local names. It skips files of other known types.
 
 Tree conversion, composition, serialization, metadata repair, cloning,
 structural equality, debugging, and destruction use explicit work stacks.
@@ -258,6 +264,8 @@ aligned byte must equal its source byte or be an LF from a CR.
   delivered HTML through the catalogue's shared driver with scripting disabled.
   The input type chooses the parse. Its crate-private `consumer` parses
   callback HTML once and returns the tree with the `SourceChecks` of that pass.
+- [`src/delivered_document.rs`](./src/delivered_document.rs) provides `read`,
+  which visits the markup trees of a delivered file for reference scans.
 - [`src/pipeline/runner.rs`](./src/pipeline/runner.rs) runs that driver with
   the tree arena and applies the plaintext repair. It gives an optional token
   observer the original input only, so the repair pass cannot replace the

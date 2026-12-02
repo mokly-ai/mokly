@@ -15,7 +15,7 @@
 - **Impact if no action:** A reader can lose an outcome sentence of a non-first file while the list checks still pass.
 - **Root question:** How do the Details list checks read what the reader sees?
 - **Options:**
-  - **A.** Make `evidenceFiles` return only the visible parts, as `tests/browser/comparison_navigation.spec.ts:23` filters rows with `checkVisibility()`. Reopen Changes in the viewport loop. Prove each spec with a CSS break. Effort: Medium.
+  - **A.** Make `evidenceFiles` return only the visible parts, as `tests/browser/comparison_navigation.spec.ts:24` filters rows with `checkVisibility()`. Reopen Changes in the viewport loop. Prove each spec with a CSS break. Effort: Medium.
   - **B.** Add `toBeVisible` checks for each sentence in each of the five specs. Effort: Medium.
 - **Left out:** A markup-only check, because it cannot apply the cascade.
 - **Wider fix:** A. One reader serves the five specs.

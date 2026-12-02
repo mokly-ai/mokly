@@ -266,19 +266,22 @@ fn assert_changes_use_source(root: &Path) {
     assert_eq!(index.changes_status, ChangesStatus::Ready);
     let comparison = published.join(index.comparison_url.0.unwrap());
     let card = routes::view("card", Viewport::Desktop, ColorScheme::Light);
-    let generated = namespace::GENERATED_DIRECTORY;
-    for (side, markup, tone) in [
-        (ReviewSide::Before, ">Base source</p>", "base-source"),
-        (ReviewSide::After, ">Working source</p>", "working-source"),
+    let before = routes::comparison_snapshot(ReviewSide::Before, namespace::GENERATED_DIRECTORY);
+    for (generated, markup, tone) in [
+        (comparison.join(before), ">Base source</p>", "base-source"),
+        (
+            published.join(namespace::generated("")),
+            ">Working source</p>",
+            "working-source",
+        ),
     ] {
-        let card = routes::comparison_snapshot(side, &format!("{generated}/{card}"));
-        let html = fs::read_to_string(comparison.join(card)).unwrap();
-        assert!(html.contains(markup), "{side:?}: {html}");
+        let card = generated.join(&card);
+        let html = fs::read_to_string(&card).unwrap();
+        assert!(html.contains(markup), "{}: {html}", card.display());
 
-        let style =
-            routes::comparison_snapshot(side, &format!("{generated}/styles/{STYLESHEET_PATH}"));
-        let css = fs::read_to_string(comparison.join(style)).unwrap();
-        assert!(css.contains(tone), "{side:?}: {css}");
+        let style = generated.join(format!("styles/{STYLESHEET_PATH}"));
+        let css = fs::read_to_string(&style).unwrap();
+        assert!(css.contains(tone), "{}: {css}", style.display());
     }
 }
 

@@ -83,3 +83,27 @@ fields and namespace; catalogue readers independently enforce their payload
 versions. Mokly Cloud reads upload metadata v3 and catalogue v10, and reads
 Changes from the index. Its receiver parses no static deployment file, and
 its embedded viewer reads entry detail v4.
+
+## Comparison Generation Layout
+
+The layout of a comparison generation has no number of its own. The layout is
+the set of files that a generation holds and their paths under the
+[artifact path contract](./mokly-artifact-paths.md#comparison-and-preview-paths).
+A layout change keeps the numbers of the index, the entry detail, the upload
+envelope, and the ownership marker, and a receiver keeps its version gates. A
+viewer that does not know a layout can request a pane document that the layout
+omits. It then shows the comparison failure of the
+[pane lifecycle](./mokly-comparison-panes.md#lifecycle), not a version failure.
+The viewer reads a catalogue that an earlier release built with the same index
+and entry detail numbers. Its details carry no `sameDocument` marker, and its
+generation holds every before snapshot. An earlier viewer that reads after
+snapshots in pinned delivery requests one for each view that is not removed,
+and a generation of `build` holds none. Its comparisons of removed components
+and variants still load. They read only before snapshots, and a generation
+keeps every before snapshot of a removed entry. An embedding host upgrades
+`@mokly/viewer` together with the CLI, as the
+[upgrade guide](../guides/start/upgrade.md) says.
+Decision: a layout change raises no number. A new index or entry detail number
+was rejected, because the viewer then rejects stored publications, and Mokly
+Cloud refuses or cannot show uploads from released CLIs. A layout number of
+its own was rejected, because it protects only the viewers that ship it.

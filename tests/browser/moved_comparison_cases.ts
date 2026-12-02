@@ -14,29 +14,32 @@ import {
   revealInPanel,
 } from "./workspace_actions.js";
 
-/** The comparison panes for one side, named by the snapshot path they show. */
-function panes(page: Page, side: "after" | "before", path: string) {
+/** The comparison panes for one side, named by the document path they show. */
+function panes(
+  page: Page,
+  prefix: "snapshots/before" | "snapshots/after" | "static",
+  path: string,
+) {
   return page.locator(
-    `iframe[data-mokly-comparison-frame][data-mokly-preview-source*="/snapshots/${side}/mokly-generated/${path}/"]`,
+    `iframe[data-mokly-comparison-frame][data-mokly-preview-source*="/${prefix}/mokly-generated/${path}/"]`,
   );
 }
 
 async function expectBothSides(
   page: Page,
+  host: MovedHost,
   [previous, path]: readonly [string, string],
   [before, after]: readonly [RegExp, RegExp],
 ): Promise<void> {
-  await expect(panes(page, "before", previous).first()).toBeAttached();
-  await expect(panes(page, "after", path).first()).toBeAttached();
-  await expect(panes(page, "before", path)).toHaveCount(0);
-  await expect(panes(page, "before", previous).first()).toHaveAttribute(
-    "srcdoc",
-    before,
-  );
-  await expect(panes(page, "after", path).first()).toHaveAttribute(
-    "srcdoc",
-    after,
-  );
+  const beforePane = panes(page, "snapshots/before", previous).first();
+  const afterPrefix =
+    host.comparisons === "on demand" ? "snapshots/after" : "static";
+  const afterPane = panes(page, afterPrefix, path).first();
+  await expect(beforePane).toBeAttached();
+  await expect(afterPane).toBeAttached();
+  await expect(panes(page, "snapshots/before", path)).toHaveCount(0);
+  await expect(beforePane).toHaveAttribute("srcdoc", before);
+  await expect(afterPane).toHaveAttribute("srcdoc", after);
 }
 
 /**
@@ -78,10 +81,10 @@ export function registerMovedScreenComparison(
       [/Due in 14 days/u, /Due on 14 March/u],
     ] as const;
     await sideBySide(page, host);
-    await expectBothSides(page, ...sides);
+    await expectBothSides(page, host, ...sides);
     for (const mode of ["Overlay", "Difference"] as const) {
       await chooseMode(page, mode);
-      await expectBothSides(page, ...sides);
+      await expectBothSides(page, host, ...sides);
     }
     await chooseMode(page, "Current");
     await expect(comparisonFrames(page)).toHaveCount(0);
@@ -112,6 +115,7 @@ export function registerMovedComparisonCases(
     await sideBySide(page, host);
     await expectBothSides(
       page,
+      host,
       [`${PREVIOUS}/action/iconic`, moves.nestedMovedVariant],
       [/>arrow</u, />chevron</u],
     );

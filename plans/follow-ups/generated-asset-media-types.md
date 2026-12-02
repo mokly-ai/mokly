@@ -98,6 +98,13 @@
   nobody can write an encoding branch for a generated JSON asset again.
 - **Previous examples:** `d148edc50` removed an unreachable fallback from the
   capture path of generated assets.
+- **Related:**
+  - [mixed-case-public-html.md](./mixed-case-public-html.md): the same
+    `content_type` of `crates/mokly-server/src/assets.rs`. Its option D
+    moves the `mime_guess` lookup of authored files to a shared function
+    that the closure walk also calls. B here changes the type of generated
+    assets. Neither item waits for the other, because they change different
+    lookups.
 - **Recommendation:** B. It gives generated media types one source, fixes the
   three types that differ from the contract, and makes a generated JSON
   branch impossible to write. C is the smaller fix when only the three types

@@ -1,7 +1,7 @@
 /**
  * Comparison panes of the JavaScript screen whose CSS Module changes between
  * the two commits, as `addImportedCssSources` writes it. Any host that serves
- * its comparison snapshots can check them.
+ * its comparison documents can check them.
  */
 
 import fs from "node:fs/promises";
@@ -11,8 +11,10 @@ import { expect, type Page } from "@playwright/test";
 import {
   importedCssColors,
   importedCssImage,
+  importedCssPaths,
 } from "../helpers/imported_css_sources.js";
 
+import { currentPanePath } from "./comparison_frames.js";
 import { comparisonSection, paneFrame } from "./comparison_sections.js";
 import type { DiffMode } from "./comparison_ui.js";
 
@@ -35,6 +37,7 @@ export async function expectStyledPanes(
   page: Page,
   imageSize: number,
   mode: keyof typeof comparisonModes,
+  delivery: "live" | "pinned",
 ): Promise<void> {
   const section = comparisonSection(page, "desktop");
   // A stack names its mode once; Side by side names it on each version.
@@ -46,10 +49,14 @@ export async function expectStyledPanes(
     ["after", importedCssColors.After],
   ] as const) {
     const frame = paneFrame(section, side);
-    await expect(frame).toHaveAttribute(
-      "data-mokly-preview-source",
-      new RegExp(`/snapshots/${side}/`, "u"),
-    );
+    const source =
+      delivery === "pinned"
+        ? new URL(
+            currentPanePath(importedCssPaths.screen, "desktop"),
+            page.url(),
+          ).href
+        : new RegExp(`/snapshots/${side}/`, "u");
+    await expect(frame).toHaveAttribute("data-mokly-preview-source", source);
     await expect(frame).toHaveAttribute("srcdoc", /\S/u);
     const button = frame
       .contentFrame()

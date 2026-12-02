@@ -119,7 +119,10 @@ validates its typed axes and its path before composing a relative POSIX
 path.
 
 These functions define the snapshot and preview layout. Every producer and
-reader of a comparison generation derives its paths from this layout. The
+reader of a comparison generation derives its paths from this layout. An after
+snapshot path names a file of a selected generation of Serve only. A
+generation of `build` holds no after side, and a pinned after pane uses the
+current document path `static/mokly-generated/<viewRoute(...)>` instead. The
 catalogue index and the entry details carry paths and axes, never these file
 names. A generation also holds the viewer's faces at
 `snapshots/mokly-viewer/fonts/Geist-Variable.woff2` and
@@ -175,11 +178,16 @@ routes. In Serve, the comparison snapshots of a current
 the row's own selection. Every other comparison snapshot, a removed entry's
 included, and every removed preview resolve from the generation that the
 index's `comparisonUrl` names. Their `snapshots/before/` and `snapshots/after/`
-paths are generation-local, never current `/static/` paths, and use their own
-adapters, as do transient renders under `mokly-viewer/components/renders/` of
-the [component controls contract](./mokly-component-controls.md). A
-provider-normalized extensionless URL identifies the same document through
-`providerNormalizedHtmlPath`.
+paths are generation-local, never current `/static/` paths. No frame adapter
+mounts a comparison pane or a removed preview, also when a pinned pane fetches
+a current document under `/static/mokly-generated/`. The
+[pane contract](./mokly-comparison-panes.md#presentation) and the
+[removed preview contract](./mokly-removed-previews.md#frames-and-lifecycle)
+give their fetch and presentation. Transient renders under
+`mokly-viewer/components/renders/` of the
+[component controls contract](./mokly-component-controls.md) use their own
+adapter. A provider-normalized extensionless URL identifies the same document
+through `providerNormalizedHtmlPath`.
 
 ## Reserved Prefixes And Validation
 

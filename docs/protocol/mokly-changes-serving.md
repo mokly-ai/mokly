@@ -48,8 +48,11 @@ is excluded from source capture and resource comparison, so a build never affect
 its own Changes.
 
 A complete comparison is one generation: the entry detail v4 of every
-removed entry, the removed previews, and the snapshots of both sides with
-their transitive resources. The review result v8 of the
+removed entry, the removed previews, and the before snapshots with their
+transitive resources, under the
+[generation rule](./mokly-comparison-serving.md#generation-and-serving). A
+selected generation of Serve holds the snapshots of both sides. The review
+result v8 of the
 [comparison contract](./mokly-comparison.md#review-result-v8-and-snapshot-v4)
 stays in memory, and the index and the entry details carry its public facts.
 No HTML report, no summary file, and no navigation payload is written; the terminal reports the counts and the
@@ -57,15 +60,18 @@ diagnostics. The [catalogue change contract](./mokly-catalogue-changes.md#change
 defines the Changes count; the terminal reports it with the moved count and
 the ignored-only diagnostic count beside it.
 
-Base and head panes live under separate snapshot roots named by
+Base and head snapshots live under separate roots named by
 `snapshotViewPath` in the [artifact path contract](./mokly-artifact-paths.md),
-with `previousPath` for the before side of a paired entry. A side that a
+with `previousPath` for the before side of a paired entry. A live after pane
+reads its document beneath the after snapshot root of its selected generation.
+Under the [pane contract](./mokly-comparison-panes.md#presentation), a pinned
+after pane reads the current document. A side that a
 view's state lacks has no document: `added` has no before side, and `removed`
-has no after side. Local resources that a pane's HTML or CSS references are
-copied transitively, binary fonts and images included; explicit HTTP(S) and
-`data:` resources stay external. Snapshot bytes are the composed documents of
-each side, byte for byte, even when ignore normalization changes a
-classification. No timestamp and no absolute path enters the JSON. The
+has no after side. Local resources that a snapshot's HTML or CSS references
+are copied transitively into its generation, binary fonts and images included.
+Explicit HTTP(S) and `data:` resources stay external. Snapshot bytes are the
+composed documents of each side, byte for byte, even when ignore normalization
+changes a classification. No timestamp and no absolute path enters the JSON. The
 [review validation contract](./mokly-component-review-validation.md) owns
 every array order of the result and the details' evidence.
 
@@ -75,11 +81,9 @@ A view comparison compares the two sides of one view: their canonical forms,
 their resources, and their style rules. Its result is the view's evidence and
 its warnings before the steps that combine views. Serve can reuse a view
 comparison from its last accepted classification instead of comparing that
-view again. The
-[reuse rules](./mokly-comparison-serving.md#view-comparison-reuse) of the
-comparison serving contract say which comparisons Serve keeps. Reuse keeps
-each classification exhaustive: every view takes part, as if Serve had
-compared it again.
+view again. The [reuse rules](./mokly-comparison-reuse.md) say which
+comparisons Serve keeps. Reuse keeps each classification exhaustive: every
+view takes part, as if Serve had compared it again.
 
 Only a complete content proof allows reuse. The proof covers every input that
 the view comparison reads on either side. These inputs include the composed

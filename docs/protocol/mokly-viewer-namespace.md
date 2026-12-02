@@ -83,7 +83,12 @@ Versions identify meaning before a reader interprets any path. The
 every boundary and the reader of each. Unknown versions fail closed. An
 unreadable deployment file, including one with another version, changes
 nothing. The deployment file requires schema version 1 and is static-only;
-Serve never writes or answers it. No other envelope exists.
+Serve never writes or answers it. No other envelope exists. The layout of a
+comparison generation has no version of its own, under the
+[layout rule](./mokly-format-versions.md#comparison-generation-layout). A
+viewer that does not know a layout can request a pane document that the layout
+omits. It then shows the comparison failure, not the
+[version failure](#compatibility-failure).
 
 Index v10 carries identity-only entries: no layout prefix, per-entry route,
 `documentPath`, or `fragmentPath`. A reader derives every file from the
