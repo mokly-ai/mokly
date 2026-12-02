@@ -9,6 +9,12 @@ import { catalogueOrigin } from "../../../app/src/_tests_/origins";
 
 import { chromiumLog, keepLog, printCaptureFailure } from "./electron-output";
 
+/**
+ * A developer asks for the screenshots and their Chromium logs.
+ * CI sets no MKC_DESKTOP_CAPTURES, so a CI run takes none.
+ */
+const capturesRequested = process.env.MKC_DESKTOP_CAPTURES === "1";
+
 // The app harness loads this shared MJS helper through CommonJS. Use the same
 // loader so Playwright never tries to register it as both CJS and ESM.
 const { scratchDirectory } = createRequire(import.meta.url)(
@@ -23,21 +29,22 @@ export async function launch(
   profile: string,
   address?: string,
 ): Promise<ElectronApplication> {
-  const log = chromiumLog(profile);
+  const log = capturesRequested ? chromiumLog(profile) : undefined;
   const electron = await _electron.launch({
     args: [
       ".",
       `--user-data-dir=${profile}`,
-      ...log.args,
+      ...(log?.args ?? []),
       ...(address ? [address] : []),
     ],
     cwd: process.cwd(),
     env: {
       ...process.env,
+      ...log?.env,
       MKC_DESKTOP_CATALOGUE_SOURCE: `http://*.localhost:${new URL(catalogueOrigin).port}`,
     },
   });
-  keepLog(electron, log.file);
+  if (log) keepLog(electron, log.env.ELECTRON_LOG_FILE);
   const page = await electron.firstWindow();
   await page.waitForURL((url) => url.protocol === "mokly-app:");
   if (!address)
@@ -90,8 +97,9 @@ export async function follow(
   );
 }
 
-/** Save a capture; when it fails, print the Chromium log before the error. */
+/** Save a capture on request. On failure, print the error and the Chromium log. */
 export async function screenshot(page: Page, name: string): Promise<void> {
+  if (!capturesRequested) return;
   try {
     await page.screenshot({
       path: resolve("../../.context/m5", name + ".png"),

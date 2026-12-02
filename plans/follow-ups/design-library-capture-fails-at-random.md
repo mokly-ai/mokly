@@ -1,0 +1,41 @@
+# Design library capture fails at random
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Needs decision.
+- **Added:** 2026-12-02, from the branch `calummoore/desktop-captures-only-on-request-in-ci-k5h3`. That branch deleted `plans/follow-ups/chromium-screenshot-capture-flakes.md`, which covered the desktop captures and also held this record. Commit `5a8de4f2c` of the branch `calummoore/conductive-compare-views-in-parallel-3fub` first recorded the failure there.
+- **Location:** `tests/browser/design_library_cases.ts:121`, the full-page capture of each saved sample.
+- **Reason:** The failure happened once, in a local complete gate on a swapping machine, and no CI run has shown it.
+
+- **Category:** Test.
+- **Terms:**
+  - **Saved sample:** one `component` entry under `design/library/` in `tests/fixtures/design-library/browser-inventory.json`. The library has 75 saved samples.
+  - **Family:** the first three path segments of a saved sample, such as `design/library/panels`. The library has 6 families.
+  - **Design library spec:** `tests/browser/design_library.spec.ts` at 1440 px and `tests/browser/design_library_mobile.spec.ts` at 390 px, with their cases in `tests/browser/design_library_cases.ts`.
+  - **Complete gate:** `cargo xtask check`, which runs every suite. Its browser step runs the browser suite, then `npm run test:delivery:prepared`.
+  - **Surface copy:** Chromium's read of the compositor output of a page. A DevTools screenshot is one surface copy.
+- **Background:**
+  - The test `{family}: each saved sample loads with confined styles and links` runs once for each family. It opens each saved sample of the family with `page.goto` and checks its fit, styles, and links.
+  - After the checks of each sample, the test saves a full-page capture at `testInfo.outputPath(...)`, under `.context/playwright-results/`. No check reads the capture.
+  - One browser-suite run takes 150 sample captures, 75 at each width. `playwright.delivery.config.ts` runs both spec files again in the modes `static-http` and `file`. So a local complete gate takes 450 captures, and CI takes 150 in the browser shards and 300 in the two Static delivery jobs.
+  - Playwright clears its output folder at the start of each run, and the runs of a local gate share `.context/playwright-results/`. CI uploads that folder only when a browser shard or a Static delivery job fails. `docs/protocol/developer-browser-commands.md` says that browser traces and screenshots stay there.
+  - `playwright.config.ts` takes the browser from `PLAYWRIGHT_CHANNEL`, and uses Google Chrome when it is unset. CI and orbs set `chromium`, which is Chromium 149.0.7827.55 from Playwright 1.61.1. The record does not say which browser failed.
+  - The Chromium 149 source sends this error when its surface copy returns an empty image. Playwright turns on the feature `CDPScreenshotNewSurface`. In that path Chromium asks for a repaint and retries an empty copy 5 times at once (`content/browser/renderer_host/render_widget_host_impl.cc`, `OnSnapshotFromSurfaceReceived`).
+  - A copy is dropped at once when the page has no valid surface (`content/browser/renderer_host/delegated_frame_host.cc`, `CanCopyFromCompositingSurface`). That is the case between the start of a main-frame navigation commit and the first frame of the new document. The source reading covers Chromium 149 only.
+  - With `PLAYWRIGHT_LEGACY_SCREENSHOT` set, Playwright 1.61.1 leaves out `--enable-features=CDPScreenshotNewSurface` (`node_modules/playwright-core/lib/coreBundle.js:34458`).
+  - The same error failed unread captures twice each in CI in two cloud suites: the mockup disk suite (`docs/mockups/src/_tests_/disk.spec.ts`) and the Electron desktop suite (`packages/desktop/src/_tests_/global-setup.ts:34`). Each suite now saves its captures only when `MKC_MOCKUP_CAPTURES=1` or `MKC_DESKTOP_CAPTURES=1` is set. CI sets neither. The user approved the mockup change in commit `11de432c2` on 2026-11-25, and the desktop change on 2026-12-02.
+- **Problem:** On 2026-12-02 a local complete gate failed once in `chromium › design_library.spec.ts › desktop shared design library › design/library/panels: each saved sample loads with confined styles and links`, at `tests/browser/design_library_cases.ts:121`. The error was `page.screenshot: Protocol error (Page.captureScreenshot): Unable to capture screenshot`, and the call log reached `fonts loaded`. A targeted rerun with `npm run test:browser -- tests/browser/design_library.spec.ts -g "design/library/panels"` passed. The 4 vCPU machine was swapping at the time. The delivery step uses the same project name, `chromium`, so the record does not show whether the browser step or the delivery step failed. The rerun covered only the browser step. The source is not known. The suspects are the load of the swapping machine and a copy after a `page.goto`, when the page can lack a valid surface.
+- **Impact if no action:** A capture that no check reads can fail the browser suite or a Static delivery job at random, locally or in CI. Each failure needs a rerun.
+- **Root question:** How does the design library spec stop failing at random on captures that no check reads?
+- **Options:**
+  - **A.** Change nothing until the error fails a CI run. One local failure on a swapping machine is weak evidence, but the next failure costs a rerun. Effort: Small.
+  - **B.** Catch a failed sample capture, print a warning with the error, and continue. The captures stay in every run. A caught error in a test needs the user's approval under the testing rules. Effort: Small.
+  - **C.** Save the sample captures only on request, as the mockup disk suite and the desktop suite do. A variable such as `MOKLY_BROWSER_CAPTURES=1` turns them on. CI sets it neither in the browser shards nor in the Static delivery jobs. It turns off part of a test of live code on `origin/main`, so it needs the user's approval. Effort: Small.
+  - **D.** Set `PLAYWRIGHT_LEGACY_SCREENSHOT=1` for the suite, so that Chromium takes its older screenshot path. It changes every capture of the suite, also the 7 captures that feed checks, and nobody knows whether the older path avoids the error. Effort: Small.
+  - **E.** Collect evidence first. Launch the browser with verbose GPU logging, and print that log when a capture fails, as the desktop suite does when `MKC_DESKTOP_CAPTURES=1` is set. Then fix the source that the log names. Effort: Medium.
+  - **F.** Save each unread capture of the Mokly browser suite through one shared helper that captures only on request. The 5 unread captures are `tests/browser/link_controls.spec.ts:62`, `tests/browser/design_library_cases.ts:121`, `tests/browser/static_unchanged_baseline.spec.ts:66`, `tests/browser/design_comparison_stacks_cases.ts:169`, and `tests/browser/design_portable_cases.ts:131`. The 7 captures of `frame_overlay_isolation.spec.ts` and `frame_adapter.spec.ts` feed checks and stay. It needs the user's approval for the same reason as C. Effort: Medium.
+- **Left out:** A retry of the capture, a sleep before it, or a longer time limit. Each hides the source like B, adds run time, and needs the user's approval. B or C is better on every point.
+- **Wider fix:** F. It removes the class for each capture of the browser suite that no check reads. The 7 captures that feed checks can still fail the same way, and only E can find their source.
+- **Previous examples:** `docs/mockups/src/_tests_/disk.spec.ts` (`MKC_MOCKUP_CAPTURES`, commit `11de432c2`) and `packages/desktop/src/_tests_/shell.ts` (`MKC_DESKTOP_CAPTURES`, the branch `calummoore/desktop-captures-only-on-request-in-ci-k5h3`) save their unread captures only on request.
+- **Related:** `plans/follow-ups/serve-ignored-file-test-rebuild-wait.md`, probably the same cause: load. The local complete gates of the same branch recorded both failures on 2026-12-02, on the same swapping 4 vCPU machine.
+- **Recommendation:** C. It removes the random failure at a small cost, and the user chose the same fix for the two cloud suites. F best protects the codebase.
+- **Action:** ask the user, because C turns off part of a test of live code on `origin/main`, and only the user can approve that.

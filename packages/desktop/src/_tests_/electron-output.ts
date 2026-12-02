@@ -7,25 +7,32 @@ import type {
   Page,
 } from "@playwright/test";
 
-/** How many of the last Chromium log lines a failed capture prints. */
-const printedLines = 200;
-
 const logFiles = new WeakMap<BrowserContext, string>();
 let launches = 0;
 
 /**
- * The switches that make Chromium write its own log, such as a GPU process
- * exit or a lost context, to a file of this launch from the process start.
- * Each launch gets its own file, so a second launch of one profile does not
- * mix its lines with the first.
+ * The switches and the environment that make every Chromium process of this
+ * launch write its log to one file, from the process start. The `--vmodule`
+ * patterns add verbose lines for the GPU, the display compositor, the
+ * compositor, and the browser copy path, so the log can name a GPU process
+ * exit or a lost context. The path goes in ELECTRON_LOG_FILE, because every
+ * process reads it and Chromium does not pass `--log-file` to its child
+ * processes. Each launch gets its own file, so a second launch of one profile
+ * does not mix its lines with the first.
  */
 export function chromiumLog(profile: string): {
   args: string[];
-  file: string;
+  env: { ELECTRON_LOG_FILE: string };
 } {
   launches += 1;
   const file = join(profile, `chromium-${process.pid}-${launches}.log`);
-  return { args: ["--enable-logging=file", `--log-file=${file}`], file };
+  return {
+    args: [
+      "--enable-logging=file",
+      "--vmodule=*/gpu/*=1,*/viz/*=1,*/compositor/*=1,delegated_frame_host=1,render_widget_host_impl=1",
+    ],
+    env: { ELECTRON_LOG_FILE: file },
+  };
 }
 
 /** Remember the log file of a launched application for its windows. */
@@ -33,21 +40,21 @@ export function keepLog(electron: ElectronApplication, file: string): void {
   logFiles.set(electron.context(), file);
 }
 
-/** The last lines of the page's Chromium log, or why there are none. */
-function logTail(page: Page): string[] {
+/** Read all lines of the page's Chromium log or explain why it is unavailable. */
+function readChromiumLog(page: Page): string[] {
   const file = logFiles.get(page.context());
   if (!file)
     return ["The page is not an Electron window, so it has no Chromium log."];
   try {
-    const lines = readFileSync(file, "utf8").trimEnd().split("\n");
-    const tail = lines.slice(-printedLines);
-    return [`Last ${tail.length} lines of the Chromium log ${file}:`, ...tail];
+    const lines = readFileSync(file, "utf8").split("\n");
+    if (lines.at(-1) === "") lines.pop();
+    return [`Chromium log ${file} (${lines.length} lines):`, ...lines];
   } catch (error) {
     return [`The Chromium log ${file} could not be read: ${String(error)}`];
   }
 }
 
-/** Print the Chromium log of the page's application and the capture error. */
+/** Print the capture error and the full Chromium log for the launch. */
 export function printCaptureFailure(
   page: Page,
   name: string,
@@ -55,6 +62,8 @@ export function printCaptureFailure(
 ): void {
   const message = error instanceof Error ? error.message : String(error);
   console.error(
-    [`Screenshot "${name}" failed: ${message}`, ...logTail(page)].join("\n"),
+    [`Screenshot "${name}" failed: ${message}`, ...readChromiumLog(page)].join(
+      "\n",
+    ),
   );
 }

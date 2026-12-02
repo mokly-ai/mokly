@@ -21,5 +21,6 @@
 - **Left out:** A longer wait or a retry, because the testing rules forbid each and they hide the source.
 - **Wider fix:** B, an explicit readiness signal, for every `wait_line` caller.
 - **Previous examples:** Pull request #296 recorded another test that failed once in a local complete gate and passed on a rerun (`environment_probe_runs_with_a_token_and_absolute_manager_path`). Its item is no longer in the repository.
+- **Related:** `plans/follow-ups/design-library-capture-fails-at-random.md`, probably the same cause: load. The local complete gates of the same branch recorded both failures on 2026-12-02, on the same swapping 4 vCPU machine.
 - **Recommendation:** A, then B. The evidence decides whether the line is late or missing.
 - **Action:** fix after merge, apply A, because the branch that saw it does not touch the Serve watch path, and a fix needs a reproduction first.
