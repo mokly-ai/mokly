@@ -25,11 +25,17 @@ define the complete path, header, sandbox, and CSP requirements.
   `X-Content-Type-Options: nosniff` on GET, HEAD, and error responses for every
   [public path](../../../../docs/protocol/mokly-viewer-namespace.md#public-paths)
   of the catalogue. Use
-  `Vary: Origin` when you select the allowed origin dynamically. The viewer uses
-  no wildcard CORS and no credentials; it fetches with `credentials: "omit"`.
+  `Vary: Origin` when you select the allowed origin dynamically. The embedded
+  viewer defaults to `credentials: "omit"`.
   Frames use `sandbox="allow-same-origin allow-scripts"`, so the frame probe
   at `mokly-viewer/client/frame-probe.js` runs inside current documents, and
   the host must ignore the `mokly-host` query parameter for file lookup.
+- For **authenticated reads**, use a host transport to choose the credentials
+  for comparison documents and previous-version reads. For a credentialed
+  cross-origin request, send `Access-Control-Allow-Credentials: true` with the
+  exact allowed origin. Read a private index or detail in the host and supply
+  its object to the viewer. The standalone shell uses
+  `credentials: "same-origin"`. See the [transport API](../api/README.md#viewertransport).
 - **Caching:** the deployment file, index, and details of one deployment never change. Serve
   them with revalidation, `Cache-Control: no-cache` or an equivalent validator
   policy, so the next navigation sees a new deployment. A comparison generation

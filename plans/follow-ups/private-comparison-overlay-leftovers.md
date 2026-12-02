@@ -1,0 +1,42 @@
+# Leftovers of the removed private comparison overlay
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-01, from round 1 of the review of the branch `calummoore/element-inspection-host-transport-m10-cin5`, findings 4 and 5.
+- **Location:** `docs/mockups/styles/product/viewer.css:51-56`, the `.fo-viewer-overlay` rule. `plans/follow-ups/blocked-cookie-message-has-no-words.md:29`. `plans/follow-ups/preview-sample-project-needs-log-access.md:19-21`, `:23-24`, `:27`, `:34`, `:39`, and `:40`. `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md:6`, `:20`, `:21`, `:50`, and `:53`. `plans/follow-ups/stage-overlay-has-no-static-mode.md:20-22` and `:33`. `plans/follow-ups/viewer-credential-rule.md:6`, `:17`, `:27`, `:57`, and `:70`. `plans/follow-ups/private-frames-break-after-cookie-expiry.md:18`. `plans/follow-ups/compact-viewer-hides-pull-request-context.md:27`. `plans/follow-ups/viewer-access-cookie-check-reads-no-cookies.md:6` and `:15`.
+- **Reason:** The task of the branch that removed the overlay limited its changes to the viewer's read paths, the app's viewer files, their tests and READMEs, two docs, and the overlay's own follow-up item, and it asked the branch to report every other change. The `git-commit` skill gives this work to the change that made it stale, so this item records it for the primary branch, which can bring it back before the merge or apply it after.
+- **Category:** Dead code.
+
+- **Terms:**
+  - **Private comparison overlay:** the card **Open the catalogue in its own tab** that Mokly Cloud's app drew over the viewer's stage, through the viewer's `stageOverlay` slot, after a comparison of a private publication failed.
+  - **Host transport:** the optional `transport` prop of `@mokly/viewer`. The viewer passes its own reads of comparison documents and previous versions to it. Mokly Cloud's app gives a private source one transport that sends the catalogue cookie and renews access once after a 401.
+- **Background:**
+  - On 2026-12-01 Cal chose a host transport for the files that the viewer reads itself. The branch `calummoore/element-inspection-host-transport-m10-cin5` built it, so private comparisons and previous versions load in the app.
+  - That branch removed the overlay and its `comparison` error handler from `packages/app/src/viewer/published.web.tsx`, which now has 106 lines. It deleted the follow-up item `plans/follow-ups/private-comparison-overlay-blocks-current.md`, which tracked the overlay.
+  - It moved the browser steps of `packages/app/src/_tests_/viewer/access.spec.ts`. The private comparison steps now sit in the first test of that file. The refusal test, with the blocked-cookie step "a browser that keeps the cookie out offers the catalogue its own tab", now lives in `packages/app/src/_tests_/viewer/access-refusals.spec.ts`. The publication-wide cookie check reads `request.headers()` at `access.spec.ts:47`, and its count check starts at `:105`.
+  - It rewrote the overlay passages of `docs/ops/preview.md` and `docs/development/cloud.md`.
+  - The app copies `docs/mockups/styles` into its public assets: `packages/app/scripts/sync-styles.mjs:16` names the source, and `:25` copies it. `docs/mockups/styles/product/inventory.css:7` imports `viewer.css` for the cloud mockups.
+- **Problem:**
+  - The `.fo-viewer-overlay` rule at `docs/mockups/styles/product/viewer.css:51-56` has no writer. `git grep -n fo-viewer-overlay` finds only the rule.
+  - Eight open items still describe the overlay, name the deleted item, or cite lines that moved:
+    - `blocked-cookie-message-has-no-words.md:29`, `stage-overlay-has-no-static-mode.md:33`, `viewer-credential-rule.md:70`, `preview-sample-project-needs-log-access.md:34`, and `private-catalogues-lose-changes-and-blocked-cookie-access.md:50` name the deleted item in **Related**.
+    - `preview-sample-project-needs-log-access.md:19` says that the overlay hides the sample project's Changes, cites `published.web.tsx:16-27` and `:128-135`, and says that `docs/ops/preview.md` and `docs/development/cloud.md` describe an overlay. Lines 21, 23-24, 27, 39, and 40 still state the transport as future work.
+    - `stage-overlay-has-no-static-mode.md:20-22` says that the app still fills the stage overlay slot at `published.web.tsx:128-135`.
+    - `private-catalogues-lose-changes-and-blocked-cookie-access.md:21` and `private-frames-break-after-cookie-expiry.md:18` say that the viewer and the app do not have the transport yet.
+    - `compact-viewer-hides-pull-request-context.md:27` says not to change the overlay item, which is deleted.
+    - `private-catalogues-lose-changes-and-blocked-cookie-access.md:6` and `:20` cite the blocked-cookie step at `access.spec.ts:183-196`, which now lives in `access-refusals.spec.ts`. Its line 53 and `viewer-access-cookie-check-reads-no-cookies.md:6` cite `access.spec.ts:31` and `:67`, which are now `:47` and `:105`. `viewer-access-cookie-check-reads-no-cookies.md:15` cites a comparison step "at about line 222" that is gone. The comparison steps now read `allHeaders()` at `access.spec.ts:79`.
+    - `viewer-credential-rule.md:6`, `:17`, `:27`, and `:57` cite `packages/viewer/README.md:203-204`, `docs/protocol/mokly-comparison-panes.md:33-36`, and `packages/viewer/src/previews/presentation.ts:120-124`. These are now `README.md:211-212`, `mokly-comparison-panes.md:31-34`, and `presentation.ts:151-155`.
+- **Impact if no action:** The app and the mockups keep shipping a rule for an element that nothing renders. Readers of the eight items mistake delivered work for pending work, and follow references to a file that no longer exists.
+- **Root question:** How does the repository finish the removal of the private comparison overlay, so that no rule and no open item still describes it?
+- **Options:**
+  - **A.** In one commit, delete the `.fo-viewer-overlay` rule, and update every live field of the eight items. Remove the five **Related** references to the deleted item. Copy into **Background** each fact that a remaining decision still needs, with no commit link. Re-anchor the moved line references. Give `private-catalogues-lose-changes-and-blocked-cookie-access.md` and `private-frames-break-after-cookie-expiry.md` a **Related** line to `plans/follow-ups/private-reads-renew-twice-after-a-late-401.md`. Add one sentence to each **Added** line: "Updated on {date} on the branch {branch}". Record the `git grep` search for the rule and each item edit in the commit message. Effort: Small.
+  - **B.** Do A for seven items. For `preview-sample-project-needs-log-access.md`, ask the user to close it through its own option A, which needed no change once the transport shipped. Effort: Small.
+- **Left out:** Keeping or moving the rule keeps a rule that nothing uses. Deleting the eight items discards open work. Leaving the references as history keeps them in live fields, because only the **Added** line of an item is history.
+- **Wider fix:** None here. `plans/follow-ups/product-style-rules-without-a-writer.md` and `plans/follow-ups/related-lines-name-deleted-items.md` hold the wider fixes, which wait for the user.
+- **Previous examples:** Commit `a072670fa` removed the overlay's drawing from the cloud mockups while the app still used the rule.
+- **Related:**
+  - `plans/follow-ups/product-style-rules-without-a-writer.md`, shared wider fix: a check that each product rule has a writer would have found the overlay rule.
+  - `plans/follow-ups/related-lines-name-deleted-items.md`, shared wider fix: a check of **Related** lines would have found the five references to the deleted item.
+  - `plans/follow-ups/private-reads-renew-twice-after-a-late-401.md`, same code: two of the eight items describe the 401 renewal that it changes, and option A links them to it.
+- **Recommendation:** A. It makes each item true and standalone and removes the dead rule in one Small commit, with no user decision.
+- **Action:** fix after merge, apply A, because the task of the branch that removed the overlay kept these files out of its scope.

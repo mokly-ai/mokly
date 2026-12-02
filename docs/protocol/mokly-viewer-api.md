@@ -1,6 +1,6 @@
 # Embeddable Viewer API
 
-Status: The element types and `transport` are not built yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds the element types, and [Milestone 10](../../plans/element-inspection.md#milestone-10-host-transport-for-the-viewers-own-reads) adds `transport`.
+Status: The element types are not built yet. [Milestone 7 of the element inspection plan](../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer) adds them.
 
 These declarations define the props, event payloads, and imperative handle of
 the [embeddable viewer contract](./mokly-viewer.md). The contract defines their

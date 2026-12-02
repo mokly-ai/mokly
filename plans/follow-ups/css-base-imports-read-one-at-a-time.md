@@ -19,5 +19,7 @@
   - **C.** Collect the whole import closure in a first pass of resolutions only, prefetch it once, and then read. Effort: Large (estimate), because the second resolve loop runs on PostCSS output that the first pass does not have.
 - **Left out:** A batch lookup without prefetch. The read, not the lookup, starts the conversion process, so a batched lookup alone halves the count at best.
 - **Wider fix:** None found. Prefetch is already the batching boundary of `SourceTree`; the compiler is a caller that does not use it yet.
+- **Related:**
+  - [git-opaque-asset-batching.md](./git-opaque-asset-batching.md): the same cost class. Its base opaque assets also start Git processes for each file.
 - **Recommendation:** A (estimate). It batches the common case of a root that imports many files, with one call at one place, and a failed prefetch keeps the current per-file reads and errors.
 - **Action:** fix after merge, with option A. Check that the head-side trees, which record their reads, record the same inputs with the prefetch.

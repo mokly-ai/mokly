@@ -1,5 +1,7 @@
 /** Fetch and prepare viewer-owned snapshot presentations. */
 
+import { DeliveryFetchError } from "../catalogue/sources.js";
+import type { ViewerRead, ViewerTransport } from "../host/types.js";
 import { snapshotSidePath } from "../navigation/routes.js";
 import type { ComparisonDelivery } from "../shell/comparison_context.js";
 
@@ -24,12 +26,16 @@ export interface SnapshotPresentation {
   srcdoc: string;
 }
 
-/** Browser boundaries injected into the presentation pipeline. */
-export interface SnapshotPresentationEnvironment {
+/** Fetch and transport boundaries for viewer-owned snapshot reads. */
+export interface SnapshotReadEnvironment {
   /** Configured catalogue source whose origin owns the generation. */
   baseUrl: string | URL;
-  /** Fetch one confined snapshot document. */
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
+  getTransport?(): ViewerTransport | undefined;
+}
+
+/** Browser boundaries injected into the presentation pipeline. */
+export interface SnapshotPresentationEnvironment extends SnapshotReadEnvironment {
   /** Parse HTML into an inert document. */
   parse(source: string): Document;
 }
@@ -51,6 +57,27 @@ interface PendingPresentation {
 const COMPARISON_UNAVAILABLE = "The comparison is unavailable.";
 const PREVIOUS_VERSION_UNAVAILABLE = "The previous version is unavailable.";
 
+/** Dispatch a catalogue-origin read and give the transport a URL copy. */
+export function readSnapshot(
+  environment: SnapshotReadEnvironment,
+  kind: ViewerRead["kind"],
+  url: URL,
+  init: RequestInit & { signal: AbortSignal },
+): Promise<Response> {
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    url.origin !== new URL(environment.baseUrl).origin ||
+    url.username ||
+    url.password
+  )
+    throw new DeliveryFetchError();
+  const transport = environment.getTransport?.();
+  if (!transport) return environment.fetch(url, init);
+  const { signal } = init;
+  signal.throwIfAborted();
+  return transport({ url: new URL(url), kind, signal });
+}
+
 /** Create one generation-confined cache for the selected snapshot sides. */
 export function createSnapshotPresentationLoader(
   generationAddress: string | URL,
@@ -59,9 +86,11 @@ export function createSnapshotPresentationLoader(
   environment: SnapshotPresentationEnvironment,
 ): SnapshotPresentationLoader {
   const allowedSides = new Set<SnapshotSide>(sides);
-  const failureCopy = allowedSides.has("after")
-    ? COMPARISON_UNAVAILABLE
-    : PREVIOUS_VERSION_UNAVAILABLE;
+  const kind = allowedSides.has("after") ? "comparison" : "previous-version";
+  const failureCopy =
+    kind === "comparison"
+      ? COMPARISON_UNAVAILABLE
+      : PREVIOUS_VERSION_UNAVAILABLE;
   const generation = snapshotGeneration(
     generationAddress,
     environment.baseUrl,
@@ -86,6 +115,7 @@ export function createSnapshotPresentationLoader(
       const pending: PendingPresentation = {
         promise: loadPresentation(
           requested,
+          kind,
           delivery,
           environment,
           signal,
@@ -110,6 +140,7 @@ export function createSnapshotPresentationLoader(
 
 async function loadPresentation(
   requested: URL,
+  kind: ViewerRead["kind"],
   delivery: ComparisonDelivery,
   environment: SnapshotPresentationEnvironment,
   signal: AbortSignal,
@@ -117,7 +148,7 @@ async function loadPresentation(
 ): Promise<SnapshotPresentation> {
   try {
     signal.throwIfAborted();
-    const response = await environment.fetch(requested, {
+    const response = await readSnapshot(environment, kind, requested, {
       credentials: delivery.kind === "pinned" ? "omit" : "same-origin",
       headers: { accept: "text/html" },
       signal,

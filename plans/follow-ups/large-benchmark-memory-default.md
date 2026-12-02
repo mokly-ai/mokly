@@ -130,6 +130,10 @@
   - [large-benchmark-liveness.md](./large-benchmark-liveness.md): its time
     waits also censor runs of the same benchmark. The two fixes are
     independent.
+  - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md):
+    the same code. Its step 1 adds a `--sidecars` value to
+    `scripts/large/options.ts`, with a test case and a README line. Its React
+    rounds need a larger memory stop than the default.
 - **Recommendation:** D. It keeps a safety bound on every host, and it
   removes the choice of a stop by hand that censored the runs of 2026-11-18.
 - **Action:** ask the user, because D changes the documented default of

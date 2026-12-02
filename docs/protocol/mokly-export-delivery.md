@@ -1,7 +1,5 @@
 # Static Delivery
 
-Status: The viewer takes no host transport yet. [Milestone 10 of the element inspection plan](../../plans/element-inspection.md#milestone-10-host-transport-for-the-viewers-own-reads) adds it.
-
 ## Hosting Contract
 
 Deploy the output directory's contents as the HTTP(S) origin's document root.

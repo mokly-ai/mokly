@@ -26,5 +26,6 @@
 - **Related:**
   - `plans/follow-ups/probe-error-withholds-geometry.md`: line 113 is in the `try` block whose `catch` that item changes.
   - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: both change how frame errors reach the host.
+  - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): the same cost of one list. The two full measurements of each geometry change double the list cost that it cuts.
 - **Recommendation:** A. It keeps the wire rule and moves error handling to the one list that the viewer already makes, if the viewer ends the pick on a failed list.
 - **Action:** ask the user, because A changes how a requirement on ending picks is met and B changes a wire protocol rule.

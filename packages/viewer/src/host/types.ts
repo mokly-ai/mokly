@@ -126,12 +126,21 @@ export type SourceProps = { detail: DetailSource } & (
  */
 export type ViewerTheme = "auto" | "dark" | "light";
 
+/** A read that the viewer makes itself, which a host transport carries. */
+export interface ViewerRead {
+  url: URL;
+  kind: "element-map" | "comparison" | "previous-version";
+  signal: AbortSignal;
+}
+export type ViewerTransport = (read: ViewerRead) => Promise<Response>;
+
 export type MoklyViewerProps = SourceProps &
   SelectionProps &
   ViewerEvents & {
     /** Interface appearance; omission means `auto`. */
     theme?: ViewerTheme;
     frameAdapter?: FrameAdapter;
+    transport?: ViewerTransport;
     markers?: readonly ViewerMarker[];
     slots?: ViewerSlots;
     ref?: Ref<MoklyViewerHandle>;

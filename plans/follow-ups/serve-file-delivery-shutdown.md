@@ -208,6 +208,7 @@
     the same code. Its option A limits `Gzip::get` and
     `JsonBody::temporary_response` to the store body types, so do the two
     together or in order.
+  - [sidecar-limit-named-core-count.md](./sidecar-limit-named-core-count.md): the same class. The **Terms** entry "Worker permit" here uses the name "core count", which that item replaces.
 - **Recommendation:** B. It covers the full job, including the detached gzip
   encode that the runtime drop waits for, and its owner can pass
   `Workers.closed`, so no CLI change is needed. A regression test can pass a

@@ -4,7 +4,10 @@ import { createContext, useContext } from "react";
 import type { ReactNode } from "react";
 
 import type { DeploymentCheck } from "../catalogue/sources.js";
-import type { SnapshotPresentationEnvironment } from "../previews/presentation.js";
+import type {
+  SnapshotPresentationEnvironment,
+  SnapshotReadEnvironment,
+} from "../previews/presentation.js";
 
 import type { ScrollTogetherPreference } from "./comparison_scroll_preference.js";
 
@@ -13,10 +16,8 @@ export type ComparisonDelivery =
   { kind: "live" } | { kind: "pinned"; comparisonUrl: string | null };
 
 /** Browser behavior needed by comparison requests, supplied by the host. */
-export interface ComparisonEnvironment {
-  baseUrl: string | URL;
+export interface ComparisonEnvironment extends SnapshotReadEnvironment {
   delivery(): ComparisonDelivery;
-  fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
   /** Check the static deployment before opening or renewing a comparison. */
   deploymentCheck?: DeploymentCheck;
   reportError?(error: unknown): void;
@@ -58,6 +59,7 @@ export function snapshotPresentationEnvironment(
   return {
     baseUrl: environment.baseUrl,
     fetch: (input, init) => environment.fetch(input, init),
+    getTransport: () => environment.getTransport?.(),
     parse: (source) => new DOMParser().parseFromString(source, "text/html"),
   };
 }

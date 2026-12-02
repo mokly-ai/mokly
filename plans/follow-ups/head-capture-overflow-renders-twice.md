@@ -113,6 +113,11 @@
   - `plans/follow-ups/base-captures-keep-unused-element-maps.md`: the same
     bound. Element map bytes take room in both captures, and its option E
     also takes the maps out of the head capture, so more views fit.
+  - [default-sidecar-count.md](./default-sidecar-count.md): a shared cost, the
+    second renders of the JavaScript views that neither the head capture nor
+    the render cache holds. Since #639, the number of sidecars that the pool
+    can run now limits how many of them render at once. That item decides the
+    default sidecar limit, which bounds that number.
 - **Recommendation:** B. It removes the second render for every catalogue
   size and keeps the build check before any output write.
 - **Action:** ask the user, because each fix changes requirements in a

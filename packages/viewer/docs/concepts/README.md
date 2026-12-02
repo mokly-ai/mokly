@@ -37,6 +37,9 @@ Keep the `index` object, the URL value, the `detail` function, and the frame
 adapter identities stable while the viewer is mounted. Replacing one remounts
 the viewer and cancels pending work.
 
+You can replace `transport` without remounting the viewer. The viewer keeps
+its state and accepted documents. Each later read uses the current transport.
+
 ## Selection
 
 `screenPath` names one catalogue entry by its path, such as

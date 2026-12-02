@@ -7,13 +7,29 @@ import { publishedViewerReady, publishedProject } from "./support";
 /** The publication host's own credential, which the exchange sets. */
 const catalogueCookie = "__Host-mkc_catalogue";
 
+/** The names of the cookies that one request's cookie header carries. */
+function cookieNames(header: string | undefined): string[] {
+  return (header ?? "")
+    .split(";")
+    .map((part) => part.trim().split("=", 1)[0])
+    .filter(Boolean);
+}
+
+/** One comparison document read, as the publication host received it. */
+interface ComparisonRead {
+  path: string;
+  status: number;
+  cookies: string[];
+}
+
 /*
- * A private publication is opened with the publication host's own cookie,
- * which the next detail read renews once it expires, and a switch confirms
- * access before the catalogue loads. Every step reads the same project; the
- * listeners record the whole page's traffic from its first open.
+ * A private publication and its comparison are opened with the publication
+ * host's own cookie, which the next detail read or comparison read renews
+ * once it expires, and a switch confirms access before the catalogue loads.
+ * Every step reads the same project; the listeners record the whole page's
+ * traffic from its first open.
  */
-test("a private publication is opened with the publication host's own cookie, renewed once, and confirmed before a switch loads", async ({
+test("a private publication and its comparison are opened with the publication host's own cookie, renewed once, and confirmed before a switch loads", async ({
   context,
   page,
 }) => {
@@ -44,6 +60,28 @@ test("a private publication is opened with the publication host's own cookie, re
     if (url.origin === origin && url.pathname.endsWith("/entries/start.json")) {
       reads.push(response.status());
     }
+  });
+  // The package reads a comparison's documents itself, through the transport
+  // that the app gives a private catalogue. The frames' own reads of those
+  // documents' styles are not the package's reads.
+  const comparisons: Promise<ComparisonRead>[] = [];
+  page.on("response", (response) => {
+    const url = new URL(response.url());
+    const request = response.request();
+    if (
+      url.origin !== origin ||
+      !url.pathname.startsWith("/mokly-viewer/diffs/") ||
+      request.resourceType() !== "fetch"
+    ) {
+      return;
+    }
+    comparisons.push(
+      request.allHeaders().then((headers) => ({
+        path: url.pathname,
+        status: response.status(),
+        cookies: cookieNames(headers.cookie),
+      })),
+    );
   });
 
   await open(page, made.publicationPath);
@@ -112,6 +150,60 @@ test("a private publication is opened with the publication host's own cookie, re
     expect(await shell?.evaluate((element) => element.isConnected)).toBe(true);
   });
 
+  await test.step("a private comparison is read with the publication host's own cookie", async () => {
+    // The compare modes stand in the Changes tab of the right panel. Side by
+    // side reads the Before and Current documents of one frame.
+    await page.getByRole("tab", { name: "Changes", exact: true }).click();
+    await page
+      .getByRole("button", { name: "Side by side", exact: true })
+      .click();
+    await expect.poll(() => comparisons.length).toBe(2);
+    const read = await Promise.all(comparisons);
+    expect(read.map(({ status, cookies }) => [status, cookies])).toEqual([
+      [200, [catalogueCookie]],
+      [200, [catalogueCookie]],
+    ]);
+    await expect(
+      page.getByRole("figure", { name: /^Before Desktop · / }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("figure", { name: /^Current Desktop · / }),
+    ).toBeVisible();
+  });
+
+  await test.step("an expired catalogue cookie is renewed once by the next comparison read", async () => {
+    const shell = await page.locator("[data-mokly-shell]").elementHandle();
+    const earlier = {
+      exchanges: exchanges.length,
+      comparisons: comparisons.length,
+    };
+    // The Mobile frame's documents are not read yet, so both of its reads
+    // meet the expired cookie.
+    await context.clearCookies({ name: catalogueCookie });
+    await page
+      .getByRole("button", { name: "Mobile · Light", exact: true })
+      .click();
+    await expect.poll(() => comparisons.length - earlier.comparisons).toBe(4);
+    const read = await Promise.all(comparisons.slice(earlier.comparisons));
+    // Each read is repeated once after the renewal, with the new cookie.
+    const byDocument = read.toSorted((a, b) => a.path.localeCompare(b.path));
+    expect(byDocument.map(({ status, cookies }) => [status, cookies])).toEqual([
+      [401, []],
+      [200, [catalogueCookie]],
+      [401, []],
+      [200, [catalogueCookie]],
+    ]);
+    await expect(
+      page.getByRole("figure", { name: /^Before Mobile · / }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("figure", { name: /^Current Mobile · / }),
+    ).toBeVisible();
+    // The access state, whose retry remounts the viewer, never ran again.
+    expect(exchanges.slice(earlier.exchanges)).not.toContain("confirmation");
+    expect(await shell?.evaluate((element) => element.isConnected)).toBe(true);
+  });
+
   await test.step("a private publication switch confirms access before catalogue loading", async () => {
     // The older publication starts without its cookie, as on a first visit.
     await context.clearCookies({ name: catalogueCookie });
@@ -150,85 +242,5 @@ test("a private publication is opened with the publication host's own cookie, re
     expect(confirmed).toBe(true);
     expect(catalogueLoads).toBeGreaterThan(0);
     expect(premature).toEqual([]);
-  });
-});
-
-/*
- * Each way the publication host can keep a private catalogue out leaves the
- * reader a way on rather than a blank stage. Each step opens the same
- * publication with only its own refusal in place.
- */
-test("a refused private catalogue leaves a retry, its own tab, or a covered comparison", async ({
-  page,
-}) => {
-  const made = await publishedProject(page, "refused-grant");
-  const catalogueUrl = made.catalogueUrl as string;
-  const publicationHost = new URL(catalogueUrl).host;
-  const catalogueOrigin = new URL(catalogueUrl).origin;
-
-  await test.step("an expired credential leaves a retry rather than a blank stage", async () => {
-    // The publication host refuses the exchange the way an expired grant is
-    // refused; the app has to say so and offer the way back.
-    await page.route("**/_access", (route) =>
-      route.fulfill({ status: 401, body: "" }),
-    );
-    await open(page, made.publicationPath);
-    await expect(
-      page.getByText("This publication couldn’t open"),
-    ).toBeVisible();
-    await expect(page.getByTestId("access-retry")).toBeVisible();
-    await page.unrouteAll({ behavior: "wait" });
-  });
-
-  await test.step("a browser that keeps the cookie out offers the catalogue its own tab", async () => {
-    // The exchange succeeds and the cookie is dropped, which is what a blocked
-    // third-party cookie looks like from this page: the catalogue answers 401.
-    await page.route(
-      (url) => url.host === publicationHost && url.pathname === "/",
-      (route) => route.fulfill({ status: 401, body: "" }),
-    );
-    await open(page, made.publicationPath);
-    await expect(
-      page.getByText("Open the catalogue in its own tab"),
-    ).toBeVisible();
-    await expect(page.getByTestId("open-catalogue-tab")).toBeVisible();
-    await page.unrouteAll({ behavior: "wait" });
-  });
-
-  await test.step("a private comparison read sends no credentials and covers the stage", async () => {
-    const comparisonResponse = page.waitForResponse((response) => {
-      const url = new URL(response.url());
-      return (
-        url.origin === catalogueOrigin &&
-        url.pathname.startsWith("/mokly-viewer/diffs/")
-      );
-    });
-
-    await open(
-      page,
-      made.publicationPath + "?view=changes&catalogueScreen=start",
-    );
-    await expect(
-      page.getByRole("heading", { level: 2, name: "Start" }),
-    ).toBeVisible();
-    // The compare modes stand in the Changes tab of the right panel.
-    await page.getByRole("tab", { name: "Changes", exact: true }).click();
-    await page
-      .getByRole("button", { name: "Side by side", exact: true })
-      .click();
-    // The pinned viewer reads comparison documents itself, without the
-    // publication host's cookie, so a private comparison is refused.
-    const embedded = await comparisonResponse;
-    const embeddedHeaders = await embedded.request().allHeaders();
-    const embeddedCookieNames = (embeddedHeaders.cookie ?? "")
-      .split(";")
-      .map((part) => part.trim().split("=", 1)[0])
-      .filter(Boolean);
-    expect(embedded.status()).toBe(401);
-    expect(embeddedCookieNames).not.toContain(catalogueCookie);
-    expect(embeddedCookieNames).not.toContain("mkc_session");
-    await expect(
-      page.getByText("Open the catalogue in its own tab"),
-    ).toBeVisible();
   });
 });

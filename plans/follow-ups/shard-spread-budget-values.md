@@ -4,22 +4,36 @@
 - **Kind:** Needs decision.
 - **Added:** 2026-11-25, from branch `calummoore/ci-speed-shard-balance-tooling-nnht`.
 - **Location:** `scripts/verification/ci-budgets.json` (the `shardGroups` field), `docs/protocol/ci-duration-budgets.md#shard-balance`.
-- **Reason:** The right budget values need data from runs with the refreshed weights, and the choice between absolute, relative, and multi-run budgets is the user's.
+- **Reason:** The choice between absolute, relative, and multi-run budgets is the user's.
 
 - **Terms:**
-  - **Shard group:** An entry of `shardGroups` in `scripts/verification/ci-budgets.json`. It names the CI jobs that split one suite, such as the 14 `Browser` shards.
+  - **Shard group:** An entry of `shardGroups` in `scripts/verification/ci-budgets.json` that names the CI jobs of one split suite, such as the 9 `Browser` shards.
   - **Spread:** The run time of the slowest passed shard of a group minus that of its fastest passed shard, in one run.
-- **Background:** The `CI timing` summary warns when the spread of a group passes its `spreadMinutes` budget. Every group starts at 2 minutes, because runner speed alone varies by up to about 2 minutes. Over 8 green `main` runs before the weight refresh, the median spreads were about 3 minutes for Browser, 2 minutes for App, and 3 to 5 minutes for the Native groups.
-- **Problem:** A budget equal to the noise of one shard is smaller than the expected spread of many noisy shards. Most runs can warn for the Browser, App, and Native groups.
+- **Background:**
+  - The `CI timing` summary warns when the spread of a group is above its `spreadMinutes` budget. Every group starts at 2 minutes, because runner speed alone varies by up to about 2 minutes.
+  - Over 8 green `main` runs before the weight refresh, the median spreads were about 3 minutes for Browser, 2 minutes for App, and 3 to 5 minutes for the Native groups.
+  - On 2026-11-26, #562, #564, #578 and #594 refreshed the weights. Every `spreadMinutes` is still 2.
+  - On 2026-11-25 there were 14 `Browser` shards. On 2026-11-26, #578 cut them to 10. Later that day, #594 cut them to 9.
+  - Three green `main` push runs of 2026-12-01 used the refreshed weights: 46636536739, 46660510502 and 46673217387. Their spreads were:
+    - App: 1m44s to 3m15s. Browser: 1m32s to 2m12s.
+    - macOS: 1m26s to 3m30s. Windows: 1m53s to 2m13s.
+    - Repository: 1m32s to 2m28s. Viewer: 0m49s to 1m35s.
+    - Mockup disk suite: 1m10s to 2m27s.
+  - These three runs give data for the budget choice. They are three of the about five green `main` runs that option A needs. When five exist, A may be clearly best. The item then needs no decision.
+- **Problem:** A budget equal to the noise of one shard is smaller than the expected spread of many noisy shards. In each of the three runs of 2026-12-01, the spread of at least one group was above its 2-minute budget. Only Viewer stayed under its budget in all three runs.
 - **Impact if no action:** Readers learn to ignore the warning, so they miss a real stale weight.
 - **Root question:** How does the report tell a stale weight from normal runner noise?
 - **Options:**
   - **A.** After about five green `main` runs with the refreshed weights, set each group's budget from its measured spreads plus a noise margin. Effort: Small.
   - **B.** Set per-group budgets now from the pre-refresh runs, for example 4 minutes for Native and 3 minutes for Browser and App. Effort: Small.
   - **C.** Use a percent of the slowest shard instead of minutes. This changes the field, the parser, the tests, and the protocol doc. Effort: Small.
-  - **D.** Warn only when a group passes its budget in several recent runs. The report job then reads earlier runs, and the rule that never compares runs changes. Effort: Medium.
+  - **D.** Warn only when the spread of a group is above its budget in several recent runs. The report job then reads earlier runs, and the rule that never compares runs changes. Effort: Medium.
 - **Left out:** None.
 - **Wider fix:** None. The values are configuration.
 - **Previous examples:** None found.
+- **Related:**
+  - [app-shard-one-logic-tests-unweighted.md](./app-shard-one-logic-tests-unweighted.md): work that waits, because the fix of that item balances the `test:logic` time of App shard 1. Set the budget of the App group from runs after that fix.
+  - [ci-timing-optional-field-parsers.md](./ci-timing-optional-field-parsers.md), same code. Option C changes the `shardGroups` field, whose parser and committed-file test that item covers.
+  - [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md): the same code. That item rewords the comment at `scripts/verification/ci-timing-shards.mjs:74`, beside the spread warning that option D here changes.
 - **Recommendation:** A. It sets each budget from data that the refreshed weights produce.
-- **Action:** ask the user, because absolute, relative, and multi-run budgets have real trade-offs, and no value is clearly best before runs with the refreshed weights exist.
+- **Action:** ask the user, because absolute, relative, and multi-run budgets have real trade-offs.
