@@ -29,5 +29,6 @@
   - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: both change how frame errors reach the host.
   - [viewer-label-click-shares-boxes.md](./viewer-label-click-shares-boxes.md): the same code. Its options edit `host_bridge_events.ts` and `inspection_layer.tsx`, the files of the failed-list path that A adds here.
   - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): the same cost of one list. The two full measurements of each geometry change double the list cost that it cuts.
+  - [frame-pick-cancels-unreported-clicks.md](./frame-pick-cancels-unreported-clicks.md): the same rule of the runtime. Its option B drops the measurement of a click without `click` in the subscription (`runtime.ts:160`), and A here drops the measurement of the tick (`runtime.ts:103`).
 - **Recommendation:** A. It keeps the wire rule and moves error handling to the one list that the viewer already makes, if the viewer ends the pick and turns the switch off on a failed list.
 - **Action:** ask the user, because A deletes functionality on `main` that hosts see, which needs the user's approval: the frame stops sending its own `error` event after a geometry change while the pointer is still.

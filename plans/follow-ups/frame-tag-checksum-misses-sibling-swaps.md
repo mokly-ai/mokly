@@ -1,0 +1,81 @@
+# The tag checksum misses swaps of sibling elements
+
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, round 3 of the review of Milestone 6, outside the scope. The fresh check of this item added option C and moved the recommendation from B to E.
+- **Location:** `packages/frame/src/probe/elements.ts:37-46` (`checksum`) and `:53-63` (`verify`), `crates/mokly-html/src/element_map.rs:98`, `crates/mokly-model/src/element_map.rs:198-201` (`checksum_tag`), `docs/protocol/mokly-element-map.md:71-99` (section "Format") and `:143-161` (section "Checksum And Digest"), `docs/protocol/mokly-frame-elements.md:48-65` (section "Runtime Check")
+- **Reason:** Every option changes a decision in force of the element map or the frame elements contract, so the work waits for the user.
+
+- **Terms:**
+  - **Element map:** the JSON file `mokly-viewer/elements/{documentKey}.json` that the core publishes for one screen or component view. It lists the elements under the body by number, with their details.
+  - **Element number:** the position of an element in tree order under `body`, from 0, under the section "Element Numbers" of `docs/protocol/mokly-element-map.md`.
+  - **Runtime check:** `checkElements` sends the map's element count and tag checksum to the frame. The frame compares both with its document, and each later element request compares them again.
+  - **Tag checksum:** a 32-bit FNV-1a hash over the UTF-8 tag name of each element in number order, with one zero byte after each tag. The map stores it as `tagChecksum`.
+  - **Text digest:** a 32-bit FNV-1a hash of an element's own text, which each map row stores.
+- **Background:**
+  - The core writes one element map for each screen and component view. Each row gives the element's tag, namespace, parent number, owner region, `id`, `class`, source location, and text digest. Each map file also stores `count` and `tagChecksum` (`ElementMapV1` in `docs/protocol/mokly-element-map.md:71-99`).
+  - Under the contracts, the viewer shows an element's details from its row, and an element reference names an element by its number. A host follows a reference into a later build by its row. The status line of `docs/protocol/mokly-element-map.md` names the work that builds the viewer's map reads.
+  - Before the first other element request of a mount, the viewer sends the map's `count` and `tagChecksum` with `checkElements` (`docs/protocol/mokly-frame-elements.md:50-54`). The frame computes both for its document (`elements.ts:37-63`). A failed check makes element details unavailable, and component inspection goes on.
+  - The core computes the checksum in `crates/mokly-html/src/element_map.rs:98`, and the frame in `elements.ts:37-46`.
+  - A page script runs only in a cross-origin mount, such as a Mokly Cloud publication. A same-origin mount has no `allow-scripts` (`packages/frame/src/adapters/same_origin_mount.ts:257`).
+  - Most mockup pages run no script that moves elements. A sorted table, a shuffled list, or a carousel that moves its slides does, so only such pages meet the problem.
+  - A design call of 2026-11-30 in the element inspection plan set the checksum (`plans/element-inspection.md:905-908`, design section "Frames"). It chose "a checksum beside the count, because a moved element keeps the count but shifts the numbers". It chose a short non-cryptographic hash, because the probe has no room for SHA-256 and the frame is not trusted anyway.
+  - A design call of 2026-12-01 in the same plan chose 32-bit FNV-1a over UTF-8 for the tag checksum and the text digest (`plans/element-inspection.md:1375-1376`). The pull request that completes that plan deletes it.
+  - The protocol pages hold these choices as decisions in force. `docs/protocol/mokly-element-map.md:157-161` gives the hash and the reason for the checksum. `docs/protocol/mokly-frame-elements.md:63-65` says: "a count and a checksum, not a check of each element, because they cost one message, and the checksum finds a moved element that keeps the count."
+  - On 2026-12-02, Cal chose a content check of element maps in each component that reads them. Its rules include that the count and the checksum match the rows. He did not choose the option that added each element's parent number to the runtime checksum.
+  - Before 1.0.0, a format takes at most one new number between two releases (`docs/protocol/mokly-format-versions.md:33-36`). So a change of the stored map before the first release with element maps keeps element map version 1, and a later change needs version 2. A field that an option adds to a version 5 message after a release ships the element messages needs a new wire version.
+  - An option that changes the probe runs `npm run build`, applies the [probe budget rule](../../docs/protocol/mokly-frame-probe.md#delivery-constraints), and runs `packages/frame/tests/probe_budget.test.ts`. It regenerates the cloud contract fixtures with `cargo xtask mokly-fixtures`, because they hold the probe bytes.
+  - In a scratch test of 2026-12-02 with the built probe, a click handler moved the clicked third `li` to the top. A new runtime check passed, and measuring element 3 returned the box of the second item.
+- **Problem:** The tag checksum hashes only the tag names in number order (`elements.ts:37-46`). A page script that reorders sibling elements with the same subtree tags keeps the count and the checksum, but the elements change numbers. The check then passes, and the viewer reads the row of another element.
+- **Impact if no action:** The viewer can show the source, `id`, `class`, and owner of another element. A host can store an element reference that names another element, and a comment then follows that element into later builds.
+- **Root question:** How does the frame make sure that each element number still names the element of its map row after a page script reorders elements?
+- **Options:**
+  - **A.** A checksum over more of each row. The core and the probe hash each element's tag, `id`, and text digest in number order. The map stores that value in place of the tag checksum.
+    - A reorder then fails the check when the moved elements differ in `id` or in own text. Examples are sorted table rows and a shuffled list.
+    - Elements with an equal tag, `id`, and text still pass, such as the images of a carousel.
+    - A script that changes any text, such as a clock, fails the check for the whole document, so its element details become unavailable. Without the text digest, A causes no such failure, but it finds only elements with different `id` values.
+    - It leaves out `class`, because page scripts often toggle a class.
+    - It changes the stored map format: the meaning of `tagChecksum`, or a new field. Both map readers of the content check compute the new value.
+    - Each test that pins a checksum value changes, such as `crates/mokly-html/src/_tests_/element_map_tests.rs:34`, `crates/mokly-graph/tests/element_map_tests.rs:45`, and `crates/mokly-server/src/_tests_/element_delivery/support.rs:24-25`. The cloud contract fixtures change too.
+    - The probe gains the text digest of the map contract, which it does not compute today.
+    - Effort: Medium.
+  - **B.** A check of each element at use. Each element request carries, for each number, a 32-bit fingerprint of its map row: the tag, the `id`, and the text digest. The frame computes the same fingerprint for its element and rejects a mismatch with `invalid-boundary`.
+    - A text change fails only the requests for that element.
+    - Hover, click, and the end of an element pick stay unchecked, but hosts store references from those events. So a stored reference can still name another element. Elements with equal rows also still pass.
+    - It leaves out `class`, for the reason of A.
+    - The stored map stays as it is, because the viewer computes each fingerprint from the row.
+    - It adds fields to `list-elements`, `measure-element`, and `scroll-to-element` and an argument to three public methods. It replaces the decision "a count and a checksum, not a check of each element".
+    - The probe gains the text digest of the map contract, which must match the rule of the core exactly.
+    - Effort: Medium.
+  - **C.** Bind the numbers to the nodes at the first passed check. The frame keeps the element list of that check. Each later event and request takes a node's number from that list, not from the current tree order.
+    - A reorder or an insertion after that check keeps each number on its element, also for elements with equal rows. A node that a script adds later has no number.
+    - A reorder before the first passed check still passes, so a sort or a shuffle at load keeps the wrong numbers.
+    - A page that replaces its nodes with new equal nodes loses their numbers.
+    - The stored map, the wire, and the pages stay as they are. It changes the rules "Runtime Check" and "Element Under The Pointer".
+    - It drops the assumption that the frame numbers its current tree order at each event and request.
+    - Effort: Medium.
+  - **D.** A fingerprint table in the frame. `checkElements` also carries one fingerprint for each row, as B defines it. The frame then gives no number to an element whose fingerprint differs from its row, in `hover`, `click`, and each element request.
+    - It also checks events, and a text change makes only that element unavailable. Elements with equal rows still pass.
+    - The check message grows by one number for each element. A map with more than about 20,000 elements passes the message limit of 262,144 bytes. Such a map needs several messages or keeps today's check.
+    - The stored map stays as it is. It changes `check-elements`, the public `ElementCheck` type, and the rule "Element Under The Pointer". It replaces the decision "a count and a checksum, not a check of each element".
+    - Effort: Large.
+  - **E.** Numbers carried by the page. The core writes each element's number into the published page as an attribute, and the frame reads the number from the element.
+    - A reorder or an insertion keeps each number on its element, before and after any check, so numbers need no check.
+    - Each element of each page gains an attribute. For the median view of the example catalogue, with 222 body elements, that is about 3 to 6 KB before compression. Page scripts and CSS can see it.
+    - A script that clones an element copies its number, so the frame needs a rule for a repeated number.
+    - The stored map stays as it is. Every HTML output, its tests, and the numbering rule of the frame change.
+    - It drops the assumption that the frame derives each number from the tree order of the document.
+    - Effort: Large.
+- **Left out:**
+  - Change nothing, and state the limit in the contract. It fails the goal, because the viewer still shows the row of another element. Each option also corrects the claim that the checksum finds a moved element that keeps the count (`docs/protocol/mokly-frame-elements.md:63-65` and `docs/protocol/mokly-element-map.md:159-160`).
+  - Each element's parent number in the checksum. A swap of siblings keeps every parent number, so it fails the goal. Cal also did not choose this option on 2026-12-02.
+  - A longer or a cryptographic hash. The hashed tag names stay the same after a reorder, so every hash passes.
+  - A hash of the markup of the body. Any script change, such as a class toggle, fails it, and the core cannot reproduce the serialization of the browser.
+- **Wider fix:** E. A number then travels with its element through any reorder or insertion, so the wrong case cannot occur. A, B, and D detect some reorders and miss elements with equal rows, and C misses each reorder before the first passed check.
+- **Previous examples:** On 2026-12-01 the options check of a map decision named a related case: a script that moves an element under another parent. Such a move passes the check when the tag order stays the same. On 2026-12-02 Cal did not choose the option that covered it.
+- **Related:**
+  - [frame-element-event-checks-its-document.md](./frame-element-event-checks-its-document.md): the same code. Under its options A and D, events use the frame's document check, so only A here, a stronger document check, also protects its events. Under its B or C, a stronger check here needs new event or page fields. B here and its option E add fields to the same three element requests, so make them one wire change when both are chosen. C, D, and E here also stop its banner case, C only when the banner comes after the first passed check. E here is its option F.
+  - [frame-pick-cancels-unreported-clicks.md](./frame-pick-cancels-unreported-clicks.md): the same code. C, D, and E here change the number that `point` gives a click, and the pick's stop in `activate` reads that number.
+  - [nested-noscript-changes-element-numbers.md](./nested-noscript-changes-element-numbers.md): a shared fix. In its nested `noscript` case, the runtime check fails for the whole view in a frame that runs scripts. E here would keep the numbers of the other elements right.
+- **Recommendation:** E. It is the only option that keeps every number right after any reorder or insertion, for events and stored references alike. C costs less and covers each change after the first passed check.
+- **Action:** ask the user, because each option changes a decision in force: the stored checksum for A, the runtime check for B, C, and D, and the published pages for E.
