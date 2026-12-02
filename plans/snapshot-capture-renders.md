@@ -1,0 +1,352 @@
+# Snapshot capture renders fewer documents, in parallel
+
+Status: Active. On branch `calummoore/conductive-snapshot-capture-5knn`, no
+pull request yet. The implementation waits for the merge of workspace 443
+("comparison copies by reference", branch
+`calummoore/comparison-copies-by-reference-nvrk`). The pull request that
+completes the work deletes this plan, as the `plans` skill says.
+
+A `build` or `publish` with Changes writes one comparison generation in its
+`review.capture` span, inside `output.stage`. After workspace 443, the
+generation holds the before side only. The writer renders every before
+document again, one at a time, and it reads the head document of each
+eligible view to set the `sameDocument` marker of the entry detail. On
+Conductive pull request #709, the orchestrator measured `review.capture` at
+764 s of a 2,539 s timed build in the E2B template `mokly-build-v11`, with
+11,764 sidecar renders at a render concurrency of 0.82, although no view
+changed. This plan makes the writer render only the documents that it needs,
+and render them in parallel under the existing memory bound of output
+assembly. The output bytes, the markers, the warnings, and the first error
+stay the same.
+
+The plan does not cover the page writes of `output.stage` (workspace 464),
+the view comparison (workspace 463), the head and base captures (workspace
+465), or a render store or disk cache (workspace 449). Evidence lives under
+`.context/snapshot-capture/`.
+
+Contract owners:
+
+- [Comparison serving](../docs/protocol/mokly-comparison-serving.md):
+  "Before Side Of A Build" and "Base And Head Capture".
+- [Export](../docs/protocol/mokly-export.md): "Output Transaction", the
+  memory rule of assembly.
+- The READMEs of [`mokly-static`](../crates/mokly-static/README.md) and
+  [`mokly-compare`](../crates/mokly-compare/README.md).
+
+## Measurements
+
+Workspace computer, 4 vCPU, 7.9 GB, Conductive #709 with `--debug-timings`,
+cold caches. The evidence is `.context/snapshot-capture/measurements.md`.
+
+- Workspace 443 at `08d1344de` (Milestone 3): the build took 1,498 s.
+  `review.capture` took 200 s. It restored 986 before documents from the base
+  capture and rendered the other 5,882 on a sidecar, one at a time, at a render
+  concurrency of 0.78. The documents took 193 s. The resources, the public
+  files, the faces, the previews, and the details took about 7 s.
+- All 6,868 before documents have the same bytes as their current pages
+  without the probe parts. No before document holds an `iframe`, `object`, or
+  `embed` element. So the generation of workspace 443 needs no before document
+  on this pull request.
+- The same build with a scratch copy of the head read of Milestone 5 of
+  workspace 443 took 1,552 s. Its `review.capture` took 370 s and made 11,764
+  sidecar renders: 5,882 before documents and 5,882 head documents. The other
+  986 routes restored on both sides. No head read hit the render cache after
+  the before read of its route, so no route had the same document key on both
+  sides. This matches the 11,764 renders of `main` on E2B.
+- One render at a time already kept 59 % of the 4 CPUs busy, because the core
+  composes while the sidecar renders. The page writes read through the
+  ordered stream at a render concurrency of 1.50 with 71 % CPU busy: 28 ms of
+  wall time per render, against 34 ms one at a time. So parallel reads alone
+  save about a sixth of the render time on this machine, and at most about
+  two fifths. The large gain needs fewer renders.
+
+## Design
+
+Terms used below:
+
+- **Writer:** the code that writes the comparison generation of a build:
+  `comparison_output::append` and `comparison_files` in
+  `crates/mokly-static/src/`.
+- **Equal document:** a before document whose route also exists on the
+  head side and whose bytes equal the head document at that route. The
+  current page is that head document plus the frame probe parts.
+- **Deferred route:** a before route whose document the writer of workspace
+  443 does not write in its first pass, because the document is equal. The
+  writer writes it at the end only when another before document embeds it.
+- **Ordered stream:** `RenderGeneration::schedule_comparison_stream`. Workers
+  render up to twice the worker count of documents ahead, the sidecar
+  capacity limits the renders, and the calling thread consumes each result in
+  route order. The page writes use it since #639.
+
+### What the writer reads
+
+The writer of workspace 443 reads three kinds of document, one at a time:
+
+1. Each before document, to write it or to compare its bytes. On Conductive
+   most of these documents miss the base capture and the render cache, so
+   each one is a sidecar render.
+2. The head document of each eligible view, to compare its bytes with the
+   before document and set `sameDocument`. Most of these documents also miss
+   the head capture and the render cache.
+3. Each deferred route that a before document embeds, at the end.
+
+The view comparison (`review.compare-views`) already holds both documents of
+every compared view, at the same time. So it can record each fact that the
+writer needs, without a render. Decision 1 chooses which facts it records.
+Under the recommended option D, the writer reads only the before documents
+that it writes, and the equal documents that can embed another document.
+
+### Parallel reads
+
+The writer reads the documents that it needs through the ordered stream of
+the before generation, in two passes. The first pass covers every before
+route that the writer renders. The second pass covers the deferred routes that
+a before document embeds. Each pass consumes its results in route order. So
+the files, the markers, the deferral, and the first error stay as in the
+writer of workspace 443:
+
+- The writer maps each graph error as `comparison_files::graph` does:
+  `InputsChanged` stays `InputsChanged`, and every other graph error is a
+  render error.
+- A read that has not started skips after a failed write or a cancelled
+  command, as in the page writes.
+- A stream that ends before it supplies every document fails with the
+  internal error `IncompleteDocuments`, as in the page writes.
+- At most twice the worker count of rendered documents wait for their turn.
+  This is the memory rule of output assembly in `docs/protocol/mokly-export.md`.
+  A deferred route keeps its name, not its bytes.
+- A before route that has no `DocumentComparison`, such as the route of a
+  removal that the pairing does not hold, is rendered and written as today.
+
+### Design calls
+
+These are my calls, made on 2026-12-02 under the decision test.
+
+1. The writer uses the ordered stream of the before generation, like the page
+   writes. An unordered batch was rejected, because it changes which error a
+   build with two failures reports. A window of its own was rejected, because
+   the stream already applies the worker count and the sidecar capacity.
+2. Both passes use the same window. The second pass starts after the first
+   pass, because the embedded set is complete only after every before
+   document that can embed another document is read.
+3. The writer keeps the generated resources, the public files, the viewer
+   faces, the removed previews, and the details in their present order and on
+   the calling thread. They took about 7 s of the 200 s span on Conductive, so
+   a parallel read of them has little gain.
+
+## Decisions
+
+### 1. What the writer learns without a render
+
+The options check of 2026-12-02 added options F and G, changed the root
+question, and moved the wider fix from E to F. Its report is
+`.context/snapshot-capture/options-check-1.md`. The recommendation stays D.
+
+- **Severity:** Medium. **Effort:** Medium.
+- **Source:** Design.
+- **Category:** Performance.
+- **Location:** `crates/mokly-compare/src/comparison_types.rs:30`,
+  `crates/mokly-compare/src/comparison_consumer.rs:182`, and the writer of
+  workspace 443 in `crates/mokly-static/src/comparison_files.rs`.
+- **Terms:**
+  - **`DocumentComparison`:** the record of one compared document in the
+    comparison result: its routes, its review state, and its evidence.
+  - **Document key:** the input hash of a document plan. The render cache,
+    which both sides share, serves one rendered document for one key.
+- **Background:** Three stages read every document before the writer: the
+  base and head captures, the view comparison, and the page writes. Only the
+  view comparison holds the before and the head document of a view at the
+  same time. The comparison result keeps no fact about their bytes. So the
+  writer of workspace 443 renders each before document again, and its
+  Milestone 5 reads the head document of each eligible view to set
+  `sameDocument`. Its design call 15 rejected carrying the comparison's
+  `equal_document` flag into the result, because the comparison crate is
+  shared with Serve and the flag needs equal retained metadata. On
+  2026-12-01, Cal told workspace 443 that a failed head read must fail the
+  build. With options C to G, the writer makes no head read. The marker then
+  comes from reads of the same build that succeeded. An input that changes
+  during the build still fails it at the final input check of
+  `output.recheck`.
+- **Problem:** On Conductive #709 the writer makes 11,764 sidecar renders,
+  5,882 before documents and 5,882 head documents, to write a generation that
+  needs no document. Each of these documents was read a few minutes earlier.
+- **Impact if no action:** `review.capture` keeps a cost that grows with the
+  catalogue and not with the change: 370 s of a 1,552 s timed build on a
+  4 vCPU computer. Parallel reads alone cut about a sixth of it.
+- **Root question:** Which stage records the two facts that the generation
+  needs about each before document, at a read that the build already makes:
+  is it equal to its head document, and which documents does it embed?
+- **Options:**
+  - **A.** Change no other stage. The writer keeps each read of workspace 443
+    and runs it in the ordered stream. A worker compares the two documents
+    and keeps only the before document, so the memory rule holds. Renders on
+    #709: 11,764. Effort: Medium.
+  - **B.** Change no other stage, and use document keys. A route whose before
+    and head plans have the same document key is an equal document, as the
+    render cache already assumes. The writer reads neither document of such
+    a route, and it scans the current page of each deferred route in the
+    stage for a frame element. Other routes keep the reads of A. On #709 no
+    route has equal keys, so it renders 11,764. Effort: Medium.
+  - **C.** Add `same_document` to `DocumentComparison`: both sides have the
+    route, and the two documents have equal bytes. The comparison sets it
+    from the two documents that it holds. The writer sets the marker from it
+    and reads no head document. It still renders each before document, to
+    write it or to look for embedded documents. Renders on #709: 5,882.
+    Effort: Medium.
+  - **D.** C, and add `before_frames` to `DocumentComparison`: the before
+    document holds an `iframe`, `object`, or `embed` element. The writer
+    renders an equal document only when the flag is set, or when another
+    before document embeds it. The deferral of workspace 443 stays. Renders
+    on #709: none. Effort: Medium.
+  - **G.** B, and the page writes keep a byte digest and a frame flag of each
+    current document. The writer reads no head document. It renders the
+    before document of each route without equal keys. It changes
+    `assembly_views.rs` of workspace 464. Renders on #709: 5,882. Effort:
+    Medium.
+  - **E.** C, and record the routes that each before document embeds, with
+    one parser that the comparison and the writer share in `mokly-html`. The
+    writer knows each embedded route before it starts, so it needs one pass.
+    It drops the deferral that Cal asked a parallel writer to keep, and it
+    moves the parser of workspace 443. Renders on #709: none. Effort: Large.
+  - **F.** The base and head captures keep a byte digest and a frame flag of
+    each document that they encode, also of each one that they drop. A new
+    `RenderGeneration` method gives the facts to the writer, which compares
+    the two digests of each route and keeps the deferral. The view comparison
+    does not change. It changes the capture code of workspace 465 and the
+    capture rule of `docs/protocol/mokly-comparison-serving.md`, about 1 MB
+    for each side inside the 256 MiB bound. Each checking wrapper must
+    forward or decline the method. A base without a capture gives no facts,
+    so the writer reads as under A. Renders on #709: none. Effort: Large.
+- **Left out:**
+  - Carry the comparison's `equal_document` flag. The orchestrator of
+    workspace 443 named it as an idea on 2026-12-02, after its design call 15
+    had rejected it for its own milestone. It is true only for the 986 views
+    that the base capture kept, and the head capture keeps the same 986
+    views, so their head reads are already restores without a render. It
+    fails the goal.
+  - Compare a digest of the before document with the probe parts against the
+    digest of the current page. The probe parts carry usage and link data
+    that equal bytes do not fix, so a marker could differ from the byte rule.
+  - Write the before documents during the comparison. The comparison ends
+    before the `--strict` check, and the stage opens after it, because a
+    warning must fail the build before any write. A copy on disk belongs to
+    workspace 449.
+  - A larger base capture, so that more before documents restore without a
+    render. It breaks the 256 MiB bound and the memory rules.
+- **Wider fix:** F. Its facts belong to each document of each side, so they
+  do not depend on what the view comparison reads, pairs, or records. It
+  also keeps the deferral.
+- **Previous examples:** The unmerged plan at commit `181e44f2` on branch
+  `conductor/dedup-4-skip-equal-before-snapshots` proposed `same_document` on
+  `DocumentComparison` on 2026-10-27, because "the function already holds
+  both artifacts, so the check adds no render". #639 moved the page writes to
+  the ordered stream on 2026-12-01.
+- **Recommendation:** D. It is the only Medium option that renders nothing on
+  #709, with two small fields in one record. F protects the codebase best, at
+  a larger cost in the files of workspace 465.
+- **Action:** ask the user, because Cal asked to see each change in
+  `crates/mokly-compare` first, which workspace 463 also changes, and the
+  options with no such change render 5,882 or more documents on #709.
+
+## Milestone 1: Documentation and protocol
+
+Depends on: the merge of workspace 443, and the answer to decision 1
+
+State that the comparison generation reads its before documents through the
+same window as the output reads, under the decision in force that rejected
+one view at a time. Under options C, D, and E of decision 1, also state that
+the comparison generation reads no head document.
+
+- [ ] `docs/protocol/mokly-comparison-serving.md`, "Base And Head Capture":
+      the window sentence covers the before documents of the comparison
+      generation, and the list of the readers of the head capture matches
+      the answer to decision 1.
+- [ ] Check that the memory rule of `docs/protocol/mokly-export.md`, "Output
+      Transaction", still holds without a change.
+- [ ] Run `npm run format:check`, `npm test -- tests/markdown_links.test.ts`,
+      and `cargo xtask check --suite repository`. Evidence:
+      `.context/snapshot-capture/m1-checks.md`.
+
+## Milestone 2: The writer reads in parallel
+
+Depends on: 1
+
+The writer reads the documents that it renders through the ordered stream of
+the before generation, in two passes, with the error mapping, the deferral,
+and the memory bound of the design. It still reads every document that the
+writer of workspace 443 reads.
+
+- [ ] Write the tests first and see each one fail: route order when renders
+      finish out of order, the first error in route order for every
+      completion order of two failures, `InputsChanged` mapped as today, no
+      new read after a failed write or a cancel, `IncompleteDocuments` for a
+      stream that ends early, and two reads that overlap on two real workers.
+- [ ] Implement the reads in a new module of `crates/mokly-static`, and call
+      it from the writer.
+- [ ] Update `crates/mokly-static/README.md`, "Key Code".
+- [ ] Run the targeted tests of `crates/mokly-static`. Evidence:
+      `.context/snapshot-capture/m2-checks.md`.
+
+## Milestone 3: The comparison records the writer's facts
+
+Depends on: 1, the answer to decision 1 (C, D, or E), and Cal's
+coordination with workspace 463
+
+- [ ] Write the tests first: an engine test in `crates/mokly-compare/tests/`
+      with an unchanged view, a changed view, a moved entry, a removed view,
+      and a page that embeds a view, which asserts the new fields of each
+      document. A test that `render` and `comparison_document` give equal
+      bytes for a source generation and for a capture, unless a named test
+      already proves it.
+- [ ] Add the fields of the chosen option to `DocumentComparison`
+      (`crates/mokly-compare/src/comparison_types.rs:30-44` on `41d89192c`)
+      and set them where `Consumer::consume` builds the record
+      (`crates/mokly-compare/src/comparison_consumer.rs:181-192`), from the two
+      artifacts that it already holds. Update the test records at
+      `crates/mokly-compare/src/_tests_/projection/support.rs:80`,
+      `crates/mokly-compare/src/_tests_/reuse/weight_tests.rs:80`,
+      `crates/mokly-compare/src/_tests_/own_rule_sources_tests.rs:72`, and
+      `crates/mokly-server/src/_tests_/comparison_support.rs:100`. Change no
+      other file of `crates/mokly-compare` or `crates/mokly-server`.
+- [ ] Update `crates/mokly-compare/README.md`.
+- [ ] Run `cargo nextest run -p mokly-compare` and the Serve tests that build
+      a `DocumentComparison`. Evidence: `.context/snapshot-capture/m3-checks.md`.
+
+## Milestone 4: The writer reads only what it needs
+
+Depends on: 2, 3
+
+- [ ] Write the tests first: for an equal view, a different view, a
+      stylesheet-only change, a component markup change, a moved entry, a
+      renamed entry, added and removed views, and an embedded document,
+      assert the exact before and head reads, the generation files, and the
+      markers.
+- [ ] The writer takes the marker and the deferral from the comparison, and
+      it renders only the documents that the chosen option needs.
+- [ ] Run the targeted tests. Evidence: `.context/snapshot-capture/m4-checks.md`.
+
+## Milestone 5: Verification, commit, review, and pull request
+
+Depends on: every other milestone
+
+- [ ] Byte proofs: the full Conductive #709 output, stdout, and the Mokly
+      warnings and diagnostics against `main`, and `examples/basic` with the
+      base equal to `HEAD` and with an older base. Evidence:
+      `.context/snapshot-capture/bytes.md`.
+- [ ] Untimed Conductive #709 build pairs against `main`, interleaved, with
+      the peak memory and the lowest MemAvailable of each run. One `publish`
+      pair with an unreachable endpoint. Evidence:
+      `.context/snapshot-capture/timing.md`.
+- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+- [ ] Commit with Conventional Commits and push the branch. Send the SHA to
+      the orchestrator.
+- [ ] Review the complete local diff against `origin/main` with the
+      `implementation-review` skill after the push. Report the findings,
+      then apply the fix rule: fix the `fix now` findings, record follow-up
+      items under `plans/follow-ups/` for the rest, re-review once, and
+      report.
+- [ ] Delete this plan when the `plans` skill says, under "Deleting the
+      plan".
+- [ ] Open the pull request. Its description gives the decisions and the
+      design calls of this plan with their dates, a permalink to this plan,
+      the measurements, and the follow-up items that the change adds.
