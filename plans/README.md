@@ -8,6 +8,10 @@ under [follow-ups](./follow-ups/).
 
 ## Active Plans
 
+- [Captures at full CPU](./capture-window-full-cpu.md) — keep the capture
+  window sliding when its bound is full, give base early renders their own
+  threads, read captured stylesheets in parallel, and stop restarting healthy
+  sidecars in `build` and `publish`.
 - [Loading states match their content](./loading-states-match-content.md) —
   draw each wait of the app in the layout that it waits for, and show each
   write's wait on its own control.
