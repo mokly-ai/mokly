@@ -7,9 +7,9 @@ order: 13
 
 ## Enable the adapter
 
-Install Vite in the project that contains `mokly.config.json`.
-The adapter supports Vite 8.1.6 and later Vite 8 releases.
+Install Vite 8 in the project that contains `mokly.config.json`.
 Vite is an optional peer dependency of `@mokly/mokly` with no version range.
+The `@mokly/mokly` README names the oldest Vite 8 release that the adapter supports.
 Mokly uses the project's installation.
 
 ```sh

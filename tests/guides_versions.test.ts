@@ -3,10 +3,6 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import semver from "semver";
-
-import { testedViteRange } from "../packages/mokly/src/sidecar/load-storybook-main.js";
-
 import { repositoryRoot } from "./helpers/fixture.js";
 import { GUIDES } from "./helpers/guides.js";
 
@@ -21,7 +17,7 @@ const version = (
 const START = "<!-- x-release-please-start-version -->";
 const END = "<!-- x-release-please-end -->";
 
-test("guide version literals match the package version and Vite floor", () => {
+test("every semantic version literal equals the package version", () => {
   const found: Array<{ id: string; literal: string }> = [];
   for (const guide of GUIDES) {
     for (const match of guide.body.matchAll(
@@ -32,10 +28,6 @@ test("guide version literals match the package version and Vite floor", () => {
   assert.deepEqual(found, [
     { id: "start/install", literal: version },
     { id: "start/install", literal: version },
-    {
-      id: "authoring/vite",
-      literal: semver.minVersion(testedViteRange)?.version,
-    },
     { id: "ci/github-action", literal: version },
   ]);
 });

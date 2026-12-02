@@ -111,8 +111,9 @@
   - On 2026-11-29 the branch `calummoore/storybook-track-h-storybook-setup-on-mc34`
     changed `docs/guides/authoring/storybook.md` to say that Mokly's tests use
     one Storybook 10.6 release. The guide test
-    `tests/guides_versions.test.ts` checks that the guides use only Mokly's
-    own version and the Vite floor.
+    `tests/guides_versions.test.ts` allows no full version literal in a
+    guide other than Mokly's own version, so a guide names no full Vite or
+    Storybook version.
   - On 2026-12-01 the same branch moved the test of the newest end of each
     supported range from its plan into this item. The render test of the two
     frameworks is done. So this item holds the open work of testing the
