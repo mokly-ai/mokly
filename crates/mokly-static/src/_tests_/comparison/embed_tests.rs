@@ -1,15 +1,18 @@
 //! Keep the equal before files that copied public documents load in frames.
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use mokly_model::review_affected::ReviewSide;
 
+use crate::comparison_facts::DocumentFacts;
 use crate::comparison_files::{generated_snapshot_path, write_before};
 use crate::stage_support::{Writes, active, writer, writer_with_spill_limit};
 use crate::stage_writer::StageWriter;
 
-use super::marker_support::generation_with_public_files;
+use super::marker_support::{classified, generation_with_public_files};
 use super::marker_tests::assert_marker_and_retention;
+use super::support::comparison;
 
 const SPLIT_LIMIT: usize = 120;
 const TOPIC: &str = "topic/index.html";
@@ -157,7 +160,7 @@ fn public_wrappers_keep_only_active_html_embed_sources() {
 fn restores_late_embed_targets_and_removes_the_scratch_directory() {
     let (mut stage, writes) = writer_with_spill_limit(SPLIT_LIMIT);
     assert_marker_and_retention(&mut stage, &writes);
-    assert_spill(&writes.lock().unwrap(), 4);
+    assert_spill(&writes.lock().unwrap(), 1);
 }
 
 #[test]
@@ -176,36 +179,44 @@ fn unresolved_local_addresses_keep_all_buffered_and_spilled_documents() {
             b"<base href='/mokly-generated/topic/'><iframe src='index.html'></iframe>",
         ),
     ];
-    let results = cases.map(|(name, bytes)| {
-        let (mut stage, writes) = writer_with_spill_limit(SPLIT_LIMIT);
-        let root = write_fixture(&mut stage, name, bytes);
-        (stage, writes, root)
-    });
-    let retained = results.each_ref().map(|(_, writes, root)| {
-        before_documents(&writes.lock().unwrap(), root)
-            .into_iter()
-            .map(|(route, bytes)| (route.to_owned(), bytes.to_vec()))
-            .collect::<Vec<_>>()
-    });
     let expected = [
         ("spare/index.html", "Spare"),
         (CHILD, "Child"),
         (TOPIC, "Topic"),
+        ("unread/index.html", "Unread"),
     ]
     .map(|(route, label)| {
         let html = format!("<html><head></head><body><p>{label}</p></body></html>");
-        (route.to_owned(), html.into_bytes())
+        (route, html)
     });
-    assert_eq!(retained, std::array::from_fn(|_| expected.to_vec()));
-    for (_, writes, _) in &results {
-        assert_spill(&writes.lock().unwrap(), 1);
+    let expected = expected
+        .each_ref()
+        .map(|(route, html)| (*route, html.as_bytes()));
+    let mut with_base = expected.to_vec();
+    with_base.push((
+        "z-base/index.html",
+        br#"<html><head><base href="../../../../"></head><body></body></html>"#,
+    ));
+    let public_cases = cases.map(|file| (Some(file), None, expected.as_slice()));
+    let base = (
+        None,
+        Some(("z-base", "<base href='../../../../'>")),
+        with_base.as_slice(),
+    );
+    for (file, base, expected) in public_cases.into_iter().chain([base]) {
+        let (mut stage, writes) = writer_with_spill_limit(SPLIT_LIMIT);
+        let root = write_fixture(&mut stage, file.as_slice(), base);
+        let writes = writes.lock().unwrap();
+        let case = file.map_or("generated base", |(name, _)| name);
+        assert_eq!(before_documents(&writes, &root), expected, "{case}");
+        assert_spill(&writes, 1);
     }
 }
 
 fn assert_retained<const COUNT: usize>(cases: [(&str, &[u8], &[&str]); COUNT]) {
     let actual = cases.map(|(name, bytes, _)| {
         let (mut stage, writes) = writer(active());
-        let root = write_fixture(&mut stage, name, bytes);
+        let root = write_fixture(&mut stage, &[(name, bytes)], None);
         let retained = before_documents(&writes.lock().unwrap(), &root)
             .into_iter()
             .map(|(route, _)| route.to_owned())
@@ -221,25 +232,39 @@ fn assert_retained<const COUNT: usize>(cases: [(&str, &[u8], &[&str]); COUNT]) {
     assert_eq!(actual, expected);
 }
 
-fn write_fixture(stage: &mut StageWriter, path: &str, bytes: &[u8]) -> String {
-    let views = [
+fn write_fixture(
+    stage: &mut StageWriter,
+    public_files: &[(&str, &[u8])],
+    base: Option<(&str, &str)>,
+) -> String {
+    let mut views = vec![
         ("spare", None, "<p>Spare</p>"),
         ("topic/child", None, "<p>Child</p>"),
         ("topic", None, "<p>Topic</p>"),
+        ("unread", None, "<p>Unread</p>"),
     ];
+    // Mark three pages as framed so the writer inspects them and holds their bytes.
+    let mut framed = vec!["spare", "topic/child", "topic"];
+    if let Some((path, html)) = base {
+        views.push((path, None, html));
+        framed.push(path);
+    }
     let before = generation_with_public_files(
         &views,
         ReviewSide::Before,
         Some(b"p {}"),
         Default::default(),
-        &[(path, bytes)],
+        public_files,
     );
     let after =
         generation_with_public_files(&views, ReviewSide::After, None, Default::default(), &[]);
+    let mut comparison = comparison(Arc::new(before), Arc::new(after));
+    comparison.entries = classified(&views, &views, &framed, &[]);
     let mut pending = stage.comparison().unwrap();
     write_before(
-        &before,
-        &after,
+        comparison.before.as_ref(),
+        comparison.after.as_ref(),
+        &DocumentFacts::new(&comparison),
         &mut Default::default(),
         &Default::default(),
         &mut pending,

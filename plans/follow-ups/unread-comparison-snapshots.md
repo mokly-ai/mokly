@@ -9,13 +9,13 @@
   removed the after snapshots and the repeated before snapshots. Corrected on
   2026-12-02 after finding 52 of the review of that branch: options B and C
   keep every view of a compared row.
-- **Location:** `crates/mokly-static/src/comparison_files.rs:30-81`
-  (`write_before`) and `:97-105` (the page and Markdown document case of
+- **Location:** `crates/mokly-static/src/comparison_files.rs:37-98`
+  (`write_before`) and `:117-125` (the page and Markdown document case of
   `same_document`), `crates/mokly-static/src/comparison_embeds.rs:14`
   (`EmbeddedDocuments`), `crates/mokly-compare/src/projection_context.rs:87-100`
   (`eligible`), `crates/mokly-compare/src/projection_workspace.rs:72` (the
   row flag `workspace.comparisonEligible`),
-  `crates/mokly-static/src/comparison_deferred.rs:18-80`
+  `crates/mokly-static/src/comparison_deferred.rs:22-98`
   (`DeferredDocuments`), `docs/protocol/mokly-comparison-serving.md:62-92`
   (Before Side Of A Build), `docs/protocol/mokly-changes-serving.md:50-53`,
   and `docs/protocol/mokly-export.md:134-137`.
@@ -39,11 +39,18 @@
   - **Marked view:** a view whose entry detail carries `sameDocument: true`,
     because its before bytes equal its current page. The build writes no
     before snapshot of its document unless a before document or a copied
-    public file embeds it, or the embed scan meets a local address that it
-    cannot resolve or an address under `mokly-generated/` that names no
+    public file embeds it, or the embed scan meets a local address or base
+    that it cannot resolve or an address under `mokly-generated/` that names no
     planned document and no generated resource. The marker stays in both
-    cases, under
-    `docs/protocol/mokly-shell-delivery.md:153-155`.
+    cases under the [same document rule](../../docs/protocol/mokly-entry-details.md#same-document).
+  - **`DocumentComparison`:** the record that the view comparison of the
+    build keeps for each compared document, pages and Markdown documents
+    included, in `crates/mokly-compare/src/comparison_types.rs:31-49`. Its
+    fact `same_document` says that both sides hold its route with the same
+    bytes. Its fact `before_embed_markup` says that the before document
+    holds a frame element or a `base` element. It is not the comparison
+    record of a view that `docs/protocol/mokly-removed-previews.md:91-92`
+    names.
 - **Background:**
   - A build writes no after snapshot. Under
     `docs/protocol/mokly-comparison-serving.md:62-92`, `write_before` skips
@@ -52,6 +59,13 @@
     - The snapshot of a current page or Markdown document whose entry has the
       same path on both sides, and whose before bytes equal its current page
       without the frame probe parts.
+  - The writer reads no head document. It takes byte equality from the
+    comparison result. It renders and writes each document that fails the
+    equality rules at `crates/mokly-static/src/comparison_files.rs:48-73`.
+    It scans each equal document whose `DocumentComparison` shows a frame
+    element or a `base` element, the fact `before_embed_markup`. It holds the
+    bytes when the scan has yet to retain that document. It defers other
+    equal documents by route.
   - A skipped snapshot stays when a before document or a copied public file
     loads it in a nested frame at any depth, as a browser reads that file:
     the `srcdoc` document, or else the `src`, of an HTML `iframe`, the `src`
@@ -104,8 +118,10 @@
     `workspace`.
   - Pages and Markdown documents have no comparison pane.
     `docs/protocol/mokly-removed-previews.md:91-92` says that they have no
-    comparison record. So only a nested frame or a removed preview reads the
-    before snapshot of a page or a Markdown document.
+    comparison record, the record of a compared view. Each of them still has
+    a `DocumentComparison` with its two facts. So only a nested frame or a
+    removed preview reads the before snapshot of a page or a Markdown
+    document.
   - On 2026-12-02, the branch at `2b3abade3` built `examples/basic`:
     - With the base equal to `HEAD`, no view changed and no entry was
       removed. The generation held 56 files of 418,245 bytes: 54 before
@@ -153,25 +169,33 @@
     removed entry, and each document that a before document or a copied
     public file embeds. Write the before snapshot of a page or a Markdown
     document only in those two cases, as D does. Keep every before resource.
+    Keep the scan fallback that retains all before documents.
     - Keep every before snapshot of a moved or case-renamed entry, as today,
       under `docs/protocol/mokly-comparison-serving.md:84-86`. The writer
       finds the current detail of a view by the before path, at
-      `crates/mokly-static/src/comparison_files.rs:46-47`. A moved or
+      `crates/mokly-static/src/comparison_files.rs:50-59`. A moved or
       case-renamed entry has no detail at that path whose `before` path is
       that path, which `same_document` already tests at
-      `comparison_files.rs:109-116`. For a page or a Markdown document,
+      `comparison_files.rs:126-136`. For a page or a Markdown document,
       `same_document` tests that a current entry with the same path and kind
-      owns the same route, at `:97-105`. B applies its rules only to an
+      owns the same route, at `:117-125`. B applies its rules only to an
       entry that passes these tests, and it keeps every snapshot of each
       other entry.
     - The writer reads the row flag that the build already sets, so it needs
       no copy of the viewer's comparison rule. A rare component row whose
       flag is true while no selection compares it keeps a few extra
       snapshots.
-    - Like D, it holds each skipped document until the embed scan ends. So it
-      changes the same two rules as D: the before side rule of
-      `docs/protocol/mokly-comparison-serving.md` and the memory rule of
-      `docs/protocol/mokly-export.md:134-137`.
+    - Like D, it holds each skipped document until the embed scan ends. Since
+      commit `10379ccb7`, `DeferredDocuments::defer`, at
+      `crates/mokly-static/src/comparison_deferred.rs:61-63`, holds a document
+      by its route only, unread. A skipped document whose `DocumentComparison`
+      shows no frame element and no `base` element gives the scan nothing, so
+      that hold is enough for it. A skipped document with a frame element or
+      a `base` element must be read for the scan.
+    - So B changes the same rules as D: the before side rule of
+      `docs/protocol/mokly-comparison-serving.md`, and the memory rule of
+      `docs/protocol/mokly-export.md:134-137` when it holds the bytes of a
+      skipped document that differs from its current page.
     - Test it with a screen whose mobile view is Changed by a mobile-only
       style rule and whose desktop view is `ignored-only`. In Overlay with
       both viewports, both panes of both views load, and no request fails. A
@@ -190,20 +214,31 @@
   - **D.** Write the before snapshot of a current page or Markdown document
     only when a before document or a copied public file embeds it, whatever
     its bytes. Keep the other rules.
-    - The embed scan is complete only after the last copied public file and
-      the check of the generated resources,
-      `EmbeddedDocuments::check_resources`. So the writer must hold every
-      page and Markdown before document, also one that differs, in
-      `DeferredDocuments` until then: up to 16 MiB in memory, and the rest in
-      the private stage.
-    - `docs/protocol/mokly-export.md:134-137` allows that hold only for
-      before documents that repeat a current document. So D changes that
-      memory rule as well as the page and Markdown document case at
-      `docs/protocol/mokly-comparison-serving.md:68-70`.
-    - The hold keeps its 16 MiB bound, but more bytes can go through the
-      private stage. In the example it removes the 2 unread Markdown
-      snapshots of the older base. It keeps the unread snapshots of unmarked
-      Unmodified views outside compared rows. Effort: Small.
+    - The embed scan is complete after the last copied public file and the
+      generated resource check at
+      `crates/mokly-static/src/comparison_files.rs:96`. The writer must
+      defer every page and Markdown before document, also one that differs,
+      until then. Keep the fallback that retains all before documents.
+    - Since commit `10379ccb7`, `DeferredDocuments::defer`, at
+      `crates/mokly-static/src/comparison_deferred.rs:61-63`, holds a document
+      by its route only, unread. The writer renders it when the scan retains
+      it, at lines 73-77 and 87-90. A page or a Markdown document whose
+      `DocumentComparison` shows no frame element and no `base` element needs
+      no read for the scan. D can hold it by route until the scan ends.
+    - The writer must read a page or a Markdown document with a frame
+      element or a `base` element for the scan. D then holds its bytes, up to 16 MiB in memory
+      and the rest in the private stage. Or D drops the bytes and renders the
+      document again at the end when a reader embeds it.
+    - `docs/protocol/mokly-export.md:134-137` allows a hold of bytes only for
+      before documents that repeat a current document. A hold by route keeps
+      no bytes. So D changes that memory rule only when it holds the bytes of
+      a document that differs from its current page. The second render keeps
+      the rule, at the cost of one more render of each such document that a
+      reader embeds. In both cases D changes the page and Markdown document
+      case at `docs/protocol/mokly-comparison-serving.md:68-70`.
+    - In the example it removes the 2 unread Markdown snapshots of the older
+      base. It keeps the unread snapshots of unmarked Unmodified views outside
+      compared rows. Effort: Small.
 - **Left out:**
   - Render the before files on demand, as Serve does. A static host cannot
     render, so a comparison that it serves would fail.
@@ -237,26 +272,22 @@
   - [asset-copies-retain-payloads.md](./asset-copies-retain-payloads.md): the
     same copy loop in `write_before`, which copies fewer files when the
     build writes fewer.
-  - [marker-reads-head-twice.md](./marker-reads-head-twice.md): the same
-    function, `same_document`. Options B, C, and D here each drop its byte
-    check of pages and Markdown documents, and with it the head read at
-    `comparison_files.rs:104`. Options C and E of that item replace its head
-    reads with digests. The two fixes edit the same lines, so the second one
-    rebases on the first.
+  - [parallel-snapshot-renders.md](./parallel-snapshot-renders.md): its
+    option B reads the before documents of `write_before` through the ordered
+    stream, in the same document loop whose writes and deferral the options
+    here change. Neither item waits for the other.
   - [static-pane-deployment-mix.md](./static-pane-deployment-mix.md): the
     same loader, `packages/viewer/src/shell/comparison_documents.ts:129-133`,
     where one missing pane document fails the whole row. That item decides
     how a pinned pane stays in one deployment. Neither item waits for the
     other.
-  - [head-capture-overflow-renders-twice.md](./head-capture-overflow-renders-twice.md):
-    it counts the head read of `same_document` at `comparison_files.rs:104`
-    among the second renders of dropped head views. Options B, C, and D
-    here each drop the byte check of pages and Markdown documents, and with
-    it that read. Neither item waits for the other.
   - [css-evidence-skips-frame-documents.md](./css-evidence-skips-frame-documents.md):
-    its option C replaces the element list of the static embed scan in
+    since commit `916e7997d`, the static embed scan in
     `crates/mokly-static/src/comparison_embeds.rs`, which every option here
-    keeps, with a shared function. Neither item waits for the other.
+    keeps, reads the shared element list `source_attribute` in
+    `crates/mokly-html/src/embeds.rs`. Option C there builds on the shared
+    list to select the active source for CSS evidence and the static scan.
+    Neither item waits for the other.
   - [generation-layout-requirement.md](./generation-layout-requirement.md):
     options B, C, and D here each change the generation layout, and C also
     omits before resources and faces. If the user chooses option B there,
@@ -273,6 +304,16 @@
     Option B here also keys its snapshot rule to the `sameDocument` marker
     that this route match sets. A change here keeps that match. Neither item
     waits for the other.
+  - [frame-fact-defaults-to-skip.md](./frame-fact-defaults-to-skip.md): its
+    option B replaces `before_embed_markup`, which options B and D here use
+    to hold a document by route, at the same Skip decision,
+    `crates/mokly-static/src/comparison_files.rs:60`. Neither item waits for
+    the other.
+  - [base-only-fallback-copies.md](./base-only-fallback-copies.md): every
+    option here keeps the scan fallback that keeps every before snapshot.
+    Its option B narrows that fallback for an unresolvable `<base href>`,
+    and `before_embed_markup` then counts frame elements only. Neither item
+    waits for the other.
 - **Recommendation:** D. It removes the only unread snapshots that the
   measured example writes, those of pages and Markdown documents, at the
   smallest cost and within the bounded `DeferredDocuments`. B also removes
@@ -282,6 +323,7 @@
   value depends on the measurement of
   [snapshot-resource-copies.md](./snapshot-resource-copies.md).
 - **Action:** ask the user, because D changes the before side rule of
-  `docs/protocol/mokly-comparison-serving.md` and the memory rule of
-  `docs/protocol/mokly-export.md`, and no recorded decision covers the skip
-  of a snapshot whose bytes differ.
+  `docs/protocol/mokly-comparison-serving.md`, and no recorded decision
+  covers the skip of a snapshot whose bytes differ. D also changes the memory
+  rule of `docs/protocol/mokly-export.md` when it holds the bytes of such a
+  snapshot.

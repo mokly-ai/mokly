@@ -5,12 +5,13 @@
 - **Added:** 2026-11-16, from the branch
   `calummoore/mokly-base-usage-without-restore-g972`, a new problem that the
   options check of its plan found.
-- **Location:** `crates/mokly-compare/src/projection_removed.rs`,
-  `crates/mokly-graph/src/session.rs` and `session_render.rs`,
-  `crates/mokly-server/src/comparison_graph.rs`,
+- **Location:** `crates/mokly-compare/src/projection_removed.rs:84-95`,
+  `crates/mokly-graph/src/session.rs:191` and line 207,
+  `crates/mokly-graph/src/session_render.rs:150-153`,
+  `crates/mokly-server/src/comparison_graph.rs:205-214`, and
   `CapturedGeneration::render` in
   `crates/mokly-compare/src/capture_generation.rs`, and
-  `capture_with_bound` in `crates/mokly-server/src/comparison_capture.rs`.
+  `capture_with_bound` in `crates/mokly-compare/src/comparison_capture.rs`.
 - **Reason:** The branch that found this path moved only workspace input
   projection to the new usage read, and this path reads through `render`,
   whose source checks differ from that read.
@@ -42,8 +43,9 @@
   - `CapturedGeneration::render` reads `comparison_document`. For a kept
     view, that read decompresses the document and decodes its tree. For
     another view, it reads `comparison_document` of the source.
-  - Before commit `b513abd6d`, Serve ran the projection on acceptance and
-    again on publication of the ready state.
+  - Before commit `b513abd6d` of 2026-12-01, Serve ran the projection on
+    acceptance and again on publication of the ready state. Both calls
+    went through `crates/mokly-server/src/comparison_metadata.rs`.
   - Serve runs this projection once for each accepted classification. The
     accept path calls `comparison_metadata::prepare` at
     `crates/mokly-server/src/changes_execution.rs:154`, and `prepare` calls
@@ -54,8 +56,9 @@
     `changes_execution.rs:211-221` and
     `crates/mokly-server/src/changes_install.rs:33-35`. So `changes::project`
     skips a second projection, at `crates/mokly-server/src/changes.rs:186-191`.
-  - A static build with Changes runs the projection once, at
-    `crates/mokly-static/src/comparison_output.rs:28`.
+  - A static build with Changes runs the projection once, then writes one
+    historical detail file per removed entry in the comparison generation.
+    See `crates/mokly-static/src/comparison_output.rs`.
   - On 2026-11-16, `RenderGeneration::comparison_usage` was added in
     `crates/mokly-graph/src/types.rs`. Its default reads `comparison_document`.
     A capture returns the retained usage of a kept view without a restore, and
@@ -67,19 +70,23 @@
   - On a base without a capture, `render` checks more than
     `comparison_document`:
     - `Session::render` at `crates/mokly-graph/src/session.rs:207` runs the
-      document job `artifact`, at `crates/mokly-graph/src/session_render.rs:150`,
-      on the render worker pool. Its `finish_artifact`, at lines 59-99, walks
-      the public closure of the view again and checks the links. It wraps a
-      closure or link failure in `GraphError::Attempt` with the document
-      warnings.
+      document job `artifact` on the render worker pool, at
+      `crates/mokly-graph/src/session_render.rs:150-153`.
+      Its `finish_artifact`, at lines 59-99, walks the public closure of the
+      view again and checks the links. It wraps a closure or link failure in
+      `GraphError::Attempt` with the document warnings.
     - `Session::comparison_document` at
       `crates/mokly-graph/src/session.rs:191` checks only the links. It
       returns a link failure without that wrapper.
     - `FrozenResources` checks the document digest on both reads, at
-      `crates/mokly-server/src/comparison_graph.rs:207` and line 212.
+      `crates/mokly-server/src/comparison_graph.rs:205-214`.
     - Complete base validation walks every closure before the comparison
-      starts. It records each closure at
-      `crates/mokly-graph/src/session_collection.rs:79-80`.
+      starts. `crates/mokly-graph/src/session_collection.rs:64-80` runs the
+      capture jobs and records their closures.
+  - The `marker-reads-head-twice` follow-up proposed a cancellation check at
+    the start of `CapturedGeneration::comparison_document`. On 2026-12-02,
+    #671 removed the head reads. The cancellation proposal now lives in
+    [capture-restores-skip-cancel-check.md](./capture-restores-skip-cancel-check.md).
   - The performance task of 2026-11-16 that found this path required equal
     public output, errors, input change order, and capture memory bounds.
 - **Problem:** Each kept base view of a removed entry decompresses and
@@ -137,7 +144,14 @@
   - `plans/follow-ups/detail-view-match-copies.md`: it moves the view match at `projection_removed.rs:90-92` that this item's function holds.
   - `plans/follow-ups/duplicate-head-closure-walk.md`: the same code, the document job `artifact` and its closure walk in `crates/mokly-graph/src/session_render.rs`. Its option B lets a closure read walk the closure once. Option B here skips that document job for a removed entry over a base without a capture. The two fixes do not conflict.
   - `plans/follow-ups/removed-component-unproven-empty-lists.md`: the same function. Its options A and B check that the usage which `projection_removed::details` copies into each historical view is ready, before `projection_removed::workspaces` gives the usage lists. B, C and D here change how `details` reads that usage, so the check must read the value that the fix here produces.
-  - `plans/follow-ups/marker-reads-head-twice.md`: its option D adds a cancellation check at the start of `CapturedGeneration::comparison_document`, which this item names. Neither item waits for the other.
+  - `plans/follow-ups/capture-restores-skip-cancel-check.md`: the same loop of
+    `projection_removed::details`, whose reads can start after cancellation.
+    Its option A checks before each read in that loop. Its option B checks at
+    the start of `CapturedGeneration::comparison_document`, which this item
+    names. Its recommended option D uses a checking reader that covers the
+    loop with any read. Options B, C, and D here move the loop to a usage read,
+    which the check of its option B does not cover. Neither item waits for
+    the other.
 - **Recommendation:** C. It removes the restore and keeps every check and
   error of the current reads. B is simpler, and it gives a base without a
   capture the checks of a captured base. Choose B if the user accepts that

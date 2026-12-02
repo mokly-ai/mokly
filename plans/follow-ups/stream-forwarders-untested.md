@@ -128,6 +128,10 @@
     `schedule-comparison-tasks-unused.md` item recorded the wrapper defaults.
   - `plans/follow-ups/conductive-cloud-build-time-check.md`: its step 2
     records the output stage span. A dropped forwarder can slow that span.
+  - `plans/follow-ups/parallel-snapshot-renders.md`: its option B reads the
+    before documents of the comparison writer through
+    `schedule_comparison_stream` of the base capture, so it relies on the
+    stream forwards that A tests. Neither item waits for the other.
 - **Recommendation:** A. It is the best option that needs no approval. B
   removes the silent fallback, but it needs the user's approval first.
 - **Action:** fix after merge, apply A, because the forwarders are outside the

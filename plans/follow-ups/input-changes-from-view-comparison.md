@@ -6,8 +6,8 @@
   `calummoore/conductive-page-writes-at-full-cpu-998a`, option E of its first
   design call.
 - **Location:** `crates/mokly-compare/src/projection_inputs.rs:39`,
-  `crates/mokly-compare/src/comparison_consumer.rs:213`,
-  `crates/mokly-compare/src/comparison_types.rs:77`, and
+  `crates/mokly-compare/src/comparison_consumer.rs:221`,
+  `crates/mokly-compare/src/comparison_types.rs:81`, and
   `crates/mokly-static/src/comparison_details.rs:25`.
 - **Reason:** The fix keeps derived props in the comparison result, which a
   recorded call of 2026-11-16 rejected for a usage copy because of memory, so
@@ -39,10 +39,10 @@
   changed, the `inputChanges` of the detail. A base view that the 256 MiB base
   capture does not keep renders again for this read, unless the render cache
   holds it. Serve projects its details through the same code, at
-  `crates/mokly-server/src/changes_detail.rs:82` and
-  `crates/mokly-server/src/comparison_metadata.rs:55`. The view comparison
+  `crates/mokly-server/src/changes_detail.rs:110` and
+  `crates/mokly-server/src/comparison_metadata.rs:33`. The view comparison
   already holds every usage of both sides, from
-  `crates/mokly-compare/src/comparison_consumer.rs:213-228` to
+  `crates/mokly-compare/src/comparison_consumer.rs:221-236` to
   `affected::collect` at `crates/mokly-compare/src/comparison.rs:216`.
 - **Problem:** Conductive pull request #709 at `fa86dd8b1` with the base
   `9d94cdcc` has 6,868 views on each side, and each capture keeps 986. A timed
@@ -65,7 +65,11 @@
     them too. The carried props stay in the result until the end of
     `output.stage`, and in Serve for each kept classification. Measure their
     size on Conductive first. Add a test that compares the carried changes
-    with the read-based result. Effort: Large.
+    with the read-based result. B extends `Consumer::consume` in
+    `crates/mokly-compare/src/comparison_consumer.rs`. Commit `916e7997d`
+    added two facts of each document there in the same way, `same_document`
+    and the frame fact, now `before_embed_markup`, at lines 182-186. Effort:
+    Large.
   - **C.** Skip the base read when no entry-owned instance of the head view
     has a counterpart component, because the projection then lists no change.
     On Conductive, 1,238 of 6,868 head views have no entry-owned instance of
@@ -104,6 +108,11 @@
     stylesheet scheduler as its main caller.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: its option C
     adapts the same projection code in `comparison_details.rs`.
+  - `plans/follow-ups/capture-restores-skip-cancel-check.md`: its option A
+    adds a cancellation check before the base usage read at
+    `projection_inputs.rs:39`, which B removes and C skips for some views.
+    Its recommended option D checks that read through a checking reader of
+    the base. Neither item waits for the other.
 - **Recommendation:** B. It removes the 5,882 base documents of the
   measurement, and the comparison already holds both usages, so only the
   changed props stay longer.

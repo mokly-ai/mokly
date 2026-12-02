@@ -17,6 +17,7 @@ pub mod changes;
 mod comparison_deferred;
 mod comparison_details;
 mod comparison_embeds;
+mod comparison_facts;
 mod comparison_files;
 mod comparison_output;
 pub mod frame_probe;
