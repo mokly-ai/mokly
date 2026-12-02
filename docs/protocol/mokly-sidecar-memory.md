@@ -30,11 +30,27 @@ When a replacement's first check remains over the bound, emit one diagnostic
 line for that pressure episode. Further high checks increase the delay without
 repeating that line. A low sample permits a later episode to report again.
 
-The 500-render rule applies independently of the memory checks. Each render
-request and each [return warm-up](./mokly-sidecar-return-warmup.md#end) replay
-adds one to the render count of its process. The pool recycles a process after
-the render request that brings its render count to 500. A warm-up replay never
-brings the count to 500.
+In Serve, the 500-render rule applies independently of the memory checks. Each
+render request and each [return warm-up](./mokly-sidecar-return-warmup.md#end)
+replay adds one to the render count of its process. The pool recycles a process
+after the render request that brings its render count to 500. A warm-up replay
+never brings the count to 500. `build` and `publish` have no render-count rule,
+so only the memory checks recycle their sidecars.
+
+A sidecar of `build` and `publish` lets its V8 heap grow to at most twice its
+live size between collections, when its Node supports that setting. It sets no
+heap limit, so a render that fits today's heap still fits. When its Node does
+not support that setting, the sidecar keeps V8's default heap growth and prints
+nothing, and the memory checks still recycle it.
+
+Decision: one-shot commands recycle by memory alone, with a smaller heap growth.
+Rejected: the 500-render rule in `build` and `publish`, because a build of
+13,736 views restarted about 100 sidecars whose memory stayed bounded, and each
+restart repeats `describe` and loses compiled code. Rejected: V8's default heap
+growth without the rule, because it lets the heap grow to four times its live
+size, so sidecars reach 1 GiB within a few hundred renders. Rejected: a heap
+limit, because a render that needs more heap would fail where it works today,
+and a limit near the live heap makes V8 collect without pause.
 
 For direct native runs, `MOKLY_NODE_EXECUTABLE` must name the real Node binary
 when PATH supplies a launcher that starts Node as a child. A non-Node launcher
