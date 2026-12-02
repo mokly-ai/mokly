@@ -1,6 +1,6 @@
 # Remote render cache
 
-Status: Active. On branch `calummoore/remote-cache-feature-jkjb`, no pull request yet. The work spans two pull requests, one for each stage. The stage 1 pull request keeps this plan, and the stage 2 pull request deletes it, as the `plans` skill says. Cal answered decision 1 on 2026-12-02. Decisions 2 to 5 wait for Cal. No product code changes before Cal approves this plan.
+Status: Active. On branch `calummoore/remote-cache-feature-jkjb`, no pull request yet. The work spans two pull requests, one for each stage. The stage 1 pull request keeps this plan, and the stage 2 pull request deletes it, as the `plans` skill says. Cal answered decisions 1 and 5 on 2026-12-02. Decisions 2 to 4 wait for Cal. No product code changes before Cal approves this plan.
 
 Mokly renders each view of a catalogue to an HTML document. A cloud build runs
 the repository's own `mokly publish` in a fresh, one-shot sandbox. A pull
@@ -86,6 +86,15 @@ Contract owners:
   token writes; C, CI reads only; D, a GitHub Actions OIDC proof; and F, pull
   requests only, which was recommended. Reason, as the option states: CI
   gets full reuse on any CI provider that can limit a secret to a branch.
+- 2026-12-02, Cal, decision 5 of this plan: option E. The API stores and
+  serves cached documents from Google Cloud Storage for now, in a delivery
+  form that any store can serve: packs of entries, fetch URLs with byte
+  ranges, and an upload that ends with a commit request. The other options
+  were A, one object for each document through the API; B, signed Cloud
+  Storage URLs; C, signed R2 URLs; D, R2 behind a Cloudflare Worker; F, a
+  Standard Tier host; G, a cost gate for each entry; and H, Cloud CDN.
+  Reason, as the option states: a later move to B or C changes only the
+  receiver, and packs cut the write fee in every store.
 - These choices replace the decision at
   `docs/protocol/mokly-render-store.md:28-30` that keeps `build` and
   `publish` off the store. A render with unsupported inputs, such as the
@@ -171,22 +180,34 @@ user decision.
   A cache URL that the publication receiver advertises was not chosen,
   because the Plan request comes after the build, and receiver paths stay
   opaque to the CLI.
-- My call, 2026-12-01: the exchange moves documents in batches. One lookup
-  request lists the store keys of a side, and the receiver answers with the
-  keys that the caller's read scopes hold. Fetches and uploads carry many
-  documents in each request. One request for each document was not chosen,
-  because conductive has 6,884 views on each side.
+- My call, 2026-12-01, changed on 2026-12-02 by decision 5 E: the exchange
+  moves documents in batches. One lookup request lists the store keys of a
+  side. The receiver answers with the keys that the caller's read scopes
+  hold, grouped by pack, and each group gives a fetch URL and an optional
+  byte range. The CLI merges the ranges of one pack into as few requests as
+  it can. One request for each document was not chosen, because conductive
+  has 6,884 views on each side.
 - My call, 2026-12-01: after the graph preparation of a side knows its store
   keys, and before the first render of that side, the CLI fetches the held
   documents into the local store, within its bound. The base side fetches
   only the keys that the head fetch did not bring. Renders then read them as
   local hits, so the graph needs no remote reads. The fetch writes entries to
   disk in batches with a fixed buffer, so it adds no document memory.
-- My call, 2026-12-01: after the publication's Complete answer, the CLI
-  uploads the documents that this command rendered and that the lookup did
-  not find, from the local store. Each request has the 120-second limit of the
-  upload exchange, and the whole upload stops after 300 seconds. A cache
-  upload never delays or changes the publication result.
+- My call, 2026-12-01, changed on 2026-12-02 by decision 5 E: after the
+  publication's Complete answer, the CLI uploads the documents that this
+  command rendered and that the lookup did not find, from the local store,
+  in packs. An upload request names the size and the SHA-256 of each pack,
+  and its answer gives a URL and headers for each pack. The CLI writes each
+  pack, then sends one commit request with the byte range of each key in
+  each pack. Each request has the 120-second limit of the upload exchange,
+  and the whole upload stops after 300 seconds. A cache upload never delays
+  or changes the publication result.
+- My call, 2026-12-02, under decision 5 E: a pack is a sequence of complete
+  remote entries, at most 16 MiB in total. Each entry keeps its own header,
+  so a byte range of whole entries checks itself, and a pack has no header of
+  its own. 16 MiB keeps a pack far below the 64 MiB object cap of the file
+  store and the memory that the API gives one upload, and a conductive side
+  needs tens of packs, not thousands of objects.
 - My call, 2026-12-01: the CLI checks the format version, the Mokly version,
   the digest, and the store key of each fetched document before it stores it.
   It trusts the receiver for the content under a key, because a key names the
@@ -198,16 +219,16 @@ user decision.
 - My call, 2026-12-01: a remote entry holds one document with the lossless
   content of a render store document. Its header names the entry format
   version 1, the Mokly version, the store key, and the SHA-256 of the
-  payload. The format inventory lists it. Option E of decision 5 groups
-  entries in packs for storage and transfer.
+  payload. The format inventory lists it. Under decision 5 E, packs group
+  entries for storage and transfer.
 - My call, 2026-12-01: `--debug-timings` adds `cache.lookup`,
   `cache.fetch`, and `cache.upload` spans with their key, document, and byte
   counts. The command adds no ordinary output line, apart from the warnings.
 - My call, 2026-12-02: a lookup answer can give fetch and upload URLs on
   another origin, such as signed storage URLs. The CLI sends the bearer
   token only to the origin of the cache endpoint, and no credential to any
-  other origin. So a receiver can move its storage, as decision 5 asks,
-  without a new CLI release. The upload exchange keeps its rule that every
+  other origin. So a receiver can later serve its packs from signed storage
+  URLs, as options B and C of decision 5 do, without a new CLI release. The upload exchange keeps its rule that every
   URL shares the origin of its endpoint.
 - My call, 2026-12-02: the public GitHub Action at `.github/actions/publish`
   installs the CLI at a fixed path under `$RUNNER_TEMP`, named by its version,
@@ -221,7 +242,9 @@ user decision.
 
 - My call, 2026-12-01: the receiver routes live under
   `/v1/projects/{projectId}/render-cache`. The lookup answer gives the fetch
-  and upload URLs, as the Plan answer gives the Blob URLs.
+  and upload URLs, as the Plan answer gives the Blob URLs. Under decision 5
+  E, the routes are the lookup, the upload request, the pack write, the pack
+  read with a byte range, and the commit.
 - My call, 2026-12-02: the receiver has no route that lists keys or entries.
   A lookup names its keys, and only someone with the sources and the same
   Mokly build can compute them. So a cache read reveals nothing that the
@@ -250,36 +273,40 @@ user decision.
   default branch. A fixed right needs no edit flow, and the branch keeps the
   honest runs of other branches out of the shared CI scope when an admin
   gives one writer token to every job.
-- My call, 2026-12-01: entries live in the file store apart from the
-  `sha256/` publication blobs, with their own table and their own collector.
-  The `blobs` table counts references only through publication files
+- My call, 2026-12-01, changed on 2026-12-02 by decision 5 E: packs live in
+  the file store apart from the `sha256/` publication blobs, with their own
+  tables and their own collector. The `blobs` table counts references only
+  through publication files
   (`crates/mkc-db/migrations/202609271200_project_owned_blobs/up.sql:48-80`),
   so a separate store keeps publication blob collection unchanged. Decision 3
-  sets whether they get their own bucket. The table records the project, the
-  scope, the store key, the size, and the written and used times, for the
-  lookups, the bound, and the retention of decision 3. The migration has a
-  `down.sql` that reverses it. Project and workspace deletion remove the rows
-  at once, and the objects after the collector's grace and the version rules
-  of their bucket.
-- My call, 2026-12-01, for option A of decision 5: the API serves cache
-  entries only to bearer requests,
+  sets whether they get their own bucket. One table records each pack with
+  its project, scope, size, digest, and written and used times. Another
+  records each key with its pack and byte range. The bound and the retention
+  of decision 3 act on whole packs, and a read of any range of a pack updates
+  its used time. The migration has a `down.sql` that reverses it. Project and
+  workspace deletion remove the rows at once, and the objects after the
+  collector's grace and the version rules of their bucket.
+- My call, 2026-12-01, kept by decision 5 E: the API serves pack ranges
+  only to bearer requests,
   as `application/octet-stream` with `X-Content-Type-Options: nosniff`, and
   never to a cookie session. A cache entry is a compressed record for the
   CLI, not a publication file, so the rule that the app and the API never
   serve publication files (`docs/architecture/cloud.md:101-103`) still holds.
   A cache route on the catalogue server was not chosen, because that server
   serves only ready publications on their own hosts.
-- My call, 2026-12-01: the receiver checks only the size and the payload
-  digest of an entry. It parses nothing else, so a new Mokly entry format
-  needs no cloud change. Entries of an earlier Mokly build never match a new
-  key, and they age out. An entry is at most 64 MiB, the cap of the file
-  store. Cache requests share the upload memory budget of the API process,
-  and the lookup body has its own bound above the 16 KiB JSON limit.
+- My call, 2026-12-01, changed on 2026-12-02 by decision 5 E: the receiver
+  checks the size and the SHA-256 of each pack when it is written. At the
+  commit, it checks that each byte range lies inside its pack and that no two
+  ranges overlap. It parses no entry, so a new Mokly entry format needs no
+  cloud change. Entries of an earlier Mokly build never match a new key, and
+  they age out. Cache requests share the upload memory budget of the API
+  process, and the lookup and commit bodies have their own bounds above the
+  16 KiB JSON limit.
 - My call, 2026-12-01: no billing plan limits the cache, because billing
   defines no usage limit, as for builds. No route adds a rate limit for each
   project, as the upload routes have none.
 - My call, 2026-12-01: the daily maintenance command of the API collects the
-  expired and evicted entries, beside publication retention.
+  expired and evicted packs, beside publication retention.
 - My call, 2026-12-01: the Privacy Policy gains the cache as a stored data
   kind with the retention of decision 3, in the same change, as
   `docs/protocol/cloud/site-legal.md:101-102` requires.
@@ -520,6 +547,9 @@ Answered on 2026-12-02: Cal chose E.
     private render records that a publication does not hold.
   - An entry goes stale when the Mokly build or its sources change. A new
     key then replaces it, and the old entry is never read again.
+  - Under decision 5 E, the receiver keeps entries in packs of up to 16 MiB.
+    So the bound and the retention act on whole packs, and the entries of a
+    pack share its written and used times.
   - The publication bucket keeps object versions and a 7-day soft delete. It
     deletes an old version 30 days after it stops being current. So a deleted
     object stays stored about 37 more days.
@@ -633,6 +663,8 @@ Answered on 2026-12-02: Cal chose E.
   configuration, and no requirement covers it.
 
 ### 5. Where cached documents live, and how builds download them
+
+Answered on 2026-12-02: Cal chose E.
 
 - **Severity:** Medium. **Effort:** Medium.
 - **Source:** Design. Found on 2026-12-02, when Cal asked where Mokly Cloud
@@ -839,7 +871,7 @@ behaviour a later milestone builds starts with a status line that links that
 milestone. The Privacy Policy changes in Milestone 6 instead, because it
 describes the live service.
 
-- [ ] Record Cal's answers to decisions 2 to 5 in this plan, with their
+- [ ] Record Cal's answers to decisions 2 to 4 in this plan, with their
       dates. When an answer needs another screen, such as options C and D of
       decision 4, add its mockups to Milestone 1 first.
 - [ ] `docs/protocol/mokly-render-store.md`: `build` and `publish` read and
@@ -857,13 +889,14 @@ describes the live service.
 - [ ] `docs/protocol/mokly-terminal-cache.md`: the warnings of the cache
       exchange.
 - [ ] A new page `docs/protocol/mokly-render-cache-exchange.md`: the
-      configuration, the lookup, fetch, and upload requests, the URL and
-      credential rules, the bounds and time limits, the entry checks, the
-      faults, and the scope rules that a receiver applies.
+      configuration, the lookup with its packs and byte ranges, the upload
+      request, the pack writes, the commit, the URL and credential rules, the
+      bounds and time limits, the entry checks, the faults, and the scope
+      rules that a receiver applies.
 - [ ] `docs/protocol/mokly-upload.md`: `--cache-endpoint` and
       `MOKLY_CACHE_ENDPOINT` of `publish`.
 - [ ] `docs/protocol/mokly-format-versions.md`: the remote render cache
-      entry, version 1.
+      entry and pack, each version 1.
 - [ ] When decision 4 takes option F,
       `docs/protocol/mokly-configuration.md`: the cache version field, and
       the store key that covers it.
@@ -872,8 +905,8 @@ describes the live service.
 - [ ] A new page `docs/protocol/cloud/render-cache.md`: the routes, the
       authorization by build grant and project token, the scopes and the
       writer right of decision 1, the storage, bound, and retention of
-      decision 3, the recovery of decision 4, the download path of decision
-      5, and deletion with the project and the workspace.
+      decision 3, the recovery of decision 4, the packs and routes of
+      decision 5, and deletion with the project and the workspace.
 - [ ] `docs/protocol/cloud/platform-model.md` and
       `docs/protocol/cloud/settings-dialog.md`: the writer right of a project
       token, who sets it, and the token screens of Milestone 1.
@@ -909,7 +942,8 @@ renders at most once per command while the store has room.
       build would fetch, and their egress cost under the answer to the
       download decision, decision 5. Find out where E2B runs, because a read
       from the bucket's own region is free. When the cost passes the sandbox
-      time that the cache saves, raise that decision again with the numbers.
+      time that the cache saves, add a follow-up item, with the numbers, that
+      moves the packs to signed URLs under option B or C of decision 5.
 - [ ] Record the free disk of a `mokly-build-v10` sandbox, which needs E2B
       access. The E2B API gives the template a disk of 23,105 MB in total,
       and the swap file takes 4 GiB of it. Check that the store's peak use
@@ -978,10 +1012,13 @@ Add the open cache exchange to `publish`.
 - [ ] Look up each side's store keys after its graph preparation, fetch the
       held documents into the local store before its first render, and check
       each fetched entry.
+- [ ] Fetch the byte ranges of the lookup answer, with the ranges of one pack
+      merged into as few requests as possible, and check each entry of each
+      range.
 - [ ] Upload the rendered documents that the lookup did not find, after the
-      Complete answer, within the time limits.
-- [ ] Use the delivery form of decision 5, such as packs with byte ranges and
-      a commit request under its option E.
+      Complete answer, within the time limits: packs of whole entries up to
+      16 MiB, the upload request, the pack writes, and the commit request
+      with the byte range of each key.
 - [ ] Apply the fault rules and the warnings, and add the `cache.*` spans.
 - [ ] Reuse the HTTP adapter, the certificate trust, the retries, and the
       secret redaction of `mokly-publish`.
@@ -998,6 +1035,10 @@ Add the open cache exchange to `publish`.
         one warning, and the publication succeeds.
   - [ ] The upload sends only the documents that the lookup did not find,
         and a failed upload leaves the exit status at 0.
+  - [ ] The commit names each uploaded key once, with a byte range inside its
+        pack, and no pack passes 16 MiB.
+  - [ ] A fetched range that holds a damaged entry keeps the other entries
+        of the range, and renders only the damaged entry's view.
   - [ ] The token never appears in the output of a cache fault, and never
         reaches a URL on another origin.
 - [ ] Regenerate the cloud contract fixtures with
@@ -1019,12 +1060,13 @@ authorization. This milestone has no screen work.
 - [ ] Add the store queries: the lookup by keys and read scopes, the writes,
       the used times, the bound eviction, the retention, and the deletion
       with the project and the workspace.
-- [ ] Store entries apart from the publication blobs, under decisions 3 and
-      5, in Terraform and in the file store binding. Collect them in the
-      daily maintenance command after a grace.
-- [ ] Add the lookup, fetch, and upload routes: the operations, the bearer
-      policy, the body bounds, the utoipa paths with their reasons, and the
-      generated OpenAPI document through `cargo xtask openapi`.
+- [ ] Store packs apart from the publication blobs, under decision 3, in
+      Terraform and in the file store binding. Collect them in the daily
+      maintenance command after a grace.
+- [ ] Add the lookup, upload request, pack write, pack read with a byte
+      range, and commit routes: the operations, the bearer policy, the body
+      bounds, the utoipa paths with their reasons, and the generated OpenAPI
+      document through `cargo xtask openapi`.
 - [ ] Add the writer right and its branch to the token create and list
       routes, with their reasons, and regenerate the app's API types.
 - [ ] Authorize a build grant while its attempt runs with a live lease.
@@ -1034,8 +1076,8 @@ authorization. This milestone has no screen work.
 - [ ] Apply decision 4 when its answer needs a route.
 - [ ] Update `apps/site/src/content/legal/privacy.md` and
       `docs/protocol/cloud/site-legal.md` with the cache, its retention, the
-      days that its storage keeps deleted objects, and its provider under
-      decision 5.
+      days that its storage keeps deleted objects. Under decision 5 E, the
+      provider stays Google Cloud.
 - [ ] Update `docs/guides/ci/project-tokens.md` and
       `apps/site/src/content/docs/cloud/settings.md`: the writer right, and
       how to keep a writer token in a secret that only default-branch jobs
@@ -1050,14 +1092,16 @@ authorization. This milestone has no screen work.
         shared CI scope, also when it declares the default branch. A writer
         token that declares another branch writes only that branch's CI
         scope. A cloud build never reads a CI scope.
-  - [ ] Postgres tests: the lookup of read scopes only, eviction above the
-        bound, retention, project deletion, and a `down.sql` that reverses
-        `up.sql`.
-  - [ ] API tests: a lookup, fetch, and upload round trip with a build
-        grant, a refused cookie session, the response headers, and the body
-        bounds.
-  - [ ] A collector test: deleted entries lose their objects after the
-        grace, and publication blobs under `sha256/` stay.
+  - [ ] Postgres tests: the lookup of read scopes only, the eviction of
+        whole packs above the bound, retention, project deletion, and a
+        `down.sql` that reverses `up.sql`.
+  - [ ] API tests: a lookup, upload request, pack write, commit, and ranged
+        read round trip with a build grant. A pack with a wrong size or
+        digest, and a commit with a range outside its pack or with ranges
+        that overlap, are refused. Also a refused cookie session, the
+        response headers, and the body bounds.
+  - [ ] A collector test: deleted packs lose their objects after the grace,
+        and publication blobs under `sha256/` stay.
 - [ ] Update the READMEs of `mkc-api`, `mkc-store-pg`, and
       `mkc-publications`.
 - [ ] Remove or narrow each status line that links this milestone.
