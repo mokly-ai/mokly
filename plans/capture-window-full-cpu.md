@@ -1,6 +1,6 @@
 # Captures at full CPU
 
-Status: Active. On branch `calummoore/conductive-captures-at-full-cpu-75ve`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. Decisions 1 and 2 wait for the performance orchestrator. No product code changes before its answer.
+Status: Active. On branch `calummoore/conductive-captures-at-full-cpu-75ve`, no pull request yet. The pull request that completes the work deletes this plan, as the `plans` skill says. The performance orchestrator answered decisions 1 and 2 on 2026-12-02.
 
 `mokly build` and `mokly publish` with Changes render every view of the head
 and of the base once in a capture, before the comparison and the output. On
@@ -56,6 +56,29 @@ Main at 41d89192c, release core, a 4 vCPU workspace machine with about
   1,154 s: its captures were about 60 s shorter, and its single-render later
   phases, which these changes do not touch, varied by more than that between
   runs.
+
+## User decisions
+
+Answered on 2026-12-02 by the performance orchestrator, under Cal's
+performance delegation. It also approved the design calls and the file list.
+
+- Decision 1: option E, with the proposed protocol text for
+  `docs/protocol/mokly-comparison-serving.md` as written. Conditions: a test
+  pins the kept set, the same views whatever order the renders end in, with
+  and without a trim; a test shows that a view that cannot fit frees its
+  window slot at once and keeps its validation facts; the byte proof on
+  Conductive #709 shows today's kept set. The other options were A, B, C,
+  and D below.
+- Decision 2: option F, with the proposed protocol text for
+  `docs/protocol/mokly-sidecar.md` and `docs/protocol/mokly-sidecar-memory.md`
+  and one more sentence for a Node without the flag. Conditions: the sidecar
+  detects the flag before it sets it; without the flag it prints nothing and
+  keeps V8's default growth; standard error stays as on `main` in both cases;
+  Serve keeps the 500-render rule and its heap settings; the 1 GiB memory
+  recycle stays in `build` and `publish`. The other options were A, C, E,
+  and G below.
+- Memory: keep the short-lived early-render pool, because the 8-thread pool
+  lowered the lowest MemAvailable by 213 MiB.
 
 ## Design calls
 
@@ -120,9 +143,7 @@ Design calls of 2026-12-02, my calls:
 - **Recommendation:** E. It frees the slots with no second read and keeps the
   kept set deterministic. The options check recommended it over my first
   choice, B.
-- **Action:** ask the user, because E changes the capture rule in
-  `docs/protocol/mokly-comparison-serving.md`. The proposed text:
-  `.context/captures-full-cpu/protocol-text.md`.
+- **Action:** answered on 2026-12-02: E. See "User decisions".
 
 ### 2. Sidecar restarts in build and publish
 
@@ -170,35 +191,55 @@ Design calls of 2026-12-02, my calls:
 - **Recommendation:** F. It removes the restarts without a new way for a
   render to fail. C is the measured fallback when you accept that failure
   mode.
-- **Action:** ask the user, because every option except A changes the
-  500-render rule of `docs/protocol/mokly-sidecar-memory.md` and
-  `docs/protocol/mokly-sidecar.md`. The proposed text:
-  `.context/captures-full-cpu/protocol-text.md`.
+- **Action:** answered on 2026-12-02: F. See "User decisions".
 
-## Milestone 1: Design calls and decision 1
+## Milestone 1: Documentation and protocol
 
 Depends on: none
 
-- [ ] Red tests for the window, the early-render pool, and the parallel
-      stylesheet reads, then the code, in `crates/mokly-graph`,
-      `crates/mokly-compare`, `crates/mokly-server`, and `crates/mokly-cli`.
-- [ ] The protocol text of decision 1, after the answer.
-- [ ] Update the crate READMEs.
+- [ ] Apply the approved text of decision 1 to
+      `docs/protocol/mokly-comparison-serving.md`.
+- [ ] Apply the approved text of decision 2 to `docs/protocol/mokly-sidecar.md`
+      and `docs/protocol/mokly-sidecar-memory.md`, with the sentence for a
+      Node without the flag.
 
-## Milestone 2: Decision 2
+## Milestone 2: Capture window and stylesheet reads
 
-Depends on: none
+Depends on: 1
 
-- [ ] The protocol text of the answer, then red tests and the code in
-      `crates/mokly-sidecar`, `crates/mokly-cli`, and, for F,
-      `packages/mokly/src/sidecar.ts`.
+- [ ] Red tests: the kept set is the same whatever order the renders end in,
+      with and without a trim; a view that cannot fit frees its window slot at
+      once and keeps its validation facts; a collector without the new method
+      keeps today's slot hold.
+- [ ] Decision 1 in `crates/mokly-graph` (`collection.rs`,
+      `collection_jobs.rs`, `session_collection.rs`),
+      `crates/mokly-compare/src/capture_collection.rs`, and the forward in
+      `crates/mokly-server/src/comparison_collector.rs`.
+- [ ] Red test, then the parallel stylesheet reads in
+      `crates/mokly-compare/src/capture_styles.rs`: route-order retention and
+      the first failure in route order.
 
-## Milestone 3: Proof, commit, review, and pull request
+## Milestone 3: Early renders and restarts in build and publish
 
-Depends on: 1, 2
+Depends on: 1
+
+- [ ] Red tests, then the short-lived early-render pool in `build` and
+      `publish` (`crates/mokly-cli/src/capture_workers.rs`,
+      `render_runtime.rs`, `static_setup.rs`).
+- [ ] Red tests, then decision 2: memory-only recycling in `build` and
+      `publish` (`crates/mokly-sidecar`), the heap growth request in the
+      sidecar environment, and the detection and setting in the sidecar
+      (`packages/mokly/src/sidecar.ts` and a new module beside it).
+- [ ] Update the READMEs of `mokly-graph`, `mokly-compare`, `mokly-cli`, and
+      `mokly-sidecar`, and `packages/mokly/README.md` when it names the rule.
+
+## Milestone 4: Proof, commit, review, and pull request
+
+Depends on: 2, 3
 
 - [ ] Strict byte comparison of the full Conductive output and of
-      `examples/basic` against main, with the same terminal output.
+      `examples/basic` against main, with the same stdout and stderr lines;
+      equal kept-view counts and bytes of both captures in a timed run.
 - [ ] Three interleaved untimed pairs with memory and swap counters.
 - [ ] Targeted tests, the repository suite, and the complete gate.
 - [ ] Commit and push, then send the SHA for the official check.
