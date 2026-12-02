@@ -115,6 +115,7 @@
     fix. That item adds the missing return entries among the open items, and
     option C here makes the item check report a new one-way link.
 - **Recommendation:** B. One rule covers every case of the reviews of one
-  change.
+  change. C best protects the codebase, because it also finds a return entry
+  that the writer of a change missed.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.
