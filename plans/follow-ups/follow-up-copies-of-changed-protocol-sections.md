@@ -48,5 +48,6 @@
   - [follow-up-list-hides-item-choices.md](./follow-up-list-hides-item-choices.md): the same code. Its options B and D change the list of `follow-ups.sh`, which option B here extends.
   - [follow-up-list-approval-state.md](./follow-up-list-approval-state.md): the same code. Its option B changes the list of `follow-ups.sh`, which option B here extends.
   - [follow-up-effort-grade-mismatch.md](./follow-up-effort-grade-mismatch.md): the same code. Its option C changes the score of `follow-ups.sh`, which option B here extends.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same page. Its option B changes the item check of `follow-up-items.md`, beside the sections that option B here changes.
 - **Recommendation:** B. It finds the copies to check at each change, without a manual search.
 - **Action:** ask the user, because B changes two rules and a script of the shared skills of every repository that uses them.

@@ -90,6 +90,7 @@
     the same page, `skills/plans/references/follow-up-items.md`. One pull
     request can change that page for both items.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): another change to "Keeping an item current" in the shared `plans` skill.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same cause, facts added to an item. Its option B limits the **Reason** and the **Action** that such facts make longer, and it changes the item check of the same page.
 - **Recommendation:** B. One rule covers every case of the reviews of one
   change.
 - **Action:** ask the user, because B changes the shared skills of every

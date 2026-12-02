@@ -32,6 +32,8 @@
   - A token in frame addresses, because tokens never go in URLs.
 - **Wider fix:** E, because no read meets an expired cookie while the session lives.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, same cookie. Option A there and option B here change the same cookie string at `response.rs:183` and the same "Private Access" rule of `docs/protocol/cloud/catalogue-hosting.md`.
+- **Related:**
+  - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, same cookie. Option A there and option B here change the same cookie string at `response.rs:183` and the same "Private Access" rule of `docs/protocol/cloud/catalogue-hosting.md`.
+  - [viewer-hover-keeps-instance-after-error.md](./viewer-hover-keeps-instance-after-error.md): the same code. Its option B sends the frame errors that the viewer drops today to `onError`, which would make the first **Left out** line here false.
 - **Recommendation:** D. It renews right before each read that needs the cookie, works after a tab sleeps, and keeps the five-minute limit. E protects the code best.
 - **Action:** ask the user, because D adds a renewal rule at the catalogue boundary that no requirement covers.

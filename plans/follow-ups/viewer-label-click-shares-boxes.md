@@ -23,6 +23,8 @@
 - **Left out:** None.
 - **Wider fix:** B. Every box that reaches a host through instance events passes one copy.
 - **Previous examples:** `packages/frame/src/adapters/same_origin_mount.ts:66-69` and its `run` copy every event and result with `structuredClone`, so a host cannot edit the probe's kept measurement.
-- **Related:** `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: its fix also edits `host_bridge_events.ts`.
+- **Related:**
+  - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: its fix also edits `host_bridge_events.ts`.
+  - [probe-highlight-double-measurement.md](./probe-highlight-double-measurement.md): the same code. Its option A adds a failed-list path through `inspection_layer.tsx` and `host_bridge_events.ts`, the files that the options here edit.
 - **Recommendation:** B. One place covers both instance callbacks, where A misses hover and C must know each callback's shape.
 - **Action:** fix after merge, apply B, because it is outside that branch's diff.

@@ -55,6 +55,7 @@
   would leave the repository, and a later change could repeat them.
 - **Wider fix:** A. One listed kind keeps every later record correct.
 - **Previous examples:** none outside these records.
+- **Related:** [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same file. Its option B changes the **Reason** and **Action** placeholders of `skills/plans/templates/follow-up.md`, to which option A here adds a kind.
 - **Recommendation:** A. It keeps the records where speed work looks first,
   and it stops them from counting as open work.
 - **Action:** ask the user, because option A changes the shared `plans`

@@ -76,9 +76,11 @@
 - **Previous examples:** The 16 items above. The first round of the review of
   `calummoore/mokly-cheaper-sidecar-describe-dlz0` found the same mismatch in
   `plans/follow-ups/prepare-only-describe.md`, and that branch fixed it.
-- **Related:** `plans/follow-ups/follow-up-code-lists-go-stale.md`: another
-  rule for the shared `plans` skill from the same review. The two can change
-  the skill in one pull request.
+- **Related:**
+  - `plans/follow-ups/follow-up-code-lists-go-stale.md`: another rule for the
+    shared `plans` skill from the same review. The two can change the skill in
+    one pull request.
+  - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same file. Its option B changes the **Reason** and **Action** placeholders of `skills/plans/templates/follow-up.md`, whose grade line option B here changes.
 - **Recommendation:** B. It fixes the 15 open items and prevents new cases
   with one sentence. C best protects the scores, but it changes a shared
   script.

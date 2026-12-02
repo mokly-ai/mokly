@@ -1,10 +1,9 @@
-# Eleven items and two docs need text fixes
+# Ten items, two docs, one comment need fixes
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from rounds 1 and 2 of the review of `calummoore/perf-follow-ups-uoil`, their finding checks, and their fixes: problems outside the scope.
 - **Location:**
-  - `plans/follow-ups/canvas-touch-pinch-over-frames.md:24`
   - `plans/follow-ups/marked-scope-read-reuse.md:29` to line 31, line 94, and line 114
   - `plans/follow-ups/head-capture-overflow-renders-twice.md:37` to line 38, and line 42 to line 44
   - `plans/follow-ups/conductive-cloud-build-time-check.md:22` to line 23, and line 96 to line 98
@@ -30,11 +29,13 @@
   - **Second render:** a render in the assembly of `mokly build` or `mokly publish` of a view that neither the head capture nor the render cache holds.
 - **Background:**
   - The free probe bytes:
-    - `docs/protocol/mokly-frame-probe.md` caps the frame probe at 12,288 bytes.
+    - On 2026-12-01, `docs/protocol/mokly-frame-probe.md` capped the frame probe at 12,288 bytes.
     - #634 at 10:45:39Z on 2026-12-01 left the probe at 12,285 bytes. That left 3 bytes free.
-    - #633 at 11:26:58Z on the same day cut the probe to 12,251 bytes, as `crates/mkc-mokly-contract/fixtures/inventory.json` records. That leaves 37 bytes free.
-    - Option **A** of `canvas-touch-pinch-over-frames.md:24` says "The probe needs about 300 more bytes, and it has 3 bytes free under its cap, so the cap rises again."
-    - The cap still rises, because 300 bytes do not fit in 37.
+    - #633 at 11:26:58Z on the same day cut the probe to 12,251 bytes, as `crates/mkc-mokly-contract/fixtures/inventory.json` recorded then. That left 37 bytes free.
+    - Option **A** of `canvas-touch-pinch-over-frames.md` said "The probe needs about 300 more bytes, and it has 3 bytes free under its cap, so the cap rises again."
+    - The cap still had to rise, because 300 bytes do not fit in 37.
+    - Also on 2026-12-01, Cal chose option B of decision 4 of the element inspection plan, "grow as needed". A change that needs more room raises the probe budget to the measured size of the built probe, rounded up to the next 256 bytes, without a user decision.
+    - On 2026-12-02 the branch `calummoore/json-data-views-mm0d` wrote option A of `canvas-touch-pinch-over-frames.md` again under that rule. So this item no longer fixes that sentence.
   - The reuse of a marked Serve edit compile:
     - Before #413, "Capture Modes" in `docs/protocol/mokly-sidecar-recipes.md` said that a `serveEdit` request "records no reuse evidence and no capture witnesses".
     - #413 on 2026-11-20 and #501 on 2026-11-24 changed that rule. The section now says that a `serveEdit` request "records no capture witnesses".
@@ -93,12 +94,11 @@
     - Those figures are exclusive owner weights of the arm of the branch of #413. That profile ran on a local `mokly-ai/mokly-cloud` checkout at `55972c860`.
     - The profile ran before the final allocation round of that branch. So the owner shares after that round are unknown. The profile also predates #501 of 2026-11-24 and #596.
     - Its sample weights estimate time. The sampling also perturbs the durations.
-- **Problem:** Nine items keep fifteen sentences that the code, later merges, or experiment D made false. A budget page, a script comment, and two items say "pass" for a value above a limit. The runbook gives no time for the main-preview release of `mokly-build-v11`, and one item leaves out a profile that another item records.
-- **Impact if no action:** A reader of the items plans with facts that the fixture, the code, or the preload record no longer holds. A reader of the docs can misread a budget result or the date of the v11 switch of main-preview.
+- **Problem:** Eight items keep fourteen sentences that the code, later merges, or experiment D made false. A budget page, a script comment, and two items say "pass" for a value above a limit. The runbook gives no time for the main-preview release of `mokly-build-v11`, and one item leaves out a profile that another item records.
+- **Impact if no action:** A reader of the items plans with facts that the code or the preload record no longer holds. A reader of the docs can misread a budget result or the date of the v11 switch of main-preview.
 - **Root question:** How do these items and docs give the facts that the code and the runs hold today?
 - **Options:**
   - **A.** Correct each line in one branch, as the list below says. Cost: the next change of a protocol section can leave new stale copies, because no tool lists them. Effort: Small.
-    - Give 37 free probe bytes since #633.
     - Say what a marked compilation records and keeps since #413 and #501.
     - Limit the `extends` sentence to `ConfigInputs`.
     - Name the fallback of `configuredLayout`.
@@ -115,7 +115,7 @@
     - In the evidence of `marked-scope-read-reuse.md`, add the owner profile of 2026-11-20, with its date, its limits, and the item that records it.
   - **B.** Do A. Also apply option B of [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md) in the same branch. Cost: B waits for the user's answer to that item, because that option changes the shared skills. Effort: Medium.
 - **Left out:** Change nothing. It fails the goal, because the false facts stay. Fewer than three approaches are real, because each line is right or wrong.
-- **Wider fix:** B, for the copies of protocol sections. B does not cover the copies of the fixture, of the code, or of the preload record. For the docs, the `documentation` skill already holds the wider fix.
+- **Wider fix:** B, for the copies of protocol sections. B does not cover the copies of the code or of the preload record. For the docs, the `documentation` skill already holds the wider fix.
 - **Previous examples:**
   - [follow-up-text-errors-2026-11-22.md](./follow-up-text-errors-2026-11-22.md) and [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md) hold earlier sets of text errors in follow-up items.
   - On 2026-12-01 the review of the same branch found "passed" for "above its budget" in `shard-spread-budget-values.md`. The branch fixed it.

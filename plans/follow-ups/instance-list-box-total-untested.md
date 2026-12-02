@@ -1,0 +1,48 @@
+# No runtime test reaches the instance list total
+
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-12-02, from `calummoore/json-data-views-mm0d`, the finding check of finding 84 of review round 1 of Milestone 5, outside the scope.
+- **Location:** `packages/frame/src/probe/inspection.ts:24-39` (`measure`), `packages/frame/src/probe/box_budget.ts:1-11`, `packages/frame/tests/probe_elements.test.ts:151-194`, `tests/probe_schema.test.ts:226-231`
+- **Reason:** The total check of the instance list and its missing test are older than the branch that found the gap, which only moved the check.
+
+- **Terms:**
+  - **Instance list:** the boxes of every range of every component instance in one frame, which `runtime.__list()` returns and `measure` in `inspection.ts` builds.
+  - **Element list:** the boxes of the listed element numbers, which `runtime.__listElements` returns and `list` in `packages/frame/src/probe/elements.ts` builds.
+  - **Boundary pair:** two test cases at one limit. A result exactly at the limit passes, and a result one box over it fails with `limit`.
+- **Background:**
+  - `docs/protocol/mokly-frame-probe-wire.md:93-99` allows at most 64 boxes for each range and 8,192 boxes for each list. A larger result fails with `limit`, and the frame never cuts a list short.
+  - `measure` (`inspection.ts:24-39`) makes one budget for each list at line 27. For each range, it checks the range at line 33 and adds its boxes to the total at line 34.
+  - `box_budget.ts` holds both checks. `checkBoxEntry` throws `limit` above 64 boxes (lines 1-3). `boxListBudget` returns a counter that throws `limit` when the total passes 8,192 (lines 5-11).
+  - The element list calls the same two functions (`elements.ts:98` and `elements.ts:101-102`). The review fixes of 2026-12-02 moved both lists to these shared functions.
+  - The element list has a boundary pair: the test "an element list accepts 1,024 numbers with 8,192 boxes and rejects the next box" (`packages/frame/tests/probe_elements.test.ts:151-194`). In it, 128 elements hold 64 boxes each and the others none, and the list returns 8,192 boxes. Then one more element gets one box, and the list fails with `limit`.
+  - The boxes of that pair are 1 by 1 pixel, 8 pixels apart in a row and 4 pixels apart between rows, so that no box covers another and the cover check stays fast. In a scratch run on 2026-12-02, the pair took about 0.19 s.
+  - No runtime test reaches the 8,192-box total of the instance list. The test "inspection overflow preserves marked link navigation" (`packages/frame/tests/probe_runtime.test.ts:184-220`) reaches only the 64-box limit of one range.
+  - The wire schema test at `tests/probe_schema.test.ts:226-231` checks the same total with 128 and 129 ranges of 64 boxes. It checks the host's validation of a `boundaries` message, at `packages/frame/src/probe/schema.ts:152`, not the frame.
+  - The total check is older than the branch that found the gap. On `main` at `41d89192c`, `inspection.ts:30` held `if (boxes.length > 64 || count > 8192) throw "limit";`, and no runtime test reached the total.
+  - The shared budget changes the value of a new test. The element pair already fails when a change moves the number or the comparison in `box_budget.ts`. A test of the instance list adds only the call site in `measure`: a dropped call, a budget made for each instance and not for each list, or a wrong count.
+  - `runtimeFixture` (`packages/frame/tests/probe_runtime_fixture.ts:47-53`) takes the frame metadata as its third argument. The metadata needs `ranges` and `links: []`, as in `packages/frame/tests/probe_runtime.test.ts:185-188`. For 129 ranges, `ranges` holds 129 entries of `[key, null]`.
+  - Range `r-n` is the part of the body between `<!--mokly-instance:start id="r-n" instance="{key}"-->` and `<!--mokly-instance:end id="r-n"-->`. The ids run from `r-0` to `r-128` in order, and each range closes before the next one opens, because a range with the parent `null` must start at the top level. `packages/frame/src/probe/ranges.ts:28-46` checks this and fails with `invalid-boundary` otherwise.
+  - `packages/frame/tests/probe_runtime.test.ts` has 285 lines. The repository gate caps a changed TypeScript file at 300 lines.
+- **Problem:** No runtime test reaches the 8,192-box total of the instance list. A change in `measure` that drops the total check, or that counts each instance apart, passes every test of the gate.
+- **Impact if no action:** A later change can let the instance list return more than 8,192 boxes, or reject a valid list, and the gate stays green.
+- **Root question:** How does the gate catch a change that moves the instance list's 8,192-box total in either direction?
+- **Options:**
+  - **A.** Add a boundary pair for the instance list in a new test file under `packages/frame/tests/`. Give 128 ranges 64 boxes each and one more range none, call `runtime.__list()`, and assert a list of 8,192 boxes. Then give the last range one box, and assert that `runtime.__list()` fails with `limit`. Build the boxes as the element pair does, so that no box covers another. Effort: Small.
+- **Left out:**
+  - Change nothing. Since 2026-12-02 the element pair catches a change of the number or the comparison in `box_budget.ts`, but a dropped or misplaced call in `measure` still passes every test, so it fails the goal.
+  - A unit test of `box_budget.ts` alone, because it fails the goal for the same reason, and the element pair already covers those functions.
+  - A test that checks the calls of `measure` to the budget with a mock, because it tests how the code works, not what the list returns.
+  - A browser test, because it adds layout work to a count that does not depend on layout.
+  - One definition of the limits for the runtime lists and the host-side wire schema, because a removed call in `measure` still passes without a case.
+  - A property test over random box counts, because it is a test for the class, which needs the user, and the pair already pins the limit on both sides.
+  - Only A meets the goal, because only a case that runs `measure` can catch a change at its call site.
+- **Wider fix:** None. Since 2026-12-02 one shared budget in `box_budget.ts` holds both limits for both lists. Only the call sites stay outside it, and A adds the test of the one call site that no test reaches.
+- **Previous examples:**
+  - On 2026-12-02 the review of the same branch found the same gap in the element list: a change that removed its total check left every element-list test passing. The fix added the element pair and the shared budget.
+  - `tests/probe_schema.test.ts:226-231` pins the same total on the host side with a pair of 128 and 129 ranges.
+- **Related:**
+  - [element-pick-ends-on-instance-box-limit.md](./element-pick-ends-on-instance-box-limit.md): the same code. Its option B keeps the 8,192-box total of the instance list only for explicit full lists, such as the `runtime.__list()` that A calls. So A stays valid under B, and it guards the change of `measure` that B makes. Add A before B, or with it.
+  - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): the same function. Its fix changes how `measure` gets the boxes of each range, and A runs that work for up to 8,193 boxes. With boxes that do not overlap, the count of A does not depend on that fix.
+- **Recommendation:** A. It is the one approach that catches a change at the call site in `measure`, and it repeats the element pair at a second entry point.
+- **Action:** fix after merge, apply A, because the gap is older than the branch that found it, which only moved the check into `box_budget.ts`.
