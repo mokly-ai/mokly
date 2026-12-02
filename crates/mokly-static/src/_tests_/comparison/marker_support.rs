@@ -4,13 +4,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
 use mokly_catalogue::html_input::DeliveredHtml;
+use mokly_compare::comparison_types::{DocumentComparison, EntryClassification, ViewKey};
 use mokly_graph::cache::Artifact;
 use mokly_graph::closure::GeneratedResourcesMock;
 use mokly_graph::key::NodeKey;
 use mokly_graph::types::{DocumentPlan, RenderGenerationMock};
 use mokly_html::{composition::Composed, parse, serialize};
-use mokly_model::axes::{ColorScheme, Viewport};
+use mokly_model::axes::{ColorScheme, EntryKind, Viewport};
 use mokly_model::catalogue::{EntryContent, VisualEntry};
+use mokly_model::evidence::ViewEvidence;
+use mokly_model::review::ReviewState;
 use mokly_model::review_affected::ReviewSide;
 use mokly_model::routes;
 use mokly_model::usage::CatalogueUsage;
@@ -89,10 +92,7 @@ pub(super) fn generation(
                 use_case_paths: vec![],
             }
         };
-        let route = viewport.map_or_else(
-            || routes::document(path, LIGHT),
-            |viewport| routes::view(path, viewport, LIGHT),
-        );
+        let route = route(path, viewport);
         plans.insert(
             route.clone(),
             DocumentPlan {
@@ -172,4 +172,57 @@ pub(super) fn generation(
         )),
         ReviewSide::After => Unimock::new(documents),
     }
+}
+
+fn route(path: &str, viewport: Option<Viewport>) -> String {
+    viewport.map_or_else(
+        || routes::document(path, LIGHT),
+        |viewport| routes::view(path, viewport, LIGHT),
+    )
+}
+
+/// One comparison record for each before view, with the facts that the view
+/// comparison records: the same path and axes with the same literal HTML on
+/// both sides make an equal document. A path in `framed` holds a frame
+/// element, and a path in `unrecorded` gets no record.
+pub(super) fn classified(
+    before: &[(&str, Option<Viewport>, &str)],
+    head: &[(&str, Option<Viewport>, &str)],
+    framed: &[&str],
+    unrecorded: &[&str],
+) -> Vec<EntryClassification> {
+    before
+        .iter()
+        .filter(|(path, _, _)| !unrecorded.contains(path))
+        .map(|&(path, viewport, html)| {
+            let current = head
+                .iter()
+                .find(|&&(other, axes, _)| other == path && axes == viewport);
+            let route = route(path, viewport);
+            EntryClassification {
+                kind: viewport.map_or(EntryKind::Page, |_| EntryKind::Screen),
+                path: path.into(),
+                previous_path: None,
+                state: ReviewState::Unchanged,
+                included: false,
+                reasons: vec![],
+                documents: vec![DocumentComparison {
+                    key: ViewKey {
+                        viewport,
+                        color_scheme: LIGHT,
+                    },
+                    before_route: Some(route.clone()),
+                    after_route: current.map(|_| route),
+                    state: ReviewState::Unchanged,
+                    ignored_ids: vec![],
+                    evidence: ViewEvidence {
+                        rules: vec![],
+                        resources: vec![],
+                    },
+                    same_document: current.is_some_and(|&(_, _, other)| other == html),
+                    before_frames: framed.contains(&path),
+                }],
+            }
+        })
+        .collect()
 }

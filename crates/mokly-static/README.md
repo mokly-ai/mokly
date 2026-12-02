@@ -42,6 +42,10 @@ comparison result. The review result and the change snapshot stay private; no
 generation file holds them. The generation omits repeated before documents
 under the [before side rule](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build).
 It keeps the documents that before documents embed or removed previews read.
+The comparison result says which before documents equal their head documents
+and which ones hold an element that loads another document. So the writer reads
+no head document, and it renders an equal before document only when that
+document can embed another or another document embeds it.
 It uses the same MIME lookup as Serve and Mokly Cloud when it scans copied
 public files for embeds. The scan includes files with unknown types and skips
 types such as stylesheets and raster images that cannot embed documents.
@@ -150,8 +154,11 @@ exercise retained recovery bytes through debug-only fault adapters.
   comparison state that assembly reads.
 - [`src/comparison_files.rs`](./src/comparison_files.rs) writes the before
   side and marks eligible views with equal render bytes before detail ids are set.
-  The writer keeps candidate documents in a bounded buffer and uses scratch
-  space in the private stage when the buffer fills.
+  [`src/comparison_facts.rs`](./src/comparison_facts.rs) gives it the
+  comparison's byte equality and frame facts of each before route.
+  [`src/comparison_deferred.rs`](./src/comparison_deferred.rs) keeps candidate
+  documents in a bounded buffer, uses scratch space in the private stage when
+  the buffer fills, and holds unread candidates by route until the scan ends.
 - [`src/transaction.rs`](./src/transaction.rs) defines `Transactions`,
   `Transaction`, and `OutputTransactions`, which reserve output, open the stage,
   and install or recover the output directory.

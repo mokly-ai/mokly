@@ -393,25 +393,25 @@ Depends on: 1
 
 Depends on: 3
 
-- [ ] Write the tests first: for an equal view, a different view, a
+- [x] Write the tests first: for an equal view, a different view, a
       stylesheet-only change, a component markup change, a moved entry, a
       renamed entry, added and removed views, an equal document with a frame
       element, an embedded document, and a route without a comparison record,
       assert the exact before reads, no head read, the generation files, and
       the markers.
-- [ ] The writer keeps the eligibility rules of workspace 443 and takes the
+- [x] The writer keeps the eligibility rules of workspace 443 and takes the
       byte equality from `same_document`, so it sets the markers and picks the
       Write, Inspect, or Skip path of each route before any read. The deferral
       of `comparison_deferred.rs` also holds routes without bytes, and the
       writer renders such a route at the end only when a document embeds it.
-- [ ] Move the marker tests of workspace 443 in
+- [x] Move the marker tests of workspace 443 in
       `crates/mokly-static/src/_tests_/comparison/` to the comparison facts,
       with every assertion. Remove
       `a_failed_head_render_on_an_eligible_route_fails_the_before_write`,
       because it covers only the head read that option D removes. Record the
       removal and the tests of "Head reads and changed inputs" in the commit
       and the pull request description.
-- [ ] Run the targeted tests. Evidence: `.context/snapshot-capture/m4-checks.md`.
+- [x] Run the targeted tests. Evidence: `.context/snapshot-capture/m4-checks.md`.
 
 ## Milestone 5: Verification, commit, review, and pull request
 

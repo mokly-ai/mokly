@@ -3,8 +3,10 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use mokly_graph::types::RenderGeneration;
+
 use crate::comparison_embeds::EmbeddedDocuments;
-use crate::comparison_files::generated_snapshot_path;
+use crate::comparison_files::{generated_snapshot_path, graph};
 use crate::error::Result;
 use crate::filesystem::Files;
 use crate::stage_writer::PendingComparison;
@@ -15,6 +17,8 @@ const MEMORY_LIMIT: usize = 16 * 1024 * 1024;
 enum Contents {
     Buffered(Vec<u8>),
     Spilled(usize),
+    /// The writer never read the document, so it renders it only when a reader needs it.
+    Unread,
 }
 
 /// Pending bytes stay outside the generation inventory until a reader needs them.
@@ -54,9 +58,16 @@ impl<'a> DeferredDocuments<'a> {
         Ok(())
     }
 
-    /// Write only embedded documents, then clear scratch before the stage can be installed.
+    /// Hold a route whose document the writer did not read.
+    pub(crate) fn defer(&mut self, route: &'a str) {
+        self.documents.push((route, Contents::Unread));
+    }
+
+    /// Write only embedded documents, rendering each unread one from `generation`,
+    /// then clear scratch before the stage can be installed.
     pub(crate) fn write_embedded(
         self,
+        generation: &dyn RenderGeneration,
         embedded: &EmbeddedDocuments<'_>,
         writer: &mut PendingComparison<'_>,
     ) -> Result<()> {
@@ -65,13 +76,20 @@ impl<'a> DeferredDocuments<'a> {
                 continue;
             }
             writer.checkpoint()?;
-            let bytes = match contents {
-                Contents::Buffered(bytes) => bytes,
-                Contents::Spilled(size) => self
-                    .files
-                    .read(&self.scratch.join(index.to_string()), size)?,
-            };
-            writer.write(&generated_snapshot_path(route), &bytes)?;
+            let path = generated_snapshot_path(route);
+            match contents {
+                Contents::Buffered(bytes) => writer.write(&path, &bytes)?,
+                Contents::Spilled(size) => {
+                    let bytes = self
+                        .files
+                        .read(&self.scratch.join(index.to_string()), size)?;
+                    writer.write(&path, &bytes)?;
+                }
+                Contents::Unread => {
+                    let artifact = graph(generation.render(route))?;
+                    writer.write(&path, &artifact.bytes)?;
+                }
+            }
         }
         if self.spilled {
             self.files.remove_stage(&self.scratch)?;

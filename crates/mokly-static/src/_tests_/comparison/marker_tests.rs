@@ -16,7 +16,7 @@ use mokly_model::{canonical, projection, readers, routes};
 use crate::stage_support::{active, writer};
 use crate::{assembly_views, comparison_output, identity};
 
-use super::marker_support::{LIGHT, PUBLIC_HTML, generation, visual};
+use super::marker_support::{LIGHT, PUBLIC_HTML, classified, generation, visual};
 use super::support::comparison;
 
 const DESKTOP: Viewport = Viewport::Desktop;
@@ -57,6 +57,7 @@ fn static_generation_keeps_only_different_or_required_before_documents() {
         ("page", None, SAME),
         ("note", None, SAME),
         ("different-kind", None, SAME),
+        ("unrecorded", Some(DESKTOP), SAME),
     ];
     let before_views = [
         shared.as_slice(),
@@ -89,13 +90,14 @@ fn static_generation_keeps_only_different_or_required_before_documents() {
         ],
     ]
     .concat();
+    let before_reads = Arc::new(Mutex::new(Vec::new()));
     let head_reads = Arc::new(Mutex::new(Vec::new()));
     let mut comparison = comparison(
         Arc::new(generation(
             &before_views,
             ReviewSide::Before,
             BASE_STYLE,
-            Default::default(),
+            before_reads.clone(),
         )),
         Arc::new(generation(
             &head_views,
@@ -117,6 +119,12 @@ fn static_generation_keeps_only_different_or_required_before_documents() {
         address: None,
         use_case_paths: vec![],
     };
+    comparison.entries.extend(classified(
+        &before_views,
+        &head_views,
+        &["embedding"],
+        &["old", "unrecorded"],
+    ));
     let publication = projection_index::publication("mokly.config.json".into(), "base");
     let model = &comparison.after.catalogue().model;
     let keys = projection_index::keys(comparison.after.as_ref());
@@ -190,6 +198,7 @@ fn static_generation_keeps_only_different_or_required_before_documents() {
         ("axes", None),
         ("embedded", Some(True)),
         ("embedding", Some(True)),
+        ("unrecorded", None),
     ] {
         let detail = read(&namespace::viewer(&format!("entries/{path}.json")));
         assert_eq!(detail.views[0].same_document, expected, "{path}");
@@ -229,6 +238,7 @@ fn static_generation_keeps_only_different_or_required_before_documents() {
             "snapshots/before/mokly-generated/shtml-target/index.html",
             "snapshots/before/mokly-generated/srcdoc-target/index.html",
             "snapshots/before/mokly-generated/theme.css",
+            "snapshots/before/mokly-generated/unrecorded/index.desktop.html",
             "snapshots/before/mokly-generated/uppercase-target/index.html",
             "snapshots/before/quoted.css",
             "snapshots/before/wrapper.htm",
@@ -242,24 +252,30 @@ fn static_generation_keeps_only_different_or_required_before_documents() {
         files[format!("{root}snapshots/before/mokly-generated/theme.css").as_str()],
         BASE_STYLE
     );
+    assert_eq!(*head_reads.lock().unwrap(), Vec::<String>::new());
+    let mut before_reads = std::mem::take(&mut *before_reads.lock().unwrap());
+    before_reads.sort();
     assert_eq!(
-        *head_reads.lock().unwrap(),
+        before_reads,
         [
-            "css-target/index.html",
+            "Case/index.desktop.html",
+            "axes/index.mobile.html",
+            "different-kind/index.html",
             "different/index.desktop.html",
+            "earlier/index.desktop.html",
             "embedded/index.desktop.html",
             "embedding/index.desktop.html",
-            "equal/index.desktop.html",
             "frame-target/index.html",
-            "note/index.html",
             "object-target/index.html",
-            "page/index.html",
+            "old/index.desktop.html",
+            "old/index.desktop.html",
             "public-target/index.html",
             "screen/index.desktop.html",
             "shtml-target/index.html",
             "srcdoc-target/index.html",
-            "style/index.desktop.html",
+            "unrecorded/index.desktop.html",
             "uppercase-target/index.html",
-        ]
+        ],
+        "the removed detail reads `old` for its usage, and the writer reads it for its snapshot"
     );
 }
