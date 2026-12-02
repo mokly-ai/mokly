@@ -34,6 +34,7 @@
   - `plans/follow-ups/mockup-determinism-rebuilds-in-same-checkout.md` edits `docs/protocol/cloud/mockup-verification.md`. The P7 fix edited the same doc, and the Mokly 0.18.0 docs already applied that edit.
   - `plans/follow-ups/doc-splits-have-no-removal-audit.md`, same class. It holds the split-audit rule that the 2026-10-12 decision for D2 added.
   - `plans/follow-ups/shared-link-loses-screen-through-sign-in.md`, same defect. Fix 11 wanted a sentence that names the owner of the signed-out defect, and that item is now its owner.
+  - `plans/follow-ups/release-changes-contract-fixture-bytes.md`, same paragraph. Its option A changes the rule at `docs/protocol/cloud/mokly-fixture-regeneration.md:106-107`, next to the sentence that fix 4 changes.
   - `plans/follow-ups/screen-page-memory-bound.md` and `plans/follow-ups/contract-view-pairs-type.md`, same lines. Option E of the first edits the screens section of `docs/protocol/cloud/viewer-read-model.md`, and option B of the second changes how `crates/mkc-publications/src/screens.rs:28-40` drops a screen without views, which the D2 fix checks.
 - **Recommendation:** A. Each fix is a small doc edit that the user approved. The recommendation was B until the merged `AGENTS.md` dropped the wording that B aligned.
 - **Action:** ask the user, because condition 1 holds: the 2026-10-26 answer narrowed the re-land to code fixes, so no recorded decision covers these doc fixes now.
