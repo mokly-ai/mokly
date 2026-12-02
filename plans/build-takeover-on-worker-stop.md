@@ -307,9 +307,11 @@ The merge with `main` is recorded in
       Postgres tests in `crates/mkc-publications/tests/builds/finalization/`.
       A two-API smoke with a real repository needs the GitHub App and is not
       run. Evidence is under `.context/build-takeover-on-worker-stop/`.
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-- [ ] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
+      Every suite of `cargo xtask check` passed at `ab129102b`, run one
+      suite at a time because of the disk limit of the workspace computer.
+- [x] Commit with Conventional Commits and push the branch.
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record
       follow-up items under `plans/follow-ups/` for the rest, re-review
