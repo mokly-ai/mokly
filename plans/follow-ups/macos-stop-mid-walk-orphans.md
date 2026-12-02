@@ -221,6 +221,7 @@
     `crates/mokly-platform/src/unix_process_tree/outcome.rs`. That change
     reaches only members of the manager's process group, so it does not
     reach the orphan of this item.
+  - [managed-child-spawn-trampoline.md](./managed-child-spawn-trampoline.md): the same code. Its option A moves the subreaper call at `crates/mokly-platform/src/unix.rs:74` (`configure`) into a trampoline.
 - **Recommendation:** A. It makes both pages true at Small effort, and each
   code option still leaves a case that the pages must name. C best protects
   the codebase, because it also narrows the recorded macOS limit.

@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from `calummoore/page-unresponsive-3p0k`, a finding check of review round 2.
 - **Location:** `packages/frame/src/probe/runtime.ts:111-118`
-- **Reason:** The `catch` that holds back `geometry` is the same on `origin/main`, and changing it changes when the host lists again.
+- **Reason:** The `catch` that holds back `geometry` predates #634, and changing it changes when the host lists again.
 
 - **Terms:**
   - **Probe tick:** the animation-frame callback in `runtime.ts`. It reads the pointer hit, or measures when a pick or highlight is active, then sends `geometry` when the page changed, then sends the hover.
@@ -15,7 +15,7 @@
 - **Impact if no action:** The box model readout and other host overlays that follow `geometry` can stay in their old place after a scroll over a failing page.
 - **Root question:** How does a failed measurement leave the other events of its frame intact?
 - **Options:**
-  - **A.** In the `catch`, send the error and go on, so `geometry` still goes out. The viewer may then list once more per change on a failing page, and that list fails the same way. Removing the early `return` changes the probe size by only a few bytes, and the probe has 3 free bytes under its 12,288-byte cap, so check `packages/frame/tests/probe_budget.test.ts`. Effort: Small.
+  - **A.** In the `catch`, send the error and go on, so `geometry` still goes out. The viewer may then list once more per change on a failing page, and that list fails the same way. Removing the early `return` changes the probe size by only a few bytes. Since #633 on 2026-12-01, the probe has 37 free bytes under its 12,288-byte cap. Check the size with `packages/frame/tests/probe_budget.test.ts`. Effort: Small.
   - **B.** Send `geometry` before the hit test. The order of `geometry` and hover in one frame stays as the wire protocol says, but `geometry` then goes out before the error of the same frame. Effort: Small.
 - **Left out:** Only two approaches are real, because `geometry` must go out either before or after the failing call.
 - **Wider fix:** A. No failure of one event can drop another.
@@ -23,5 +23,7 @@
 - **Related:**
   - `plans/follow-ups/viewer-hover-keeps-instance-after-error.md`: the same failing tick.
   - `plans/follow-ups/probe-highlight-double-measurement.md`: it changes the same `try` block.
+  - [probe-clip-reads-every-ancestor.md](./probe-clip-reads-every-ancestor.md): it also needs probe bytes under the same cap.
+  - [probe-nested-range-candidate-search.md](./probe-nested-range-candidate-search.md): it also needs probe bytes under the same cap.
 - **Recommendation:** A. It keeps the error before `geometry`, as hosts see it today, and still sends `geometry`, where B reorders the events.
-- **Action:** fix after merge, apply A, because the `catch` is unchanged code from `origin/main`.
+- **Action:** fix after merge, apply A, because #634, the change that found it, did not change the `catch`.

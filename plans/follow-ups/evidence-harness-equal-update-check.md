@@ -25,5 +25,7 @@
 - **Left out:** A structural fix, because a status-only usage has no field that can change without a change to the frame's ranges. A change of the value check, because the user approved it.
 - **Wider fix:** B. It is a detection fix for the class.
 - **Previous examples:** None found.
+- **Related:**
+  - [viewer-refresh-next-cut.md](./viewer-refresh-next-cut.md): the same frame hook. The identity reuse of that item keeps the probe of an unchanged frame through the equal-update rule.
 - **Recommendation:** B. It turns a slow, unclear timeout into an immediate named error at Small cost.
 - **Action:** ask the user, because B adds a check that catches every case of the class, and the rules reserve such a check for the user.
