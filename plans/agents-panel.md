@@ -451,7 +451,9 @@ credits first. **D**, a login menu for each session.
   first version of this plan named the machine's own credentials as a
   runner mode, before commit `57d2959b2` replaced it with a local sidecar.
 - **Related:** Decision 14 sets the order of the logins. Decision 12 E sets
-  the link. The desktop of decision 7 B follows the laptop rule.
+  the link. The desktop of decision 7 B follows the laptop rule. Under D and
+  E, the pinned agent programs of `mokly-connect` decision 18 must read the
+  machine login.
 - **Recommendation:** D, or E if Anthropic's permission does not cover
   Mokly. D uses the login that the agent program already holds on a
   member's machine, with no copied grant and no signing key. The plan first
@@ -537,9 +539,10 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
   `runner-receiver`, which needs only the protocol and the transport.
   `mkc-api` implements its `Acceptance` policy and its `RunnerStore` trait
   over Postgres, with one transaction for each receipt.
-- The runner dials out over WebSocket with a runner token (decision 1). Since
-  decision 12 E, it runs inside `mokly connect`, and the link carries its
-  protocol. The desktop uses the stdio transport of the same protocol
+- The runner dials out (decision 1). Since decision 12 E, it runs inside
+  `mokly connect`, and the link carries its protocol. The link token of
+  `mokly-connect` proves the machine, so the `Acceptance` policy is bound to
+  the link and takes no runner bearer token. The desktop uses the stdio transport of the same protocol
   (decision 7 B).
 - The runner saves each event before it sends it, and sends it again until
   the receiver confirms it. So a deploy of `mkc-api` loses no event, and
@@ -599,9 +602,11 @@ The facts below come from the docs of `Firna-AI/agent-runner` at commit
   process, as `MKC_BUILDS_PER_PROCESS` does for builds.
 - A session cannot start on the branch of a fork pull request, because the
   App cannot write there. The panel says why.
-- The runner holds a runner token for its link, which is not a model
-  credential. `mkc-api` checks it in its `Acceptance` policy. Each turn
-  brings its own turn token (decision 6).
+- The link token of `mokly-connect` proves the machine. It is not a model
+  credential. Each turn brings its own turn token (decision 6).
+- A member's exchange in `mokly connect` starts a session for that link.
+  Sessions on a member's own machine have no Publish at first, because the
+  checkout has its own Git (`mokly-connect` design call D15).
 - `mkc-api` stores sessions and messages in Postgres, and the receiver's
   receipts, cursor and state through its `RunnerStore`. A trigger sends
   `agent-session` and `agent-event` notices through
@@ -670,6 +675,11 @@ My calls of 2026-12-02, from the brainstorm of that day:
   runner listener and no sandbox port path.
 - The session host reaches each session's serve through the link. The link
   forwards only to the serve that `mokly connect` started, on loopback.
+- The session host runs on the catalogue domain, because the screens are
+  user content. It reaches serve through the internal screen route of
+  `mokly-connect` Milestone 9. My call of 2026-12-02, from that plan.
+- Commands reach the replica that holds a link through a Postgres notice.
+  My call of 2026-12-02, from the recommendation of `mokly-connect`.
 
 **Panel and publish**
 
@@ -697,6 +707,8 @@ Draw the agents panel and the login panes in the cloud mockups under
 `docs/mockups/src/screens/product/`, with the shared design components of
 `examples/basic/specs/design` where the viewer draws something new.
 
+- [ ] Import the connect screens that `mokly-connect` Milestone 1 draws:
+      "Connect a machine" and the machine states.
 - [ ] Draw the agent control in the viewer bar, and the panel in `sidePanel`
       on desktop and as a sheet on mobile.
 - [ ] Draw each panel state: no session, starting, installing, ready,
@@ -786,6 +798,8 @@ Depends on: 2
       by sequence, send a message, and stop a turn.
 - [ ] Check the roles, the limits, and the Free rule of decision 16 on
       start.
+- [ ] Start a session for a link when a member's `mokly connect` exchange
+      succeeds.
 
 ## Milestone 5: Session live notices
 
@@ -841,13 +855,17 @@ Depends on: 3, 4, 6
 
 ## Milestone 9: Session sandbox
 
-Depends on: 2, 3, and the merge of `mokly-connect`
+Depends on: 2, 3, the merge of `mokly-connect`, and the npm release that
+contains `mokly connect`
 
 - [ ] Add a session template with pinned Mokly CLI, `claude`, `codex` and
       Node versions, and the sandbox's interactive lifetime, pause and
       resume.
 - [ ] Clone the branch with a Contents-read token and start
-      `mokly connect` with a link token for the session.
+      `mokly connect` with a one-use connect code in `MOKLY_CONNECT_CODE`.
+      The template pins the npm release of `@mokly/mokly` that contains
+      `connect`. Under `mokly-connect` decision 18 B, the template also
+      fills the agent program cache through `connect`.
 - [ ] Record the running time of each sandbox for the pools.
 - [ ] Add the reconciler that destroys orphaned session sandboxes.
 
@@ -856,7 +874,7 @@ Depends on: 2, 3, and the merge of `mokly-connect`
 Depends on: 4, 9
 
 - [ ] Bind each session to its link, and route its commands to the replica
-      that holds the link.
+      that holds the link through a Postgres notice.
 - [ ] Test a replica restart during a turn: no event is lost, and the turn
       ends once.
 
@@ -875,8 +893,9 @@ Depends on: 8, 10, 19
 
 Depends on: 10, and the release of local mode milestones 3 to 5
 
-- [ ] Reach each session's serve through its link, as `mokly-connect`
-      defines.
+- [ ] Reach each session's serve through the internal screen route of
+      `mokly-connect` Milestone 9, with the session host on the catalogue
+      domain.
 - [ ] Add the credentialed transport for the viewer's live, comparison and
       preview reads to `@mokly/viewer`, with its protocol doc.
 - [ ] Add the session host with a partitioned cookie from a grant exchange
@@ -888,7 +907,8 @@ Tags: ui
 
 Depends on: 1, 11, 12
 
-- [ ] Add the panel parts to `@mokly/ui`.
+- [ ] Add the panel parts to `@mokly/ui`, and build the connect screens
+      that `mokly-connect` Milestone 1 draws.
 - [ ] Add the app container that reads the session, the notices and the
       picked element, and fills `sidePanel`. It polls every 3 seconds until
       Milestone 5 lands.
