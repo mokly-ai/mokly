@@ -273,6 +273,9 @@
   `eviction_after_key_probing_renders_the_missing_input_and_keeps_exact_bytes`
   in `crates/mokly-graph/src/_tests_/prefetch_eviction_tests.rs` covers it.
 - **Related:**
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its
+    option B deletes the `prefetch_tasks` default body that option A here
+    edits.
   - `plans/follow-ups/restore-decoder-charge.md` records that compact restores
     run uncharged. Each extra restore of this item is one such restore. Neither
     fix replaces the other.
