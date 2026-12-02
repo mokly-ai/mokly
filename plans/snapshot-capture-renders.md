@@ -122,10 +122,12 @@ authored public HTML file embeds. It renders a deferred route without bytes at
 that time. On Conductive #709 every route takes the Skip path, so the writer
 renders nothing and spills nothing.
 
-### Parallel reads
+### Parallel reads (not built)
 
-The writer reads the documents that it needs through the ordered stream of
-the before generation, in two passes. The first pass covers every before
+Design call 6 dropped this part. The follow-up item
+`plans/follow-ups/parallel-snapshot-renders.md` keeps it. The design below
+stays as the record of the item. The writer reads the documents that it needs
+through the ordered stream of the before generation, in two passes. The first pass covers every before
 route that the writer renders. The second pass covers the deferred routes that
 a before document embeds. Each pass consumes its results in route order. So
 the files, the markers, the deferral, and the first error stay as in the
@@ -143,6 +145,7 @@ writer of workspace 443:
   A deferred route keeps its name, not its bytes.
 - A before route that has no `DocumentComparison`, such as the route of a
   removal that the pairing does not hold, is rendered and written as today.
+  This rule holds in the writer that this change built.
 
 ### Head reads and changed inputs
 
@@ -187,6 +190,13 @@ These are my calls, made on 2026-12-02 under the decision test.
    it. So the flag can never miss an element that the collector follows. The
    collector of workspace 443 had grown to `frame` while this plan was
    written, which a second list would have missed.
+6. The parallel reads are dropped on 2026-12-02. On Conductive #709 the writer
+   renders no document under option D, so they save nothing there. One render
+   at a time keeps 59 % of the 4 CPUs busy, and the ordered stream of the page
+   writes reached 28 ms per render against 34 ms, so they would save about a
+   sixth of the render time of a pull request whose views change. The
+   orchestrator allowed the drop on 2026-12-02. The follow-up item
+   `plans/follow-ups/parallel-snapshot-renders.md` keeps the work.
 
 ## Decisions
 
@@ -321,17 +331,18 @@ question, and moved the wider fix from E to F. Its report is
 
 ## Milestone 1: Documentation and protocol
 
-Depends on: the merge of workspace 443
+Depends on: 4, and the merge of workspace 465 or the orchestrator's order of
+the two branches
 
-State that the comparison generation reads its before documents through the
-same window as the output reads, under the decision in force that rejected
-one view at a time. Under option D of decision 1, also state that the
-comparison generation reads no head document.
+State that the comparison output reads no head document, under option D of
+decision 1. The parallel reads are dropped, so the window sentence stays.
+Workspace 465 moves the capture rules to `docs/protocol/mokly-comparison-capture.md`.
+Write the text against the page that `main` has at that time.
 
-- [ ] `docs/protocol/mokly-comparison-serving.md`, "Base And Head Capture":
-      the window sentence covers the before documents of the comparison
-      generation, and the list of the readers of the head capture matches
-      option D of decision 1.
+- [ ] The rule that lists the readers of the head capture: "The comparison
+      output reads the base capture, and the head capture of each view that it
+      compares byte for byte" becomes a rule that the comparison output reads
+      only the base capture.
 - [ ] Check that the memory rule of `docs/protocol/mokly-export.md`, "Output
       Transaction", still holds without a change.
 - [ ] Run `npm run format:check`, `npm test -- tests/markdown_links.test.ts`,
@@ -340,23 +351,8 @@ comparison generation reads no head document.
 
 ## Milestone 2: The writer reads in parallel
 
-Depends on: 4
-
-The writer reads the documents that it renders through the ordered stream of
-the before generation, in two passes, with the error mapping, the deferral,
-and the memory bound of the design. It reads the same documents as after
-Milestone 4.
-
-- [ ] Write the tests first and see each one fail: route order when renders
-      finish out of order, the first error in route order for every
-      completion order of two failures, `InputsChanged` mapped as today, no
-      new read after a failed write or a cancel, `IncompleteDocuments` for a
-      stream that ends early, and two reads that overlap on two real workers.
-- [ ] Implement the reads in a new module of `crates/mokly-static`, and call
-      it from the writer.
-- [ ] Update `crates/mokly-static/README.md`, "Key Code".
-- [ ] Run the targeted tests of `crates/mokly-static`. Evidence:
-      `.context/snapshot-capture/m2-checks.md`.
+Dropped on 2026-12-02 under design call 6. The follow-up item
+`plans/follow-ups/parallel-snapshot-renders.md` keeps the work.
 
 ## Milestone 3: The comparison records the writer's facts
 

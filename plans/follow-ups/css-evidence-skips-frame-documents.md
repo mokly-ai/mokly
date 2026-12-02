@@ -8,7 +8,8 @@
   embed scan count `frame[src]`, and the CSS evidence still skips it.
 - **Location:** `crates/mokly-compare/src/css_documents.rs:51` and `:54-67`,
   `crates/mokly-compare/src/comparison_resources.rs:179-204`,
-  `crates/mokly-static/src/comparison_embeds.rs:67-71`,
+  `crates/mokly-html/src/embeds.rs:8-14`,
+  `crates/mokly-static/src/comparison_embeds.rs:67`,
   `crates/mokly-compare/tests/resource_engine_tests.rs:88`, and
   `docs/protocol/mokly-css-attribution.md:34-37`.
 - **Reason:** The branch that found the problem did not change
@@ -49,8 +50,10 @@
     a public HTML file. When the frame loads a public HTML page, the
     stylesheet of that page is a changed resource of the view.
   - The static embed scan counts `frame[src]` since the review fix of
-    2026-12-02, at `crates/mokly-static/src/comparison_embeds.rs:68`. Its
-    fixture at `crates/mokly-static/src/_tests_/comparison/marker_support.rs:35-36`
+    2026-12-02. Since commit `916e7997d`, it reads its elements from
+    `source_attribute` in `crates/mokly-html/src/embeds.rs:8-14`, at
+    `crates/mokly-static/src/comparison_embeds.rs:67`. Its
+    fixture at `crates/mokly-static/src/_tests_/comparison/marker_support.rs:38-39`
     is a public frameset wrapper whose frame loads a catalogue page, and the
     build keeps the before snapshot of that page.
   - The closure walk stops at a catalogue document, at
@@ -94,15 +97,16 @@
     the view's `iframe` loads a public frameset wrapper, whose `frame` loads
     a public HTML page that links the stylesheet. An edit of a rule that
     matches that page keeps the view in Changes. Do not reuse the static
-    fixture, whose frame loads a catalogue page. The static embed scan keeps
-    its own list. Effort: Small.
-  - **C.** Add one function to `mokly-html` that gives the URL attribute of
-    each element that loads an embedded document: `src` for `iframe`,
-    `frame`, and `embed`, and `data` for `object`. `comparison_embeds.rs` and
-    `css_documents.rs` call it in place of their own lists. Both crates
-    already depend on `mokly-html`, and `mokly-html` depends on neither, so C
-    adds no dependency and no cycle. Use the regression case of B. Effort:
-    Small.
+    fixture, whose frame loads a catalogue page. The CSS evidence keeps its
+    own list beside the shared list of the static embed scan. Effort: Small.
+  - **C.** Let `css_documents.rs` call `source_attribute` in
+    `crates/mokly-html/src/embeds.rs` in place of its own list. That function
+    gives the URL attribute of each element that loads an embedded document:
+    `src` for `iframe`, `frame`, and `embed`, and `data` for `object`. Commit
+    `916e7997d` added it, and `comparison_embeds.rs` already calls it.
+    `mokly-compare` already depends on `mokly-html`, and `mokly-html` depends
+    on neither crate, so C adds no dependency and no cycle. Use the
+    regression case of B. Effort: Small.
 - **Left out:**
   - Follow every `src` and `data` reference to an HTML file, as the closure
     walk does. Only `iframe`, `frame`, `object`, and `embed` load an embedded
@@ -125,7 +129,8 @@
 - **Related:**
   - [embedded-document-closures.md](./embedded-document-closures.md): its
     option C records the embedding edges of the closure "by element kind",
-    and it can use the element list of C here. The items stay apart, because
+    and it can use the shared element list that C here uses. The items stay
+    apart, because
     neither problem covers the other. That item is about the catalogue
     documents that the closure skips. This item is about the public frame
     documents that the closure walks and the CSS evidence skips. Neither
@@ -133,8 +138,8 @@
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): it
     names the static embed scan, `EmbeddedDocuments` in
     `crates/mokly-static/src/comparison_embeds.rs:13`, which every option
-    there keeps. C here replaces the element list of that scan with the
-    shared function. Neither item waits for the other.
+    there keeps. Since commit `916e7997d`, that scan reads the shared element
+    list that C here gives the CSS evidence. Neither item waits for the other.
   - [mixed-case-public-html.md](./mixed-case-public-html.md): the same
     function, `collect` of `css_documents.rs`. That item changes its
     lowercase HTML test at line 74, and this item changes its element list
@@ -144,5 +149,4 @@
   disagree on `frame` again.
 - **Action:** fix after merge, apply C, because the branch that found the
   problem did not change `crates/mokly-compare/src/css_documents.rs`, and
-  the fix reaches `crates/mokly-compare` and `crates/mokly-html`, outside
-  its diff.
+  the fix reaches `crates/mokly-compare`, outside its diff.

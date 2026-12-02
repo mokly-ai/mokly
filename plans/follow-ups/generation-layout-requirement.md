@@ -62,8 +62,8 @@
     layout. A generation of `build` holds no after snapshot. It holds no
     before snapshot that repeats a current page, with these exceptions:
     - A snapshot that a before document or a copied public file embeds, in
-      `crates/mokly-static/src/comparison_files.rs:48-55` and
-      `crates/mokly-static/src/comparison_deferred.rs:63-75`.
+      `crates/mokly-static/src/comparison_files.rs:48-68` and
+      `crates/mokly-static/src/comparison_deferred.rs:74-93`.
     - The snapshots of moved, renamed, and removed entries, as
       `docs/guides/start/upgrade.md:273-276` says.
   - The first docs of that change said that an earlier viewer fails for

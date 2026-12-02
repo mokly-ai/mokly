@@ -7,7 +7,7 @@
   2026-12-02, when commit `a8126228f` of the branch
   `calummoore/comparison-copies-by-reference-nvrk` added a seventh copy.
 - **Location:** `crates/mokly-static/src/assembly_views.rs:137`,
-  `crates/mokly-static/src/comparison_files.rs:142-145`,
+  `crates/mokly-static/src/comparison_files.rs:158-161`,
   `crates/mokly-compare/src/projection_removed.rs:97`,
   `crates/mokly-compare/src/projection_detail.rs:59`,
   `crates/mokly-compare/src/projection_inputs.rs:29`,
@@ -31,8 +31,8 @@
   parallel evidence vector by index (`projection_detail.rs:58`), and one only
   reads the usage (`projection_inputs.rs:28-32`). The seventh sets the
   `sameDocument` marker in `same_document`, at
-  `crates/mokly-static/src/comparison_files.rs:142-145`. Commit `a8126228f`
-  added it on 2026-12-02. It unwraps the plan's viewport at line 122 and then
+  `crates/mokly-static/src/comparison_files.rs:158-161`. Commit `a8126228f`
+  added it on 2026-12-02. It unwraps the plan's viewport at line 138 and then
   compares `view.viewport == viewport`. The plan, the document key,
   and `RenderRoute` hold `Option<Viewport>`. A two-axis key already exists as
   `ViewKey` in `crates/mokly-compare/src/comparison_types.rs:22`, and
@@ -45,7 +45,7 @@
   must change every copy. A missed copy attaches usage or evidence to the
   wrong view, or the seventh copy marks the wrong view with `sameDocument`.
   The writer then skips the before snapshot of the route that it compared,
-  at `crates/mokly-static/src/comparison_files.rs:48-55`. So the comparison
+  at `crates/mokly-static/src/comparison_files.rs:48-68`. So the comparison
   of the row can fail, or a before pane can show the current page. Both
   break the "exactly when" rule of
   `docs/protocol/mokly-shell-delivery.md:145-151`.
@@ -82,7 +82,7 @@
     `projection_removed::details`, which holds the match at line 97.
   - `plans/follow-ups/cloud-contract-types-use-mokly-model.md`: option C adds a view-axes type in `mokly-model` beside the contract types that item replaces.
   - `plans/follow-ups/contract-view-pairs-type.md`: it builds on the contract `ViewAxes` type, beside the type of option C.
-  - `plans/follow-ups/marker-reads-head-twice.md`: its options C and E change `same_document`, which holds the seventh copy at `comparison_files.rs:142-145`. Neither item waits for the other.
+  - `plans/follow-ups/capture-restores-skip-cancel-check.md`: its option A adds a cancellation check before the reads of `projection_removed::details` and `projection_inputs::append`, beside the matches of those loops. Neither item waits for the other.
   - `plans/follow-ups/unread-comparison-snapshots.md`: its options B and D change `same_document`, which holds the seventh copy, and its option B keys its snapshot rule to the `sameDocument` marker that this copy sets. Neither item waits for the other.
 - **Recommendation:** C. It is the structural fix and is not blocked, and it
   covers the matches on other view types that B leaves.

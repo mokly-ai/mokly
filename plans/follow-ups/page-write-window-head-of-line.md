@@ -97,6 +97,11 @@
     `mokly-export.md` bound that B and C change.
   - `plans/follow-ups/stream-forwarders-untested.md`: B leaves the ordered
     stream chain that it tests.
+  - `plans/follow-ups/parallel-snapshot-renders.md`: its option B reads the
+    before documents of the comparison writer through the same ordered
+    window, so one slow document stops new reads there too. It consumes in
+    route order, for the first error and the deferral of the writer. Neither
+    item waits for the other.
 - **Recommendation:** B. It removes the block for the output with fewer held
   views and no byte budget. D also needs a view comparison measurement first.
 - **Action:** ask the user, because each option that removes the block

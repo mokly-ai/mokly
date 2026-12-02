@@ -4,8 +4,8 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-30, from the branch `calummoore/parallel-rendering-rpdj`, round 1 review, finding 2, "Build retains written public asset bytes". It holds the wider fix that the branch split off. The branch fixed the public-file copy of the main output. Updated on 2026-12-02, when the branch `calummoore/comparison-copies-by-reference-nvrk` removed the after side, so that the comparison copies only base files.
 - **Location:**
-  - `crates/mokly-static/src/resource_bytes.rs:17-22`: generated opaque assets, read with `AssetRead::read_bytes`. Callers: `crates/mokly-static/src/assembly.rs:96` (main output) and `crates/mokly-static/src/comparison_files.rs:60` (comparison).
-  - `crates/mokly-static/src/comparison_files.rs:67-80`: the comparison copy of the base side's public files. Line 70 reads each file with `generation.resource_bytes`.
+  - `crates/mokly-static/src/resource_bytes.rs:17-22`: generated opaque assets, read with `AssetRead::read_bytes`. Callers: `crates/mokly-static/src/assembly.rs:96` (main output) and `crates/mokly-static/src/comparison_files.rs:73` (comparison).
+  - `crates/mokly-static/src/comparison_files.rs:80-93`: the comparison copy of the base side's public files. Line 83 reads each file with `generation.resource_bytes`.
   - `crates/mokly-graph/src/asset_delivery.rs:21-31` and `:45-50`: `read_bytes` and `copy_to`.
   - `crates/mokly-compare/src/git_tree.rs:193-196` and `crates/mokly-compare/src/git_asset_io.rs:73-100`: the base-side reads.
   - `crates/mokly-static/src/stage_writer.rs:68-95`: `write_stream`, the streaming write of the stage writer.
@@ -21,7 +21,7 @@
 - **Background:**
   - `mokly build` writes each output file to the stage as it makes it. `docs/protocol/mokly-export.md:131-146` says that output assembly holds the bytes of one resource or public file at a time, while it writes that file, and at most twice the worker count of rendered views. The comparison output also holds at most 16 MiB of before documents that repeat a current document. The page says that the memory of assembly grows with the number of output files and entries and with the worker count, not with the total bytes of the output.
   - On 2026-11-30 the branch made the public-file copy of the main output a streaming write. It reads each head public file through the confined working-tree stream, `WorkingTree::open_stream` at `crates/mokly-catalogue/src/working_tree.rs:148-149`.
-  - The build writes no after side, so the comparison copies only base files: the base opaque assets at `comparison_files.rs:60`, and the base public files at line 70.
+  - The build writes no after side, so the comparison copies only base files: the base opaque assets at `comparison_files.rs:73`, and the base public files at line 83.
   - Opaque assets already go through a digest-checked copy, `copy_to` (`asset_delivery.rs:45-50`), but `read_bytes` copies the stream into one `Vec` before the stage write. `resource_bytes.rs:17` checks the 64 MiB file limit (`FILE_LIMIT`, `crates/mokly-model/src/output/validation.rs:9`) first.
   - Base opaque assets come from `GitTree::opaque_stream` (`git_asset_io.rs:73-100`), which holds the whole blob in memory. `read_bytes` then copies it again, so two full copies exist at once.
   - The comparison reads each base public file through `read_public`. `GitTree` has no `read_public`, so `GitTree::read` serves the read and keeps the bytes in its LRU cache (`git_tree.rs:193-196`), which holds up to 48 MiB (`crates/mokly-cli/src/changes_runtime.rs:59`). A Git read keeps the 64 MiB blob limit of `Limits::default()`, in `crates/mokly-git/src/tree.rs:23-31`.
@@ -41,6 +41,6 @@
   - `plans/follow-ups/finalized-artifact-mutation.md`: it covers `StageWriter::write`, which this item extends.
   - `plans/follow-ups/verified-copy-error-side.md`: the copies that this item routes through the streaming write would report a destination write failure with the source path until that item lands.
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its option C moves the view writes of `assembly.rs` and the stage writer into the build check.
-  - `plans/follow-ups/marker-reads-head-twice.md`: the same `write_before`. Its options C and E change the document loop, and this item changes the resource and public file copies. Neither item waits for the other.
+  - `plans/follow-ups/parallel-snapshot-renders.md`: the same `write_before`. Its option B moves the document reads to the ordered stream, and it keeps the resource and public file copies that this item changes on the calling thread. Neither item waits for the other.
 - **Recommendation:** A. It makes the build meet its memory rule on every copy path.
 - **Action:** fix after merge, apply A, because it reaches readers outside the branch that found it.

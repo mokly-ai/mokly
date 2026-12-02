@@ -5,8 +5,8 @@
 - **Added:** 2026-11-16, from the branch
   `calummoore/mokly-base-usage-without-restore-g972`, a new problem that the
   options check of its plan found.
-- **Location:** `crates/mokly-compare/src/projection_removed.rs:82` and
-  line 90, `crates/mokly-graph/src/session.rs:171` and line 187,
+- **Location:** `crates/mokly-compare/src/projection_removed.rs:91` and
+  line 99, `crates/mokly-graph/src/session.rs:191` and line 207,
   `crates/mokly-graph/src/session_render.rs:68`,
   `crates/mokly-server/src/comparison_graph.rs:104` and line 109, and
   `CapturedGeneration::render` in
@@ -33,8 +33,8 @@
   - `projection_removed::details` builds the entry detail of each removed
     entry. For each base document plan of the entry, it calls
     `result.before.render(&plan.route)` at
-    `crates/mokly-compare/src/projection_removed.rs:82`. It then copies only
-    the usage of that document into the matching detail view, at line 90.
+    `crates/mokly-compare/src/projection_removed.rs:91`. It then copies only
+    the usage of that document into the matching detail view, at line 99.
   - The details of removed pages and documents have no views, because their
     plans have no viewport. Their reads therefore copy nothing.
   - `result.before` is the base capture. When the base validation summary
@@ -48,7 +48,7 @@
     it publishes that classification as ready, at
     `crates/mokly-server/src/changes.rs:174`. Both calls reach
     `crates/mokly-server/src/comparison_metadata.rs:53`. A static build with
-    Changes runs it once, at `crates/mokly-static/src/comparison_output.rs:31`.
+    Changes runs it once, at `crates/mokly-static/src/comparison_output.rs:32`.
   - On 2026-11-16, `RenderGeneration::comparison_usage` was added in
     `crates/mokly-graph/src/types.rs`. Its default reads `comparison_document`.
     A capture returns the retained usage of a kept view without a restore, and
@@ -59,13 +59,13 @@
     stayed on `render`.
   - On a base without a capture, `render` checks more than
     `comparison_document`:
-    - `Session::render` at `crates/mokly-graph/src/session.rs:187` runs the
+    - `Session::render` at `crates/mokly-graph/src/session.rs:207` runs the
       document job at `crates/mokly-graph/src/session_render.rs:68` on the
       render worker pool. The job walks the public closure of the view again
       and checks the links. It wraps a closure or link failure in
       `GraphError::Attempt` with the document warnings.
     - `Session::comparison_document` at
-      `crates/mokly-graph/src/session.rs:171` checks only the links. It
+      `crates/mokly-graph/src/session.rs:191` checks only the links. It
       returns a link failure without that wrapper.
     - `FrozenResources` checks the document digest on both reads, at
       `crates/mokly-server/src/comparison_graph.rs:104` and line 109.
@@ -125,7 +125,7 @@
 - **Related:**
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its option B changes `capture_with_bound` and `CapturedGeneration::render`, which this item names.
   - `plans/follow-ups/detail-view-match-copies.md`: it moves the view match at `projection_removed.rs:97` that this item's function holds.
-  - `plans/follow-ups/marker-reads-head-twice.md`: its option D adds a cancellation check at the start of `CapturedGeneration::comparison_document`, which this item names. Neither item waits for the other.
+  - `plans/follow-ups/capture-restores-skip-cancel-check.md`: the same loop of `projection_removed::details`, whose reads can start after cancellation. Its option B adds a cancellation check at the start of `CapturedGeneration::comparison_document`, which this item names, and its option A adds one before each read of this loop. Its recommended option D reads the base through a checking reader, which checks the loop whatever read it uses. Options B, C, and D here move the loop to a usage read, which the check of its option B does not cover. Neither item waits for the other.
 - **Recommendation:** C. It removes the restore and keeps every check and
   error of the current reads. B is simpler, and it gives a base without a
   capture the checks of a captured base. Choose B if the user accepts that

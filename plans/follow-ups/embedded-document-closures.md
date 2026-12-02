@@ -53,8 +53,12 @@
     document. `docs/protocol/mokly-comparison-serving.md:71-76` requires
     this.
   - The static build finds these documents with its own scan, in
-    `crates/mokly-static/src/comparison_embeds.rs`, not with the closure. The
-    scan reads every before document, and every copied public file except
+    `crates/mokly-static/src/comparison_embeds.rs`, not with the closure.
+    Since commit `10379ccb7`, the writer neither reads nor scans an equal
+    before document without a frame element, at
+    `crates/mokly-static/src/comparison_files.rs:56-58`. Such a document
+    embeds nothing, so the set of embedded documents stays the same. The
+    scan reads every other before document, and every copied public file except
     the types that a browser never renders as a document: stylesheets,
     scripts, JSON, plain text, and binary media such as raster images,
     audio, video, and fonts. It also reads a file whose type it cannot name.
@@ -123,17 +127,18 @@
     names `capture_side` in `crates/mokly-server/src/comparison_capture.rs`,
     the function whose loop at line 181 option B here changes. Neither item
     waits for the other.
-  - [marker-reads-head-twice.md](./marker-reads-head-twice.md): its options C
-    and E change the document loop of `write_before`, whose embed scan at
-    `crates/mokly-static/src/comparison_files.rs:44` option C here replaces.
-    They also change the `head_reads` assertion of
-    `static_generation_keeps_only_different_or_required_before_documents`,
-    which this item names. Neither item waits for the other.
+  - [parallel-snapshot-renders.md](./parallel-snapshot-renders.md): its
+    option B moves the embed scan of the document loop of `write_before`, at
+    `crates/mokly-static/src/comparison_files.rs:62`, into the consumer of the
+    ordered stream. Option C here replaces that scan. Neither item waits for
+    the other.
   - [css-evidence-skips-frame-documents.md](./css-evidence-skips-frame-documents.md):
     the CSS evidence reads embedded documents with its own element list, at
     `crates/mokly-compare/src/css_documents.rs:51`, which leaves out `frame`.
-    Its option C adds one shared list of the elements that load an embedded
-    document, which option C here can use for its edges "by element kind".
+    Since commit `916e7997d`, the shared list of the elements that load an
+    embedded document is `source_attribute` in
+    `crates/mokly-html/src/embeds.rs`. Option C there moves the CSS evidence
+    onto it, and option C here can use it for its edges "by element kind".
     Neither item waits for the other.
 - **Recommendation:** C. It fixes Serve and Changes evidence, and it gives
   the static build one list of what a pane loads. B fixes Serve alone

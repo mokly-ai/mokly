@@ -85,7 +85,7 @@
     reports `InternalError::IncompleteProjections`. Make that loop report
     `Error::Cancelled` for a waiting index when the command is cancelled, as
     the page-write stream does through its writer checkpoint
-    (`checkpoint` at `crates/mokly-static/src/stage_writer.rs:133`, called at
+    (`checkpoint` at `crates/mokly-static/src/stage_writer.rs:134`, called at
     `crates/mokly-static/src/assembly_views.rs:119`), and remove the
     projection's own cancel check in `Projections::run`, which the scheduler
     check makes redundant. Rewrite the projection test
@@ -123,9 +123,15 @@
     `prefetch_tasks`, which C wraps.
   - `plans/follow-ups/ordered-results-helper.md`: its helper owns the stream
     results, so it can host the stop skip of C.
-  - `plans/follow-ups/marker-reads-head-twice.md`: its options C and E rely on
-    a cancellation check before each read of static assembly. C here moves
-    the check of `Reads::run` into the shared scheduler, so that check stays.
+  - `plans/follow-ups/capture-restores-skip-cancel-check.md`: the same class
+    of cause, work that starts after a stop signal. Its reads run in a loop
+    on the calling thread, not as scheduler jobs, so C here does not cover
+    them. Its option B names the check at `comparison_slots.rs:98-99`, which C
+    here moves into the scheduler. Neither item waits for the other.
+  - `plans/follow-ups/parallel-snapshot-renders.md`: its option B reads the
+    before documents of the comparison writer through the ordered stream,
+    with the cancel skip and the stop skip in its own task. C here moves
+    those skips into the scheduler, and removes them from that task too.
     Neither item waits for the other.
   - `plans/follow-ups/stream-forwarders-untested.md`: both change
     `RenderWorkers::comparison_stream` and `comparison_tasks` and their

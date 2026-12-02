@@ -123,6 +123,10 @@
     covers the `ThreadWorkers` link of the indexed tasks hangs for 300 s when
     that override is lost, because the trait default runs both indexes on the
     calling thread.
+  - `plans/follow-ups/parallel-snapshot-renders.md`: its option B reads the
+    before documents of the comparison writer through
+    `schedule_comparison_stream` of the base capture, so it relies on the
+    stream forwards that A tests. Neither item waits for the other.
 - **Recommendation:** A. It is the best option that needs no approval. B
   removes the silent fallback, but it needs the user's approval first.
 - **Action:** fix after merge, apply A, because the forwarders are outside the

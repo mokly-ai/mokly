@@ -45,10 +45,8 @@
   Changes on (`--base`, as Mokly Cloud pull request builds run), the
   comparison also reads dropped head views
   (`crates/mokly-compare/src/comparison_preparation.rs:117` and `:207`), so a
-  dropped view can render a third time. The comparison output also reads
-  head views for its byte check, in `same_document` at
-  `crates/mokly-static/src/comparison_files.rs:129` and `:147`, so a dropped
-  view can render there too.
+  dropped view can render a third time. The comparison output reads no head
+  view.
 - **Problem:** On a large catalogue most views render twice. For conductive
   at `3371d05f2`, the capture keeps 986 of 6,884 views, so 5,898 views render
   a second time. With `mokly build --no-changes` on a 4 vCPU, 7.7 GiB
@@ -113,15 +111,15 @@
     changes.
   - `plans/follow-ups/asset-copies-retain-payloads.md`: it uses
     `assembly.rs` and the stage writer, which option C moves.
-  - [marker-reads-head-twice.md](./marker-reads-head-twice.md): the same head
-    reads of `same_document`. Its options C and E record the digest of each
-    head view where assembly writes it, so these two reads, and the renders
-    of dropped views in them, go away. B here removes every second render.
-    Neither item waits for the other.
-  - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
-    options B, C, and D each drop the byte check of pages and Markdown
-    documents in `same_document`, and with it the head read at
-    `comparison_files.rs:129`. Neither item waits for the other.
+  - [parallel-snapshot-renders.md](./parallel-snapshot-renders.md): its
+    option C waits for a store like option B here, applied to the base
+    capture too, so that each before render of the comparison writer becomes
+    a restore. Its option B does not wait for this item.
+  - [capture-restores-skip-cancel-check.md](./capture-restores-skip-cancel-check.md):
+    its option B adds a cancellation check at the start of
+    `CapturedGeneration::comparison_document`, the read that option B here
+    turns into a restore from disk for a dropped view. Neither item waits for
+    the other.
   - [default-sidecar-count.md](./default-sidecar-count.md): a shared cost, the
     second renders of the JavaScript views that neither the head capture nor
     the render cache holds. Since #639, the number of sidecars that the pool

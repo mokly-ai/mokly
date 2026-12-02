@@ -8,8 +8,8 @@
   removed the after side and left only the before copies. Updated on
   2026-12-02 after the review of that branch: the cost of the skip list for
   earlier viewers, and a link to the open decision on the layout rule.
-- **Location:** `crates/mokly-static/src/comparison_files.rs:57-66` and
-  `:67-80`, `crates/mokly-static/src/comparison_output.rs:69-77`, and
+- **Location:** `crates/mokly-static/src/comparison_files.rs:70-79` and
+  `:80-93`, `crates/mokly-static/src/comparison_output.rs:71-79`, and
   `docs/protocol/mokly-comparison-serving.md:82-87`.
 - **Reason:** The cost of these copies on a catalogue with large images is not
   known, and each known fix changes a protocol rule.
@@ -26,17 +26,17 @@
     because its before bytes equal its current page without the frame probe
     parts. The build writes no before snapshot of its document unless a
     before document or a copied public file embeds it, in
-    `crates/mokly-static/src/comparison_files.rs:48-55` and
-    `crates/mokly-static/src/comparison_deferred.rs:63-75`. The marker stays
+    `crates/mokly-static/src/comparison_files.rs:48-68` and
+    `crates/mokly-static/src/comparison_deferred.rs:74-93`. The marker stays
     in both cases, under `docs/protocol/mokly-shell-delivery.md:153-155`.
   - **Pane:** one side of a comparison. The viewer presents the pane's
     document with its relative addresses resolved against the pane's
     presentation address, as `docs/protocol/mokly-comparison-panes.md` says.
 - **Background:**
   - `write_before` in `crates/mokly-static/src/comparison_files.rs` copies
-    each generated stylesheet and asset of the base side at lines 57-66, and
-    each public file at lines 67-80, into `snapshots/before/`. `faces` in
-    `crates/mokly-static/src/comparison_output.rs:69-77` copies the viewer's
+    each generated stylesheet and asset of the base side at lines 70-79, and
+    each public file at lines 80-93, into `snapshots/before/`. `faces` in
+    `crates/mokly-static/src/comparison_output.rs:71-79` copies the viewer's
     two faces into `snapshots/mokly-viewer/fonts/`.
   - The same build also writes the current files under `static/`, and the
     faces under `mokly-viewer/fonts/`.
@@ -142,7 +142,3 @@
     the open decision on what an earlier viewer must show after a later
     layout change. Its option B blocks the skip list here, unless the
     decision on the skip list accepts wrong before panes in earlier viewers.
-  - [marker-reads-head-twice.md](./marker-reads-head-twice.md): its options C
-    and E change `write_before` and `comparison_output::append`, which hold
-    the copy loops of before resources and faces that this item measures.
-    Neither item waits for the other.
