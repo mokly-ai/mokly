@@ -26,18 +26,56 @@ function metadata(url: string, init?: ResponseInit): Response {
   return response;
 }
 
+const removedDocument = {
+  path: "guide",
+  kind: "document" as const,
+  title: "Guide",
+  colorSchemes: ["light"] as const,
+  published: { kind: "document" as const },
+};
+const baseUrl = "https://example.test";
+
+test("removed preview metadata refuses a generation outside the catalogue origin", async (t) => {
+  const index = indexFixture((value) => {
+    value.comparisonUrl = "\\elsewhere.test/x/";
+  });
+  const request = previewEndpoint(removedDocument, index, baseUrl);
+  assert.ok(request);
+  const signal = new AbortController().signal;
+  for (const dispatch of ["host transport", "Fetch"]) {
+    await t.test(dispatch, async () => {
+      const requests: string[] = [];
+      const fetchMetadata = async (input: RequestInfo | URL) => {
+        const url = String(input);
+        requests.push(url);
+        return metadata(url);
+      };
+      const environment = {
+        baseUrl,
+        fetch: fetchMetadata,
+        ...(dispatch === "host transport"
+          ? {
+              getTransport:
+                () =>
+                ({ url }: ViewerRead) =>
+                  fetchMetadata(url),
+            }
+          : {}),
+      };
+      await assert.rejects(
+        requestPreview(removedDocument, request, environment, signal),
+        DeliveryFetchError,
+      );
+      assert.deepEqual(requests, []);
+    });
+  }
+});
+
 test("removed preview metadata rejects an invalid response", async (t) => {
-  const data = {
-    path: "guide",
-    kind: "document" as const,
-    title: "Guide",
-    colorSchemes: ["light"] as const,
-    published: { kind: "document" as const },
-  };
   const request = previewEndpoint(
-    data,
+    removedDocument,
     { comparisonUrl: "mokly-viewer/diffs/generations/preview/" },
-    "https://example.test",
+    baseUrl,
   );
   assert.ok(request);
   const endpoint = request.endpoint.href;
@@ -52,14 +90,20 @@ test("removed preview metadata rejects an invalid response", async (t) => {
   for (const [name, answer] of Object.entries(cases)) {
     await t.test(name, async () => {
       await assert.rejects(
-        requestPreview(data, request, { fetch: async () => answer() }, signal),
+        requestPreview(
+          removedDocument,
+          request,
+          { baseUrl, fetch: async () => answer() },
+          signal,
+        ),
         DeliveryFetchError,
       );
       await assert.rejects(
         requestPreview(
-          data,
+          removedDocument,
           request,
           {
+            baseUrl,
             fetch: async () => metadata(endpoint),
             getTransport:
               () =>
@@ -103,11 +147,7 @@ test("removed document descriptors and requests retain historical schemes", asyn
   );
   assert.ok(data);
   const comparisonUrl = `mokly-viewer/diffs/generations/${"a".repeat(64)}/`;
-  const request = previewEndpoint(
-    data,
-    { comparisonUrl },
-    "https://example.test",
-  );
+  const request = previewEndpoint(data, { comparisonUrl }, baseUrl);
   assert.ok(request);
   assert.ok(request.endpoint.pathname.endsWith("/previews/guide/index.json"));
   let deploymentChecks = 0;
@@ -117,6 +157,7 @@ test("removed document descriptors and requests retain historical schemes", asyn
     data,
     request,
     {
+      baseUrl,
       deploymentCheck: async () => {
         deploymentChecks += 1;
         return true;
@@ -151,7 +192,7 @@ test("removed document descriptors and requests retain historical schemes", asyn
     ],
   );
   assert.equal(
-    previewEndpoint(data, { comparisonUrl: null }, "https://example.test"),
+    previewEndpoint(data, { comparisonUrl: null }, baseUrl),
     undefined,
   );
 });
@@ -171,11 +212,7 @@ test("a removed screen's preview uses its held detail without another read", asy
     snapshotId,
     published: { kind: "screen" as const },
   };
-  const request = previewEndpoint(
-    data,
-    { comparisonUrl: root },
-    "https://example.test",
-  );
+  const request = previewEndpoint(data, { comparisonUrl: root }, baseUrl);
   assert.ok(request);
   assert.equal(
     request.endpoint.href,
@@ -183,6 +220,7 @@ test("a removed screen's preview uses its held detail without another read", asy
   );
   assert.equal(request.generation.href, `https://example.test/${root}`);
   const environment = {
+    baseUrl,
     fetch: async () => {
       throw new Error("The screen detail is already held");
     },

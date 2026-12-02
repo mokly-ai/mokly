@@ -17,7 +17,6 @@ export type ComparisonDelivery =
 
 /** Browser behavior needed by comparison requests, supplied by the host. */
 export interface ComparisonEnvironment extends SnapshotReadEnvironment {
-  baseUrl: string | URL;
   delivery(): ComparisonDelivery;
   /** Check the static deployment before opening or renewing a comparison. */
   deploymentCheck?: DeploymentCheck;

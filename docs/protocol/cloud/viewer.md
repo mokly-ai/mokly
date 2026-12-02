@@ -47,9 +47,13 @@ sends same-origin cookies, but needs a cookie in its own browser store. Cloud
 must not patch the package, replace global `fetch`, deep-import internals or
 expose private files.
 
-A private read that still fails shows the package's own failure state with
-its **Try again**. Decision: no app overlay for a failed private read, because
-the package's failure state already names the failure and offers Try again.
+A detail read or a transport read that still fails shows the package's own
+state for that read, as the
+[comparison panes](../mokly-comparison-panes.md#lifecycle),
+[removed previews](../mokly-removed-previews.md#behavior) and
+[element map](../mokly-element-map.md#reads) contracts define. Decision: no
+app overlay for a failed private read, because the package's own state already
+names the failure and offers its recovery.
 
 Decision: the blocked-cookie message of
 [Catalogue isolation](#catalogue-isolation) does not offer the catalogue in a

@@ -40,8 +40,9 @@ renew.
 A loader takes one immutable generation URL and a typed, non-empty side set.
 Removed previews configure only `before`, and comparisons configure `before`
 and `after`. The side set selects the read kind and the unavailable copy.
-`readSnapshot` uses the current host transport if it is set. Otherwise it
-passes the request to the shell's Fetch function. A loader caches each
+`readSnapshot` checks that the request uses HTTP(S) on the configured
+catalogue origin and has no userinfo. It then uses the current host
+transport or the shell's Fetch function. A loader caches each
 accepted address, shares active reads, and removes failures for Retry.
 [`../shell/use_comparison_documents.ts`](../shell/use_comparison_documents.ts)
 creates the `before` and `after` loaders of a comparison's generation. The

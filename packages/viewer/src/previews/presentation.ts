@@ -1,5 +1,6 @@
 /** Fetch and prepare viewer-owned snapshot presentations. */
 
+import { DeliveryFetchError } from "../catalogue/sources.js";
 import type { ViewerRead, ViewerTransport } from "../host/types.js";
 import { snapshotSidePath } from "../navigation/routes.js";
 import type { ComparisonDelivery } from "../shell/comparison_context.js";
@@ -27,14 +28,14 @@ export interface SnapshotPresentation {
 
 /** Fetch and transport boundaries for viewer-owned snapshot reads. */
 export interface SnapshotReadEnvironment {
+  /** Configured catalogue source whose origin owns the generation. */
+  baseUrl: string | URL;
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
   getTransport?(): ViewerTransport | undefined;
 }
 
 /** Browser boundaries injected into the presentation pipeline. */
 export interface SnapshotPresentationEnvironment extends SnapshotReadEnvironment {
-  /** Configured catalogue source whose origin owns the generation. */
-  baseUrl: string | URL;
   /** Parse HTML into an inert document. */
   parse(source: string): Document;
 }
@@ -56,13 +57,20 @@ interface PendingPresentation {
 const COMPARISON_UNAVAILABLE = "The comparison is unavailable.";
 const PREVIOUS_VERSION_UNAVAILABLE = "The previous version is unavailable.";
 
-/** Give the transport a URL copy so it cannot change the response fence. */
+/** Dispatch a catalogue-origin read and give the transport a URL copy. */
 export function readSnapshot(
   environment: SnapshotReadEnvironment,
   kind: ViewerRead["kind"],
   url: URL,
   init: RequestInit & { signal: AbortSignal },
 ): Promise<Response> {
+  if (
+    !["http:", "https:"].includes(url.protocol) ||
+    url.origin !== new URL(environment.baseUrl).origin ||
+    url.username ||
+    url.password
+  )
+    throw new DeliveryFetchError();
   const transport = environment.getTransport?.();
   if (!transport) return environment.fetch(url, init);
   const { signal } = init;
