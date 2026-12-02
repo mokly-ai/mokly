@@ -302,14 +302,10 @@ configuration load, plugin construction, and the latest stylesheet run.
 `NodeFactory` uses the selected source working directory. It removes every
 inherited variable whose name starts with `MOKLY_`, matched without case on
 Windows, and `INIT_CWD`, `npm_package_json`, and `npm_config_local_prefix`.
-Then it sets `PWD` to that directory and `MOKLY_POSTCSS_PHASES=1`.
-`NodeFactory::with_heap_growth(true)` also sets
-`MOKLY_HEAP_GROWTH_PERCENT=75`. The sidecar uses a fixed V8 heap growth factor
-of 1.75 in place of V8's adaptive factor when Node supports the setting. V8
-still applies its minimum step and adds young-generation capacity. Resident
-memory still triggers recycling. The default leaves the value unset. Other
-environment values are inherited, and PostCSS children inherit this environment. The source directory
-uses `dunce::canonicalize` for Windows path compatibility. A missing source
+Then it sets `PWD` to that directory and `MOKLY_POSTCSS_PHASES=1`. Other
+environment values are inherited, and PostCSS children inherit this
+environment. The source directory uses `dunce::canonicalize` for Windows path
+compatibility. A missing source
 directory names that directory in the unavailable result. It uses a persistent
 launch thread for Linux parent-death signals. The Node watchdog observes
 parent death and pipe closure outside the render thread. PostCSS children use
@@ -589,8 +585,7 @@ spawn the built sidecar and render a component, screen, story, and page. The
   the `WorkerFactory` that starts Node with whole-tree ownership. It sends the
   `CaptureHint` in `hello` when the launch asks for capture durability. Its
   `spawn` decides whether each failure is `SpawnFailure::NotStarted` or
-  `SpawnFailure::Started`. `NodeFactory::with_heap_growth` asks each sidecar
-  to use a fixed V8 heap growth factor.
+  `SpawnFailure::Started`.
 - [`src/process_threads.rs`](./src/process_threads.rs) defines the `PipeThreads`
   boundary and its `SystemPipeThreads` host implementation.
 - [`src/process_environment.rs`](./src/process_environment.rs) holds the pure

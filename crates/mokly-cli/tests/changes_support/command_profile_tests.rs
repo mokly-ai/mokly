@@ -1,9 +1,6 @@
 //! Build, publish, and Serve select their policies through production composition.
 
-use std::env;
-use std::fs;
-use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::thread;
 
@@ -12,12 +9,8 @@ use mokly_cli::cancellation::BuildCancellation;
 use mokly_cli::grammar::{Common, SidecarSource};
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
-use mokly_cli::version::VERSION;
 use mokly_graph::capture_window::CaptureConsumerMock;
 use mokly_graph::workers::ComparisonTaskMock;
-use mokly_sidecar::methods::{Call, ProcessCss};
-use mokly_sidecar::pool::SidecarPool;
-use mokly_sidecar::wire::MethodResult;
 use mokly_sidecar::workers::Diagnostics;
 use tempfile::TempDir;
 use unimock::{MockFn, Unimock, matching};
@@ -75,49 +68,6 @@ fn command_pools_apply_their_render_limits() {
         ),
         (None, Some(500)),
         "render limits of the one-shot and Serve pools"
-    );
-}
-
-const PROBE_ROOT: &str = "MOKLY_TEST_COMMAND_PROFILE_ROOT";
-
-#[test]
-fn launched_sidecars_receive_their_commands_heap_requests() {
-    if let Some(root) = env::var_os(PROBE_ROOT) {
-        let root = PathBuf::from(root);
-        assert_eq!(
-            (
-                heap_growth(one_shot(&root), &root),
-                heap_growth(serve(&root), &root)
-            ),
-            (Some("75".into()), None),
-            "heap requests in the one-shot and Serve child environments"
-        );
-        return;
-    }
-    let root = TempDir::new().unwrap();
-    let dist = root.path().join("dist");
-    fs::create_dir(&dist).unwrap();
-    fs::write(dist.join("sidecar.js"), SIDECAR).unwrap();
-    let output = Command::new(env::current_exe().unwrap())
-        .args([
-            "--exact",
-            "command_profile_tests::launched_sidecars_receive_their_commands_heap_requests",
-            "--nocapture",
-        ])
-        .env(PROBE_ROOT, root.path())
-        .env("MOKLY_PACKAGE_ROOT", root.path())
-        .env("XDG_CACHE_HOME", root.path())
-        .env("HOME", root.path())
-        .env("LOCALAPPDATA", root.path())
-        .env("FIXTURE_MOKLY_VERSION", VERSION)
-        .output()
-        .unwrap();
-    let stdout = String::from_utf8_lossy(&output.stdout);
-    assert!(
-        output.status.success() && stdout.contains("1 passed"),
-        "sidecar environment probe failed: {}\n{stdout}\n{}",
-        output.status,
-        String::from_utf8_lossy(&output.stderr)
     );
 }
 
@@ -185,34 +135,3 @@ impl Diagnostics for ProbeSidecarDiagnostics {
         eprintln!("{message}");
     }
 }
-
-fn heap_growth(services: Services, root: &Path) -> Option<String> {
-    let result = services.pool.request(Call::ProcessCss(ProcessCss {
-        repository_roots: Vec::new(),
-        context: "heap-growth".into(),
-        source_root: root.display().to_string(),
-        module_resolution: Default::default(),
-        postcss: "postcss.mjs".into(),
-        source_path: "fixture.css".into(),
-        text: ".fixture {}".into(),
-    }));
-    services.pool.shutdown().unwrap();
-    let MethodResult::Css(css) = result.unwrap() else {
-        panic!("expected a CSS response with the child environment")
-    };
-    serde_json::from_str(&css.text).unwrap()
-}
-
-const SIDECAR: &str = r#"
-const { createInterface } = require("node:readline");
-(async () => {
-  for await (const line of createInterface({ input: process.stdin })) {
-    const { id, method } = JSON.parse(line);
-    if (method === "shutdown") process.exit(0);
-    const result = method === "hello"
-      ? { version: process.env.FIXTURE_MOKLY_VERSION }
-      : { text: JSON.stringify(process.env.MOKLY_HEAP_GROWTH_PERCENT ?? null), dependencies: [] };
-    process.stdout.write(JSON.stringify({ id, result }) + "\n");
-  }
-})();
-"#;

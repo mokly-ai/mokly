@@ -85,7 +85,6 @@ impl Services {
         phases: Option<Arc<dyn Phases>>,
         profile: CommandProfile,
     ) -> Result<Self> {
-        let one_shot = profile == CommandProfile::OneShot;
         let clock = Arc::new(SystemClock::new());
         let size = common.sidecars.and_then(NonZeroUsize::new).expect(
             "CLI option normalization sets a positive sidecar count before runtime creation",
@@ -105,8 +104,7 @@ impl Services {
                     diagnostics.clone(),
                     Arc::new(SystemMemory),
                 )
-                .with_timings(common.debug_timings)
-                .with_heap_growth(one_shot),
+                .with_timings(common.debug_timings),
             ),
             clock,
             Launch {

@@ -4,17 +4,12 @@ use std::ffi::{OsStr, OsString};
 use std::path::Path;
 use std::process::Command;
 
-/// Request a fixed V8 heap growth factor of 1.75 in place of its adaptive factor.
-/// V8 still applies its minimum step and adds young-generation capacity.
-const HEAP_GROWTH_PERCENT: &str = "75";
-
 /// Apply the sidecar environment policy to a command.
 pub(crate) fn apply(
     command: &mut Command,
     inherited_names: impl IntoIterator<Item = OsString>,
     repository: &Path,
     windows: bool,
-    limit_heap_growth: bool,
 ) {
     for name in inherited_names {
         if removed(&name, windows) {
@@ -27,9 +22,6 @@ pub(crate) fn apply(
         .env_remove("npm_config_local_prefix")
         .env("PWD", repository)
         .env("MOKLY_POSTCSS_PHASES", "1");
-    if limit_heap_growth {
-        command.env("MOKLY_HEAP_GROWTH_PERCENT", HEAP_GROWTH_PERCENT);
-    }
 }
 
 fn removed(name: &OsStr, windows: bool) -> bool {

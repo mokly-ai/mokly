@@ -36,7 +36,6 @@ pub struct NodeFactory {
     diagnostics: Arc<dyn Diagnostics>,
     memory: Arc<dyn MemoryFactory>,
     timings: bool,
-    limit_heap_growth: bool,
     volumes: Arc<dyn CaptureVolumes>,
     threads: Arc<dyn PipeThreads>,
 }
@@ -56,7 +55,6 @@ impl NodeFactory {
             diagnostics,
             memory,
             timings: false,
-            limit_heap_growth: false,
             volumes: Arc::new(SystemCaptureVolumes),
             threads: Arc::new(SystemPipeThreads),
         }
@@ -65,12 +63,6 @@ impl NodeFactory {
     /// Enable sidecar timing records through hello and forward their stderr lines.
     pub fn with_timings(mut self, enabled: bool) -> Self {
         self.timings = enabled;
-        self
-    }
-
-    /// Request a fixed V8 heap growth factor when Node supports the flag.
-    pub fn with_heap_growth(mut self, enabled: bool) -> Self {
-        self.limit_heap_growth = enabled;
         self
     }
 
@@ -116,7 +108,6 @@ impl NodeFactory {
             std::env::vars_os().map(|(name, _)| name),
             &repository,
             cfg!(windows),
-            self.limit_heap_growth,
         );
         if let Err(source) = self.groups.configure(&mut command) {
             return Err(InternalError::Platform { source }.into());

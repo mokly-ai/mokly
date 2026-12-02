@@ -61,14 +61,13 @@ window by the current admission bound of the sidecar pool, under the
 [capture rules](../../docs/protocol/mokly-comparison-capture.md).
 A `CommandProfile` selects the few policies that differ between the commands.
 `build` and `publish` use `CommandProfile::OneShot`. Their pool recycles a
-sidecar only when its resident memory passes the recycle bound, and each
-sidecar uses a fixed V8 heap growth factor when its Node supports it. The early
+sidecar only when its resident memory passes the recycle bound. The early
 renders of a fresh base run on a short-lived pool of their own, with as many
 threads as the capture window limit. Serve uses `CommandProfile::Serve`. Its
-pool also recycles a sidecar after 500 renders, its sidecars keep V8's default
-heap growth, and its early renders run on the capture pool. The
+pool also recycles a sidecar after 500 renders, and its early renders run on
+the capture pool. The
 [sidecar memory contract](../../docs/protocol/mokly-sidecar-memory.md#sampling-and-recycling)
-owns the recycle and heap growth rules.
+owns the recycle rules.
 The npm shim supplies its package root and Node
 executable. Direct binary execution checks the adjacent installed package and
 development ancestors, and uses `node` from `PATH` when the shim has not
@@ -362,16 +361,15 @@ changed.
   the host and process-limit estimate for default sidecar admission, and it
   wraps the render workers of the command in `CaptureWorkers`.
   `Services::with_profile` takes the explicit `CommandProfile`, which selects
-  the pool's `Recycling`, the heap growth request of `NodeFactory`, and the
-  `EarlyRenderThreads` policy. Serve passes `CommandProfile::Serve`.
+  the pool's `Recycling` and the `EarlyRenderThreads` policy. Serve passes
+  `CommandProfile::Serve`.
   [`src/static_setup.rs`](./src/static_setup.rs) uses `one_shot_services` in
   [`src/one_shot_runtime.rs`](./src/one_shot_runtime.rs) for `build` and
   `publish`. That function shares their diagnostics and cache reporting and
   passes `CommandProfile::OneShot`. The
   [command profile tests](./tests/changes_support/command_profile_tests.rs)
   build both profiles through these functions. They check the render limit
-  of each composed pool, the heap request that a launched sidecar receives,
-  and the threads of the one-shot early renders.
+  of each composed pool and the threads of the one-shot early renders.
 - [`src/capture_workers.rs`](./src/capture_workers.rs) defines
   `CaptureWorkers`, which forwards ordinary reads to its inner render workers
   and runs the capture window on its capture pool. Its `early_render_threads`
