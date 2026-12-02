@@ -268,7 +268,7 @@ Depends on: 2, 3
       `examples/basic` against main, with the same stdout and stderr lines;
       equal kept-view counts and bytes of both captures in a timed run.
 - [x] Three interleaved untimed pairs with memory and swap counters.
-- [ ] Targeted tests, the repository suite, and the complete gate.
+- [x] Targeted tests, the repository suite, and the complete gate.
 - [x] Commit and push, then send the SHA for the official check.
 - [x] Review the diff against `origin/main` with the `implementation-review`
       skill, fix the `fix now` findings, re-review once, and report.
