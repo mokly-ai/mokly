@@ -1,6 +1,6 @@
 {
   "name": "mokly-workspace",
-  "version": "0.24.0",
+  "version": "0.25.1",
   "description": "App-independent static mockup catalogues, development browsing, and on-demand visual comparisons.",
   "type": "module",
   "license": "MIT",
@@ -71,10 +71,10 @@
     "@firna/ui": "4.0.0",
     "@gorhom/bottom-sheet": "^5.2.14",
     "@happy-dom/global-registrator": "^21.0.4",
-    "@mokly/frame": "0.24.0",
-    "@mokly/model": "0.24.0",
-    "@mokly/ui": "0.24.0",
-    "@mokly/viewer": "0.24.0",
+    "@mokly/frame": "0.25.1",
+    "@mokly/model": "0.25.1",
+    "@mokly/ui": "0.25.1",
+    "@mokly/viewer": "0.25.1",
     "@playwright/test": "^1.61.1",
     "@storybook/react": "^10.6.2",
     "@tailwindcss/postcss": "^4.3.3",
@@ -117,7 +117,7 @@
     "semver": "^7.7.3",
     "styled-components": "^6.6.0",
     "tailwindcss": "^4.3.3",
-    "tar": "7.5.22",
+    "tar": "7.5.24",
     "terser": "^5.51.2",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
@@ -127,17 +127,11 @@
     "yarn": "1.22.22"
   },
   "overrides": {
-    "@google-automations/git-file-utils": {
-      "minimatch": "11.0.3"
-    },
-    "@typescript-eslint/typescript-estree": {
-      "minimatch": "11.0.3"
-    },
     "code-suggester": {
-      "minimatch": "11.0.3"
+      "minimatch": "11.0.10"
     },
-    "eslint": {
-      "minimatch": "11.0.3"
+    "miniflare": {
+      "ws": "8.23.1"
     }
   },
   "workspaces": [
