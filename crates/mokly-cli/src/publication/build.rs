@@ -65,6 +65,7 @@ pub trait Directories: Send + Sync {
 
 /// Filesystem allocator for a private publish build directory.
 /// Failed publications retain the directory for recovery.
+#[derive(Debug, PartialEq)]
 pub struct SystemDirectories {
     preferred_root: Option<PathBuf>,
     final_root: PathBuf,
