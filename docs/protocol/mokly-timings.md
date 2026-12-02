@@ -50,7 +50,7 @@ its files are installed. Its Serve duration includes queue time.
 | `render.store.read`                              | one render store lookup after a render cache miss                                                                                                                             |
 | `render.store.write`                             | one segment publication of the render store writer                                                                                                                            |
 | `render.store.identity`                          | the read of the native build identity of the render store                                                                                                                     |
-| `render.store.initialize`                        | the render store preparation on its writer: the native build identity and the index                                                                                           |
+| `render.store.initialize`                        | the render store preparation: the native build identity and the index                                                                                                         |
 | `css.bundle`                                     | one stylesheet bundle on `lightningcss`; `css.postcss` nests inside it for the consumer module; carries `cache`                                                               |
 | `index.build`, `detail.build`                    | the catalogue index and one entry detail                                                                                                                                      |
 | `serve.ready`                                    | command start to the listening URL                                                                                                                                            |
@@ -139,19 +139,19 @@ the counts of a failed review phase.
 In Serve, `build`, and `publish`, each change of the
 [render store](./mokly-render-store.md) writes a `render.store` record with
 `event: "state"` and no `parentId`: the preparation, each lookup, each admitted
-or dropped offer, each writer batch, the resume of the writes, and the stop.
-`sequence` orders these records. `hits` and `misses`
-count the store lookups that did and did not serve a document, and `faults`
-counts the rejected entries. `writes` and `bytes` count the documents and the
-bytes that the writer published. `drops` counts the offered documents that the
-store did not keep. `queued` and `active` give the keys that wait and the keys
-of the active batch. The memory fields `memory_queue_peak`,
-`memory_segment_peak`, `memory_export_peak`, `memory_codec_peak`,
-`memory_known`, `memory_known_peak`, `queue_bookkeeping_charge`, and
-`codec_charge_peak` follow the
+or dropped offer, each writer batch, the resume of the writes, the start of the
+drain in which a successful `build` or `publish` finishes its held writes, and
+the stop. `sequence` orders these records. `hits` and `misses` count the store
+lookups that did and did not serve a document, and `faults` counts the rejected
+entries. `writes` and `bytes` count the documents and the bytes that the writer
+published. `drops` counts the offered documents that the store did not keep.
+`queued` and `active` give the keys that wait and the keys of the active batch.
+The memory fields `memory_queue_peak`, `memory_segment_peak`,
+`memory_export_peak`, `memory_codec_peak`, `memory_known`, `memory_known_peak`,
+`queue_bookkeeping_charge`, and `codec_charge_peak` follow the
 [writer memory rule](./mokly-render-store.md#writes). The totals cover the
-whole process. A stored read is a
-render cache miss, so `render.cache` never counts it as a hit.
+whole process. A stored read is a render cache miss, so `render.cache` never
+counts it as a hit.
 Decision: the render store writes its own state records. Store fields in
 `render.cache` were rejected, because Serve's store writes run after the phases
 that `render.cache` covers.

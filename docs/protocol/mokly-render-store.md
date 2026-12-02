@@ -1,6 +1,6 @@
 # Render Store
 
-Status: The sidecar release thread and finite file response bodies do not pause the writer yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them. `build` and `publish` do not offer a document that renders again while they write their output yet, and a `build` or `publish` that ends while another process changes the store does not evict back to the bound yet. The [stage 1 render store milestone](../../plans/remote-render-cache.md#milestone-3-stage-1-the-render-store-in-build-and-publish) adds both.
+Status: The sidecar release thread and finite file response bodies do not pause the writer yet. The [remaining writer activity owners item](../../plans/follow-ups/render-store-idle-work-owners.md) adds them.
 
 The render store keeps the complete documents that `mokly serve`, `mokly build`,
 and `mokly publish` render, so that a later command reuses them instead of
@@ -199,8 +199,11 @@ A `build` or `publish` holds each entry that it adds to the store until the
 command ends, as a lease holds an entry under the common rules. Eviction never
 removes a held entry. When the held entries leave no room, a `build` or
 `publish` still adds its entry, and the store passes its bound. When the
-command ends, eviction brings the store back within the bound. A crash leaves
-the store above its bound until a later command opens the store and evicts.
+command ends, eviction brings the store back within the bound. This eviction
+does not wait for a lock. When another process holds a lock that the eviction
+needs, the command skips that part of the eviction, and the next open of the
+store or the next write evicts instead. A crash leaves the store above its
+bound until a later command opens the store and evicts.
 Decision: the bound is 2 GiB, as for the source and dependency kinds, and
 `build` and `publish` hold their entries above it when needed. So a command
 reads back each document that it stored, at every catalogue size, and the store
@@ -209,6 +212,9 @@ rejected, because a command whose documents pass the bound evicts each entry
 before it reads the entry again. A setting that raises the bound was rejected,
 because no other cache bound has one, and CI users would have to find it. A
 fixed count of entries was rejected, because document sizes vary.
+Decision: the eviction at the end of a command skips the work that a lock of
+another process blocks. A wait for that lock was rejected, because no cache
+operation waits for a lock.
 
 ## Restarts And Deletion
 

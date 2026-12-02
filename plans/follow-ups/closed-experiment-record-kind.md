@@ -55,6 +55,8 @@
   would leave the repository, and a later change could repeat them.
 - **Wider fix:** A. One listed kind keeps every later record correct.
 - **Previous examples:** none outside these records.
+- **Related:**
+  - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: it changes the same skill pages.
 - **Recommendation:** A. It keeps the records where speed work looks first,
   and it stops them from counting as open work.
 - **Action:** ask the user, because option A changes the shared `plans`

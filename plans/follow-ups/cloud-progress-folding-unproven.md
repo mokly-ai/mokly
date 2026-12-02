@@ -38,3 +38,4 @@
   - `plans/follow-ups/own-mokly-check-runs-unbuilt-workspace-cli.md`: the same choice of CLI in `crates/mkc-build-sandbox/src/publish.rs`. While that item is open, the build of this repository cannot run this check.
   - `plans/follow-ups/cloud-cache-line-names-unreachable-directory.md`: it changes the same publish output, whose environment `crates/mkc-build-sandbox/src/command.rs:53` sets.
   - `plans/follow-ups/log-readers-fold-separately.md`: it keeps the fold of the build card, which this task checks on a real build, alike with the fold of the GitHub check. Its option F would move that fold into the API.
+  - `plans/follow-ups/conductive-cloud-build-time-check.md`: it measures the same cloud build of conductive, through the same runner and plain output.

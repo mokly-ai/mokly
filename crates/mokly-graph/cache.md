@@ -79,11 +79,12 @@ active render.
 
 `DocumentStore` is the optional render store boundary.
 `DeliveryInputs::persistence` carries one `Persistence`: the store and the
-JavaScript identity of the generation. Serve sets it for its head and base
-graphs, and direct and one-shot callers leave it absent. `StoreKey::new`
-combines a document key with the build identity: the native identity of the
-store and, for a document that uses JavaScript, the JavaScript identity. When
-a part is absent, the generation neither reads nor offers that document.
+JavaScript identity of the generation. Serve, `build`, and `publish` set it
+for their head and base graphs, and direct callers leave it absent.
+`StoreKey::new` combines a document key with the build identity: the native
+identity of the store and, for a document that uses JavaScript, the JavaScript
+identity. When a part is absent, the generation neither reads nor offers that
+document.
 `DocumentStore::contains` probes the prepared index without IO, restoration, or
 access-order changes. Early-render miss discovery uses that probe after the
 render cache probe. An unprepared, contended, or disabled index gives no hit.
@@ -96,10 +97,16 @@ its side, so it gives the result of a fresh render. On a usable store hit, the
 generation also passes the same `ComposeRequest` that a composition uses to
 `Composer::record_served`, which records the root JavaScript request for the
 return warm-up. A render cache hit records nothing. A fresh document is offered
-only after the checks of its side pass, and a comparison collection offers its
-documents only after the whole collection passes. No generation waits for the
+only after it passes its checks. When `DocumentStore::writes_during_capture`
+holds, as for the store of `build` and `publish`, a capture offers a view with
+no fragment link as soon as its closure walk passes. A view with a fragment
+link needs the anchors of its side, so it waits until the whole side passes,
+as every view of a capture does for any other store. When
+`DocumentStore::writes_during_capture` holds, `comparison_document` also
+offers a view that it renders again, after its link checks, when the generation
+already recorded the closure walk of the view. No generation waits for the
 write. Serve calls `DocumentStore::resume` after each completed Changes result,
-so the store writes nothing before the first one. `RenderCache::with_encoded`
+so its store writes nothing before the first one. `RenderCache::with_encoded`
 lends a writer one encoded document without a promotion, a refresh, or a count.
 It charges three times the document charge to the transit headroom, and it
 takes an encoder lease only for a document that is not compact yet.

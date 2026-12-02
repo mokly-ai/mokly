@@ -15,7 +15,7 @@
   - Ordered stream: `RenderGeneration::schedule_comparison_stream` in
     `crates/mokly-graph/src/types.rs`. Its default runs
     `comparison_stream::sequential` (`types.rs:220`), and `ThreadWorkers`
-    runs `comparison_stream::parallel` (`crates/mokly-graph/src/workers.rs:207`).
+    runs `comparison_stream::parallel` (`crates/mokly-graph/src/workers.rs:212`).
     Workers run a `ComparisonTask` for a window of indices, and a
     `ComparisonConsumer` on the calling thread consumes each index in order.
   - Result store: the map or slots where a task keeps each finished result
@@ -28,8 +28,10 @@
   refactor could run while holding the result lock, which would serialize
   every read; and the check of finding 2, a consumer that could pick a result
   by completion order. The branch fixed both inside assembly, with `store` and
-  `take` methods that lock only after the read and a test that proves two
-  reads overlap on two real workers.
+  `take` methods that lock only after the read, and with the test
+  `two_workers_read_two_views_at_the_same_time`
+  (`crates/mokly-static/src/_tests_/assembly_view_usage_tests.rs:184`), which
+  proves that two reads overlap on two real workers.
 - **Problem:** Every new stream consumer must write its own result store and
   get the lock scope and the index match right again.
 - **Impact if no action:** A new consumer can serialize its reads or mix up
@@ -61,6 +63,10 @@
   - `plans/follow-ups/page-write-window-head-of-line.md`: its recommended
     option writes the page views in completion order, which conflicts with a
     helper that hands the results over in index order.
+  - `plans/follow-ups/stream-forwarders-untested.md`: the same ordered
+    stream. Its option A tests the forwards of `schedule_comparison_stream`,
+    which the helper of B here calls, so a lost forward would also make the
+    helper run its indexes one at a time.
 - **Recommendation:** B. The hand-off then lives and is tested once.
 - **Action:** fix after merge, apply B, because it adds a shared API outside
   the branch that found it.

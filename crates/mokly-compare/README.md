@@ -135,14 +135,16 @@ scans the kind to make room under the bound.
 `RenderDisk::with_command_leases` gives the render kind of a `build` or
 `publish` the command leases of the private `render_leases` module. The
 command holds a shared lease on each segment that it reads or publishes until
-it ends. Eviction, a replacement, and the removal of a rejected entry take
-that lease exclusively, so they skip a held segment. When held segments leave
-no room, a publication of the command still proceeds, and the store passes its
-bound. `DocumentBackend::finish` releases the leases after the writer joins,
-and then evicts the kind back to the bound through a `DiskCache` that no
-command cancellation stops, so a failed or cancelled command also cleans up. A
-namespace lock that another process holds skips that eviction, and a later
-open or publication evicts instead.
+it ends. Eviction, a replacement, and the removal of a rejected entry take the
+lease of their segment exclusively, so they skip a held segment. A lease locks
+the whole stripe of its segment, so these operations, in every process, also
+skip each other segment whose key starts with the same byte. When held stripes
+leave no room, a publication of the command still proceeds, and the store
+passes its bound. `DocumentBackend::finish` releases the leases after the
+writer joins, and then evicts the kind back to the bound through a `DiskCache`
+that no command cancellation stops, so a failed or cancelled command also
+cleans up. A namespace lock that another process holds skips that eviction,
+and a later open or publication evicts instead.
 
 `DocumentWriter` implements the `DocumentStore` of `mokly-graph`. It admits
 only keys, under the bounds of `WriterLimits`. `DocumentWriter::activity` gives
@@ -162,7 +164,8 @@ thread first prepares the native identity of its `Startup` and the index, and
 prepares the identity and the index on the calling thread before the command
 renders, and it admits each write at once. Through
 `DocumentStore::writes_during_capture`, it lets a capture offer a view before
-the whole side passes validation, under the offer rule of `mokly-graph`. The
+the whole side passes validation, and it lets a comparison read offer a view
+that renders again, under the offer rules of `mokly-graph`. The
 writer stops at a command cancellation before each encode and each save.
 `DocumentWriter::finish` drains the writes that a successful command holds,
 and `DocumentWriter::shutdown` drops them. For a one-shot writer, both join
@@ -176,14 +179,15 @@ identity, the read rules, the entry format, the fault classes, and the bound.
 
 `entry_lock_path` in `cache_lock.rs` maps each kind and key to its entry lock
 file in one place. The bundle and render kinds use 256 fixed stripes, selected
-by the first byte of the key. The command leases of the render kind use one
-more lock file for each segment, `locks/lease-<key>.lock`, from
-`render_leases::lock_path`. The source and dependency kinds keep one lock file
-for each key, because their callers wait for locks and hold long leases. A
-shared stripe there could make a build wait for an unrelated lease, or for its
-own. The stripe layout is fixed for the `bundles` and `renders` directories,
-because every release must use the same lock file for an entry. A later layout
-needs a new directory.
+by the first byte of the key. The command leases of the render kind use a
+second set of 256 stripes, `locks/lease-00.lock` to `locks/lease-ff.lock`,
+from `render_leases::lock_path`, selected by the same `stripe` function. So the
+lock files of the render kind stay bounded. The source and dependency kinds
+keep one lock file for each key, because their callers wait for locks and hold
+long leases. A shared stripe there could make a build wait for an unrelated
+lease, or for its own. The stripe layouts are fixed for the `bundles` and
+`renders` directories, because every release must use the same lock file for
+an entry. A later layout needs a new directory.
 
 `DependencyTiers` implements `dyn Dependencies`. `InputReader` and
 `WorkingInputs` read manifests and lockfiles from the base blobs and from the

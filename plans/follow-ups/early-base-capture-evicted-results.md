@@ -74,7 +74,7 @@
     thread, and clears the flights of the session.
   - The early window and the ordered window both run on the base capture pool,
     through `prefetch_tasks` and `Session::schedule_capture_window` at
-    `crates/mokly-graph/src/session.rs:136`.
+    `crates/mokly-graph/src/session.rs:137`.
   - That pool has as many threads as the smaller of the comparison parallelism
     and the sidecar limit, at `serve_capture_workers.rs:25` to line 27. Each
     window limit is at most that size, at

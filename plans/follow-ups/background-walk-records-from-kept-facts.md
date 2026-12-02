@@ -6,7 +6,7 @@
   `calummoore/mokly-edit-background-render-olos`: the wider fix that the
   branch split off.
 - **Location:**
-  - `crates/mokly-graph/src/session_render.rs:55`: `finish_artifact`, which
+  - `crates/mokly-graph/src/session_render.rs:60-62`: `finish_artifact`, which
     keeps a walk record only for a background read of a route with a
     viewport.
   - `crates/mokly-graph/src/head_walks.rs:46`: `PassWalks::insert`, the

@@ -120,7 +120,10 @@ Every document, from the cache, the store, or a composition, finishes in the
 shared `Session::finish_artifact` of
 [`src/session_render.rs`](./src/session_render.rs). It walks the public
 closure, checks the links, inserts the document into the render cache, and
-records its closure files. Last, it calls `offer_document`, which offers the
-document to the render store only when its composition marked it fresh. A
-cache or store hit marks nothing. So a background miss offers its document
-after the same checks as an ordinary render, and a hit offers nothing.
+records its closure files. Last, it calls `offer_validated_document`, which
+offers the document to the render store only when its composition marked it
+fresh. For a store that writes during captures, it also records that the
+view's closure walk passed, so a later `comparison_document` read can offer
+the view when it renders again. A cache or store hit marks nothing. So a
+background miss offers its document after the same checks as an ordinary
+render, and a hit offers nothing.

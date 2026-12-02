@@ -35,5 +35,6 @@
   - `plans/follow-ups/doc-splits-have-no-removal-audit.md`, the split-audit choice that the doc-fixes item first held as a paragraph.
   - `plans/follow-ups/query-parsers-bypass-contract-types.md`, same class. Its task stayed outside the follow-up list until the plans migration, as the previous examples above say.
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same code. Its option B adds a report mode to `follow-ups.sh`, whose list options B and D here change.
+  - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: it changes the same skill pages.
 - **Recommendation:** D. It fixes the rules and the score where every repository reads them.
 - **Action:** ask the user, because condition 6 holds: the item is about process, and the change lives in the shared skills repository.

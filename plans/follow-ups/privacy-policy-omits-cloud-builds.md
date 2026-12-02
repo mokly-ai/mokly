@@ -46,7 +46,9 @@
   - The legal contract requires statements about data transfers that separate
     the UK operator from US hosting and other provider processing
     (`docs/protocol/cloud/site-legal.md:58-59`). No file in the repository says
-    where E2B processes data, so the operator must find out.
+    where E2B processes data. On 2026-12-02 a sandbox of `mokly-build-v10`
+    reported a Google Cloud address in The Dalles, Oregon, the site of
+    `us-west1`, but the operator must confirm E2B's processing locations.
   - Each legal page declares an approved `effective` date
     (`docs/protocol/cloud/site-legal.md:11`). The Privacy Policy says that Mokly
     tells affected users about a material change
@@ -93,6 +95,9 @@
   - `plans/follow-ups/closed-pr87-records-need-reconciliation.md`: a record
     that the public site ran analytics that the legal pages say it does not.
 - **Related:**
+  - `plans/follow-ups/render-cache-downloads-cost-egress.md`: its option C
+    moves render cache packs to Cloudflare R2, which this policy would then
+    name as a store of customer content.
   - `plans/follow-ups/cleanup-grace-wording-conflates-orphan-age.md`: it edits
     the retention section of the same policy. Both need a reviewed policy edit
     and a new `effective` date, so one change can carry both.

@@ -144,7 +144,11 @@ needs the anchors of its side, so the capture offers it only after the whole
 side passes, as every capture does for a store that does not write during
 captures. A view that the capture then drops can come back from the store
 instead of rendering again, because each later read of the generation looks up
-the render cache, then the store.
+the render cache, then the store. When neither holds the view,
+`RenderGeneration::comparison_document` renders it again. For a store that
+writes during captures, that read then offers the new document after its link
+checks, when the generation already recorded the closure walk of the view, as
+the validation of its side does for each view.
 
 `RenderGeneration::uncached_documents` lists the routes whose document keys no
 cache tier or prepared render-store index holds. Its store probe uses the full

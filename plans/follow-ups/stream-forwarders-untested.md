@@ -6,7 +6,7 @@
   outside the scope of its review, from the check of finding 6. Widened on
   2026-12-02 by branch `calummoore/conductive-page-writes-at-full-cpu-998a`,
   a test finding of its review, to the indexed task forwards.
-- **Location:** `crates/mokly-graph/src/session.rs:181` and `:188`,
+- **Location:** `crates/mokly-graph/src/session.rs:182` and `:189`,
   `crates/mokly-cli/src/capture_workers.rs:65` and `:68`,
   `crates/mokly-compare/src/capture_generation.rs:134`.
 - **Reason:** The forwarders predate both branches that found them, and they
@@ -31,7 +31,7 @@
 - **Background:** A build reaches the worker pool through a chain of
   forwarders: `CapturedGeneration` (`capture_generation.rs:127` for the
   stream, `:134` for the tasks) forwards to its source; `Session`
-  (`session.rs:181` and `:188`) calls its workers; `CancellableWorkers`
+  (`session.rs:182` and `:189`) calls its workers; `CancellableWorkers`
   (`crates/mokly-cli/src/cancelled_work.rs`) and the capture workers wrapper
   (`capture_workers.rs:65` and `:68`) forward to their inner workers. The
   comparison and, since 2026-12-01 (#639, `d2155653a`), the static page writes
@@ -124,6 +124,7 @@
     covers the `ThreadWorkers` link of the indexed tasks hangs for 300 s when
     that override is lost, because the trait default runs both indexes on the
     calling thread.
+  - `plans/follow-ups/ordered-results-helper.md`: its option B builds on the forwarders that this item tests.
 - **Recommendation:** A. It is the best option that needs no approval. B
   removes the silent fallback, but it needs the user's approval first.
 - **Action:** fix after merge, apply A, because the forwarders are outside the

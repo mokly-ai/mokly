@@ -7,8 +7,8 @@
   design call.
 - **Location:** `crates/mokly-static/src/assembly_views.rs:44`,
   `crates/mokly-graph/src/comparison_stream.rs:48`,
-  `docs/protocol/mokly-export.md:130`, and
-  `docs/protocol/mokly-comparison-serving.md:164`.
+  `docs/protocol/mokly-export.md:131`, and
+  `docs/protocol/mokly-comparison-serving.md:166`.
 - **Reason:** Every option that removes the block changes the window rule of
   two protocol docs, and the measured gain is small.
 
@@ -21,37 +21,49 @@
     `crates/mokly-static/src/assembly_views.rs`. It reads every planned head
     view on the render workers and writes the views in route order. A view
     that the head capture keeps restores without a render. Each other view
-    renders again unless the render cache holds it.
+    comes from the render cache, then from the render store, the on-disk store
+    of rendered documents. It renders again only when neither holds it.
   - **Ordered window:** `comparison_stream::parallel` in
     `crates/mokly-graph/src/comparison_stream.rs`. It starts a new view only
     after the calling thread consumed the oldest one, and it keeps at most
     twice the worker count of views started and not consumed. The worker
     count is one for each logical CPU
-    (`crates/mokly-cli/src/render_runtime.rs:121-122`), so the window is 8 on
+    (`crates/mokly-cli/src/render_runtime.rs:125-127`), so the window is 8 on
     4 CPUs.
   - **Capture window:** `capture_window::parallel` in
     `crates/mokly-graph/src/capture_window.rs`. It starts a new view when any
     render ends, up to the smaller of the worker count and the sidecar
-    capacity (`crates/mokly-cli/src/capture_workers.rs:50-55`), and its caller
+    capacity (`crates/mokly-cli/src/capture_workers.rs:53-58`), and its caller
     decides when a finished view leaves.
-- **Background:** `docs/protocol/mokly-export.md:130` holds at most twice the
+- **Background:** `docs/protocol/mokly-export.md:131` holds at most twice the
   worker count of rendered views in assembly.
-  `docs/protocol/mokly-comparison-serving.md:164-170` makes the output read
+  `docs/protocol/mokly-comparison-serving.md:166-172` makes the output read
   the head views through a window of twice the worker count and write them in
   route order, "so its bytes and its first error do not depend on the
-  window". The view comparison uses the same ordered window.
+  window". The view comparison uses the same ordered window. Stage 1 of
+  `plans/remote-render-cache.md` made the page-write stream read a view that
+  the head capture drops from the render store when the store holds it, so
+  fewer of its views render. The measurements below were taken before
+  stage 1. In another build of 2026-12-02, a cold
+  `mokly build --no-changes` of conductive at `9c2f1198a` on a 4 vCPU
+  development computer spent 30.9 s in `output.stage` with the stage 1 branch
+  before its last fixes, against 98.9 s with mokly `main` at `0af02ed9a`.
 - **Problem:** One slow view stops new starts until it finishes. Conductive
   pull request #709 at `fa86dd8b1` has 6,868 head views, of which the head
-  capture keeps 986. A timed `mokly build --base 9d94cdcc --debug-timings` on
-  a 4 vCPU machine with 3 sidecars rendered the other 5,882 in 99.9 s. A
+  capture keeps 986. Before stage 1, a timed
+  `mokly build --base 9d94cdcc --debug-timings` on a 4 vCPU machine with 3
+  sidecars rendered the other 5,882 in 99.9 s. No measurement of this build
+  with stage 1 exists. A
   replay of the measured `render.document` durations, in start order, gives
   96 s with the window of 8 and 82 s with no window limit. The replay model:
   4 workers take views in route order from the window, and the calling thread
   writes view `i` after it finishes, then admits one more. It ignores sidecar
   contention, so the real gain is smaller. The calling thread used 0.04 CPU,
   so the write itself is not a limit.
-- **Impact if no action:** The stream keeps a loss of about 15% on Conductive,
-  and more on catalogues with slower outlier views.
+- **Impact if no action:** The stream keeps the loss of each view that renders
+  in it. Before stage 1, the replay put that loss at about 15% on Conductive.
+  With the render store, fewer views render in the stream, so the loss can be
+  smaller. Catalogues with slower outlier views lose more.
 - **Root question:** How does the output keep every sidecar busy while one
   view renders slowly, within the memory bound of assembly?
 - **Options:**
@@ -64,9 +76,8 @@
     finished view waits, so assembly holds fewer views than today. Its window
     is the smaller of the worker count and the sidecar capacity, which the
     replay with no window limit does not model. It changes the two protocol
-    sentences, the route-order rule at
-    `docs/protocol/mokly-comparison-serving.md:166-168`, and the decision at
-    line 168. Effort: Medium.
+    sentences, and the route-order rule and its decision at
+    `docs/protocol/mokly-comparison-serving.md:169-172`. Effort: Medium.
   - **C.** Keep route order in assembly, and let finished views wait for their
     turn within a fixed byte bound on waiting documents, as the head capture
     does. The option chooses the bound, and the protocol states it. It changes
@@ -84,10 +95,6 @@
   "because one slow view then stops new starts". Commit `77021d88c` (#452)
   added the sliding capture window for that reason.
 - **Related:**
-  - Commit `2252c571e` fixed the problem of the second renders at
-    `assembly_views.rs:87`: the page-write stream now reads a view that the
-    head capture drops back from the render store when the store holds it, so
-    fewer of its views render.
   - `plans/follow-ups/ordered-results-helper.md`: it keeps index order in a
     shared stream helper, which conflicts with B's completion-order writes.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: it changes
@@ -98,6 +105,16 @@
     `mokly-export.md` bound that B and C change.
   - `plans/follow-ups/stream-forwarders-untested.md`: B leaves the ordered
     stream chain that it tests.
+  - `plans/follow-ups/input-changes-from-view-comparison.md`: the same
+    Conductive #709 build and the same kind of second read. After the page
+    writes, the projection of `output.stage` reads again, for its usage, each
+    base view that the base capture drops.
+  - `plans/follow-ups/unchanged-uncaptured-views-render-base.md`: the same
+    kind of second read, in the view comparison of the same Conductive #709
+    catalogue, for the views that neither capture keeps.
+  - `plans/follow-ups/conductive-cloud-build-time-check.md`: a shared cost.
+    Its step 2 records the `output.stage` span, which holds the page-write
+    stream.
 - **Recommendation:** B. It removes the block for the output with fewer held
   views and no byte budget. D also needs a view comparison measurement first.
 - **Action:** ask the user, because each option that removes the block

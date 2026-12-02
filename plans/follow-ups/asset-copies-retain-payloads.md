@@ -4,9 +4,9 @@
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-30, from the branch `calummoore/parallel-rendering-rpdj`, round 1 review, finding 2, "Build retains written public asset bytes". It holds the wider fix that the branch split off. The branch fixed the public-file copy of the main output.
 - **Location:**
-  - `crates/mokly-static/src/resource_bytes.rs:17-22`: generated opaque assets, read with `AssetRead::read_bytes`. Callers: `crates/mokly-static/src/assembly.rs:122` (main output) and `crates/mokly-static/src/comparison_files.rs:38` (comparison).
+  - `crates/mokly-static/src/resource_bytes.rs:17-22`: generated opaque assets, read with `AssetRead::read_bytes`. Callers: `crates/mokly-static/src/assembly.rs:96` (main output) and `crates/mokly-static/src/comparison_files.rs:38` (comparison).
   - `crates/mokly-static/src/comparison_files.rs:35-51`: the comparison copy loop. Line 48 reads each public file of a side with `generation.resource_bytes`.
-  - `crates/mokly-graph/src/asset_delivery.rs:21-31` and `:45-50`: `read_bytes` and `copy_to`.
+  - `crates/mokly-graph/src/asset_delivery.rs:22-31` and `:45-50`: `read_bytes` and `copy_to`.
   - `crates/mokly-compare/src/git_tree.rs:193-196` and `crates/mokly-compare/src/git_asset_io.rs:73-100`: the base-side reads.
   - `crates/mokly-catalogue/src/working_tree_read.rs:39-46`: the head-side public read.
   - `crates/mokly-static/src/stage_writer.rs`: the stage writer and its streaming write.
@@ -20,12 +20,12 @@
   - **Base side and head side:** the merge-base commit, which the build reads from Git with `GitTree`, and the working tree, which it reads with `WorkingTree`.
   - **Streaming write:** the stage-writer write that the branch added for public files. It copies through a fixed buffer, hashes while it writes, and checks the digest captured at the first read.
 - **Background:**
-  - `mokly build` writes each output file to the stage as it makes it. `docs/protocol/mokly-export.md:128-138` says that output assembly holds the bytes of one resource or public file at a time, while it writes that file, and at most twice the worker count of rendered views, and that its memory grows with the number of output files and entries and with the worker count, not with the total bytes of the output.
+  - `mokly build` writes each output file to the stage as it makes it. `docs/protocol/mokly-export.md:129-140` says that output assembly holds the bytes of one resource or public file at a time, while it writes that file, and at most twice the worker count of rendered views, and that its memory grows with the number of output files and entries and with the worker count, not with the total bytes of the output.
   - On 2026-11-30 the branch made the public-file copy of the main output a streaming write.
   - Opaque assets already go through a digest-checked copy, `copy_to` (`asset_delivery.rs:45-50`), but `read_bytes` copies the stream into one `Vec` before the stage write. `resource_bytes.rs:17` checks the 64 MiB file limit (`FILE_LIMIT`, `crates/mokly-model/src/output/validation.rs:9`) first.
   - The comparison copies each side's public files at `comparison_files.rs:48` through `read_public`:
     - On the head side, `working_tree_read.rs:39-46` reads the whole file with no size limit. The 64 MiB check runs only afterwards, in `Paths::insert_file` (`crates/mokly-model/src/output/paths.rs:24`).
-    - On the base side, `GitTree` has no `read_public`, so `GitTree::read` serves the read and keeps the bytes in its LRU cache (`git_tree.rs:193-196`), which holds up to 48 MiB (`crates/mokly-cli/src/changes_runtime.rs:59`).
+    - On the base side, `GitTree` has no `read_public`, so `GitTree::read` serves the read and keeps the bytes in its LRU cache (`git_tree.rs:193-196`), which holds up to 48 MiB (`crates/mokly-cli/src/changes_runtime.rs:70`).
   - Base opaque assets come from `GitTree::opaque_stream` (`git_asset_io.rs:73-100`), which holds the whole blob in memory. `read_bytes` then copies it again, so two full copies exist at once.
 - **Problem:** The opaque-asset and comparison copies read whole files into memory before the stage write. A head public file has no size limit before its read. The base side keeps up to 48 MiB of written bytes in its Git cache and holds base opaque assets twice. The one-file part meets the protocol rule, but the base opaque assets hold two copies of one file at a time, and the base Git cache keeps written bytes after their write.
 - **Impact if no action:** Peak build memory holds the largest copied file, which is unbounded for a head public file, plus up to 48 MiB of base cache and a second copy of each base opaque asset. A large public file can raise peak memory far above the output's per-file limit before the build rejects it.
@@ -42,5 +42,6 @@
   - `plans/follow-ups/unread-comparison-snapshots.md` and `plans/follow-ups/skip-equal-before-snapshots.md`: both change which comparison files are written, which changes how much this loop copies.
   - `plans/follow-ups/finalized-artifact-mutation.md`: it covers `StageWriter::write`, which this item extends.
   - `plans/follow-ups/verified-copy-error-side.md`: the copies that this item routes through the streaming write would report a destination write failure with the source path until that item lands.
+  - `plans/follow-ups/page-write-window-head-of-line.md`: the same memory rule of assembly in `docs/protocol/mokly-export.md:129-140`. Its options B and C change the part of that rule that holds at most twice the worker count of rendered views, which the **Background** here copies.
 - **Recommendation:** A. It makes the build meet its memory rule on every copy path.
 - **Action:** fix after merge, apply A, because it reaches readers outside the branch that found it.

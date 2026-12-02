@@ -76,9 +76,9 @@
 - **Previous examples:** The 16 items above. The first round of the review of
   `calummoore/mokly-cheaper-sidecar-describe-dlz0` found the same mismatch in
   `plans/follow-ups/prepare-only-describe.md`, and that branch fixed it.
-- **Related:** `plans/follow-ups/follow-up-code-lists-go-stale.md`: another
-  rule for the shared `plans` skill from the same review. The two can change
-  the skill in one pull request.
+- **Related:**
+  - `plans/follow-ups/follow-up-code-lists-go-stale.md`: another rule for the shared `plans` skill from the same review. The two can change the skill in one pull request.
+  - `plans/follow-ups/follow-up-checks-miss-claim-conditions.md`: it changes the same skill pages.
 - **Recommendation:** B. It fixes the 15 open items and prevents new cases
   with one sentence. C best protects the scores, but it changes a shared
   script.

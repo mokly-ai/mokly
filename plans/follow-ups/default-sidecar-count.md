@@ -31,8 +31,11 @@
   - **Head capture:** the in-memory store of rendered views, at most 256 MiB,
     that `mokly build` and `mokly publish` fill once before they write output.
   - **Render cache:** the separate in-memory cache of rendered documents, at
-    most 256 MiB, at `crates/mokly-cli/src/render_runtime.rs:38`
+    most 256 MiB, at `crates/mokly-cli/src/render_runtime.rs:40`
     (`RENDER_CACHE_BYTES`).
+  - **Render store:** the on-disk store of rendered documents in the user's
+    cache directory, under `docs/protocol/mokly-render-store.md`. On Linux,
+    that directory is `XDG_CACHE_HOME` when it is set.
   - **Assembly:** the step of `mokly build` and `mokly publish` that writes
     every output file, in `crates/mokly-static/src/assembly.rs`.
 - **Background:**
@@ -70,17 +73,26 @@
     admission. The first render pass then ended at 214 and 216 s. With
     `MOKLY_SIDECARS=4`, it ended at 180 and 200 s. An explicit count also
     turns off memory admission, at
-    `crates/mokly-cli/src/render_runtime.rs:117-120` (`Services::new`).
+    `crates/mokly-cli/src/render_runtime.rs:121-124` (`Services::new`).
   - Since #639 merged on 2026-12-01, assembly reads its views through a window
     of twice the worker count, under
     `docs/protocol/mokly-comparison-serving.md#base-and-head-capture`. That
     worker count is the number of logical CPUs that the process can use, at
-    `crates/mokly-cli/src/render_runtime.rs:121-123` (`Services::new`). A
-    lower default limit does not change it. A view that neither the head
-    capture nor the render cache holds renders again. The sidecar capacity
-    limits how many JavaScript views render at once. Memory admission can hold
-    that capacity below the default limit. So a lower default limit can slow
-    the assembly of a large catalogue whose head capture drops views.
+    `crates/mokly-cli/src/render_runtime.rs:125-127` (`Services::new`). A
+    lower default limit does not change it. Assembly reads a view that the
+    head capture does not hold from the render cache, then from the render
+    store when the CLI has one. It renders the view again only when neither
+    holds it. The sidecar capacity limits how many JavaScript views render at
+    once. Memory admission can hold that capacity below the default limit. So
+    a lower default limit can slow the assembly of a large catalogue whose head
+    capture drops views that the render store does not hold.
+  - Stage 1 of `plans/remote-render-cache.md` makes `build` and `publish` read
+    the render store after a render cache miss, and offer each document that
+    they render to the store. A later run then reads each unchanged view from
+    the store in place of rendering it. A run that starts with an empty store
+    reads back a view that its head capture drops when the store holds it. No
+    release contained stage 1 on 2026-12-02. All the measurements of this item
+    were taken before stage 1.
 - **Problem:** Machines with many logical CPUs and enough free memory still
   start one sidecar per logical CPU under load. Memory admission stops growth
   only when the memory estimate runs short. On the example catalogue of
@@ -90,8 +102,10 @@
 - **Root question:** How many sidecars should a command start by default, so
   that renders stay fast and memory stays low?
 - **Options:**
-  - **A.** Change nothing, and document `--sidecars` in the guides. Effort:
-    Small.
+  - **A.** Change nothing, and document `--sidecars` in the guides. Cost:
+    under load, a machine with many logical CPUs and enough free memory still
+    starts one sidecar for each logical CPU, each with an idle bundle copy of
+    about 220 MiB. Effort: Small.
   - **B.** Cap the default, for example at 4. Users can still raise it with
     `--sidecars`. Choose the cap from a new benchmark at several counts:
     - Build `examples/basic` and the large React fixture.
@@ -108,6 +122,13 @@
       the number because an explicit count
       turns off memory admission. A run at a count can then start more
       sidecars than a capped default pool would.
+    - Give each run an empty render store: on Linux, set `XDG_CACHE_HOME` to a
+      new empty directory, as `scripts/large/benchmark.ts:60` and `:86` do.
+      Otherwise a run with stage 1 reads the documents that an earlier run
+      stored, and renders fewer views than the runs before it. With stage 1, a
+      view that the head capture drops renders again only when the store does
+      not hold it, so also record the `hits`, `misses`, and `drops` of the
+      last `render.store` record of each run.
     - Cost: that catalogue needs access to `Firna-AI/conductive`. Each of its
       runs takes several minutes.
     - Effort: Medium (estimate).
@@ -169,10 +190,10 @@
   - [serve-edit-background-pass-split.md](./serve-edit-background-pass-split.md):
     a shared cost, the warm Serve background pass, whose window the pool size
     bounds. That item left the default pool size to this item.
-  - Commit `2252c571e` fixed the problem of a shared cost, the second renders
-    of the JavaScript views that neither the head capture nor the render cache
-    holds: `build` and `publish` now read such a view back from the render
-    store when the store holds it.
+  - [page-write-window-head-of-line.md](./page-write-window-head-of-line.md):
+    a shared cost, the renders of the page-write stream of assembly. The
+    sidecar capacity, which the default limit bounds, limits how many of them
+    render at once, and that item changes the window that starts them.
   - [conductive-cloud-build-time-check.md](./conductive-cloud-build-time-check.md):
     a shared cost, the build time of Conductive at `3371d05f2`. That task
     compares CLI 0.23.0 with 0.24.0 or later on the 4-vCPU template

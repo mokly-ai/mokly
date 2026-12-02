@@ -1,15 +1,13 @@
-# Nine items and two docs need text fixes
+# Seven items and two docs need text fixes
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from rounds 1 and 2 of the review of `calummoore/perf-follow-ups-uoil`, their finding checks, and their fixes: problems outside the scope.
 - **Location:**
   - `plans/follow-ups/marked-scope-read-reuse.md:29` to line 31, line 94, and line 114
-  - `plans/follow-ups/conductive-cloud-build-time-check.md:22` to line 23
   - `plans/follow-ups/package-tsconfig-extends-reuse.md:37` to line 38, line 57 to line 59, and line 72 to line 74
   - `plans/follow-ups/in-process-resolution-coherence.md:63` to line 64
   - `plans/follow-ups/jsconfig-resolution-input.md:85`
-  - `plans/follow-ups/sidecar-loaded-state-selection.md:140` to line 144
   - `plans/follow-ups/ci-timing-optional-field-parsers.md:11`
   - `plans/follow-ups/actions-cache-budget-failing-mode.md:12`
   - `plans/follow-ups/actions-cache-replaced-entry-cleanup.md:12`, line 14, and line 20
@@ -25,8 +23,8 @@
   - **Private lookup files:** the files that the reuse evidence of a marked compilation records, so that a later reuse can check them again.
   - **Build template:** the E2B sandbox image in which a Mokly Cloud build runs, such as `mokly-build-v11`.
   - **Main-preview:** the Mokly Cloud environment beside production, which a Deploy run releases before production.
-  - **Second render:** a render in the assembly of `mokly build` or `mokly publish` of a view that neither the head capture nor the render cache holds.
 - **Background:**
+  - On 2026-12-02, the documentation of stage 1 of `plans/remote-render-cache.md` fixed two parts of this item in their own items: the **Terms** entry "Head capture" of `conductive-cloud-build-time-check.md`, and the preload entry in the **Related** list of `sidecar-loaded-state-selection.md`. This item no longer lists them.
   - The free probe bytes:
     - `docs/protocol/mokly-frame-probe.md` capped the frame probe at 12,288 bytes when this problem was found.
     - #634 at 10:45:39Z on 2026-12-01 left the probe at 12,285 bytes. That left 3 bytes free.
@@ -58,12 +56,6 @@
   - The parser files:
     - `ci-timing-optional-field-parsers.md:11` says "`ci-timing.mjs` parses each one in its own function."
     - `parseCacheBudget` is at `scripts/verification/ci-timing-cache.mjs:14`. `parseShardGroups` is at `scripts/verification/ci-timing-shards.mjs:12`.
-  - The preload attempts:
-    - `sidecar-loaded-state-selection.md:140` to line 144 holds a **Related** entry that #345 wrote on 2026-11-19.
-    - Its first sentence says that `serve-head-generation-preload.md` "records two measured attempts to prepare a new head generation on idle head processes before its renders".
-    - Its second sentence says "Its recommended next attempt disposes the old generation on those processes first, which changes the loaded state that this item ranks."
-    - On 2026-11-21, experiment D became the third measured attempt of that record. D disposed the older head generations of a process first.
-    - The user rejected experiment D on 2026-11-21. Since then, the record recommends option A, change nothing.
   - The budget word:
     - `docs/protocol/ci-duration-budgets.md:129` to line 131 says "The total can then pass the budget and the 10 GB limit before the report reads the list, and GitHub can evict entries before the warning shows."
     - The comment at `scripts/verification/ci-timing-shards.mjs:74` says "One warning for each group whose spread passes its budget."
@@ -77,36 +69,30 @@
     - It names Deploy run 46539590924. It gives no time for the main-preview release of that run.
     - The runbook dates other releases by the end of the workloads job. Line 660 gives 15:15:24Z for Deploy run 46443872111. Line 688 gives 15:55:00Z for Deploy run 46678585928.
     - `gh run view 46539590924` shows that its job "Deploy main-preview workloads" ended at 00:05:54Z on 2026-12-01.
-  - The parallel second renders:
-    - Commit `2252c571e` fixed the problem of the item about the views that the head capture drops, so that item and its two sentences are gone. The **Related** entry of `conductive-cloud-build-time-check.md` that named it now names that commit, so its sentence about the `output.stage` span is gone too.
-    - `conductive-cloud-build-time-check.md:22` to line 23 says that the views that do not fit the head capture "render again when assembly writes them". A view that the render cache holds does not render again.
   - The profile of the configuration reads:
     - Step 1 of the **Task** of `marked-scope-read-reuse.md` asks for the time of the configuration reads of each Serve edit. Its evidence, at line 94, gives only the deltas of `catalogue.bundle`.
     - `marked-request-walk-allocation.md:151` and line 152 record an owner profile of 2026-11-20 of one marked edit. In a profiled mapped span of 65.24 ms, "the `paths` recorder" had 3 samples and 0.47 ms. "configuration" had 2 samples and 0.32 ms.
     - Those figures are exclusive owner weights of the arm of the branch of #413. That profile ran on a local `mokly-ai/mokly-cloud` checkout at `55972c860`.
     - The profile ran before the final allocation round of that branch. So the owner shares after that round are unknown. The profile also predates #501 of 2026-11-24 and #596.
     - Its sample weights estimate time. The sampling also perturbs the durations.
-- **Problem:** Seven items keep eleven sentences that the code, later merges, or experiment D made false. A budget page, a script comment, and two items say "pass" for a value above a limit. The runbook gives no time for the main-preview release of `mokly-build-v11`, and one item leaves out a profile that another item records.
-- **Impact if no action:** A reader of the items plans with facts that the code or the preload record no longer holds. A reader of the docs can misread a budget result or the date of the v11 switch of main-preview.
+- **Problem:** Five items keep eight sentences that the code or later merges made false. A budget page, a script comment, and two items say "pass" for a value above a limit. The runbook gives no time for the main-preview release of `mokly-build-v11`, and one item leaves out a profile that another item records.
+- **Impact if no action:** A reader of the items plans with facts that the code no longer holds. A reader of the docs can misread a budget result or the date of the v11 switch of main-preview.
 - **Root question:** How do these items and docs give the facts that the code and the runs hold today?
 - **Options:**
   - **A.** Correct each line in one branch, as the list below says. Cost: the next change of a protocol section can leave new stale copies, because no tool lists them. Effort: Small.
     - Say what a marked compilation records and keeps since #413 and #501.
     - Limit the `extends` sentence to `ConfigInputs`.
     - Name the fallback of `configuredLayout`.
-    - Give three measured preload attempts.
-    - Say that the preload record recommends option A since the user rejected experiment D.
     - Name the `extends` bases that the live inputs hold, and the bases that they miss.
     - Name `ci-timing-cache.mjs` and `ci-timing-shards.mjs` as the files of the two parsers.
     - Write "goes above" for "passes" in the two actions-cache items.
     - At `ci-duration-budgets.md:129`, write "The total can then go above the budget and the 10 GB limit before the report reads the list, and GitHub can evict entries before the warning shows."
     - At `ci-timing-shards.mjs:74`, write "One warning for each group whose spread is above its budget."
     - In `build-template.md`, after the sentence that ends at line 668, add "It released main-preview at 00:05:54Z on 2026-12-01."
-    - In `conductive-cloud-build-time-check.md`, add the render cache to the **Terms** entry "Head capture".
     - In the evidence of `marked-scope-read-reuse.md`, add the owner profile of 2026-11-20, with its date, its limits, and the item that records it.
   - **B.** Do A. Also apply option B of [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md) in the same branch. Cost: B waits for the user's answer to that item, because that option changes the shared skills. Effort: Medium.
 - **Left out:** Change nothing. It fails the goal, because the false facts stay. Fewer than three approaches are real, because each line is right or wrong.
-- **Wider fix:** B, for the copies of protocol sections. The copies of the code and of the preload record still need review. For the docs, the `documentation` skill already holds the wider fix.
+- **Wider fix:** B, for the copies of protocol sections. The copies of the code still need review. For the docs, the `documentation` skill already holds the wider fix.
 - **Previous examples:**
   - [follow-up-text-errors-2026-11-22.md](./follow-up-text-errors-2026-11-22.md) and [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md) hold earlier sets of text errors in follow-up items.
   - On 2026-12-01 the review of the same branch found "passed" for "above its budget" in `shard-spread-budget-values.md`. The branch fixed it.

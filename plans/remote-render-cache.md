@@ -409,6 +409,10 @@ user decision.
 - My call, 2026-12-02, under decision 3 B: a scope of a project without a
   repository link, and the shared CI scope, get no branch or pull request
   events. They go only by age and by the bound.
+- My call, 2026-12-02, from the docs check of stage 1: when the final trim of
+  a command meets a lock that another process holds, the command skips the
+  trim, and the next open or write trims the store, because no cache
+  operation waits for a lock. Waiting at exit was rejected for that reason.
 - My call, 2026-12-02, under decision 2 E: a command holds its entries as
   the common cache rules hold a lease. A crash leaves the store above its
   bound until the next cache open evicts.
@@ -1225,54 +1229,86 @@ Depends on: 2
 Let `build` and `publish` read and write the render store, so that each view
 renders at most once per command while the store has room.
 
-- [ ] Measure conductive at its current `main` with the release CLI on a
+- [x] Measure conductive at its current `main` with the release CLI on a
       4-vCPU computer: `mokly build --no-changes --debug-timings` and a build
       with Changes. Record the build time, the `output.stage` span, the
       sidecar renders, and the zlib size of one pass of documents. Save the
       record under `.context/remote-render-cache/`. When one pass with
       Changes does not fit the free disk of the cloud sandbox, stop and
       raise a new decision.
-- [ ] From that measure, estimate the bytes that one conductive pull request
+- [x] From that measure, estimate the bytes that one conductive pull request
       build would fetch, and their egress cost under the answer to the
       download decision, decision 5. Find out where E2B runs, because a read
       from the bucket's own region is free. When the cost passes the sandbox
       time that the cache saves, add a follow-up item, with the numbers, that
       moves the packs to signed URLs under option B or C of decision 5.
-- [ ] Record the free disk of a `mokly-build-v10` sandbox, which needs E2B
+- [x] Record the free disk of a `mokly-build-v10` sandbox, which needs E2B
       access. The E2B API gives the template a disk of 23,105 MB in total,
       and the swap file takes 4 GiB of it. Check that the store's peak use
       under decision 2 fits beside the checkout, the installs, and the
       output.
-- [ ] Open the render store in `build` and `publish`, and read it after a
+- [x] Open the render store in `build` and `publish`, and read it after a
       render cache miss on both sides.
-- [ ] Give one-shot commands their writer rule: writes start at once, a
+- [x] Give one-shot commands their writer rule: writes start at once, a
       successful command finishes its held writes, and a failed or cancelled
       command drops them.
 - [ ] Read a view that the head or base capture dropped back from the store.
-- [ ] Apply decision 2 E: the 2 GiB bound, and the hold of a command on its
+- [x] Apply decision 2 E: the 2 GiB bound, and the hold of a command on its
       own entries until it ends.
-- [ ] Write the `render.store` state records in `build` and `publish`.
-- [ ] Tests, each seen to fail first:
-  - [ ] A build whose head capture keeps one view renders each view once,
+- [x] Write the `render.store` state records in `build` and `publish`.
+- [x] Tests, each seen to fail first:
+  - [x] A build whose head capture keeps one view renders each view once,
         by the sidecar render count, and writes the same output.
-  - [ ] A second build of an unchanged catalogue renders no view, and its
+  - [x] A second build of an unchanged catalogue renders no view, and its
         output bytes equal the first build's.
-  - [ ] A damaged entry gives the entry warning once, renders its view, and
+  - [x] A damaged entry gives the entry warning once, renders its view, and
         leaves the output unchanged.
-  - [ ] A cancelled build drops its held writes, and a successful build
+  - [x] A cancelled build drops its held writes, and a successful build
         finishes them.
-  - [ ] A build whose documents pass the bound still renders each view once,
+  - [x] A build whose documents pass the bound still renders each view once,
         and the store is back within the bound after the build.
-- [ ] Update `docs/guides/authoring/screens.md`: a render with unsupported
+- [x] Update `docs/guides/authoring/screens.md`: a render with unsupported
       inputs keeps its result across builds and publishes too.
-- [ ] Update the READMEs of `mokly-compare`, `mokly-graph`, and `mokly-cli`.
-- [ ] Measure conductive again as in the first TODO. Save the record.
-- [ ] Make the `build` scenario of the large benchmark under `scripts/large/`
+- [x] Update the READMEs of `mokly-compare`, `mokly-graph`, and `mokly-cli`.
+- [x] Measure conductive again as in the first TODO. Save the record.
+- Evidence: `.context/remote-render-cache/conductive-measure-2026-12-02.md`.
+  Stage 1 cut cold `build --no-changes` from 283.7 s to 206.4 s and a cold
+  build with Changes from 1,041.2 s to 610.9 s. A pull request build stores
+  about 0.81 GiB. The sandbox has 20.0 GiB free before its 4 GiB swap file,
+  so the store fits. E2B runs in Google Cloud `us-west1`. The egress of a
+  fetch through the API costs about seven times the sandbox time saved, so
+  `plans/follow-ups/render-cache-downloads-cost-egress.md` records the move
+  to signed URLs.
+- [x] Make the `build` scenario of the large benchmark under `scripts/large/`
       record a cold run with an empty render store and a warm run, as
       `docs/protocol/mokly-timings.md` now requires.
-- [ ] Delete `plans/follow-ups/head-capture-overflow-renders-twice.md`,
+- [x] Delete `plans/follow-ups/head-capture-overflow-renders-twice.md`,
       which this milestone fixes, and update each item that links it.
-- [ ] Remove or narrow each status line that links this milestone.
+- [x] Fix round 1, from the docs check of 2026-12-02 (report:
+      `.context/remote-render-cache/reports/m3-docs-finish.md`):
+  - [x] Offer a view that renders again outside a capture, after its link
+        checks, from `comparison_document`, so assembly, comparison
+        snapshots, and move detection all reach the store.
+  - [x] Hold the "Mokly cache" line only while the head renders, as
+        `docs/protocol/mokly-terminal-cache.md` says.
+  - [x] Bound the lease lock files with a fixed set of lock stripes, as the
+        bundle cache bounds its entry locks.
+  - [x] Docs: the store page says that a final trim that meets another
+        process's lock leaves the trim to the next open or write; the
+        timings row of `render.store.initialize` names no thread; the
+        timings page lists the drain-start `render.store` record;
+        `crates/mokly-graph/cache.md` names the one-shot store and the early
+        offers; stale sentences in the follow-up items that stage 1 changed.
+  - [x] Record the follow-up item for the Serve index limit of 16,384 stored
+        documents and the unbounded one-shot index.
+- [x] Remove or narrow each status line that links this milestone. Fix
+      round 1 removed the last stage 1 part.
+- Fix round 1 evidence: commit `e8981eaa9`; reports
+  `.context/remote-render-cache/reports/m3-docs-finish.md` and
+  `.context/remote-render-cache/reports/item-check-m3-2026-12-02.md`. The
+  second docs check added the follow-up items
+  `plans/follow-ups/render-lease-stripes-hold-neighbours.md` and
+  `plans/follow-ups/serve-skips-offers-of-rerendered-views.md`.
 
 ## Milestone 4: Stage 1 verification and pull request
 

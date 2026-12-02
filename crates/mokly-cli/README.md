@@ -89,8 +89,10 @@ through the command's diagnostics. The bundle cache, the render store, and the
 base caches share one announcement of the cache directory in each command. In
 `build` and `publish`, they share one `OnceReporter`, which `render_runtime`
 returns for the Changes of the command. Their terminal owner holds that line
-from the configuration phase, in which the render store opens, until the head
-rendering passes validation or the next phase starts. The
+only while the head renders, until the head rendering passes validation or the
+next phase starts. In every other phase, it writes the line at once. The
+render store opens in the configuration phase. When the store reads the native
+build identity, its index preparation writes the line there. The
 [cache directory rule](../../docs/protocol/mokly-terminal-cache.md#cache-directory)
 owns that line.
 In Serve, the `ServeDirectory` of the bundle cache
@@ -473,9 +475,9 @@ changed.
 - [`src/one_shot/mod.rs`](./src/one_shot/mod.rs) defines `Lines`, the one
   terminal owner of `build` and `publish`.
   [`src/one_shot/phases.rs`](./src/one_shot/phases.rs) reports the phases,
-  the warnings, and the Changes result, and holds the cache directory line
-  from the configuration phase until the head rendering passes validation or
-  the next phase starts. [`src/one_shot/progress.rs`](./src/one_shot/progress.rs)
+  the warnings, and the Changes result. It holds the cache directory line only
+  in the rendering phase, until the head rendering passes validation or the
+  next phase starts. [`src/one_shot/progress.rs`](./src/one_shot/progress.rs)
   owns the progress timer and upload round updates.
   [`src/one_shot/counts.rs`](./src/one_shot/counts.rs) formats counts for the
   spinner and schedules plain updates. [`src/one_shot/mode.rs`](./src/one_shot/mode.rs)

@@ -163,7 +163,7 @@
       `eager_claim`. #479 added lines above it, and the `eligible` choice is
       now at line 34.
     - `background-walk-records-from-kept-facts.md:9` cites
-      `crates/mokly-graph/src/session_render.rs:55` for `finish_artifact`.
+      `crates/mokly-graph/src/session_render.rs:60-62` for `finish_artifact`.
       `Session::finish_artifact` now starts at line 59.
   - The fresh checks of the links of the same refresh found 5 more stale
     pointers, at `main` commit `cced4990a`:

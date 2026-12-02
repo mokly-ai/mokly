@@ -24,13 +24,13 @@ Rich mode prints it dimmed before
 the next durable line; plain mode prints the exact string of the
 compatibility contract on stdout. The line appears at most once per process
 and names the directory so a reader can delete it, which is always safe.
-Decision: the line waits only while the head renders, so a build that fails
-there writes no cache line, and the base caches keep their timing. A wait
-until validation for every cache was rejected, because it moves the line of
-the base caches and drops it when a later step fails. A deferring reporter
-for each cache kind was rejected, because each new kind then needs its own
-wiring. A line after the whole command and a buffer of all plain stdout were
-rejected, because they delay or hold unrelated output.
+Decision: the line waits only while the head renders. So a head render that
+opens the first cache and then fails writes no cache line, and the base caches
+keep their timing. A wait until validation for every cache was rejected,
+because it moves the line of the base caches and drops it when a later step
+fails. A deferring reporter for each cache kind was rejected, because each new
+kind then needs its own wiring. A line after the whole command and a buffer of
+all plain stdout were rejected, because they delay or hold unrelated output.
 Decision: a startup line of Serve waits for the ready output, so a failed start
 keeps stdout empty, and the listening line stays the first line. A line at once
 was rejected, because Serve opens the render store before it listens.

@@ -5,9 +5,9 @@
 - **Added:** 2026-11-18, from the options check of decision 1 in the
   first-edit warm sidecars plan, branch
   `calummoore/mokly-first-edit-warm-sidecars-8npz`.
-- **Location:** `crates/mokly-sidecar/src/pool_affinity.rs:72`, line 75,
-  line 76, and line 86, the B rank at line 18 and line 35,
-  `crates/mokly-sidecar/src/pool.rs:171`, and
+- **Location:** `crates/mokly-sidecar/src/pool_affinity.rs:76-78`, line 79,
+  lines 80-83, and lines 92-97, the B rank at line 19 and line 36,
+  `crates/mokly-sidecar/src/pool.rs:218`, and
   `docs/protocol/mokly-sidecar-root-scheduling.md`, sections Roots And The
   Warm Head Process and Generation Affinity.
 - **Reason:** C and D change the replacement rule and need their own
@@ -33,14 +33,14 @@
     replaces an idle process. The new process loads and evaluates its
     generations again.
   - A request without a PostCSS context affinity takes an idle process in its
-    own root first, at `pool_affinity.rs:75`. While a return pass has
+    own root first, at `pool_affinity.rs:79`. While a return pass has
     candidates, a base request prefers such a process that already left the
-    pass, at line 72. Then it takes an empty slot, at line 76. Then it takes the oldest
-    idle process other than the warm head process, at line 86. The warm head
-    process comes last. A slot goes to the back of the idle queue when its
-    request ends, at `pool.rs:171`.
+    pass, at lines 76-78. Then it takes an empty slot, at lines 80-83. Then it
+    takes the oldest idle process other than the warm head process, at lines
+    92-97. The warm head process comes last. A slot goes to the back of the
+    idle queue when its request ends, at `pool.rs:218`.
   - Option B, below, now ranks the idle processes of one root by the
-    generation state that a call needs, at `pool_affinity.rs:18` and line 35.
+    generation state that a call needs, at `pool_affinity.rs:19` and line 36.
     When no idle process holds the generation, a head request still takes the
     first idle head process in queue order. It does not prefer a process that
     already loaded the runtime packages, such as React.
@@ -57,9 +57,17 @@
     process before its warm-up ends still loads the runtime packages and
     evaluates the generation from a cold start.
   - Serve keeps a base capture of at most 256 MiB, at
-    `crates/mokly-compare/src/capture_weight.rs:12`. A view outside it renders
-    again through the kept base and needs a base process. After the return
-    pass, that render can replace a head process that the next edit needs.
+    `crates/mokly-compare/src/capture_weight.rs:9`. Serve reads a view outside
+    it through the kept base: from the render cache, then from the render
+    store, the on-disk store of rendered documents
+    (`docs/protocol/mokly-render-store.md:16-18`). It renders the view again
+    only when neither holds it, and that render needs a base process. After
+    the return pass, such a render can replace a head process that the next
+    edit needs.
+  - Stage 1 of `plans/remote-render-cache.md` gave `build` and `publish` the
+    same store reads, so they read a view that a capture drops back from the
+    render store when the store holds it. That fixed the same kind of cause in
+    the head capture of a build.
   - The options check of 2026-11-18 named this wider policy as the wider fix
     of the class "a process choice destroys loaded state that a later request
     needs". It graded the policy Large, because it needs its own tests and
@@ -138,16 +146,21 @@
   - [root-switch-reap-wait.md](./root-switch-reap-wait.md) changes the root
     switch of a request. A branch that does one should check the other.
   - [serve-head-generation-preload.md](./serve-head-generation-preload.md)
-    records two measured attempts to prepare a new head generation on idle
-    head processes before its renders. Its recommended next attempt disposes
-    the old generation on those processes first, which changes the loaded
-    state that this item ranks. Design the two together.
+    records three measured attempts to prepare a new head generation on idle
+    head processes before its renders. The third, experiment D of 2026-11-21,
+    first disposed the older head generations of a process, which changes the
+    loaded state that this item ranks. The user rejected experiment D on
+    2026-11-21, and the record now recommends option A, change nothing. A
+    later preload proposal changes the same loaded state, so design it with
+    this item.
   - [serve-pass-requested-views-first.md](./serve-pass-requested-views-first.md)
     keeps the requested-views-first order of the background pass. One of its
     options changes the Generation Affinity rule, so that requested documents
     wait for the process that holds the new generation. Design the two
     together.
-  - Commit `2252c571e` fixed the same kind of cause in the build's head capture: `build` and `publish` now read a view that a capture drops back from the render store when the store holds it.
+  - [eager-claim-slot-ranking.md](./eager-claim-slot-ranking.md): the same
+    ranking in `pool_affinity.rs`. Its option A makes eager base calls use the
+    ordinary rank, so the answer to this item applies to eager calls too.
 - **Recommendation:** D. One ranking keeps the useful state of both roots,
   where the warm head process rule helps only the first head call after an
   edit. B now covers the choice inside one root only.
