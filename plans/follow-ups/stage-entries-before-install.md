@@ -8,8 +8,8 @@
   blocked wider fix of that finding. Changed on the same day: the item
   recommends the structural fix C, which reverses no decision, in place of
   the stage check B.
-- **Location:** `crates/mokly-static/src/comparison_deferred.rs:39-54`
-  (`DeferredDocuments::save`) and `:57-79` (`write_embedded`),
+- **Location:** `crates/mokly-static/src/comparison_deferred.rs:43-58`
+  (`DeferredDocuments::save`) and `:67-97` (`write_embedded`),
   `crates/mokly-static/src/stage_writer.rs:179-185` (`deferred_documents`)
   and `:40-62` (`StageWriter::open`), `crates/mokly-static/src/transaction.rs:16`
   (`BEFORE_DOCUMENT_MEMORY_LIMIT`) and `:183-215` (`install`),
@@ -32,7 +32,8 @@
     output.
   - **Held documents:** the equal before documents of a comparison that the
     writer keeps until the embed scan ends, because a later file can embed
-    one of them. `DeferredDocuments` in
+    one of them. It can hold the route alone for an unread document.
+    `DeferredDocuments` in
     `crates/mokly-static/src/comparison_deferred.rs` holds them.
   - **Spill files:** the scratch files that hold the bytes of held
     documents once their memory budget is full. The budget is
@@ -61,13 +62,14 @@
     output holds at most 16 MiB of before documents that repeat a current
     document, until it knows which ones the before side embeds. It keeps the
     rest in the private stage, "and no such file enters the output".
-  - The comparison writer of a build with Changes holds equal before
-    documents until the embed scan ends. It keeps up to 16 MiB in memory and
-    writes the rest as spill files in the stage. `DeferredDocuments::save`
+  - The comparison writer of a build with Changes defers equal before
+    documents that the scan has yet to retain. It holds the bytes of
+    inspected documents in a buffer of up to 16 MiB and spills any that
+    exceed the remaining budget. `DeferredDocuments::save`
     creates the files, and `DeferredDocuments::write_embedded` removes their
-    directory with `remove_stage` before the stage is installed. The hold
-    keeps the bytes of the one before render of each document, so the writer
-    reads no before document twice.
+    directory with `remove_stage` before the stage is installed. It renders
+    a deferred unread route when the scan retains it. Each before document
+    renders at most once in the writer.
   - So a missed removal would install the spill files as unlisted entries,
     against the rule of `docs/protocol/mokly-export.md:134-137`. Before
     2026-12-02 the writer tests used small documents, so removing the
@@ -77,14 +79,15 @@
     `StageWriter::open`. The production opener, `open_stage` of the output
     transaction, passes `BEFORE_DOCUMENT_MEMORY_LIMIT`. The test
     `restores_late_embed_targets_and_removes_the_scratch_directory`, in
-    `crates/mokly-static/src/_tests_/comparison/embed_tests.rs:157`, runs the
+    `crates/mokly-static/src/_tests_/comparison/embed_tests.rs:160`, runs the
     retention test with a limit that splits the held documents between
     memory and scratch, on an in-memory stage. It asserts the restored bytes
     of each late embed target and that no scratch entry is left.
     `unresolved_local_addresses_keep_all_buffered_and_spilled_documents`, in
     the same file, does the same for the fallback that keeps every held
     document. Both tests cover the spill of the comparison writer only.
-  - The path runs in normal use. On 2026-12-02, a build of `examples/basic`
+  - With the original scan of every before document, the spill ran in
+    normal use. On 2026-12-02, a build of `examples/basic`
     with the base equal to `HEAD` held 720 before documents that equal their
     current pages, 23.62 MB raw, more than the 16 MiB budget. No gate build
     reached the path before that fix: the static delivery build uses
@@ -154,15 +157,16 @@
     fails at its `rmdir`, and the next build stops as reserved. Code must
     still remove the named files, and it guards only the spill. Effort:
     Medium.
-  - **E.** Remove the hold and the spill. Keep only the routes of the equal
-    documents. After the scan of the public files, read each embedded one
-    again from the before generation, with a cancellation check first. It
-    removes `comparison_deferred.rs`, the scratch, and up to 16 MiB of
-    memory, and the retention test covers the second read. Cost: one more
-    capture restore for each embedded equal document, or a render when the
-    capture does not hold it. When the scan meets an address that it cannot
-    resolve, the build keeps every equal document, so it reads each one
-    again. It replaces the hold and the spill, an implementation call of
+  - **E.** Remove the byte hold and the spill. Keep only the routes of the
+    deferred equal documents. After the scan of the public files and the
+    generated resource check, read each retained document from the before
+    generation, with a cancellation check first. It removes
+    `comparison_deferred.rs`, the scratch, and up to 16 MiB of memory. The
+    retention test covers the read. Cost: one more capture restore or render
+    for each inspected equal document that the scan retains late. When the
+    scan falls back to keeping every equal document, the writer rereads any
+    inspected document that it deferred. It replaces the byte hold and the
+    spill, an implementation call of
     2026-12-02 in the plan of the branch above, and it removes the hold of
     the rule of `docs/protocol/mokly-export.md:134-137`. That changes a
     requirement, so E needs the user and a one-time measurement. Effort:
@@ -182,10 +186,6 @@
   earlier writer that left an entry in the stage. The spill of 2026-12-02 is
   the first writer of scratch files in the stage.
 - **Related:**
-  - [marker-reads-head-twice.md](./marker-reads-head-twice.md): the same
-    `write_before`. E here adds a second before read of each embedded equal
-    document, which needs a cancellation check first, as that item asks for
-    each document read. Neither item waits for the other.
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
     options B and D hold more documents in `DeferredDocuments`, which E here
     removes. Neither item waits for the other.
@@ -198,7 +198,7 @@
     waits for the user. Neither item waits for the other.
   - [generation-layout-requirement.md](./generation-layout-requirement.md):
     it cites the write loop of `DeferredDocuments::write_embedded`, at
-    `crates/mokly-static/src/comparison_deferred.rs:62-74`, which E here
+    `crates/mokly-static/src/comparison_deferred.rs:73-92`, which E here
     deletes and C here changes. Neither item waits for the other.
   - [snapshot-resource-copies.md](./snapshot-resource-copies.md): it cites
     the same write loop, which E here deletes and C here changes. Neither
@@ -207,6 +207,12 @@
     leaves out a filesystem check before installation, under the user
     decision of 2026-11-03. B here is such a check, so B stays an option that
     needs the user. Neither item waits for the other.
+  - [parallel-snapshot-renders.md](./parallel-snapshot-renders.md): its
+    option B reads the before documents through the ordered stream, and its
+    second pass writes each deferred route through the hold that C here
+    changes and E here removes. Under E here, that second pass also reads
+    the Inspect routes that the scan keeps late. Neither item waits for the
+    other.
 - **Recommendation:** C. It is the structural fix, and it reverses no
   decision. D changes two rules and keeps named files. B covers other
   writers too, but only the user can choose it, because it adds a build
