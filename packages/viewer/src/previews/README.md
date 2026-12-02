@@ -37,17 +37,15 @@ renew.
 
 ## Presentation
 
-A loader takes one immutable generation URL and a typed, non-empty side set.
-Removed previews configure only `before`, and comparisons configure `before`
-and `after`. The side set selects the read kind and the unavailable copy.
+A loader takes one immutable generation URL and a purpose. The purpose sets
+the read kind and the unavailable message.
 `readSnapshot` checks that the request uses HTTP(S) on the configured
 catalogue origin and has no userinfo. It then uses the current host
-transport or the shell's Fetch function. A loader caches each
-accepted address, shares active reads, and removes failures for Retry.
-[`../shell/use_comparison_documents.ts`](../shell/use_comparison_documents.ts)
-creates the `before` and `after` loaders of a comparison's generation. The
-guard scrolls a same-document anchor into view by default. Comparison panes
-pass a `reveal` hook instead, which moves their shared viewport.
+transport or the shell's Fetch function. A loader caches each accepted
+presentation by pane address and shares in-flight reads by source address.
+It removes failures for Retry. The guard
+scrolls a same-document anchor into view by default. Comparison panes pass a
+`reveal` hook, which moves their shared viewport.
 
 The Frames And Lifecycle section of the
 [removed previews contract](../../../../docs/protocol/mokly-removed-previews.md)
@@ -72,6 +70,11 @@ cargo xtask check --suite viewer
 - [`presentation.ts`](./presentation.ts) holds
   `readSnapshot` and `createSnapshotPresentationLoader`. The shared loader
   fetches and prepares documents for previews and comparison panes.
+  Removed previews read the generation's
+  `before` side. Live comparisons read both snapshot sides. Pinned
+  comparisons read the `before` side and current generated documents at the
+  source origin root. A marked before pane uses the current document as its
+  source and its before snapshot address as the base for relative resources.
 - [`presentation_document.ts`](./presentation_document.ts) holds
   `presentSnapshotDocument`, which finds the effective base, removes the
   `base` and refresh elements, resolves the document's addresses, and
@@ -87,7 +90,7 @@ cargo xtask check --suite viewer
   rule for which addresses change, and `rewriteSrcset`, which resolves the
   URLs of a `srcset` value.
 - [`snapshot_address.ts`](./snapshot_address.ts) checks a loader's generation
-  and confines each address to the configured snapshot sides.
+  and confines each address to the configured document subtrees.
 - [`read_only.ts`](./read_only.ts) holds `enforcePreviewReadOnly`, the guard
   that keeps a presented document readable but inert.
 - [`presented_document.ts`](./presented_document.ts) holds

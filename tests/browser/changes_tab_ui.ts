@@ -6,6 +6,8 @@
 
 import type { Locator, Page, Request } from "@playwright/test";
 
+import { isCurrentPaneFetch } from "./comparison_frames.js";
+
 /**
  * A frame of the shown entry on the canvas: a figure that its label names,
  * such as `Desktop · Light 1280 × 800`, by the label's start.
@@ -44,9 +46,8 @@ export function comparedRail(scope: Page | Locator): Locator {
 }
 
 /**
- * Count the requests for the pane documents of the comparison generation at
- * `comparisonUrl`, the index's generation root. A document's subresources,
- * which a frame that mounts again requests again, do not count.
+ * Count the before and current document reads of the pinned comparison at
+ * `comparisonUrl`. Current frame navigations and subresources do not count.
  */
 export function comparisonDocumentRequests(
   page: Page,
@@ -56,8 +57,9 @@ export function comparisonDocumentRequests(
   page.on("request", (request) => {
     const { pathname } = new URL(request.url());
     if (
-      pathname.startsWith(`/${comparisonUrl}snapshots/`) &&
-      pathname.endsWith(".html")
+      (pathname.startsWith(`/${comparisonUrl}snapshots/`) &&
+        pathname.endsWith(".html")) ||
+      isCurrentPaneFetch(request)
     )
       documents.push(request);
   });

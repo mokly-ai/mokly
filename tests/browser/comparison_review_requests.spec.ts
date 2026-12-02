@@ -1,5 +1,6 @@
 import { expect, type Request } from "@playwright/test";
 
+import { pinnedPaneAddress, PANE_DOCUMENT_URL } from "./comparison_frames.js";
 import {
   expectPaneDocumentsKept,
   markPaneDocuments,
@@ -21,9 +22,6 @@ import { endedRequests, passRenderingUpdates } from "./page_settling.js";
 import { responseFailure } from "./shell_error_allowances.js";
 import { canvasFrame, setFrames } from "./workspace_actions.js";
 
-/** Every pane document of a comparison generation, without subresources. */
-const DOCUMENTS = "**/mokly-viewer/diffs/generations/*/snapshots/**/*.html";
-
 test("pending requests cannot replace Current or a newly navigated screen", async ({
   page,
 }) => {
@@ -32,7 +30,8 @@ test("pending requests cannot replace Current or a newly navigated screen", asyn
     release = resolve;
   });
   const heldRequests: Request[] = [];
-  await page.route(DOCUMENTS, async (route) => {
+  await page.route(PANE_DOCUMENT_URL, async (route) => {
+    if (route.request().resourceType() !== "fetch") return route.continue();
     heldRequests.push(route.request());
     const response = await route.fetch();
     await waiting;
@@ -131,18 +130,18 @@ test("a retry presents the pinned generation, and leaving abandons a pending ref
     frames.evaluateAll((items) =>
       items.map((item) => item.getAttribute("data-mokly-preview-source")),
     );
-  /** The pinned generation's Before and Current mobile documents of one screen. */
+  /** The pinned comparison's Before and Current mobile documents of one screen. */
   const pinned = (entry: string) =>
-    (["before", "after"] as const).map(
-      (side) =>
-        `${generation}snapshots/${side}/mokly-generated/${entry}/index.mobile.html`,
+    (["before", "after"] as const).map((side) =>
+      pinnedPaneAddress(generation, side, entry, "mobile"),
     );
   expect(await sources()).toEqual(pinned(comparisonPaths.changed));
 
   // Hold every document read: leave during the refresh's reads for another
   // changed screen, and open its comparison while all of them wait.
   const held: { request: Request; open: () => void }[] = [];
-  await page.route(DOCUMENTS, async (route) => {
+  await page.route(PANE_DOCUMENT_URL, async (route) => {
+    if (route.request().resourceType() !== "fetch") return route.continue();
     let open = (): void => undefined;
     const gate = new Promise<void>((resolve) => {
       open = resolve;

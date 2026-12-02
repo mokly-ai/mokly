@@ -1,5 +1,36 @@
 # Changelog
 
+## [0.25.0](https://github.com/mokly-ai/mokly/compare/v0.24.0...v0.25.0) (2026-12-02)
+
+
+### ⚠ BREAKING CHANGES
+
+* keep screen index folders as folders and list no variants in nav ([#646](https://github.com/mokly-ai/mokly/issues/646))
+* **viewer:** the frame probe wire moves to version 5. A host that speaks only version 4 no longer mounts pages that this release builds. listenForCanvasInput now returns an object with dispose and scroll.
+
+### Features
+
+* keep screen index folders as folders and list no variants in nav ([#646](https://github.com/mokly-ai/mokly/issues/646)) ([a52bb07](https://github.com/mokly-ai/mokly/commit/a52bb078a337037d809331af1c27d78e41d989ab))
+* show progress in build and publish output and cloud build logs ([#647](https://github.com/mokly-ai/mokly/issues/647)) ([cb60de0](https://github.com/mokly-ai/mokly/commit/cb60de072229c233bb982c72ce14054abb31ae5d))
+* **site:** send signed-in readers from the home to the dashboard ([#663](https://github.com/mokly-ai/mokly/issues/663)) ([7a13a47](https://github.com/mokly-ai/mokly/commit/7a13a47f403e0aaa9c44e8bfb3de8c6c6722bca0))
+* **static:** write comparison copies by reference ([#667](https://github.com/mokly-ai/mokly/issues/667)) ([deb0bcc](https://github.com/mokly-ai/mokly/commit/deb0bcc133ed55ec72a9b37906b51bd0a0852077))
+* **viewer:** pan the canvas over frames that are not active ([#642](https://github.com/mokly-ai/mokly/issues/642)) ([30f5f86](https://github.com/mokly-ai/mokly/commit/30f5f86d77245d820144309255b495c2fd0845e8))
+
+
+### Bug Fixes
+
+* **deps:** resolve dependency audit findings ([#624](https://github.com/mokly-ai/mokly/issues/624)) ([2a39a23](https://github.com/mokly-ai/mokly/commit/2a39a235c0f6e6d8398fffb11c0dc1918c7bcdd9))
+
+
+### Performance Improvements
+
+* **capture:** keep captures at full CPU in build and publish ([#662](https://github.com/mokly-ai/mokly/issues/662)) ([09dffa7](https://github.com/mokly-ai/mokly/commit/09dffa72de250390691bb53ed7a2a627374fd34b))
+* **compare:** prepare uncaptured views on workers in build and publish ([#654](https://github.com/mokly-ai/mokly/issues/654)) ([5a8de4f](https://github.com/mokly-ai/mokly/commit/5a8de4f2c0396bc418b7908a461bbff32570881b))
+* **publications:** reserve upload plan files with set-based statements ([#651](https://github.com/mokly-ai/mokly/issues/651)) ([a7ff9b8](https://github.com/mokly-ai/mokly/commit/a7ff9b8bf63f31d9080421b72d9548dd98b01383))
+* **publish:** stage the private build in /var/tmp on Linux ([#655](https://github.com/mokly-ai/mokly/issues/655)) ([0c087e5](https://github.com/mokly-ai/mokly/commit/0c087e5ce21225d3b7f7e69619ee581fd50f79cc))
+* **sidecar:** splice rendered markup in one pass ([#665](https://github.com/mokly-ai/mokly/issues/665)) ([3205652](https://github.com/mokly-ai/mokly/commit/3205652bf6f2c3fdebde808f7934980bd8b1bed8))
+* **static:** project entry workspaces on the render workers ([#652](https://github.com/mokly-ai/mokly/issues/652)) ([8e8f6a8](https://github.com/mokly-ai/mokly/commit/8e8f6a8edfd6d2162ff6408920305dc7cff34b7e))
+
 ## [0.24.0](https://github.com/mokly-ai/mokly/compare/v0.23.0...v0.24.0) (2026-12-01)
 
 

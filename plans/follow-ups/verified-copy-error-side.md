@@ -5,7 +5,7 @@
 - **Added:** 2026-11-30, from the branch `calummoore/parallel-rendering-rpdj`, round 2 review, finding 14, "Copy failures name the source path".
 - **Location:**
   - `crates/mokly-source-interface/src/stream.rs:50-62`: `copy_verified` maps an output write failure to `SourceError::Io { operation: "write resource", path: <input path> }`.
-  - `crates/mokly-static/src/stage_writer.rs:67-97`: `write_stream`, which copies a public file into the stage with `copy_verified` at line 84.
+  - `crates/mokly-static/src/stage_writer.rs:71-98`: `write_stream`, which copies a public file into the stage with `copy_verified` at line 85.
   - `crates/mokly-static/src/error.rs:218`: the build reports it as "source capture failed".
   - `crates/mokly-graph/src/asset_delivery.rs:45-50`: `AssetRead::copy_to`, which Serve uses and which calls `copy_verified`.
   - Option C also changes the stream wrappers and callers: `crates/mokly-cli/src/cancelled_stream.rs:21`, `crates/mokly-compare/src/base_reader.rs:94`, `crates/mokly-source-interface/src/range_evidence.rs:76`, and `crates/mokly-render/src/physical_inputs.rs:79`.
@@ -29,7 +29,7 @@
 - **Wider fix:** C, because a typed write failure lets every caller name the right side without parsing an operation string.
 - **Previous examples:** `plans/follow-ups/base-batch-error-path.md` records a failure that names a valid input path instead of the failed operation's path.
 - **Related:**
-  - `plans/follow-ups/asset-copies-retain-payloads.md`: it routes opaque assets and comparison copies through the streaming stage write, so those copies would get the same wrong path until this item lands.
+  - `plans/follow-ups/asset-copies-retain-payloads.md`: it routes opaque assets, and the comparison public files that the embed scan does not parse, through the streaming stage write, so those copies would get the same wrong path until this item lands. A file that the scan parses keeps an ordinary write.
   - `plans/follow-ups/authored-file-failure-answer.md`: the same Serve cause. Its options split a temporary-storage failure from a source-read failure for the verified copies of generated assets, which is this item's Serve half. One branch can do both.
   - `plans/follow-ups/finalized-artifact-mutation.md`: the same file, `crates/mokly-static/src/stage_writer.rs`.
   - `plans/follow-ups/empty-tmpdir-puts-scratch-in-checkout.md`: the same function, `TemporaryAssets::capture` in `crates/mokly-server/src/asset_streams.rs`. That item fixes where the copy goes when `TMPDIR` is empty. The two fixes do not depend on each other.

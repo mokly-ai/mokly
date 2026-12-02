@@ -2207,6 +2207,8 @@ Depends on: every other milestone
       and the follow-up items that the change adds.
 
 Evidence for the v10 merge is in `.context/element-inspection/merge-main-2026-12-02b.md`.
+Evidence for the comparison copies and 0.25.0 merge is in
+`.context/element-inspection/merge-main-2026-12-02c.md`.
 
 ## Post-merge follow-up (non-blocking)
 

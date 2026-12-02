@@ -2,6 +2,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { accentFill, shellRoot } from "./browse_assertions.js";
 import { expectNoComparison } from "./comparison_absence.js";
+import { isCurrentPaneFetch } from "./comparison_frames.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
   awaitRoutedDetail,
@@ -74,7 +75,10 @@ test("a dark-only change marks the views it hides and opens on one", async ({
 }) => {
   const diffs: string[] = [];
   page.on("request", (request) => {
-    if (request.url().includes("/mokly-viewer/diffs/"))
+    if (
+      request.url().includes("/mokly-viewer/diffs/") ||
+      isCurrentPaneFetch(request)
+    )
       diffs.push(request.url());
   });
   // The compact layout shows one frame, Mobile · Light, whose view stays
@@ -148,7 +152,7 @@ test("a dark-only change marks the views it hides and opens on one", async ({
   await expect(comparisonFrames(page)).toHaveCount(2);
   await expect(comparisonFrames(page).last()).toHaveAttribute(
     "data-mokly-preview-source",
-    /\/screens\/dusk\/index\.mobile\.dark\.html$/u,
+    /\/static\/mokly-generated\/screens\/dusk\/index\.mobile\.dark\.html$/u,
   );
 });
 
@@ -157,7 +161,10 @@ test("a light fallback rejects an ineligible comparison deep link", async ({
 }) => {
   const diffs: string[] = [];
   page.on("request", (request) => {
-    if (request.url().includes("/mokly-viewer/diffs/"))
+    if (
+      request.url().includes("/mokly-viewer/diffs/") ||
+      isCurrentPaneFetch(request)
+    )
       diffs.push(request.url());
   });
   await page.goto(

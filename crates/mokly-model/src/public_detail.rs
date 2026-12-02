@@ -5,6 +5,7 @@ use ts_rs::TS;
 
 use crate::axes::{ColorScheme, EntryKind, Viewport};
 use crate::evidence::ViewEvidence;
+use crate::public_index::True;
 use crate::public_metadata::CatalogueIdentity;
 use crate::review::{EntryChangeReason, ReviewEntryAddress, ReviewState};
 use crate::usage::CatalogueUsage;
@@ -46,6 +47,10 @@ pub struct DetailView {
     #[serde(skip_serializing_if = "Option::is_none")]
     #[ts(optional)]
     pub resource_evidence: Option<ViewEvidence>,
+    /// Present as true when a same-path view has equal before and head document bytes.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    #[ts(optional)]
+    pub same_document: Option<True>,
 }
 
 /// One current or affected component use.

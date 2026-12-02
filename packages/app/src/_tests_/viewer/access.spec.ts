@@ -68,9 +68,12 @@ test("a private publication and its comparison are opened with the publication h
   page.on("response", (response) => {
     const url = new URL(response.url());
     const request = response.request();
+    const paneDocument =
+      url.pathname.startsWith("/mokly-viewer/diffs/") ||
+      url.pathname.startsWith("/static/mokly-generated/");
     if (
       url.origin !== origin ||
-      !url.pathname.startsWith("/mokly-viewer/diffs/") ||
+      !paneDocument ||
       request.resourceType() !== "fetch"
     ) {
       return;
