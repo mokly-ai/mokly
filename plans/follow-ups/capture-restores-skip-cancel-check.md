@@ -268,6 +268,10 @@
     the view matches of the same two loops, at `projection_removed.rs:96-98`
     and `projection_inputs.rs:28-32`, beside the reads that A here checks.
     Neither item waits for the other.
+  - [unchanged-uncaptured-views-render-base.md](./unchanged-uncaptured-views-render-base.md):
+    the same `crates/mokly-compare/src/capture_generation.rs`. Its option B
+    adds a retained fact for each view that the base capture drops, beside
+    the read methods that B here checks. Neither item waits for the other.
 - **Recommendation:** D. It stops both live loops on every base with the check
   that Serve already uses, and each new reader of the base gets the check
   too.

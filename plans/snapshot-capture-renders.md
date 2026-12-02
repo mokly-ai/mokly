@@ -54,6 +54,11 @@ cold caches. The evidence is `.context/snapshot-capture/measurements.md`.
   986 routes restored on both sides. No head read hit the render cache after
   the before read of its route, so no route had the same document key on both
   sides. This matches the 11,764 renders of `main` on E2B.
+- The official check of the orchestrator on E2B `mokly-build-v11` ran three
+  untimed pairs of #709, the control `88c63463a` against `10379ccb7`: 2,272 s
+  against 1,576 s, 2,087 s against 1,565 s, and 2,211 s against 1,588 s. The
+  mean is 614 s shorter, every pair is shorter, the 11,645 output files are
+  equal, and the lowest MemAvailable is 55 MiB lower on the mean.
 - One render at a time already kept 59 % of the 4 CPUs busy, because the core
   composes while the sidecar renders. The page writes read through the
   ordered stream at a render concurrency of 1.50 with 71 % CPU busy: 28 ms of
