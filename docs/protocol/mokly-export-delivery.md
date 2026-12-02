@@ -1,5 +1,7 @@
 # Static Delivery
 
+Status: A generation of `build` still holds every before snapshot. [Milestone 6](../../plans/comparison-copies-by-reference.md#milestone-6-the-build-skips-repeated-before-copies) builds the skip of repeated before snapshots.
+
 ## Hosting Contract
 
 Deploy the output directory's contents as the HTTP(S) origin's document root.
@@ -167,8 +169,10 @@ fallback.
 ## Static Comparisons
 
 Each build with Changes packages one complete comparison. Its generation
-holds every before document with its transitive resources, the removed
-entries' details, and the removed previews under one generation root:
+holds the before documents and resources that the
+[before side rule](./mokly-comparison-serving.md#before-side-of-a-build)
+keeps, the removed entries' details, and the removed previews under one
+generation root:
 
 ```text
 mokly-viewer/diffs/generations/<generation>/

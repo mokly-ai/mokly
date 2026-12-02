@@ -1,5 +1,7 @@
 # Comparison Generation And Serving
 
+Status: A generation of `build` still holds every before snapshot, and no view carries `sameDocument` yet. [Milestone 5](../../plans/comparison-copies-by-reference.md#milestone-5-the-marker) builds the marker and the pane that reads it. [Milestone 6](../../plans/comparison-copies-by-reference.md#milestone-6-the-build-skips-repeated-before-copies) builds the skip of repeated before snapshots.
+
 ## Generation And Serving
 
 A comparison generation is an immutable set of files under
@@ -7,17 +9,17 @@ A comparison generation is an immutable set of files under
 the entry detail of each removed entry at `entries/<entry path>.json` under the
 [shell delivery contract](./mokly-shell-delivery.md#entry-detail), the removed
 previews of the [removed previews contract](./mokly-removed-previews.md), and
-the before snapshots with their transitive resources at the paths of the
+its [before side](#before-side-of-a-build) at the paths of the
 [artifact path contract](./mokly-artifact-paths.md). It holds no after
 snapshot. The after pane of its comparison reads the current document. A
 selected generation of Serve holds the before and after snapshots with their
 transitive resources.
-Decision: `build` writes no after snapshot, because each one repeats a current
-document of the same build. Serve keeps both sides, because it holds them only
-in memory, and its current documents can change while a comparison is open.
-Keeping the after snapshots, compressing the upload as one stream, and
-assembling pages in the cloud's edge worker were rejected, because the build
-output still repeats each page.
+Decision: `build` writes no after snapshot and no repeated before snapshot,
+because each one repeats a current document of the same build. Serve keeps
+both sides, because it holds them only in memory, and its current documents
+can change while a comparison is open. Keeping these snapshots, compressing
+the upload as one stream, and assembling pages in the cloud's edge worker were
+rejected, because the build output still repeats each page.
 No generation holds a review file. The index and the entry details carry the
 comparison's public facts under the
 [comparison contract](./mokly-comparison.md#review-result-v8-and-snapshot-v4).
@@ -56,8 +58,35 @@ classification's capture. These bounds are separate, not a process memory limit.
 A route whose generation is gone returns 404
 and never redirects or starts work. The shell derives every pane and preview
 URL from the entry's path and from the generation root, or from the source
-origin root for a [pinned after pane](./mokly-comparison-panes.md#presentation).
-No descriptor and no second pointer exists.
+origin root for a [pinned pane](./mokly-comparison-panes.md#presentation) that
+presents a current document. No descriptor and no second pointer exists.
+
+### Before Side Of A Build
+
+A generation of `build` holds no before snapshot of a document in two cases. In
+both cases, the before bytes of the document equal its current document without
+the [frame probe](./mokly-frame-probe.md#publication-boundary) script, template,
+and link attributes. The first case is the document of a view that carries
+`sameDocument: true` under the
+[entry detail rule](./mokly-shell-delivery.md#entry-detail). The second case is
+the document of a current page or Markdown document whose entry has the same
+path on both sides. A before snapshot stays when any before document embeds it
+through `iframe[src]`, `object[data]`, or `embed[src]`, also inside a `srcdoc`
+document. It also stays when the preview of a removed entry reads it. Decision:
+an embedded document keeps its before snapshot, because a nested frame of a
+before pane loads it as a frame URL on the before side. The current document
+would show the current resources there.
+
+A moved or case-renamed entry keeps every before snapshot, because both cases
+need the same path on both sides. Decision: the rule does not pair the two
+paths of a move, because moves are rare, so their snapshots cost little.
+
+The generation holds every stylesheet, asset, and public file that a before
+document reaches, also when it holds no snapshot of that document. It also holds
+the viewer's two faces under `snapshots/mokly-viewer/fonts/`. Decision: the
+build skips no equal before resource, because a before stylesheet resolves its
+`url()` and `@import` addresses on the before side, and no viewer or host can
+redirect a request that a stylesheet makes.
 
 ## Serve
 

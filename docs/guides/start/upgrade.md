@@ -263,3 +263,35 @@ unreadable file does not change viewer state.
 - Update the viewer and each receiver that validates catalogue versions before
   you deploy a catalogue with these shapes. Mokly Cloud must accept index
   version 9 before it stores a publication of this release.
+
+## Upgrade to comparisons that reuse current pages
+
+With Changes enabled, `mokly build` and `mokly publish` omit after snapshots
+from `mokly-viewer/diffs/generations/{generation}/`. The after pane fetches the
+current page under `static/mokly-generated/`.
+
+The generation stores before snapshots for documents that other before
+documents embed. It also stores them for moved, renamed, and removed entries.
+For other views, pages, and Markdown documents, Mokly omits the before
+snapshot when both sides render the same document bytes. The generation holds
+all before stylesheets, assets, and public files.
+
+The catalogue uses index version 9 and entry detail version 4. A view with
+`sameDocument: true` has matching document bytes.
+
+An earlier viewer requests missing snapshots when it opens a comparison from
+a catalogue that this release builds. It shows "The comparison could not be
+loaded."
+
+- When you upgrade the CLI, upgrade `@mokly/viewer` in each embedding
+  application to the same release.
+- If the catalogue and the embedding application use different origins, check
+  the headers on HTML under `static/mokly-generated/**`. Send the same CORS
+  headers as for comparison HTML under `mokly-viewer/diffs/generations/**`.
+  Use `X-Content-Type-Options: nosniff` and `Content-Type: text/html`.
+  See [static delivery](/docs/reference/export-delivery/#headers-caching-and-revalidation).
+- If your integration shows comparisons from entry details, read each view's
+  optional `sameDocument` field. When it is `true`, load the current page for
+  the before pane. Use the before snapshot path as the base for its resources.
+- You can keep earlier publications that use these format versions. The
+  upgraded viewer can show their comparisons.

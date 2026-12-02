@@ -481,17 +481,17 @@ answers. Each changed page gets a status line that links Milestone 5 or 6, the
 milestone that builds its missing behaviour.
 
 - [x] Record the answers to decisions 1 and 2 in this plan with their dates.
-- [ ] `mokly-comparison-serving.md` and `mokly-export-delivery.md`: the byte
+- [x] `mokly-comparison-serving.md` and `mokly-export-delivery.md`: the byte
       rule, the embedded, moved, and renamed exceptions, and the kept before
       resources, with the decisions in force.
-- [ ] `mokly-shell-delivery.md`, Entry Detail, and
+- [x] `mokly-shell-delivery.md`, Entry Detail, and
       `mokly-catalogue-serialization.md`, Versions: the `sameDocument` marker
       of decision 1, option D.
-- [ ] `mokly-comparison-panes.md` and the cloud catalogue hosting page: the
+- [x] `mokly-comparison-panes.md` and the cloud catalogue hosting page: the
       before pane of a view without a before copy.
-- [ ] `mokly-format-versions.md`, `mokly-viewer-namespace.md`, and the cloud
+- [x] `mokly-format-versions.md`, `mokly-viewer-namespace.md`, and the cloud
       compatibility page: the version rule of decision 2, option A.
-- [ ] `docs/guides/start/upgrade.md`: the step that decision 2 needs for
+- [x] `docs/guides/start/upgrade.md`: the step that decision 2 needs for
       embedders and hosts. The `external docs implementor` writes it.
 
 ## Milestone 5: The marker

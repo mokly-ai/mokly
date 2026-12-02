@@ -1,5 +1,7 @@
 # Comparison Pane Presentation
 
+Status: The before pane of a view with `sameDocument: true` does not read the current document yet. [Milestone 5](../../plans/comparison-copies-by-reference.md#milestone-5-the-marker) builds that pane.
+
 ## Behavior
 
 Compare works on the frames of the
@@ -30,23 +32,39 @@ beneath `snapshots/before/` of the row's immutable generation: the root that
 the row's live selection redirected to, or the advertised `comparisonUrl`. In
 live delivery, an after address is beneath `snapshots/after/` of the row's
 selected generation. In pinned delivery, an after address is a current
-document beneath `static/mokly-generated/` at the source origin root.
+document beneath `static/mokly-generated/` at the source origin root, and so
+is the address that the before pane of a view with `sameDocument: true`
+fetches.
 The GET carries the comparison's abort signal and uses the comparison
 credential rule: `credentials: "omit"` for pinned delivery and
 `credentials: "same-origin"` for live delivery. The standalone shell sends
 `credentials: "same-origin"` for both, under the
 [shell fetch rules](./mokly-shell-fences.md#fetch-and-fences).
 
-The entry detail addresses panes by entry identity, view axes, and view
-state. The viewer derives each snapshot address
+The entry detail addresses panes by entry identity, view axes, view state, and
+the view's `sameDocument` marker. The viewer derives each snapshot address
 `snapshots/<side>/mokly-generated/<viewRoute(...)>` from the entry's path, and
 the before side from the detail's `before` path, which names a
 [moved](./mokly-moves.md) entry's previous path. In pinned delivery, the viewer
 derives the after address from the entry's path and the view axes through the
 current document path `static/mokly-generated/<viewRoute(...)>`. No entry
 route or snapshot path travels in the index or the details. Each pane presents
-its document against the document's own address, so the resources of a current
-document resolve to the current files under `static/`.
+its document against a presentation address. That address takes the place of
+the document address in the address resolution below. The presentation
+address of a pane is the address of its document, except for the before pane
+of a view with `sameDocument: true` in pinned delivery. So the resources of a
+current document in an after pane resolve to the current files under
+`static/`.
+
+A marked view is a view with `sameDocument: true` under the
+[entry detail rule](./mokly-shell-delivery.md#entry-detail). In pinned
+delivery, the before pane of a marked view fetches the view's current
+document. Its presentation address is the view's before snapshot address, so
+the resources of that document resolve on the before side. The viewer fetches
+the current document once for both panes of the view. The frame's
+`data-mokly-preview-source` names the fetched address. The viewer applies the
+marker only to a view that has both sides, in an entry whose `before` path
+equals its path. In live delivery, the marker changes nothing.
 
 Acceptance, parsing, and transformation follow the
 [removed previews contract](./mokly-removed-previews.md#frames-and-lifecycle)
@@ -183,7 +201,9 @@ the failure only when every shown row failed. A row's Try again fetches that
 row again, and Refresh and the canvas's Try again fetch every compared row
 again; the viewer presents the fetched documents anew.
 
-Presentations are cached per address for each compared row's loaded comparison.
+Each compared row's loaded comparison shares one fetch of a document between
+the panes that present it. It caches one presentation for each fetched address
+and presentation address.
 Mode, compared frame, viewport and scheme switches keep each row's comparison
 and its cache, after live delivery renews the row's generation as
 [selected comparisons](./mokly-selected-comparisons.md) require, and present
