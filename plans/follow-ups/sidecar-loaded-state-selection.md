@@ -7,7 +7,7 @@
   `calummoore/mokly-first-edit-warm-sidecars-8npz`.
 - **Location:** `crates/mokly-sidecar/src/pool_affinity.rs:76-78`, line 79,
   lines 80-83, and lines 92-97, the B rank at line 19 and line 36,
-  `crates/mokly-sidecar/src/pool.rs:218`, and
+  `crates/mokly-sidecar/src/pool.rs:220`, and
   `docs/protocol/mokly-sidecar-root-scheduling.md`, sections Roots And The
   Warm Head Process and Generation Affinity.
 - **Reason:** C and D change the replacement rule and need their own
@@ -38,7 +38,7 @@
     pass, at lines 76-78. Then it takes an empty slot, at lines 80-83. Then it
     takes the oldest idle process other than the warm head process, at lines
     92-97. The warm head process comes last. A slot goes to the back of the
-    idle queue when its request ends, at `pool.rs:218`.
+    idle queue when its request ends, at `pool.rs:220`.
   - Option B, below, now ranks the idle processes of one root by the
     generation state that a call needs, at `pool_affinity.rs:19` and line 36.
     When no idle process holds the generation, a head request still takes the

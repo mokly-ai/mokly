@@ -31,7 +31,9 @@ use unimock::{Clause, MockFn, Unimock, matching};
 
 use crate::cancellation::BuildCancellation;
 use crate::cancelled_work::CancellableWorkers;
-use crate::capture_workers::{CaptureCapacityMock, CaptureWorkers, CountedWorkers};
+use crate::capture_workers::{
+    CaptureCapacityMock, CaptureWorkers, CountedWorkers, EarlyRenderThreads,
+};
 use crate::static_build::PhasesMock;
 
 use super::{CaptureCounts, CountedComparison};
@@ -72,6 +74,7 @@ impl Command {
                         .each_call(matching!())
                         .returns(capacity),
                 )),
+                early_render_threads: EarlyRenderThreads::Shared,
             }),
             counts: counts.clone(),
         });

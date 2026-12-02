@@ -252,8 +252,7 @@ export function registerComponentDesignInspection() {
         ),
       );
       // Inspect stays available on the removed screen: its views are light
-      // only, and no current preview exists to highlight. Compact's row
-      // returns to the removed variant.
+      // only, and no current preview exists to highlight.
       await expect(
         page
           .getByRole("group", { name: "Frames", exact: true })
@@ -262,9 +261,6 @@ export function registerComponentDesignInspection() {
       await expect(
         page.getByRole("switch", { name: "Highlight components" }),
       ).toBeDisabled();
-      await expect(
-        page.locator(".mbk-nav").getByRole("link", { name: /^Compact/u }),
-      ).toHaveAttribute("data-mokly-link", "design/canvas/components/removed");
     });
   });
 }

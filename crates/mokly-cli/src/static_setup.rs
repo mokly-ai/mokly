@@ -7,14 +7,13 @@ use mokly_catalogue::config_types::ResolvedConfig;
 use mokly_catalogue::working_tree::WorkingTree;
 use mokly_cli::build::BuildError;
 use mokly_cli::grammar::Build;
-use mokly_cli::static_build::Phases;
 use mokly_compare::base_selection::PinnedBase;
 use mokly_model::output::artifact::File;
 use mokly_server::assets::{PackageAssets, ViewerAssets};
 use mokly_source_interface::tree::SourceTree;
 use mokly_static::modules;
 
-use crate::bundle_runtime::Reporting;
+use crate::one_shot_runtime::{OneShotOutput, one_shot_services};
 use crate::render_runtime::Services;
 use crate::render_store_runtime::{self, Lifetime};
 use crate::static_runtime::Context;
@@ -51,25 +50,20 @@ pub(super) fn setup(
     if let Err(source) = modules::validate(&viewer) {
         return Err(BuildError::Static { source });
     }
-    let diagnostics = Arc::new(RenderDiagnostics(context.phases.clone()));
-    let reporter = changes_runtime::reporter(
-        context.phases.clone(),
-        context.style.clone(),
-        context.redactor.clone(),
-    );
-    let mut services = match Services::new(
-        tree.clone(),
+    let output = OneShotOutput {
+        phases: context.phases.clone(),
+        style: context.style.clone(),
+        redactor: context.redactor.clone(),
+    };
+    let diagnostics = output.diagnostics();
+    let mut services = match one_shot_services(
+        tree,
         cwd,
         &config.repo_root,
         &options.common,
-        diagnostics.clone(),
         context.cancellation.clone(),
         context.cache.clone(),
-        Reporting {
-            directory: reporter.clone(),
-            mode: context.style.mode,
-        },
-        Some(context.phases.clone()),
+        output,
     ) {
         Ok(services) => services,
         Err(source) => {
@@ -84,7 +78,7 @@ pub(super) fn setup(
             &config.repo_root,
             context.cancellation.clone(),
             context.cache.clone(),
-            reporter,
+            services.reporter.clone(),
             diagnostics,
             context.style.mode,
             Lifetime::OneShot,
@@ -100,11 +94,4 @@ pub(super) fn setup(
         viewer,
         pinned,
     })
-}
-
-struct RenderDiagnostics(Arc<dyn Phases>);
-impl mokly_sidecar::workers::Diagnostics for RenderDiagnostics {
-    fn emit(&self, message: &str) {
-        self.0.diagnostic(message);
-    }
 }

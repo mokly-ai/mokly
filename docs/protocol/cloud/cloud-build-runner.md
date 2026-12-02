@@ -137,8 +137,8 @@ to D (or R without an install). The first `node_modules/.bin/mokly` found is
 the repository's CLI. The runner first runs `<that path> --version`; a
 nonzero exit, output that is not a SemVer, or a version below
 `MIN_MOKLY_VERSION` ends the run as `UnsupportedMoklyVersion`.
-`MIN_MOKLY_VERSION` is 0.18.0, the first release that writes upload envelope 3
-with catalogue index 9, the only versions the receiver accepts.
+`MIN_MOKLY_VERSION` is 0.25.0, the first release that writes upload envelope 3
+with catalogue index 10, the only versions the receiver accepts.
 Otherwise it runs `<that path> publish --config
 <config_path> --repository github.com/<owner>/<name> <mode>`. When no candidate has a CLI, the runner uses the newest npm release:
 `npm exec --yes --package=@mokly/mokly@latest -- mokly publish` with the same

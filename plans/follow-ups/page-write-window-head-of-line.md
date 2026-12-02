@@ -8,7 +8,7 @@
 - **Location:** `crates/mokly-static/src/assembly_views.rs:44`,
   `crates/mokly-graph/src/comparison_stream.rs:48`,
   `docs/protocol/mokly-export.md:131`, and
-  `docs/protocol/mokly-comparison-serving.md:166`.
+  `docs/protocol/mokly-comparison-capture.md:73`.
 - **Reason:** Every option that removes the block changes the window rule of
   two protocol docs, and the measured gain is small.
 
@@ -28,16 +28,17 @@
     after the calling thread consumed the oldest one, and it keeps at most
     twice the worker count of views started and not consumed. The worker
     count is one for each logical CPU
-    (`crates/mokly-cli/src/render_runtime.rs:125-127`), so the window is 8 on
+    (`crates/mokly-cli/src/render_runtime.rs:138-140`), so the window is 8 on
     4 CPUs.
   - **Capture window:** `capture_window::parallel` in
-    `crates/mokly-graph/src/capture_window.rs`. It starts a new view when any
-    render ends, up to the smaller of the worker count and the sidecar
-    capacity (`crates/mokly-cli/src/capture_workers.rs:53-58`), and its caller
-    decides when a finished view leaves.
+    `crates/mokly-graph/src/capture_window.rs`. It starts a new view when a
+    slot frees. The limit is the smaller of the worker count and the sidecar
+    capacity (`crates/mokly-cli/src/capture_workers.rs:64-69`). The capture
+    frees a slot when it drops its encoded input as too large for the room
+    left in the window.
 - **Background:** `docs/protocol/mokly-export.md:131` holds at most twice the
   worker count of rendered views in assembly.
-  `docs/protocol/mokly-comparison-serving.md:166-172` makes the output read
+  `docs/protocol/mokly-comparison-capture.md:73-79` makes the output read
   the head views through a window of twice the worker count and write them in
   route order, "so its bytes and its first error do not depend on the
   window". The view comparison uses the same ordered window. Stage 1 of
@@ -77,7 +78,7 @@
     is the smaller of the worker count and the sidecar capacity, which the
     replay with no window limit does not model. It changes the two protocol
     sentences, and the route-order rule and its decision at
-    `docs/protocol/mokly-comparison-serving.md:169-172`. Effort: Medium.
+    `docs/protocol/mokly-comparison-capture.md:76-79`. Effort: Medium.
   - **C.** Keep route order in assembly, and let finished views wait for their
     turn within a fixed byte bound on waiting documents, as the head capture
     does. The option chooses the bound, and the protocol states it. It changes
@@ -90,7 +91,7 @@
   Moving the frame probe and the digest to the workers, because the writer
   thread is idle.
 - **Wider fix:** D, because it removes the block for every ordered stream.
-- **Previous examples:** `docs/protocol/mokly-comparison-serving.md:142-145`
+- **Previous examples:** `docs/protocol/mokly-comparison-capture.md:44-47`
   rejected a bound of twice the window on started views for the capture,
   "because one slow view then stops new starts". Commit `77021d88c` (#452)
   added the sliding capture window for that reason.

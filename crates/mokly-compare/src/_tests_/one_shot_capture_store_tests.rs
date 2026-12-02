@@ -21,7 +21,7 @@ use unimock::{MockFn, Unimock, matching};
 use crate::bundle_cache_types::BundleRecord;
 use crate::cache::DiskCache;
 use crate::cache_types::ReporterMock;
-use crate::capture_window_fixture::{body, generation};
+use crate::capture_window_fixture::{body, generation_with_composer};
 use crate::render_segment_buffer::{Append, SegmentBuffer};
 use crate::render_store::{CachedDocuments, DocumentBackend, RenderDisk, WriteOutcome};
 use crate::storage::SystemStorage;
@@ -137,7 +137,7 @@ impl Fixture {
             ))
             .no_verify_in_drop(),
         );
-        let source = generation(
+        let source = generation_with_composer(
             3,
             DeliveryInputs {
                 persistence: Some(Persistence {

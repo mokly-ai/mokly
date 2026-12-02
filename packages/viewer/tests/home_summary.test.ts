@@ -5,7 +5,7 @@ import type { CatalogueReadModel } from "@mokly/model";
 
 import { homeSummary } from "../src/shell/home_summary.js";
 
-import { indexFixture, shellModelFixture } from "./catalogue_v9_fixture.js";
+import { indexFixture, shellModelFixture } from "./catalogue_v10_fixture.js";
 import { standaloneMarkup } from "./shell_markup.js";
 
 /** The summary line the home page renders, or undefined without one. */

@@ -21,7 +21,7 @@ interface ViewerSelection {
   search: string;
   tags: readonly string[];
 }
-/** The catalogue index v9 as an object, or its absolute HTTP(S) URL. */
+/** The catalogue index v10 as an object, or its absolute HTTP(S) URL. */
 type IndexSource = CatalogueReadModel | string | URL;
 type DetailResult = EntryDetailV4 | string | URL;
 /** One entry detail v4, or its URL; a removed entry names its snapshot. */

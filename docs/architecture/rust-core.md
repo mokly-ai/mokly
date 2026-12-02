@@ -95,7 +95,7 @@ render graph: one node per output, keyed by the hash of its inputs
 composed documents, one per view, kept in the render cache
         |
         +---- serve:   documents on request, live updates on change
-        +---- build:   renders and captures every view once, then writes shell
+        +---- build:   checks and captures head views, then writes shell
                          routes into `--out`
         `---- Changes: base capture and comparison over the base commit's sources
 ```

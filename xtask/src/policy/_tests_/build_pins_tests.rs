@@ -2,7 +2,7 @@
 
 use crate::policy::diagnostic::Violation;
 
-use super::{e2b_base, failure_sentence};
+use super::{e2b_base, failure_sentence, mokly};
 
 #[test]
 fn template_bases_require_a_tag_and_a_complete_digest() {
@@ -62,5 +62,38 @@ fn failure_sentences_use_the_floor_in_markdown_and_typescript() {
         assert!(!failure_sentence(path, "", source).is_empty());
         assert!(!failure_sentence(path, &format!("{sentence}{sentence}"), source).is_empty());
         assert!(!failure_sentence(path, sentence, "").is_empty());
+    }
+}
+
+#[test]
+fn the_cli_floor_may_name_the_next_minor_release_and_no_later_one() {
+    let source = |floor: &str| format!("pub const MIN_MOKLY_VERSION: &str = \"{floor}\";\n");
+    let package = |version: &str| format!("{{\"version\":\"{version}\"}}");
+    for (version, floor) in [
+        ("0.24.0", "0.24.0"),
+        ("0.24.3", "0.25.0"),
+        ("0.25.0", "0.18.0"),
+    ] {
+        assert_eq!(
+            mokly(&package(version), &source(floor)).unwrap(),
+            [],
+            "{version} {floor}"
+        );
+    }
+    for (version, floor) in [
+        ("0.23.0", "0.25.0"),
+        ("0.24.0", "0.26.0"),
+        ("0.24.0", "1.0.0"),
+    ] {
+        assert_eq!(
+            mokly(&package(version), &source(floor)).unwrap(),
+            [Violation::PinMismatch {
+                path: "packages/mokly/package.json".into(),
+                field: "version".into(),
+                expected: format!("{floor} or the minor release before it"),
+                actual: version.into(),
+            }],
+            "{version} {floor}",
+        );
     }
 }

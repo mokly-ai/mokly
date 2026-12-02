@@ -15,7 +15,7 @@
   - Ordered stream: `RenderGeneration::schedule_comparison_stream` in
     `crates/mokly-graph/src/types.rs`. Its default runs
     `comparison_stream::sequential` (`types.rs:220`), and `ThreadWorkers`
-    runs `comparison_stream::parallel` (`crates/mokly-graph/src/workers.rs:212`).
+    runs `comparison_stream::parallel` (`crates/mokly-graph/src/workers.rs:216`).
     Workers run a `ComparisonTask` for a window of indices, and a
     `ComparisonConsumer` on the calling thread consumes each index in order.
   - Result store: the map or slots where a task keeps each finished result

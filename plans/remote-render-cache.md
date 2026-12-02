@@ -171,9 +171,12 @@ user decision.
   cache miss, on both sides, as Serve does. So a view that the head capture
   or the base capture drops is read back from the store when the store holds
   it, and it does not render again. This settles
-  `plans/follow-ups/head-capture-overflow-renders-twice.md`, whose left-out
-  reason the user decision of 2026-12-01 removed. The stage 1 pull request
-  deletes that item.
+  the "Views that the head capture drops render twice" follow-up. The user
+  decision of 2026-12-01 removed the reason to rule out the render store.
+  The head capture keeps a view when it fits at its turn in route order
+  (`crates/mokly-compare/src/capture_collection.rs:78-82`). The decision to
+  keep output writes after the build check is in the
+  [capture contract](../docs/protocol/mokly-comparison-capture.md).
 - My call, 2026-12-01: in `build` and `publish`, the writer starts each
   write at once. It does not wait for Changes or for idle work, as Serve's
   writer does, because the render cache drops most documents of a large build
@@ -916,9 +919,9 @@ Answered on 2026-12-02: Cal chose E.
     - At 14 KiB each, that is about 190 MiB, or about $0.02 of egress.
     - At ten times that size, it is about 1.9 GiB, or about $0.24.
     - The whole sandbox time of the 480.8 s conductive build cost about $0.044.
-  - On a 4-vCPU computer, one render took 43 to 49 ms while four renders ran
-    at once (`plans/follow-ups/head-capture-overflow-renders-twice.md`). That
-    is about $0.000001 of sandbox time for each render. So one stored object
+  - In a build of Conductive at `3371d05f2` on a 4-vCPU computer, one render
+    took 43 to 49 ms while four renders ran at once. That is about $0.000001
+    of sandbox time for each render. So one stored object
     for each document costs about as much to write as four or five renders.
   - A move to direct reads and writes changes the exchange. The CLI then
     writes straight to storage, and it tells the receiver with a commit
@@ -1121,9 +1124,9 @@ Answered on 2026-12-02: Cal chose E.
 ## Earlier Work
 
 - PR #639, merged on 2026-12-01, renders the views that assembly needs in
-  parallel. It left the disk-backed capture open as
-  `plans/follow-ups/head-capture-overflow-renders-twice.md`. Stage 1 settles
-  that item with the render store, as the design says.
+  parallel. It left a disk-backed capture open in the "Views that the head
+  capture drops render twice" follow-up. Stage 1 settles that item with the
+  render store.
 - `plans/follow-ups/conductive-cloud-build-time-check.md` measures #639 in
   the cloud template. Its run gives the baseline of this change.
 - The plan `plans/base-prepare-command.md` on the branch
@@ -1314,6 +1317,8 @@ renders at most once per command while the store has room.
 
 Depends on: 3
 
+- The merge resolution report is in
+  `.context/remote-render-cache/merge-2026-12-02/resolution-report.md`.
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
 - [ ] Commit with Conventional Commits and push the branch.
 - [ ] Review the complete local diff against `origin/main` with the

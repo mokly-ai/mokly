@@ -25,7 +25,6 @@
   `plans/follow-ups/marked-reuse-link-retarget.md:11`, lines 12, 50, and 55,
   `plans/follow-ups/stylesheet-roots-span-parent.md:9`,
   `plans/follow-ups/serve-pause-warm-head.md:10` and line 45,
-  `plans/follow-ups/sidecar-loaded-state-selection.md:10` and line 41,
   `plans/follow-ups/serve-postcompile-import-proof-cost.md:14` and line 16,
   `plans/follow-ups/macos-stop-mid-walk-orphans.md:14` and line 77,
   `plans/follow-ups/config-repeated-key-evidence.md:6` and line 17,
@@ -124,15 +123,15 @@
   - The warm edit bundle change of 2026-11-22 added the source digest
     boundary to `crates/mokly-sidecar/src/pool.rs`. Its review found 4
     pointers into that file, in 2 items, that were already wrong at its merge
-    base `249fa1aa5` and moved further with it. Their targets at the head of
-    that change:
-    - `serve-sidecar-prestart.md:7` and line 26 cite lines 75 and 119 for
-      `acquire` and `spawn`. `Pool::acquire` is now at
+    base `249fa1aa5` and moved further with it. The two items now use the
+    current locations.
+    - `serve-sidecar-prestart.md:7-8` and lines 37-38 cite `acquire` and
+      `spawn`. `Pool::acquire` is at
       `crates/mokly-sidecar/src/pool_leases.rs:16`, and `Pool::spawn` at
-      `crates/mokly-sidecar/src/pool.rs:120`.
-    - `sidecar-loaded-state-selection.md:10` and line 41 cite line 171 for
-      the slot that goes back to the idle queue when its request ends. That
-      push is now in `Pool::release`, at line 215.
+      `crates/mokly-sidecar/src/pool.rs:125`.
+    - `sidecar-loaded-state-selection.md:10` and line 41 now cite
+      `crates/mokly-sidecar/src/pool.rs:220`. `Pool::release` pushes the slot
+      to the back of the idle queue there.
   - On 2026-12-01, the perf follow-up refresh on branch
     `calummoore/perf-follow-ups-uoil` re-anchored 11 recorded pointers, with
     a symbol beside each. They were the 7 pointers of
@@ -164,7 +163,8 @@
       now at line 34.
     - `background-walk-records-from-kept-facts.md:9` cites
       `crates/mokly-graph/src/session_render.rs:60-62` for `finish_artifact`.
-      `Session::finish_artifact` now starts at line 59.
+      `Session::finish_artifact` started at line 59 at that commit.
+      It now starts at line 67.
   - The fresh checks of the links of the same refresh found 5 more stale
     pointers, at `main` commit `cced4990a`:
     - `release-cleanup-replace-helper.md:7` cites
@@ -186,17 +186,16 @@
     class: a doc that contradicts the changed code gets fixed, and a change
     that removes or renames a name searches `docs/`, `plans/`, and every
     `README.md` for it.
-- **Problem:** 51 line pointers in 16 follow-up items cite source lines that
-  moved. 38 of them remain of the 52 pointers that this item first recorded,
-  as the Background says. The perf follow-up refresh of 2026-12-01 found the
-  other 13.
+- **Problem:** The record listed 51 moved line pointers in 16 follow-up items.
+  Of these, 38 came from the earlier checks and 13 from the 2026-12-01 refresh.
+  The Background records the pointers that later changes fixed.
 - **Impact if no action:** A reader who follows such a pointer opens the
   wrong code and must search for the target. A wrong pointer can also
   mislead a fix.
-- **Root question:** How do these 16 items get true source pointers again
+- **Root question:** How do the affected items get true source pointers again
   after the code moved?
 - **Options:**
-  - **A.** In a later branch, re-anchor the 51 pointers at that branch's
+  - **A.** In a later branch, re-anchor the remaining pointers at that branch's
     commit. Cost: the next move can break them again. Effort: Small.
   - **B.** Apply A, and name the symbol beside each pointer, as #410 did. A
     reader then finds a moved target by its name, and a search for the name
@@ -222,7 +221,7 @@
     the seven pointers that it moved, with a symbol beside each.
   - On 2026-11-20, #410 re-anchored two stale pointers with a symbol beside
     each.
-- **Recommendation:** B. It fixes the 51 recorded pointers and keeps them
+- **Recommendation:** B. It fixes the remaining pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator
   chose on 2026-11-20 to record these pointers instead of a fix in the

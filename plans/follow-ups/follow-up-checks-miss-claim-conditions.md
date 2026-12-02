@@ -43,7 +43,12 @@
     - `marked-scope-read-reuse.md` timed its scope reads with timers around `mapped.accept` and `mapped.finish`. Those calls also select candidate paths, stage lookups, and check staged files.
     - `probe-nested-range-candidate-search.md` pointed to the section "Wire Protocol v3" for its `hello` and `list` messages. The probes of both measured commits accept only the version 4 envelope. Since #642 of 2026-12-02, the probe accepts only the version 5 envelope (`packages/frame/src/probe/schema.ts:112`).
     - `default-sidecar-count.md` said that a limit of one sidecar for each physical core halves the default limit on a host with 2 threads per core. On Linux, `sysinfo` counts the cores of the whole host. `available_parallelism()` also applies the affinity mask and the CPU quota of the process. So such a limit can also raise the default limit.
-    - `default-sidecar-count.md` and `head-capture-overflow-renders-twice.md` said that the default pool size sets the wall time of the second renders of assembly. The render cache, the sidecar capacity, and memory admission also bound those renders. Stage 1 of `plans/remote-render-cache.md` later fixed the problem of the second item, so that item is gone: `build` and `publish` now read a view that the head capture drops back from the render store when the store holds it.
+    - `default-sidecar-count.md` and the "Views that the head capture drops
+      render twice" item said the default pool size sets the time of assembly's
+      second renders. The render cache, sidecar capacity, and memory admission
+      also bound those renders. Stage 1 of `plans/remote-render-cache.md`
+      closed the second item. `build` and `publish` can now read a dropped view
+      from the render store.
   - The first commit of #645 wrote the first three of these problems and the claim of the fifth. Round 1 did not report them. The fix of a pointer that the item check asked for wrote the third. The fixes of round 1 wrote the fourth. They only reworded the claim of the fifth in both items, from "sets their cost" to "sets their wall time", and kept it without its conditions.
   - The fix of round 2 then ran one item check with the five conditions in its prompt, as option B asks. That check read the new text before the commit. It reported six facts of the new text that the code or a source contradicts. One was a count of `sidecar.spawn` records, which counts each span twice, because each span writes a `start` and an `end` record.
 - **Problem:** Point 2 of the item check does not test the conditions of a copied claim. On 2026-12-01 the checks missed the wrong unit, operation, or scope of four claims that they read. The two review rounds of the same branch found twelve such problems.
