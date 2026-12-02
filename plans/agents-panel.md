@@ -2,9 +2,10 @@
 
 Status: Active. On branch `calummoore/adding-agents-panel-plan-brrd`, no pull
 request yet. The pull request that completes the work deletes this plan, as
-the `plans` skill says. Decisions 15 and 17 are open. Decision 15 also
-governs the plan `mokly-connect` and the later desktop plan. The sandbox
-milestones wait for the separate plan `mokly-connect` (decision 12).
+the `plans` skill says. Cal approved the plan on 2026-12-02 ("impl the
+plan"). Decisions 15 and 17 are open. Decision 15 also governs the plan
+`mokly-connect` and the later desktop plan. The sandbox milestones wait for
+the separate plan `mokly-connect` (decision 12).
 
 Mokly Cloud has no way to change a screen from the viewer. This change adds
 phase 3, "Edit", of the [product direction](../docs/product-direction.md): an
@@ -58,7 +59,8 @@ Contract owners:
 
 Cal answered decisions 1, 3, 4 in part, 6, 7 and 8 on 2026-11-26,
 decisions 2, 5, 9 and 10 on 2026-12-02, and decisions 7 again, 11, 12, 13,
-14 and 16 on 2026-12-02 in a later round. The numbers
+14 and 16 on 2026-12-02 in a later round, and decisions 20, 21 and 22 on
+2026-12-02 after the usage sink merged. The numbers
 are those of the brainstorm, so a gap in the numbers is not a missing item.
 
 ### 1. How the agent runs in every place: G
@@ -463,6 +465,34 @@ credits first. **D**, a login menu for each session.
   live, and only the owner can say whether Anthropic's permission covers
   Mokly.
 
+### 20. Price inputs beyond token counts: E
+
+Decided 2026-12-02, Cal: **E**. A usage record also carries the provider's
+raw `usage` object, capped, merged across the Claude events, plus typed
+reads of the Codex service tier and the Codex web search count. So web
+searches, fast mode, US-only inference, extra model calls and the split
+Codex cache writes can be priced. Not chosen: **A**, token counts only.
+**B**, two typed fields. **C**, the raw object only. **D**, a typed field
+for each input known today. Built in Milestone 21.
+
+### 21. Usage of an answer that the agent cuts short: C
+
+Decided 2026-12-02, Cal: **C**. When a usage sink is set, the gateway reads
+a cut answer to its end after the agent leaves, drops the bytes, and reports
+the final usage. A Claude Stop then costs the rest of the answer. This
+changes the cancel rule of agent-runner's `docs/credential-sidecar.md`, for
+a gateway with a sink only. Not chosen: **A**, accept the undercount. **B**,
+read on for a short time. **D**, the request size as a basis for an
+estimate. **E**, a gateway task for each metered request. Built in
+Milestone 21.
+
+### 22. Login details in the gateway's logs: A
+
+Decided 2026-12-02, Cal: **A**. One log helper with fixed text and no
+values, and a Clippy ban on the raw `tracing` macros in `runner-sidecar`.
+Not chosen: **B**, a capture test for each warning. **C**, a check in every
+gateway test. Built in Milestone 21.
+
 ### 16. Private projects on Free: B
 
 Decided 2026-12-02, Cal: **B**. A private project of a Free workspace cannot
@@ -708,7 +738,8 @@ Draw the agents panel and the login panes in the cloud mockups under
 `examples/basic/specs/design` where the viewer draws something new.
 
 - [ ] Import the connect screens that `mokly-connect` Milestone 1 draws:
-      "Connect a machine" and the machine states.
+      "Connect a machine" and the machine states. This TODO waits for the
+      approval and the mockups of the plan `mokly-connect`.
 - [ ] Draw the agent control in the viewer bar, and the panel in `sidePanel`
       on desktop and as a sheet on mobile.
 - [ ] Draw each panel state: no session, starting, installing, ready,
@@ -992,7 +1023,25 @@ Depends on: 1, 19
 
 - [ ] Add the pool, the overage and its limit to the Billing pane.
 
-## Milestone 21: Verification, commit, review, and pull request
+## Milestone 21: Usage sink follow-ups in the agent-runner repository
+
+Depends on: none
+
+Cal's go-ahead of 2026-12-01 covers this change. A sub-workspace on
+`Firna-AI/agent-runner` makes it and merges it.
+
+- [ ] Add the raw `usage` object and the typed Codex service tier and web
+      search count to `ModelUsage`, as decision 20 E says. Close the
+      follow-up `usage-records-miss-price-inputs`.
+- [ ] Read a cut answer to its end when a sink is set, and change the
+      cancel rule in `docs/credential-sidecar.md`, as decision 21 C says.
+      Close the follow-up `cut-model-answers-undercount-usage`.
+- [ ] Add the log helper and the Clippy ban on the raw `tracing` macros in
+      `runner-sidecar`, as decision 22 A says. Close the follow-up
+      `gateway-logs-lack-a-secret-check`.
+- [ ] Move Milestone 8's pin to the merged commit.
+
+## Milestone 22: Verification, commit, review, and pull request
 
 Depends on: every other milestone
 
