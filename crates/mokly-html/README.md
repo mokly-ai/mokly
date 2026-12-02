@@ -254,6 +254,10 @@ aligned byte must equal its source byte or be an LF from a CR.
   the saved slots, and it parses no saved slot HTML.
 - [`src/tree.rs`](./src/tree.rs) defines `Node`, `Element`, and `Region`, the
   owned HTML5 tree with explicit composition regions.
+- [`src/embeds.rs`](./src/embeds.rs) names the elements that load another
+  document: `source_attribute` gives the attribute of each one, and
+  `holds_embedding_element` finds any of them in a tree. The comparison and the
+  comparison writer of a build use the same list.
 - [`src/parse.rs`](./src/parse.rs) provides `html`, which parses authored or
   delivered HTML through the catalogue's shared driver with scripting disabled.
   The input type chooses the parse. Its crate-private `consumer` parses

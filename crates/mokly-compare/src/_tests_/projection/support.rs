@@ -92,6 +92,8 @@ pub(crate) fn classified(path: &str, kind: EntryKind, state: ReviewState) -> Ent
                 rules: vec![],
                 resources: vec![],
             },
+            same_document: false,
+            before_frames: false,
         }],
     }
 }

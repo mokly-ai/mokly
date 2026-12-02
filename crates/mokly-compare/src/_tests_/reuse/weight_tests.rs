@@ -90,6 +90,8 @@ fn retain(owned: bool, ancestry: bool, large: bool) -> (bool, bool) {
                 rules: vec![],
                 resources: vec![],
             },
+            same_document: false,
+            before_frames: false,
         },
         observation,
         material: false,

@@ -475,7 +475,10 @@ dependencies, and no test uses the internet.
 
 - [`src/comparison_types.rs`](./src/comparison_types.rs) defines
   `Comparison`, `ComparisonRequest`, and `ComparisonResult`, the comparison
-  boundary and its retained output.
+  boundary and its retained output. Each `DocumentComparison` records whether
+  both sides hold its route with equal bytes and whether its before document
+  holds an element that loads another document, so that a build writes its
+  comparison generation without a render of an equal document.
 - [`src/comparison.rs`](./src/comparison.rs) defines `Engine`, the one
   catalogue-wide comparison for build, Serve, and static projection.
 - [`src/comparison_preparation.rs`](./src/comparison_preparation.rs) defines

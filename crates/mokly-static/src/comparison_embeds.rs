@@ -6,8 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_graph::types::DocumentPlan;
 use mokly_graph::urls::{decode_path, local_target};
-use mokly_html::parse;
 use mokly_html::tree::{self, Node};
+use mokly_html::{embeds, parse};
 use mokly_model::{namespace, routes};
 
 pub(crate) struct EmbeddedDocuments<'a> {
@@ -64,10 +64,8 @@ impl<'a> EmbeddedDocuments<'a> {
             let Node::Element(element) = node else {
                 continue;
             };
-            let attribute = match element.name.as_str() {
-                "iframe" | "frame" | "embed" => "src",
-                "object" => "data",
-                _ => continue,
+            let Some(attribute) = embeds::source_attribute(&element.name) else {
+                continue;
             };
             if let Some(reference) = element.get(attribute) {
                 self.retain_target(source, reference);

@@ -181,6 +181,12 @@ These are my calls, made on 2026-12-02 under the decision test.
    Milestone 4. So no parallel head read is built and then removed. Under
    option D the parallel reads cover only the Write and Inspect paths and the
    deferred routes that a document embeds.
+5. One list names the elements that load another document:
+   `crates/mokly-html/src/embeds.rs`. The comparison computes `before_frames`
+   from it, and the embed collector of workspace 443 reads its attributes from
+   it. So the flag can never miss an element that the collector follows. The
+   collector of workspace 443 had grown to `frame` while this plan was
+   written, which a second list would have missed.
 
 ## Decisions
 
@@ -356,18 +362,18 @@ Milestone 4.
 
 Depends on: 1
 
-- [ ] Read the branch of workspace 463,
+- [x] Read the branch of workspace 463,
       `calummoore/conductive-compare-views-in-parallel-3fub`, for changes to
       `comparison_types.rs` and `comparison_consumer.rs`. Keep this change
       small. The branch that merges second merges `main` and resolves the
       overlap.
-- [ ] Write the tests first: an engine test in `crates/mokly-compare/tests/`
+- [x] Write the tests first: an engine test in `crates/mokly-compare/tests/`
       with an unchanged view, a changed view, a moved entry, a removed view,
       and a page that embeds a view, which asserts the new fields of each
       document. A test that `render` and `comparison_document` give equal
       bytes for a source generation and for a capture, unless a named test
       already proves it.
-- [ ] Add `same_document` and `before_frames` to `DocumentComparison`
+- [x] Add `same_document` and `before_frames` to `DocumentComparison`
       (`crates/mokly-compare/src/comparison_types.rs:30-44` on `41d89192c`)
       and set them where `Consumer::consume` builds the record
       (`crates/mokly-compare/src/comparison_consumer.rs:181-192`), from the two
@@ -377,9 +383,11 @@ Depends on: 1
       `crates/mokly-compare/src/_tests_/own_rule_sources_tests.rs:72`, and
       `crates/mokly-server/src/_tests_/comparison_support.rs:100`. Change no
       other file of `crates/mokly-compare` or `crates/mokly-server`.
-- [ ] Update `crates/mokly-compare/README.md`.
-- [ ] Run `cargo nextest run -p mokly-compare` and the Serve tests that build
+- [x] Update `crates/mokly-compare/README.md`.
+- [x] Run `cargo nextest run -p mokly-compare` and the Serve tests that build
       a `DocumentComparison`. Evidence: `.context/snapshot-capture/m3-checks.md`.
+- [ ] When PR #654 of workspace 463 merges, merge `main` and rerun the tests of
+      `crates/mokly-compare`.
 
 ## Milestone 4: The writer reads only what it needs
 

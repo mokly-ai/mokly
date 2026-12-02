@@ -5,6 +5,7 @@ mod compose_start;
 pub mod composition;
 pub mod controls;
 pub mod diagnostic_code;
+pub mod embeds;
 pub mod error;
 pub mod fragment;
 pub mod links;

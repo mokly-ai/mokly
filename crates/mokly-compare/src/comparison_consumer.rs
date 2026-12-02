@@ -7,6 +7,7 @@ use std::time::Instant;
 
 use mokly_css::attribution::PageObservation;
 use mokly_css::observation;
+use mokly_html::embeds;
 use mokly_model::catalogue::{EntryContent, ModelEntry};
 use mokly_model::evidence::ViewEvidence;
 use mokly_model::namespace;
@@ -178,6 +179,11 @@ impl ViewConsumer for Consumer<'_> {
         let ignored_ids = comparison
             .as_ref()
             .map_or_else(Vec::new, |comparison| comparison.ignored_ids.clone());
+        let same_document = before_route.is_some()
+            && before_route == after_route
+            && matches!(&artifacts, [Some(before), Some(after)] if before.bytes == after.bytes);
+        let before_frames =
+            before_document.is_some_and(|document| embeds::holds_embedding_element(&document.tree));
         result.views.push(PendingView::new(Arc::new(ImmutableView {
             document: DocumentComparison {
                 key,
@@ -189,6 +195,8 @@ impl ViewConsumer for Consumer<'_> {
                     rules: Vec::new(),
                     resources: evidence,
                 },
+                same_document,
+                before_frames,
             },
             observation,
             material: comparison
