@@ -4,6 +4,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, mpsc};
 
 use mokly_catalogue::config_types::{Config, ResolvedConfig};
+use mokly_catalogue::diagnostic::{Warning, WarningSubject};
 use mokly_catalogue::html_input::DeliveredHtml;
 use mokly_catalogue::preparation::PreparedCatalogue;
 use mokly_graph::cache::MemoryCache;
@@ -24,6 +25,14 @@ use unimock::{MockFn, Unimock, matching};
 pub(super) struct Fixture {
     pub(super) generation: Arc<dyn RenderGeneration>,
     pub(super) filled: Arc<AtomicBool>,
+    pub(super) refilled: Arc<AtomicBool>,
+}
+
+#[derive(Clone, Copy)]
+pub(super) enum Schedule {
+    Ordered,
+    HoldFirstUntilCompletion(usize),
+    ObserveRefill,
 }
 
 struct ReleaseAfter<'a> {
@@ -31,6 +40,7 @@ struct ReleaseAfter<'a> {
     release: &'a mpsc::Sender<()>,
     pending: &'a AtomicBool,
     filled: &'a AtomicBool,
+    schedule: Schedule,
 }
 
 impl CaptureConsumer for ReleaseAfter<'_> {
@@ -39,12 +49,18 @@ impl CaptureConsumer for ReleaseAfter<'_> {
     }
     fn complete(&mut self, index: usize) -> bool {
         let released = self.inner.complete(index);
-        if index == 3 {
-            self.filled.store(
-                self.pending.load(Ordering::SeqCst) && released,
-                Ordering::SeqCst,
-            );
-            self.release.send(()).unwrap();
+        match self.schedule {
+            Schedule::HoldFirstUntilCompletion(last) if index == last => {
+                self.filled.store(
+                    self.pending.load(Ordering::SeqCst) && released,
+                    Ordering::SeqCst,
+                );
+                self.release.send(()).unwrap();
+            }
+            Schedule::ObserveRefill if index == 1 && !released => {
+                self.release.send(()).unwrap();
+            }
+            _ => {}
         }
         released
     }
@@ -62,13 +78,26 @@ fn body(length: usize, mut seed: u32) -> String {
 }
 
 pub(super) fn fixture(controlled: bool) -> Fixture {
+    let schedule = if controlled {
+        Schedule::HoldFirstUntilCompletion(3)
+    } else {
+        Schedule::Ordered
+    };
+    fixture_with(schedule, &[])
+}
+
+pub(super) fn fixture_with(schedule: Schedule, warnings: &[usize]) -> Fixture {
     let pending = Arc::new(AtomicBool::new(false));
     let filled = Arc::new(AtomicBool::new(false));
+    let refilled = Arc::new(AtomicBool::new(false));
+    let observed_refill = refilled.clone();
     let (release, wait) = mpsc::channel();
+    let release_from_job = release.clone();
     let wait = Mutex::new(wait);
     let (started, started_wait) = mpsc::channel();
     let started_wait = Mutex::new(started_wait);
-    let pool: Arc<dyn RenderWorkers> = Arc::new(ThreadWorkers::new(2).unwrap());
+    let controlled = !matches!(schedule, Schedule::Ordered);
+    let pool = Arc::new(ThreadWorkers::new(if controlled { 2 } else { 1 }).unwrap());
     let workers: Arc<dyn RenderWorkers> = if controlled {
         let pending = pending.clone();
         let filled = filled.clone();
@@ -87,6 +116,7 @@ pub(super) fn fixture(controlled: bool) -> Fixture {
                             release: &release,
                             pending: &pending,
                             filled: &filled,
+                            schedule,
                         },
                     );
                 })),
@@ -94,6 +124,7 @@ pub(super) fn fixture(controlled: bool) -> Fixture {
     } else {
         pool
     };
+    let warning_routes = warnings.to_vec();
     let composer = Arc::new(Unimock::new(ComposerMock::compose.each_call(matching!(_))
         .answers_arc(Arc::new(move |_, request| {
             let index: usize = request.entry.metadata.path.parse().unwrap();
@@ -106,13 +137,26 @@ pub(super) fn fixture(controlled: bool) -> Fixture {
                         pending.store(false, Ordering::SeqCst);
                     }
                     1 => started_wait.lock().unwrap().recv().unwrap(),
+                    2 if matches!(schedule, Schedule::ObserveRefill) => {
+                        observed_refill.store(pending.load(Ordering::SeqCst), Ordering::SeqCst);
+                        release_from_job.send(()).unwrap();
+                    }
                     _ => {}
                 }
             }
             let text = body([8192, 12288, 1024, 1024][index], index as u32 + 1);
+            let warnings = if warning_routes.contains(&index) {
+                vec![Warning {
+                    code: "base-dependencies",
+                    subject: WarningSubject::Entry(index.to_string()),
+                    message: format!("warning {index}"),
+                }]
+            } else {
+                vec![]
+            };
             Ok(Composed {
                 tree: parse::html(DeliveredHtml::document(&format!("<!doctype html><html><head><title>{index}</title></head><body><p>{text}</p></body></html>"))),
-                usage: CatalogueUsage::Unavailable, warnings: vec![], resources: vec![], components: vec![], links: vec![],
+                usage: CatalogueUsage::Unavailable, warnings, resources: vec![], components: vec![], links: vec![],
             })
         }))));
     let entries: Vec<ModelEntry> = (0..4)
@@ -169,5 +213,9 @@ pub(super) fn fixture(controlled: bool) -> Fixture {
             None,
         )
         .unwrap();
-    Fixture { generation, filled }
+    Fixture {
+        generation,
+        filled,
+        refilled,
+    }
 }

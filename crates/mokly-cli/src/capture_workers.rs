@@ -10,7 +10,8 @@ use mokly_graph::closure::Closure;
 use mokly_graph::comparison_stream::ComparisonConsumer;
 use mokly_graph::error::Result;
 use mokly_graph::workers::{
-    ArtifactWorker, ComparisonTask, DocumentWorker, RenderWorkers, StylesheetWorker, ValidatedView,
+    ArtifactWorker, ComparisonTask, DocumentWorker, RenderWorkers, StylesheetWorker, ThreadWorkers,
+    ValidatedView,
 };
 use mokly_sidecar::pool_admission::PoolCapacity;
 
@@ -33,14 +34,24 @@ impl CaptureCapacity for PoolCaptureCapacity {
     }
 }
 
+/// Worker selection for early renders.
+pub enum Prefetch {
+    /// Run early renders on the ordered capture pool.
+    Shared,
+    /// Give each early-render batch a short-lived pool at capture capacity.
+    OwnThreads,
+}
+
 /// Capture jobs can use separate workers while ordinary reads keep their own pool.
 pub struct CaptureWorkers {
     /// Workers for ordinary renders, comparison, and preparation.
     pub inner: Arc<dyn RenderWorkers>,
-    /// Workers reserved for capture and early renders.
+    /// Workers for the ordered capture and any shared early renders.
     pub capture: Arc<dyn RenderWorkers>,
     /// Capacity shared with the existing process pool.
     pub capacity: Arc<dyn CaptureCapacity>,
+    /// Where early renders run.
+    pub prefetch: Prefetch,
 }
 
 impl RenderWorkers for CaptureWorkers {
@@ -61,6 +72,16 @@ impl RenderWorkers for CaptureWorkers {
     ) {
         self.capture
             .capture_window(limit.min(self.capture_parallelism()), task, consumer);
+    }
+    fn prefetch_tasks(&self, count: usize, task: &dyn ComparisonTask) {
+        let limit = self.capture_parallelism();
+        if matches!(self.prefetch, Prefetch::OwnThreads)
+            && let Ok(workers) = ThreadWorkers::new(limit)
+        {
+            workers.prefetch_tasks(count, task);
+        } else {
+            self.capture_window(limit, task, &mut EarlyRenders { count });
+        }
     }
     fn comparison_tasks(&self, count: usize, task: &dyn ComparisonTask) {
         self.inner.comparison_tasks(count, task);
@@ -89,6 +110,21 @@ impl RenderWorkers for CaptureWorkers {
     }
     fn run(&self, routes: &[String], worker: &dyn DocumentWorker) -> Vec<Result<ValidatedView>> {
         self.inner.run(routes, worker)
+    }
+}
+
+/// Early renders keep their own results, so each completed job frees its slot.
+struct EarlyRenders {
+    count: usize,
+}
+
+impl CaptureConsumer for EarlyRenders {
+    fn admit(&mut self, index: usize) -> bool {
+        index < self.count
+    }
+
+    fn complete(&mut self, _index: usize) -> bool {
+        true
     }
 }
 

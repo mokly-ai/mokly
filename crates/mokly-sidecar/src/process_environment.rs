@@ -10,6 +10,7 @@ pub(crate) fn apply(
     inherited_names: impl IntoIterator<Item = OsString>,
     repository: &Path,
     windows: bool,
+    limit_heap_growth: bool,
 ) {
     for name in inherited_names {
         if removed(&name, windows) {
@@ -22,6 +23,9 @@ pub(crate) fn apply(
         .env_remove("npm_config_local_prefix")
         .env("PWD", repository)
         .env("MOKLY_POSTCSS_PHASES", "1");
+    if limit_heap_growth {
+        command.env("MOKLY_HEAP_GROWTH_PERCENT", "100");
+    }
 }
 
 fn removed(name: &OsStr, windows: bool) -> bool {

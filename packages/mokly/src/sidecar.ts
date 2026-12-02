@@ -5,12 +5,15 @@ import { performance } from "node:perf_hooks";
 
 import type { Request } from "./generated/sidecar/Request.js";
 import { SidecarError, detail } from "./sidecar/errors.js";
+import { configureHeapGrowth } from "./sidecar/heap-growth.js";
 import { parentInput } from "./sidecar/parent-input.js";
 import { guardParentOutput } from "./sidecar/parent-output.js";
-import { Session } from "./sidecar/session.js";
 import { timingOutput } from "./sidecar/timing-output.js";
 import { Timings } from "./sidecar/timings.js";
 import { encodeFrame, encodeResponse, frames } from "./sidecar/transport.js";
+
+configureHeapGrowth(process.env.MOKLY_HEAP_GROWTH_PERCENT);
+const { Session } = await import("./sidecar/session.js");
 
 const version = (
   JSON.parse(

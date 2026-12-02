@@ -10,8 +10,8 @@ use crate::types::{ComparisonDocument, RenderGeneration, RenderSummary};
 use crate::validation_summary::Summary;
 use crate::workers::ValidatedView;
 
-/// Waiting outputs use remaining capture bytes. An ordered commit can use those
-/// bytes first, while its occupied worker slot carries the resulting overage.
+/// Waiting outputs that can still fit use remaining capture bytes. An ordered
+/// commit can use those bytes first, leaving any overage in occupied slots.
 /// Admission resumes only after the queued charge fits beside retained views.
 struct Consumer<'a> {
     jobs: &'a Jobs<'a>,
@@ -29,22 +29,24 @@ impl CaptureConsumer for Consumer<'_> {
     fn complete(&mut self, _index: usize) -> bool {
         while let Some(completed) = self.jobs.take(self.next) {
             let route = &self.jobs.routes[self.next];
+            let validated = completed.view.is_ok();
             self.summary.record(completed.view);
             self.collector.summary(&self.summary.value);
-            if self.failure.is_none()
-                && let Some(encoded) = completed.encoded
-            {
+            if self.failure.is_none() && validated {
                 self.failure = self
                     .jobs
                     .session
                     .check_cancelled()
-                    .and(encoded)
-                    .and_then(|input| self.collector.collect(route, input))
+                    .and_then(|()| match completed.encoded {
+                        Some(encoded) => self.collector.collect(route, encoded?),
+                        None => Ok(()),
+                    })
                     .err();
             }
             self.next += 1;
         }
-        self.jobs.queued_bytes() <= self.collector.remaining()
+        let queued_bytes = self.jobs.discard_waiting(self.next, self.collector);
+        queued_bytes <= self.collector.remaining()
     }
 }
 

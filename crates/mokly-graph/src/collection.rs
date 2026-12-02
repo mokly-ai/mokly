@@ -20,6 +20,11 @@ pub trait ComparisonCollector {
     fn remaining(&self) -> usize {
         0
     }
+    /// Whether an input with this charge can still be kept at its route turn.
+    /// False is final. The default keeps the encoded input until its turn.
+    fn may_keep(&self, _charge: usize) -> bool {
+        true
+    }
     /// Account for growing validation facts before accepting more encoded inputs.
     fn summary(&mut self, _summary: &RenderSummary) {}
     /// Consume one encoded input at its turn in byte route order.

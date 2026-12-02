@@ -2,7 +2,10 @@
 
 use std::sync::atomic::Ordering;
 
-use crate::capture_window_fixture;
+use mokly_graph::collection::ComparisonCollectorMock;
+use unimock::{MockFn, Unimock, matching};
+
+use crate::capture_window_fixture::{self, Schedule};
 
 use super::Collector;
 
@@ -46,4 +49,86 @@ fn a_full_out_of_order_buffer_preserves_the_original_route_order_retention_subse
             all.views[&route].document.restore().unwrap().bytes
         );
     }
+}
+
+#[test]
+fn completion_order_keeps_the_same_views_with_and_without_a_summary_trim() {
+    let mut all = Collector::new(usize::MAX);
+    capture_window_fixture::fixture(false)
+        .generation
+        .collect_comparison(&mut all)
+        .unwrap();
+    let bound = all.fixed
+        + all.views["0/index.html"].charge("0/index.html")
+        + all.views["1/index.html"].charge("1/index.html");
+    for (warnings, expected) in [
+        (&[][..], &["0/index.html", "1/index.html"][..]),
+        (&[2, 3][..], &["0/index.html"][..]),
+    ] {
+        let collect = |schedule| {
+            let fixture = capture_window_fixture::fixture_with(schedule, warnings);
+            let mut collector = Collector::new(bound);
+            fixture
+                .generation
+                .collect_comparison(&mut collector)
+                .unwrap();
+            assert!(collector.fixed + collector.retained <= bound);
+            (collector.views.into_keys().collect::<Vec<_>>(), fixture)
+        };
+        let (ordered, _) = collect(Schedule::Ordered);
+        let (out_of_order, fixture) = collect(Schedule::HoldFirstUntilCompletion(1));
+        assert!(fixture.filled.load(Ordering::SeqCst));
+        assert_eq!(
+            &ordered[..],
+            expected,
+            "kept routes in completion order with warnings at {warnings:?}"
+        );
+        assert_eq!(&out_of_order[..], expected);
+    }
+}
+
+#[test]
+fn a_view_that_cannot_fit_releases_its_slot_and_keeps_its_warning() {
+    let fixture = capture_window_fixture::fixture_with(Schedule::ObserveRefill, &[1]);
+    let mut default_collector = Unimock::new(
+        ComparisonCollectorMock::collect
+            .each_call(matching!(_, _))
+            .answers(&|_, _, _| Ok(()))
+            .n_times(4),
+    );
+    fixture
+        .generation
+        .collect_comparison(&mut default_collector)
+        .unwrap();
+    assert!(
+        !fixture.refilled.load(Ordering::SeqCst),
+        "a collector with unknown capacity holds the slot until the earlier route finishes"
+    );
+
+    let mut all = Collector::new(usize::MAX);
+    capture_window_fixture::fixture(false)
+        .generation
+        .collect_comparison(&mut all)
+        .unwrap();
+    let bound = all.fixed + all.views["0/index.html"].charge("0/index.html");
+    assert!(all.views["1/index.html"].charge("1/index.html") > bound - all.fixed);
+
+    let fixture = capture_window_fixture::fixture_with(Schedule::ObserveRefill, &[1]);
+    let mut collector = Collector::new(bound);
+    let summary = fixture
+        .generation
+        .collect_comparison(&mut collector)
+        .unwrap();
+    assert_eq!(
+        summary
+            .warnings
+            .iter()
+            .map(|warning| warning.message.as_str())
+            .collect::<Vec<_>>(),
+        ["warning 1"]
+    );
+    assert!(
+        fixture.refilled.load(Ordering::SeqCst),
+        "route 2 must start while route 0 is still pending"
+    );
 }

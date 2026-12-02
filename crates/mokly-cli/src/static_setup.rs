@@ -15,7 +15,7 @@ use mokly_source_interface::tree::SourceTree;
 use mokly_static::modules;
 
 use crate::bundle_runtime::Reporting;
-use crate::render_runtime::Services;
+use crate::render_runtime::{CommandProfile, Services};
 use crate::static_runtime::Context;
 use crate::{changes_runtime, viewer_assets};
 
@@ -50,7 +50,7 @@ pub(super) fn setup(
     if let Err(source) = modules::validate(&viewer) {
         return Err(BuildError::Static { source });
     }
-    let services = match Services::new(
+    let services = match Services::with_profile(
         tree.clone(),
         cwd,
         &config.repo_root,
@@ -66,6 +66,7 @@ pub(super) fn setup(
             ),
             mode: context.style.mode,
         },
+        CommandProfile::OneShot,
     ) {
         Ok(services) => services,
         Err(source) => {
