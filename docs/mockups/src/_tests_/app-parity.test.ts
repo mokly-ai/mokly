@@ -9,6 +9,7 @@ import {
 } from "./app-parity";
 import {
   allowed,
+  allowedAhead,
   allowedOwnerViolations,
   allowedPendingModes,
   allowedStates,
@@ -124,9 +125,10 @@ test("pending label presentation matches the application or names its follow-up"
 
 test("every catalogued control label is written by the screen that renders it", () => {
   const divergences = labelDivergences();
+  const allowances = [...allowed, ...allowedAhead];
   const unexpected = divergences.filter(
     (divergence) =>
-      !allowed.some(
+      !allowances.some(
         (entry) =>
           entry.screen === divergence.screen &&
           entry.label === divergence.label,
@@ -144,7 +146,7 @@ test("every catalogued control label is written by the screen that renders it", 
     ),
     [],
   );
-  const stale = allowed.filter(
+  const stale = allowances.filter(
     (entry) =>
       !divergences.some(
         (divergence) =>
@@ -157,7 +159,7 @@ test("every catalogued control label is written by the screen that renders it", 
     [],
     "the application caught up; drop the allowlist line",
   );
-  for (const entry of allowed) assertOwned(entry.todo, entry.label);
+  for (const entry of allowances) assertOwned(entry.todo, entry.label);
   // Not a number to keep in step: the comparison must cover the inventory it
   // is derived from, and a floor written out drifts the moment one is added.
   assert.ok(parityPages().length >= inventoryPages().length);

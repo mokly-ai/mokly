@@ -13,6 +13,9 @@ import {
 } from "../page-parts";
 import { ControlPlaceholder, factPlaceholder } from "../placeholders";
 
+import { AgentPool, AgentPoolWaiting } from "./billing-pool";
+import type { PoolMonth } from "./billing-pool";
+
 /** What the subscription reports about the plan, which one fact carries. */
 export type Plan = "team" | "trial" | "past-due" | "ending";
 
@@ -64,6 +67,7 @@ function seatRows(plan: Plan): readonly (readonly [string, string])[] {
  * it. Payment failed is the state of the subscription rather than a failure of
  * this page — nothing was pressed and nothing was refused — so it draws no
  * reference, and its one action replaces Manage billing rather than joining it.
+ * The agent pool stands under the plan's facts.
  * Manage billing leaves for Stripe's own pages, so while its write runs, the
  * control stays busy until the page leaves. In the desktop app's window it
  * opens them in the browser, so it carries the external glyph there.
@@ -73,15 +77,15 @@ export function TeamPlan({
   role,
   opening = false,
   host = "browser",
-  children,
+  pool = "team",
 }: {
   plan: Plan;
   role: Role;
   /** Manage billing's write is running. */
   opening?: boolean;
   host?: Host;
-  /** Sections under the plan's facts, such as the agent pool. */
-  children?: ReactNode;
+  /** The agent pool's month: in the pool, or past it on overage. */
+  pool?: Exclude<PoolMonth, "free">;
 }) {
   const manageable = canManageBilling(role);
   return (
@@ -123,7 +127,7 @@ export function TeamPlan({
           )
         )}
       </section>
-      {children}
+      <AgentPool month={pool} manageable={manageable} />
     </div>
   );
 }
@@ -155,6 +159,7 @@ export function TeamPlanWaiting({ plan }: { plan: ReactNode }) {
           <ControlPlaceholder size="md" width={manageBillingWidth} />
         </div>
       </section>
+      <AgentPoolWaiting />
     </div>
   );
 }
@@ -186,15 +191,12 @@ export function FreePlan({
   role,
   opening = false,
   host = "browser",
-  children,
 }: {
   verified?: boolean;
   role: Role;
   /** Upgrade to Team's write is running. */
   opening?: boolean;
   host?: Host;
-  /** Sections under the plan's headline, such as the agent pool. */
-  children?: ReactNode;
 }) {
   const manageable = canManageBilling(role);
   return (
@@ -202,7 +204,7 @@ export function FreePlan({
       <StateMessage title={billing.copy.freeHeadline} icon="project">
         Every project is public.
       </StateMessage>
-      {children}
+      <AgentPool month="free" manageable={manageable} />
       <Section title="Team">
         {verified && (
           <Facts

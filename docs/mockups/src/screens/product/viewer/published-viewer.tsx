@@ -97,10 +97,10 @@ const ids = {
  * the preview pane that the slot would cover. Each placement draws its own
  * message, so that its action keeps its own instance key.
  *
- * `agent` opens the agents panel: the bar gains its control, the panel fills
- * the `sidePanel` slot at its width on desktop, and on a phone the slot
- * takes no width and the panel opens as a sheet over the stage. While a
- * session is open, the stage shows the session's screens.
+ * The bar draws the agents panel's control in every drawing. `agent` opens
+ * the panel: it fills the `sidePanel` slot at its width on desktop, and on a
+ * phone the slot takes no width and the panel opens as a sheet over the
+ * stage. While a session is open, the stage shows the session's screens.
  */
 export function PublishedViewer({
   viewport,
@@ -200,7 +200,6 @@ export function PublishedViewer({
               viewport={viewport}
               account={account}
               layered={layered || agent !== undefined}
-              agent={agent !== undefined}
             />
           ),
           ...(agent === undefined

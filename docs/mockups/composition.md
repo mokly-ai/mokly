@@ -54,7 +54,9 @@ check sheets, so every product drawing and the application draw those surfaces
 from the same rules. A Canvas sheet that only the drawings need loads only in the
 drawings whose modules import it. `agents.css` is one: the agents panel, its
 log, composer, notices and Publish, and the Connect modal's one-time code,
-which the app does not draw yet.
+which the app does not draw yet. `viewer-agent.css` is another: the label
+rule of the Agent control in the bar, which the published slots' module
+imports.
 `styles/fonts/` holds the self-hosted Geist and Geist Mono variable faces of the
 Canvas palette, copied from the `geist` npm package, with their SIL Open Font
 License. `styles/site/fonts/` holds the Instrument Serif face of the site's

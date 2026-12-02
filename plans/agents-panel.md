@@ -714,9 +714,11 @@ My calls of 2026-12-02, from the mockups of Milestone 1:
   Free the line names the member's own trial credit. A notice takes the
   composer's place when no login can run the next turn, or when a Free
   workspace's minutes are spent.
-- Billing shows the pool under the plan: the session minutes, the Mokly
-  credits and the overage of the month, the reset day, and the owner's
-  overage limit field. An admin reads the limit as a fact.
+- Billing shows the pool under the plan in every Billing drawing: the
+  session minutes, the Mokly credits and the overage of the month, the reset
+  day, and the owner's overage limit field. An admin reads the limit as a
+  fact. The pool comes with the billing read, so the pane's waits draw it
+  as bars.
 - The pricing page states the pools in an Agents group of its comparison
   table, and its plan frames stay as they are.
 - `docs/mockups/src/fixtures/agent-usage.ts` holds the placeholder amounts
@@ -758,9 +760,19 @@ My calls of 2026-12-02, from the mockups of Milestone 1:
   opens as the package's `FloatingPanel` bottom sheet at its compact height,
   so that a strip of the stage stays visible for a pick. It opens at its
   expanded height where a notice or a refusal stands under the log.
-- The Agent control leads the full bar's end slot, with its label and the
-  agent glyph. The compact bar draws its glyph alone before More. Reason:
-  the panel is a control of its own, not a row of the menu.
+- The Agent control leads the end slot of the ready viewer's bar in every
+  drawing. The compact bar draws its glyph alone before More. Reason: the
+  panel is a control of its own, not a row of the menu. The cloud's own bar
+  before the package mounts draws no Agent control, because the panel needs
+  the package's `sidePanel` slot.
+- The full bar draws Agent's label from 84.25rem, and else its glyph alone.
+  At that width the drawings' pill stays whole beside the labels of Agent
+  and History, with the Mac window's buttons at one side. Reason: the bar
+  gives up Agent's label before the pill's SHA, History's label and the
+  state's phrase, so the prototype's bar at 1180px stays as it is. Agent's
+  label at History's width hid the phrase there. The rule is in
+  `docs/mockups/styles/product/viewer-agent.css`, which only the drawings
+  load, until the app's bar draws the control.
 - While the panel shows a session, the pill says Session in place of the
   publication's state, and the stage shows the session's screens. Reason:
   the pill says what the stage shows.
@@ -817,6 +829,9 @@ Draw the agents panel and the login panes in the cloud mockups under
       in the Workspace section of settings.
 - [x] Draw a reviewer's panel, which follows sessions and starts none, and a
       turn on the member's own trial credit on Free.
+- [x] Draw the Agent control in the bar of every ready viewer drawing, and
+      the agent pool in every Billing drawing, with parity allowances that
+      Milestones 13 and 20 remove.
 - [x] Run the mockup checks named in `AGENTS.md` and
       `docs/mockups/README.md`. Smoke-test the changed pages.
 - [x] Update the design and the TODOs of this plan for each problem that the
@@ -1017,12 +1032,19 @@ Depends on: 1, 11, 12
       picked element, and fills `sidePanel`. It polls every 3 seconds until
       Milestone 5 lands.
 - [ ] Add the credit notices.
-- [ ] Add the Agent control to the app's bar, and in the same change draw it
-      in the bar of every ready viewer drawing. The parity check refuses the
-      drawn label until the app writes it, so the drawings of Milestone 1
-      draw it in the agents panel's drawings only. Grow the bar's one switch
-      width in `viewer-bar.css`, so that the full bar keeps every control
-      whole.
+- [ ] Add the Agent control to the app's bar, as the drawings draw it.
+  - [ ] Move Agent's label rule from
+        `docs/mockups/styles/product/viewer-agent.css` into `viewer-bar.css`,
+        with the app's rooms and a probe of the rule in `bar-width.tsx`.
+        Delete `viewer-agent.css`.
+  - [ ] Grow the switch width and the phrase's width in `viewer-bar.css` by
+        the control's room, as
+        `plans/follow-ups/agent-control-drawn-before-the-app.md` says. Keep
+        the label rule and the SHA's width, so that the full bar keeps the
+        prototype's History label and SHA at 1180px and its narrowing order.
+  - [ ] Remove the four "Agent" allowances from
+        `docs/mockups/src/_tests_/app-parity-allowances.ts`, and delete
+        `plans/follow-ups/agent-control-drawn-before-the-app.md`.
 - [ ] Give the agents panel drawings in
       `docs/mockups/src/_tests_/owners/agent-panel.ts` the app's files in
       place of their pending owners.
@@ -1105,9 +1127,10 @@ Tags: ui
 Depends on: 1, 19
 
 - [ ] Add the pool, the overage and its limit to the Billing pane.
-- [ ] Draw the pool in the canonical Billing drawings once the app's pane
-      draws it, in place of the `product/settings/billing/agents`
-      situations, and give their owners the app's files.
+- [ ] Once the app's Billing pane draws the pool, remove the seven "Save
+      limit" allowances from
+      `docs/mockups/src/_tests_/app-parity-allowances.ts` and delete
+      `plans/follow-ups/agent-pool-drawn-before-the-app.md`.
 
 ## Milestone 21: Usage sink follow-ups in the agent-runner repository
 

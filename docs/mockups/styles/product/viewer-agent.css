@@ -1,0 +1,24 @@
+/* The Agent control in the ready viewer's full bar, which only the drawings
+   draw until the App's bar draws it. Agent draws its label on a full bar
+   that holds the drawings' pill whole beside the labels of Agent and
+   History, in a drawing's room with the Mac window's buttons at one side,
+   and else its glyph alone, keeping its name and tooltip. So the bar gives
+   up Agent's label before any other. A drawing draws both forms of the
+   control. Its label takes 86px with the slot's gap, 52px more than its
+   glyph, so the centre leaves the end column that much more room. The
+   module that draws the control imports this stylesheet, so the App, which
+   links `viewer.css`, never loads it. */
+.fo-viewer-screen .fo-bar-agent-label {
+  display: none;
+}
+@container fo-viewer-bar (min-width: 84.25rem) {
+  .fo-viewer-screen .fo-bar-agent-label {
+    display: flex;
+  }
+  .fo-viewer-screen .fo-bar-agent-glyph {
+    display: none;
+  }
+  .fo-viewer-screen .fo-package-slot-center:not(.fo-package-slot-compact) {
+    --fo-centre-room: 25.5rem;
+  }
+}

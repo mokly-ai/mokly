@@ -225,3 +225,35 @@ test("History's glyph form keeps its name and its tooltip, which the control pol
     );
   }
 });
+
+test("Agent draws its label only on a full bar that keeps the pill's phrase whole", async ({
+  page,
+}) => {
+  await page.goto(
+    pathToFileURL(screenFile("product/viewer/standalone", "desktop")).href,
+  );
+  const viewer = page.locator(".mokly-viewer");
+  const agent = viewer
+    .getByRole("button", { name: "Agent", exact: true })
+    .filter({ visible: true });
+  const phrase = viewer.locator(
+    ".fo-package-slot-center:not(.fo-package-slot-compact) .fo-top-state-detail",
+  );
+  // Each width sits at one side of Agent's label rule, and the last on the
+  // compact bar, which draws Agent's glyph beside More and no phrase.
+  for (const [width, label] of [
+    [1360, "Agent"],
+    [1340, ""],
+    [1000, ""],
+  ] as const) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(agent, `Agent at ${width}px`).toHaveText(label);
+    if (width > 1000)
+      await expect
+        .poll(
+          () => phrase.evaluate((node) => node.scrollWidth - node.clientWidth),
+          { message: `phrase whole at ${width}px` },
+        )
+        .toBeLessThanOrEqual(0);
+  }
+});

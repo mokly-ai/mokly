@@ -1,9 +1,10 @@
 import type { Owner } from "../app-regions";
 
 /**
- * The application files that will draw the Agents panes and the agent pool
- * of Billing. Until each exists, its drawings wait for it, so the label
- * comparison skips them.
+ * The application files that will draw the Agents panes. Until each exists,
+ * its drawings wait for it, so the label comparison skips them. The Billing
+ * pane on overage answers to the file that draws the plans, as every Billing
+ * drawing of the pool does, with an allowance for the label it lacks.
  */
 const personal = {
   region: "pane",
@@ -12,10 +13,6 @@ const personal = {
 const workspace = {
   region: "pane",
   pending: "settings/panes/workspace-agents-pane.tsx",
-} as const;
-const pool = {
-  region: "pane",
-  pending: "settings/panes/billing-agents.tsx",
 } as const;
 
 export const agentLoginOwners = {
@@ -27,8 +24,8 @@ export const agentLoginOwners = {
   "product/settings/workspace-agents": workspace,
   "product/settings/workspace-agents/connect": workspace,
   "product/settings/workspace-agents/connect/endpoint": workspace,
-  "product/settings/billing/agents": pool,
-  "product/settings/billing/agents/overage": pool,
-  "product/settings/billing/agents/free": pool,
-  "product/settings/billing/agents/admin": pool,
+  "product/settings/billing/overage": {
+    region: "pane",
+    files: ["settings/panes/billing-plans.tsx"],
+  },
 } as const satisfies Record<string, Owner>;

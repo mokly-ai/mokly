@@ -1,5 +1,6 @@
 import { Badge } from "@firna/ui/badge";
 
+import "../../../../styles/product/viewer-agent.css";
 import { Action } from "../page-parts";
 
 import { AccountTrigger } from "./account-trigger";
@@ -144,35 +145,34 @@ export function PublishedSlotCenter({
 /**
  * One composition's end. Share takes the signal fill as the screen's one
  * primary action; under a panel or a sheet it keeps the secondary tone,
- * because the layer owns the screen's filled action. `agent` draws the
- * agents panel's control first: labelled on the full bar, and its glyph
- * alone before More on the compact bar.
+ * because the layer owns the screen's filled action. The agents panel's
+ * control comes first: with its label or its glyph alone on the full bar, as
+ * Agent's own label rule holds, and its glyph alone on the compact bar.
  */
 function EndSlot({
   bar,
   account,
   layered,
-  agent,
 }: {
   bar: SlotBar;
   account: AccountLabel;
   layered: boolean;
-  agent: boolean;
 }) {
   return (
     <div className={slotClass("fo-package-slot-end", bar)}>
       {bar.compact ? (
         <>
-          {agent && <AgentTrigger iconOnly />}
+          <AgentTrigger form="compact" />
           <MoreTrigger />
         </>
       ) : (
         <>
-          {agent && (
-            <span className="fo-top-slot fo-top-fixed">
-              <AgentTrigger />
-            </span>
-          )}
+          <span className="fo-top-slot fo-top-fixed fo-bar-agent-label">
+            <AgentTrigger />
+          </span>
+          <span className="fo-top-slot fo-top-fixed fo-bar-agent-glyph">
+            <AgentTrigger form="glyph" />
+          </span>
           <span className="fo-top-slot fo-top-fixed fo-bar-label-only">
             <HistoryTrigger />
           </span>
@@ -192,20 +192,19 @@ function EndSlot({
 }
 
 /**
- * The `topBarEnd` slot: History, Share and the account's avatar on the full
- * bar, with History's label or its clock alone as the bar's width holds, and
- * one More menu on the compact bar. `agent` adds the agents panel's control.
+ * The `topBarEnd` slot: Agent, History, Share and the account's avatar on the
+ * full bar, with the labels of Agent and History or their glyphs alone as
+ * the bar's width holds, and Agent's glyph and one More menu on the compact
+ * bar.
  */
 export function PublishedSlotEnd({
   viewport,
   account,
   layered,
-  agent = false,
 }: {
   viewport: "mobile" | "desktop";
   account: AccountLabel;
   layered: boolean;
-  agent?: boolean;
 }) {
   return slotBars(viewport).map((bar) => (
     <EndSlot
@@ -213,7 +212,6 @@ export function PublishedSlotEnd({
       bar={bar}
       account={account}
       layered={layered}
-      agent={agent}
     />
   ));
 }

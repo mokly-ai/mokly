@@ -1,10 +1,10 @@
 import type { ProductSituation } from "../product-situation";
 
 /**
- * The model logins of the settings dialog and the agent pool in Billing. A
+ * The model logins of the settings dialog and the agent pool in Billing: a
  * Connect modal over each Agents pane, with the kinds of login that the pane
- * offers as its variants, and the Billing pane with the pool under the plan:
- * Team in normal use, on overage, Free, and Team read by an admin.
+ * offers as its variants, and the Billing pane of a Team workspace on
+ * overage. Every other Billing drawing draws the pool under its plan.
  */
 export const agentLoginSituations = [
   {
@@ -59,35 +59,14 @@ export const agentLoginSituations = [
     states: ["default"],
     overlay: true,
   },
+  // Team past its Mokly credits for the month, which no state of the
+  // Billing pane draws: a screen beside the pane.
   {
-    path: "product/settings/billing/agents",
-    family: "settings",
-    screen: "billing",
-    name: "agents",
-    states: ["default"],
-  },
-  {
-    path: "product/settings/billing/agents/overage",
+    path: "product/settings/billing/overage",
     family: "settings",
     screen: "billing",
     name: "overage",
-    parent: "product/settings/billing/agents",
-    states: ["default"],
-  },
-  {
-    path: "product/settings/billing/agents/free",
-    family: "settings",
-    screen: "billing",
-    name: "free",
-    parent: "product/settings/billing/agents",
-    states: ["default"],
-  },
-  {
-    path: "product/settings/billing/agents/admin",
-    family: "settings",
-    screen: "billing",
-    name: "admin",
-    parent: "product/settings/billing/agents",
+    sibling: true,
     states: ["default"],
   },
 ] as const satisfies readonly ProductSituation[];

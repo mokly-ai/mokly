@@ -61,23 +61,36 @@ export function ShareTrigger({
   );
 }
 
+/** The forms of the Agent control, each with its own instance key. */
+const agentForms = {
+  label: "viewer-agent",
+  glyph: "viewer-agent-glyph",
+  compact: "viewer-agent-compact",
+} as const;
+
 /**
  * Agent: the quiet Button with the agent's glyph, which opens the agents
- * panel beside the stage, or its sheet on a phone. The compact bar draws the
- * glyph alone beside More, named and titled by the label, because the panel
- * is a control of its own rather than a row of the menu. Each form keeps its
- * own instance key.
+ * panel beside the stage, or its sheet on a phone. The ready viewer's bar
+ * draws it, because the panel fills the package's `sidePanel` slot. The full
+ * bar draws its label only where Agent's label rule in `viewer-agent.css`
+ * holds it, and else its glyph alone, named and titled by the label, so a
+ * drawing draws both forms. The compact bar draws its glyph alone beside
+ * More, because the panel is a control of its own, not a row of the menu.
  */
-export function AgentTrigger({ iconOnly = false }: { iconOnly?: boolean }) {
+export function AgentTrigger({
+  form = "label",
+}: {
+  form?: keyof typeof agentForms;
+}) {
   return (
     <Action
-      instance={iconOnly ? "viewer-agent-glyph" : "viewer-agent"}
+      instance={agentForms[form]}
       label="Agent"
       icon="agent"
       tone="quiet"
       size="sm"
       singleLine
-      {...(iconOnly ? { iconOnly } : {})}
+      {...(form === "label" ? {} : { iconOnly: true })}
     />
   );
 }

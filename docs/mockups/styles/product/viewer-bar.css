@@ -81,16 +81,19 @@
 /* The centre's cap. The bar's two outer columns are equal, so the centre
    leaves each of them the end column's room: in the package bar the search
    with its whole placeholder and its `⌘K` hint, 118px, and the end slot's
-   History, Share and avatar, and in the cloud's own bar the controls of its
-   last group. The room holds History's glyph alone, and its label where the
-   label rule at the end of this sheet draws it. These are a drawing's rooms;
-   the App, whose search can also hold the tag picker and `Ctrl K`, sets its
-   own (`bar-width.tsx`). The rest is the bar's padding, which clears the
-   window's buttons, and its two column gaps. Inside the cap the state gives
-   way first. The reference then truncates, down to the pill's floor, and the
-   controls beside the pill keep their width, so they never cover it. */
+   Agent, History, Share and avatar, and in the cloud's own bar the controls
+   of its last group. The room holds the glyphs of Agent and History alone,
+   and History's label where the label rule at the end of this sheet draws
+   it. Agent's glyph takes 34px with the slot's gap, and Agent's label rule
+   in `viewer-agent.css` gives the room with its label. These are a drawing's
+   rooms; the App, whose search can also hold the tag picker and `Ctrl K`,
+   sets its own (`bar-width.tsx`). The rest is the bar's padding, which
+   clears the window's buttons, and its two column gaps. Inside the cap the
+   state gives way first. The reference then truncates, down to the pill's
+   floor, and the controls beside the pill keep their width, so they never
+   cover it. */
 .fo-package-slot-center:not(.fo-package-slot-compact) {
-  --fo-centre-room: var(--fo-viewer-end-room-glyphs, 16.4375rem);
+  --fo-centre-room: var(--fo-viewer-end-room-glyphs, 18.5625rem);
   max-width: calc(
     100cqw - 2 * var(--fo-centre-room) -
       max(12px, var(--fo-window-inset, 0px)) -
@@ -123,7 +126,11 @@
    those buttons. The SHA's width holds the pill with its SHA in a drawing's
    room, so the SHA shows at 1180px, as in the prototype. The App's room is
    wider, its search holding the tag picker or `Ctrl K`, so there, up to
-   76.8125rem, the phrase gives way first. */
+   76.8125rem, the phrase gives way first. These widths do not count the
+   Agent control, which only the drawings draw yet. A drawing gives up
+   Agent's label before them all, at its own rule in `viewer-agent.css`, and
+   with the Mac window's buttons Agent's glyph cuts the pill short from
+   65.875rem to 66.75rem and from 73.25rem to 77.6875rem. */
 @container fo-viewer-bar (width < 73.4375rem) {
   .fo-viewer-screen .fo-canvas-pill .mono-value {
     display: none;
@@ -275,7 +282,7 @@
     display: none;
   }
   .fo-package-slot-center:not(.fo-package-slot-compact) {
-    --fo-centre-room: var(--fo-viewer-end-room, 20.125rem);
+    --fo-centre-room: var(--fo-viewer-end-room, 22.25rem);
   }
   .fo-viewer-screen .fo-top-grow {
     --fo-centre-room: var(--fo-viewer-trail-room, 12.25rem);
