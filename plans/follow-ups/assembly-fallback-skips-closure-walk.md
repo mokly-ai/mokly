@@ -10,9 +10,11 @@
   - `crates/mokly-compare/src/capture_generation.rs:173`,
     `CapturedGeneration::render`, which reads a view that the capture dropped
     through `comparison_document`.
-  - `crates/mokly-graph/src/session_render.rs:65`,
-    `Session::read_comparison_document`. Lines 70-73 return a fallback
-    composition whose closure walk failed.
+  - `crates/mokly-graph/src/session_render.rs:67`,
+    `Session::read_comparison_document`. Line 70 checks the links of the
+    composition through `CheckedArtifact::check`, and line 80 returns it.
+    Lines 86-89, in `Session::retain_comparison_document`, skip the cache
+    insert, the closure record, and the offer when the closure walk fails.
   - `crates/mokly-static/src/assembly.rs:91` and line 117, in
     `CatalogueAssembler::assemble`, where assembly writes the views and then
     copies the files of `public_files`.
@@ -56,9 +58,15 @@
     fallback composition before it enters the render cache, in
     `Session::read_comparison_document`. When the walk and the link checks
     pass, its files join the public closure, so assembly copies them.
-  - When the walk fails, lines 70-73 of `session_render.rs` return the
-    composition to the current read only, without its link checks, its cache
-    insert, or its offer. Assembly then writes it.
+  - A later change of the branch runs the link checks first, through
+    `CheckedArtifact::check` in
+    `crates/mokly-graph/src/session_checked_artifact.rs`. The walk then takes
+    only a composition that passed them. A fallback composition whose links
+    fail gives its link error to the read, so assembly fails the build.
+  - When the links pass and the walk fails, lines 86-89 of
+    `session_render.rs` skip the cache insert, the closure record, and the
+    offer. The read still returns the checked composition, and assembly
+    writes it.
   - The closure page says that `build` copies exactly the closure of its
     generation. The output table of `docs/protocol/mokly-export.md` says that
     `static/` holds the authored resources that the documents reference.
@@ -67,14 +75,15 @@
   - With `--strict`, a warning fails the build before any write. Assembly
     writes each output file as soon as it makes the file, so a warning that
     only assembly finds comes after writes.
-- **Problem:** Assembly writes a fallback composition whose closure walk
-  failed, with no error and no warning. Its document can reference a file that
-  the output does not contain.
+- **Problem:** Assembly writes a fallback composition whose links passed and
+  whose closure walk failed, with no error and no warning. Its document can
+  reference a file that the output does not contain.
 - **Impact if no action:** A published catalogue can show a broken image or
   style in a view with unsupported inputs, and nothing tells the user. A later
   build can give another result.
 - **Root question:** What does static output do when a view renders again
-  during output and its new composition fails its closure walk?
+  during output and its new composition passes its link checks but fails its
+  closure walk?
 - **Options:**
   - **A.** Fail the build with the walk failure of the fallback composition,
     as a failed walk fails the first render. Cost: a new build error, and a
@@ -102,8 +111,8 @@
 - **Previous examples:** Round 1 of the review of the branch, on 2026-12-02,
   found the same gap on the store side: a fallback composition reached the
   render store without a closure walk. Commit `049aee8d7` added the walk, in
-  `Session::read_comparison_document` at
-  `crates/mokly-graph/src/session_render.rs:65-91`.
+  `Session::read_comparison_document` at lines 65-91 of
+  `crates/mokly-graph/src/session_render.rs` in that commit.
 - **Related:**
   - `plans/follow-ups/render-store-offers-unchecked-compositions.md`: the same
     fallback path. That item ties each store write to the exact checked
@@ -113,8 +122,8 @@
   - `plans/follow-ups/serve-skips-offers-of-rerendered-views.md`: the same
     function, `Session::read_comparison_document`. Option A of that item
     brings the walk of a fresh composition to Serve. This item covers a fresh
-    composition whose walk fails, so a change of that failure path here also
-    changes what Serve does under that option.
+    composition whose links pass and whose walk fails, so a change of that
+    failure path here also changes what Serve does under that option.
   - `plans/follow-ups/page-write-window-head-of-line.md`: the same stream.
     `assembly.rs:91` calls `assembly_views::write`, which reads each view
     through `CapturedGeneration::render`. Option A here fails the build inside

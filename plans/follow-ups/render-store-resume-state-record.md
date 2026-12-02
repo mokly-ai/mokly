@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-11-20, from PR #394, review round 4, finding 4.
-- **Location:** `crates/mokly-compare/src/render_writer.rs:58`,
+- **Location:** `crates/mokly-compare/src/render_writer.rs:60`,
   `crates/mokly-compare/src/render_admission.rs:51`, and
   `docs/protocol/mokly-timings.md:138-140`.
 - **Reason:** The diagnostic omission affects no output or accepted performance,
@@ -97,6 +97,10 @@
     senders. The delayed-observer regression of that file waits on the
     snapshots that option A here publishes, so fix the two items one after the
     other and keep every assertion.
+  - `plans/follow-ups/head-capture-overflow-renders-twice.md`: the same code.
+    Option A here sends one more state record under the pending lock at each
+    Serve resume. While Serve keeps `try_lock`, each such record widens the
+    busy-lock window of that item.
 - **Recommendation:** A. It restores the promised event without a new record
   field, owner, or setting.
 - **Action:** fix after merge, apply A. The independent source check confirmed

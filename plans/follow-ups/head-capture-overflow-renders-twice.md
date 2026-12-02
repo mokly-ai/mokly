@@ -7,12 +7,14 @@
   Commit `cdd2fa419` of `calummoore/remote-cache-feature-jkjb` deleted this
   item as fixed on 2026-12-02. Round 1 of the review of that branch, finding
   107, restored it on the same day. It narrowed the item to the renders that
-  stage 1 leaves.
+  stage 1 leaves. Round 2 of the same review added a new problem that the
+  check of its finding 152 found: the observer call under the pending lock.
 - **Location:**
-  - `crates/mokly-compare/src/render_writer.rs:74`, `DocumentWriter::offer`:
+  - `crates/mokly-compare/src/render_writer.rs`, `DocumentWriter::offer`:
     the drop on a busy pending lock and on a full pending set.
-  - `crates/mokly-compare/src/render_pending.rs:152`, `Shared::read_state`,
-    where each store read waits for the same lock.
+  - `crates/mokly-compare/src/render_pending.rs`: `Shared::read_state`, where
+    each store read waits for the same lock, and `Shared::emit`, which calls
+    the `render.store` observer while its caller holds that lock.
   - `crates/mokly-graph/src/session_persistence.rs:12`,
     `Session::offer_captured_document`, and line 99,
     `Session::offer_document`.
@@ -92,8 +94,9 @@
       `Session::compose_miss`
       (`crates/mokly-graph/src/session_lookup.rs:62-67`).
       `Session::read_comparison_document` offers that new composition after
-      its closure walk and its link checks pass
-      (`crates/mokly-graph/src/session_render.rs:86-88`). A view whose offer
+      its link checks pass, through `Session::retain_comparison_document`
+      (`crates/mokly-graph/src/session_render.rs:83`), which runs the closure
+      walk first. A view whose offer
       was dropped, and that the head capture or the render cache still holds,
       does not render again. So the command does not offer it again.
     - A captured view with a fragment link is offered only after its whole
@@ -131,16 +134,33 @@
       busy-lock drops apart, as `contended_drops` in
       `crates/mokly-compare/src/render_pending.rs`, but it adds them to
       `drops` in each record.
-    - The writer sends the state record of an offer while it holds the pending
-      lock, and `--debug-timings` writes that record. So the run can show more
-      lock contention than a `publish` without that flag.
+    - `Shared::emit` calls the `render.store` observer while its caller holds
+      the pending lock. `DocumentWriter::offer`, each store read through
+      `DocumentWriter::finish_read`, and the writer loop
+      `render_writer::run` call it under that lock. Only `--debug-timings`
+      writes the record, through `TraceStoreObserver`, and the record is the
+      only source of these counts.
+    - Each record write widens the window in which an offer meets a busy lock
+      and drops. So a run with `--debug-timings` can drop more offers than a
+      run without it, and the drop counts of such a run can be too high.
+    - For this reason, the warm-build test that round 2 of the review of
+      2026-12-02 added for its finding 152,
+      `repeated_build_with_changes_reuses_both_head_and_base_documents` in
+      `crates/mokly-cli/tests/changes_build_tests.rs`, makes each build offer
+      at most one document. Three native builds share one test-owned cache:
+      the first with `--no-changes`, which stores the head view, and two with
+      Changes.
+      In a build that makes two offers, the second offer can arrive while the
+      writer records the first write, and the counts then depend on thread
+      timing.
   - No run at the branch head exists. A new cold head-only run of conductive
     at the branch head, with each cause of a drop counted apart, shows how
-    many repeats each option removes.
+    many repeats each option removes. Its counts come from `--debug-timings`,
+    so its count of busy-lock drops is an upper bound.
 - **Problem:** In one `build` or `publish`, a view that the head capture drops
   still renders twice when the render store does not hold it. The cold
   head-only run above rendered 274 views twice. Nobody knows how its 349 drops
-  split by cause.
+  split by cause, and its `--debug-timings` mode can add busy-lock drops.
 - **Impact if no action:** Large builds and publishes keep a second render for
   each such view, and later commands render again each view whose dropped
   offer the command did not repeat. So the reason of the user decision of
@@ -188,8 +208,13 @@
       thread timing. Commit `049aee8d7`, the review fixes of 2026-12-02,
       removed that race only at the writer start: the one-shot constructor
       `DocumentWriter::one_shot` now returns after the writer thread first
-      waits for work, at `crates/mokly-compare/src/render_writer_control.rs:175-179`
-      in `DocumentWriter::start`.
+      waits for work, in `DocumentWriter::start` of
+      `crates/mokly-compare/src/render_writer_control.rs`.
+    - An offer then waits for a record write instead of dropping, so a run
+      with `--debug-timings` drops no more offers than a run without it.
+    - The native warm-build test of finding 152 can then drop its first
+      `--no-changes` build, which exists only so that no build makes two
+      offers.
     - It leaves the other causes. Effort: Medium.
   - **D.** Offer a captured view with a fragment link as soon as its closure
     walk passes, as a view without one already is. A stored read repeats the
@@ -215,6 +240,10 @@
     counts every kind of drop together.
   - Keeping the fresh key after a dropped offer, so that the later validated
     offer tries again. That offer can meet the same busy lock.
+  - Calling the `render.store` observer after the pending lock is released,
+    alone. A `--debug-timings` run then drops as often as a run without the
+    flag, but no drop of a run without the flag goes away, so it does not
+    answer the root question. C removes the same effect.
   - A larger head capture or render cache. It fails the goal, because memory
     then grows with the catalogue. The bound that fits conductive does not fit
     a larger catalogue.
@@ -289,6 +318,19 @@
     of its class. That item records an earlier claim of this item, that the
     default pool size sets the time of the second renders of assembly, as a
     copied claim without its conditions.
+  - `plans/follow-ups/render-store-preparation-before-render.md`: the same
+    code. The handshake in `DocumentWriter::start` keeps the first offer of
+    `build` and `publish` from a busy pending lock, and C here removes the
+    reason of that handshake.
+  - `plans/follow-ups/render-store-resume-state-record.md`: the same code.
+    Its option A sends one more state record under the pending lock at each
+    Serve resume. Serve keeps `try_lock`, so each such record widens the
+    busy-lock window that **Background** here describes.
+  - `plans/follow-ups/benchmark-cache-state-owner.md`: a shared measurement.
+    The large benchmark passes `--debug-timings` to every scenario, so its
+    cold runs can drop more offers, and its warm runs can render those views
+    again. Its option C reads the same `render.store` records. Option C here
+    removes the extra drops.
 - **Recommendation:** C. It removes the busy-lock drops with no new store,
   keeps Serve's rule, and removes the race of the CLI tests at its source. B
   best removes the whole class, at a Large cost and with disk use that grows

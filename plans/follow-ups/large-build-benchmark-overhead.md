@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-10-29, from PR #220 and its completed plan, which put the
   problem outside the scope of its review.
-- **Location:** `scripts/large/benchmark.ts:92` and
+- **Location:** `scripts/large/benchmark.ts:142` and
   `scripts/large/memory.ts:1`.
 - **Reason:** The overhead comes from the benchmark harness, which PR #220
   did not change.
@@ -16,7 +16,7 @@
     They build the large HTML and React fixtures, sample the memory of the
     process tree, and record the timings.
 - **Background:**
-  - The `build` scenario starts at `scripts/large/benchmark.ts:92`. It runs
+  - The `build` scenario starts at `scripts/large/benchmark.ts:142`. It runs
     the CLI and samples the memory of the CLI process tree and of the whole
     harness tree, through `scripts/large/memory.ts`.
   - PR #220 measured on 2026-10-26 and 2026-10-27 through the harness, and

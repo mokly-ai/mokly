@@ -7,8 +7,8 @@
   `calummoore/mokly-sidecar-generation-affinity-jmbb`: its blocked wider fix,
   option I.
 - **Location:** `scripts/large/memory.ts:8` and line 133,
-  `scripts/large/options.ts:20` and lines 51-53,
-  `tests/fixtures/large/README.md:78-80`, and
+  `scripts/large/options.ts:20` and lines 52-54,
+  `tests/fixtures/large/README.md:102-104`, and
   `tests/large_process.test.ts:109`.
 - **Reason:** The fix changes a documented default and adds a stop to tracked
   tooling, so it needs a user decision and its own branch.
@@ -31,13 +31,13 @@
     1.67 GiB. The sampler reads `ps` every 50 ms. When the harness tree sum
     passes the stop, at line 133, it ends the run and records a failure.
   - `--memory-stop-kib` sets another stop, and 0 turns the stop off, at
-    `scripts/large/options.ts:51-53`. `tests/large_process.test.ts:109`
+    `scripts/large/options.ts:52-54`. `tests/large_process.test.ts:109`
     asserts the default.
   - The stop is a host safety stop, not an acceptance budget. The first line
     of `scripts/large/memory.ts` says so. The Budgets table of
     `docs/protocol/mokly-timings.md`, at line 224, budgets RSS only for
     isolated setup.
-  - `tests/fixtures/large/README.md:78-80` says: "`--memory-stop-kib`
+  - `tests/fixtures/large/README.md:102-104` says: "`--memory-stop-kib`
     defaults to 1750000; use 0 to disable it. React Serve needs a larger stop
     on a machine with more memory. Do not raise the stop on a shared machine
     without sufficient capacity."
@@ -111,7 +111,7 @@
   - No stop by default. One OOM kill on a shared host can end every session
     there.
   - A hard memory cap from the operating system, such as a systemd scope. It
-    needs root and Linux. `tests/fixtures/large/README.md:73` says that the
+    needs root and Linux. `tests/fixtures/large/README.md:97` says that the
     harness runs on any Unix host.
   - Fewer sidecars or a smaller catalogue under the old stop. The README
     already says that React Serve needs a larger stop. The minimal React

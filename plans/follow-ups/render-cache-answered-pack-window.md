@@ -11,13 +11,13 @@
     "Upload", "Limits", and "Receivers".
   - `docs/protocol/mokly-render-cache-exchange-messages.md`, sections "Fetch",
     "Commit", and "Statuses".
-  - `docs/protocol/cloud/render-cache.md`, section "Routes", lines 39 to 50:
-    the read capability of each pack URL, and the `upload-forbidden` answer to
-    a read that fails it.
+  - [`docs/protocol/cloud/render-cache.md`, "Routes"](../../docs/protocol/cloud/render-cache.md#routes):
+    the read capability of each pack URL, the order of its checks, and the
+    `upload-forbidden` and `not-found` answers of a pack read.
   - `docs/protocol/cloud/render-cache-storage.md`, section "Bound And
     Retention", and `docs/protocol/cloud/retention.md`, section "Render Cache
     Collection".
-  - `docs/protocol/fixtures/render-cache-exchange-v1.json:76`, the case
+  - `docs/protocol/fixtures/render-cache-exchange-v1.json`, the case
     `fetch-of-a-removed-pack-is-a-miss`, and the other fetch cases.
 - **Reason:** Option C adds a requirement for every receiver of the open
   exchange, and no recorded user decision covers it.
@@ -41,7 +41,8 @@
     side. The lookup and the fetches of one side stop after 300 seconds in
     total, retries included.
   - Mokly Cloud evicts least-recently-used packs when an upload request needs
-    room under the 20 GiB bound of a project. The daily maintenance deletes
+    room under the bound of a project, 20 GB or 20,000,000,000 bytes, as user
+    decision 3 B of 2026-12-02 states. The daily maintenance deletes
     packs that are 14 days old and the scopes of ended references. A read of
     a range updates the used time of a pack, but a lookup does not. So at the
     bound, a pack can go between a lookup and its fetch.
@@ -60,8 +61,12 @@
     `mokly publish`. Milestone 6 of the same plan builds the Mokly Cloud
     receiver. The tasks of both milestones are open, so neither side has code
     or tests yet.
-  - A pack read whose read capability fails answers `upload-forbidden`, never
-    `not-found`, so a 404 means a removed pack.
+  - A pack read checks the signature, the expiry, and the bearer of its read
+    capability first. A failed check answers `upload-forbidden`, never
+    `not-found`, also for a pack that does not exist. When these checks pass,
+    a removed pack answers `not-found` for any range, and an ungranted range
+    of a stored pack answers `upload-forbidden`. So a 404 means a removed
+    pack.
   - The exchange already holds a similar rule for uploads: a receiver keeps an
     upload open for at least the 300 seconds that the CLI allows.
   - User decision 5 E of 2026-12-02 chose where packs live. The Mokly Cloud
@@ -145,6 +150,11 @@
     `docs/protocol/mokly-render-cache-exchange-messages.md`. Each option of
     that item needs a new lookup answer that gives no write, on the same
     page. Both change the wire form before the first release of the exchange.
+  - `plans/follow-ups/render-cache-waits-and-build-deadline.md`: the same
+    300-second limit. Its option C fetches in the background and must keep
+    each fetch inside the 300 seconds of its side, so that the window of C
+    here stays valid. Its option D lowers the read limit, which keeps the
+    window valid too.
 - **Recommendation:** C. It keeps every answered pack usable at Mokly Cloud
   with no new storage, and it still holds after a move to signed storage URLs.
 - **Action:** ask the user, because C adds a requirement for every receiver of

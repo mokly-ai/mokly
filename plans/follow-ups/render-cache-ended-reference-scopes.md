@@ -12,9 +12,9 @@
   - `docs/protocol/cloud/render-cache.md`, sections "Authorization" and
     "Scopes".
   - `plans/remote-render-cache.md`: user decision 3 B of 2026-12-02, the
-    sentence "No build reads a closed reference's scope." at line 527, in the
-    design calls of 2026-12-02 on the receiver details, and the planned
-    collector test of Milestone 6 at lines 1685 and 1686.
+    sentence "No build reads a closed reference's scope." in the design calls
+    of 2026-12-02 on the receiver details, under "Stage 2: Mokly Cloud as a
+    receiver", and the planned collector test of Milestone 6.
   - `docs/protocol/cloud/cloud-builds.md:55-57` and
     `docs/protocol/cloud/cloud-build-lifecycle.md`, the builds that run after
     a pull request closes.
@@ -36,17 +36,17 @@
 - **Background:**
   - User decision 3 B of 2026-12-02: each pack goes 14 days after its write,
     used or not. Least-recently-used eviction keeps each project within a
-    bound. The storage page sets that bound at 20 GiB, or 21,474,836,480
-    bytes. A branch or pull request scope goes when the branch is deleted or
-    the pull request closes. The last sentence comes from option A, and
-    options A, B, and E of that decision all held it.
+    bound of 20 GB, which the decision states. That is 20,000,000,000 bytes,
+    in the decimal unit, not 20 GiB. A branch or pull request scope goes when
+    the branch is deleted or the pull request closes. The last sentence comes
+    from option A, and options A, B, and E of that decision all held it.
   - The storage page applies it to build scopes and CI scopes, in projects
     with a repository link. The daily run deletes those scopes. The page
     says: "No build reads the scope of a closed reference, so its deletion can
     wait for that run."
   - The plan of stage 2, `plans/remote-render-cache.md`, holds a copy of the
-    claim at line 527: "No build reads a closed reference's scope." The stage
-    2 pull request deletes that plan.
+    claim in its design calls on the receiver details: "No build reads a
+    closed reference's scope." The stage 2 pull request deletes that plan.
   - The cache stores documents in packs. A pack is one stored object of at
     most 16 MiB that holds many cache entries. Each pack URL in a lookup
     answer carries a read capability: an expiring token that lets the bearer
@@ -99,8 +99,8 @@
     period of each reference. Effort: Large.
   - **D.** Keep the daily run as the only rule for ended references. Remove the
     claim that no build reads such a scope from the section "Bound And
-    Retention" of the storage page. While the plan exists, remove its copy at
-    line 527 too. State these rules:
+    Retention" of the storage page. While the plan exists, remove its copy of
+    the claim too. State these rules:
     - Builds and CI jobs that continue keep their scopes until the next daily
       run.
     - Each daily run deletes the scopes of each reference that has ended at
@@ -149,6 +149,10 @@
   - `plans/follow-ups/render-cache-default-branch-writes.md`: the same scope
     rules. Under its option D, ordinary tokens write only pull request
     scopes, so the answer here sets their whole life.
+  - `plans/follow-ups/cloud-build-check-waits-for-cache-upload.md`: the same
+    rule of the build grant, which **Background** copies. Its option C lets a
+    grant authorize the cache of a `published` build while its lease is live,
+    so a build could then write its scope after its state is `published`.
 - **Recommendation:** D. It corrects the false claim with no new mechanism,
   and it treats cloud builds, CI jobs, and deleted branches the same way.
 - **Action:** ask the user, because D adds a rule for late writes at the

@@ -10,8 +10,8 @@
   `conductor/rust-rebuild-59-performance-follow-ups` fixed the build
   deadline.
 - **Location:** `scripts/large/delivery.ts:114` and `:145`,
-  `scripts/large/benchmark.ts:185`, and
-  `tests/fixtures/large/README.md:96-97`.
+  `scripts/large/benchmark.ts:207` (the browser default timeout), and
+  `tests/fixtures/large/README.md:120-121`.
 - **Reason:** The remaining Changes wait grows from 60 seconds to the build
   scenario's restarting window, which defaults to 300 seconds and needs approval.
 - **Source:** Design.
@@ -32,8 +32,8 @@
   - The `changes` and `serve` scenarios wait at most 60 seconds for
     delivered Changes: `delivered` at `scripts/large/delivery.ts:114` and
     `changesVisible` at line 145. The browser default timeout of these
-    scenarios is also 60 seconds, at `benchmark.ts:185`.
-    `tests/fixtures/large/README.md:96-97` states "Browser operations allow
+    scenarios is also 60 seconds, at `benchmark.ts:207`.
+    `tests/fixtures/large/README.md:120-121` states "Browser operations allow
     60 seconds."
   - `docs/protocol/mokly-timings.md`, section Budgets, records
     `changesReadyMs` for each variant from the `serve` and `changes`
@@ -75,7 +75,7 @@
   and it decides no pass or fail by elapsed time.
 - **Previous examples:** The build scenario's liveness window in
   `scripts/large/build_liveness.ts`. The watch scenario's 30-minute browser
-  liveness allowance, stated in `tests/fixtures/large/README.md:97-100`.
+  liveness allowance, stated in `tests/fixtures/large/README.md:121-124`.
 - **Related:** [large-build-benchmark-overhead.md](large-build-benchmark-overhead.md)
   is about the time that the harness adds to a build. Both concern the same
   harness, but that item measures overhead and this item stops healthy

@@ -125,6 +125,9 @@
     that override is lost, because the trait default runs both indexes on the
     calling thread.
   - `plans/follow-ups/ordered-results-helper.md`: its option B builds on the forwarders that this item tests.
+  - `plans/follow-ups/render-store-offers-unchecked-compositions.md`: the
+    same code. Its option C makes `render` and `comparison_document` of
+    `RenderGeneration` return a checked value in each implementation.
 - **Recommendation:** A. It is the best option that needs no approval. B
   removes the silent fallback, but it needs the user's approval first.
 - **Action:** fix after merge, apply A, because the forwarders are outside the

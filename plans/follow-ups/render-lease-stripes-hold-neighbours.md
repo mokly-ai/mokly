@@ -17,12 +17,12 @@
     puts the render kind in `renders/v2/`, at line 33.
   - `crates/mokly-compare/src/cache_lock.rs:12`, in `entry_lock_path`, which
     names the entry stripes.
-  - `crates/mokly-compare/src/render_disk.rs:135`,
+  - `crates/mokly-compare/src/render_disk.rs:133`,
     `DiskCache::clean_legacy_renders`, which removes the entries of the old
     `renders/` directory.
   - `crates/mokly-platform/src/locks.rs:48`, `acquire`, which opens one handle
     for each lock.
-  - `crates/mokly-compare/README.md:193-195`, the rule that an incompatible
+  - `crates/mokly-compare/README.md:197-199`, the rule that an incompatible
     lock layout needs a new directory.
   - `docs/protocol/mokly-render-store.md`, section "Bound And Eviction",
     `docs/protocol/mokly-render-store-entries.md`, section "Faults", and
@@ -82,6 +82,11 @@
       lock another process holds, so a later open removes that entry.
       `docs/protocol/mokly-base-cache.md`, "Cache Location And Ownership",
       states this rule at lines 21 to 27.
+  - Round 2 of the same review, finding 113, moved each file call of
+    `RenderLeases` out of its table lock, so that a read of one stripe never
+    waits for the lease file of another. Two operations that race on one new
+    stripe can then hold two handles for a moment, and the extra handle closes
+    at once.
   - `crates/mokly-compare/README.md` requires a new directory for each lock
     layout that an older release does not follow, as `renders/v2/` is for the
     command leases. Every release that shares a cache directory must use the
@@ -171,6 +176,10 @@
     lock file again after each lock, and two stores on disk while two releases
     run. That changes the bound rule. It leaves the neighbour holds and the
     handle count. Effort: Large.
+  - **H.** A and C together. The page states the neighbour holds, and a
+    launch without the Node shim gets the open-file limit of the Node
+    launches. Cost: the costs of A and C. Each later change of the lock
+    layout still needs a new directory. Effort: Small.
 - **Left out:**
   - One lock file for each held entry, removed when the entry goes. A deleted
     lock file can split one lock between two files, as the bundle cache
@@ -212,10 +221,21 @@
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: the same
     effect. A process that removes a held entry makes the command render its
     views again.
-- **Recommendation:** A with C. Both are Small and keep the lock layout, so
-  they need no new directory. A states the neighbour holds as the bundle cache
-  rule does, and C gives a launch without the Node shim the limit of the Node
-  launches. A with C leaves the third part open: each later change of the lock
+  - `plans/follow-ups/render-cache-waits-and-build-deadline.md`: its option
+    C needs a lease table that runs no file call under its lock, the round 2
+    change that **Background** here describes. Options B, D, E, F, and G
+    here replace or change that lease design, so each must keep that
+    property.
+  - `plans/follow-ups/benchmark-cache-state-owner.md`: the same store
+    folder. The cold reset of the benchmark empties the `renders` folder of
+    its cache home, lease files included, and its run labels hold only while
+    the store lives under `renders/`, the folder that `Kind::namespace`
+    sets. Options B, D, E, and F here need a new store folder, and G gives
+    each release its own folder.
+- **Recommendation:** H. Its parts A and C are Small and keep the lock
+  layout, so they need no new directory. A states the neighbour holds as the
+  bundle cache rule does, and C gives a launch without the Node shim the limit
+  of the Node launches. H leaves the third part open: each later change of the lock
   layout still needs a new directory. That cost comes only with such a change:
   a store that starts empty, and a removal of the old entries at the first
   open, as `DiskCache::clean_legacy_renders` does for `renders/`. F best

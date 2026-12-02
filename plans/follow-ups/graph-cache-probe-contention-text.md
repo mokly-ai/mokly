@@ -6,8 +6,8 @@
   `calummoore/remote-cache-feature-jkjb`: a problem outside the scope that the
   Mokly docs reviewer found.
 - **Location:** `crates/mokly-graph/cache.md:90`, section "Render store", and
-  `crates/mokly-compare/src/render_store.rs:222`, `CachedDocuments::contains`
-  in the `DocumentBackend` implementation of line 218, the probe that the
+  `crates/mokly-compare/src/render_store.rs:223`, `CachedDocuments::contains`
+  in the `DocumentBackend` implementation of line 219, the probe that the
   sentence describes.
 - **Reason:** The sentence and the probe code are the same on `main` at commit
   `0af02ed9a`, before this branch, so the fix belongs to a later docs change.

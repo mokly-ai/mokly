@@ -93,7 +93,7 @@
   - The fix of that review sets an empty local `core.excludesFile` directly
     after `git init` in the two fixture builders: `Fixture::new` at
     `crates/mokly-git/tests/support/mod.rs:20` and `base` at
-    `crates/mokly-cli/tests/changes_support/mod.rs:99`. It covers only the
+    `crates/mokly-cli/tests/changes_support/mod.rs:110`. It covers only the
     ignore rules of these two fixtures.
   - Mokly runs from tests keep the Git settings of the developer:
     - 16 test files build the product `SystemRunner`: 8 in `mokly-git`, 6 in

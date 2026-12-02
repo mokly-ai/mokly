@@ -85,7 +85,7 @@
       code starts the thread, pass the sender through a parameter or a double
       that only that thread holds. `DocumentWriter::start` takes its `idle`
       sender as such a parameter
-      (`crates/mokly-compare/src/render_writer_control.rs:68-78`).
+      (`crates/mokly-compare/src/render_writer_control.rs:116-123`).
     - Release a held thread through an owner that drops during unwinding.
     - Give a wait that no thread end can break, such as a barrier party that
       never runs or a thread that can block, a deadline of at least 10 s and a

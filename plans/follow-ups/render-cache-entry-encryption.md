@@ -9,14 +9,16 @@
 - **Location:**
   - `docs/protocol/mokly-render-cache-exchange.md`, sections "Fetch",
     "Entries And Packs", and "URLs And Credentials".
-  - `docs/protocol/cloud/render-cache.md`, section "Routes": the read
-    capability at lines 39 to 50, and the decision at lines 58 to 60 that a
-    cache read reveals nothing that the sources do not give.
+  - [`docs/protocol/cloud/render-cache.md`, "Routes"](../../docs/protocol/cloud/render-cache.md#routes):
+    the read capability of each pack URL with the order of its checks, and
+    the decision that a cache read reveals nothing that the sources do not
+    give.
   - `docs/protocol/cloud/render-cache-storage.md`, section "Storage".
   - `plans/remote-render-cache.md`: user decisions 1 E and 5 E of 2026-12-02,
-    the design call at lines 399 to 402, the note "Reads reveal nothing new"
-    at line 634, Milestone 5, which builds the remote entry codec, and the
-    capability task of Milestone 6 at line 1620.
+    the design call of 2026-12-02 under "Stage 2: Mokly Cloud as a receiver"
+    that the receiver has no route that lists keys or entries, the note
+    "Reads reveal nothing new" under decision 1, Milestone 5, which builds
+    the remote entry codec, and the capability task of Milestone 6.
   - `crates/mkc-publications/src/capability.rs:38`, `HmacCapabilityFactory`,
     the signer of the catalogue capabilities.
 - **Reason:** Option D adds two dependencies and a new entry format to the
@@ -67,9 +69,12 @@
     a lookup answer carries an expiring read capability, which the API signs
     as it signs the catalogue capabilities. It binds the bearer identity, the
     project, the scope of the lookup, the pack, and the set of granted
-    entries. It expires no earlier than 300 seconds after the answer. A read
-    with another bearer, or with a range outside the granted entries, fails
-    the capability and answers `upload-forbidden`.
+    entries. It expires no earlier than 300 seconds after the answer.
+  - A pack read checks the signature, the expiry, and the bearer of its
+    capability first. A read that fails one of these checks answers
+    `upload-forbidden`, also for a pack that does not exist. When they pass,
+    a removed pack answers `not-found` for any range. A range outside the
+    granted entries of a stored pack answers `upload-forbidden`.
   - No code implements the capability yet. Mokly Cloud has no render cache,
     and the capability task of Milestone 6, which builds the receiver, is
     open.
@@ -129,10 +134,10 @@
     scope may read every entry of each pack that it finds there. Remove the
     decision that a cache read reveals nothing that the sources do not give,
     from `docs/protocol/cloud/render-cache.md`, "Routes". While the plan
-    exists, remove its call at lines 399 to 402, and correct its note "Reads
-    reveal nothing new" at line 634. Cost: a leaked or shared credential plus
-    one key that its holder can compute opens that pack, and its headers lead
-    to more packs. Effort: Small.
+    exists, remove its design call with the same claim, and correct its note
+    "Reads reveal nothing new". Cost: a leaked or shared credential plus one
+    key that its holder can compute opens that pack, and its headers lead to
+    more packs. Effort: Small.
 - **Left out:**
   - A branch query parameter on the pack URL, because it names the scope but
     allows reads of ranges that the lookup never gave.
@@ -170,6 +175,11 @@
   - `plans/follow-ups/render-store-key-checkout-paths.md`: under its option B,
     an entry carries an exchange key, so D derives the entry key from that
     key.
+  - `plans/follow-ups/render-cache-waits-and-build-deadline.md`: work that
+    depends on this item. That item relies on the read capability here,
+    which expires no earlier than 300 seconds after the lookup answer. Its
+    options C and D keep each fetch inside that time, so option B here must
+    keep that lifetime.
 - **Recommendation:** D. It keeps the key limit on every path that serves pack
   bytes, also after a later move to signed storage URLs, and it can ship
   before any build implements the codec.

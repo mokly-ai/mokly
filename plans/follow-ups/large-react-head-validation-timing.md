@@ -80,7 +80,7 @@
      in the checkout of its arm. The harness starts Serve with
      `--debug-timings`, in `scripts/large/benchmark.ts`. With `watch` alone,
      the harness builds no release binary, at
-     `scripts/large/benchmark.ts:122` to line 128 (`benchmark`). So each arm
+     `scripts/large/benchmark.ts:132` to line 137 (`benchmark`). So each arm
      runs the native binary of its own host native package.
   4. For each edit, record the edit time, `review.compare-views`,
      `changes.classify`, and the six fact fields above.

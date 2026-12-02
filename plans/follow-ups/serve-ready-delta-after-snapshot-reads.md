@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** Low. **Harder later:** No.
 - **Kind:** Post-merge task.
 - **Added:** 2026-11-21, from the branch `calummoore/mokly-render-store-read-lock-rofg`, the cloud acceptance of product commit `4ab7e9da749e4abd303fbf1adaf826583287ece8`.
-- **Location:** `crates/mokly-cli/src/entry_serve.rs:43` (`ServeTiming::start`) and line 236 (`timing.ready()`), `crates/mokly-compare/src/render_writer_control.rs:140` to line 174 (`DocumentWriter::start`, the `mokly-documents` thread) and line 245 to line 283 (`initialize`), `crates/mokly-compare/src/render_store_state.rs:16` to line 44 and line 107 to line 168 (`CachedDocuments::initialize`), and `crates/mokly-compare/src/render_image.rs:32` to line 57.
+- **Location:** `crates/mokly-cli/src/entry_serve.rs:43` (`ServeTiming::start`) and line 236 (`timing.ready()`), `crates/mokly-compare/src/render_writer_control.rs:155` to line 189 (`DocumentWriter::start`, the `mokly-documents` thread) and line 256 to line 294 (`initialize`), `crates/mokly-compare/src/render_store_state.rs:16` to line 44 and line 107 to line 168 (`CachedDocuments::initialize`), and `crates/mokly-compare/src/render_image.rs:32` to line 57.
 - **Reason:** No scan, lookup, batch copy, or store wait moved onto the ready path. Cloud child-span traces must identify the measured cost.
 
 - **Terms:**

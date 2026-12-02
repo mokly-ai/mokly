@@ -112,7 +112,7 @@
       or a process start time, needs investigation.
 - **Left out:**
   - An owner of the whole tree from the operating system, such as a Linux
-    cgroup or a child subreaper. `tests/fixtures/large/README.md:73` says
+    cgroup or a child subreaper. `tests/fixtures/large/README.md:97` says
     that the harness runs on any Unix host, and these exist only on Linux.
   - A check that only reports the processes that stay alive. It finds the
     gap but does not close it.

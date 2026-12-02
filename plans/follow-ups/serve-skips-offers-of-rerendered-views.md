@@ -7,9 +7,10 @@
   finding 2. Updated on the same day by round 1 of the review of that branch,
   findings 2 and 58.
 - **Location:**
-  - `crates/mokly-graph/src/session_render.rs:65`,
-    `Session::read_comparison_document`, which walks and offers a composition
-    that renders again.
+  - `crates/mokly-graph/src/session_render.rs:67`,
+    `Session::read_comparison_document`, which checks the links of a
+    composition that renders again, and line 83,
+    `Session::retain_comparison_document`, which walks and offers it.
   - `crates/mokly-graph/src/session_persistence.rs:19` and line 31,
     `Session::offer_validated_document` and
     `Session::offer_comparison_document`.
@@ -48,7 +49,7 @@
     during captures (`Session::writes_during_capture`). Only the one-shot
     writer of `build` and `publish` does
     (`DocumentWriter::writes_during_capture` in
-    `crates/mokly-compare/src/render_writer.rs:59`, chosen in
+    `crates/mokly-compare/src/render_writer.rs:57`, chosen in
     `render_store_runtime::store` of `crates/mokly-cli`).
   - Serve renders a dropped base view again through `comparison_document`
     (`crates/mokly-graph/src/session.rs:192`), which Serve's comparison
@@ -96,9 +97,10 @@
     idle gate, which option A relies on.
   - `plans/follow-ups/assembly-fallback-skips-closure-walk.md`: the same
     function, `Session::read_comparison_document`. Option A here brings its
-    walk of a fresh composition to Serve. That item covers a fresh composition
-    whose walk fails, which the read returns with no link check and no error.
-    A change of that path there also changes what A gives Serve.
+    walk of a fresh composition to Serve. The walk receives a composition
+    that passed its link checks. That item covers a fresh composition whose
+    links pass and whose walk fails, which the read returns with no error. A
+    change of that path there also changes what A gives Serve.
   - `plans/follow-ups/removed-detail-usage-restore.md`: the same code. Its
     options B, C, and D compare the checks of `render` with the checks of
     `Session::comparison_document` in Serve, which option A here changes.

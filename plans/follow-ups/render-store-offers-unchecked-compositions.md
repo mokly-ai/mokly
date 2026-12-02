@@ -1,13 +1,14 @@
 # Store writes can save an unchecked composition
 
-- **Severity:** High. **Likelihood:** Rare. **Effort:** Medium. **Confidence:** Medium. **Harder later:** No.
+- **Severity:** High. **Likelihood:** Rare. **Effort:** Large. **Confidence:** Medium. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from round 1 of the review of the branch
   `calummoore/remote-cache-feature-jkjb`, stage 1 of the remote render cache,
   finding 2: the wider fix that the branch split off. The branch applied the
-  direct fix, option D.
+  direct fix, option D. Round 2 of the same review, on the same day, added
+  option E of its finding 112 to option C here.
 - **Location:**
-  - `crates/mokly-compare/src/render_writer.rs:74`, `DocumentWriter::offer`,
+  - `crates/mokly-compare/src/render_writer.rs`, `DocumentWriter::offer`,
     which admits a key, and `crates/mokly-compare/src/render_batch.rs:48`,
     `Batch::run`, which takes the document of each key from the render cache
     when it writes.
@@ -15,9 +16,19 @@
     lends the writer the document that the render cache holds under a key.
   - `crates/mokly-graph/src/validation.rs:13`, `validate_target`, which caches
     the fresh composition of a link target after only its anchor check.
-  - `crates/mokly-graph/src/session_render.rs:65`,
-    `Session::read_comparison_document`, and line 93,
-    `Session::finish_artifact`.
+  - `crates/mokly-graph/src/session_render.rs`,
+    `Session::read_comparison_document` and `Session::finish_artifact`, which
+    return the checked value of a `Session` read.
+  - `crates/mokly-graph/src/session_checked_artifact.rs`, `CheckedArtifact`,
+    the checked value that only the final link checks of a `Session` read
+    build.
+  - `crates/mokly-graph/src/types.rs`, `RenderGeneration`, whose `render` and
+    `comparison_document` return a plain `Arc<Artifact>`. The `Session`
+    implementation in `crates/mokly-graph/src/session.rs` unwraps the checked
+    value for `comparison_document`. `render` reaches `Session::artifact` in
+    `session_render.rs`, which unwraps the value of `finish_artifact`, and
+    the background reads of `crates/mokly-graph/src/background_render.rs`
+    unwrap it too.
   - `crates/mokly-graph/src/session_persistence.rs:12`, line 19, line 31, and
     line 99, the offers of a session: `Session::offer_captured_document`,
     `Session::offer_validated_document`, `Session::offer_comparison_document`,
@@ -25,8 +36,9 @@
   - `crates/mokly-graph/src/document_store.rs:108`, `DocumentStore::offer`,
     the offer interface that Serve shares.
   - `docs/protocol/mokly-render-store.md`, section "Writes".
-- **Reason:** Option C changes the offer interface that Serve shares, and the
-  branch already closed the fallback path with a direct fix.
+- **Reason:** Option C changes the offer interface that Serve shares and the
+  `RenderGeneration` interface, and the branch already closed the fallback
+  path with a direct fix.
 
 - **Source:** Review.
 - **Category:** Product bug.
@@ -63,10 +75,30 @@
     without a closure walk. A write that was queued earlier for the same key
     could also save it.
   - Commit `049aee8d7` applied a direct fix.
-    `Session::read_comparison_document` now walks a fresh fallback
-    composition before it enters the render cache. It caches, records, and
-    offers the composition only when the walk and the link checks pass. When
-    the walk fails, it returns the composition for the current read only.
+    `Session::read_comparison_document` walked a fresh fallback composition
+    before it entered the render cache. It cached, recorded, and offered the
+    composition only when the walk and the link checks passed. When the walk
+    failed, it returned the composition for the current read only, before
+    the link checks.
+  - Round 2 of the same review, finding 112, found that this early return
+    skipped the link check of the fallback composition. Its fix, option D,
+    gives the final link checks of a `Session` read one owner,
+    `CheckedArtifact::check`, which returns a crate-private checked value.
+    `read_comparison_document` and `finish_artifact` return that value. In
+    the fallback read, the walk, the render cache insert, the closure record,
+    and the offer run in a helper, `Session::retain_comparison_document`,
+    that takes it. So each composition that `read_comparison_document` or
+    `finish_artifact` returns has passed its link checks. `Session::raw` and
+    `Session::read_composition` still return a plain `Arc<Artifact>` with no
+    check.
+  - Since that fix, the fallback read returns after a failed walk only with a
+    composition that passed its link checks. That return skips the cache
+    insert, the closure record, and the offer.
+  - That proof stops at the `RenderGeneration` boundary. The trait methods
+    `render` and `comparison_document` return a plain `Arc<Artifact>`, so
+    static output gets no proof of a check. The writer still takes the bytes
+    that the render cache holds when it writes, with no proof that they
+    passed.
   - Another path stays open. `validate_target` checks a link to an anchor in
     another view. When the link-result store does not hold the pair of that
     view and anchor, it reads the target through `Session::raw`
@@ -105,8 +137,25 @@
     offer. Carry that identity through the writer, so that the writer checks
     the bytes that it takes from the render cache, and skips a write whose
     bytes differ. It covers the fallback path, the link-target path, and each
-    later insert. It changes `DocumentStore::offer`, which Serve shares.
-    Effort: Medium.
+    later insert. It changes `DocumentStore::offer`, which Serve shares. C
+    also includes option E of finding 112 of round 2, in the same change:
+    - Carry the checked value of a `Session` read across `RenderGeneration`,
+      so that `render` and `comparison_document` return it, and let the
+      offers of C take its content identity.
+    - One proof then covers what static output writes and what the store
+      saves.
+    - Cost: the five production implementations of `RenderGeneration`
+      (`Session`, `BaseReader`, `CapturedGeneration`, `RecordingGeneration`,
+      and `FrozenResources`), the 49 mentions of
+      `RenderGenerationMock::render` and
+      `RenderGenerationMock::comparison_document` at commit `fcd108768`, 22
+      and 27, and the offer interface that Serve shares.
+    - `CheckedArtifact` is crate-private, and only `CheckedArtifact::check`
+      builds it. So C must also give the four implementations other than
+      `Session`, and those mocks, a way to get a checked
+      value, for example a value that each forwards from a `Session` read,
+      and a constructor that only tests can call.
+    - Effort: Large.
   - **E.** Remove the offer of a composition that renders again outside a
     capture, and narrow the write rule of the store page to match. It needs a
     protocol decision. A view whose first write dropped then renders again in
@@ -132,10 +181,16 @@
     `plans/follow-ups/head-capture-overflow-renders-twice.md`. A view that
     renders again for another reason is still offered unchecked.
 - **Wider fix:** C. It ties a successful check to the bytes that the writer
-  saves, on every render path. F covers the same class at the render cache
-  in place of the writer interface.
-- **Previous examples:** Commit `27ffad4b2` (#466, 2026-11-21) reuses head
-  validation facts only after it proves the current inputs.
+  saves, on every render path, and with option E of finding 112 the same
+  proof covers what static output writes. F covers the same class at the
+  render cache in place of the writer interface.
+- **Previous examples:**
+  - Commit `27ffad4b2` (#466, 2026-11-21) reuses head validation facts only
+    after it proves the current inputs.
+  - Commit `049aee8d7` of 2026-12-02 put an early return before the link check
+    of a fallback composition whose walk failed, which finding 112 of round 2
+    found. The checked value of its fix keeps a later early return from
+    skipping that check again, inside `Session`.
 - **Related:**
   - `plans/follow-ups/serve-skips-offers-of-rerendered-views.md`: the same
     code, and options that conflict. Its option A lets Serve offer a view
@@ -149,8 +204,20 @@
   - `plans/follow-ups/assembly-fallback-skips-closure-walk.md`: the same
     fallback path. Static output writes the fallback composition of a view
     that the capture dropped.
-- **Recommendation:** C. It ties every offer to the exact bytes that passed the
-  checks, on every path, and keeps validation state out of the render cache.
+  - `plans/follow-ups/removed-detail-usage-restore.md`: the same code. Its
+    option C adds a second usage read and a wrapper rule to
+    `RenderGeneration`, the trait that option C here changes in all five
+    implementations, so the two changes must agree.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md` and
+    `plans/follow-ups/stream-forwarders-untested.md`: the same code. Both
+    change the `RenderGeneration` trait and each `impl RenderGeneration for`
+    block, the five implementations that option C changes.
+  - `plans/follow-ups/render-store-preparation-before-render.md`: the same
+    code. It relies on `DocumentWriter::offer` taking the pending lock with
+    `try_lock`, and option C changes that offer.
+- **Recommendation:** C. It ties every offer and every output to the exact
+  bytes that passed the checks, on every path, and keeps validation state out
+  of the render cache.
 - **Action:** fix after merge, apply C, because it changes the writer interface
-  that Serve shares, and the branch closed the fallback path with the direct
-  fix.
+  that Serve shares and the `RenderGeneration` interface, and the branch
+  closed the fallback path with the direct fixes.

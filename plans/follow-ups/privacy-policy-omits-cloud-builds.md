@@ -3,7 +3,9 @@
 - **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-02, from the branch `calummoore/remote-cache-feature-jkjb`,
-  while answering where Mokly Cloud stores data and what it costs.
+  while answering where Mokly Cloud stores data and what it costs. Round 2 of
+  the review of that branch, finding 207 of the same day, corrected four
+  citations that missed their targets.
 - **Location:** `apps/site/src/content/legal/privacy.md:26-51`, `:110-138`,
   `:150-199`, and `:279-283`; `docs/protocol/cloud/site-legal.md:11`,
   `:36-42`, `:58-59`, and `:64-92`; `docs/protocol/cloud/cloud-builds.md:184-187`.
@@ -24,11 +26,14 @@
     one-shot sandbox and runs the repository's own `mokly publish`
     (`docs/protocol/cloud/cloud-builds.md:3-7`). E2B runs that sandbox.
   - The sandbox receives the checkout, a GitHub installation token, and an
-    upload token (`docs/protocol/cloud/cloud-build-runner.md:16-21`). The
-    runner removes both tokens from the build log
-    (`docs/protocol/cloud/cloud-build-sandbox.md:117-122`).
-  - Production cloud builds have run since 2026-11-27
-    (`docs/ops/build-template.md:575`).
+    upload token
+    ([cloud build runner, "Request And Outcomes"](../../docs/protocol/cloud/cloud-build-runner.md#request-and-outcomes)).
+    The runner removes both tokens from the build log
+    ([cloud build sandbox, "Output"](../../docs/protocol/cloud/cloud-build-sandbox.md#output)).
+  - Production cloud builds have run since 2026-11-27, as the production
+    build proof of that date in
+    [the build template runbook, "Environments"](../../docs/ops/build-template.md#environments)
+    records.
   - `mkc-api prune` deletes each build, with its grants, log chunks, and
     check delivery records, once 30 days have passed since the build ended. It
     deletes at most 1,000 builds in each run
@@ -36,8 +41,9 @@
     1 MiB of log for each build (`docs/protocol/cloud/cloud-build-api.md:121`).
   - Production billing has run in Stripe live mode since 2026-10-30
     (`docs/ops/production.md:129-133`).
-  - The architecture doc names six providers: GitHub, Stripe, Postmark, E2B,
-    Cloudflare, and Google Cloud (`docs/architecture/cloud.md:27`).
+  - The architecture doc names six providers in the "Providers" row of its
+    components table: GitHub, Stripe, Postmark, E2B, Cloudflare, and GCP
+    ([cloud architecture, "Components"](../../docs/architecture/cloud.md#components)).
   - The Privacy Policy names Google Cloud, Cloudflare, GitHub, and Postmark as
     recipients of personal data (`apps/site/src/content/legal/privacy.md:130-138`).
     The legal contract names the same four (`docs/protocol/cloud/site-legal.md:38-42`).

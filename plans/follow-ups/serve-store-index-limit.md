@@ -110,6 +110,10 @@
     status line. The status line of `docs/protocol/mokly-render-store.md`
     names both items in one sentence, so the fix of each narrows that
     sentence and keeps the part of the other.
+  - `plans/follow-ups/render-store-preparation-before-render.md`: the same
+    sections. Its option B limits a clause of the restart rule of "Restarts
+    And Deletion" to Serve, and option A here adds a limit of Serve to
+    "Reads".
 - **Recommendation:** B. It keeps the reuse rule for every command when the
   measured index is small, and it gives the numbers that C or D needs
   otherwise.

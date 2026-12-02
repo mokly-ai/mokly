@@ -91,5 +91,6 @@
   - [follow-up-status-line-step.md](./follow-up-status-line-step.md): the same page. Its option B adds a question to the prompt of "Checking new items".
   - [follow-up-pointer-form.md](./follow-up-pointer-form.md): the same template, `skills/plans/templates/follow-up.md`. Its option B changes the placeholder of **Location**, and option C here adds fields to the placeholders of the same template.
   - [head-capture-overflow-renders-twice.md](./head-capture-overflow-renders-twice.md): an example of this class, which **Background** describes. Its earlier claim, that the default pool size sets the time of the second renders of assembly, lost its conditions: the render cache, the sidecar capacity, and the memory admission.
+  - [unchanged-uncaptured-views-render-base.md](./unchanged-uncaptured-views-render-base.md): an example of this class from 2026-12-02. Its option B counted store misses as renders, and a view with no store key renders with no store lookup. Round 2 of the review of `calummoore/remote-cache-feature-jkjb`, finding 205, changed the count to the `render.fragment` records of the phase.
 - **Recommendation:** C. The new writing rule gives the extended check the conditions that it compares with each source.
 - **Action:** ask the user, because C changes the shared skills of every repository that uses them.

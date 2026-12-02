@@ -15,7 +15,7 @@
   `crates/mokly-cli/src/serve_pool.rs:166` to line 178,
   `crates/mokly-sidecar/src/pool_eager.rs:14` (`eager_claim`) to line 66,
   `scripts/large/options.ts:22` (`options`),
-  `scripts/large/benchmark.ts:68` (`benchmark`) to line 74, and the Admission
+  `scripts/large/benchmark.ts:71` (`benchmark`) to line 77, and the Admission
   section of `docs/protocol/mokly-eager-base-preparation.md`.
 - **Reason:** On 2026-11-21 the owner accepted the Ready-only policy and gave
   this investigation to the time after the merge, so it does not block the
@@ -157,7 +157,7 @@
   1. Before the rounds, give `benchmark:large` a value, such as
      `--sidecars default`, that starts a default pool.
      - Today the harness always passes `--sidecars` to Serve, at
-       `scripts/large/benchmark.ts:68` (`benchmark`) to line 74. Its default
+       `scripts/large/benchmark.ts:71` (`benchmark`) to line 77. Its default
        count is 2, at `scripts/large/options.ts:22` (`options`).
      - At a count of 2, Serve starts no eager base preparation, at
        `crates/mokly-cli/src/serve_eager.rs:75` (`EagerAttempts::configure`).

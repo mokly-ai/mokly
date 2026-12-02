@@ -1,25 +1,33 @@
-# Item line pointers go stale when code moves
+# Line pointers in items and plans go stale
 
-- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** Yes.
 - **Kind:** Needs decision.
 - **Added:** 2026-12-02, from round 1 of the review of the branch
   `calummoore/remote-cache-feature-jkjb`, finding 111. Option B here is the
   wider fix of that finding, which waits for the user. The branch applied the
-  direct fix.
+  direct fix. Round 2 of the same review, finding 207 of the same day, widened
+  this item to plan text and to citations of replaced text, its option E.
 - **Location:** In the shared skills repository `Firna-AI/skills`:
-  `skills/plans/templates/follow-up.md`, the placeholder of **Location**, and
-  `skills/plans/references/follow-up-items.md`, section "Writing an item".
-- **Reason:** The fix changes the shared `plans` skill, which every repository
-  that uses the skills follows, and it changes the recorded fix of the item
-  that owns the stale pointers.
+  - `skills/plans/templates/follow-up.md`, the placeholder of **Location**.
+  - `skills/plans/references/follow-up-items.md`, section "Writing an item".
+  - `skills/decisions-and-findings/SKILL.md`, section "Item layout", the
+    placeholder of **Location**, which each decision of a plan uses, and
+    section "Options", the rule that gives the source of each shared
+    assumption, which the source citations of a plan follow.
+- **Reason:** The fix changes the shared `plans` and `decisions-and-findings`
+  skills, which every repository that uses the skills follows, and it changes
+  the recorded fix of the item that owns the stale pointers.
 
 - **Source:** Review.
 - **Category:** Process.
 - **Terms:**
   - **Follow-up item:** one Markdown file under `plans/follow-ups/` that
     records work for after a merge and holds every fact that the work needs.
-  - **Line pointer:** a `path:line` code span in a follow-up item that names a
-    place in the code.
+  - **Line pointer:** a `path:line` code span in a follow-up item or a plan
+    that names a place in the code or in a doc.
+  - **Replaced text:** text that a branch removes or rewrites, such as a
+    decision that a new decision replaces. After the change, a link to its
+    heading shows the new text.
   - **Owner item:** `plans/follow-ups/folder-evidence-line-pointers.md`, the
     open item that records the stale line pointers of other items, so that one
     later change fixes them together.
@@ -59,33 +67,60 @@
     re-anchored all of these pointers, with the symbol beside each.
   - In this repository, `tests/markdown_links.test.ts` checks the local links
     and their heading anchors in `plans/`.
-- **Problem:** A line pointer goes stale when the code above it moves, and no
-  rule reads it again. The owner item keeps growing: on 2026-12-02 it lists 64
-  stale references in 21 items. A refresh that trusts an old number writes a
-  new wrong one, as commit `750148f8e` did.
+  - Plans cite lines too. The `decisions-and-findings` skill gives the
+    **Location** of an item as "The file path and line", and each decision of
+    a plan uses that layout. Its "Options" section asks for the source of
+    each assumption that all options share, and plans give these sources as
+    `path:line`.
+  - The `git-commit` skill, section "Live and history", has a permalink rule
+    only for a link that fails the link check inside history content. No rule
+    says how live text cites text that a branch replaced, and a heading link
+    shows the new text.
+- **Problem:** A line pointer in an item or a plan goes stale when the code or
+  the doc above it moves, and no rule reads it again. On 2026-12-02 the owner
+  item listed 64 stale references in 21 items, and a review found 28 wrong
+  citations in one plan and one item. No rule gives a citation of replaced
+  text a stable form, and a refresh that trusts an old number writes a new
+  wrong one.
 - **Impact if no action:** A reader who follows a pointer opens the wrong code
-  and must search for the target. A wrong pointer can mislead a fix.
-- **Root question:** How do the code places of a follow-up item stay correct
-  when the code moves?
+  or text and must search for the target. A wrong pointer can mislead a fix,
+  or the later stage of a plan.
+- **Root question:** How do the code and doc places that an item or a plan
+  cites stay correct when they move, also when the cited text is replaced?
 - **Options:**
   - **A.** Change nothing. The owner item records stale pointers, and a later
-    branch re-anchors them. Cost: each code move breaks more lines. Effort:
-    Small.
-  - **B.** Change the template and "Writing an item". Name each code place by
-    its file and its symbol, with no line number. Name each doc place by a
-    link to its heading. A code move then cannot make a pointer wrong, and the
-    link check already covers the heading links. Cost: a reader searches the file
-    for the symbol. The recorded fix of the owner item then drops the lines in
-    place of a new anchor. Effort: Small.
+    branch re-anchors them. Plans keep their line pointers. Cost: each code
+    or doc move breaks more lines. Effort: Small.
+  - **B.** Change the follow-up template, "Writing an item", and the
+    **Location** layout and the source rule of the `decisions-and-findings`
+    skill, so that items and plans follow the same form:
+    - Name each code place by its file and its symbol, with no line number.
+    - Name each doc place by a link to its heading.
+    - Cite replaced text with a permalink at the base commit of the change,
+      with `?plain=1` and a line anchor, because a heading link would show the
+      new text.
+    - A move then cannot make a pointer wrong, and the link check already
+      covers the heading links. Cost: a reader searches the file for the
+      symbol. The recorded fix of the owner item then drops the lines in place
+      of a new anchor. Effort: Medium.
   - **C.** Keep the line, and require the symbol beside each code pointer, the
-    form that #410 and the review fixes of 2026-12-02 used. A reader finds a
+    form that #410 and the review fixes of 2026-12-02 used, in items and in
+    plans. Cite replaced text with a permalink, as in B. A reader finds a
     moved target by its name. Cost: the lines still drift, so the owner item
     still grows. Effort: Small.
-- **Left out:** A repository check that compares each cited line with the
-  symbol beside it, because the `testing` skill gives plans no test apart from
-  the link check. Such a check must read prose to find the symbol, and a new
-  gate needs the user.
-- **Wider fix:** B. A code pointer then has no line number that can go stale.
+- **Left out:**
+  - A repository check that compares each cited line with the symbol beside
+    it, because the `testing` skill gives plans no test apart from the link
+    check. Such a check must read prose to find the symbol, and a new gate
+    needs the user.
+  - A check that each `path:line` span is inside its file. It finds 2 of the
+    29 known wrong citations of 2026-12-02, because 27 of them are inside
+    their files, and it adds a gate.
+  - A check of each pointer after each merge of `origin/main`. It misses the
+    23 of those 28 citations whose targets moved through edits of the same
+    branch.
+- **Wider fix:** B. A code pointer then has no line number that can go stale,
+  and a citation of replaced text points at text that cannot change.
 - **Previous examples:**
   - The four earlier repairs that the owner item lists:
     - Commit `6e02b32dd` of 2026-11-01 re-anchored the pointers of
@@ -103,6 +138,28 @@
     recorded two line ranges in `plans/follow-ups/confined-postcss-inputs.md`
     that an edit of `docs/protocol/mokly-sidecar-postcss.md` had moved.
   - On 2026-12-02, the cases of the branch above, which **Background** gives.
+  - On 2026-12-02, round 2 of the review of the same branch, finding 207,
+    found 28 citations that the branch wrote and that showed other text: 24
+    in `plans/remote-render-cache.md` and 4 in
+    `plans/follow-ups/privacy-policy-omits-cloud-builds.md`. Edits of the
+    branch moved 23 of the targets, merges of `origin/main` moved 2, and both
+    moved 3. Examples:
+    - Each of the seven Plan-Wide Assumptions of the plan that cite a line
+      showed other text.
+    - `crates/mokly-compare/src/render_store.rs:17` pointed at a `use` line,
+      and `CAPACITY` was at line 24.
+    - The privacy item cited lines 117 to 122 of a page with 109 lines.
+    - The plan cited lines 28 to 30 of `docs/protocol/mokly-render-store.md`
+      for the replaced decision that kept `build` and `publish` off the store.
+      Those lines then held other text.
+    - The fix used a heading link for each live rule and a symbol for each
+      code place. It cited the replaced decision with a permalink at the base
+      commit `3205652bf`.
+    - The item check of the same fix round found one more that the review
+      missed. The plan cited lines 48 to 80 of
+      `crates/mkc-db/migrations/202609271200_project_owned_blobs/up.sql`, a
+      file with 78 lines. The fix named the trigger function
+      `publication_file_reference`.
 - **Related:**
   - `plans/follow-ups/folder-evidence-line-pointers.md`: the owner item. Under
     B, its fix names a symbol in place of each stale line.
@@ -139,7 +196,8 @@
     `plans/follow-ups/partial-fix-narrows-item.md`, and
     `plans/follow-ups/multi-pull-request-plan-milestones.md`: the other rules
     for the shared skills from the same review.
-- **Recommendation:** B. It removes the stale line for every later code move,
-  at the cost of one search for each pointer.
+- **Recommendation:** B. It removes the stale line for every later move, in
+  items and in plans, at the cost of one search for each pointer, and it gives
+  replaced text a citation that stays true.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them and the recorded fix of the owner item.

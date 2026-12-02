@@ -19,6 +19,7 @@
   - The cloud site reads the guides and the protocol pages from the package's built copy (`docs/protocol/mokly-guides.md:186`, `apps/site/src/content.config.ts:34` and `:47`), so F also changes the input of the site. F's address equals the site's `GITHUB_BLOB` (`apps/site/src/docs/reference.ts:20`), and each published page keeps relative links to shipped pages, so the site test at `apps/site/tests/docs_reference.test.ts:141` still passes.
   - `packages/mokly` must not import from `apps/site`, so F needs its own rewrite code beside the docs copy of `packages/mokly/scripts/build.mjs:37` to `:48`. `prepack` runs that build (`packages/mokly/scripts/prepack.mjs:6` to `:23`), so the rewrite reaches the packed tarball. The packed-docs check runs from `scripts/release/package_set.mjs:65`, and `tests/release_packed_docs.test.ts` tests it.
   - The guides also hold 47 links to site routes in 23 pages, such as `/docs/authoring/styles/`, as `docs/protocol/mokly-guides.md:118` to `:126` require. They stay dead under `node_modules`, and F leaves them as they are.
+  - The status-line rule of the `documentation` skill says that the status line of a page links the heading of the plan milestone, or the follow-up item, that owns the missing behaviour. So each shipped protocol page with a status line links into `plans/`, which the package does not ship. Only F fixes these links, and G does not cover them.
 - **Problem:** On `origin/main` four shipped pages hold five links into `docs/protocol/cloud/`, and a count found 92 relative links in 56 shipped pages that point to files that the package does not ship, such as plans and follow-up items. A reader of the installed docs meets each one as a dead link.
 - **Impact if no action:** Readers of the installed docs, people and agents, meet dead links and must open the repository for those pages.
 - **Root question:** How should the installed docs refer to pages that the package does not ship?
@@ -30,7 +31,10 @@
   - Shipping the cloud pages, because `docs/protocol/mokly-package.md:19` requires the package to leave them out.
   - Options B to E of the review finding that raised this item, because they fixed only its one link, and that branch applied one of them.
 - **Wider fix:** F. Every relative link of the installed docs then works, whoever adds it.
-- **Previous examples:** The five links above, and the link of the progress page that the branch that found this item replaced.
+- **Previous examples:**
+  - The five links above, and the link of the progress page that the branch that found this item replaced.
+  - The branch `calummoore/remote-cache-feature-jkjb` linked the "Receivers" section of `docs/protocol/mokly-render-cache-exchange.md` to `docs/protocol/cloud/render-cache.md`. Round 2 of its review, finding 154 of 2026-12-02, removed that link and its sentence. The Cloud page still links to the exchange page.
+  - The same branch added eight links from the status lines of shipped protocol pages into `plans/`. The status lines of `docs/protocol/mokly-render-cache-exchange.md`, `mokly-render-cache-exchange-messages.md`, `mokly-format-versions.md`, `mokly-terminal-cache.md`, `mokly-timings.md`, and `mokly-upload.md` each link Milestone 5 of `plans/remote-render-cache.md`. The status line of `mokly-render-store.md` adds links to `plans/follow-ups/serve-skips-offers-of-rerendered-views.md` and `plans/follow-ups/serve-store-index-limit.md`. The status-line rule requires each link, so only F fixes them.
 - **Related:**
   - `plans/follow-ups/guides-contract-says-all-protocol-pages-ship.md`: the same package boundary. That item corrects the contract that describes it. Do the two items in one branch.
   - `plans/follow-ups/dev-preparation-partial-build.md`: it changes the docs-copy filter at `packages/mokly/scripts/build.mjs:44`, next to the rewrite of F.

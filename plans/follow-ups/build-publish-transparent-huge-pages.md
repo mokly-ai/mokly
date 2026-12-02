@@ -6,8 +6,8 @@
   `calummoore/conductive-publish-memory-headroom-ec6m`.
 - **Location:** `MimallocPurgeDelay` in
   `crates/mokly-cli/src/allocator.rs:59-71`, the pattern that a switch follows,
-  `entry_build::run` at `crates/mokly-cli/src/entry_build.rs:20`, and
-  `entry_publish::run` at `crates/mokly-cli/src/entry_publish.rs:41`.
+  `entry_build::run` at `crates/mokly-cli/src/entry_build.rs:23`, and
+  `entry_publish::run` at `crates/mokly-cli/src/entry_publish.rs:42`.
 - **Reason:** THP off missed the time bar of 2026-12-02 by 0.14 percentage
   points, and nothing needs the memory that it frees yet. The pairs timed
   `MIMALLOC_ALLOW_THP=0` on the released 0.24.0 core, not the switch.
@@ -188,8 +188,8 @@
       `crates/mokly-cli/tests/allocator_tests.rs:13-14` compares names in the
       same way.
     - A call at the very start of `entry_build::run` at
-      `crates/mokly-cli/src/entry_build.rs:20` and of `entry_publish::run` at
-      `crates/mokly-cli/src/entry_publish.rs:41`. It comes before the render
+      `crates/mokly-cli/src/entry_build.rs:23` and of `entry_publish::run` at
+      `crates/mokly-cli/src/entry_publish.rs:42`. It comes before the render
       cache and before any child process.
     - A debug-only probe in
       `crates/mokly-cli/src/test_faults/allocator_probe.rs` under the fault
@@ -208,7 +208,7 @@
       binary and its child processes unless `MIMALLOC_ALLOW_THP` is set. The
       second said that Serve keeps the mimalloc setting.
     - An update of the Key Code entry of `src/allocator.rs` in
-      `crates/mokly-cli/README.md:349-352`, and of the module doc of
+      `crates/mokly-cli/README.md:365-368`, and of the module doc of
       `crates/mokly-cli/src/allocator.rs`.
     - `libc` is already a `cfg(unix)` dependency of `mokly-cli`.
 - **Problem:** With THP on, the memory that no process RSS explains was 878 MiB

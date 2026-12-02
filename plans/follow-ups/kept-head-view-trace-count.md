@@ -55,6 +55,11 @@
     the same code, the fields of `review.compare-views`. That task cannot
     count kept head views, because both of its arms, `d596e4aa3` and
     `27ffad4b2`, precede the kept head views of #472.
+  - [unchanged-uncaptured-views-render-base.md](./unchanged-uncaptured-views-render-base.md):
+    the same record. Its option D relies on the fields of
+    `review.compare-views` and their mapping in
+    `crates/mokly-cli/src/serve_trace_fields.rs`, which option B here
+    extends. Its **Left out** rejects a count for each side on that record.
 - **Recommendation:** B. It adds the missing count and keeps the existing
   fields and their meaning.
 - **Action:** fix after merge, apply B, because it changes only diagnostics,

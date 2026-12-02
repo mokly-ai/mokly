@@ -120,7 +120,8 @@
 - **Impact if no action:** Each document that a cloud build fetches through the
   API costs more than its render, so the cloud render cache makes cloud builds
   faster but more expensive. Once Milestone 6 builds the pack routes of the
-  API for A, B or C must replace them, so the fix costs more after it.
+  API for option A, option B or C must replace them, so the fix costs more
+  after Milestone 6.
 - **Root question:** Where do the packs of the cloud render cache live, and how
   do builds read them, so that a read costs less than the renders it saves?
 - **Options:**
@@ -176,6 +177,10 @@
     1,030 dropped writes, and it lists the causes of such drops. Those drops
     decide how many documents a rerun renders again, as the rerun example
     here shows.
+  - `plans/follow-ups/render-cache-waits-and-build-deadline.md`: it takes
+    the size of one side from the measurement here. Its options C and D keep
+    the read capability of "Routes", which options B and C here replace
+    with signed URLs.
 - **Recommendation:** C. It is the only option in which no read pays egress,
   so a cloud build read costs clearly less than the render that it saves. B
   keeps one provider, but a cloud build read only breaks even, and Mokly Cloud

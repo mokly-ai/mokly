@@ -5,9 +5,9 @@
 - **Added:** 2026-11-17, from `calummoore/mokly-comparison-reuse-1see`, a
   problem outside the scope that the options check of the proof-cost item
   found.
-- **Location:** `crates/mokly-graph/src/session_render.rs:184-196`
-  (`Session::closure_job`) and lines 197-200 (`Session::artifact`, which
-  runs `Session::finish_artifact` at lines 93-147),
+- **Location:** `crates/mokly-graph/src/session_render.rs:198-210`
+  (`Session::closure_job`) and lines 211-216 (`Session::artifact`, which
+  runs `Session::finish_artifact` at lines 104-161),
   `crates/mokly-graph/src/session.rs:204-206` (`Session::closure`),
   `crates/mokly-compare/src/comparison_resources.rs:43` and `:48`,
   `crates/mokly-compare/src/move_fingerprint.rs:18`,

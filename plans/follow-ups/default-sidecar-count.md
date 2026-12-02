@@ -94,7 +94,7 @@
     the store holds in place of rendering it. The store holds only the offers
     that its writer accepts. `DocumentWriter::offer` drops an offer when the
     pending lock is busy or the pending set is full
-    (`crates/mokly-compare/src/render_writer.rs:76-90`).
+    (`crates/mokly-compare/src/render_writer.rs:74-88`).
   - On 2026-12-02, a cold and then a warm `mokly build --no-changes` of
     Conductive at `9c2f1198a`, with a release build of stage 1 at
     `2252c571e`, ran on a development computer with 4 vCPU and 7.76 GiB. The
@@ -134,7 +134,8 @@
       turns off memory admission. A run at a count can then start more
       sidecars than a capped default pool would.
     - Give each run an empty render store: on Linux, set `XDG_CACHE_HOME` to a
-      new empty directory, as `scripts/large/benchmark.ts:60` and `:86` do.
+      new empty directory, as the benchmark does for a test-owned cache
+      (`emptyCacheRoot` and `moklyCacheEnvironment` in `scripts/large/benchmark.ts:63` and `:89`).
       Otherwise a run with stage 1 reads the documents that an earlier run
       stored, and renders fewer views than the runs before it. With stage 1, a
       view that the head capture drops renders again only when the store does

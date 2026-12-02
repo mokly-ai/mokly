@@ -121,6 +121,9 @@
     `CaptureWorkers`, whose early renders in Serve reach the capture pool
     through the `prefetch_tasks` default. B gives `CaptureWorkers` an explicit
     `prefetch_tasks` body.
+  - `plans/follow-ups/render-store-offers-unchecked-compositions.md`: the
+    same code. Its option C makes `render` and `comparison_document` of
+    `RenderGeneration` return a checked value in each implementation.
 - **Recommendation:** B. A missing forward then cannot compile, so no wrapper
   can lose a parallel phase in silence.
 - **Action:** ask the user, because B adds a build error, which only the user
