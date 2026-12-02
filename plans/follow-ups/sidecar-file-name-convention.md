@@ -121,14 +121,26 @@
     ```
 
   - **E.** Remove the sentence "The other packages keep snake_case" from
-    `AGENTS.md:185`, and let each package README state its own rule.
-    `packages/mokly/README.md` states kebab-case for its sidecar folder, and
-    `packages/viewer/README.md` states snake_case. The frame and model READMEs
-    state snake_case without the `AGENTS.md` reference. Rename `html_input.ts`
-    and `heap_growth.ts` as in B, and apply the lint as in C. No written rule
-    then claims snake_case for the cloud packages. Cost: an agent finds the
-    rule of each package other than `packages/ui` only in its README and its
-    lint. Effort: Small.
+    `AGENTS.md:185`, and let each package README state its own rule. Bound
+    each rule by folder and by file kind, as the lint sentence at
+    `AGENTS.md:183-185` bounds the lint of `packages/ui`, and leave out
+    `src/generated`.
+    - `packages/mokly/README.md` states kebab-case for the modules of
+      `packages/mokly/src/sidecar`, and snake_case for the other JavaScript
+      and TypeScript files of the package.
+    - `packages/viewer/README.md` states snake_case for the JavaScript and
+      TypeScript files under `src` and `tests`. Its build script
+      `scripts/clean-dist.mjs` stays outside that bound.
+    - The frame and model READMEs state snake_case for the JavaScript and
+      TypeScript files under `src` and `tests`, without the `AGENTS.md`
+      reference. `packages/frame/scripts/probe-*` and the PascalCase modules
+      of `packages/model/src/generated` stay outside that bound.
+    - Rename `html_input.ts` and `heap_growth.ts` as in B. Apply the lint as
+      in C, to `packages/mokly/src/sidecar` only.
+    - No written rule then claims snake_case for the cloud packages.
+    - Cost: an agent finds the rule of each package other than `packages/ui`
+      only in its README, and only the sidecar folder gets a lint. Effort:
+      Small.
 - **Left out:**
   - Kebab-case for every package, with the lint on each package. It renames
     545 snake_case files in `packages/viewer`, `packages/frame`,

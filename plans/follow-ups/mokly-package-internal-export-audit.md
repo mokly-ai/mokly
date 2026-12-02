@@ -9,7 +9,7 @@
   exports that the corrected roots find.
 - **Location:** `scripts/verification/ratchets/internal-exports.mjs:12`,
   line 18, and line 120, and `docs/protocol/verification-ratchets.md:3`,
-  line 23, and line 181.
+  lines 23 to 25, and lines 182 to 183.
 - **Reason:** The stale root dates from the package move of PR #199, and the
   review of PR #226 found it outside its diff.
 
@@ -24,13 +24,17 @@
     `xtask/unused-internal-exports.txt`. It is empty today, and it may only
     shrink.
 - **Background:**
-  - `docs/protocol/verification-ratchets.md:23` names the three source roots
-    of the file-length ratchet: `packages/mokly/src/`, `packages/viewer/src/`,
-    and `scripts/`. Line 181 names the four source roots of the unused
-    internal export audit: the same three and `packages/ui/src/`.
+  - `docs/protocol/verification-ratchets.md:23-25` names the three source
+    roots of the file-length ratchet: `packages/mokly/src/`,
+    `packages/viewer/src/`, and `scripts/`. Lines 182 and 183 name the four
+    source roots of the unused internal export audit: the same three and
+    `packages/ui/src/`.
   - Line 3 of the same page is a status line that links to this item. It
-    says that neither ratchet scans `packages/mokly/src/` yet. The
-    repository rules remove such a line when its behaviour is implemented.
+    says that neither ratchet scans `packages/mokly/src/` yet.
+  - Lines 180 to 183 of the same page say that the audit follows imports
+    "beneath four source roots". Line 185 says that any workspace module can
+    keep an export used, and the code reads every workspace module. So the
+    roots select only the export candidates.
   - PR #199 moved the `@mokly/mokly` sources from `src` to
     `packages/mokly/src` on 2026-10-25. The root `package.json` is now the
     private workspace `mokly-workspace`, with no `exports`.
@@ -48,8 +52,10 @@
     `scripts/verification/ratchets/` outside the repository ran
     `auditInternalExports` on the repository. The copy replaced `"src"` with
     `"packages/mokly/src"` in `SOURCE_ROOTS`, and the workspace root `""`
-    with `"packages/mokly"` in `PACKAGE_ROOTS`. The audit then read 841
-    modules instead of 593, and it found 3 unused exports:
+    with `"packages/mokly"` in `PACKAGE_ROOTS`. The audit then had 841
+    export candidates instead of 593. A candidate is a module whose exports
+    the audit can flag. Both runs read all 4,327 workspace modules to follow
+    imports. The corrected audit found 3 unused exports:
     - `packages/mokly/src/authoring/data.ts#DataError` and
       `packages/mokly/src/authoring/data.ts#encodeData`. Only their own file
       uses them.
@@ -77,8 +83,10 @@
     also gives it a static use that the audit can follow. Effort: Small.
   - **C.** Apply B through one shared list of source roots and package roots
     that both ratchets import, so that a moved package cannot leave one
-    ratchet behind. Fix the root of the file-length ratchet with it. Effort:
-    Medium.
+    ratchet behind. Fix the root of the file-length ratchet with it. The list
+    keeps `packages/ui/src` out of the file-length ratchet, as
+    `docs/protocol/verification-ratchets.md:23-25` requires.
+    Effort: Medium.
 - **Left out:**
   - Deriving the roots from the workspaces of the root `package.json`. It
     would add `packages/model/src` and `packages/frame/src` to both
@@ -101,11 +109,20 @@
     the same code. Its option B changes `DataError` in
     `packages/mokly/src/authoring/data.ts`, which option B here stops
     exporting.
+  - [site-defect-classes-lack-site-wide-checks.md](./site-defect-classes-lack-site-wide-checks.md):
+    the same code. Both items edit `SOURCE_ROOTS` at
+    `scripts/verification/ratchets/internal-exports.mjs:12`. That item adds
+    the cloud mockup root `docs/mockups/src`. Option C here moves the list to
+    a shared module, where the cloud mockup root stays in the audit only. Neither
+    item waits for the other.
 - **Recommendation:** C. It restores the documented roots in both
   ratchets and keeps them in one place.
 - **Action:** ask the user, because C restores the roots that
-  `docs/protocol/verification-ratchets.md:23` names, but it makes the repository
+  `docs/protocol/verification-ratchets.md:23-25` names, but it makes the repository
   gate stricter than the code is today, and the repository rules reserve a
   stricter gate for the user.
+- **Done when:** both ratchets scan the source roots that
+  `docs/protocol/verification-ratchets.md:23-25` and lines 182 to 183 name,
+  and the status line at line 3 of that page is removed or narrowed.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/esbuild-resolve-fast-path.md?plain=1#L427).

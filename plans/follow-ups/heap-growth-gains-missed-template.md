@@ -126,7 +126,23 @@
       the lowest MemAvailable. `docs/ops/build-template.md:588` records
       7,956 MiB as the memory of the template.
     - The lowest MemAvailable is at most 200 MiB lower.
-  - Neither variant passed, so the factor 1.5 stays.
+  - Neither variant passed, so the factor 1.5 stays. Cal wrote that adaptive
+    growth "also breaks the memory rules".
+  - Cal's messages do not say whether the memory bars apply to each pair, to
+    the mean, or to the lowest run. His report gives the means. The memory
+    changes of each pair, from the table above:
+
+    | Sandbox | 1.75: MemAvailable | 1.75: peak use | adaptive: MemAvailable | adaptive: peak use |
+    | ------- | ------------------ | -------------- | ---------------------- | ------------------ |
+    | 1       | −229 MiB           | +3.5 %         | −381 MiB               | +5.8 %             |
+    | 2       | −164 MiB           | +2.5 %         | −564 MiB               | +8.6 %             |
+    | 3       | −74 MiB            | +1.1 %         | −385 MiB               | +5.8 %             |
+    | mean    | −156 MiB           | +2.4 %         | −443 MiB               | +6.7 %             |
+
+  - The peak use is 7,956 MiB minus the lowest MemAvailable, so the two
+    memory bars measure one change. 2 % of the peak use of `main` is about
+    132 MiB, so the 2 % bar decides on any shared basis. The factor 1.75
+    misses that bar on the mean, in two pairs, and on the lowest run.
   - These differences between the two machines are unchecked candidates for
     the disagreement:
     - The local 1.5 arm had one run. The machine spent 1,263 s of user CPU
@@ -174,12 +190,27 @@
     - Run the factor 1.5 and adaptive growth on the template and on a
       workspace machine. Run each arm three times in a rotating order, in
       both modes: with `--debug-timings` and without it.
-    - Compare the wall times, the phase durations, the garbage collection
-      totals, and the sidecar starts in both modes. The build prints its phase
-      durations in plain mode, which `MOKLY_OUTPUT=plain`, `CI`, or a run
-      without a terminal selects (`crates/mokly-cli/src/entry.rs:31-37`).
-      Compare the render times of each phase only in the timed runs, because
-      Mokly writes no timing records without `--debug-timings`.
+    - In both modes, record a timestamp for each line that the build writes
+      to stdout. Mokly writes each line at once
+      (`crates/mokly-cli/src/terminal.rs:23-27`), so the timestamps mark the
+      same phase boundaries in both modes, the writing phase included.
+    - `--debug-timings` forces plain output
+      (`crates/mokly-cli/src/one_shot/mode.rs:29-31`). An untimed run prints
+      the same plain lines only in plain mode: with `MOKLY_OUTPUT=plain`, in
+      `CI`, or without a terminal, and without `MOKLY_OUTPUT=rich` and
+      `MOKLY_PROGRESS=redraw` (`crates/mokly-cli/src/output.rs:19-31`,
+      `crates/mokly-cli/src/one_shot/mode.rs:32-36`).
+    - Compare the wall times, the intervals between those lines, the garbage
+      collection totals, and the sidecar starts in both modes. Plain output
+      prints durations only for loading the configuration, for rendering the
+      catalogue, and one total for the whole comparison. Its step lines carry
+      no duration (`crates/mokly-cli/src/one_shot/phases.rs:60-75`), and the
+      last phase, writing, prints no end line
+      (`crates/mokly-cli/src/static_build.rs:192`,
+      `crates/mokly-cli/src/one_shot_summary.rs:14`).
+    - Compare head capture, base capture, view comparison, output stage, and
+      the render times only in the timed runs, because Mokly writes no timing
+      records without `--debug-timings`.
     - Cost: a probe script outside the product, and template time for two
       arms, two modes, and three runs. Effort: Medium.
 - **Left out:**

@@ -41,12 +41,22 @@
     with 0. Standard input must be a pipe: with `/dev/null` the sidecar fails
     for another reason. `--heap-growing-percent=50` and the built PostCSS
     worker failed in the same way.
-  - `NodeFactory` starts each sidecar as `node` and the entry, with no
-    option. The npm shim sets `MOKLY_NODE_EXECUTABLE` to its own real
+  - `NodeFactory` starts the selected Node executable with only the entry.
+    `crates/mokly-cli/src/render_runtime.rs:114-117` takes that executable
+    from `SystemNodeExecutable::resolve` at
+    `crates/mokly-compare/src/node_executable.rs:23-52`. It selects
+    `MOKLY_NODE_EXECUTABLE` first, as a path or as a name that it looks up on
+    `PATH`. Without it, the core uses `node` from `PATH`.
+  - `docs/protocol/mokly-sidecar-memory.md:58-60` and
+    `crates/mokly-sidecar/README.md:401-402` already ask a direct native run
+    to set `MOKLY_NODE_EXECUTABLE` to the real Node binary when `PATH`
+    supplies a launcher.
+  - The npm shim sets `MOKLY_NODE_EXECUTABLE` to its own real
     `process.execPath` at `packages/mokly/src/runtime.mjs:51`, and the cloud
-    runs the shim. So only a direct native run, with a Node wrapper on `PATH`
-    that adds a V8 option, meets the problem. A V8 option in `NODE_OPTIONS`
-    does not reach `process.execArgv`, so it does not cause it.
+    runs the shim. So only a direct native run meets the problem, when its
+    selected executable is a wrapper that adds a V8 option. An override that
+    names the real Node avoids it. A V8 option in `NODE_OPTIONS` does not
+    reach `process.execArgv`, so it does not cause it.
   - No test starts the watchdog from the sources.
     `tests/sidecar_parent.test.ts:14` loads it from `dist`, and starts it
     with `--input-type=module`, the one option that the filter removes.
@@ -57,7 +67,9 @@
   child stops that process before its first request. A check reproduced it
   with the built sidecar of `main`.
 - **Impact if no action:** A user who runs the native binary directly, with a
-  Node wrapper that adds a V8 option, cannot run `build`, `publish`, or Serve.
+  selected Node executable that adds a V8 option, cannot build, publish, or
+  serve a catalogue that starts sidecars. A catalogue without a renderer or
+  configured PostCSS starts none (`docs/protocol/mokly-package.md:232-233`).
 - **Root question:** Which Node options must `parentInput` pass to the parent
   watchdog, so that a V8 option of the command line cannot stop the process?
 - **Options:**

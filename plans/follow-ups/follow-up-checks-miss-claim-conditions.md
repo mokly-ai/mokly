@@ -79,5 +79,6 @@
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same class. Its option B lists the items that cite a changed protocol section, as option D here does for any changed file.
   - [decision-test-waits-before-measuring.md](./decision-test-waits-before-measuring.md): the same class, item claims that their source does not back. There, two items asked the user about the probe cap before anyone counted the bytes of their fixes.
   - [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md): the same cause. The runbook gives no main-preview release time for `mokly-build-v11`, which its option A adds.
+  - [follow-up-text-errors-2026-12-02.md](./follow-up-text-errors-2026-12-02.md): the same cause. The fresh item checks of one pull request missed a **Done when** slot and a back link that their prompt asks for.
 - **Recommendation:** C. The new writing rule gives the extended check the conditions that it compares with each source.
 - **Action:** ask the user, because C changes the shared skills of every repository that uses them.
