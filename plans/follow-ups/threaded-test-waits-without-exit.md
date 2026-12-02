@@ -123,6 +123,11 @@
     projection overlap test, a recorded case here, to a new shared helper. The
     moved test must keep the start sender that its held thread owns and the
     release sender that the test owns.
+  - `plans/follow-ups/detached-node-child-pid-wait-flaky-macos.md`: a shared
+    wider fix. The wait of `read_pid` at
+    `crates/mokly-compare/tests/script_session_tests.rs:119` is a wait for a
+    thread that can block. It has the 10-second deadline of option C here,
+    but no failure message.
 - **Recommendation:** C. It makes most waits fail at once and bounds the rest,
   at the lowest cost.
 - **Action:** ask the user, because C changes the shared `testing` skill, a
