@@ -61,6 +61,10 @@ A test that publishes only to reach the upload step uses
 loopback receiver answers each request with 404, which is not retryable, so the
 publish fails at once with `upload-failed` and spends no retries or backoff.
 
+On Linux, [`publish_roots_tests.rs`](./publish_roots_tests.rs) runs
+`SystemDirectories::host()` in a child process for each `TMPDIR` case.
+The child checks the selected roots and exits.
+
 A test whose cases start independent `mokly` processes runs them through
 `each()` in [`process_support/parallel.rs`](./process_support/parallel.rs).
 It runs at most one case for each available core at a time, on a thread named

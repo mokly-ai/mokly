@@ -244,3 +244,7 @@
     a shared cost: the snapshot reads of #456 can also slow the warm
     `serve.ready` span. The two tasks cannot share rounds, because no arm of
     that task holds the eager base preparation of #461.
+  - [git-scratch-inside-checkout.md](./git-scratch-inside-checkout.md): the
+    same function. Its option D salts the source key of a filtered checkout
+    with a random value, at `crates/mokly-git/src/source_key.rs:62` to line
+    80, where option D here derives the key from one settings sample.
