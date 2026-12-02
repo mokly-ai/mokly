@@ -97,11 +97,11 @@ Depends on: none
 
 Depends on: 2, 3
 
-- [ ] Compare the full Conductive #709 output and the `examples/basic` output with `main`, byte for byte, with the warnings and the diagnostics. Do the same for one Conductive pull request in which some views change, made by a small mockup edit.
-- [ ] Run untimed Conductive builds of the branch and of `main` in pairs, with the memory limits and a 1 s memory sampler. Record the time, the peak memory, the lowest MemAvailable, and the swap.
-- [ ] Run the targeted tests, the repository suite, and the complete gate of `AGENTS.md`.
-- [ ] Commit with Conventional Commits, push, and send the SHA to the performance orchestrator.
+- [x] Compare the full Conductive #709 output and the `examples/basic` output with `main`, byte for byte, with the warnings and the diagnostics. Do the same for one Conductive pull request in which some views change, made by a small mockup edit.
+- [x] Run untimed Conductive builds of the branch and of `main` in pairs, with the memory limits and a 1 s memory sampler. Record the time, the peak memory, the lowest MemAvailable, and the swap.
+- [x] Run the targeted tests, the repository suite, and the complete gate of `AGENTS.md`. Every Mokly suite and `cloud-fixtures` passed. The other cloud suites need `terraform` and `helm`, which this machine lacks, so Required CI runs them.
+- [x] Commit with Conventional Commits, push, and send the SHA to the performance orchestrator.
 - [x] Record option E of item 1 as a follow-up item under `plans/follow-ups/`.
-- [ ] Review the complete local diff against `origin/main` with the `implementation-review` skill after the push. Report the findings, then apply the fix rule: fix the `fix now` findings, record follow-up items under `plans/follow-ups/` for the rest, re-review once, and report.
+- [x] Review the complete local diff against `origin/main` with the `implementation-review` skill after the push. Report the findings, then apply the fix rule: fix the `fix now` findings, record follow-up items under `plans/follow-ups/` for the rest, re-review once, and report.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the plan".
 - [ ] Open the pull request. Its description gives the decisions and the design calls of this plan with their dates, a permalink to this plan, and the follow-up items that the change adds. Wait for CI. Send the link and the SHA to the performance orchestrator. Do not merge.
