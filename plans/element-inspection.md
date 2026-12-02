@@ -357,7 +357,7 @@ viewer's own reads keep omitting credentials.
 - **Left out:** The core's Rust readers in the browser as WebAssembly, because Cal rejected them on 2026-11-03 for their size and Mokly Cloud's content security policies block WebAssembly. A TypeScript check generated from the Rust rules, because E's shared corpus finds the same drift for less work. A check by the core of its own output, because Cal chose on 2026-11-03 that the core does not check its output before it writes it. A map digest in the index, because a writer that writes a broken map also writes its digest.
 - **Wider fix:** E. One rule list that every map reader checks, with one shared corpus, still holds when the format gains a field or a new reader appears.
 - **Previous examples:** The recorded no-check decision of `docs/protocol/mokly-viewer.md:48-57`. The frame's check of the usage ranges at `packages/frame/src/probe/metadata.ts:23-73`.
-- **Related:** Decision 3: the alignment crate reads maps on a host server. Milestone 7 builds the viewer's reader, and Milestone 9 built the Rust reader with its version gate. Review item 44 of the core maps branch, an invalid owner that can produce a match, follows this answer: with E it applies E's Rust reader, with B the same check in the Rust reader, and with A or D a tolerant rule that gives a row with a value outside its table no evidence and the result `missing`.
+- **Related:** Decision 3: the alignment crate reads maps on a host server. Milestone 7 builds the viewer's reader, and Milestone 9 built the Rust reader with its version gate. Review item 44 of the core maps branch, an invalid owner that can produce a match, follows this answer: with E it applies E's Rust reader, with B or C a Rust reader that checks the map rules and gives `align` a checked map, and with A or D a tolerant rule: a region pair with a broken row gives no certain result, and a broken row gets its owner's result.
 - **Recommendation:** E, after the options check. The first recommendation was B. For a little more work than B, one rule list and one corpus protect both readers, so a broken map costs only its element details in the viewer and only its references on a server. F adds the parent links to the runtime check at small cost.
 - **Action:** ask the user, because B and E add a rejection rule that no requirement covers, and they narrow the recorded no-check decision of the viewer.
 
@@ -405,8 +405,10 @@ viewer's own reads keep omitting credentials.
 
 - The numbers count every element in the tree under `body`, in tree order,
   without `body` itself. HTML, SVG, and MathML elements count.
-- A `template` element counts, but its content does not, because a browser
-  keeps that content outside the tree.
+- No HTML `template` element counts, and its content does not. A browser
+  keeps template content outside the tree, and it removes a template that it
+  attaches as a shadow root. Review item 48 of the core maps branch changed
+  this rule on 2026-12-02; before, a template counted.
 - A `noscript` element counts, but its content does not. A scripting-enabled
   frame parses that content as text, and a script-free frame parses it as
   elements, so the numbers must not depend on it.
@@ -710,6 +712,8 @@ state them. Each settles a detail that the decisions above leave open.
 - Alignment compares rows by tag, namespace, `id`, `class`, and text digest,
   not by source location.
 - The control render response carries the map of its temporary document.
+  Review item 80 of the core maps branch replaced this call on 2026-12-02:
+  the map is a file of the preview bundle, as the next section says.
 
 ### Design calls of the core maps review
 
@@ -718,7 +722,7 @@ the core maps branch. Each keeps a rule that the decisions above already state.
 
 - An element map never fails the delivery of its view. A map above the 64 MiB
   file limit is left out in every delivery path, and a control preview
-  answers with `elements: null` when the map would pass its 32 MiB budget.
+  leaves out a map that would pass its 32 MiB budget.
   Reason: a view without a map is already normal, and graceful handling asks
   the build, the publication, and the preview to go on. Review item 21,
   option E.
@@ -731,6 +735,29 @@ the core maps branch. Each keeps a rule that the decisions above already state.
   among the rows without text of each region, and its `id` and class did not
   change. Reason: the empty digest and a shared tag alone certified unrelated
   replacements. Review item 42, option D.
+- The pairs of that rule for rows without text join the reservations too,
+  beside the unique `id` and text pairs. Reason: the same as for item 41.
+  The fix of review item 76 made this call.
+- A pair by position between two anchors needs the same tag and namespace.
+  Inside one namespace, a tag change stays certain only when both rows have
+  the same non-empty text, or when the next anchor is a child of both rows.
+  The class does not count. Reason: an `img` replaced by a `video` got a
+  certain match. Review item 75, option D.
+- When several earlier elements qualify for one later element in the scored
+  stage, the strongest claim wins only when it leads the other claims for
+  that element by the lead, and otherwise every claim stays `changed`.
+  Reason: the stage already accepts a guess only with the minimum and the
+  lead. Review item 78, option B.
+- No HTML `template` gets an element number, attached as a shadow root or
+  not, and its content gets none. The frame follows the same rule. Reason:
+  the browser removes an attached shadow template from the page, so the map
+  and the frame disagreed. Review item 48, option D, fixed before the merge
+  because the numbering is part of a stored format.
+- A control render keeps its element map as a file of its preview bundle,
+  and its response carries no map. The viewer reads that file on the first
+  element interaction of the preview's frame, as it reads other maps.
+  Reason: the response carried and the viewer copied a map that no code
+  read. Review item 80, option E, built in Milestone 7.
 
 ### Size and cost
 
@@ -1034,6 +1061,10 @@ milestone has no visible UI.
       and `packages/viewer/src/shell/frame_inspection_controller.ts`.
 - [ ] Accept an `ElementRef` only on a mounted frame of its document key, for
       markers, highlights, and scrolls.
+- [ ] Keep a control render's element map as a file of its preview bundle in
+      Serve, remove `elements` from the control render response, and read the
+      map from the bundle on the first element interaction of the preview's
+      frame. Update the controls contract and the map contract.
 - [ ] Add viewer tests for the loader, the reducer, and the host features.
 
 ## Milestone 8: Element selection UI
