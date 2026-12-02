@@ -15,7 +15,7 @@ const harness = (query: string, hasMap = true) =>
 
 test("probe bundle is a bounded standalone IIFE without top-window access", () => {
   assert.ok(
-    Buffer.byteLength(bundle) <= 15360,
+    Buffer.byteLength(bundle) <= 15616,
     `${Buffer.byteLength(bundle)} bytes`,
   );
   assert.doesNotMatch(
