@@ -177,7 +177,7 @@ The user answered items 1 to 5, 7, 8 and 10 on 2026-11-30, and items 6 and 9 on 
 | 8   | A family file can pass the file ceiling                 | Review         | High     | Small  | D: one file for each family, within the 64 MiB ceiling      |
 | 9   | Serve can drop a schema during navigation               | Review         | Low      | Small  | B, 2026-12-01: no change, because 6 E leaves no schema file |
 | 10  | The host CORS rule lists paths one by one               | Review         | Medium   | Small  | B: one rule for the whole catalogue origin                  |
-| 11  | Removed entries show Retry and Try again                | Implementation | Low      | Small  | Open. Recommended C: Try again everywhere                   |
+| 11  | Removed entries show Retry and Try again                | Implementation | Low      | Small  | Open. Recommended D: Try again everywhere, with focus       |
 
 ### 1. Two plans change the same formats
 
