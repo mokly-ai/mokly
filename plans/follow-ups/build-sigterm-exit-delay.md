@@ -57,6 +57,7 @@
 - **Related:**
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: the same cause, queued build work that continues after a stop signal.
   - `plans/follow-ups/terminal-interrupt-names-no-restores.md`: the same interrupt rule.
+  - `plans/follow-ups/marker-reads-head-twice.md`: the same class of cause, build work that continues after a stop signal. There, the comparison output starts a head read after cancellation. Neither item waits for the other.
 - **Recommendation:** A, then B when the release binary also exits late.
   The delay was seen only with the debug binary.
 - **Action:** fix after merge, apply A, because the delay has no release

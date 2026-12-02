@@ -86,7 +86,8 @@ nothing. The deployment file requires schema version 1 and is static-only;
 Serve never writes or answers it. No other envelope exists. The layout of a
 comparison generation has no version of its own, under the
 [layout rule](./mokly-format-versions.md#comparison-generation-layout). A
-viewer that does not know a layout shows the comparison failure, not the
+viewer that does not know a layout can request a pane document that the layout
+omits. It then shows the comparison failure, not the
 [version failure](#compatibility-failure).
 
 Index v9 carries identity-only entries: no layout prefix, per-entry route,

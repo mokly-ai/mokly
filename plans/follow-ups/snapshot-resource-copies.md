@@ -5,7 +5,9 @@
 - **Added:** 2026-11-01, from an outside-scope note of the closed "dedup 4"
   workspace of 2026-10-27, measured again on 2026-11-01. Rewritten on
   2026-12-02, when the branch `calummoore/comparison-copies-by-reference-nvrk`
-  removed the after side and left only the before copies.
+  removed the after side and left only the before copies. Updated on
+  2026-12-02 after the review of that branch: the cost of the skip list for
+  earlier viewers, and a link to the open decision on the layout rule.
 - **Location:** `crates/mokly-static/src/comparison_files.rs:57-66` and
   `:67-80`, `crates/mokly-static/src/comparison_output.rs:69-77`, and
   `docs/protocol/mokly-comparison-serving.md:82-87`.
@@ -22,8 +24,8 @@
     at its relative path under `snapshots/before/`.
   - **Marked view:** a view whose entry detail carries `sameDocument: true`,
     because its before bytes equal its current page without the frame probe
-    parts. The build writes no before snapshot of its document unless
-    another before document embeds it, in
+    parts. The build writes no before snapshot of its document unless a
+    before document or a copied public file embeds it, in
     `crates/mokly-static/src/comparison_files.rs:48-55` and
     `crates/mokly-static/src/comparison_deferred.rs:63-75`. The marker stays
     in both cases, under `docs/protocol/mokly-shell-delivery.md:153-155`.
@@ -75,13 +77,27 @@
       generation names the skipped files, and the viewer resolves a link to
       one of them to the current file. This changes the before side rule of
       `docs/protocol/mokly-comparison-serving.md`, and it adds a file that
-      the viewer reads.
+      the viewer reads. Cost: each viewer without the list shows before
+      panes without the skipped resources, and with no comparison failure.
+      That is the viewer of each earlier release, such as a released
+      `@mokly/viewer` that a React host pins. The viewer fetches only the
+      HTML of a pane, and a missing stylesheet or image of a pane frame
+      raises no error.
     - Rewrite the before snapshots so that a link to an equal resource names
       the current file. This changes the rule that snapshot bytes are the
       composed documents of each side, byte for byte, in
       `docs/protocol/mokly-changes-serving.md:72-74`.
     - Store each snapshot resource once by its content address. This
       changes the snapshot layout and the generation name.
+  - A fix that changes the layout of a generation meets the layout rule of
+    `docs/protocol/mokly-format-versions.md:86-108`. The layout has no
+    number of its own. A viewer that does not know a layout shows the
+    comparison failure when it requests a pane document that the layout
+    omits. The rule says nothing about a layout that omits a resource.
+    [generation-layout-requirement.md](./generation-layout-requirement.md)
+    holds the open decision on that gap. Its option B blocks the skip list
+    above, unless the decision on the skip list accepts wrong before panes
+    in earlier viewers.
 - **Task:**
   1. Make a catalogue with large images. On a temporary branch of this
      repository, add 20 PNG images of about 1 MB each under
@@ -101,7 +117,10 @@
      byte-equal files, and give their share of the files and bytes of the
      whole output.
   4. When the share is large, bring the known fixes to the user as a
-     decision. Otherwise delete this item.
+     decision, with the cost of each fix for earlier viewers. Otherwise
+     delete this item. In both cases,
+     [generation-layout-requirement.md](./generation-layout-requirement.md)
+     stays open, because its question does not depend on this measurement.
 - **Impact if no action:** Each build with Changes copies every before
   resource, also when it equals its current file. In the example that is 54
   files and 277,545 bytes, and the two faces add 140,700 bytes. A catalogue
@@ -119,3 +138,11 @@
     side together.
   - [asset-copies-retain-payloads.md](./asset-copies-retain-payloads.md): the
     same copy loop in `write_before`, which reads each before resource whole.
+  - [generation-layout-requirement.md](./generation-layout-requirement.md):
+    the open decision on what an earlier viewer must show after a later
+    layout change. Its option B blocks the skip list here, unless the
+    decision on the skip list accepts wrong before panes in earlier viewers.
+  - [marker-reads-head-twice.md](./marker-reads-head-twice.md): its options C
+    and E change `write_before` and `comparison_output::append`, which hold
+    the copy loops of before resources and faces that this item measures.
+    Neither item waits for the other.

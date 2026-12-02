@@ -112,5 +112,9 @@
   - [eager-base-competes-with-head-usage.md](./eager-base-competes-with-head-usage.md):
     the same Serve gate in `serve_gate.rs`, where base work waits for head
     work.
+  - [embedded-document-closures.md](./embedded-document-closures.md): its
+    option B changes the loop of `capture_side` at
+    `crates/mokly-server/src/comparison_capture.rs:181`, which this item
+    names. Neither item waits for the other.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/ee7d8ea739bd103aacd001f8e75e5aa144929348/plans/stylesheet-bundle-performance.md?plain=1#L639).

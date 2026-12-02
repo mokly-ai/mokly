@@ -148,7 +148,7 @@ has the same path on both sides. The view exists on both sides. Its before
 snapshot bytes equal its current document without the
 [frame probe](./mokly-frame-probe.md#publication-boundary) script, template, and
 link attributes. Serve never writes the marker. A reader accepts the marker on
-any view and checks nothing about it. The marker is an
+any view and checks none of the three facts. The marker is an
 [additive optional field](./mokly-catalogue-serialization.md#versions), so entry
 detail 4 keeps its number. Decision: the marker states a fact about the view,
 not that the build skipped a before snapshot, so it stays true whatever a later

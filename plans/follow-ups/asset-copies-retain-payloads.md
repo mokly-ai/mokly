@@ -41,5 +41,6 @@
   - `plans/follow-ups/finalized-artifact-mutation.md`: it covers `StageWriter::write`, which this item extends.
   - `plans/follow-ups/verified-copy-error-side.md`: the copies that this item routes through the streaming write would report a destination write failure with the source path until that item lands.
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its option C moves the view writes of `assembly.rs` and the stage writer into the build check.
+  - `plans/follow-ups/marker-reads-head-twice.md`: the same `write_before`. Its options C and E change the document loop, and this item changes the resource and public file copies. Neither item waits for the other.
 - **Recommendation:** A. It makes the build meet its memory rule on every copy path.
 - **Action:** fix after merge, apply A, because it reaches readers outside the branch that found it.

@@ -50,5 +50,6 @@
   - `plans/follow-ups/production-ingest-timing-not-reviewed.md`: the same measurement. That task reads the production plan traces. Option A here needs the duration of a large first plan, which the load-balancer log gives.
   - `plans/follow-ups/database-connection-budget.md`: the same database. A plan holds one pool connection for its whole transaction, so option C also shortens that hold.
   - `plans/follow-ups/conductive-cloud-build-time-check.md`: the same conductive publish. That run can record the production round-trip time that option A here needs.
+  - `plans/follow-ups/mixed-case-public-html.md`: another part of the same file, `reserve.rs`, whose content type lookup at line 204 that item can move to a shared function. There is no shared cause or fix, so neither item waits for the other.
 - **Recommendation:** C. It removes the round trips for each file at any production round-trip time, so a plan can reach the 60,000-file quota.
 - **Action:** ask the user, because the task message of 2026-11-28 says to stop and report each change outside its scope, and option C changes the plan reservation, which that scope left out.

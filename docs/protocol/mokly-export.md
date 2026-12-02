@@ -133,7 +133,7 @@ file. Output assembly holds the bytes of one resource or public file at a time,
 while it writes that file. It holds at most twice the worker count of rendered
 views, which wait for their turn in route order. The comparison output holds
 at most 16 MiB of before documents that repeat a current document, until it
-knows which ones another before document embeds. It keeps the rest in the
+knows which ones the before side embeds. It keeps the rest in the
 private stage, and no such file enters the output. It keeps a record of each
 written file, its path, size, and digest, until it writes the ownership marker.
 It keeps the catalogue index and the entry details until it fixes the

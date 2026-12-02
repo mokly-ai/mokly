@@ -68,12 +68,12 @@ and link attributes. The first case is the document of a view that carries
 `sameDocument: true` under the
 [entry detail rule](./mokly-shell-delivery.md#entry-detail). The second case is
 the document of a current page or Markdown document whose entry has the same
-path on both sides. A before snapshot stays when any before document embeds it
-through `iframe[src]`, `object[data]`, or `embed[src]`, also inside a `srcdoc`
-document. It also stays when the preview of a removed entry reads it. Decision:
-an embedded document keeps its before snapshot, because a nested frame of a
-before pane loads it as a frame URL on the before side. The current document
-would show the current resources there.
+path on both sides. A before snapshot stays when any before document or copied
+public file embeds it through `iframe[src]`, `frame[src]`, `object[data]`, or
+`embed[src]`, also inside a `srcdoc` document. It also stays when the preview
+of a removed entry reads it. Decision: an embedded document keeps its before
+snapshot, because a nested frame of a before pane loads it as a frame URL on
+the before side. The current document would show the current resources there.
 
 A moved or case-renamed entry keeps every before snapshot, because both cases
 need the same path on both sides. Decision: the rule does not pair the two

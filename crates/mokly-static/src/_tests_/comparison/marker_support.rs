@@ -21,6 +21,25 @@ use super::support::catalogue;
 
 pub(super) const LIGHT: ColorScheme = ColorScheme::Light;
 pub(super) const PUBLIC_HTML: &[u8] = b"<embed src='mokly-generated/public-target/index.html'>";
+const PUBLIC_FILES: [(&str, &[u8]); 5] = [
+    ("wrapper.htm", PUBLIC_HTML),
+    (
+        "bridge.HTML",
+        b"<iframe src='mokly-generated/uppercase-target/index.html'></iframe>",
+    ),
+    (
+        "bridge.shtml",
+        b"<iframe src='mokly-generated/shtml-target/index.html'></iframe>",
+    ),
+    (
+        "frameset.htm",
+        b"<!doctype html><frameset><frame src='mokly-generated/frame-target/index.html'></frameset>",
+    ),
+    (
+        "quoted.css",
+        b"/* <iframe src='mokly-generated/css-target/index.html'></iframe> */",
+    ),
+];
 
 pub(super) fn visual() -> VisualEntry {
     VisualEntry {
@@ -135,10 +154,21 @@ pub(super) fn generation(
                 .returns(vec!["theme.css".to_string()]),
             RenderGenerationMock::public_files
                 .each_call(matching!())
-                .returns(BTreeSet::from(["wrapper.htm".into()])),
+                .returns(
+                    PUBLIC_FILES
+                        .iter()
+                        .map(|&(path, _)| path.to_owned())
+                        .collect::<BTreeSet<_>>(),
+                ),
             RenderGenerationMock::resource_bytes
-                .each_call(matching!("static/wrapper.htm"))
-                .answers(&|_, _| Ok(Some(PUBLIC_HTML.to_vec()))),
+                .each_call(matching!())
+                .answers(&|_, route| {
+                    let path = route.strip_prefix("static/");
+                    let bytes = PUBLIC_FILES
+                        .iter()
+                        .find_map(|&(name, bytes)| (path == Some(name)).then_some(bytes));
+                    Ok(bytes.map(<[u8]>::to_vec))
+                }),
         )),
         ReviewSide::After => Unimock::new(documents),
     }

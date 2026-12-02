@@ -65,7 +65,7 @@ impl<'a> EmbeddedDocuments<'a> {
                 continue;
             };
             let attribute = match element.name.as_str() {
-                "iframe" | "embed" => "src",
+                "iframe" | "frame" | "embed" => "src",
                 "object" => "data",
                 _ => continue,
             };

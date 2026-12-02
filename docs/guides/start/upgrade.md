@@ -271,17 +271,19 @@ from `mokly-viewer/diffs/generations/{generation}/`. The after pane fetches the
 current page under `static/mokly-generated/`.
 
 The generation stores before snapshots for documents that other before
-documents embed. It also stores them for moved, renamed, and removed entries.
-For other views, pages, and Markdown documents, Mokly omits the before
-snapshot when both sides render the same document bytes. The generation holds
-all before stylesheets, assets, and public files.
+documents or public files embed. It also stores them for moved, renamed, and
+removed entries. For other views, pages, and Markdown documents, Mokly omits
+the before snapshot when both sides render the same document bytes. The
+generation holds all before stylesheets, assets, and public files.
 
 The catalogue uses index version 9 and entry detail version 4. A view with
 `sameDocument: true` has matching document bytes.
 
-An earlier viewer requests missing snapshots when it opens a comparison from
-a catalogue that this release builds. It shows "The comparison could not be
-loaded."
+An earlier viewer shows "The comparison could not be loaded." when it
+requests a snapshot that this release omits. It requests an after snapshot for
+every view except a removed one. Comparisons of removed components and
+variants still load. They read only the before snapshots of removed entries,
+which the generation keeps.
 
 - When you upgrade the CLI, upgrade `@mokly/viewer` in each embedding
   application to the same release.

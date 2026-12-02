@@ -6,7 +6,10 @@
   `calummoore/startup-performance-optimization`: an outside-scope note,
   finding 3, and a new problem of its check. Updated on 2026-12-02, when the
   branch `calummoore/comparison-copies-by-reference-nvrk` gave the static
-  build its own scan of embedded documents.
+  build its own scan of embedded documents. Updated again on 2026-12-02 after
+  the review of that branch: the scan reads copied public files of any name
+  and counts `frame[src]`, and option C names the lowercase HTML test of the
+  closure.
 - **Location:** `crates/mokly-graph/src/closure_walk.rs:75-79`,
   `crates/mokly-server/src/comparison_capture.rs:181`,
   `crates/mokly-server/src/comparison_files.rs:84-92`,
@@ -45,12 +48,16 @@
     `crates/mokly-server/src/comparison_files.rs:84-92`.
   - A static build writes no after snapshot. It skips a before snapshot
     whose bytes equal its current page. It keeps each document that a before
-    document embeds through `iframe[src]`, `object[data]`, or `embed[src]`,
-    also inside a `srcdoc` document.
-    `docs/protocol/mokly-comparison-serving.md:71-76` requires this.
-  - The static build finds these documents with its own scan of the before
-    documents and the public HTML files, in
-    `crates/mokly-static/src/comparison_embeds.rs`, not with the closure.
+    document or a copied public file embeds through `iframe[src]`,
+    `frame[src]`, `object[data]`, or `embed[src]`, also inside a `srcdoc`
+    document. `docs/protocol/mokly-comparison-serving.md:71-76` requires
+    this.
+  - The static build finds these documents with its own scan, in
+    `crates/mokly-static/src/comparison_embeds.rs`, not with the closure. The
+    scan reads every before document, and every copied public file except
+    the types that a browser never renders as a document: stylesheets,
+    scripts, JSON, plain text, and binary media such as raster images,
+    audio, video, and fonts. It also reads a file whose type it cannot name.
     `static_generation_keeps_only_different_or_required_before_documents` in
     `crates/mokly-static/src/_tests_/comparison/marker_tests.rs:30` tests it.
     So static comparisons still show embedded documents.
@@ -81,8 +88,16 @@
     Static output, Serve capture, Changes evidence, and every snapshot rule
     then use one list of what a pane loads, in place of the static build's
     own scan in `crates/mokly-static/src/comparison_embeds.rs`. This changes
-    the closure rule of `docs/protocol/mokly-public-closure.md`. Effort:
-    Large (estimate).
+    the closure rule of `docs/protocol/mokly-public-closure.md`. The closure
+    reads a public file as HTML only when its name ends in lowercase `.html`
+    or `.htm`, at `crates/mokly-graph/src/resource_edges.rs:27`. So C alone
+    brings back a loss that the static scan fixed: an equal catalogue page
+    that only a public wrapper such as `bridge.HTML` or `bridge.shtml` embeds
+    loses its before snapshot, and the wrapper's nested frame shows a
+    missing page in the before pane. C needs the fix of
+    [mixed-case-public-html.md](./mixed-case-public-html.md) first: its
+    option D, or its option C with `.shtml` in its list. Its option B leaves
+    `.shtml` files unwalked. Effort: Large (estimate).
 - **Left out:** A new build error for embedded catalogue documents. It
   breaks an input that `url_tests.rs:91` tests.
 - **Wider fix:** C. One list of loaded files serves every writer and every
@@ -99,6 +114,27 @@
     `crates/mokly-server/src/comparison_capture.rs:177`. Option B here
     changes the loop at line 181 after that read, and option C changes the
     closure walk. Neither item waits for the other.
+  - [mixed-case-public-html.md](./mixed-case-public-html.md): the closure's
+    lowercase HTML test at `crates/mokly-graph/src/resource_edges.rs:27` and
+    `crates/mokly-graph/src/closure_target.rs:69`. Option C here waits for
+    its option D, or its option C with `.shtml` in its list, or it drops the
+    nested pages of mixed-case public wrappers.
+  - [background-base-render-pool.md](./background-base-render-pool.md): it
+    names `capture_side` in `crates/mokly-server/src/comparison_capture.rs`,
+    the function whose loop at line 181 option B here changes. Neither item
+    waits for the other.
+  - [marker-reads-head-twice.md](./marker-reads-head-twice.md): its options C
+    and E change the document loop of `write_before`, whose embed scan at
+    `crates/mokly-static/src/comparison_files.rs:44` option C here replaces.
+    They also change the `head_reads` assertion of
+    `static_generation_keeps_only_different_or_required_before_documents`,
+    which this item names. Neither item waits for the other.
+  - [css-evidence-skips-frame-documents.md](./css-evidence-skips-frame-documents.md):
+    the CSS evidence reads embedded documents with its own element list, at
+    `crates/mokly-compare/src/css_documents.rs:51`, which leaves out `frame`.
+    Its option C adds one shared list of the elements that load an embedded
+    document, which option C here can use for its edges "by element kind".
+    Neither item waits for the other.
 - **Recommendation:** C. It fixes Serve and Changes evidence, and it gives
   the static build one list of what a pane loads. B fixes Serve alone
   without a protocol change.

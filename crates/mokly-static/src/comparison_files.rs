@@ -70,7 +70,7 @@ pub(crate) fn write_before(
         let Some(bytes) = graph(generation.resource_bytes(&route))? else {
             return Err(Error::Invalid { path: route });
         };
-        if path.ends_with(".html") || path.ends_with(".htm") {
+        if public_file_may_embed_documents(&path) {
             embedded.collect_html(&route, &bytes);
         }
         writer.write(
@@ -79,6 +79,30 @@ pub(crate) fn write_before(
         )?;
     }
     deferred.write_embedded(&embedded, writer)
+}
+
+/// Scan unknown types because a static host can serve them as documents.
+fn public_file_may_embed_documents(path: &str) -> bool {
+    let Some(mime) = mime_guess::from_path(path).first() else {
+        return true;
+    };
+    match mime.essence_str() {
+        "image/svg+xml" => true,
+        "text/css"
+        | "text/plain"
+        | "text/javascript"
+        | "application/javascript"
+        | "application/json"
+        | "application/json5"
+        | "application/hjson"
+        | "application/vnd.ms-fontobject" => false,
+        kind => {
+            !matches!(mime.type_().as_str(), "image" | "audio" | "video" | "font")
+                && !kind.ends_with("+json")
+                && !kind.starts_with("application/font-")
+                && !kind.starts_with("application/x-font-")
+        }
+    }
 }
 
 pub(crate) fn generated_snapshot_path(route: &str) -> String {

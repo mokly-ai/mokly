@@ -125,6 +125,7 @@
 - **Related:**
   - `plans/follow-ups/head-capture-overflow-renders-twice.md`: its option B changes `capture_with_bound` and `CapturedGeneration::render`, which this item names.
   - `plans/follow-ups/detail-view-match-copies.md`: it moves the view match at `projection_removed.rs:97` that this item's function holds.
+  - `plans/follow-ups/marker-reads-head-twice.md`: its option D adds a cancellation check at the start of `CapturedGeneration::comparison_document`, which this item names. Neither item waits for the other.
 - **Recommendation:** C. It removes the restore and keeps every check and
   error of the current reads. B is simpler, and it gives a base without a
   capture the checks of a captured base. Choose B if the user accepts that

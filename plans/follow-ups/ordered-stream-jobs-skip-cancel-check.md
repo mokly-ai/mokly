@@ -103,6 +103,10 @@
     `prefetch_tasks`, which C wraps.
   - `plans/follow-ups/ordered-results-helper.md`: its helper owns the stream
     results, so it can host the stop skip of C.
+  - `plans/follow-ups/marker-reads-head-twice.md`: its options C and E rely on
+    a cancellation check before each read of static assembly. C here moves
+    the check of `Reads::run` into the shared scheduler, so that check stays.
+    Neither item waits for the other.
   - `plans/follow-ups/stream-forwarders-untested.md`: both change `RenderWorkers::comparison_stream` and its wrapper forwards.
   - `plans/follow-ups/schedule-comparison-tasks-unused.md`: both edit the comparison task text of `crates/mokly-graph/workers.md`.
 - **Recommendation:** C. The checks then live once in the schedulers, and a

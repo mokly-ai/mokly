@@ -3427,6 +3427,7 @@ dependencies = [
  "dunce",
  "insta",
  "libc",
+ "mime_guess",
  "mokly-catalogue",
  "mokly-compare",
  "mokly-graph",

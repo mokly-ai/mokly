@@ -107,8 +107,8 @@ generation.
     not added, removed, moved, or case-renamed.
   - The before bytes equal the after bytes. The after bytes equal the current
     page without the probe parts.
-  - No before document embeds the document through `iframe`, `object`, or
-    `embed`.
+  - No before document or copied public file embeds the document through
+    `iframe`, `frame`, `object`, or `embed`.
 - Every before stylesheet, asset, and public file, and the two viewer faces
   at `snapshots/mokly-viewer/fonts/`, as today.
 - The details and the previews of the removed entries, as today.
@@ -208,17 +208,28 @@ These are my calls, made on 2026-12-01 under the decision test.
     shares, and it also requires equal retained metadata. Call made on
     2026-12-01, after Cal's answers.
 16. The writer keeps the before copy of each document that any before
-    document embeds through `iframe[src]`, `object[data]`, or `embed[src]`,
-    also inside a `srcdoc` document. This holds also when the embedding
-    document's own copy is skipped, because its current document, presented
-    against the before address, resolves the nested frame on the before side.
-    The writer never skips a route that a removed entry's preview reads. Call
-    made on 2026-12-01, after Cal's answers.
+    document or copied public file embeds through `iframe[src]`, `frame[src]`,
+    `object[data]`, or `embed[src]`, also inside a `srcdoc` document. This
+    holds also when the embedding document's own copy is skipped, because its
+    current document, presented against the before address, resolves the
+    nested frame on the before side. The writer scans every copied public file
+    except the types that a browser never renders as a document: stylesheets,
+    scripts, JSON, plain text, and binary media such as raster images, audio,
+    video, and fonts. It scans a file whose type it cannot name, so an unknown
+    type costs one extra copy, never a broken pane. The writer never skips a
+    route that a removed entry's preview reads. Call made on 2026-12-01, after
+    Cal's answers. Widened on 2026-12-02 after the review: the first scan read
+    only public files whose names end in lowercase `.html` or `.htm`, so it
+    missed a wrapper such as `bridge.HTML`, and it did not count `frame[src]`.
 17. Under decision 2 option A, the pages that state the version rule say that
     the layout of a comparison generation has no number of its own. A viewer
-    that meets a layout that it does not know shows the comparison failure.
-    The upgrade guide tells embedders to upgrade `@mokly/viewer` with the
-    CLI. Call made on 2026-12-01, after Cal's answers.
+    that does not know a layout shows the comparison failure when it requests
+    a pane document that the layout omits. The upgrade guide and the format
+    versions page name the comparisons that still load in an earlier viewer:
+    those of removed components and variants. The upgrade guide tells
+    embedders to upgrade `@mokly/viewer` with the CLI. Call made on
+    2026-12-01, after Cal's answers. Narrowed on 2026-12-02 after the review:
+    the first text gave the failure for every comparison of a new build.
 
 ## Decisions
 
@@ -424,9 +435,10 @@ behaviour.
 - [x] `mokly-selected-comparisons.md` and the guide
       `docs/guides/catalogue/changes.md`: a static build reads its after
       documents from the current documents.
-- [ ] Run `npm run format:check`, `npm test -- tests/markdown_links.test.ts`,
+- [x] Run `npm run format:check`, `npm test -- tests/markdown_links.test.ts`,
       and `cargo xtask check --suite repository`. Evidence:
-      `.context/comparison-copies-by-reference/m1-checks.md`.
+      `.context/comparison-copies-by-reference/m1-checks.md`. The repository
+      suite stopped on a full disk here, and it passed in Milestone 2.
 
 ## Milestone 2: Pinned after panes read the current page
 
@@ -574,15 +586,16 @@ Evidence: `.context/comparison-copies-by-reference/m6-checks.md`.
 
 Depends on: every other milestone
 
-- [ ] Measure the example build with the base equal to `HEAD` and with an
+- [x] Measure the example build with the base equal to `HEAD` and with an
       older base. Save the evidence under
       `.context/comparison-copies-by-reference/`. Put the numbers in the pull
       request description.
-- [ ] Smoke-test the compare modes and a removed entry of a static build in a
+- [x] Smoke-test the compare modes and a removed entry of a static build in a
       browser. Save the screenshots under
       `.context/comparison-copies-by-reference/`.
-- [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
-- [ ] Commit with Conventional Commits and push the branch.
+- [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
+      Evidence: `.context/comparison-copies-by-reference/gate/summary.txt`.
+- [x] Commit with Conventional Commits and push the branch.
 - [ ] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings, then
       apply the fix rule: fix the `fix now` findings, record follow-up items
