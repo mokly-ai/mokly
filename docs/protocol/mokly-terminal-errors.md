@@ -180,8 +180,9 @@ values and the original typed error are unchanged outside this presentation
 layer.
 
 Private publication-directory allocation failures use `export-invalid`. The
-plain line names the temporary root and says to set `TMPDIR`, or `TMP` on
-Windows, to a writable directory outside the checkout. Rich output uses headline
+plain line names the system temporary directory, the last directory that
+`publish` tries, and says to set `TMPDIR`, or `TMP` on Windows, to a writable
+directory outside the checkout. Rich output uses headline
 `The publish build directory could not be prepared.`, the temporary-root
 detail, and that same hint once. A missing Git checkout or committed HEAD
 uses `git-failed` with `Publish requires a Git checkout with a committed HEAD.`

@@ -118,6 +118,36 @@
   - `plans/follow-ups/publish-cleanup-waits-for-reads.md`: the same private
     directory of publish. That item makes its cleanup wait for abandoned
     reads.
+  - `plans/follow-ups/empty-tmpdir-puts-scratch-in-checkout.md`: the same
+    writers and the same section No Writes. With an empty `TMPDIR`, `build`
+    and `serve` put these entries in the working directory. That item keeps
+    them outside the repository, where the rule of this item places them.
+  - `plans/follow-ups/git-conversion-directory-follows-umask.md`: the same
+    `mokly-git-converted-` directory. The Background here calls it private,
+    after its code comment, but its mode follows the umask until that item
+    lands.
+  - `plans/follow-ups/publish-private-directory-mode-unchecked.md`: the same
+    private directory of publish. Its option B can move the build away from
+    an explicit `TMPDIR`, which changes where this rule says that publish
+    writes.
+  - `plans/follow-ups/windows-shared-tmp-exposes-publish-build.md`: the same
+    private directory of publish and the same section CLI of
+    `docs/protocol/mokly-upload.md`. Its options add a Windows rule for the
+    access to that directory.
+  - `plans/follow-ups/git-scratch-inside-checkout.md`: the same Git writers
+    and the same section No Writes. Its option D converts each batch inside
+    the cache stage and salts the filter key with a random value, so the Git
+    writers then leave the system temporary directory. Option E here must
+    name the writers that remain.
+  - `plans/follow-ups/publish-retention-protocol-promise.md`: the same
+    sentence of the section CLI of `docs/protocol/mokly-upload.md`, "A failed
+    or cancelled upload retains the whole private directory.", which the
+    Background here quotes. Its option A replaces that sentence with the
+    retention rule, so the quote here must follow.
+  - `plans/follow-ups/yarn-wrapper-inside-checkout.md`: the same section No
+    Writes. A Yarn Classic base install with scripts leaves a `yarn--*`
+    directory in the system temporary directory, which the rule here does not
+    name. Its option B moves that directory into the install entry.
 - **Recommendation:** C. It states one rule that is true for every current
   writer, and the owner pages already give each lifetime. D does not name the
   Git and publish writers, so it cannot replace C, and it fits with the item
