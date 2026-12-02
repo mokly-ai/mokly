@@ -21,5 +21,6 @@
 - **Left out:** Passing the storage into each function as a parameter: it adds a parameter at every call site and still needs a default guard, so option B is better on every point. A shared helper for `localStorage` only: it leaves the two `sessionStorage` copies, so option B is better on every point.
 - **Wider fix:** B. Every storage user takes the one helper.
 - **Previous examples:** `browserStorage()` in `navigation/github-flow.ts:56-63` and `navigation/desktop-sign-in.ts:24-31`, and `deviceStorage()` in `theme/choice.ts:16-23`, which each repeat the guard.
+- **Related:** `plans/follow-ups/site-copies-app-signals-by-hand.md`, same code: its fix moves the signed-in key's constants out of `signed-in-flag.ts` into a module with no imports, which this item's storage import must not reach.
 - **Recommendation:** B. One helper removes the repeated guard from all five modules.
 - **Action:** fix after merge, apply B, because it changes modules outside the signed-in key change.

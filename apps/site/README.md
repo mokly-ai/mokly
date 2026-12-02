@@ -66,12 +66,12 @@ the visible tree, and a scroll spy marks the section in view.
 Every page ends with the footer, the last frame on the canvas: the brand, the
 open-source line and the Light and Dark scheme control beside the Product and
 Legal links, with the design file's status bar under the frame. The scheme
-island leads every page head as a classic, blocking script. Before the first
-paint it sets the root's `data-color-scheme` from this view's `?scheme=`, else
-from the choice kept in `localStorage`, and with neither the page follows the
-system scheme. It then runs the control: a choice applies at once and is
-kept, and the parameter is never kept or added to a link. Without script the
-control does not show.
+island runs in the classic, blocking script that leads every page head. Before
+the first paint it sets the root's `data-color-scheme` from this view's
+`?scheme=`, else from the choice kept in `localStorage`, and with neither the
+page follows the system scheme. It then runs the control: a choice applies at
+once and is kept, and the parameter is never kept or added to a link. Without
+script the control does not show.
 
 The site consumes the private `@mokly-cloud/tokens` package from the npm workspace
 directly and emits its responsive CSS scoped per color scheme; site styles use
@@ -359,7 +359,7 @@ Pages project and attach the domain are in the
 - `src/components/dialog-backdrop.ts` — `closeOnBackdrop`, which the menu, the tree sheet and docs search share. Each dialog has `closedby="any"`, and where the browser lacks it, `closeOnBackdrop` closes the dialog on a press that starts and ends outside the dialog's box. `tests/browser/menu.spec.ts` checks it in a page without `closedby`.
 - `src/components/Footer.astro`, `SchemeControl.astro` and `StatusBar.astro` — the footer frame of every page, the Light and Dark control in its brand column, and the depicted status bar under the frame.
 - `src/components/signed-in-island.js` — the signed-in island, a checked classic script that `src/layouts/Site.astro` emits before the scheme island in the home's head script only: when the app's `mokly.signed-in` key is `1`, the navigation is new and the referrer is empty or from another origin, it hides the root and replaces the address with `/dashboard`. `tests/signed_in_island.test.ts` runs this file in `node:vm`.
-- `src/components/scheme-island.js` — the scheme island, a checked classic script that `src/layouts/Site.astro` emits first in every page head: it applies `?scheme=` or the choice kept under `mokly.site.scheme` in `localStorage` before the first paint, and it runs the scheme control. `tests/scheme_island.test.ts` runs this file in `node:vm` against the stub page of `tests/helpers/scheme-island.ts`.
+- `src/components/scheme-island.js` — the scheme island, a checked classic script that `src/layouts/Site.astro` emits in every page head, after the signed-in island on the home: it applies `?scheme=` or the choice kept under `mokly.site.scheme` in `localStorage` before the first paint, and it runs the scheme control. `tests/scheme_island.test.ts` runs this file in `node:vm` against the stub page of `tests/helpers/scheme-island.ts`.
 - The shared Canvas parts, each documented in its own comment: `Icon.astro` with the `icons.ts` drawings, `Mark.astro`, `Brand.astro`, `Button.astro`, `Chip.astro`, `Kicker.astro`, `SectionBox.astro`, `FrameLabel.astro`, `Selection.astro`, `SizeTag.astro`, `Redline.astro`, `PageFrame.astro`, which frames a document with a `FrameLabel` and a `Selection` and, given `measure`, a size tag of the sheet, and `Avatar.astro`, `Presence.astro` and `Cursor.astro` with the people of `people.ts`, all under `src/components/`. A `Selection`, `SizeTag` or `Redline` that measures a part renders `Measurements.astro`, which loads the measurements island: `measurements-island.ts` calls `startMeasurements` of `measurements.ts`, and `tests/measurements.test.ts` runs it against a stub page.
 - `src/components/Panel.astro`, `PanelRow.astro` and `src/styles/panels.css` — the floating panel with its head, body and optional foot, and its 44px rows, which link with `href` and mark the current row with `aria-current`.
 - `src/components/CodePanel.astro`, `code-lines.ts`, `src/styles/code.css` and `code-tokens.css` — the dark code panel, drawn at build time from typed lines of syntax tokens, with tabs, line numbers, a prompt, lit and dimmed lines and a foot, without a Copy control or a script.
