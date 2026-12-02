@@ -20,5 +20,6 @@
 - **Left out:** Reserve the refusal's height at rest. Every form would carry empty space.
 - **Wider fix:** None.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/agent-pool-drawn-before-the-app.md` adds the Save limit write, whose refused form offers Try again. The answer to this item decides what the refused Save limit shows during its retry.
 - **Recommendation:** B. It keeps the control in place, as Write in progress asks, and the old cause stays until the new answer replaces it.
 - **Action:** ask the user, because B changes visible behaviour that no requirement states.

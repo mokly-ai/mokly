@@ -1,5 +1,7 @@
 # Stripe Billing Catalogue
 
+Status: The catalogue has no agent overage price yet. The [usage pools and overage milestone](../../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) adds its identity, its reconciliation and its runtime check.
+
 This contract owns the Stripe identity of Mokly's plan catalogue, its reconciliation,
 and runtime lookup-key resolution. [Billing](./billing.md) owns plans, prices,
 the trial, and the pinned Stripe API version; [Billing workers](./billing-workers.md)
@@ -27,6 +29,9 @@ Keys are unique by identity across the table; repeated `mokly_team` cells refer
 to one product, and the free plan has no Stripe object. Stripe products have no
 lookup key, so product identity is `metadata[mokly_lookup_key]`; price identity
 is Stripe's `lookup_key`.
+
+Agent overage bills through one metered price, as
+[Billing](./billing.md#agent-pools) defines. The seat prices stay licensed.
 
 The typed catalogue, these tables and Billing's tables are the one source of
 the catalogue. A separate JSON catalogue file was rejected, because it would be

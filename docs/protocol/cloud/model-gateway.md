@@ -1,0 +1,59 @@
+# Model Gateway
+
+Status: Mokly serves no model gateway yet. The [model gateway milestone](../../../plans/agents-panel.md#milestone-8-model-gateway) serves it.
+
+The model gateway stands between the agent of a session and the model
+provider. It is the `runner-sidecar` gateway of
+[`Firna-AI/agent-runner`](https://github.com/Firna-AI/agent-runner), which the
+API serves. The agent-runner
+[credential sidecar](https://github.com/Firna-AI/agent-runner/blob/3c9502b5994ec7762280ec4e33a19682bbd0ee03/docs/credential-sidecar.md)
+page owns the turn credential, the format of the turn token, the checks of
+each request and the gateway routes. Its
+[sidecar stores](https://github.com/Firna-AI/agent-runner/blob/3c9502b5994ec7762280ec4e33a19682bbd0ee03/docs/sidecar-stores.md)
+page owns the refresh of logins, turn revocation and the guarantees of a
+store, and its
+[model usage](https://github.com/Firna-AI/agent-runner/blob/3c9502b5994ec7762280ec4e33a19682bbd0ee03/docs/model-usage.md)
+page owns the usage records. This page holds only Mokly's rules.
+[Agent logins](./agent-logins.md) owns the logins, and
+[Agent usage](./agent-usage.md) what the gateway meters.
+
+No login enters a Mokly sandbox. The gateway adds the login to each model
+request, and the sandbox holds only a turn token, which works only on the
+gateway routes and only while its turn runs. Decision: a token for each turn,
+rather than a login in the sandbox for the whole session, or a token for each
+session, which would also work in later turns.
+
+## Where Logins Live
+
+- The gateway reads the logins of [Agent logins](./agent-logins.md) and
+  Mokly's own API keys from Mokly's database, which every API replica shares.
+- Its login store and its revocation store keep each
+  [guarantee of a store](https://github.com/Firna-AI/agent-runner/blob/3c9502b5994ec7762280ec4e33a19682bbd0ee03/docs/sidecar-stores.md#guarantees-of-a-store)
+  across every API replica.
+
+## Turn Tokens
+
+- The API signs one turn token for each turn with an Ed25519 key, in the
+  format of the agent-runner
+  [turn token](https://github.com/Firna-AI/agent-runner/blob/3c9502b5994ec7762280ec4e33a19682bbd0ee03/docs/credential-sidecar.md#the-turn-token).
+- The expiry of a turn token covers the longest turn that a session allows,
+  so a turn never outlives its token.
+- The API rotates its signing key with two key IDs at a time, so a rotation
+  stops no running turn.
+- At turn end the runner revokes the turn token. The gateway also refuses a
+  request whose turn no longer runs in Mokly's records, so a lost revoke call
+  leaves no usable token.
+- A turn credential carries no Git credential route, so the agent gets no
+  GitHub token.
+
+## Services
+
+- The API serves the gateway on a Kubernetes Service of its own, apart from
+  the REST API, with a request timeout that covers the longest model answer.
+
+## Metering
+
+- The gateway reports the usage of each answer on Mokly credits, as
+  [Agent usage](./agent-usage.md#the-meter) defines.
+- When the Mokly credits of a turn are spent, the gateway refuses the turn's
+  next model request, as [Agent usage](./agent-usage.md#spent-pools) defines.

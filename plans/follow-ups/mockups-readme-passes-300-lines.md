@@ -72,6 +72,7 @@
 - **Previous examples:** The combine branch `calummoore/combine-mokly-cloud-into-repo-704s` split every app test file of the same class to 300 lines or fewer, and deleted their follow-up item. Commit [`88668a4b`](https://github.com/mokly-ai/mokly-cloud/commit/88668a4b71a9a1a83d2ce6c4554d1c8c2a553752), from PR #122 merged on 2026-11-04, fixed a case of the same class in `docs/mockups/composition.md` and `apps/mockups/README.md`. It removed repeated mechanics from those guides and kept each fact in its home, mostly a code doc comment.
 - **Related:** The list below gives the links.
   - `plans/follow-ups/changed-files-have-no-length-check.md`, shared wider fix. It names this item as a current case of its class.
+  - `plans/follow-ups/agent-control-drawn-before-the-app.md`, same file. Its option A corrects two lines of the Key Code section that this item rewrites, where they name `docs/mockups/styles/product/viewer-agent.css`.
 - **Recommendation:** D. It moves the README toward the approximate 200-line target. It uses moves like A and leaves about 215 lines against about 245 for B. The recommendation was B before the options check of 2026-11-03.
 - **Action:** ask the user, because the user asked to decide these choices: the approval of 2026-11-03 applied A and kept B and C for the user, and D and E each include B.
 

@@ -1,5 +1,7 @@
 # Settings Dialog
 
+Status: The Agents panes do not exist yet. The [login panes milestone](../../../plans/agents-panel.md#milestone-7-login-panes) adds them.
+
 Settings for the account, the workspace and the project are panes of one
 dialog layered over the viewer the user is in, in the `settings` slot of the
 [package host](./viewer-host.md#package-host). Opening settings never
@@ -101,21 +103,25 @@ preserves byte for byte.
 
 ## Sections And Panes
 
-| Section   | Pane        | Contents                                                                     |
-| --------- | ----------- | ---------------------------------------------------------------------------- |
-| You       | `account`   | Name, email, GitHub connection, sign out                                     |
-| Workspace | `workspace` | Name, plan, slug/address, GitHub accounts fact, projects overview            |
-| Workspace | `github`    | GitHub accounts, account actions and connection states                       |
-| Workspace | `members`   | Members and roles, pending invitations, invite form, member details          |
-| Workspace | `billing`   | Plan, seats in use, renewal and trial facts, Upgrade to Team, Manage billing |
-| Project   | `project`   | Name, slug/address, repository and config path, visibility, Automatic builds |
-| Project   | `tokens`    | Publishing tokens, a three-dot row menu, modal create/reveal/revoke          |
-| Project   | `access`    | Inherited workspace access and project grants                                |
-| Project   | `danger`    | Delete project with name confirmation                                        |
+| Section   | Pane               | Contents                                                                                     |
+| --------- | ------------------ | -------------------------------------------------------------------------------------------- |
+| You       | `account`          | Name, email, GitHub connection, sign out                                                     |
+| You       | `agents`           | The member's own logins for Claude and Codex                                                 |
+| Workspace | `workspace`        | Name, plan, slug/address, GitHub accounts fact, projects overview                            |
+| Workspace | `github`           | GitHub accounts, account actions and connection states                                       |
+| Workspace | `members`          | Members and roles, pending invitations, invite form, member details                          |
+| Workspace | `workspace-agents` | The workspace's logins for Claude and Codex                                                  |
+| Workspace | `billing`          | Plan, seats in use, renewal and trial facts, the agent pool, Upgrade to Team, Manage billing |
+| Project   | `project`          | Name, slug/address, repository and config path, visibility, Automatic builds                 |
+| Project   | `tokens`           | Publishing tokens, a three-dot row menu, modal create/reveal/revoke                          |
+| Project   | `access`           | Inherited workspace access and project grants                                                |
+| Project   | `danger`           | Delete project with name confirmation                                                        |
 
 Repository and config path are read-only. The `project` pane's Automatic
 builds switch is defined in
 [Viewer build navigation](./viewer-build-navigation.md#project-setting-and-onboarding).
+The rail is one group for each section, named by the section, so that
+assistive technology tells the two Agents panes apart.
 
 The Workspace pane's **GitHub accounts** fact row and its administrator-only
 **Manage** action follow the rules in [GitHub accounts](./settings-dialog-github.md).
@@ -135,6 +141,21 @@ canonical slug routes, but sees no Workspace or Members pane: the
 workspace slug carried by a project is navigation data, not workspace
 access.
 
+### Agents Panes
+
+The two Agents panes hold the [agent logins](./agent-logins.md): `agents` the
+member's own, and `workspace-agents` the workspace's. Each lists Claude and
+Codex under **Logins**, each with the kind of its login and a three-dot menu
+with **Replace** and **Remove**, or with "Not connected" and **Connect**.
+`agents` says "Your sessions use these first.", and `workspace-agents` says
+"Members without a login of their own use these, then Mokly credits.".
+**Connect** opens a modal titled "Connect {agent}", with a switch of the kinds
+of login that the pane offers and the form of the chosen kind. The
+`workspace-agents` pane offers an API key and an own endpoint. Members and
+reviewers read it with no Connect, Replace or Remove, because the rule above
+keeps credential actions from them. The panes wait with "Loading logins", and
+a failed read says "Logins couldn’t load".
+
 ## URL Grammar
 
 Desktop addresses the dialog with a `settings` query parameter on any product
@@ -149,18 +170,20 @@ protocol; the parameter never carries credentials and its query is never
 decoded or serialized as part of a settings handoff.
 Mobile and the durable deep-link form use routes:
 
-| Route                                  | Pane           |
-| -------------------------------------- | -------------- |
-| `/settings`                            | Settings index |
-| `/settings/account`                    | `account`      |
-| `/:workspace/-/settings`               | `workspace`    |
-| `/:workspace/-/settings/github`        | `github`       |
-| `/:workspace/-/settings/members`       | `members`      |
-| `/:workspace/-/settings/billing`       | `billing`      |
-| `/:workspace/:project/settings`        | `project`      |
-| `/:workspace/:project/settings/tokens` | `tokens`       |
-| `/:workspace/:project/settings/access` | `access`       |
-| `/:workspace/:project/settings/danger` | `danger`       |
+| Route                                     | Pane               |
+| ----------------------------------------- | ------------------ |
+| `/settings`                               | Settings index     |
+| `/settings/account`                       | `account`          |
+| `/settings/agents`                        | `agents`           |
+| `/:workspace/-/settings`                  | `workspace`        |
+| `/:workspace/-/settings/github`           | `github`           |
+| `/:workspace/-/settings/members`          | `members`          |
+| `/:workspace/-/settings/workspace-agents` | `workspace-agents` |
+| `/:workspace/-/settings/billing`          | `billing`          |
+| `/:workspace/:project/settings`           | `project`          |
+| `/:workspace/:project/settings/tokens`    | `tokens`           |
+| `/:workspace/:project/settings/access`    | `access`           |
+| `/:workspace/:project/settings/danger`    | `danger`           |
 
 On desktop these routes redirect to the project's viewer (the workspace's
 last opened project for workspace routes) with `?settings=` set,

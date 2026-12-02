@@ -19,5 +19,6 @@
 - **Left out:** Keep Share live and let its panel say that nothing is published. It breaks the requirement, which stays.
 - **Wider fix:** B. One rule in the bar makes every drawing follow the requirement.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/agent-control-drawn-before-the-app.md` draws the Agent control first in the same end slot of the bar, before History and Share. Option B here changes how that bar draws Share.
 - **Recommendation:** B. One rule covers every drawing.
 - **Action:** fix after merge, apply B, because it changes every viewer drawing with nothing to share and is older than this branch.

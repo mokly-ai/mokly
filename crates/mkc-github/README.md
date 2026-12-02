@@ -133,7 +133,9 @@ records over loopback HTTP.
 
 ### Related Docs
 
-- [GitHub App](../../docs/protocol/cloud/github-app.md)
+- [GitHub App](../../docs/protocol/cloud/github-app.md) and
+  [GitHub App requests](../../docs/protocol/cloud/github-app-requests.md),
+  which owns the provider requests and the installation token cache
 - [GitHub sign-in](../../docs/protocol/cloud/github-sign-in.md)
 - [Changes check](../../docs/protocol/cloud/changes-check.md)
 - [GitHub App manual smoke](../../docs/ops/github-app-smoke.md)

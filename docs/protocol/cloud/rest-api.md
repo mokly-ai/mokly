@@ -1,5 +1,7 @@
 # REST API
 
+Status: No agent session route exists yet. The [session records milestone](../../../plans/agents-panel.md#milestone-4-session-records-and-rest-api) adds the routes and the refusal of a session start on a private project on Free.
+
 The REST API serves the [OpenAPI 3.1 operations](../../api/openapi.json) under `/v1`.
 The application and published catalogues are served by other origins; this
 API never serves publication HTML.
@@ -28,7 +30,8 @@ UTC strings, and 64-bit integers use JSON numbers below 2^53.
 ## Implemented Surface
 
 [REST API surface](./rest-api-surface.md) defines operation availability and
-resource response requirements.
+resource response requirements. [Agent sessions](./agent-sessions.md#routes)
+defines the routes of agent sessions.
 
 ## Requests And Responses
 
@@ -99,7 +102,7 @@ implemented operation.
 | `github-identity-conflict`     | `already-exists`      | 409  | GitHub identity or verified email conflicts with an existing account link                                                        | —                                        |
 | `github-installation-conflict` | `already-exists`      | 409  | Installation already belongs to another workspace                                                                                | —                                        |
 | `webhook-signature-invalid`    | `unauthenticated`     | 401  | Returned when a GitHub or Stripe delivery signature is malformed, stale or does not verify                                       | —                                        |
-| `plan-required`                | `failed-precondition` | 400  | Private visibility change or `requestBuild` for a private project on Free                                                        | `{requiredPlan: Plan, feature: string}`  |
+| `plan-required`                | `failed-precondition` | 400  | Private visibility change, `requestBuild` or an agent session start for a private project on Free                                | `{requiredPlan: Plan, feature: string}`  |
 | `subscription-active`          | `failed-precondition` | 400  | Returned by Checkout while the workspace's subscription is live                                                                  | —                                        |
 | `upload-unsupported-version`   | `failed-precondition` | 426  | Unsupported upload envelope, ownership marker or catalogue index version                                                         | —                                        |
 | `upload-invalid-bundle`        | `bad-request`         | 400  | Invalid upload framing, artifacts, type or request metadata                                                                      | —                                        |

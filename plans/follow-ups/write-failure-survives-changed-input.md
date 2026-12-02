@@ -25,6 +25,7 @@
 - **Related:** The list below gives the links.
   - `plans/follow-ups/cli-form-create-project-lacks-undo-row.md` adds a row to the same `undoable-writes.ts` table.
   - The confirmation rows in `packages/app/src/_tests_/settings/undoable-writes.ts:257-293` assert the undo rule that this fix changes. `writes.spec.ts:15-43` runs them.
+  - `plans/follow-ups/agent-pool-drawn-before-the-app.md` adds one more `useWrite` call, Save limit, whose refused form keeps the typed limit. This fix changes that call too.
 - **Recommendation:** B. It fixes the property where it lives.
 - **Action:** ask the user, because condition 3 holds: B changes the `useWrite` calls in 25 files, which is Large. No requirement says when a failure leaves after its input changes to another valid value.
 

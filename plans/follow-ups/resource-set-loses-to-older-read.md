@@ -21,5 +21,6 @@
 - **Left out:** Keeping both writers as they are keeps the bug. Waiting for the older read before the wait starts can hold the refresh back without a limit.
 - **Wider fix:** B. Every screen that stores a value with `set` gets the same protection.
 - **Previous examples:** PR #377 fixed the same answer order for session reads with the request sequence (`packages/app/src/session/read-owner.ts`).
+- **Related:** `plans/follow-ups/agent-pool-drawn-before-the-app.md` adds the Save limit write to the Billing pane. If that pane stores the saved limit with the resource's `set`, an older read can replace it, so this fix covers that write too.
 - **Recommendation:** B.
 - **Action:** Fix after merge, apply B.

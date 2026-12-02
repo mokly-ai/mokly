@@ -82,7 +82,9 @@ Change a doc only when a requirement or a decision changes.
   committed templates and checks.
 - [Postmark template synchronization](./email-postmark-sync.md) — trusted
   deployment, server comparison, create/update and credential scope.
-- [GitHub App](./github-app.md) — provider contracts, installations and durable webhooks.
+- [GitHub App](./github-app.md) — provider contracts, installations and durable
+  webhooks; [requests](./github-app-requests.md) owns the provider requests, the
+  token cache, and the commits and pull requests of Publish.
 - [GitHub sign-in](./github-sign-in.md) — PKCE, verified identity linking and sessions.
 - [REST API](./rest-api.md) — the Rust contract source and the reason
   catalogue; the [API surface](./rest-api-surface.md) owns the operations and
@@ -182,8 +184,10 @@ Change a doc only when a requirement or a decision changes.
   publication context and mockups;
   [account menu](./viewer-chrome-account.md) owns the avatar trigger, the
   account menu with Theme, Settings, Docs, Changelog and Sign out, and More's
-  account rows, and
-  [check slot](./viewer-chrome-check.md) owns the check in the Changes tab.
+  account rows,
+  [check slot](./viewer-chrome-check.md) owns the check in the Changes tab, and
+  [agents panel](./viewer-chrome-agent.md) owns the Agent control and the
+  panel beside the stage.
 - [Viewer address state](./viewer-address-state.md) — controlled selection,
   query grammar, alias round trips, panels and browser history.
 - [Viewer read model](./viewer-read-model.md) — visibility, branch/PR/history reads,
@@ -194,7 +198,8 @@ Change a doc only when a requirement or a decision changes.
 - Product inventories: [account](./product-mockups-account.md) with its
   [desktop app](./product-mockups-account-desktop.md) drawings,
   [settings](./product-mockups-settings.md), [viewer](./product-mockups-viewer.md)
-  with its [builds](./product-mockups-viewer-builds.md), and
+  with its [builds](./product-mockups-viewer-builds.md) and its
+  [agents panel](./product-mockups-viewer-agent.md), and
   [Mac app](./product-mockups-mac-app.md).
 - [Product API](../../api/README.md) — the OpenAPI document generated from the
   Rust contract, and its conventions.
@@ -215,6 +220,12 @@ Change a doc only when a requirement or a decision changes.
   [template](./cloud-build-template.md), the
   [build API](./cloud-build-api.md), [viewer cards and output](./viewer-builds.md)
   and [viewer build navigation](./viewer-build-navigation.md).
+- [Agent sessions](./agent-sessions.md) — sessions, turns, roles, limits, the
+  runner link, the notices, the routes and Publish in the panel;
+  [agent logins](./agent-logins.md) owns the stored logins and the login
+  order, the [model gateway](./model-gateway.md) the gateway that adds a
+  login to each model request, and [agent usage](./agent-usage.md) the pools,
+  the meter and the overage.
 - [Retention](./retention.md) — successful publications kept until parent deletion, attempt and grant cleanup, and fenced content collection.
 
 ## Boundary With The Open-Source Protocol

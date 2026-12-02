@@ -1,14 +1,19 @@
 # GitHub App
 
+Status: The App still requests Contents read, and Publish makes no commit yet. The [Publish to the branch milestone](../../../plans/agents-panel.md#milestone-14-publish-to-the-branch) requests Contents write and adds the commits.
+
 The GitHub App gives Mokly Cloud sign-in identity, installation linking,
-repository state, webhooks and check runs. The [architecture](../../architecture/cloud.md)
+repository state, webhooks, check runs and the commits of Publish. The [architecture](../../architecture/cloud.md)
 places the provider and delivery components. [Changes check](./changes-check.md)
 consumes the check-run and repository-state contracts below.
+[GitHub App requests](./github-app-requests.md) owns the provider requests,
+the token cache, and the commits and pull requests of Publish.
 
 ## Registration And Permissions
 
 Register one App per deployment. Repository permissions are Checks **write**,
-Contents **read**, Metadata **read**, and Pull requests **write**. Organization
+Contents **write**, Metadata **read**, and Pull requests **write**. Contents
+write lets Publish commit to the branch of an agent session. Organization
 Members **read** verifies that the connecting user administers the GitHub
 organization. Account Email addresses **read** supplies verified primary email
 for [sign-in](./github-sign-in.md). Subscribe to `installation`,
@@ -122,32 +127,6 @@ bound to the workspace before cascading local resources, preserving projects
 in workspaces that previously disconnected from the same installation.
 Repository removal disables new provider-backed operations without deleting
 project history.
-
-## Provider Requests And Token Cache
-
-Requests use `Accept: application/vnd.github+json`, a Mokly User-Agent and
-`X-GitHub-Api-Version: 2022-11-28`. REST paths escape individual segments;
-pagination requests 100 rows and follows a bounded page count without following
-untrusted absolute URLs. Responses are bounded to 8 MiB and requests to 30 seconds.
-
-RS256 App JWTs use the configured client ID as issuer, `iat = now - 60 seconds`
-and `exp = now + 9 minutes`. An installation token is reused until 60 seconds
-before the provider's `expires_at`, and concurrent misses never issue duplicate
-tokens. Failed/expired tokens are never cached. Uninstall, suspension and
-disconnect invalidate the cached token. A provider 401 invalidates it and
-retries once with a fresh token. Each build attempt requires a new installation
-token with `repository_ids: [repository ID]` and
-`permissions: {contents: "read"}`. It bypasses the cache and shared refresh lock.
-GitHub adds Metadata read implicitly. No other repository permission is requested.
-
-Primary exhaustion uses `X-RateLimit-Remaining: 0` and `X-RateLimit-Reset`.
-Secondary 403/429 uses `Retry-After`; absent that header, wait at least 60
-seconds. Permission 403 responses are distinguished from rate limits by the
-documented response fields/headers, never string matching arbitrary errors.
-Honor the later of reset and retry deadlines. Retry one explicit rate-limit
-rejection when the delay is at most 60 seconds; otherwise return the typed
-delay. Do not retry uncertain transport failures for create operations.
-Durable handlers schedule their own bounded retries.
 
 ## Delivery Acceptance And Recovery
 

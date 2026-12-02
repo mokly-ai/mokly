@@ -850,29 +850,36 @@ The check logs and the smoke-test screenshots are in
 
 Depends on: 1
 
-- [ ] Write `docs/protocol/cloud/agent-sessions.md` with a status line:
-      sessions, turns, roles, limits, the runner link, the notices, and
-      Publish.
-- [ ] Write `docs/protocol/cloud/agent-logins.md` and
-      `docs/protocol/cloud/model-gateway.md` with status lines. They state
-      only Mokly's rules: where logins live, the turn token expiry, and the
-      Services. They link the agent-runner docs for the protocol, the token
-      format and the routes.
-- [ ] Add Contents write and the commit rules to `github-app.md`.
-- [ ] Add the agent control and the `sidePanel` use to `viewer-chrome.md`,
-      and the login panes to `settings-dialog.md`. The compact bar keeps the
-      agent glyph before More.
-- [ ] List the agents panel drawings in `product-mockups-viewer.md`, and the
-      Agents panes and the agent pool in `product-mockups-settings.md`. Say
-      in `mockups.md` that the panel's composer draws `design/textarea`.
-- [ ] Add the session routes to `rest-api.md`, and the sessions to
+- [ ] Add to `docs/protocol/cloud/agent-sessions.md`, which holds the rest
+      of its TODO: when a session ends, who can end it, its route, and which
+      sessions count as active for the limit of two (decision 31), what
+      Update session does with commits that overlap the session's change
+      (decision 32), and whether Publish works after a Free pool runs out
+      (decision 33).
+- [ ] Add to `docs/protocol/cloud/agent-logins.md`, which holds the rest of
+      its TODO with `model-gateway.md`: the kinds of a personal login, and
+      the logins that each kind of machine uses (decision 15). Add the same
+      kinds to the member's Agents pane in `settings-dialog.md`.
+- [x] Add Contents write and the commit rules to `github-app.md`.
+- [ ] Add to `viewer-chrome.md`, which holds the agent control and the
+      `sidePanel` use, whether the viewer closes its own right panel while
+      the agents panel is open (decision 30). The login panes are in
+      `settings-dialog.md`, and the compact bar keeps the agent glyph before
+      More.
+- [ ] List the Connect drawings of the member's Agents pane in
+      `product-mockups-settings.md`, with the kinds of login that decision 15
+      keeps. The rest of this TODO is done.
+- [x] Add the session routes to `rest-api.md`, and the sessions to
       `docs/architecture/cloud.md`.
-- [ ] Write `docs/protocol/cloud/agent-usage.md` with a status line: the
+- [x] Write `docs/protocol/cloud/agent-usage.md` with a status line: the
       pools, the meter, the overage, and the login order.
-- [ ] Add the pools, the metered overage price, and the Free gate of
-      decision 16 to `billing.md`, `billing-plan-gates.md`,
-      `billing-catalogue.md` and `site-pricing.md`.
-- [ ] Update `docs/product-direction.md` phase 3 to name
+- [ ] Add the Stripe identity, the reconciliation and the runtime check of
+      the metered overage price to `billing-catalogue.md`. They wait for a
+      decision on that price's Stripe objects. The pools, the metered price
+      and the Free gate of decision 16 are in `billing.md`,
+      `billing-plan-gates.md`, `billing-catalogue.md` and `site-pricing.md`,
+      without the amounts of decision 17, which Milestone 19 writes.
+- [x] Update `docs/product-direction.md` phase 3 to name
       `Firna-AI/agent-runner`.
 
 ## Milestone 3: Changes to the agent-runner repository

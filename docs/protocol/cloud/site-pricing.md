@@ -1,9 +1,12 @@
 # Site Pricing
 
+Status: The pricing page has no Agents group yet. The [usage pools and overage milestone](../../../plans/agents-panel.md#milestone-19-usage-pools-and-overage) adds it with the pool amounts.
+
 This is the pricing-page sub-contract of [Site](./site.md).
 [Billing](./billing.md) owns every plan fact: the plans, the seat kinds and the
-roles that hold them, the prices, the currency, tax and the trial.
-[Billing plan gates](./billing-plan-gates.md) owns what each plan allows. The
+roles that hold them, the prices, the currency, tax, the trial and the agent
+pools. [Billing plan gates](./billing-plan-gates.md) owns what each plan
+allows, and [Agent usage](./agent-usage.md) the rules of the pools. The
 page states those facts in reader words and states no plan fact of its own.
 [Site design](./site-design.md) owns its look.
 
@@ -44,11 +47,17 @@ what it holds:
 
 **Comparison**: the heading `Compare the plans.` and a table with one column
 for each plan, under its product line, and one row for each property. The rows
-form four groups: Open source, Mokly Cloud, People and Billing. Each value
-states a fact of [Billing](./billing.md), of
-[Billing plan gates](./billing-plan-gates.md) or of the MIT-licensed Mokly CLI.
+form five groups: Open source, Mokly Cloud, Agents, People and Billing. Each
+value states a fact of [Billing](./billing.md), of
+[Billing plan gates](./billing-plan-gates.md), of
+[Agent usage](./agent-usage.md) or of the MIT-licensed Mokly CLI.
 A check reads to assistive technology as "Included", and a dash as "Not
 included". The table keeps its row and column semantics at every width.
+The Agents group states, for Free and Team, which projects run agent
+sessions, the session minutes, the Mokly credits with Free's trial credit,
+Team's overage at list price up to a limit that an owner sets, and the use of
+the reader's own model logins. The plans above the comparison state no agent
+fact.
 
 **Questions**: the heading `Questions, resolved.`, then **Read Plans and
 billing →**, which opens the Plans and billing docs page at

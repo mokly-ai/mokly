@@ -45,7 +45,10 @@ the `⌘K` hint. The cloud controls take the looks of [Viewer
 compositions](./folio-viewer.md#compositions), in the ready drawing and in the
 cloud's own bar alike: the project switcher led by its workspace in muted ink,
 the publication pill, History with its history glyph, Share, the avatar, and
-More with its chevron. The layout also holds the catalogue navigation and the
+More with its chevron. The ready drawing's bar also leads its end slot with
+Agent and its agent glyph, which the cloud's own bar does not draw, as
+[Viewer chrome: agents panel](./viewer-chrome-agent.md#agent-control) says.
+The layout also holds the catalogue navigation and the
 workspace on the canvas. A desktop drawing's canvas shows the current screen's
 section with its frames, Desktop beside Mobile and Light above Dark, the zoom
 pill, and the right panel with Inspect and Changes. A phone drawing shows the
@@ -206,3 +209,8 @@ The drawing and the app use the same version-failure card.
 
 The build drawings and the stage cards around them are in
 [Product mockups: viewer builds](./product-mockups-viewer-builds.md).
+
+## Agents Panel
+
+The drawings of the agents panel beside the ready viewer are in
+[Product mockups: agents panel](./product-mockups-viewer-agent.md).

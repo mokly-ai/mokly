@@ -183,9 +183,10 @@ Expose finite choices through `enum` or `oneOf` constants and appropriate
 variant in both viewports and themes; keep each component to five saved
 variants.
 
-`design/textarea` and `design/comment-thread` are registered with their saved
-variants and have no owning screen until the review phase; `design/switch`
-draws the project pane's Automatic builds setting.
+`design/textarea` draws the composer of the agents panel.
+`design/comment-thread` is registered with its saved variants and has no
+owning screen until the review phase; `design/switch` draws the project pane's
+Automatic builds setting.
 `design/review-illustration` is Design-only material with five saved variants
 and no screen consumer; StatusDot and Skeleton keep their Design variants. The
 illustration uses paper and contains fictional design material with an

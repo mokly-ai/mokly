@@ -1,25 +1,29 @@
 # Viewer Chrome
 
+Status: The bar has no Agent control, and `sidePanel` stays empty. The [agents panel milestone](../../../plans/agents-panel.md#milestone-13-agents-panel) adds both.
+
 This is the slot and publication-chrome sub-contract of [Viewer](./viewer.md).
 The slots are those of the workspace `@mokly/viewer` of
 [Viewer host](./viewer-host.md). The account trigger, the account menu and its
 Theme choice are in
-[Viewer chrome: account menu](./viewer-chrome-account.md), and the check in the
-Changes tab in [Viewer chrome: check slot](./viewer-chrome-check.md).
+[Viewer chrome: account menu](./viewer-chrome-account.md), the check in the
+Changes tab in [Viewer chrome: check slot](./viewer-chrome-check.md), and the
+Agent control and the agents panel in
+[Viewer chrome: agents panel](./viewer-chrome-agent.md).
 
 ## Slot Inventory
 
 The package exposes `topBarStart`, `topBarCenter`, `topBarEnd`, `railStart`,
 `railEnd`, `changesStart`, `sidePanel`, `stageOverlay` and `emptyState`.
 `changesStart` is the one host slot of its Changes tab, which holds a check.
-Cloud composes its five actions into the three top-bar slots: the workspace and
-project switcher, the publication, History, Share and the account. The package
-bar draws its mark, then `topBarStart`; `topBarCenter` in the middle of the bar,
-or right after the mark while `topBarStart` is empty; then its search, its end
-control and `topBarEnd`. When the bar's own width fits all five beside the
+Cloud composes its six actions into the three top-bar slots: the workspace and
+project switcher, the publication, Agent, History, Share and the account. The
+package bar draws its mark, then `topBarStart`; `topBarCenter` in the middle of
+the bar, or right after the mark while `topBarStart` is empty; then its search,
+its end control and `topBarEnd`. When the bar's own width fits all six beside the
 package's own controls, the project fills `topBarStart`, the publication pill
 fills `topBarCenter` with its Changes badge, its pull request on GitHub and View
-latest beside it when each applies, and history, share and account fill
+latest beside it when each applies, and Agent, history, share and account fill
 `topBarEnd`. The bar has no Settings action and no theme toggle: Settings and
 Theme are rows of the [account menu](./viewer-chrome-account.md#account-menu).
 Decision: Settings and Theme sit in the account menu rather than in the bar, so
@@ -35,11 +39,13 @@ layout whole beside the package's own, also with the Mac window's buttons at one
 side. It does not count the preview scheme switch that the package draws for a
 catalogue with dark previews, so just above it that catalogue's search can cut
 its placeholder; the switch leaves the bar later. As the full bar narrows, it
-drops the pill's short SHA, then History's label, which keeps its glyph,
-accessible name and tooltip, then the pill's state phrase, whose dot stays. When
-the bar's own width is too narrow for all five, as on mobile, the publication
-stays in `topBarCenter`, right after the mark, `topBarStart` stays empty, and a
-Firna **More** menu in `topBarEnd` carries the project, history and share, then
+drops Agent's label, then the pill's short SHA, then History's label, then the
+pill's state phrase, whose dot stays. Agent and History keep their glyphs,
+accessible names and tooltips. When
+the bar's own width is too narrow for all six, as on mobile, the publication
+stays in `topBarCenter`, right after the mark, `topBarStart` stays empty, and
+`topBarEnd` holds Agent's glyph and a Firna **More** menu, which carries the
+project, history and share, then
 the [account rows](./viewer-chrome-account.md#more). This keeps the package's
 48px top bar intact instead of adding a second row. The choice between the two
 layouts follows the bar's own width rather than the window width or a higher
@@ -54,12 +60,14 @@ package loader, the ready package shell and a change between the two layouts.
 Restoration is bounded: it ends when the reader focuses another control,
 interacts again, opens another overlay or leaves the route. The package keeps
 its own top bar and catalogue. Cloud also fills the
-Changes tab's [check slot](./viewer-chrome-check.md) and, for a private
+Changes tab's [check slot](./viewer-chrome-check.md), `sidePanel` with the
+[agents panel](./viewer-chrome-agent.md#the-panel) while Agent holds it open,
+and, for a private
 comparison, `stageOverlay`, as the [private artifact
 limit](./viewer.md#private-artifact-limit) defines. It leaves `railStart`,
-`railEnd`, `sidePanel` and `emptyState` empty. Each panel trigger opens one
-cloud overlay, the account trigger and **More** open a menu, and only one
-overlay is open at a time.
+`railEnd` and `emptyState` empty. Each panel trigger opens one
+cloud overlay, Agent opens and closes the agents panel, the account trigger
+and **More** open a menu, and only one overlay is open at a time.
 
 In the Mac desktop app, the cloud gives the package bar its window insets, so
 the package's mark starts after the window buttons that [Desktop bundle and
@@ -84,6 +92,7 @@ fallback again.
 | ------------- | ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | `project`     | Workspace and project                                      | The workspaces the user can access, their projects, Create project, and Workspace settings for administrators   |
 | `publication` | The publication pill: the branch or pull request and state | Branches with the default first, then pull requests, each row showing its publication state, time and short SHA |
+| `agent`       | Agent                                                      | The agents panel beside the stage, or its bottom sheet on a phone                                               |
 | `history`     | History                                                    | This branch's publications and, for members, its builds, newest first, each an immutable link                   |
 | `share`       | Share                                                      | The canonical publication link with the API-supported screen/view projection and Copy link                      |
 | `account`     | The reader's avatar                                        | The account menu: who is signed in, Theme, Settings, Docs, Changelog and Sign out                               |
@@ -95,7 +104,8 @@ unavailable.
 Every panel trigger says what it opens and whether it is open with
 `aria-haspopup="dialog"` and `aria-expanded`. The account trigger and, on
 compact widths, **More** use `aria-haspopup="menu"` and report the menu itself
-as expanded; More's rows open the same dialogs as the desktop triggers. One
+as expanded; More's rows open the same dialogs as the desktop triggers. Agent
+uses `aria-expanded` alone, because its panel is no dialog. One
 cloud overlay is open at a time. While an overlay is open the whole chrome
 beneath it is `aria-hidden`, which is what makes the overlay the only thing on
 the page: the expanded value is recorded rather than announced, and what the
