@@ -240,3 +240,7 @@
     readiness. This item covers the readiness cost before that pass. Options
     A, B, and C move work into the pass, so both measurements watch head
     usage. They can share rounds. Neither result answers the other.
+  - [serve-ready-delta-after-snapshot-reads.md](./serve-ready-delta-after-snapshot-reads.md):
+    a shared cost: the snapshot reads of #456 can also slow the warm
+    `serve.ready` span. The two tasks cannot share rounds, because no arm of
+    that task holds the eager base preparation of #461.

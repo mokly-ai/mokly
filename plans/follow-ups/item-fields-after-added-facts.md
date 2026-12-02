@@ -89,6 +89,11 @@
   - [plan-template-lacks-status-line-slot.md](./plan-template-lacks-status-line-slot.md):
     another change to the shared `plans` skill: a status-line slot in the
     plan template. One skills pull request can carry both.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    the same page, `skills/plans/references/follow-up-items.md`. One pull
+    request can change that page for both items.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
+    another change to "Keeping an item current" in the shared `plans` skill.
 - **Recommendation:** B. One rule covers every case of the reviews of one
   change.
 - **Action:** ask the user, because B changes the shared skills of every

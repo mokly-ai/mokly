@@ -36,8 +36,26 @@
 - **Left out:** Change nothing: it fails the goal, because the references stay
   wrong.
 - **Wider fix:** B. A section link survives edits that move lines.
-- **Previous examples:** `plans/follow-ups/capacity-item-discovery-trigger.md`
-  records a copied rule that drifted in another item.
+- **Previous examples:** The deleted item
+  [`capacity-item-discovery-trigger.md`](https://github.com/mokly-ai/mokly/blob/8aab29acb1ddc757ee9dc4baf842486d675516d2/plans/follow-ups/capacity-item-discovery-trigger.md?plain=1)
+  recorded a copied rule that drifted in
+  `plans/follow-ups/capacity-reading-sampling-cost.md`. Since 2026-12-01,
+  `capacity-reading-sampling-cost.md` copies the four discovery triggers of
+  "Sampling And Recycling" in `docs/protocol/mokly-sidecar-memory.md`. It
+  links that section beside the copy.
+- **Related:**
+  - `plans/follow-ups/confined-postcss-inputs.md`, the corrected item: its
+    line 7 and line 30 cite the moved lines
+    `docs/protocol/mokly-sidecar-postcss.md:75-98`.
+  - [prepared-context-attempt-wording.md](./prepared-context-attempt-wording.md):
+    the same page, cited by line at
+    `docs/protocol/mokly-sidecar-postcss.md:114`. A section link, as in
+    option B here, would keep that citation correct when an edit moves the
+    lines.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
+    a shared wider fix. Its option B lists the items that cite a changed
+    line range of a protocol page, such as the moved lines of
+    `confined-postcss-inputs.md`. It names this item as a previous example.
 - **Recommendation:** B. The item then follows the page by construction.
 - **Action:** fix after merge, apply B, because the text is in another
   follow-up item, outside the diff that found it.

@@ -112,6 +112,9 @@
   - [plan-template-lacks-status-line-slot.md](./plan-template-lacks-status-line-slot.md):
     another change to the shared `plans` skill: a status-line slot in the
     plan template. One skills pull request can carry both.
+  - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md):
+    the same code. Its option B adds a report mode to the listing helper.
+    Option B here changes that helper's list.
 - **Recommendation:** B. It shows every pending choice at once,
   reads the field that is already the authority, and needs no migration.
   D best separates origin and approval state as data, but it is Large, and

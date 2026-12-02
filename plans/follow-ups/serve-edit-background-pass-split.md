@@ -335,9 +335,11 @@
     the sidecar across generations. This item leaves out the reuse of
     evaluated modules across generations for that risk.
   - [changes-detail-revision-copies.md](./changes-detail-revision-copies.md)
-    holds the cost of the first edit after a warm start. It keeps H, which
-    this item measured with W1 and C1, as its option H, and its option I
-    cuts the memory of H.
+    holds the cost of the first edit after a warm start. This item measured
+    its option H with W1 and C1. Its option I cuts the memory cost of H.
+  - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md)
+    measures the retained RSS. The decision of 2026-11-22 allows H with
+    option I only if an allocator change removes that retained RSS.
 - **Decisions:**
   - 2026-11-22, the performance orchestrator chose B of the first decision of
     this item: split the serial work after the last view with the same probe,
