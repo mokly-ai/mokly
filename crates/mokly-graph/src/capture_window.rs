@@ -12,7 +12,7 @@ use crate::workers::ComparisonTask;
 pub trait CaptureConsumer {
     /// Admit the next route index, or return false at the end of the side.
     fn admit(&mut self, index: usize) -> bool;
-    /// Record completion and release its slot only when queued bytes fit.
+    /// Record completion and return whether this index can release its slot.
     /// False keeps the slot and permits another call after a later completion.
     fn complete(&mut self, index: usize) -> bool;
 }

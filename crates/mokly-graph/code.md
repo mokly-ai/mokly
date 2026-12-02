@@ -143,7 +143,9 @@ The [crate README](./README.md) describes the public entry points and usage.
 - [`src/collection.rs`](./src/collection.rs) defines `ComparisonCollector`,
   which consumes encoded comparison inputs in route order. Its `encoder`
   method gives the encoder that the workers use, and its `remaining` method
-  gives the capture bytes that waiting views can use.
+  gives the capture bytes that waiting views can use. Its `may_keep` method
+  tells whether an input of a given charge can still be kept at its turn. A
+  `false` answer is final.
 - [`src/collection_input.rs`](./src/collection_input.rs) defines
   `ComparisonEncoder`, the encoding boundary that a collector or a checking
   wrapper supplies. It returns the encoded view and its codec identity.

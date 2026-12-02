@@ -1,6 +1,6 @@
 //! Per-worker encoding leaves only bounded encoded outputs and validation facts.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
 use crate::collection::ComparisonCollector;
@@ -22,6 +22,7 @@ pub(crate) struct Completed {
 pub(crate) struct Outputs {
     views: BTreeMap<usize, Result<ValidatedView>>,
     encoded: BTreeMap<usize, (usize, Result<EncodedComparisonDocument>)>,
+    dropped: BTreeSet<usize>,
     bytes: usize,
 }
 
@@ -80,6 +81,7 @@ impl Jobs<'_> {
             .lock()
             .unwrap_or_else(|error| error.into_inner());
         let view = outputs.views.remove(&index)?;
+        outputs.dropped.remove(&index);
         let encoded = outputs.encoded.remove(&index).map(|(charge, result)| {
             outputs.bytes -= charge;
             result
@@ -87,25 +89,32 @@ impl Jobs<'_> {
         Some(Completed { view, encoded })
     }
 
-    /// Drop inputs after the next route when they can never fit. Return the queued charge.
+    /// Drop waiting inputs that can never fit. Return the queued charge and
+    /// whether the completed index still waits with a dropped input.
     pub(crate) fn discard_waiting(
         &self,
         next: usize,
+        completed: usize,
         collector: &dyn ComparisonCollector,
-    ) -> usize {
+    ) -> (usize, bool) {
         let mut outputs = self
             .outputs
             .lock()
             .unwrap_or_else(|error| error.into_inner());
-        let mut released = 0;
-        outputs.encoded.retain(|index, (charge, _)| {
+        let Outputs {
+            encoded,
+            dropped,
+            bytes,
+            ..
+        } = &mut *outputs;
+        encoded.retain(|index, (charge, _)| {
             if *index <= next || *charge == 0 || collector.may_keep(*charge) {
                 return true;
             }
-            released += *charge;
+            *bytes -= *charge;
+            dropped.insert(*index);
             false
         });
-        outputs.bytes -= released;
-        outputs.bytes
+        (*bytes, dropped.contains(&completed))
     }
 }

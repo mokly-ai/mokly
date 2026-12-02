@@ -290,18 +290,25 @@ deadline of render calls for process tests of a hanging render. Release builds
 do not compile it, so only the protocol defaults and `PoolOptions::timeout_ms`
 apply there. Other
 transport failures replace the process without a fallback render. A process
-recycles under the render-count and resident-memory rules of the
-[memory sampling contract](../../docs/protocol/mokly-sidecar-memory.md).
+recycles under the rules of the
+[memory sampling contract](../../docs/protocol/mokly-sidecar-memory.md#sampling-and-recycling).
+`Pool::with_recycling` selects the rules of a pool. The default,
+`Recycling::RenderCountAndMemory`, recycles a process after 500 renders or
+when its resident memory passes the bound. `Recycling::MemoryOnly` applies
+only the memory bound. The CLI selects it for `build` and `publish`.
 PostCSS timeout diagnostics include phase timings for child spawn,
 configuration load, plugin construction, and the latest stylesheet run.
 
 `NodeFactory` uses the selected source working directory. It removes every
 inherited variable whose name starts with `MOKLY_`, matched without case on
 Windows, and `INIT_CWD`, `npm_package_json`, and `npm_config_local_prefix`.
-Then it sets `PWD` to that directory and `MOKLY_POSTCSS_PHASES=1`. Other
-environment values are inherited, and PostCSS children inherit this
-environment. The source directory uses
-`dunce::canonicalize` for Windows path compatibility. A missing source
+Then it sets `PWD` to that directory and `MOKLY_POSTCSS_PHASES=1`.
+`NodeFactory::with_heap_growth(true)` also sets
+`MOKLY_HEAP_GROWTH_PERCENT=100`. With it, the sidecar lets its V8 heap grow to
+at most twice its live size between collections, when its Node supports that
+setting. The default leaves the value unset. Other environment values are
+inherited, and PostCSS children inherit this environment. The source directory
+uses `dunce::canonicalize` for Windows path compatibility. A missing source
 directory names that directory in the unavailable result. It uses a persistent
 launch thread for Linux parent-death signals. The Node watchdog observes
 parent death and pipe closure outside the render thread. PostCSS children use
@@ -496,7 +503,14 @@ spawn the built sidecar and render a component, screen, story, and page. The
   worker of a step through hello.
 - [`src/pool_options.rs`](./src/pool_options.rs) defines `Launch` and
   `PoolOptions`, the launch settings and the pool size and deadline override.
-  The pool sets `Launch::capture_durability` when it keeps a bundle store.
+  The pool sets `Launch::capture_durability` when it keeps a bundle store. It
+  also defines `Recycling`, the recycle rules of a pool.
+- [`src/pool_recycle.rs`](./src/pool_recycle.rs) defines
+  `Pool::with_recycling` and the recycle check after each request. The check
+  samples resident memory when a sample is due, and it recycles a process
+  above the memory bound. With `Recycling::RenderCountAndMemory`, it also
+  recycles a process after 500 renders. The file also holds `Pool::replace`,
+  which ends a process that a failure left unusable.
 - [`src/pool_admission.rs`](./src/pool_admission.rs) defines `PoolCapacity`,
   with the read-only `capacity`, the atomic `try_claim` and `try_eager_claim`,
   and `observe_admission`, and the shared slot reservation calculation.
@@ -572,7 +586,8 @@ spawn the built sidecar and render a component, screen, story, and page. The
   the `WorkerFactory` that starts Node with whole-tree ownership. It sends the
   `CaptureHint` in `hello` when the launch asks for capture durability. Its
   `spawn` decides whether each failure is `SpawnFailure::NotStarted` or
-  `SpawnFailure::Started`.
+  `SpawnFailure::Started`. `NodeFactory::with_heap_growth` asks each sidecar
+  for the smaller V8 heap growth.
 - [`src/process_threads.rs`](./src/process_threads.rs) defines the `PipeThreads`
   boundary and its `SystemPipeThreads` host implementation.
 - [`src/process_environment.rs`](./src/process_environment.rs) holds the pure

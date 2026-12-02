@@ -50,7 +50,17 @@ counts. Head and base renders use `mokly_render::runtime::Runtime` with that
 shared pool and cache. The render workers of a command are `CaptureWorkers`
 over one `ThreadWorkers` pool. Their `PoolCaptureCapacity` limits each capture
 window by the current admission bound of the sidecar pool, under the
-[capture rules](../../docs/protocol/mokly-comparison-serving.md#base-and-head-capture).
+[capture rules](../../docs/protocol/mokly-comparison-capture.md).
+A `CommandProfile` selects the few policies that differ between the commands.
+`build` and `publish` use `CommandProfile::OneShot`. Their pool recycles a
+sidecar only when its resident memory passes the recycle bound, and each
+sidecar uses a smaller V8 heap growth when its Node supports it. The early
+renders of a fresh base run on a short-lived pool of their own, with as many
+threads as the capture window limit. Serve uses `CommandProfile::Serve`. Its
+pool also recycles a sidecar after 500 renders, its sidecars keep V8's default
+heap growth, and its early renders run on the capture pool. The
+[sidecar memory contract](../../docs/protocol/mokly-sidecar-memory.md#sampling-and-recycling)
+owns the recycle and heap growth rules.
 The npm shim supplies its package root and Node
 executable. Direct binary execution checks the adjacent installed package and
 development ancestors, and uses `node` from `PATH` when the shim has not
@@ -343,11 +353,21 @@ changed.
   cache reporter for the Changes of `build` and `publish`. It also composes
   the host and process-limit estimate for default sidecar admission, and it
   wraps the render workers of the command in `CaptureWorkers`.
+  `Services::with_profile` takes the `CommandProfile` of the command, which
+  selects the `Recycling` of the pool, the heap growth request of
+  `NodeFactory`, and the `Prefetch` of the early renders. `Services::new` uses
+  `CommandProfile::Serve`, and
+  [`src/static_setup.rs`](./src/static_setup.rs) passes
+  `CommandProfile::OneShot` for `build` and `publish`.
 - [`src/capture_workers.rs`](./src/capture_workers.rs) defines
   `CaptureWorkers`, which forwards ordinary reads to its inner render workers
-  and runs the capture window and the early renders on its capture pool.
-  `PoolCaptureCapacity` reads the current admission bound of the process pool,
-  which limits each capture window.
+  and runs the capture window on its capture pool. Its `prefetch` field
+  selects where the early renders run. `Prefetch::Shared` runs them on the
+  capture pool. `Prefetch::OwnThreads` runs each batch on a short-lived
+  `ThreadWorkers` pool with as many threads as the capture window limit, or on
+  the capture pool when that pool cannot start. `PoolCaptureCapacity` reads
+  the current admission bound of the process pool, which limits each capture
+  window.
 - [`src/bundle_runtime.rs`](./src/bundle_runtime.rs) composes the bundle store
   of one command over a `DiskCache` that the command's cancellation stops,
   and maps each store outcome to its warning lines.
@@ -568,8 +588,10 @@ changed.
   [watch runtime](../../docs/protocol/mokly-watch-runtime.md).
 - [Base preparation](../../docs/protocol/mokly-base-preparation.md),
   [eager base preparation](../../docs/protocol/mokly-eager-base-preparation.md),
-  and [comparison serving](../../docs/protocol/mokly-comparison-serving.md).
-- [Sidecar source root scheduling](../../docs/protocol/mokly-sidecar-root-scheduling.md).
+  [comparison serving](../../docs/protocol/mokly-comparison-serving.md), and
+  [base and head capture](../../docs/protocol/mokly-comparison-capture.md).
+- [Sidecar memory](../../docs/protocol/mokly-sidecar-memory.md) and
+  [sidecar source root scheduling](../../docs/protocol/mokly-sidecar-root-scheduling.md).
 - [Static build](../../docs/protocol/mokly-export.md) and
   [upload](../../docs/protocol/mokly-upload.md).
 - [Rust core architecture](../../docs/architecture/rust-core.md).

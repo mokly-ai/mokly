@@ -12,7 +12,7 @@ use crate::workers::ValidatedView;
 
 /// Waiting outputs that can still fit use remaining capture bytes. An ordered
 /// commit can use those bytes first, leaving any overage in occupied slots.
-/// Admission resumes only after the queued charge fits beside retained views.
+/// A dropped input frees its own slot. Other slots wait for the queued charge to fit.
 struct Consumer<'a> {
     jobs: &'a Jobs<'a>,
     collector: &'a mut dyn ComparisonCollector,
@@ -26,7 +26,7 @@ impl CaptureConsumer for Consumer<'_> {
         index < self.jobs.routes.len()
     }
 
-    fn complete(&mut self, _index: usize) -> bool {
+    fn complete(&mut self, index: usize) -> bool {
         while let Some(completed) = self.jobs.take(self.next) {
             let route = &self.jobs.routes[self.next];
             let validated = completed.view.is_ok();
@@ -45,8 +45,8 @@ impl CaptureConsumer for Consumer<'_> {
             }
             self.next += 1;
         }
-        let queued_bytes = self.jobs.discard_waiting(self.next, self.collector);
-        queued_bytes <= self.collector.remaining()
+        let (queued_bytes, dropped) = self.jobs.discard_waiting(self.next, index, self.collector);
+        dropped || queued_bytes <= self.collector.remaining()
     }
 }
 

@@ -32,7 +32,7 @@ pub(super) struct Fixture {
 pub(super) enum Schedule {
     Ordered,
     HoldFirstUntilCompletion(usize),
-    ObserveRefill,
+    ObserveRefill { after: usize },
 }
 
 struct ReleaseAfter<'a> {
@@ -40,6 +40,7 @@ struct ReleaseAfter<'a> {
     release: &'a mpsc::Sender<()>,
     pending: &'a AtomicBool,
     filled: &'a AtomicBool,
+    completions: &'a [mpsc::Sender<()>],
     schedule: Schedule,
 }
 
@@ -57,8 +58,13 @@ impl CaptureConsumer for ReleaseAfter<'_> {
                 );
                 self.release.send(()).unwrap();
             }
-            Schedule::ObserveRefill if index == 1 && !released => {
-                self.release.send(()).unwrap();
+            Schedule::ObserveRefill { after } => {
+                if (1..after).contains(&index) {
+                    self.completions[index - 1].send(()).unwrap();
+                }
+                if !released && (index == 1 || index == after) {
+                    self.release.send(()).unwrap();
+                }
             }
             _ => {}
         }
@@ -87,6 +93,14 @@ pub(super) fn fixture(controlled: bool) -> Fixture {
 }
 
 pub(super) fn fixture_with(schedule: Schedule, warnings: &[usize]) -> Fixture {
+    fixture_with_lengths(schedule, warnings, &[8192, 12288, 1024, 1024])
+}
+
+pub(super) fn fixture_with_lengths(
+    schedule: Schedule,
+    warnings: &[usize],
+    lengths: &[usize],
+) -> Fixture {
     let pending = Arc::new(AtomicBool::new(false));
     let filled = Arc::new(AtomicBool::new(false));
     let refilled = Arc::new(AtomicBool::new(false));
@@ -97,14 +111,22 @@ pub(super) fn fixture_with(schedule: Schedule, warnings: &[usize]) -> Fixture {
     let (started, started_wait) = mpsc::channel();
     let started_wait = Mutex::new(started_wait);
     let controlled = !matches!(schedule, Schedule::Ordered);
-    let pool = Arc::new(ThreadWorkers::new(if controlled { 2 } else { 1 }).unwrap());
+    let (parallelism, completion_count) = match schedule {
+        Schedule::Ordered => (1, 0),
+        Schedule::HoldFirstUntilCompletion(_) => (2, 0),
+        Schedule::ObserveRefill { after } => (after.max(2), after - 1),
+    };
+    let (completions, completion_waits): (Vec<_>, Vec<_>) =
+        (0..completion_count).map(|_| mpsc::channel()).unzip();
+    let completion_waits: Vec<_> = completion_waits.into_iter().map(Mutex::new).collect();
+    let pool = Arc::new(ThreadWorkers::new(parallelism).unwrap());
     let workers: Arc<dyn RenderWorkers> = if controlled {
         let pending = pending.clone();
         let filled = filled.clone();
         Arc::new(Unimock::new((
             RenderWorkersMock::capture_parallelism
                 .each_call(matching!())
-                .returns(2_usize),
+                .returns(parallelism),
             RenderWorkersMock::capture_window
                 .each_call(matching!(_, _, _))
                 .answers_arc(Arc::new(move |_, limit, task, consumer| {
@@ -116,6 +138,7 @@ pub(super) fn fixture_with(schedule: Schedule, warnings: &[usize]) -> Fixture {
                             release: &release,
                             pending: &pending,
                             filled: &filled,
+                            completions: &completions,
                             schedule,
                         },
                     );
@@ -125,6 +148,8 @@ pub(super) fn fixture_with(schedule: Schedule, warnings: &[usize]) -> Fixture {
         pool
     };
     let warning_routes = warnings.to_vec();
+    let lengths = lengths.to_vec();
+    let count = lengths.len();
     let composer = Arc::new(Unimock::new(ComposerMock::compose.each_call(matching!(_))
         .answers_arc(Arc::new(move |_, request| {
             let index: usize = request.entry.metadata.path.parse().unwrap();
@@ -137,14 +162,22 @@ pub(super) fn fixture_with(schedule: Schedule, warnings: &[usize]) -> Fixture {
                         pending.store(false, Ordering::SeqCst);
                     }
                     1 => started_wait.lock().unwrap().recv().unwrap(),
-                    2 if matches!(schedule, Schedule::ObserveRefill) => {
+                    _ => {}
+                }
+            }
+            if let Schedule::ObserveRefill { after } = schedule {
+                match index {
+                    index if (2..=after).contains(&index) => {
+                        completion_waits[index - 2].lock().unwrap().recv().unwrap();
+                    }
+                    index if index == after + 1 => {
                         observed_refill.store(pending.load(Ordering::SeqCst), Ordering::SeqCst);
                         release_from_job.send(()).unwrap();
                     }
                     _ => {}
                 }
             }
-            let text = body([8192, 12288, 1024, 1024][index], index as u32 + 1);
+            let text = body(lengths[index], index as u32 + 1);
             let warnings = if warning_routes.contains(&index) {
                 vec![Warning {
                     code: "base-dependencies",
@@ -159,7 +192,7 @@ pub(super) fn fixture_with(schedule: Schedule, warnings: &[usize]) -> Fixture {
                 usage: CatalogueUsage::Unavailable, warnings, resources: vec![], components: vec![], links: vec![],
             })
         }))));
-    let entries: Vec<ModelEntry> = (0..4)
+    let entries: Vec<ModelEntry> = (0..count)
         .map(|index| {
             ModelEntry {
         metadata: serde_json::from_value(json!({

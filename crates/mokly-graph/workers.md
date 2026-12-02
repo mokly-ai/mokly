@@ -42,8 +42,9 @@ Without these forwards, the comparison runs one view at a time. A scheduled
 task still calls the wrapper's own methods, so the wrapper's checks stay
 active. A wrapper that checks capture inputs wraps the `ComparisonEncoder` of
 `ComparisonCollector::encoder`, so its checks run on the worker before the
-encoding. It forwards `ComparisonCollector::remaining`, so the waiting views
-keep the same byte bound. `RenderKeys::build_with_workers` also runs one key
+encoding. It forwards `ComparisonCollector::remaining` and
+`ComparisonCollector::may_keep`, so the waiting views keep the same byte bound
+and a view that the inner collector can never keep still frees its slot. `RenderKeys::build_with_workers` also runs one key
 job for each exporting module through `comparison_tasks` on the shared render
 workers. Without the `comparison_tasks` forward, the key calculation runs one
 module at a time.

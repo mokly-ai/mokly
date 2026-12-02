@@ -89,7 +89,8 @@ fn completion_order_keeps_the_same_views_with_and_without_a_summary_trim() {
 
 #[test]
 fn a_view_that_cannot_fit_releases_its_slot_and_keeps_its_warning() {
-    let fixture = capture_window_fixture::fixture_with(Schedule::ObserveRefill, &[1]);
+    let schedule = Schedule::ObserveRefill { after: 1 };
+    let fixture = capture_window_fixture::fixture_with(schedule, &[1]);
     let mut default_collector = Unimock::new(
         ComparisonCollectorMock::collect
             .each_call(matching!(_, _))
@@ -113,7 +114,7 @@ fn a_view_that_cannot_fit_releases_its_slot_and_keeps_its_warning() {
     let bound = all.fixed + all.views["0/index.html"].charge("0/index.html");
     assert!(all.views["1/index.html"].charge("1/index.html") > bound - all.fixed);
 
-    let fixture = capture_window_fixture::fixture_with(Schedule::ObserveRefill, &[1]);
+    let fixture = capture_window_fixture::fixture_with(schedule, &[1]);
     let mut collector = Collector::new(bound);
     let summary = fixture
         .generation
@@ -130,5 +131,47 @@ fn a_view_that_cannot_fit_releases_its_slot_and_keeps_its_warning() {
     assert!(
         fixture.refilled.load(Ordering::SeqCst),
         "route 2 must start while route 0 is still pending"
+    );
+}
+
+#[test]
+fn a_dropped_view_refills_its_slot_while_waiting_views_exceed_the_room() {
+    let lengths = [128, 4096, 4096, 16_384, 128];
+    let mut all = Collector::new(usize::MAX);
+    capture_window_fixture::fixture_with_lengths(Schedule::Ordered, &[], &lengths)
+        .generation
+        .collect_comparison(&mut all)
+        .unwrap();
+    let [first, waiting_one, waiting_two, oversized, last] = all
+        .views
+        .iter()
+        .map(|(route, view)| view.charge(route))
+        .collect::<Vec<_>>()
+        .try_into()
+        .unwrap();
+    let room = first + waiting_one + last;
+    assert!(waiting_one <= room && waiting_two <= room);
+    assert!(waiting_one + waiting_two > room);
+    assert!(oversized > room);
+    assert!(waiting_two > last);
+
+    let schedule = Schedule::ObserveRefill { after: 3 };
+    let fixture = capture_window_fixture::fixture_with_lengths(schedule, &[], &lengths);
+    let mut collector = Collector::new(all.fixed + room);
+    fixture
+        .generation
+        .collect_comparison(&mut collector)
+        .unwrap();
+    assert_eq!(
+        collector
+            .views
+            .keys()
+            .map(String::as_str)
+            .collect::<Vec<_>>(),
+        ["0/index.html", "1/index.html", "4/index.html"]
+    );
+    assert!(
+        fixture.refilled.load(Ordering::SeqCst),
+        "route 4 must start while route 0 waits and routes 1 and 2 exceed the room"
     );
 }
