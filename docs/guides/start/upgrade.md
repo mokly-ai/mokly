@@ -287,7 +287,7 @@ unreadable file does not change viewer state.
 
 ## Upgrade to catalogue index 10
 
-Mokly 0.25.0 introduced index version 10. A folder with its own page stays a folder row, also when that page is a
+An earlier release introduced index version 10. A folder with its own page stays a folder row, also when that page is a
 screen or component. When a screen or component is its folder's own page and
 the folder's only member, its row takes the folder's place, unless a folder
 record names the folder. A folder record can set `title` for such a folder.
@@ -300,7 +300,7 @@ list.
 - `NavigationList` of `@mokly/ui/catalogue-tree` is removed, as the section
   on `@mokly/ui` imports above says.
 - Update each receiver that validates catalogue versions before you deploy a
-  catalogue built with 0.25.0. The receiver for that release accepts index version 10 only.
+  catalogue built with that release. The receiver for that release accepts index version 10 only.
 - Rebuild and republish hosted catalogues that use an earlier index version.
   A published index 9 catalogue cannot open in the index 10 viewer.
 
@@ -348,7 +348,7 @@ says.
   view and instance of the first use.
 
 - Use a CLI that writes index version 11 and entry detail version 5. Upgrade your viewer to read both.
-  Republish catalogues built by Mokly 0.25.0 or earlier to open them in this
+  Republish catalogues that an earlier release built to open them in this
   viewer. Update receivers that check the index version before you upload.
 - Import `EntryDetailV5` in place of `EntryDetailV4`. The new type describes a
   family file or a historical file. Use `EntryDetail` for one decoded entry.
