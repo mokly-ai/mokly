@@ -13,7 +13,8 @@ use mokly_server::assets::{PackageAssets, ViewerAssets};
 use mokly_source_interface::tree::SourceTree;
 use mokly_static::modules;
 
-use crate::render_runtime::{OneShotOutput, Services, one_shot_services};
+use crate::one_shot_runtime::{OneShotOutput, one_shot_services};
+use crate::render_runtime::Services;
 use crate::static_runtime::Context;
 use crate::{changes_runtime, viewer_assets};
 

@@ -24,7 +24,8 @@ use unimock::{MockFn, Unimock, matching};
 
 use crate::bundle_runtime::Reporting;
 use crate::changes_runtime;
-use crate::render_runtime::{self, CommandProfile, OneShotOutput, Services};
+use crate::one_shot_runtime::{OneShotOutput, one_shot_services};
+use crate::render_runtime::{self, CommandProfile, Services};
 
 use super::ProbeDiagnostics;
 
@@ -121,7 +122,7 @@ fn launched_sidecars_receive_their_commands_heap_requests() {
 }
 
 fn one_shot(root: &Path) -> Services {
-    render_runtime::one_shot_services(
+    one_shot_services(
         Arc::new(WorkingTree),
         root,
         root,
@@ -154,6 +155,7 @@ fn serve(root: &Path) -> Services {
                 Arc::new(Redactor::default()),
             ),
         },
+        None,
         CommandProfile::Serve,
     )
     .unwrap()

@@ -7,10 +7,11 @@ use std::sync::Arc;
 
 use mokly_cli::cancellation::Cancellation;
 use mokly_cli::cancelled_work::CancellableWorkers;
-use mokly_cli::capture_workers::{CaptureWorkers, EarlyRenderThreads, PoolCaptureCapacity};
+use mokly_cli::capture_workers::{
+    CaptureWorkers, CountedWorkers, EarlyRenderThreads, PoolCaptureCapacity,
+};
 use mokly_cli::grammar::{Common, SidecarSource};
-use mokly_cli::output::Style;
-use mokly_cli::redaction::Redactor;
+use mokly_cli::render_counts::CaptureCounts;
 use mokly_cli::static_build::Phases;
 use mokly_cli::version::VERSION;
 use mokly_compare::cache_types::Reporter;
@@ -35,7 +36,6 @@ use mokly_sidecar::workers::Diagnostics;
 use mokly_source_interface::tree::SourceTree;
 
 use crate::bundle_runtime::{self, Reporting};
-use crate::changes_runtime;
 
 /// Shared capacity for full artifacts and compact documents.
 const RENDER_CACHE_BYTES: usize = 256 * 1024 * 1024;
@@ -64,52 +64,7 @@ pub(super) struct Services {
     pub(super) runtime: Arc<Runtime>,
     pub(super) pool: Arc<Pool>,
     pub(super) reporter: Arc<dyn Reporter>,
-}
-
-/// Output shared by one-shot render diagnostics and cache announcements.
-pub(super) struct OneShotOutput {
-    /// Command phase and diagnostic reporter.
-    pub(super) phases: Arc<dyn Phases>,
-    /// Command output style.
-    pub(super) style: Style,
-    /// Command redaction for cache paths.
-    pub(super) redactor: Arc<Redactor>,
-}
-
-/// Compose the rendering services and reporting for build and publish.
-pub(super) fn one_shot_services(
-    tree: Arc<dyn SourceTree>,
-    cwd: &Path,
-    repository: &Path,
-    common: &Common,
-    cancellation: Arc<dyn Cancellation>,
-    cache: Arc<dyn RenderCache>,
-    output: OneShotOutput,
-) -> Result<Services> {
-    let diagnostics = Arc::new(RenderDiagnostics(output.phases.clone()));
-    let reporting = Reporting {
-        mode: output.style.mode,
-        directory: changes_runtime::reporter(output.phases, output.style, output.redactor),
-    };
-    Services::with_profile(
-        tree,
-        cwd,
-        repository,
-        common,
-        diagnostics,
-        cancellation,
-        cache,
-        reporting,
-        CommandProfile::OneShot,
-    )
-}
-
-struct RenderDiagnostics(Arc<dyn Phases>);
-
-impl Diagnostics for RenderDiagnostics {
-    fn emit(&self, message: &str) {
-        self.0.diagnostic(message);
-    }
+    pub(super) counts: Option<Arc<CaptureCounts>>,
 }
 
 impl Services {
@@ -127,6 +82,7 @@ impl Services {
         cancellation: Arc<dyn Cancellation>,
         cache: Arc<dyn RenderCache>,
         reporting: Reporting,
+        phases: Option<Arc<dyn Phases>>,
         profile: CommandProfile,
     ) -> Result<Self> {
         let one_shot = profile == CommandProfile::OneShot;
@@ -191,12 +147,30 @@ impl Services {
                 CommandProfile::OneShot => EarlyRenderThreads::Own,
             },
         });
+        let (workers, counts) = capture_reporting(workers, phases);
         let runtime = runtime(tree, pool.clone(), workers, cancellation, cache);
         Ok(Self {
             runtime,
             pool,
             reporter,
+            counts,
         })
+    }
+}
+
+fn capture_reporting(
+    workers: Arc<dyn RenderWorkers>,
+    phases: Option<Arc<dyn Phases>>,
+) -> (Arc<dyn RenderWorkers>, Option<Arc<CaptureCounts>>) {
+    if let Some(phases) = phases {
+        let counts = Arc::new(CaptureCounts::new(phases));
+        let workers = Arc::new(CountedWorkers {
+            inner: workers,
+            counts: counts.clone(),
+        });
+        (workers, Some(counts))
+    } else {
+        (workers, None)
     }
 }
 

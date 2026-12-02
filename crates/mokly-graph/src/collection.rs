@@ -7,6 +7,12 @@ use crate::collection_input::{ComparisonEncoder, DocumentEncoder, EncodedCompari
 use crate::error::Result;
 use crate::types::RenderSummary;
 
+/// Observes successful document renders in one capture pass.
+pub trait CaptureObserver: Send + Sync {
+    /// Report one rendered document from its capture worker.
+    fn rendered(&self);
+}
+
 /// A bounded consumer of documents from complete generation validation.
 /// Inputs remain provisional until validation returns success.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = ComparisonCollectorMock))]

@@ -37,6 +37,8 @@ mod design_support;
 
 #[path = "../src/bundle_runtime.rs"]
 mod bundle_runtime;
+#[path = "../src/one_shot_runtime.rs"]
+mod one_shot_runtime;
 #[path = "../src/render_runtime.rs"]
 #[expect(
     dead_code,

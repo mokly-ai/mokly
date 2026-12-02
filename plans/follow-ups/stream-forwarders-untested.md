@@ -112,6 +112,7 @@
 - **Related:**
   - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: the open
     decision on the wider fix B.
+  - `plans/follow-ups/capture-totals-use-extra-handoff.md`: the same class, a trait default, `RenderWorkers::capture_observer`, that hides a dropped forward.
   - `plans/follow-ups/projection-hint-forwarding-untested.md`: the
     same class, a wrapper duty that fails with no sign.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: both change

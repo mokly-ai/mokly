@@ -46,7 +46,10 @@ through inner containers and the document viewport.
 
 The shared runtime installs its focus listeners when it starts. They do
 nothing until the subscription names `canvas-focus`. Wheel and gesture
-listeners exist only while subscribed. The runtime batches the pointer and
+listeners exist only while subscribed. One wheel listener serves both the
+zoom wheel and, while the subscription names `canvas-scroll`, the plain
+wheel. The press listener reports only while the subscription names
+`canvas-press`. The runtime batches the pointer and
 focus reports on the same animation-frame tick as geometry. It sends canvas
 key events immediately through the same rule that the shell can call. The
 [canvas input contract](../../../../docs/protocol/mokly-frame-canvas-input.md)
@@ -66,13 +69,15 @@ commands and the path of the built script.
   observers and input handling of one document. Its direct methods list,
   highlight, scroll, measure instance box models and the document's content
   box, subscribe, and dispose without wire messages.
-- [`canvas_input.ts`](./canvas_input.ts) holds the wheel and pinch input
-  handlers and `canvasKey`, which `@mokly/frame/internal` also exports.
+- [`canvas_input.ts`](./canvas_input.ts) holds the wheel, scroll and pinch
+  input handlers and `canvasKey`, which `@mokly/frame/internal` also exports.
 - [`runtime_types.ts`](./runtime_types.ts) defines the core's event callback,
   link classifier, and observer and timer environment. The caller supplies
   the callback realm separately from the measured window.
 - [`schema.ts`](./schema.ts) and [`values.ts`](./values.ts) validate the wire
-  messages of both transports.
+  envelope and the host's messages. [`frame_messages.ts`](./frame_messages.ts)
+  validates the frame's messages under the session's wire version, and
+  `validMessage` validates either.
 - [`metadata.ts`](./metadata.ts) holds `readMetadata`, which reads the inert
   frame probe map of a published document into `ProbeMetadata`.
 - [`ranges.ts`](./ranges.ts) holds `documentRanges`, which authenticates the

@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { validMessage } from "../dist/probe/schema.js";
+import { validMessage } from "../dist/probe/frame_messages.js";
 
 const valid = (fields: object) =>
   validMessage({
     channel: "mokly-frame-probe",
-    version: 4,
+    version: 5,
     nonce: "1".repeat(32),
     ...fields,
   });
@@ -79,4 +79,39 @@ test("canvas key and focus wire values reject names and booleans of the wrong ty
     assert.equal(valid({ type: "canvas-focus", visible }), true);
   for (const visible of [1, "true", null])
     assert.equal(valid({ type: "canvas-focus", visible }), false);
+});
+
+test("canvas scroll and press messages take their exact fields in version 5 only", () => {
+  const scroll = {
+    type: "canvas-scroll",
+    deltaX: -1_000_000,
+    deltaY: 1_000_000,
+    deltaMode: 2,
+  };
+  assert.equal(valid(scroll), true);
+  assert.equal(valid({ type: "canvas-press" }), true);
+  for (const field of ["deltaX", "deltaY"])
+    for (const value of [1_000_001, NaN, "1", null])
+      assert.equal(
+        valid({ ...scroll, [field]: value }),
+        false,
+        `${field} ${value}`,
+      );
+  assert.equal(valid({ ...scroll, deltaMode: 3 }), false);
+  assert.equal(valid({ ...scroll, x: 0 }), false);
+  assert.equal(valid({ type: "canvas-press", button: 0 }), false);
+  const version4 = (fields: object) =>
+    validMessage(
+      {
+        channel: "mokly-frame-probe",
+        version: 4,
+        nonce: "1".repeat(32),
+        ...fields,
+      },
+      undefined,
+      4,
+    );
+  assert.equal(version4({ type: "canvas-blur" }), true);
+  assert.equal(version4(scroll), false);
+  assert.equal(version4({ type: "canvas-press" }), false);
 });

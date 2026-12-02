@@ -7,6 +7,11 @@ use std::process::{Command, Output};
 use serde_json::json;
 use tempfile::TempDir;
 
+#[path = "process_support/progress.rs"]
+mod progress;
+
+use progress::{RENDERING, masked_stdout};
+
 const WARNING: &str = "[mokly/warning] configuration \"mokly.config.json\": stylesheet match \"@(home|other)/**\" uses unsupported extglob syntax. Use brace alternatives such as \"{a,b}\" instead.\n";
 
 fn fixture(pattern: &str) -> TempDir {
@@ -41,6 +46,7 @@ fn run(directory: &Path, strict: bool) -> Output {
     command
         .current_dir(directory)
         .env("MOKLY_OUTPUT", "plain")
+        .env_remove("MOKLY_PROGRESS")
         .env("PATH", "")
         .env(
             "MOKLY_PACKAGE_ROOT",
@@ -66,7 +72,7 @@ fn extglob_warns_once_across_all_views_and_strict_preserves_existing_output() {
     let previous_marker = fs::read(&marker).unwrap();
     let strict = run(directory.path(), true);
     assert_eq!(strict.status.code(), Some(1));
-    assert!(strict.stdout.is_empty());
+    assert_eq!(masked_stdout(&strict.stdout), RENDERING);
     assert_eq!(
         String::from_utf8(strict.stderr).unwrap(),
         format!("{WARNING}[mokly/build-invalid] 1 build warning with --strict\n")

@@ -16,7 +16,7 @@ use mokly_cli::cancellation::BuildCancellation;
 use mokly_cli::grammar::{Build, Common};
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
-use mokly_cli::static_build::{Phase, Phases};
+use mokly_cli::static_build::{Phase, Phases, RenderCount};
 use mokly_compare::comparison_steps::Step;
 use mokly_sidecar::pool::SidecarPool;
 use mokly_static::fingerprint::InputTreeMock;
@@ -50,6 +50,8 @@ mod changes_static;
 mod changes_validation_admission;
 #[path = "../src/_tests_/dependency_source_support.rs"]
 mod dependency_source_support;
+#[path = "../src/one_shot_runtime.rs"]
+mod one_shot_runtime;
 #[path = "../src/render_runtime.rs"]
 mod render_runtime;
 #[path = "../src/serve_eager_diagnostics.rs"]
@@ -158,14 +160,14 @@ fn inspect(root: &Path) {
     let config = loader.load(root, common.config.as_deref()).unwrap();
     let cancellation = Arc::new(BuildCancellation::new(Arc::new(Unimock::new(()))));
     let diagnostics = Arc::new(ProbeDiagnostics::default());
-    let services = render_runtime::one_shot_services(
+    let services = one_shot_runtime::one_shot_services(
         tree.clone(),
         root,
         &config.repo_root,
         &common,
         cancellation.clone(),
         render_runtime::cache(),
-        render_runtime::OneShotOutput {
+        one_shot_runtime::OneShotOutput {
             phases: diagnostics.clone(),
             style: Style {
                 mode: Mode::Plain,
@@ -180,7 +182,7 @@ fn inspect(root: &Path) {
     let service: &dyn BuildService = &CatalogueBuild {
         inputs: None,
         changes: changes_runtime::service(
-            services.runtime.clone(),
+            &services,
             Arc::new(Unimock::new(
                 InputTreeMock::verify
                     .each_call(matching!())
@@ -198,7 +200,6 @@ fn inspect(root: &Path) {
                 cancellation.clone(),
             )
             .unwrap(),
-            services.reporter.clone(),
             diagnostics.clone(),
             None,
         ),
@@ -279,6 +280,7 @@ impl Phases for ProbeDiagnostics {
     fn step(&self, step: Step) {
         self.steps.lock().unwrap().push(step);
     }
+    fn render_count(&self, _: RenderCount) {}
     fn diagnostic(&self, message: &str) {
         eprintln!("{message}");
     }

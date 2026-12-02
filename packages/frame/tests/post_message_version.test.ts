@@ -3,16 +3,23 @@ import test from "node:test";
 
 import { fakeFrame, frameView } from "../../../tests/helpers/fake_frame.js";
 import { postMessageAdapter } from "../dist/adapters/post_message_adapter.js";
+import type { FrameEvent } from "../dist/frame_adapter.js";
+import { encodeMessage } from "../dist/probe/schema.js";
 
 /** A message of the version 3 probe that Mokly 0.21.0 embeds in its pages. */
 const earlier = (nonce: string, type: string) =>
   JSON.stringify({ channel: "mokly-frame-probe", version: 3, nonce, type });
 
-function mount() {
+function mount(canvas = false) {
   const fake = fakeFrame();
   const promise = postMessageAdapter({
     frameOrigin: "https://frames.test",
-  }).mount(fake.frame, frameView);
+  }).mount(
+    fake.frame,
+    canvas
+      ? { ...frameView, canvasInput: true, canvasScroll: true }
+      : frameView,
+  );
   fake.load();
   return { fake, promise, nonce: fake.nonce() };
 }
@@ -22,6 +29,10 @@ test("a page whose probe answers only the version 3 handshake rejects the mount 
   assert.deepEqual(
     fake.posts.map(({ data, origin }) => [JSON.parse(data), origin]),
     [
+      [
+        { channel: "mokly-frame-probe", version: 5, nonce, type: "hello" },
+        "https://frames.test",
+      ],
       [
         { channel: "mokly-frame-probe", version: 4, nonce, type: "hello" },
         "https://frames.test",
@@ -59,4 +70,43 @@ test("a version 3 reply from another origin, for another mount, or of another sh
   fake.send({ type: "ack", requestId }, nonce);
   await cleared;
   mounted.dispose();
+});
+
+test("a page whose probe answers the version 4 handshake runs a version 4 session that keeps the page's scroll", async (t) => {
+  const { fake, promise, nonce } = mount(true);
+  fake.raw(encodeMessage(nonce, { type: "ready" }, 4));
+  const mounted = await promise;
+  t.after(mounted.dispose);
+  const events: FrameEvent[] = [];
+  mounted.subscribe((event) => events.push(event));
+  const request = JSON.parse(fake.posts.at(-1)!.data) as {
+    version: number;
+    events: string[];
+  };
+  assert.equal(request.version, 4);
+  assert.deepEqual(request.events, [
+    "hover",
+    "click",
+    "navigation",
+    "pick-end",
+    "geometry",
+    "canvas-wheel",
+    "canvas-pinch",
+    "canvas-key",
+    "canvas-focus",
+    "canvas-blur",
+  ]);
+  fake.raw(encodeMessage(nonce, { type: "ack", requestId: 1 }, 4));
+  const scrolling = mounted.canvasScroll!(true);
+  assert.equal(
+    (
+      JSON.parse(fake.posts.at(-1)!.data) as { events: string[] }
+    ).events.includes("canvas-scroll"),
+    false,
+  );
+  fake.raw(encodeMessage(nonce, { type: "ack", requestId: 2 }, 4));
+  await scrolling;
+  fake.raw(encodeMessage(nonce, { type: "canvas-blur" }, 4));
+  fake.raw(encodeMessage(nonce, { type: "canvas-blur" }));
+  assert.deepEqual(events, [{ type: "canvas-blur" }]);
 });

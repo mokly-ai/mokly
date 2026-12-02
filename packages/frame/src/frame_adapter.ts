@@ -32,6 +32,11 @@ export interface FrameMount {
   usage: CatalogueUsage;
   /** Forward the document's canvas input as canvas events while a listener is subscribed. */
   canvasInput?: boolean;
+  /**
+   * With `canvasInput`, forward the plain wheel as `canvas-scroll` in place
+   * of the document's own scroll, until `canvasScroll` changes the choice.
+   */
+  canvasScroll?: boolean;
 }
 export type NavigationTarget =
   | { kind: "self" | "top" | "parent" | "blank" }
@@ -72,6 +77,13 @@ export type FrameEvent =
     }
   | { type: "canvas-focus"; visible: boolean }
   | { type: "canvas-blur" }
+  | {
+      type: "canvas-scroll";
+      deltaX: number;
+      deltaY: number;
+      deltaMode: 0 | 1 | 2;
+    }
+  | { type: "canvas-press" }
   | { type: "error"; code: FrameErrorCode };
 export interface MountedFrame {
   /** Refresh validated usage for the same document without replacing its session. */
@@ -86,6 +98,12 @@ export interface MountedFrame {
   boxModel?(key: string): Promise<InstanceBoxModel | null>;
   /** Measure the document's content in CSS pixels from its origin. */
   contentBox?(): Promise<Box | null>;
+  /**
+   * Choose whether a mount with `canvasInput` forwards the plain wheel as
+   * `canvas-scroll` in place of the document's own scroll. A session that
+   * cannot forward it keeps the document's scroll.
+   */
+  canvasScroll?(forward: boolean): Promise<void>;
   /**
    * Add a listener until the returned cleanup runs. Passing the mount's own
    * `onEvent` adopts that receiver, matched by function identity, instead of

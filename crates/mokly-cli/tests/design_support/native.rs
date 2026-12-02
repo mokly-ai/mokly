@@ -13,7 +13,7 @@ use mokly_cli::cancellation::BuildCancellation;
 use mokly_cli::grammar::{Build, Common};
 use mokly_cli::output::{Mode, Style};
 use mokly_cli::redaction::Redactor;
-use mokly_cli::static_build::{Phase, Phases};
+use mokly_cli::static_build::{Phase, Phases, RenderCount};
 use mokly_compare::comparison::Engine;
 use mokly_compare::comparison_steps::Step;
 use mokly_compare::comparison_types::{Comparison, ComparisonRequest, ComparisonResult};
@@ -25,7 +25,7 @@ use mokly_sidecar::pool::SidecarPool;
 use mokly_static::fingerprint::InputTreeMock;
 use unimock::{MockFn, Unimock, matching};
 
-use crate::{changes_runtime, render_runtime};
+use crate::{changes_runtime, one_shot_runtime, render_runtime};
 
 pub struct Session {
     service: Box<dyn BuildService>,
@@ -51,14 +51,14 @@ impl Session {
         let loader = Arc::new(Loader { tree: tree.clone() });
         let config = loader.load(root, common.config.as_deref()).unwrap();
         let cancellation = Arc::new(BuildCancellation::new(Arc::new(Unimock::new(()))));
-        let services = render_runtime::one_shot_services(
+        let services = one_shot_runtime::one_shot_services(
             tree.clone(),
             root,
             &config.repo_root,
             &common,
             cancellation.clone(),
             render_runtime::cache(),
-            render_runtime::OneShotOutput {
+            one_shot_runtime::OneShotOutput {
                 phases: Arc::new(ProbeDiagnostics),
                 style: Style {
                     mode: Mode::Plain,
@@ -79,7 +79,7 @@ impl Session {
         let service = CatalogueBuild {
             inputs: None,
             changes: changes_runtime::service(
-                services.runtime.clone(),
+                &services,
                 Arc::new(Unimock::new(
                     InputTreeMock::verify
                         .each_call(matching!())
@@ -97,7 +97,6 @@ impl Session {
                     cancellation.clone(),
                 )
                 .unwrap(),
-                services.reporter.clone(),
                 Arc::new(ProbeDiagnostics),
                 common.base_install_scripts_override(),
             ),
@@ -177,6 +176,7 @@ impl Phases for ProbeDiagnostics {
         assert!(matches!(phase, Phase::Comparing(_)));
     }
     fn step(&self, _: Step) {}
+    fn render_count(&self, _: RenderCount) {}
     fn diagnostic(&self, message: &str) {
         eprintln!("{message}");
     }
