@@ -21,7 +21,7 @@
   - **B.** Draw the screen list failure, then remove the allowance. Effort: Large.
     - Draw the link in place and "Screens couldn’t load" with one Try again in place of the screen choice.
     - Add the state as a sibling screen in the Share folder, in both viewports and both color schemes. A fifth variant of `product/viewer/share` breaks the four-variant limit. A restructure of the Share inventory needs its own approval.
-    - Keep the link visible, as `docs/protocol/cloud/viewer-chrome.md:86-89` requires.
+    - Keep the link visible, as `docs/protocol/cloud/viewer-chrome.md:124-127` requires.
     - Remove the `allowedStates` entry for `viewer/panels/share.tsx`, title "Screens couldn’t load", from `docs/mockups/src/_tests_/app-parity-allowances.ts:90-94`.
     - The suite fails with "the catalogue caught up; drop the allowlist line" until the entry goes.
 - **Left out:** Keep the allowance without a drawing. The suite rule keeps an allowance only while an item removes it.

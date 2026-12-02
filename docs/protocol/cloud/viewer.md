@@ -62,7 +62,7 @@ the app's cookie has none for that tab either.
 ## Slot Inventory
 
 [Viewer chrome](./viewer-chrome.md) defines the package slots that the cloud
-fills, its five actions, the compact More menu, overlay ownership, focus
+fills, the cloud actions, the compact More menu, overlay ownership, focus
 handoff and publication context,
 [its account menu page](./viewer-chrome-account.md) defines the account
 menu and Theme, and [its check slot page](./viewer-chrome-check.md) defines

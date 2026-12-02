@@ -75,7 +75,7 @@
     records that gap. So the check needs a public project.
   - On the free plan, a new project is public. On the Team plan, a new
     project is private by default, under
-    `docs/protocol/cloud/billing-plan-gates.md:18`.
+    `docs/protocol/cloud/billing-plan-gates.md:21`.
   - The upload must name the repository and the exact config path of the
     project, under `docs/protocol/cloud/publication-ingest.md:19-21`. Both
     are read-only after creation, under

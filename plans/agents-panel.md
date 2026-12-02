@@ -1176,7 +1176,7 @@ Cal's go-ahead of 2026-12-01 covers this change. A sub-workspace on
 - [x] Move Milestone 8's pin to the merged commit:
       [PR #19](https://github.com/Firna-AI/agent-runner/pull/19), `b9bd2d6`,
       merged on 2026-12-02. CI on agent-runner `main` passed. Branch: `calummoore/agents-panel-agent-runner-usage-follow-xr2r`.
-- [ ] Move the agent-runner links of `model-gateway.md`,
+- [x] Move the agent-runner links of `model-gateway.md`,
       `agent-sessions.md` and `agent-usage.md` from `3c9502b` to `b9bd2d6`
       (item 47 A of the docs report).
 

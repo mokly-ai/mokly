@@ -21,7 +21,7 @@
   - serde decodes JSON null into `None` for an `Option` field. So the API treats `"returnTo": null` as an omitted field, admits the request and uses `/dashboard`.
   - Two fields already refuse null with a present decoder: `automaticBuilds` of the project update, through `present_boolean`, and `installationId` of `Install`, through `candidate_installation`.
   - `no_optional_request_property_becomes_nullable` in `request_tests.rs:71` checks that no optional request property of the OpenAPI document accepts null. `serde_optional_inputs_stay_optional_and_nonnullable` in `request_tests.rs:28` checks that three of these fields decode an omitted value to `None`. No test sends null to the decoders.
-  - `docs/protocol/cloud/rest-api.md:23-25` says that the schemas' nullability matches the API's serialized data. No protocol page says what an explicit null in a request means.
+  - `docs/protocol/cloud/rest-api.md:25-27` says that the schemas' nullability matches the API's serialized data. No protocol page says what an explicit null in a request means.
 - **Problem:** The API accepts a request shape that the published contract refuses. A client that validates against OpenAPI refuses `"returnTo": null`, while the API answers it as if the field were absent.
 - **Impact if no action:** Clients and the API disagree on public request shapes, so the contract does not fully describe what the API accepts. Each new optional request field that copies the pattern widens the gap.
 - **Root question:** What should an optional request field such as `returnTo` accept when a caller sends an explicit null, so that the contract and the runtime agree?

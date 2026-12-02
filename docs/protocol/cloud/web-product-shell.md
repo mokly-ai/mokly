@@ -163,7 +163,7 @@ the source and clears the error. The source keeps the catalogue index it read, s
 reconstruction does not read it again. A reload creates a new
 document scope and starts fresh.
 
-The adapter composes the five cloud actions of [Viewer
+The adapter composes the cloud actions of [Viewer
 chrome](./viewer-chrome.md#slot-inventory) into package `topBarStart`,
 `topBarCenter` and `topBarEnd`; the package keeps its own catalogue and stage.
 Each panel trigger opens exactly one overlay, and the account trigger and

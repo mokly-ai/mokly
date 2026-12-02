@@ -68,17 +68,22 @@ login pays for a turn.
 
 ## The Meter
 
-- The gateway meters each answer of a turn on Mokly credits, from the
-  provider's usage numbers in that answer, through the agent-runner
-  [usage sink](https://github.com/Firna-AI/agent-runner/blob/3c9502b5994ec7762280ec4e33a19682bbd0ee03/docs/model-usage.md#the-usage-sink).
+- The meter charges each answer of a turn on Mokly credits from the
+  [usage record](https://github.com/Firna-AI/agent-runner/blob/b9bd2d688a75fdc523c689d951d3324d0a0ee5ed/docs/model-usage.md#the-record)
+  that the gateway's usage sink takes: the token counts, the provider's raw
+  usage, and the service tier and the web search count of a Codex answer.
   Mokly keeps nothing else of the answer.
-- Each model, and each fast mode, costs its list price. A model with no known
-  price costs the highest price of its agent.
+- The meter charges the whole answer, also an answer that the agent left, as
+  [Model gateway](./model-gateway.md#metering) says.
+- Each price input of a record costs the provider's list price: each kind of
+  token, each web search, and each other input that the raw usage or the
+  Codex service tier reports, such as fast mode. A model with no known price
+  costs the highest price of its agent.
 - Session minutes come from the API's records of running Mokly sandboxes, per
   second. Paused time, builds and members' own machines use no minutes.
 - Mokly counts no use of a personal or a workspace login.
 - Each month, an operator compares the usage records with the providers'
-  reports, because a stream that ends early can lose its last usage numbers.
+  reports, because a partial record can count less than the provider bills.
 
 ## Where Readers See It
 

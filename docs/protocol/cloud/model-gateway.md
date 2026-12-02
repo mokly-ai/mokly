@@ -6,14 +6,16 @@ The model gateway stands between the agent of a session and the model
 provider. It is the `runner-sidecar` gateway of
 [`Firna-AI/agent-runner`](https://github.com/Firna-AI/agent-runner), which the
 API serves. The agent-runner
-[credential sidecar](https://github.com/Firna-AI/agent-runner/blob/3c9502b5994ec7762280ec4e33a19682bbd0ee03/docs/credential-sidecar.md)
+[credential sidecar](https://github.com/Firna-AI/agent-runner/blob/b9bd2d688a75fdc523c689d951d3324d0a0ee5ed/docs/credential-sidecar.md)
 page owns the turn credential, the format of the turn token, the checks of
 each request and the gateway routes. Its
-[sidecar stores](https://github.com/Firna-AI/agent-runner/blob/3c9502b5994ec7762280ec4e33a19682bbd0ee03/docs/sidecar-stores.md)
+[sidecar stores](https://github.com/Firna-AI/agent-runner/blob/b9bd2d688a75fdc523c689d951d3324d0a0ee5ed/docs/sidecar-stores.md)
 page owns the refresh of logins, turn revocation and the guarantees of a
 store, and its
-[model usage](https://github.com/Firna-AI/agent-runner/blob/3c9502b5994ec7762280ec4e33a19682bbd0ee03/docs/model-usage.md)
-page owns the usage records. This page holds only Mokly's rules.
+[model usage](https://github.com/Firna-AI/agent-runner/blob/b9bd2d688a75fdc523c689d951d3324d0a0ee5ed/docs/model-usage.md)
+page owns the usage records: the token counts, the provider's raw usage, the
+Codex price inputs, and the read of an answer that the agent leaves. This
+page holds only Mokly's rules.
 [Agent logins](./agent-logins.md) owns the logins, and
 [Agent usage](./agent-usage.md) what the gateway meters.
 
@@ -28,14 +30,14 @@ session, which would also work in later turns.
 - The gateway reads the logins of [Agent logins](./agent-logins.md) and
   Mokly's own API keys from Mokly's database, which every API replica shares.
 - Its login store and its revocation store keep each
-  [guarantee of a store](https://github.com/Firna-AI/agent-runner/blob/3c9502b5994ec7762280ec4e33a19682bbd0ee03/docs/sidecar-stores.md#guarantees-of-a-store)
+  [guarantee of a store](https://github.com/Firna-AI/agent-runner/blob/b9bd2d688a75fdc523c689d951d3324d0a0ee5ed/docs/sidecar-stores.md#guarantees-of-a-store)
   across every API replica.
 
 ## Turn Tokens
 
 - The API signs one turn token for each turn with an Ed25519 key, in the
   format of the agent-runner
-  [turn token](https://github.com/Firna-AI/agent-runner/blob/3c9502b5994ec7762280ec4e33a19682bbd0ee03/docs/credential-sidecar.md#the-turn-token).
+  [turn token](https://github.com/Firna-AI/agent-runner/blob/b9bd2d688a75fdc523c689d951d3324d0a0ee5ed/docs/credential-sidecar.md#the-turn-token).
 - The expiry of a turn token covers the longest turn that a session allows,
   so a turn never outlives its token.
 - The API rotates its signing key with two key IDs at a time, so a rotation
@@ -53,7 +55,13 @@ session, which would also work in later turns.
 
 ## Metering
 
-- The gateway reports the usage of each answer on Mokly credits, as
-  [Agent usage](./agent-usage.md#the-meter) defines.
+- The API gives the gateway a usage sink, which takes the usage record of
+  each answer of a metered route. [Agent usage](./agent-usage.md#the-meter)
+  says which records charge a pool.
+- With that sink, the gateway reads each answer of a metered route to its
+  end, also when the agent leaves it, for example after a Stop, as
+  [answers that the agent leaves](https://github.com/Firna-AI/agent-runner/blob/b9bd2d688a75fdc523c689d951d3324d0a0ee5ed/docs/model-usage.md#answers-that-the-agent-leaves)
+  says. So a stopped turn pays for the rest of its current answer, on
+  whichever login it runs.
 - When the Mokly credits of a turn are spent, the gateway refuses the turn's
   next model request, as [Agent usage](./agent-usage.md#spent-pools) defines.

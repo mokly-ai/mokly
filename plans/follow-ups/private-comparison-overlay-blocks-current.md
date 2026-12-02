@@ -3,7 +3,7 @@
 - **Severity:** Medium. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-02, from Decision 11 of the Mokly 0.18.0 upgrade on the branch `calummoore/mokly-cli-upgrade`. The Milestone 1 docs agent raised it on 2026-11-01. An options check added options D, E and F. The app work item added the clipped-card fact on 2026-11-02. Rewritten on 2026-11-23 on the branch `calummoore/canvas-redesign-m12-right-panel-and-fo8u`, because the Canvas viewer moved the compare modes into its right panel, above the overlay.
-- **Location:** `packages/app/src/viewer/published.web.tsx:16-27`, the overlay, `:92-98`, which clears it only when the selection changes, and `:128-135`, which shows it while the selection key of `:29-43` matches. `packages/app/src/viewer/stage.tsx:229-253`, the card. The mockups `docs/mockups/src/screens/product/viewer/published-slots.tsx:221-240`. `docs/protocol/cloud/viewer.md:51-62`, section "Private Artifact Limit", and `docs/protocol/cloud/product-mockups-viewer.md:159-166`.
+- **Location:** `packages/app/src/viewer/published.web.tsx:16-27`, the overlay, `:92-98`, which clears it only when the selection changes, and `:128-135`, which shows it while the selection key of `:29-43` matches. `packages/app/src/viewer/stage.tsx:229-253`, the card. The mockups `docs/mockups/src/screens/product/viewer/published-slots.tsx:221-240`. `docs/protocol/cloud/viewer.md:51-62`, section "Private Artifact Limit", and `docs/protocol/cloud/product-mockups-viewer.md:162-169`.
 - **Reason:** On 2026-11-02 the user deferred the choice, and with it the private-comparison part of Decision 5.
 - **Category:** Product bug.
 

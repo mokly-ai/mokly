@@ -19,9 +19,9 @@ owns the Agent control and the panel's place beside the stage.
 
 The agent runs in `agent-runner` of the public repository
 [`Firna-AI/agent-runner`](https://github.com/Firna-AI/agent-runner). The API
-speaks its [runner protocol](https://github.com/Firna-AI/agent-runner/blob/3c9502b5994ec7762280ec4e33a19682bbd0ee03/docs/protocol.md),
+speaks its [runner protocol](https://github.com/Firna-AI/agent-runner/blob/b9bd2d688a75fdc523c689d951d3324d0a0ee5ed/docs/protocol.md),
 and the runner's
-[turns and agents](https://github.com/Firna-AI/agent-runner/blob/3c9502b5994ec7762280ec4e33a19682bbd0ee03/docs/turns-and-agents.md)
+[turns and agents](https://github.com/Firna-AI/agent-runner/blob/b9bd2d688a75fdc523c689d951d3324d0a0ee5ed/docs/turns-and-agents.md)
 page owns the turns, steering and the agent programs. Mokly uses agent-runner
 at one pinned commit, and each agent-runner link of these pages names that
 commit. Decision: one runner runs the agent in every place, rather than an
@@ -39,7 +39,7 @@ the cloud.
   as [Model gateway](./model-gateway.md#turn-tokens) says.
 - No event of a turn is lost when an API replica stops, and each turn ends
   exactly once. The API confirms an event of the runner's
-  [outbox](https://github.com/Firna-AI/agent-runner/blob/3c9502b5994ec7762280ec4e33a19682bbd0ee03/docs/protocol.md#the-outbox)
+  [outbox](https://github.com/Firna-AI/agent-runner/blob/b9bd2d688a75fdc523c689d951d3324d0a0ee5ed/docs/protocol.md#the-outbox)
   only after it stores the event.
 - A command that any API replica takes reaches the runner of the session.
 
@@ -114,7 +114,7 @@ A turn is one message of the starter and the agent's work on it.
 - The panel's log shows a turn as the runner reports it: the message, the
   agent's steps, a diff for each changed file, and the reply as it streams.
   The newest entries stay at the log's foot. The diffs are the runner's
-  [file reports](https://github.com/Firna-AI/agent-runner/blob/3c9502b5994ec7762280ec4e33a19682bbd0ee03/docs/files-and-stats.md#file-reports).
+  [file reports](https://github.com/Firna-AI/agent-runner/blob/b9bd2d688a75fdc523c689d951d3324d0a0ee5ed/docs/files-and-stats.md#file-reports).
 - A subagent shows as a read-only child thread under its session.
 - A stopped turn keeps the reply as far as it went, with "You stopped this
   turn.". A failed turn says "{agent} couldn’t finish this turn", with
