@@ -11,14 +11,11 @@ const logFiles = new WeakMap<BrowserContext, string>();
 let launches = 0;
 
 /**
- * The switches and the environment that make every Chromium process of this
- * launch write its log to one file, from the process start. The `--vmodule`
- * patterns add verbose lines for the GPU, the display compositor, the
- * compositor, and the browser copy path, so the log can name a GPU process
- * exit or a lost context. The path goes in ELECTRON_LOG_FILE, because every
- * process reads it and Chromium does not pass `--log-file` to its child
- * processes. Each launch gets its own file, so a second launch of one profile
- * does not mix its lines with the first.
+ * Enable level 1 verbose Chromium logging from process start.
+ * A failed capture prints this log, so it can show a GPU process exit or a lost context.
+ * Set ELECTRON_LOG_FILE so every process can read the path.
+ * Chromium omits --log-file from the Linux zygote switches.
+ * Each launch gets its own file so launches of one profile keep separate logs.
  */
 export function chromiumLog(profile: string): {
   args: string[];
@@ -27,10 +24,7 @@ export function chromiumLog(profile: string): {
   launches += 1;
   const file = join(profile, `chromium-${process.pid}-${launches}.log`);
   return {
-    args: [
-      "--enable-logging=file",
-      "--vmodule=*/gpu/*=1,*/viz/*=1,*/compositor/*=1,delegated_frame_host=1,render_widget_host_impl=1",
-    ],
+    args: ["--enable-logging=file", "--v=1"],
     env: { ELECTRON_LOG_FILE: file },
   };
 }

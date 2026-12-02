@@ -135,10 +135,10 @@ process and awaits the result. It saves screenshots under `.context/m5/` only
 when `MKC_DESKTOP_CAPTURES=1` is set, as in
 `MKC_DESKTOP_CAPTURES=1 cargo xtask check --suite cloud-desktop`. CI does not
 set the variable. No check reads the screenshots, and every check runs with or
-without the variable. With the variable, each Electron launch also writes a
-Chromium log file in its profile, with verbose GPU and compositor logging. When
-a screenshot of an Electron window fails, the suite prints the error and the
-whole Chromium log of that launch, then fails.
+without the variable. With the variable, a failed screenshot of an Electron
+window prints the error and the whole Chromium log of the window's launch, and
+then the suite fails. That log holds the level-1 verbose lines of every
+Chromium process of the launch, the GPU process included.
 `MKC_API_PORT`, `MKC_APP_PORT`, `MKC_CATALOGUE_PORT` and `MKC_STRIPE_PORT`
 move the complete stack when the default ports are busy. Rebuild after
 changing ports because Expo bakes the API origin into the export.
