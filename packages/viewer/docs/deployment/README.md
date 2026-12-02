@@ -1,7 +1,5 @@
 # Deployment and security
 
-Status: Published comparisons will [read current documents for the after pane](../../../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
-
 This page belongs to the [`@mokly/viewer` README](../../README.md). It explains how to host the catalogue files for the viewer.
 
 `mokly build` writes the shell stub, the index, the deployment file, the detail
@@ -23,11 +21,12 @@ file must be at most 64 MiB before compression. The build warns above 32 MiB.
 Above 64 MiB, the build fails. The error names the family and tells you how to
 reduce the file size.
 
-A static comparison from `mokly build` uses snapshots for both panes.
-`mokly publish` writes only before snapshots. The after pane of a published
-comparison reads the current document from the publication origin. If you host
-`mokly publish` output, keep each publication at an origin whose files never
-change.
+With Changes, `mokly build` and `mokly publish` write no after snapshots into
+the comparison generation. The after pane reads the current page under
+`/static/mokly-generated/`. The before pane reads its before snapshot from the
+generation, or the current page when the entry detail marks the view with
+`sameDocument: true`. If you host `mokly publish` output, keep each publication
+at an origin whose files never change.
 
 For the full path, header, sandbox, and CSP requirements, see the
 [static delivery contract](../../../../docs/protocol/mokly-export-delivery.md)

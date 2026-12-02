@@ -1,7 +1,5 @@
 # Mokly Fixture Regeneration
 
-Status: The checks of the real `mokly publish` output wait for [Milestone 9](../../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
-
 This is the fixture sub-contract of [Artifact compatibility](./mokly-artifact-compatibility.md).
 The procedure uses the workspace CLI and viewer that `npm run build` builds.
 
@@ -56,17 +54,17 @@ The comparison must include direct screen, component, use-case, page and
 document Changes, changed view states, CSS selector evidence and an affected
 consumer of a component implementation change that Changes does not include.
 
-`mokly publish --strict` builds with Changes against the baseline commit and
-sends its Plan request to a loopback receiver, which records the request body
-and refuses the upload with HTTP 426. The refused `publish` keeps its output
-in its private directory, and that output is the complete export. Decision:
-the fixtures check the real `publish` output, not a `mokly build` of the same
-commit, because `publish` writes no after side, and each check must prove the
-bytes of its own command.
+`mokly build --strict --out` writes the complete export into an ignored
+directory of the checkout, with Changes against the baseline commit.
+`mokly publish --strict` then sends its Plan request to a loopback receiver,
+which records the request body and refuses the upload with HTTP 426.
 The publish names repository `github.com/mokly-ai/mokly-cloud`,
 branch `fixture`, config `mokly.config.json`, the same base and a null pull
 request. The Plan's marker declares the files of the complete
-export with the same digests and sizes, plus the envelope.
+export with the same digests and sizes, plus the envelope. Decision: the
+complete export is the `build` output, not the output that the refused
+`publish` keeps in its private directory, because both commands write the same
+files, and the marker check proves it at each regeneration.
 
 The CLI has no option that fixes the envelope's client time. The generator
 therefore sets `exportedAt` to `2000-01-01T00:00:00.000Z`.
