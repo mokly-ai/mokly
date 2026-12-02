@@ -679,10 +679,20 @@ Depends on: every other milestone
 - [x] Run the targeted tests and the complete gate named in `AGENTS.md`.
       Evidence: `.context/comparison-copies-by-reference/gate/summary.txt`.
 - [x] Commit with Conventional Commits and push the branch.
-- [ ] Review the complete local diff against `origin/main` with the
+- [x] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings, then
       apply the fix rule: fix the `fix now` findings, record follow-up items
       under `plans/follow-ups/` for the rest, re-review once, and report.
+      User decision (2026-12-02): review finding 1, "Static comparisons can mix
+      two deployments", takes option C, each static deployment at its own fixed
+      addresses, as its own change in a separate top-level workspace. This
+      branch merges without a fix for it. The follow-up items
+      `plans/follow-ups/static-pane-deployment-mix.md` and
+      `plans/follow-ups/static-stage-frame-deployment-mix.md` hold the work, and
+      the status line of `docs/protocol/mokly-export-delivery.md` names the gap
+      until then. Evidence of the review:
+      `.context/reviews/calummoore/comparison-copies-by-reference-nvrk/findings.md`.
+
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the plan".
 - [ ] Open the pull request. Its description gives the decisions and the
       design calls of this plan with their dates, a permalink to this plan,

@@ -139,6 +139,17 @@
     cites, and its option C changes how that loop reads a spilled document.
     Neither changes which files the layout holds. Neither item waits for the
     other.
+  - [desktop-release-before-layout-release.md](./desktop-release-before-layout-release.md):
+    the same section and the same cause. An earlier viewer that a desktop app
+    bundles fails on the layout of the branch
+    `calummoore/comparison-copies-by-reference-nvrk`, so that task releases
+    the desktop app before the npm release. Neither item waits for the other.
+  - [static-pane-deployment-mix.md](./static-pane-deployment-mix.md) and
+    [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md):
+    on 2026-12-02 the user chose their option C as its own change. Its
+    deployment-folder form moves the documents and their resources, and the
+    plan of that change asks the user which version rule an earlier viewer
+    gets. Neither item waits for the other.
 - **Recommendation:** B. Each later layout change then keeps earlier viewers
   correct or fails clearly, and a later decision can still accept wrong
   before panes on purpose.

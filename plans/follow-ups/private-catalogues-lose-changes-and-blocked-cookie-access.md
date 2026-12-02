@@ -48,5 +48,6 @@
 - **Related:**
   - `plans/follow-ups/viewer-frames-refuse-desktop-host.md`, same code. The desktop shell's origin decides whether its frames and its cookie test can pass.
   - `plans/follow-ups/viewer-credential-rule.md`: it corrects the viewer READMEs and a doc comment to state the credential rule of lines 20-21 here, with "an embedded viewer sends none". B here adds a host transport for every read of an embedded viewer, which changes that text. Neither item waits for the other.
+  - `plans/follow-ups/cloud-comparison-check-after-deploy.md`: a post-merge check of comparisons and removed previews in deployed Mokly Cloud. The package-owned reads of this item carry no cookie, so that check needs a public project. Neither item waits for the other.
 - **Recommendation:** A. A partitioned cookie restores private current screens inside the app in every current browser with no token in a URL. B is still needed for private Changes, and D protects the codebase best.
 - **Action:** ask the user, because the recommended option changes the cookie rule of `docs/protocol/cloud/catalogue-hosting.md`, and the user deferred this choice on 2026-11-01.

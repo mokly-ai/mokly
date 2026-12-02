@@ -1,0 +1,116 @@
+# Release the desktop viewer before the new layout
+
+- **Severity:** Medium. **Effort:** Small. **Confidence:** High. **Harder later:** Yes.
+- **Kind:** Post-merge task.
+- **Added:** 2026-12-02, from the plan of the branch
+  `calummoore/comparison-copies-by-reference-nvrk`: an unchecked post-merge
+  task of the plan that the branch deleted.
+- **Location:** None.
+- **Reason:** The order of two releases matters, and both releases come
+  after the merge.
+
+- **Terms:**
+  - **Comparison generation layout:** the set of files that a comparison
+    generation holds and their paths.
+  - **Desktop release pull request:** the pull request of the `desktop`
+    component of `release-please-config.json`, path `packages`, with the
+    title "chore(main): release desktop X.Y.Z".
+  - **npm release pull request:** the pull request of the `mokly` component
+    of `release-please-config.json`, path `.`, with the title
+    "chore(main): release X.Y.Z".
+- **Background:**
+  - Since the branch merged, a build with Changes writes a new comparison
+    generation layout: no "after" copies, and no "before" copy of a view or
+    page whose before bytes equal its current page.
+  - `docs/protocol/mokly-format-versions.md:87-109` (Comparison Generation
+    Layout) gives the rule. The layout has no number of its own, so an
+    earlier viewer reads the new layout. It requests an after snapshot for
+    each view that is not removed, and it shows "The comparison could not be
+    loaded.". Only its comparisons of removed components and variants still
+    load.
+  - The failure also hits an unmodified view that a changed component
+    affects, because such a view can compare, under
+    `docs/guides/catalogue/changes.md:140-143`.
+  - `docs/guides/start/upgrade.md` ("Upgrade to comparisons that reuse
+    current pages") tells embedders to upgrade `@mokly/viewer` with the CLI.
+  - Customers and cloud builds publish with released CLIs. A cloud build runs
+    the CLI that the lockfile of the project installs, under
+    `docs/protocol/cloud/cloud-build-runner.md:96-97`. So the new layout
+    reaches Mokly Cloud publications with the npm release, not with the
+    merge.
+  - The Electron desktop shell under `packages/desktop` bundles the app
+    export with the viewer of its own release. So a desktop install reads the
+    new layout correctly only after a desktop release built from a commit
+    that holds the merge.
+  - The updater of an installed app follows the latest release of the public
+    feed `mokly-ai/mokly-desktop`, under `packages/desktop/README.md:24-26`.
+  - The Mokly Cloud app hosts the workspace viewer and updates with each
+    deploy.
+  - Release Please opens the two release pull requests apart, because
+    `release-please-config.json` sets `separate-pull-requests: true`. Each
+    push to `main` updates them.
+  - The release flow of the desktop app, under
+    `packages/desktop/README.md:175-187`:
+    - The merge of the desktop release pull request creates the tag
+      `desktop-v{version}`.
+    - `.github/workflows/release.yml` checks the tag and calls
+      `.github/workflows/desktop-release.yml`. It runs these jobs only while
+      the repository variable `MKC_CLOUD_CUTOVER_ENABLED` is `true`, at
+      `.github/workflows/release.yml:48`.
+    - The desktop workflow builds the macOS and Linux packages in sequence,
+      signs and notarizes them on macOS, and uploads them to the draft
+      release `v{version}` of `mokly-ai/mokly-desktop`.
+    - Its job **Promote desktop release** then makes the draft the latest
+      release, unless a higher version is latest.
+  - On 2026-12-02 the latest releases were `desktop-v0.4.1` and `v0.24.0`.
+    Both came from 2026-12-01, before the merge.
+- **Task:** Merge the desktop release pull request before the npm release
+  pull request, not together with it. When both merge at the same time, the
+  npm release can finish first, because the desktop release builds both
+  platforms in sequence, signs and notarizes on macOS, and then promotes its
+  draft.
+  1. After the merge, do the hand smoke test of **Needs**. Then merge the
+     desktop release pull request.
+  2. Wait until that desktop release is the latest release of the feed. The
+     job **Promote desktop release** of the Release run then passes, and
+     `gh api repos/mokly-ai/mokly-desktop/releases/latest --jq .tag_name`
+     prints its `v{version}`.
+  3. Then merge the npm release pull request, whose CLI writes the new
+     layout.
+- **Impact if no action:** A desktop user who opens a publication that the
+  new CLI built sees "The comparison could not be loaded." for each view that
+  is not removed, until the desktop app updates. Once the npm release ships
+  first, no later step can restore the order, so the task gets harder later.
+- **Needs:** The desktop release pull request and the npm release pull
+  request after the merge, and the right to merge them. A Mac for the hand
+  smoke test that `docs/protocol/cloud/desktop-distribution.md:247-250`
+  requires before a desktop release pull request merges: install from the
+  `dmg`, sign in through the browser, open a project, and run **Check for
+  updates**.
+- **Done when:** The desktop release with the merged viewer is the latest
+  release of `mokly-ai/mokly-desktop` before the npm release pull request
+  whose CLI writes the new layout merges.
+- **Related:**
+  - [generation-layout-requirement.md](./generation-layout-requirement.md):
+    the same section, `docs/protocol/mokly-format-versions.md` (Comparison
+    Generation Layout), and the same cause. The layout has no number, so an
+    earlier viewer requests files that the layout omits. That item names the
+    viewer that a desktop app bundles as such a viewer. Neither item waits
+    for the other.
+  - [desktop-update-path-not-proven.md](./desktop-update-path-not-proven.md):
+    this task reaches installed apps only through the updater, which follows
+    the latest release. That item records that the install and update path
+    has no proof yet. Neither item waits for the other.
+  - [viewer-frames-refuse-desktop-host.md](./viewer-frames-refuse-desktop-host.md):
+    a weak link. It uses the same two release pull requests for the same
+    class of cause: a viewer change reaches desktop installs only through a
+    desktop release. Its release steps are done, because commit `b267fde0e`
+    is in `v0.24.0` and in `desktop-v0.4.1`, so its order does not conflict
+    with this task. Its open check of an installed shell can run with this
+    task. Neither item waits for the other.
+  - [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md):
+    a weak link with the same cause, the new layout. The pull-request package
+    of the desktop app targets main-preview, under
+    `docs/protocol/cloud/desktop-distribution.md:14-16`. So the macOS hand
+    smoke test can open the main-preview publication of that task before the
+    npm release. Neither item waits for the other.
