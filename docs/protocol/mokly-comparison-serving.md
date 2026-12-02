@@ -1,7 +1,5 @@
 # Comparison Generation And Serving
 
-Status: A generation of `build` still holds every before snapshot. [Milestone 6](../../plans/comparison-copies-by-reference.md#milestone-6-the-build-skips-repeated-before-copies) builds the skip of repeated before snapshots.
-
 ## Generation And Serving
 
 A comparison generation is an immutable set of files under

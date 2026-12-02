@@ -1,7 +1,5 @@
 # Static Delivery
 
-Status: A generation of `build` still holds every before snapshot. [Milestone 6](../../plans/comparison-copies-by-reference.md#milestone-6-the-build-skips-repeated-before-copies) builds the skip of repeated before snapshots.
-
 ## Hosting Contract
 
 Deploy the output directory's contents as the HTTP(S) origin's document root.

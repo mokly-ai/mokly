@@ -20,6 +20,7 @@ use unimock::{MockFn, Unimock, matching};
 use super::support::catalogue;
 
 pub(super) const LIGHT: ColorScheme = ColorScheme::Light;
+pub(super) const PUBLIC_HTML: &[u8] = b"<embed src='mokly-generated/public-target/index.html'>";
 
 pub(super) fn visual() -> VisualEntry {
     VisualEntry {
@@ -35,7 +36,7 @@ pub(super) fn visual() -> VisualEntry {
 }
 
 pub(super) fn generation(
-    views: &[(&str, Viewport, &str)],
+    views: &[(&str, Option<Viewport>, &str)],
     side: ReviewSide,
     stylesheet: &[u8],
     reads: Arc<Mutex<Vec<String>>>,
@@ -46,7 +47,16 @@ pub(super) fn generation(
     prepared.model.entries.clear();
     for &(path, viewport, html) in views {
         let mut entry = catalogue(path).model.entries.remove(0);
-        entry.content = if path == "embedded" {
+        entry.content = if viewport.is_none() {
+            if path == "note" || (path == "different-kind" && side == ReviewSide::After) {
+                EntryContent::Document {
+                    color_schemes: vec![LIGHT],
+                    resources: vec![],
+                }
+            } else {
+                EntryContent::Page
+            }
+        } else if path == "embedded" {
             EntryContent::Component {
                 visual: visual(),
                 element: None,
@@ -60,7 +70,10 @@ pub(super) fn generation(
                 use_case_paths: vec![],
             }
         };
-        let route = routes::view(path, viewport, LIGHT);
+        let route = viewport.map_or_else(
+            || routes::document(path, LIGHT),
+            |viewport| routes::view(path, viewport, LIGHT),
+        );
         plans.insert(
             route.clone(),
             DocumentPlan {
@@ -68,7 +81,7 @@ pub(super) fn generation(
                 entry: prepared.model.entries.len(),
                 key: NodeKey("c".repeat(64)),
                 resource_key: "c".repeat(64),
-                viewport: Some(viewport),
+                viewport,
                 color_scheme: LIGHT,
                 stylesheets: vec![],
             },
@@ -122,7 +135,10 @@ pub(super) fn generation(
                 .returns(vec!["theme.css".to_string()]),
             RenderGenerationMock::public_files
                 .each_call(matching!())
-                .returns(BTreeSet::<String>::new()),
+                .returns(BTreeSet::from(["wrapper.htm".into()])),
+            RenderGenerationMock::resource_bytes
+                .each_call(matching!("static/wrapper.htm"))
+                .answers(&|_, _| Ok(Some(PUBLIC_HTML.to_vec()))),
         )),
         ReviewSide::After => Unimock::new(documents),
     }

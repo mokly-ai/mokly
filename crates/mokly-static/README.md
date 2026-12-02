@@ -9,7 +9,7 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 ## Responsibilities
 
 - Write every shell route, current detail, document, and reached resource.
-- Write before documents and their resources, removed records, and preview metadata.
+- Write the before generation, removed records, and preview metadata.
 - Insert bounded frame probe metadata into current document heads.
 - Validate package module requests against the exact browser inventory.
 - Compute deterministic deployment identities and finalize the ownership marker.
@@ -39,9 +39,11 @@ optional upload metadata. Ready Changes supplies the base commit, the
 generation root, detail-root reasons, each view's state, ignore ids, and
 evidence, the base side, workspace lists, and removed records from the same
 comparison result. The review result and the change snapshot stay private; no
-generation file holds them. The generation holds every before document and its
-resources. The after pane and a marked before pane read the current document
-from `static/mokly-generated/`. See the
+generation file holds them. The generation omits repeated before documents
+under the [before side rule](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build).
+It keeps the documents that before documents embed or removed previews read.
+Every before resource stays. The after pane and a marked before pane read the
+current document from `static/mokly-generated/`. See the
 [pane contract](../../docs/protocol/mokly-comparison-panes.md#presentation).
 Removed details carry their historical snapshot ID
 and content id. Removed page and document previews carry typed preview metadata.
@@ -138,6 +140,8 @@ exercise retained recovery bytes through debug-only fault adapters.
   comparison state that assembly reads.
 - [`src/comparison_files.rs`](./src/comparison_files.rs) writes the before
   side and marks eligible views with equal render bytes before detail ids are set.
+  The writer keeps candidate documents in a bounded buffer and uses scratch
+  space in the private stage when the buffer fills.
 - [`src/transaction.rs`](./src/transaction.rs) defines `Transactions`,
   `Transaction`, and `OutputTransactions`, which reserve output, open the stage,
   and install or recover the output directory.

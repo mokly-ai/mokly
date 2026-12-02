@@ -35,6 +35,7 @@ pub(crate) fn append(
         result.before.as_ref(),
         result.after.as_ref(),
         current_details,
+        &details,
         &mut pending,
     )?;
     faces(viewer, &mut pending)?;

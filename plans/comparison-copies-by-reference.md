@@ -539,24 +539,36 @@ Evidence: `.context/comparison-copies-by-reference/m5-checks.md`.
 
 Depends on: 5
 
-- [ ] `mokly-static`: skip the before copy of each marked view and of each
+- [x] `mokly-static`: skip the before copy of each marked view and of each
       equal page and Markdown document, under design calls 5 and 16. Test the
       exact file set.
-- [ ] Add a static Node test with one changed screen, one unchanged screen, a
+- [x] Add a static Node test with one changed screen, one unchanged screen, a
       stylesheet-only change, and a component markup change. Assert the
       generation files and the markers.
-- [ ] Add a browser spec: a static comparison of a marked view requests no
+- [x] Add a browser spec: a static comparison of a marked view requests no
       before document, its before pane shows the before stylesheet, and no
       request fails.
-- [ ] Run `cargo xtask mokly-fixtures` and commit its output.
+- [x] Viewer: give each row of a variant set the `before` path of its held
+      detail, so a marked sibling view reads the current page and a moved
+      sibling reads its previous path.
+- [x] Run `cargo xtask mokly-fixtures` and commit its output.
 - [ ] Delete `skip-equal-before-snapshots.md`. Update
       `snapshot-resource-copies.md`, `unread-comparison-snapshots.md`,
       `embedded-document-closures.md`, and `asset-copies-retain-payloads.md`.
       Add an item for the unused `FRAME_PROBE_WIRE` constant in
       `crates/mokly-model/src/versions.rs`, which the options check found
       outside the scope. Run the fresh check of changed items.
-- [ ] Update the READMEs. Remove the status lines that Milestone 4 added and
+- [x] Update the READMEs. Remove the status lines that Milestone 4 added and
       that link Milestone 5 or 6.
+
+Implementation calls (2026-12-02):
+
+- Buffer up to 16 MiB of equal before document bytes. Keep excess bytes in the
+  private stage until the writer knows which nested documents it must keep.
+- Keep embed targets from the closure route and from a portable authored base
+  that a comparison pane or removed preview uses.
+
+Evidence: `.context/comparison-copies-by-reference/m6-checks.md`.
 
 ## Milestone 7: Verification, commit, review, and pull request
 

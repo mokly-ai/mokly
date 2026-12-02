@@ -17,6 +17,7 @@ use mokly_source_interface::error::SourceError;
 use mokly_source_interface::stream::SourceStream;
 
 use crate::admission::AdmissionResult;
+use crate::comparison_deferred::DeferredDocuments;
 use crate::error::{Error, InternalError, Result};
 use crate::filesystem::Files;
 use crate::fingerprint;
@@ -170,6 +171,13 @@ impl PendingComparison<'_> {
 
     pub(crate) fn checkpoint(&self) -> Result<()> {
         self.stage.checkpoint()
+    }
+
+    pub(crate) fn deferred_documents<'a>(&self) -> DeferredDocuments<'a> {
+        DeferredDocuments::new(
+            Arc::clone(&self.stage.files),
+            self.stage.output.root.join(".before-documents"),
+        )
     }
 
     pub(crate) fn finish(mut self) -> Result<String> {

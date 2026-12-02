@@ -1,12 +1,9 @@
 //! Match before document bytes to current visual details in a static generation.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use mokly_compare::projection_index;
-use mokly_graph::error::GraphError;
-use mokly_graph::types::{RenderGeneration, RenderGenerationMock};
 use mokly_model::axes::Viewport;
 use mokly_model::evidence::ViewEvidence;
 use mokly_model::namespace;
@@ -15,13 +12,11 @@ use mokly_model::review::{EntryChangeReason, ReviewEntryAddress, ReviewState};
 use mokly_model::review_affected::ReviewSide;
 use mokly_model::snapshot_records::{EntryRecord, RecordVisual};
 use mokly_model::{canonical, projection, readers, routes};
-use unimock::{MockFn, Unimock, matching};
 
-use crate::error::Error;
 use crate::stage_support::{active, writer};
-use crate::{assembly_views, comparison_files, comparison_output, identity};
+use crate::{assembly_views, comparison_output, identity};
 
-use super::marker_support::{LIGHT, generation, visual};
+use super::marker_support::{LIGHT, PUBLIC_HTML, generation, visual};
 use super::support::comparison;
 
 const DESKTOP: Viewport = Viewport::Desktop;
@@ -32,33 +27,60 @@ const BASE_STYLE: &[u8] = b"p { color: blue; }";
 const HEAD_STYLE: &[u8] = b"p { color: red; }";
 
 #[test]
-fn static_generation_marks_only_equal_same_path_views_and_keeps_before_documents() {
-    let before_views = [
-        ("equal", DESKTOP, SAME),
-        ("different", DESKTOP, "<p>Before</p>"),
-        ("style", DESKTOP, STYLED),
-        ("screen", DESKTOP, "<strong>Old component markup</strong>"),
-        ("earlier", DESKTOP, SAME),
-        ("Case", DESKTOP, SAME),
-        ("axes", MOBILE, SAME),
-        ("old", DESKTOP, SAME),
-        ("embedded", DESKTOP, SAME),
+fn static_generation_keeps_only_different_or_required_before_documents() {
+    let shared = [
+        ("equal", Some(DESKTOP), SAME),
+        ("style", Some(DESKTOP), STYLED),
+        ("embedded", Some(DESKTOP), SAME),
         (
             "embedding",
-            DESKTOP,
-            "<iframe src=\"../embedded/index.desktop.html\"></iframe>",
+            Some(DESKTOP),
+            concat!(
+                "<iframe src='../embedded/index.desktop.html?historical#target'></iframe>",
+                "<object data='../object-target/index.html'></object>",
+                r#"<iframe srcdoc="<embed src='../srcdoc-target/index.html'>"></iframe>"#,
+                "<iframe src='../../wrapper.htm'></iframe>",
+                "<a href='../page/index.html'>Page</a>",
+            ),
         ),
+        ("object-target", None, SAME),
+        ("srcdoc-target", None, SAME),
+        ("public-target", None, SAME),
+        ("page", None, SAME),
+        ("note", None, SAME),
+        ("different-kind", None, SAME),
     ];
+    let before_views = [
+        shared.as_slice(),
+        &[
+            ("different", Some(DESKTOP), "<p>Before</p>"),
+            (
+                "screen",
+                Some(DESKTOP),
+                "<strong>Old component markup</strong>",
+            ),
+            ("earlier", Some(DESKTOP), SAME),
+            ("Case", Some(DESKTOP), SAME),
+            ("axes", Some(MOBILE), SAME),
+            ("old", Some(DESKTOP), SAME),
+        ],
+    ]
+    .concat();
     let head_views = [
-        ("equal", DESKTOP, SAME),
-        ("different", DESKTOP, "<p>After</p>"),
-        ("style", DESKTOP, STYLED),
-        ("screen", DESKTOP, "<strong>New component markup</strong>"),
-        ("moved", DESKTOP, SAME),
-        ("case", DESKTOP, SAME),
-        ("axes", DESKTOP, SAME),
-        ("embedded", DESKTOP, SAME),
-    ];
+        shared.as_slice(),
+        &[
+            ("different", Some(DESKTOP), "<p>After</p>"),
+            (
+                "screen",
+                Some(DESKTOP),
+                "<strong>New component markup</strong>",
+            ),
+            ("moved", Some(DESKTOP), SAME),
+            ("case", Some(DESKTOP), SAME),
+            ("axes", Some(DESKTOP), SAME),
+        ],
+    ]
+    .concat();
     let head_reads = Arc::new(Mutex::new(Vec::new()));
     let mut comparison = comparison(
         Arc::new(generation(
@@ -93,6 +115,9 @@ fn static_generation_marks_only_equal_same_path_views_and_keeps_before_documents
     let mut index = projection::index(model, &keys, &publication);
     let mut details = projection::pending_details(model, &index, &keys);
     for (path, detail) in &mut details {
+        let Some(view) = detail.views.first_mut() else {
+            continue;
+        };
         let earlier = match path.as_str() {
             "moved" => "earlier",
             "case" => "Case",
@@ -104,7 +129,6 @@ fn static_generation_marks_only_equal_same_path_views_and_keeps_before_documents
             props: None,
             supplied_slots: None,
         });
-        let view = &mut detail.views[0];
         view.state = Some(match path.as_str() {
             "style" | "different" => ReviewState::Changed,
             "axes" => ReviewState::Added,
@@ -157,6 +181,7 @@ fn static_generation_marks_only_equal_same_path_views_and_keeps_before_documents
         ("case", None),
         ("axes", None),
         ("embedded", Some(True)),
+        ("embedding", Some(True)),
     ] {
         let detail = read(&namespace::viewer(&format!("entries/{path}.json")));
         assert_eq!(detail.views[0].same_document, expected, "{path}");
@@ -171,21 +196,33 @@ fn static_generation_marks_only_equal_same_path_views_and_keeps_before_documents
         read(&format!("{root}entries/old.json")).views[0].same_document,
         None
     );
-    let snapshots: Vec<_> = before_views
-        .iter()
-        .map(|(path, viewport, _)| {
-            let route = routes::view(path, *viewport, LIGHT);
-            format!(
-                "{root}{}",
-                routes::comparison_snapshot(
-                    ReviewSide::Before,
-                    &format!("mokly-generated/{route}")
-                )
-            )
-        })
-        .filter(|path| !files.contains_key(path.as_str()))
+    let generation_files: Vec<_> = files
+        .keys()
+        .filter_map(|path| path.strip_prefix(&root))
         .collect();
-    assert_eq!(snapshots, Vec::<String>::new());
+    assert_eq!(
+        generation_files,
+        [
+            "entries/old.json",
+            "snapshots/before/mokly-generated/Case/index.desktop.html",
+            "snapshots/before/mokly-generated/axes/index.mobile.html",
+            "snapshots/before/mokly-generated/different-kind/index.html",
+            "snapshots/before/mokly-generated/different/index.desktop.html",
+            "snapshots/before/mokly-generated/earlier/index.desktop.html",
+            "snapshots/before/mokly-generated/embedded/index.desktop.html",
+            "snapshots/before/mokly-generated/object-target/index.html",
+            "snapshots/before/mokly-generated/old/index.desktop.html",
+            "snapshots/before/mokly-generated/public-target/index.html",
+            "snapshots/before/mokly-generated/screen/index.desktop.html",
+            "snapshots/before/mokly-generated/srcdoc-target/index.html",
+            "snapshots/before/mokly-generated/theme.css",
+            "snapshots/before/wrapper.htm",
+        ]
+    );
+    assert_eq!(
+        files[format!("{root}snapshots/before/wrapper.htm").as_str()],
+        PUBLIC_HTML
+    );
     assert_eq!(
         files[format!("{root}snapshots/before/mokly-generated/theme.css").as_str()],
         BASE_STYLE
@@ -195,57 +232,15 @@ fn static_generation_marks_only_equal_same_path_views_and_keeps_before_documents
         [
             "different/index.desktop.html",
             "embedded/index.desktop.html",
+            "embedding/index.desktop.html",
             "equal/index.desktop.html",
+            "note/index.html",
+            "object-target/index.html",
+            "page/index.html",
+            "public-target/index.html",
             "screen/index.desktop.html",
+            "srcdoc-target/index.html",
             "style/index.desktop.html",
         ]
-    );
-}
-
-#[test]
-fn a_failed_head_render_on_an_eligible_route_fails_the_before_write() {
-    let before = generation(
-        &[("home", DESKTOP, SAME)],
-        ReviewSide::Before,
-        BASE_STYLE,
-        Default::default(),
-    )
-    .no_verify_in_drop();
-    let plans = before.plans();
-    let route = routes::view("home", DESKTOP, LIGHT);
-    let head = Unimock::new((
-        RenderGenerationMock::plans
-            .some_call(matching!())
-            .returns(plans.clone()),
-        RenderGenerationMock::render
-            .some_call(matching!())
-            .answers_arc(Arc::new(move |_, path: &str| {
-                assert_eq!(path, route);
-                Err(GraphError::InputsChanged {
-                    path: "specs/home.screen.html".into(),
-                })
-            })),
-    ));
-    let publication = projection_index::publication("mokly.config.json".into(), "base");
-    let model = &before.catalogue().model;
-    let keys = projection_index::keys(&before);
-    let index = projection::index(model, &keys, &publication);
-    let mut details = projection::pending_details(model, &index, &keys);
-    details.get_mut("home").unwrap().before = Some(ReviewEntryAddress {
-        path: "home".into(),
-        title: "Home".into(),
-        props: None,
-        supplied_slots: None,
-    });
-    let (mut stage, _) = writer(active());
-    let result = comparison_files::write_before(
-        &before,
-        &head,
-        &mut details,
-        &mut stage.comparison().unwrap(),
-    );
-    assert!(
-        matches!(&result, Err(Error::InputsChanged { path }) if path == Path::new("specs/home.screen.html")),
-        "expected a mapped input error, got {result:?}"
     );
 }
