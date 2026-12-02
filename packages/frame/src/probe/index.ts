@@ -55,9 +55,16 @@ const receive = (event: MessageEvent<unknown>): void => {
         accepted,
         win,
         probeNavigation(accepted),
-        (event) =>
-          send(event.type === "error" ? { ...event, requestId: null } : event),
-        () => win.removeEventListener("message", receive),
+        (event) => {
+          if (event.type === "click") {
+            const { key, boxes } = event;
+            if (key !== null) send({ type: "click", key, boxes });
+          } else
+            send(
+              event.type === "error" ? { ...event, requestId: null } : event,
+            );
+        },
+        { onDispose: () => win.removeEventListener("message", receive) },
       );
     }
     send({ type: "ready" });

@@ -1,4 +1,4 @@
-import type { FrameNavigation, InstanceBoundary } from "../frame_adapter.js";
+import type { ElementCheck, FrameNavigation } from "../frame_adapter.js";
 
 import { canvasKey, canvasPointerInput } from "./canvas_input.js";
 import { contentBox } from "./content_box.js";
@@ -9,8 +9,21 @@ import type {
   ProbeNavigation,
   ProbeRuntimeCallback,
   ProbeRuntimeEvent,
+  ProbeRuntimeOptions,
   ProbeSubscription,
 } from "./runtime_types.js";
+
+type Hit = Omit<Extract<ProbeRuntimeEvent, { type: "hover" }>, "type">;
+
+function activationTarget(event: MouseEvent): Element | null | undefined {
+  if (event.type !== "click" || event.detail || event.clientX || event.clientY)
+    return undefined;
+  const node = event.target as Node | null;
+  return node?.nodeType === 1
+    ? (node as Element)
+    : (node?.parentElement ?? null);
+}
+
 /** One document's event core, independent of its transport and callback realm. */
 export const probeRuntime = (
   win: Window,
@@ -18,40 +31,22 @@ export const probeRuntime = (
   environment: ProbeEnvironment,
   navigate: ProbeNavigation,
   send: ProbeRuntimeCallback,
-  disposed = () => {},
+  { elements, onDispose }: ProbeRuntimeOptions = {},
 ) => {
   const doc = win.document,
     reader = inspection(doc, metadata);
   const controller = new environment.AbortController();
   const options = { signal: controller.signal, capture: true };
-  const depths: number[] = [];
-  for (const [, parent] of metadata.ranges)
-    depths.push(parent === null ? 0 : depths[parent]! + 1);
   let events: readonly ProbeSubscription[] = [],
     keys: readonly string[] = [];
   let active = false,
+    pickingElement = false,
     pending = 0,
     last = 0,
     dirty = false;
   let pointer: MouseEvent | null | false = false;
   let focusPending = false;
   let lastFocus: boolean | null | undefined;
-  // Hover and click reuse the last measurement, or its error, until the
-  // next geometry event, `list`, or `highlight`, because one list of a large
-  // page can take longer than a frame.
-  let listed: (() => readonly InstanceBoundary[]) | undefined;
-  const measure = () => {
-    try {
-      const boundaries = reader.__list();
-      listed = () => boundaries;
-    } catch (error) {
-      listed = () => {
-        throw error;
-      };
-    }
-    return listed();
-  };
-  const list = () => (listed ? listed() : measure());
   const emit = (event: Exclude<ProbeRuntimeEvent, { type: "error" }>) => {
     if (events.includes(event.type)) send(event);
   };
@@ -67,36 +62,18 @@ export const probeRuntime = (
     active = false;
     send({ type: "error", code: inspectionError(error) });
   };
-  const point = (event: MouseEvent | null) => {
-    let boundary: InstanceBoundary | undefined;
-    let deepest = -1;
-    if (event) {
-      const { clientX, clientY } = event;
-      // A pointer exit needs no measurement, so a kept error cannot hold it.
-      for (const candidate of list()) {
-        if (active && !keys.includes(candidate.key)) continue;
-        for (const { id, boxes } of candidate.ranges) {
-          const depth = depths[Number(id.slice(2))]!;
-          if (depth <= deepest) continue;
-          if (
-            boxes.some(
-              ({ x, y, width, height }) =>
-                clientX >= x &&
-                clientX <= x + width &&
-                clientY >= y &&
-                clientY <= y + height,
-            )
-          ) {
-            deepest = depth;
-            boundary = candidate;
-          }
-        }
-      }
-    }
-    const key = boundary?.key ?? null,
-      boxes = boundary?.ranges.flatMap(({ boxes }) => boxes) ?? [];
-    if (boxes.length > 64) throw "limit";
-    return { key, boxes };
+  const point = (event: MouseEvent | null): Hit => {
+    // A pointer exit needs no measurement, so a kept error cannot hold it.
+    if (!event) return { key: null, boxes: [] };
+    if (elements) flushMutations();
+    const target = activationTarget(event);
+    const instance = reader.__hit(event, target, active ? keys : undefined);
+    const element = elements?.numberAt(
+      target === undefined
+        ? doc.elementFromPoint(event.clientX, event.clientY)
+        : target,
+    );
+    return element === undefined ? instance : { ...instance, element };
   };
   const tick = (time: number) => {
     pending = 0;
@@ -110,7 +87,7 @@ export const probeRuntime = (
     let hover: ReturnType<typeof point> | undefined;
     try {
       if (pointer !== false && events.includes("hover")) hover = point(pointer);
-      else if (active) list();
+      else if (active) reader.__cached();
     } catch (error) {
       pointer = false;
       fail(error);
@@ -158,28 +135,34 @@ export const probeRuntime = (
     events = subscribed;
   };
   const changed = () => {
-    listed = undefined;
+    reader.__invalidate();
     dirty = true;
     schedule();
   };
   const activate = (event: MouseEvent) => {
+    if (event.type === "auxclick" && event.button === 2) return;
     let hit: ReturnType<typeof point> | undefined;
     let error: ReturnType<typeof inspectionError> | undefined;
     try {
-      if (active || events.includes("click")) hit = point(event);
+      if (active || pickingElement || events.includes("click"))
+        hit = point(event);
     } catch (failure) {
       active = false;
       error = inspectionError(failure);
     }
     let navigation: FrameNavigation | undefined;
-    if (hit?.key && active) {
+    if (
+      (hit?.key && active) ||
+      (pickingElement && hit?.element !== undefined)
+    ) {
       event.preventDefault();
       event.stopImmediatePropagation();
     } else navigation = navigate(event);
     if (navigation && events.includes("navigation")) event.preventDefault();
     try {
       if (error) fail(error);
-      if (hit?.key) emit({ type: "click", key: hit.key, boxes: hit.boxes });
+      if (hit && (hit.key !== null || (!active && hit.element !== undefined)))
+        emit({ type: "click", ...hit });
     } finally {
       if (navigation) emit({ type: "navigation", navigation });
     }
@@ -205,9 +188,10 @@ export const probeRuntime = (
   on("click", activate);
   on("auxclick", activate);
   on("keydown", (event) => {
-    if (event.key === "Escape" && active) {
+    if (event.key === "Escape" && (active || pickingElement)) {
       event.preventDefault();
       active = false;
+      pickingElement = false;
       emit({ type: "pick-end", reason: "escape" });
     } else forward(event);
   });
@@ -224,8 +208,13 @@ export const probeRuntime = (
   win.addEventListener("focus", focusChanged, options);
   win.addEventListener("blur", focusChanged, options);
   doc.fonts.addEventListener("loadingdone", changed, options);
+  const mutated = (records: MutationRecord[]) => {
+    if (elements && records.some(({ type }) => type === "childList"))
+      elements.invalidate();
+    changed();
+  };
   const resize = new environment.ResizeObserver(changed),
-    mutations = new environment.MutationObserver(changed);
+    mutations = new environment.MutationObserver(mutated);
   if (doc.body) resize.observe(doc.body);
   mutations.observe(doc, {
     attributes: true,
@@ -233,6 +222,16 @@ export const probeRuntime = (
     characterData: true,
     subtree: true,
   });
+  const flushMutations = () => {
+    const records = mutations.takeRecords();
+    if (records.length) mutated(records);
+  };
+  const elementRequest = () => {
+    if (!elements) throw "unavailable";
+    flushMutations();
+    reader.__ranges();
+    return elements;
+  };
   const dispose = () => {
     if (controller.signal.aborted) return;
     subscribe([]);
@@ -240,21 +239,21 @@ export const probeRuntime = (
     resize.disconnect();
     mutations.disconnect();
     environment.cancelAnimationFrame(pending);
-    disposed();
+    onDispose?.();
   };
   win.addEventListener("pagehide", dispose, options);
   return {
-    __list: () => run(measure),
+    __list: () => run(reader.__list),
     __highlight: (
       requested: readonly string[],
       mode: "off" | "highlight" | "pick",
     ) =>
       run(() => {
         // Every highlight request ends the reuse, a clear and a refusal too.
-        listed = undefined;
+        reader.__invalidate();
         if (mode !== "off") {
           reader.__keys(requested);
-          measure();
+          reader.__list();
         }
         keys = requested;
         active = mode !== "off";
@@ -262,6 +261,16 @@ export const probeRuntime = (
     __scroll: (key: string) => run(() => reader.__scroll(key)),
     __boxModel: reader.__boxModel,
     __contentBox: () => contentBox(doc),
+    __checkElements: (check: ElementCheck) => elementRequest().check(check),
+    __listElements: (requested: readonly number[]) =>
+      elementRequest().list(requested),
+    __elementBoxModel: (element: number) => elementRequest().boxModel(element),
+    __scrollToElement: (element: number) => elementRequest().scroll(element),
+    __pickElements(enabled: boolean) {
+      pickingElement = false;
+      elementRequest().checked();
+      pickingElement = enabled;
+    },
     __subscribe: subscribe,
     __dispose: dispose,
   };

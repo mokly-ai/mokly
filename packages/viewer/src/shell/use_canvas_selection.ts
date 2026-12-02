@@ -164,7 +164,7 @@ export function useCanvasSelection({
         dispatch({ type: "restore", state: click.before });
         return;
       }
-      if (event.type !== "click") return;
+      if (event.type !== "click" || event.key === null) return;
       clicked = false;
       const frame = sessionFrame(current.sessions, session);
       const pick = registry.inspection.getSnapshot().active?.kind === "pick";

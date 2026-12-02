@@ -1,0 +1,117 @@
+import type { ElementBoundary, ElementCheck } from "../frame_adapter.js";
+
+import { measureBoxModel, scrollFirstBox } from "./element_geometry.js";
+import { elementGeometry } from "./geometry.js";
+
+const HTML = "http://www.w3.org/1999/xhtml";
+const MAX_ELEMENTS = 1_000_000;
+
+function indexElements(doc: Document) {
+  const elements: Element[] = [];
+  const numbers = new WeakMap<Element, number>();
+  const siblings: Element[] = [];
+  const body = doc.body;
+  let node =
+    body?.localName === "body" && body.namespaceURI === HTML
+      ? body.firstElementChild
+      : null;
+  while (node) {
+    const html = node.namespaceURI === HTML;
+    const template = html && node.localName === "template";
+    if (!template) {
+      numbers.set(node, elements.length);
+      elements.push(node);
+    }
+    const child =
+      !template && !(html && node.localName === "noscript")
+        ? node.firstElementChild
+        : null;
+    const sibling = node.nextElementSibling;
+    if (child && sibling) siblings.push(sibling);
+    node = child ?? sibling ?? siblings.pop() ?? null;
+  }
+  return { elements, numbers };
+}
+
+function checksum(elements: readonly Element[]): number {
+  const encoder = new TextEncoder();
+  let hash = 2166136261;
+  for (const { localName } of elements) {
+    for (const byte of encoder.encode(localName))
+      hash = Math.imul(hash ^ byte, 16777619);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
+export function elementInspection(doc: Document) {
+  let index: ReturnType<typeof indexElements> | undefined;
+  let tagChecksum: number | undefined;
+  let accepted: ElementCheck | undefined;
+  const read = () => (index ??= indexElements(doc));
+  const verify = (check: ElementCheck | undefined) => {
+    if (!check) throw "invalid-boundary";
+    const { elements } = read();
+    if (
+      elements.length > MAX_ELEMENTS ||
+      elements.length !== check.count ||
+      (tagChecksum ??= checksum(elements)) !== check.tagChecksum
+    )
+      throw "invalid-boundary";
+    return elements;
+  };
+  const checked = () => verify(accepted);
+  const at = (elements: readonly Element[], number: number): Element => {
+    const element = elements[number];
+    if (!element) throw "missing-instance";
+    return element;
+  };
+  return {
+    invalidate() {
+      index = undefined;
+      tagChecksum = undefined;
+    },
+    numberAt(target: Element | null): number | undefined {
+      if (!target || target === doc.body || target === doc.documentElement)
+        return undefined;
+      const { numbers } = read();
+      for (let node: Element | null = target; node; node = node.parentElement) {
+        const number = numbers.get(node);
+        if (number !== undefined)
+          return number < MAX_ELEMENTS ? number : undefined;
+      }
+    },
+    check(check: ElementCheck): void {
+      accepted = undefined;
+      verify(check);
+      accepted = { ...check };
+    },
+    checked,
+    list(requested: readonly number[]): readonly ElementBoundary[] {
+      const elements = checked();
+      if (requested.length > 1024) throw "limit";
+      const sorted = [...new Set(requested)].sort((a, b) => a - b);
+      if (sorted.length === 0) return [];
+      const nodes = sorted.map((number) => at(elements, number));
+      const boxesFor = elementGeometry(doc);
+      let count = 0;
+      return nodes.map((node, index) => {
+        const boxes = boxesFor(node);
+        count += boxes.length;
+        if (boxes.length > 64 || count > 8192) throw "limit";
+        return { element: sorted[index]!, boxes };
+      });
+    },
+    boxModel(number: number) {
+      return measureBoxModel(at(checked(), number));
+    },
+    scroll(number: number): void {
+      const element = at(checked(), number);
+      scrollFirstBox(
+        doc,
+        () => element.getClientRects()[0],
+        element.parentElement,
+      );
+    },
+  };
+}

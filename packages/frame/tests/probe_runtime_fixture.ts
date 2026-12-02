@@ -2,6 +2,7 @@ import type { TestContext } from "node:test";
 
 import { Window as BrowserWindow } from "happy-dom";
 
+import { elementInspection } from "../src/probe/elements.js";
 import type { ProbeMetadata } from "../src/probe/metadata.js";
 import { probeRuntime } from "../src/probe/runtime.js";
 import type {
@@ -48,6 +49,7 @@ export function runtimeFixture(
   navigate: ProbeNavigation = () => undefined,
   map = metadata,
   onEvent: (event: ProbeRuntimeEvent) => void = () => {},
+  inspectElements = false,
 ) {
   const dom = new BrowserWindow();
   t.after(() => dom.happyDOM.close());
@@ -150,8 +152,11 @@ export function runtimeFixture(
       events.push(event);
       onEvent(event);
     },
-    () => {
-      disposed++;
+    {
+      ...(inspectElements ? { elements: elementInspection(doc) } : {}),
+      onDispose: () => {
+        disposed++;
+      },
     },
   );
   t.after(runtime.__dispose);
@@ -179,6 +184,7 @@ export function runtimeFixture(
       const event = new win.MouseEvent(type, {
         clientX: x,
         clientY: 25,
+        detail: 1,
         cancelable: true,
         bubbles: true,
       });

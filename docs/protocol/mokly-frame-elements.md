@@ -1,6 +1,6 @@
 # Frame Elements
 
-Status: Not built yet. [Milestone 5 of the element inspection plan](../../plans/element-inspection.md#milestone-5-same-origin-element-inspection) adds the element methods to the shared runtime and `sameOriginAdapter`, and [Milestone 6](../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5) adds them to the frame probe and `postMessageAdapter`.
+Status: The frame probe and `postMessageAdapter` have no element methods and report no `element` yet. [Milestone 6 of the element inspection plan](../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5) adds them. `sameOriginAdapter` follows this page.
 
 This continues the [viewer frame adapter contract](./mokly-frame-adapter.md).
 It defines the element methods of a mounted frame. The

@@ -104,6 +104,11 @@ test("each load restarts the limit, an accepted document ends it, and a later lo
     scroll: () => undefined,
     boxModel: () => null,
     contentBox: () => null,
+    checkElements: () => undefined,
+    listElements: () => [],
+    elementBoxModel: () => null,
+    scrollToElement: () => undefined,
+    pickElements: () => undefined,
     subscribe: () => undefined,
     dispose: () => undefined,
   };

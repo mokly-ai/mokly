@@ -63,9 +63,9 @@ commands and the path of the built script.
   handshake listener and starts the runtime after the first valid `hello`.
   It wraps direct core calls with ordered requests, replies, and wire errors.
 - [`runtime.ts`](./runtime.ts) holds `probeRuntime`, which owns the
-  observers and input handling of one document. Its direct methods list,
-  highlight, scroll, measure instance box models and the document's content
-  box, subscribe, and dispose without wire messages.
+  observers and input handling of one document. The same-origin adapter
+  passes element inspection to this runtime. Mutation records invalidate
+  element numbers when the document's child list changes.
 - [`canvas_input.ts`](./canvas_input.ts) holds the wheel and pinch input
   handlers and `canvasKey`, which `@mokly/frame/internal` also exports.
 - [`runtime_types.ts`](./runtime_types.ts) defines the core's event callback,
@@ -84,6 +84,11 @@ commands and the path of the built script.
   serves one list: it measures each node and hit-tests each cut once for
   all nested ranges, and a grid over the viewport finds the elements that
   can cover a box.
+- [`elements.ts`](./elements.ts) indexes the numbered elements and checks
+  their count and tag checksum. Explicit requests use the index to find the
+  elements to measure or scroll to.
+- [`element_geometry.ts`](./element_geometry.ts) measures the unclipped box
+  model and scrolls a first box into view for instances and elements.
 - [`pieces.ts`](./pieces.ts) cuts a covered box into its visible parts and
   keeps only the outermost boxes of a range.
 - [`content_box.ts`](./content_box.ts) measures the document's content box

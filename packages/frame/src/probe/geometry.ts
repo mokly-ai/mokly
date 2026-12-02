@@ -18,7 +18,7 @@ export const nodeRects = (doc: Document, node: Node): DOMRectList => {
 };
 const GRID = 16;
 /** Read actual element/text rectangles, clipping each node's own ancestors. */
-export const geometry = (doc: Document) => {
+const clippedGeometry = (doc: Document) => {
   const frame = viewport(doc);
   frame.forEach((value) => boundedPixel(value));
   // Every box lies inside the viewport, so only a rectangle that meets the
@@ -75,12 +75,47 @@ export const geometry = (doc: Document) => {
       );
     return hit;
   };
+  return (
+    node: Node,
+    outside: (candidate: Element) => boolean,
+    result: Edges[],
+  ) => {
+    for (const box of boxesOf(node)) {
+      const near = new Set<number>();
+      span(box, (cell) => cell.forEach((index) => near.add(index)));
+      let pieces = [box];
+      for (const index of [...near].sort((a, b) => a - b)) {
+        const [candidate, rect] = occluders[index]!,
+          cut = combineEdges(box, rect);
+        if (visible(cut) && outside(candidate) && covers(box, index, cut))
+          pieces = cutPieces(pieces, cut);
+      }
+      result.push(...pieces);
+    }
+  };
+};
+
+const boxFromEdges = ([x, y, right, bottom]: Edges): Box => ({
+  x,
+  y,
+  width: right - x,
+  height: bottom - y,
+});
+
+export const geometry = (doc: Document) => {
+  const measure = clippedGeometry(doc);
   return (range: Range): Box[] => {
     const root = range.commonAncestorContainer,
       start = range.startContainer,
       walker = doc.createTreeWalker(root, 5),
-      outside = new Map<Element, boolean>(),
+      membership = new Map<Element, boolean>(),
       result: Edges[] = [];
+    const outside = (candidate: Element) => {
+      let away = membership.get(candidate);
+      if (away === undefined)
+        membership.set(candidate, (away = !range.intersectsNode(candidate)));
+      return away;
+    };
     // The nodes of a range are one run in document order. The walk starts at
     // the range start and stops at the first node after the range.
     const first =
@@ -97,27 +132,22 @@ export const geometry = (doc: Document) => {
       const order = range.comparePoint(node, 0);
       if (order > 0) break;
       if (order) continue;
-      for (const box of boxesOf(node)) {
-        const near = new Set<number>();
-        span(box, (cell) => cell.forEach((index) => near.add(index)));
-        let pieces = [box];
-        for (const index of [...near].sort((a, b) => a - b)) {
-          const [candidate, rect] = occluders[index]!,
-            cut = combineEdges(box, rect);
-          if (!visible(cut)) continue;
-          let away = outside.get(candidate);
-          if (away === undefined)
-            outside.set(candidate, (away = !range.intersectsNode(candidate)));
-          if (away && covers(box, index, cut)) pieces = cutPieces(pieces, cut);
-        }
-        result.push(...pieces);
-      }
+      measure(node, outside, result);
     }
-    return outermost(result).map(([x, y, right, bottom]) => ({
-      x,
-      y,
-      width: right - x,
-      height: bottom - y,
-    }));
+    return outermost(result).map(boxFromEdges);
+  };
+};
+
+export const elementGeometry = (doc: Document) => {
+  const measure = clippedGeometry(doc);
+  return (element: Element): Box[] => {
+    const result: Edges[] = [];
+    measure(
+      element,
+      (candidate) =>
+        !element.contains(candidate) && !candidate.contains(element),
+      result,
+    );
+    return result.map(boxFromEdges);
   };
 };

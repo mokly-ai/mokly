@@ -213,6 +213,9 @@ minified, uncompressed bytes.
   (12,288 bytes) for the measurement that keeps pages with many instances
   responsive. After that change the probe is 12,251 bytes. Milestone 6 raises
   the budget again under the rule above.
+- On 2026-12-02, Milestone 5 raised the budget to 13,568 bytes under the
+  rule above. The click fixes and the element hooks of the shared runtime
+  made the probe 13,375 bytes.
 - The live presence plan states the older 11,264-byte budget. Whichever change
   lands second raises the budget again, under the same rule.
 
@@ -761,6 +764,21 @@ the core maps branch. Each keeps a rule that the decisions above already state.
   Reason: the response carried and the viewer copied a map that no code
   read. Review item 80, option E, built in Milestone 7.
 
+### Design calls of Milestone 5
+
+The orchestrator made these calls on 2026-12-02. Each keeps a rule that the
+decisions above already state.
+
+- The viewer ignores a frame click whose instance key is null, before it
+  changes any state, until Milestone 7 adds the element selection. Reason:
+  the frame contract adds such clicks, and the viewer stays as it was when
+  they sent no event.
+- The frame probe keeps wire version 4 until Milestone 6. It sends no
+  `element` and no click without an instance key, and only
+  `sameOriginAdapter` gives the shared runtime its element inspection.
+  Reason: wire version 5 is Milestone 6, and the version 4 schema needs a
+  key on each click.
+
 ### Size and cost
 
 - The example catalogue has 710 screen and component views, with a median of
@@ -998,17 +1016,20 @@ Depends on: 2
 Add element support to the shared event runtime and to `sameOriginAdapter`.
 Serve and the static build use this adapter.
 
-- [ ] Add the element methods to the `MountedFrame` interface in
+- [x] Add the element methods to the `MountedFrame` interface in
       `packages/frame/src/frame_adapter.ts` as optional methods, so a custom
       adapter can omit them.
-- [ ] Find and number the element under the pointer in the shared runtime,
+- [x] Find and number the element under the pointer in the shared runtime,
       beside the instance hit test in `packages/frame/src/probe/runtime.ts`.
-- [ ] Measure an element's boxes and box model, and scroll it into view, with
+- [x] Measure an element's boxes and box model, and scroll it into view, with
       the clipping rules of `packages/frame/src/probe/clipping.ts`.
-- [ ] Add the runtime check: the element count and the tag checksum.
-- [ ] Take the target of a click without a pointer position, and ignore a
+- [x] Add the runtime check: the element count and the tag checksum.
+- [x] Take the target of a click without a pointer position, and ignore a
       right-button `auxclick`, for instances and elements alike.
-- [ ] Add frame tests and a browser spec with the same-origin adapter.
+- [x] Add frame tests and a browser spec with the same-origin adapter.
+
+Evidence: `.context/element-inspection/checks/m5-orchestrator.log` and
+`.context/element-inspection/m5-serve-result.json`.
 
 ## Milestone 6: Frame probe wire version 5
 

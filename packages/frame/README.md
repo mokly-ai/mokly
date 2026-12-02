@@ -45,6 +45,10 @@ authenticate the current document and support scroll restoration and temporary
 control previews. The viewer's workspace, Browse state, and controls never
 read a frame document directly.
 
+The same-origin mount also checks, measures, scrolls to, and picks numbered
+elements. The [frame elements contract](../../docs/protocol/mokly-frame-elements.md)
+defines the methods and their events.
+
 `normalizedHtmlPath` in `same_origin_identity.ts` treats a page's `index.html`
 and its directory, with or without a trailing slash, as one resource. It also
 accepts the extensionless form of a `.html` file. Origins and queries must
@@ -201,8 +205,8 @@ of spelling them in source.
   frame session registry, which shares private shell metadata with the
   same-origin adapter outside the public adapter contract
 - [`src/probe`](./src/probe/README.md) — the frame probe IIFE and
-  `probeRuntime`, the shared core for geometry, instance box models, document
-  content boxes, hover, click, picks, Escape, navigation and canvas input
+  `probeRuntime`, the shared core for inspection, geometry, picks, Escape,
+  navigation and canvas input
 - [`src/navigation`](./src/navigation) — the link rules that only the frame
   code uses: `frameLinkActivation` in `activation.ts`, `parseLogicalMarker`
   and `logicalMarker` in `logical.ts`, and `parseBrowsingTarget` in
@@ -216,6 +220,7 @@ of spelling them in source.
 
 - [Frame package contract](../../docs/protocol/mokly-frame-package.md)
 - [Frame adapter contract](../../docs/protocol/mokly-frame-adapter.md)
+- [Frame elements contract](../../docs/protocol/mokly-frame-elements.md)
 - [Frame content box contract](../../docs/protocol/mokly-frame-content-box.md)
 - [Frame canvas input contract](../../docs/protocol/mokly-frame-canvas-input.md)
 - [Frame probe contract](../../docs/protocol/mokly-frame-probe.md)

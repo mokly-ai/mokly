@@ -1,6 +1,6 @@
 # Viewer Frame Adapter
 
-Status: No adapter reports `element` or a click without an instance key yet, a click without a pointer position still reports the point at the frame's top-left corner, and a right-button `auxclick` still counts as a click. [Milestone 5 of the element inspection plan](../../plans/element-inspection.md#milestone-5-same-origin-element-inspection) fixes both click rules and adds the element support to `sameOriginAdapter`, and [Milestone 6](../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5) adds it to `postMessageAdapter`.
+Status: `postMessageAdapter` reports no `element` and no click without an instance key yet. [Milestone 6 of the element inspection plan](../../plans/element-inspection.md#milestone-6-frame-probe-wire-version-5) adds them.
 
 ## Public Interface
 

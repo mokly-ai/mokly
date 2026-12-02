@@ -156,3 +156,32 @@ test("a search key from inside a frame moves focus to the search field, and Esca
     view.unmount();
   }
 });
+
+test("an element-only frame click preserves the canvas selection", async (t) => {
+  registerDom(t);
+  const [plan] = canvasPlans("components/action");
+  assert.ok(plan);
+  const { adapter, mounts } = fakeAdapter();
+  const seen: Seen = {};
+  const view = renderInShell(
+    adapter,
+    plan.entry.path,
+    <Root plan={plan}>
+      <Selection plans={[plan]} selecting={true} seen={seen} />
+    </Root>,
+  );
+  try {
+    await act(flush);
+    act(() => seen.selection!.selectFrame(plan.key));
+    const selected = seen.selection!.state;
+    assert.deepEqual(selected.selected, { kind: "frame", frame: plan.key });
+
+    act(() =>
+      mounts[0]!.onEvent!({ type: "click", key: null, boxes: [], element: 0 }),
+    );
+
+    assert.deepEqual(seen.selection!.state, selected);
+  } finally {
+    view.unmount();
+  }
+});

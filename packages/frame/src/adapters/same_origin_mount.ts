@@ -2,6 +2,8 @@ import type { CatalogueUsage } from "@mokly/model";
 
 import type {
   Box,
+  ElementBoundary,
+  ElementCheck,
   FrameEvent,
   InstanceBoundary,
   InstanceBoxModel,
@@ -28,6 +30,11 @@ interface LocalOperations {
   scroll(key: string): void;
   boxModel(key: string): InstanceBoxModel | null;
   contentBox(): Box | null;
+  checkElements(check: ElementCheck): void;
+  listElements(elements: readonly number[]): readonly ElementBoundary[];
+  elementBoxModel(element: number): InstanceBoxModel | null;
+  scrollToElement(element: number): void;
+  pickElements(active: boolean): void;
   subscribe(enabled: boolean): void;
   dispose(): void;
 }
@@ -211,6 +218,14 @@ export function mountLocalDocument(
         scrollTo: (key) => run(() => operations!.scroll(key)),
         boxModel: (key) => run(() => operations!.boxModel(key)),
         contentBox: () => run(() => operations!.contentBox()),
+        checkElements: (check) => run(() => operations!.checkElements(check)),
+        listElementBoundaries: (elements) =>
+          run(() => operations!.listElements(elements)),
+        elementBoxModel: (element) =>
+          run(() => operations!.elementBoxModel(element)),
+        scrollToElement: (element) =>
+          run(() => operations!.scrollToElement(element)),
+        pickElements: (active) => run(() => operations!.pickElements(active)),
         subscribe(listener) {
           if (disposed) throw new FrameError("disposed");
           if (initialSubscription === listener) {
