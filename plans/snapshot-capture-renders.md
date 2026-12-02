@@ -1,11 +1,10 @@
 # Snapshot capture renders fewer documents, in parallel
 
 Status: Active. On branch `calummoore/conductive-snapshot-capture-5knn`, no
-pull request yet. The implementation waits for the merge of workspace 443
-("comparison copies by reference", branch
-`calummoore/comparison-copies-by-reference-nvrk`). Decision 1 has its
-answer, option D. The pull request that completes the work deletes this
-plan, as the `plans` skill says.
+pull request yet. Workspace 443 ("comparison copies by reference") merged as
+#667, and the branch merged `main` `deb0bcc13`. Decision 1 has its answer,
+option D. The pull request that completes the work deletes this plan, as the
+`plans` skill says.
 
 A `build` or `publish` with Changes writes one comparison generation in its
 `review.capture` span, inside `output.stage`. After workspace 443, the
@@ -28,7 +27,9 @@ the view comparison (workspace 463), the head and base captures (workspace
 Contract owners:
 
 - [Comparison serving](../docs/protocol/mokly-comparison-serving.md):
-  "Before Side Of A Build" and "Base And Head Capture".
+  "Before Side Of A Build".
+- [Base and head capture](../docs/protocol/mokly-comparison-capture.md): the
+  readers of each capture.
 - [Export](../docs/protocol/mokly-export.md): "Output Transaction", the
   memory rule of assembly.
 - The READMEs of [`mokly-static`](../crates/mokly-static/README.md) and
@@ -370,30 +371,26 @@ question, and moved the wider fix from E to F. Its report is
 Depends on: 4, and the merge of workspace 465 or the orchestrator's order of
 the two branches. The orchestrator's order (2026-12-02): the branch that
 merges second writes the sentence on the page that `main` has then.
-Workspace 465 will probably merge first, so the sentence goes to
-`docs/protocol/mokly-comparison-capture.md`. Check `main` before the edit.
+Workspace 465 merged first as #662, which moved the capture rules to
+`docs/protocol/mokly-comparison-capture.md`.
 
 State that the comparison output reads no head document, under option D of
 decision 1. The parallel reads are dropped, so the window sentence stays.
-Workspace 465 moves the capture rules to `docs/protocol/mokly-comparison-capture.md`.
-Write the text against the page that `main` has at that time.
 
 - [x] The rule that lists the readers of the head capture: "The comparison
-      output reads the base capture, and the head capture of each view that it
-      compares byte for byte" becomes a rule that the comparison output reads
-      only the base capture. Done on 2026-12-02 in
-      `docs/protocol/mokly-comparison-serving.md` (finding 8 of review round
-      2, option B), because workspace 443 changes the same sentence and the
-      branch that merges second resolves it on the page that `main` has then.
-- [ ] When `main` holds workspace 465's `docs/protocol/mokly-comparison-capture.md`
-      at the merge of `main`, carry the sentence onto that page.
+      output reads the base capture and reads the head capture for each view
+      that it compares byte for byte" becomes "The comparison output reads
+      only the base capture." Done on 2026-12-02 in
+      `docs/protocol/mokly-comparison-capture.md`, after the merge of `main`
+      `deb0bcc13`. Finding 8 of review round 2 had first corrected the same
+      sentence on the serving page, and the merge kept `main`'s move.
 - [x] Check that the memory rule of `docs/protocol/mokly-export.md`, "Output
       Transaction", still holds without a change. It holds: the comparison
       output still holds at most 16 MiB of before documents, and under option
       D it holds the bytes of the Inspect routes only.
 - [ ] Run `npm run format:check`, `npm test -- tests/markdown_links.test.ts`,
       and `cargo xtask check --suite repository`. Evidence:
-      `.context/snapshot-capture/m1-checks.md`.
+      `.context/snapshot-capture/gate.md`.
 
 ## Milestone 2: The writer reads in parallel
 
