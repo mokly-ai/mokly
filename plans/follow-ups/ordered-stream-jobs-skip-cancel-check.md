@@ -40,7 +40,10 @@
   (`crates/mokly-compare/src/comparison_slots.rs:98-99`); static assembly
   reads in `crates/mokly-static/src/assembly_views.rs` skip when the command
   signal is set or an earlier write failed (`Reads::run`, since commit
-  `c742f15ea`); collection jobs check through `Session::input`
+  `c742f15ea`); static workspace projections in
+  `crates/mokly-static/src/comparison_details.rs` skip when the command
+  signal is set or an earlier path failed (`Projections::run`); collection
+  jobs check through `Session::input`
   (`crates/mokly-graph/src/collection_jobs.rs:35`); prefetch jobs check at
   `crates/mokly-graph/src/session_prefetch.rs:26-29`. Render-key jobs,
   `ExporterKeys::run` at `crates/mokly-graph/src/render_exporters.rs:49-63`,
@@ -104,7 +107,6 @@
   - `plans/follow-ups/ordered-results-helper.md`: its helper owns the stream
     results, so it can host the stop skip of C.
   - `plans/follow-ups/stream-forwarders-untested.md`: both change `RenderWorkers::comparison_stream` and its wrapper forwards.
-  - `plans/follow-ups/schedule-comparison-tasks-unused.md`: both edit the comparison task text of `crates/mokly-graph/workers.md`.
 - **Recommendation:** C. The checks then live once in the schedulers, and a
   new task cannot forget them.
 - **Action:** fix after merge, apply C, because it changes shared schedulers

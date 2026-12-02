@@ -244,8 +244,8 @@ Depends on: none
       its error, whatever order the tasks finish in, and later details skip.
 - [x] Implement design call 1, option A, in
       `crates/mokly-static/src/comparison_details.rs`.
-- [ ] Update the `mokly-static` README.
-- [ ] Record design call 1, option E, and design call 2, option D, as
+- [x] Update the `mokly-static` README.
+- [x] Record design call 1, option E, and design call 2, option D, as
       follow-up items.
 
 ## Milestone 2: Proof

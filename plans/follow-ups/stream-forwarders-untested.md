@@ -48,7 +48,6 @@
 - **Related:**
   - `plans/follow-ups/projection-hint-forwarding-untested.md`: the
     same class, a wrapper duty that fails with no sign.
-  - `plans/follow-ups/schedule-comparison-tasks-unused.md`: the same wrapper implementations and neighbouring trait defaults.
   - `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`: both change `RenderWorkers::comparison_stream` and its wrapper forwards.
 - **Recommendation:** A. It is the best option that is not blocked. B removes
   the silent fallback, but it needs the user's approval first.
