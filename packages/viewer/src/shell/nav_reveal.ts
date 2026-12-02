@@ -4,7 +4,7 @@ import type { ViewerSelection } from "../host/types.js";
 
 import type { ShellContext } from "./context.js";
 import { folderDisclosureKey } from "./disclosure_keys.js";
-import { navNodeVisible, variantDisclosureKey } from "./nav_model.js";
+import { navNodeVisible } from "./nav_model.js";
 import type { NavGroupNode, NavNode, NavSectionNode } from "./nav_tree.js";
 import { sameQuery } from "./selection.js";
 
@@ -96,15 +96,7 @@ function findFolder(
   key: string,
 ): FolderRevealPath | undefined {
   for (const node of nodes) {
-    if (node.kind === "leaf") {
-      const member = node.members && findFolder(node.members, section, key);
-      if (member)
-        return {
-          keys: [variantDisclosureKey(node.entryId), ...member.keys],
-          node: member.node,
-        };
-      continue;
-    }
+    if (node.kind === "leaf") continue;
     const own = folderDisclosureKey(section, node.key);
     if (node.key === key) return { keys: [own], node };
     const child = findFolder(node.children, section, key);

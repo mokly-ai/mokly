@@ -152,7 +152,7 @@ cancels builds. Project creation schedules the repository's default
 branch after the project commits; provider failure leaves creation successful.
 Project responses expose build availability and request capabilities.
 Automatic builds updates preserve the stored value when the field is absent. Build-token uploads use the publication exchange.
-Build failure views expose the 0.18.0 runner causes. Unrecognized CLI codes
+Build failure views expose typed runner causes. Unrecognized CLI codes
 use `exit` and keep the publish exit code when available.
 
 Optional billing verifies both catalogue prices once at startup; when a price
@@ -167,7 +167,7 @@ catalogue access grants and the six viewer reads are implemented over
 `mkc-publications`: a failed attempt exposes its typed failure code, an
 expired exact read returns 404, a share URL carries a validated
 `catalogueScreen`, and an unsupported upload version returns HTTP 426 with the
-message `Update Mokly to 0.18.0 and publish again.` PR rows also carry required
+message `Update Mokly to 0.25.0 and publish again.` PR rows also carry required
 boolean `fork`, from the shared domain repository rule. Foreign or missing
 head/base IDs make it true. All authorized readers receive this fact,
 independently of role, plan and build availability. Build upload grants

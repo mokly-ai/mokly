@@ -165,7 +165,7 @@ fn cause(cause: Option<BuildFailure>) -> &'static str {
     match cause {
         Some(BuildFailure::UploadRejected) => "Check the output and publish again.",
         Some(BuildFailure::UnsupportedLockfile) => "Use an npm, pnpm or Yarn lockfile.",
-        Some(BuildFailure::UnsupportedMoklyVersion) => "Update Mokly to version 0.18.0 or later.",
+        Some(BuildFailure::UnsupportedMoklyVersion) => "Update Mokly to version 0.25.0 or later.",
         Some(BuildFailure::UncommittedChanges) => {
             "Add build output to .gitignore and publish again."
         }

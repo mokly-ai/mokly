@@ -75,7 +75,7 @@ It sets `origin/main` to the first revision. Every publish uses `--strict`,
 The temporary root owns CLI build and cache directories. It removes kept failed
 builds with the rest of the isolated checkout.
 
-The real receiver accepts envelope 3, marker 3 and index 9. Success completes
+The real receiver accepts envelope 3, marker 3 and index 10. Success completes
 Plan, Blob and Complete and reports 18 uploaded files. The `invalid-bundle`
 and `too-large` cases send one authenticated Plan to receivers that return
 400 and 413. `--unknown-option` produces `failure`. An untracked `untracked.txt`

@@ -90,7 +90,7 @@ fn version_errors_print_the_number_without_rust_debug_wrapping() {
     let error = index(r#"{"schemaVersion":6}"#).unwrap_err().to_string();
     assert_eq!(
         error,
-        "[mokly-model/version] catalogue index requires schemaVersion 9; received 6"
+        "[mokly-model/version] catalogue index requires schemaVersion 10; received 6"
     );
     let missing = index("{}").unwrap_err().to_string();
     assert!(missing.ends_with("received missing or not an integer"));

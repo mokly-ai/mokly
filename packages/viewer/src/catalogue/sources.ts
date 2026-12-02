@@ -14,7 +14,7 @@ import {
   readCatalogueIndex,
 } from "./index_reader.js";
 
-/** The catalogue index v9 as an object, or its absolute HTTP(S) URL. */
+/** The catalogue index v10 as an object, or its absolute HTTP(S) URL. */
 export type IndexSource = CatalogueReadModel | string | URL;
 /** One entry detail v4 as an object, or its URL on the artifact origin. */
 export type DetailResult = EntryDetailV4 | string | URL;

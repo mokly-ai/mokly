@@ -16,7 +16,7 @@ import { removed } from "./fixtures";
 
 const fixtures = repositoryRoot + "/docs/protocol/fixtures/";
 const indexFile: unknown = JSON.parse(
-  readFileSync(fixtures + "catalogue-v9.json", "utf8"),
+  readFileSync(fixtures + "catalogue-v10.json", "utf8"),
 );
 const detailFiles: unknown = JSON.parse(
   readFileSync(fixtures + "entry-details-v4.json", "utf8"),
@@ -86,7 +86,7 @@ test("a private index is read with the confirmed cookie from its own origin", as
   assert.deepEqual(calls, [
     { path: "/mokly-viewer/index.json", credentials: "include" },
   ]);
-  assert.equal(read.schemaVersion, 9);
+  assert.equal(read.schemaVersion, 10);
   // The removed record the address-state tests select is one this release
   // really publishes, so those tests name an identity rather than a shape.
   assert.ok(
@@ -110,13 +110,13 @@ const request = {
   publicationId: "publication",
 };
 
-for (const version of [8, 10]) {
+for (const version of [9, 11]) {
   test(`index v${version} is a version failure with the readers' diagnostic`, async () => {
     const changed = withFields(indexFile, { schemaVersion: version });
     const { transport } = host({ "/mokly-viewer/index.json": changed });
     assert.deepEqual(await catalogueReads(transport).index(request), {
       failure: {
-        details: `Unsupported Mokly catalogue version ${version}; this viewer supports version 9.`,
+        details: `Unsupported Mokly catalogue version ${version}; this viewer supports version 10.`,
       },
     });
   });

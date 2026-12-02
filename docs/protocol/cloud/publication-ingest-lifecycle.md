@@ -123,8 +123,8 @@ defines. Decision: uploads follow the attempt, not its worker (decided
 2026-12-01). Rejected: a live-lease condition, because the publish process
 then gets `upload-unauthorized` between a hand-off and the takeover.
 
-Build uploads require the same 0.19.0 artifacts as project uploads: upload
-envelope 3, ownership marker 3 and catalogue index 9. A build
+Build uploads require the same 0.25.0 artifacts as project uploads: upload
+envelope 3, ownership marker 3 and catalogue index 10. A build
 token adds authorization and identity rules; it does not select another
 format.
 

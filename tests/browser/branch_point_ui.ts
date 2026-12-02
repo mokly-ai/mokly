@@ -65,21 +65,24 @@ function locationRow(page: Page): Locator {
 
 /**
  * Inspect's Variants list as `label -> path`: the checked row marked
- * current, and a row that opens a previous version marked removed.
+ * current. A removed row's label names its state.
  */
 export async function variantBar(page: Page): Promise<string[]> {
   return page
     .locator('[data-inspect-section="variants"] [data-inspect-variant]')
     .evaluateAll((rows) =>
       rows.map((row) => {
-        const href = row.getAttribute("href");
-        const removed =
-          href !== null &&
-          new URL(href, location.href).searchParams.has("snapshot");
         const checked =
           row.getAttribute("aria-current") === "page" ||
           row.getAttribute("aria-pressed") === "true";
-        return `${row.textContent?.trim()}${removed ? " · Removed" : ""} -> ${row.getAttribute("data-inspect-variant")}${checked ? " (current)" : ""}`;
+        // The label without the changed mark's word. A removed row's label
+        // ends in ` · Removed`.
+        const label = [...row.childNodes]
+          .filter((node) => node.nodeType === Node.TEXT_NODE)
+          .map((node) => node.textContent)
+          .join("")
+          .trim();
+        return `${label} -> ${row.getAttribute("data-inspect-variant")}${checked ? " (current)" : ""}`;
       }),
     );
 }

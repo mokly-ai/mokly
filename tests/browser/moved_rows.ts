@@ -90,10 +90,15 @@ interface IndexRecord {
   path: string;
   title: string;
   previousPath?: string;
+  variantOf?: string;
   changes?: { included?: boolean };
 }
 
-/** Every paired entry with its title, and the Changes count, from the index. */
+/**
+ * Every paired entry that has a row, with its title, and the Changes count,
+ * from the index. A paired variant has no row, because the tree lists no
+ * variants.
+ */
 export async function movedIndex(
   request: APIRequestContext,
   baseURL: string | undefined,
@@ -113,7 +118,10 @@ export async function movedIndex(
       current.filter((entry) => entry.changes?.included).length +
       (index["removedEntries"] as unknown[]).length,
     moved: current
-      .filter((entry) => entry.previousPath !== undefined)
+      .filter(
+        (entry) =>
+          entry.previousPath !== undefined && entry.variantOf === undefined,
+      )
       .map((entry) => [entry.path, entry.title]),
   };
 }

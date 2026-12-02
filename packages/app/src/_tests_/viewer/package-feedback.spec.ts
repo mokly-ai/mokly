@@ -44,7 +44,7 @@ test("the package's selection, filters and search survive the cloud's feedback",
     await expect(
       page.getByRole("button", { name: "Copy path notice/draft", exact: true }),
     ).toBeVisible();
-    await expect(chosen).toHaveAttribute("aria-pressed", "true");
+    await expect(chosen).toHaveAttribute("aria-current", "page");
     await expect(
       page.getByRole("searchbox", { name: "Search catalogue" }),
     ).toHaveValue("notice");
@@ -93,7 +93,7 @@ test("the package's selection, filters and search survive the cloud's feedback",
       "data-mokly-color-scheme",
       "dark",
     );
-    await expect(chosen).toHaveAttribute("aria-pressed", "true");
+    await expect(chosen).toHaveAttribute("aria-current", "page");
     await expect(
       page.getByRole("searchbox", { name: "Search catalogue" }),
     ).toHaveValue("notice");
@@ -108,7 +108,7 @@ test("the package's selection, filters and search survive the cloud's feedback",
       "data-mokly-color-scheme",
       "dark",
     );
-    await expect(chosen).toHaveAttribute("aria-pressed", "true");
+    await expect(chosen).toHaveAttribute("aria-current", "page");
     await expect(
       page.getByRole("searchbox", { name: "Search catalogue" }),
     ).toHaveValue("notice");

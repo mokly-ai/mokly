@@ -144,7 +144,7 @@ and the old record stays as expired history. See
 
 An unsupported artifact version returns HTTP 426 with the
 `upload-unsupported-version` reason and omitted `data`. Its fixed message is
-**Update Mokly to 0.18.0 and publish again.** The artifact kind
+**Update Mokly to 0.25.0 and publish again.** The artifact kind
 and the received version appear in internal diagnostics and logs, never in
 the response text or `data`. There is no per-artifact response message.
 

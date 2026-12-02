@@ -137,8 +137,8 @@ to D (or R without an install). The first `node_modules/.bin/mokly` found is
 the repository's CLI. The runner first runs `<that path> --version`; a
 nonzero exit, output that is not a SemVer, or a version below
 `MIN_MOKLY_VERSION` ends the run as `UnsupportedMoklyVersion`.
-`MIN_MOKLY_VERSION` is 0.18.0, the first release that writes upload envelope 3
-with catalogue index 9, the only versions the receiver accepts.
+`MIN_MOKLY_VERSION` is 0.25.0, the first release that writes upload envelope 3
+with catalogue index 10, the only versions the receiver accepts.
 Otherwise it runs `<that path> publish --config
 <config_path> --repository github.com/<owner>/<name> <mode>`. When no candidate has a CLI, the runner uses the newest npm release:
 `npm exec --yes --package=@mokly/mokly@latest -- mokly publish` with the same
@@ -155,8 +155,8 @@ fallback CLI can be newer than the running cloud until the next deploy. The
 validate the version in the failure sentence.
 In CI mode a CLI release that reads `MOKLY_PROGRESS` prints progress lines that
 redraw in place, as [CLI progress](../mokly-terminal-progress.md#redraw-mode)
-defines. An older supported release ignores the variable and prints no progress
-lines. Each release keeps the counted result line, such as
+defines. Releases that predate progress ignore the variable. Each release
+keeps the counted result line, such as
 `Published Mokly catalogue. 3 files uploaded, 41 unchanged.`, and the viewer
 URL. A replay prints `Mokly catalogue already published for this commit.`
 and the existing viewer URL.

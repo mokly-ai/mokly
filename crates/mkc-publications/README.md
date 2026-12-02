@@ -165,11 +165,11 @@ Every committed infrastructure retry or exhaustion, including lease recovery,
 logs one safe warning, as the
 [lifecycle](../../docs/protocol/cloud/cloud-build-lifecycle.md#claims-leases-and-retries) says.
 Publish failures follow the [lifecycle mapping](../../docs/protocol/cloud/cloud-builds.md#claims-leases-and-retries),
-including the Mokly 0.18.0 failure codes.
+including the Mokly CLI failure codes.
 The worker matches typed `MoklyCliCode` values from `mkc-build-interface`.
 `git-uncommitted` fails with `uncommitted-changes`. `upload-failed` retries as
 an infrastructure failure. Unknown codes fail with `exit`.
-The unsupported-version check names the 0.18.0 minimum.
+The unsupported-version check names the 0.25.0 minimum.
 A test binds every mapped code and result to
 the public CLI's `cli-errors.json` fixture. The scheduler and REST request
 path use the domain fork rule that reference reads also use. The output-limit
@@ -178,7 +178,7 @@ Build uploads reserve a cleanup event UUID v7 before admission. Cancellation,
 supersession, finalization and recovery use that ID in their shared cleanup query.
 Upload cleanup follows the [attempt-ending rule](../../docs/protocol/cloud/publication-ingest.md#ending-build-attempts).
 `BuildChecksWorker` claims each outbox row immediately before delivery. It
-shares immutable index 9 publication rendering, including pure moves and
+shares immutable index 10 publication rendering, including pure moves and
 current screen-path links, through `CheckRenderer`; publication
 events with a build link skip provider delivery. `BuildCheckRerequests`
 schedules only eligible failed, timed-out or cancelled current heads.
@@ -267,7 +267,7 @@ supersession, finalization, infrastructure requeue and expired-lease recovery
 in both orders. Database gates and observed lock waits select each order.
 The build fixture helper adapts the shared released export and removes its
 comparison files for current-only tests. The shared test adapter under `mkc-api/tests/github` keeps envelope 3 and
-index 9 in each Plan. It updates identity and marker digests for build and
+index 10 in each Plan. It updates identity and marker digests for build and
 preview-seed exchanges.
 
 ### Key Code
