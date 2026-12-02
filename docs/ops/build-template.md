@@ -323,7 +323,10 @@ proof is separate from the repository's local checks.
 ## Rotate, Roll Back And Disable
 
 For a template rotation, publish and verify `mokly-build-v<N+1>`, change only
-the reviewed build reference, and roll the API. Keep the previous release ready
+the reviewed build reference, and roll the API. A Deploy run reads the
+variables when GitHub creates it, also when it waits in the queue. So start a
+new Deploy run after the change, and check that its plan job renders the new
+reference. Keep the previous release ready
 for rollback when it meets the current template contract. A contract change,
 such as the Git floor, can retire it. Do not change the environment deployment ID during rotation;
 the new worker must reconcile sandboxes made by the previous worker.
@@ -671,3 +674,26 @@ Its GitHub check `142286411778` ran from 00:10:56Z to 00:11:07Z and said
 of the same commit, on v10, ran from 00:10:55Z to 00:11:11Z with the same
 result. The build log of the main-preview build was not read, because it needs
 a signed-in session.
+
+Production rollout to `mokly-build-v11`, 2026-12-01: pull request #631 merged
+at 15:11:02Z with the runner that runs no swap commands. Its Deploy run
+46676041546 was created at 15:11:06Z. The production `builds.template` changed
+from the `mokly-build-v10` reference to the v11 reference
+`5m5gmbz75fhg259ko8nj:02c96cec-0e8d-44bf-a107-fba1e63724d8` at 15:12:35Z,
+while that run waited in the queue. No other member of the value changed. The
+run still planned production with the v10 reference, because it read the
+variables when it was created. It released production at 15:36:00Z. So
+production builds had no swap until the next Deploy run, 46678585928, created
+at 15:23:57Z for `66b35ddd8`, planned both environments with the v11 reference
+and released production at 15:55:00Z. The test repository's pull request
+[mokly-build-smoke#6](https://github.com/mokly-ai/mokly-build-smoke/pull/6) at
+`288b067` then started main-preview build
+`01a23252-a5ed-7355-991c-1e3ceead76fd`, whose check `142777136515` ran from
+15:56:48Z to 15:57:01Z, and production build
+`01a23252-a5c7-752e-8272-d15d5ba75e4a`, whose check `142777186303` ran from
+15:56:52Z to 15:57:02Z. Both checks said "Catalogue ready to review."
+(2 changed). On 2026-12-01, an operator read both build logs in the viewer. In
+each, the `install` step started with
+`$ git ls-files -z -- pnpm-lock.yaml yarn.lock package-lock.json npm-shrinkwrap.json bun.lock bun.lockb`,
+then ran `npm ci --no-audit --no-fund` and the repository's `mokly` 0.22.0, and
+every process ended with `exit 0`. Neither log had a `sudo` line.

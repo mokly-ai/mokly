@@ -204,6 +204,7 @@
     code. Its option B changes the passes that the stop checks here must
     cover: a read with no copy, a second read on a conditional miss, and a
     gzip encode with no file.
+  - [sidecar-limit-named-core-count.md](./sidecar-limit-named-core-count.md): the same class. The **Terms** entry "Worker permit" here uses the name "core count", which that item replaces.
 - **Recommendation:** B. It covers the full job, including the detached gzip
   encode that the runtime drop waits for, and its owner can pass
   `Workers.closed`, so no CLI change is needed. A regression test can pass a
