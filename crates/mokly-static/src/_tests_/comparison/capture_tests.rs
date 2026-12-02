@@ -12,10 +12,10 @@ use unimock::{MockFn, Unimock, matching};
 use crate::comparison_facts::DocumentFacts;
 use crate::comparison_files;
 use crate::error::Error;
-use crate::stage_support::{Writes, writer, writer_without_files};
+use crate::stage_support::{Writes, active, writer, writer_without_files};
 use crate::transaction::CancellationMock;
 
-use super::marker_support::classified;
+use super::marker_support::{classified, generation_with_public_files, rendered_artifact};
 use super::support::{catalogue, comparison, plans};
 
 /// A copied public file that embeds the equal page of the last phase.
@@ -142,12 +142,36 @@ fn cancellation_precedes_document_generated_resource_and_authored_resource_reads
 
 #[test]
 fn absent_generated_and_authored_resources_keep_the_missing_route() {
-    for authored in [false, true] {
+    let embedder = (
+        "embedder",
+        None,
+        "<iframe src='../home/index.html'></iframe>",
+    );
+    let home = ("home", None, "<p>Home</p>");
+    let before = [embedder, home];
+    let head = [("embedder", None, "<p>Current page</p>"), home];
+    for (authored, missing) in [(false, "styles.css"), (true, "static/logo.svg")] {
+        let mut prepared = catalogue("embedder");
+        prepared
+            .model
+            .entries
+            .extend(catalogue("home").model.entries);
+        let mut document_plans = plans("embedder", 0);
+        document_plans.extend(plans("home", 1));
+        let documents = (
+            RenderGenerationMock::catalogue
+                .each_call(matching!())
+                .returns(prepared),
+            RenderGenerationMock::plans
+                .each_call(matching!())
+                .returns(document_plans),
+            RenderGenerationMock::render
+                .some_call(matching!("embedder/index.html"))
+                .returns(Ok(rendered_artifact(embedder.2))),
+        );
         let graph = if authored {
             Unimock::new((
-                RenderGenerationMock::plans
-                    .next_call(matching!())
-                    .returns(BTreeMap::new()),
+                documents,
                 RenderGenerationMock::resource_routes
                     .next_call(matching!())
                     .returns(vec![]),
@@ -160,9 +184,7 @@ fn absent_generated_and_authored_resources_keep_the_missing_route() {
             ))
         } else {
             Unimock::new((
-                RenderGenerationMock::plans
-                    .next_call(matching!())
-                    .returns(BTreeMap::new()),
+                documents,
                 RenderGenerationMock::resource_routes
                     .next_call(matching!())
                     .returns(vec!["styles.css".into()]),
@@ -171,23 +193,23 @@ fn absent_generated_and_authored_resources_keep_the_missing_route() {
                     .returns(Ok(None)),
             ))
         };
-        let cancellation = Unimock::new(
-            CancellationMock::requested
-                .next_call(matching!())
-                .returns(false),
-        );
-        let mut stage = writer_without_files(cancellation);
+        let current =
+            generation_with_public_files(&head, ReviewSide::After, None, Default::default(), &[]);
+        let mut result = comparison(Arc::new(graph), Arc::new(current));
+        result.entries = classified(&before, &head, &["embedder"], &[]);
+        let (mut stage, _) = writer(active());
         let error = comparison_files::write_before(
-            &graph,
-            &graph,
-            &DocumentFacts::default(),
+            result.before.as_ref(),
+            result.after.as_ref(),
+            &DocumentFacts::new(&result),
             &mut BTreeMap::new(),
             &BTreeMap::new(),
             &mut stage.comparison().unwrap(),
         )
         .unwrap_err();
         assert!(
-            matches!(error, Error::Invalid { path } if path == if authored { "static/logo.svg" } else { "styles.css" })
+            matches!(&error, Error::Invalid { path } if path == missing),
+            "expected missing {missing}, got {error:?}"
         );
     }
 }

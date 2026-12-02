@@ -62,10 +62,10 @@
     layout. A generation of `build` holds no after snapshot. It holds no
     before snapshot that repeats a current page, with these exceptions:
     - A snapshot that a before document or a copied public file embeds, in
-      `crates/mokly-static/src/comparison_files.rs:47-72` and
+      `crates/mokly-static/src/comparison_files.rs:48-73` and
       `crates/mokly-static/src/comparison_deferred.rs:73-92`. An equal
-      document without an embedding element can stay unread until this
-      deferred write.
+      document with no `iframe`, `frame`, `object`, `embed`, or `base`
+      element can stay unread until this deferred write.
     - Every such snapshot, when the embed scan meets a local address or a
       `<base href>` that it cannot resolve, at
       `crates/mokly-static/src/comparison_embeds.rs:102-105` and `:116-119`.
@@ -141,6 +141,12 @@
     cites, and its option C changes how that loop reads a spilled document.
     Neither changes which files the layout holds. Neither item waits for the
     other.
+  - [base-only-fallback-copies.md](./base-only-fallback-copies.md): the
+    Background here lists the fallback for a `<base href>` that the scan
+    cannot resolve, at `crates/mokly-static/src/comparison_embeds.rs:102-105`,
+    as an exception of the layout. Its option B narrows that fallback, so a
+    generation then keeps fewer snapshots in that case. Neither item waits
+    for the other.
 - **Recommendation:** B. Each later layout change then keeps earlier viewers
   correct or fails clearly, and a later decision can still accept wrong
   before panes on purpose.

@@ -8,7 +8,7 @@
 - **Location:** `crates/mokly-static/src/assembly_views.rs:44`,
   `crates/mokly-graph/src/comparison_stream.rs:48`,
   `docs/protocol/mokly-export.md:133`, and
-  `docs/protocol/mokly-comparison-serving.md:207`.
+  `docs/protocol/mokly-comparison-serving.md:205`.
 - **Reason:** Every option that removes the block changes the window rule of
   two protocol docs, and the measured gain is small.
 
@@ -36,7 +36,7 @@
     decides when a finished view leaves.
 - **Background:** `docs/protocol/mokly-export.md:133` holds at most twice the
   worker count of rendered views in assembly.
-  `docs/protocol/mokly-comparison-serving.md:207-213` makes the output read
+  `docs/protocol/mokly-comparison-serving.md:205-211` makes the output read
   the head views through a window of twice the worker count and write them in
   route order, "so its bytes and its first error do not depend on the
   window". The view comparison uses the same ordered window.
@@ -65,7 +65,7 @@
     is the smaller of the worker count and the sidecar capacity, which the
     replay with no window limit does not model. It changes the two protocol
     sentences, the route-order rule at
-    `docs/protocol/mokly-comparison-serving.md:209-211`, and the decision at
+    `docs/protocol/mokly-comparison-serving.md:207-209`, and the decision at
     line 211. Effort: Medium.
   - **C.** Keep route order in assembly, and let finished views wait for their
     turn within a fixed byte bound on waiting documents, as the head capture
@@ -79,7 +79,7 @@
   Moving the frame probe and the digest to the workers, because the writer
   thread is idle.
 - **Wider fix:** D, because it removes the block for every ordered stream.
-- **Previous examples:** `docs/protocol/mokly-comparison-serving.md:185-188`
+- **Previous examples:** `docs/protocol/mokly-comparison-serving.md:183-186`
   rejected a bound of twice the window on started views for the capture,
   "because one slow view then stops new starts". Commit `77021d88c` (#452)
   added the sliding capture window for that reason.

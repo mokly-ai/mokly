@@ -11,11 +11,15 @@
   `crates/mokly-static/src/comparison_facts.rs` (the index of the facts), and
   `crates/mokly-static/src/comparison_files.rs:60` (the Skip decision of
   `write_before`).
-- **Reason:** The fix changes `crates/mokly-compare`, whose changes the
-  orchestrator asked to see first, and the meaning of a field that decision 1
-  of the branch's plan named.
+- **Reason:** The fix changes `crates/mokly-compare`, whose changes go to the
+  performance orchestrator for review before they merge, and the meaning of
+  `before_embed_markup`, the field that a decision of 2026-12-02 added to
+  `DocumentComparison`, first as `before_frames`, so that the writer takes
+  its facts from the view comparison instead of a render.
 
 - **Terms:**
+  - **Performance orchestrator:** the agent session that runs the official
+    performance checks and merges for Cal.
   - **`DocumentComparison`:** the record of one compared document in the
     comparison result: its routes, its review state, its evidence, and two
     facts about its bytes.
@@ -24,7 +28,8 @@
     of the comparison generation of `build` and `publish`.
   - **Skip path:** the writer defers an equal document by its route and
     reads it only when another before document or a copied public file
-    embeds it.
+    embeds it, or when the embed scan keeps every before snapshot, its
+    fallback for an address that the build cannot read.
 - **Background:**
   - `same_document` is true when both sides hold the route and its two
     documents have the same bytes. `before_embed_markup` is true when the
@@ -41,14 +46,19 @@
     no default. Today `Consumer::consume` is the only producer outside the
     tests. The test records of `crates/mokly-compare` and
     `crates/mokly-server` write `same_document: false` and
-    `before_embed_markup: false`.
+    `before_embed_markup: false`. So does the test record at
+    `crates/mokly-static/src/_tests_/comparison_details_support.rs:135-136`.
+    The writer tests build their records with the helper `classified` in
+    `crates/mokly-static/src/_tests_/comparison/marker_support.rs`, which
+    sets `before_embed_markup` from its `framed` list.
   - `documents_record_equal_bytes_on_one_route_and_before_embed_markup` in
     `crates/mokly-compare/tests/document_facts_engine_tests.rs` checks both
     facts for views and pages, also for a page with only a `base` element.
     The writer test
-    `static_generation_keeps_only_different_or_required_before_documents`
-    checks the reads and the files for an equal view and an equal page that
-    hold a frame element.
+    `static_generation_keeps_only_different_or_required_before_documents`,
+    in `crates/mokly-static/src/_tests_/comparison/marker_tests.rs`, checks
+    the reads and the files for an equal view and an equal page that hold a
+    frame element.
 - **Problem:** The value that keeps the read is `true`, but the easy value to
   write is `false`. A new producer that proves `same_document` and writes
   `before_embed_markup: false` without a check sends an equal document with a
@@ -68,8 +78,10 @@
     comparison read the before document and found no element that loads
     another document and no `base` element. A record without the proof then
     makes the writer read.
-    Change the field, `Consumer::consume`, the test records, the merge of
-    `comparison_facts.rs` (AND for both facts), and the Skip condition. Update
+    Change the field, `Consumer::consume`, the test records, the helper
+    `classified`, which must then invert its `framed` list for every writer
+    test, the merge of `comparison_facts.rs` (AND for both facts), and the
+    Skip condition. Update
     `crates/mokly-compare/README.md`, `crates/mokly-static/README.md`, and
     the engine test. Effort: Small.
   - **C.** Replace both facts with one enum without a default, such as
@@ -80,8 +92,8 @@
 - **Left out:**
   - A debug check in the writer that renders a Skip route to look for embed
     markup. It reads each equal document again, which the change removed.
-  - A test for every producer. A test for the class needs the user's
-    approval, and B and C remove the class.
+  - A test for every producer. Each new producer then needs its own test,
+    while B and C remove the class.
 - **Wider fix:** B. `false`, the value that a record gets without a check,
   then keeps the read, so each future producer and test record fails safe.
 - **Previous examples:** None in this repository.
@@ -89,7 +101,19 @@
   - [parallel-snapshot-renders.md](./parallel-snapshot-renders.md): its
     option B picks the Write, Inspect, or Skip path of each route from the
     same facts before any read. Neither item waits for the other.
+  - [base-only-fallback-copies.md](./base-only-fallback-copies.md): its
+    option B narrows the fallback that keeps every before snapshot for an
+    unresolvable `<base href>`, and `before_embed_markup` then counts the
+    `iframe`, `frame`, `embed`, and `object` elements only. B here turns the
+    same fact into a proof that a scan finds nothing, so that proof follows
+    the answer there on the `base` element. Neither item waits for the other.
+  - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
+    options B and D hold a skipped document by route when
+    `before_embed_markup` is false, at the same Skip decision. B here
+    replaces that fact, so those options then read the proof. Neither item
+    waits for the other.
 - **Recommendation:** B. It is the smallest change that makes a missing
   proof read the document.
 - **Action:** fix after merge, apply B, because it changes
-  `crates/mokly-compare`, whose changes the orchestrator asked to see first.
+  `crates/mokly-compare`, whose changes go to the performance orchestrator
+  for review before they merge.

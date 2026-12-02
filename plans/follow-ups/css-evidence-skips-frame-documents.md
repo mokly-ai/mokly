@@ -12,7 +12,7 @@
   document of an `object` or an `embed` that has a `srcdoc` attribute.
 - **Location:** `crates/mokly-compare/src/css_documents.rs:51` and `:54-67`,
   `crates/mokly-compare/src/comparison_resources.rs:186-211`,
-  `crates/mokly-html/src/embeds.rs:8-14` (`source_attribute`),
+  `crates/mokly-html/src/embeds.rs:9-15` (`source_attribute`),
   `crates/mokly-static/src/comparison_embeds.rs:64-92` (`collect_tree` of
   `EmbeddedDocuments`) and `:137-153` (`html_elements`),
   `crates/mokly-css/src/match_tree.rs:27`,
@@ -63,9 +63,11 @@
     `crates/mokly-static/src/comparison_embeds.rs:64-92`:
     - An HTML `iframe` loads its `srcdoc` document, or else its `src`.
     - A `frame` or an `embed` loads its `src`, and an `object` loads its
-      `data`. The comparison's frame fact and the scan share the
-      `source_attribute` list in `crates/mokly-html/src/embeds.rs`. The
-      scan calls it at `comparison_embeds.rs:74`.
+      `data`. The comparison's fact `before_embed_markup` counts the
+      `iframe`, `frame`, `embed`, and `object` elements and the `base`
+      element. The fact and the scan share the `source_attribute` list in
+      `crates/mokly-html/src/embeds.rs`. The scan calls it at
+      `comparison_embeds.rs:74`.
     - Only an HTML `iframe` reads `srcdoc`.
     - The scan visits only elements in the HTML namespace, and it skips the
       contents of `template` elements, through `html_elements` in the same
@@ -188,6 +190,12 @@
     lowercase HTML test at line 74 and its UTF-8 decoding at line 80, and
     this item changes its element rule at lines 51-67. Both can use
     `mokly-html`. Neither item waits for the other.
+  - [base-only-fallback-copies.md](./base-only-fallback-copies.md): both
+    items change `collect_tree` of `EmbeddedDocuments`, at
+    `crates/mokly-static/src/comparison_embeds.rs:64-92`, and build on the
+    element list in `crates/mokly-html/src/embeds.rs`. Its option B resolves
+    the base at the first embed element, and `before_embed_markup` then
+    counts the elements of that list only. Neither item waits for the other.
 - **Recommendation:** C. It leaves one rule for both readers, so the CSS
   evidence and the static embed scan cannot disagree on an element again. B
   fixes the evidence alone at a smaller cost.

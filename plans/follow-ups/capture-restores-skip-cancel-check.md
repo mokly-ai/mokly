@@ -57,7 +57,7 @@
     these reads. `StageWriter::comparison`, at
     `crates/mokly-static/src/stage_writer.rs:146-156`, makes no check either.
     The first check after the loop is the checkpoint of `write_before`, at
-    `crates/mokly-static/src/comparison_files.rs:48`. Since commit
+    `crates/mokly-static/src/comparison_files.rs:49`. Since commit
     `10379ccb7`, each read of the writer follows a checkpoint.
   - Whether a read checks by itself depends on `result.before`:
     - `NativeBase`, in `crates/mokly-cli/src/changes_base.rs`, is the base
@@ -105,7 +105,7 @@
 - **Problem:** When the first interrupt arrives while
   `projection_removed::details` reads a captured base, each later read of its
   loop still starts. A kept view restores, and another view reads its source
-  session, all before the checkpoint at `comparison_files.rs:48`. The base
+  session, all before the checkpoint at `comparison_files.rs:49`. The base
   usage reads at `projection_inputs.rs:39` can also start after the first
   interrupt.
 - **Impact if no action:** A cancelled build can restore or read the remaining
@@ -135,13 +135,18 @@
       removed screen whose classification holds a document with a before
       route and whose view has ready usage. With cancellation set, it
       asserts that `comparison_usage` does not start.
-    - Three existing test files need a `check_cancelled` clause, because a
-      strict base mock there reads a removed entry. They are the test
+    - Four existing test files need a `check_cancelled` clause. In three of
+      them, a strict base mock reads a removed entry. They are the test
       `historical_details_use_base_plans_without_inventing_workspace_or_view_evidence`
       in `removed_tests.rs`, the helper `result` in
       `crates/mokly-static/src/_tests_/comparison/support.rs`, and the helper
       `generation` in
-      `crates/mokly-static/src/_tests_/comparison/marker_support.rs`.
+      `crates/mokly-static/src/_tests_/comparison/marker_support.rs`. The
+      fourth is `crates/mokly-static/src/_tests_/comparison_details_bases.rs`.
+      Its strict helpers `reading` and `holding` answer `comparison_usage` and
+      have no `check_cancelled` clause. The tests in
+      `crates/mokly-static/src/_tests_/comparison_details_tests.rs` reach the
+      read at `projection_inputs.rs:39` through them, for current entries.
     - Cost: it covers only these two loops, so a later reader of the base gets
       no check. Effort: Small.
   - **B.** Call `self.check_cancelled()?` first in
@@ -236,8 +241,11 @@
 - **Related:**
   - [terminal-interrupt-names-no-restores.md](./terminal-interrupt-names-no-restores.md):
     the same cause, a capture restore that starts after the first interrupt.
-    Option A there waits for this item, because each option here adds the
-    check that the reads of `projection_removed::details` lack.
+    Option A there changes "queued renders" to "queued renders and capture
+    restores" in the interrupt rule of
+    `docs/protocol/mokly-terminal-errors.md`. It waits for this item, because
+    each option here adds the check that the reads of
+    `projection_removed::details` lack.
   - [removed-detail-usage-restore.md](./removed-detail-usage-restore.md): the
     same loop of `projection_removed::details`. Its options B, C, and D move
     the loop to a usage read, so a kept view needs no restore. A view outside
@@ -271,6 +279,13 @@
     the same `crates/mokly-compare/src/capture_generation.rs`. Its option B
     adds a retained fact for each view that the base capture drops, beside
     the read methods that B here checks. Neither item waits for the other.
+  - [parallel-snapshot-renders.md](./parallel-snapshot-renders.md): its
+    option B reads the before documents of `write_before` through the
+    ordered stream, with the same cancellation check before each read, and
+    it changes the same strict test helpers `result` and `generation`. Under
+    D here, its stream goes through the forward of `BaseReader`, at
+    `crates/mokly-compare/src/base_reader.rs:220-230`. Neither item waits for
+    the other.
 - **Recommendation:** D. It stops both live loops on every base with the check
   that Serve already uses, and each new reader of the base gets the check
   too.

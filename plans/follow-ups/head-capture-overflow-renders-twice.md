@@ -85,7 +85,7 @@
     build check. This breaks `docs/protocol/mokly-export.md:128-129`, where
     `--strict` fails the build on a warning before any write. It is the
     reordered build that the decision at
-    `docs/protocol/mokly-comparison-serving.md:157-161` rejected. Effort:
+    `docs/protocol/mokly-comparison-serving.md:155-159` rejected. Effort:
     Large.
 - **Left out:** A larger in-memory capture bound, because memory then grows
   with the catalogue, and the bound that fits conductive does not fit a larger

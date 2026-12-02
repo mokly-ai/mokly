@@ -150,10 +150,8 @@ kept view restores it without a render. Each preparation of a base side
 captures it, in Serve, `build`, and `publish`. A Serve classification that
 reuses the kept base captures nothing again. `build` and `publish` also
 capture the head side once, during the build check. Changes and the output
-read that head capture. The comparison output reads the base capture, and the
-head capture of each view that it compares byte for byte. Each side's capture
-has its own
-256 MiB bound beside the render cache.
+read that head capture. The comparison output reads only the base capture.
+Each side's capture has its own 256 MiB bound beside the render cache.
 Decision: the head has its own capture, so a later read restores each kept
 head view without a render. A larger render cache, bounded render batches, and
 a reordered build were rejected. A cache that the head exceeds still thrashes,

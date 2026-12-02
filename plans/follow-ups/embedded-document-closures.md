@@ -48,8 +48,13 @@
   - A request for a missing snapshot file renders it on demand only for
     the before side of a removed entry, at
     `crates/mokly-server/src/comparison_files.rs:84-100`.
-  - A static build writes no after snapshot. It skips a before snapshot
-    whose bytes equal its current page. It keeps each document that a before
+  - A static build writes no after snapshot. It skips the before snapshot of
+    a view, page, or Markdown document whose entry has the same path and kind
+    on both sides and whose before bytes equal its current page, under
+    `same_document` at `crates/mokly-static/src/comparison_files.rs:110-146`.
+    A view that it skips gets the marker `sameDocument: true`. Moved,
+    case-renamed, and removed entries keep every before snapshot. It keeps
+    each document that a before
     document or a copied public file loads in a nested frame at any depth, as
     a browser reads that file: the `srcdoc` document, or else the `src`, of
     an HTML `iframe`, the `src` of a `frame` or an `embed`, or the `data` of
@@ -63,9 +68,10 @@
     `EmbeddedDocuments` in `crates/mokly-static/src/comparison_embeds.rs`,
     separate from the closure. The writer takes byte equality from the
     comparison facts and reads no head document. At
-    `crates/mokly-static/src/comparison_files.rs:47-72`, it renders and scans
+    `crates/mokly-static/src/comparison_files.rs:48-73`, it renders and scans
     different before documents and equal ones with an element that can load
-    another document. It defers other equal documents by route. The late
+    another document or a `base` element. It defers other equal documents by
+    route. The late
     write renders each unread route that the scan retains at
     `crates/mokly-static/src/comparison_deferred.rs:87-90`.
   - The scan reads each copied public file through
@@ -117,7 +123,11 @@
     missing page in the before pane. C needs the fix of
     [mixed-case-public-html.md](./mixed-case-public-html.md) first: its
     option E, or its option D or its option C with `.shtml` in its list. Its
-    option B leaves `.shtml` files unwalked. The closure also needs the
+    option C adds one case-insensitive test of the file kind, with its own
+    list of extensions, in a shared crate. Its option D adds one function on
+    the `mime_guess` table, by which the servers deliver each file, that
+    names the kind of a public file. Its option B leaves `.shtml` files
+    unwalked. The closure also needs the
     address rules and the decoding of the static scan, which that option E
     gives: today the walk fails the build on a directory or padded address,
     and it reads public HTML as UTF-8. The writer keeps the fallback of the
@@ -144,6 +154,13 @@
   - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md):
     each of its options keeps the embedded documents, and its options B and
     C can use the list that option C here records.
+  - [base-only-fallback-copies.md](./base-only-fallback-copies.md): both
+    items change the scan fallback in
+    `crates/mokly-static/src/comparison_embeds.rs`. Its option B keeps every
+    before snapshot for an unresolvable `<base href>` only when an embed
+    address of the same document resolves against it. Option C here keeps
+    the fallback for an address that the closure cannot resolve. Neither
+    item waits for the other.
   - [duplicate-head-closure-walk.md](./duplicate-head-closure-walk.md): the
     closure read of Serve's selected capture at
     `crates/mokly-server/src/comparison_capture.rs:177`. Option B here
@@ -162,7 +179,7 @@
     waits for the other.
   - [parallel-snapshot-renders.md](./parallel-snapshot-renders.md): its
     option B moves the embed scan of the document loop of `write_before`, at
-    `crates/mokly-static/src/comparison_files.rs:65`, into the consumer of the
+    `crates/mokly-static/src/comparison_files.rs:66`, into the consumer of the
     ordered stream. Option C here replaces that scan. Neither item waits for
     the other.
   - [css-evidence-skips-frame-documents.md](./css-evidence-skips-frame-documents.md):

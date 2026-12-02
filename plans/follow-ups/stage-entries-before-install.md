@@ -207,6 +207,12 @@
     leaves out a filesystem check before installation, under the user
     decision of 2026-11-03. B here is such a check, so B stays an option that
     needs the user. Neither item waits for the other.
+  - [parallel-snapshot-renders.md](./parallel-snapshot-renders.md): its
+    option B reads the before documents through the ordered stream, and its
+    second pass writes each deferred route through the hold that C here
+    changes and E here removes. Under E here, that second pass also reads
+    the Inspect routes that the scan keeps late. Neither item waits for the
+    other.
 - **Recommendation:** C. It is the structural fix, and it reverses no
   decision. D changes two rules and keeps named files. B covers other
   writers too, but only the user can choose it, because it adds a build

@@ -122,26 +122,7 @@ pub(super) fn generation_with_public_files(
             },
         );
         prepared.model.entries.push(entry);
-        rendered.insert(
-            route,
-            Arc::new(Artifact {
-                bytes: rendered_bytes(html),
-                content_type: "text/html".into(),
-                document: Some(Composed {
-                    tree: parse::html(DeliveredHtml::document(html)),
-                    usage: CatalogueUsage::Ready {
-                        instances: vec![],
-                        slots: vec![],
-                        ranges: vec![],
-                    },
-                    warnings: vec![],
-                    resources: vec![],
-                    components: vec![],
-                    links: vec![],
-                }),
-                fragment: None,
-            }),
-        );
+        rendered.insert(route, rendered_artifact(html));
     }
     let documents = (
         RenderGenerationMock::catalogue
@@ -169,7 +150,7 @@ pub(super) fn generation_with_public_files(
                 .map(|&(path, bytes)| (path.to_owned(), bytes.to_vec()))
                 .collect();
             let paths = public_files.keys().cloned().collect::<BTreeSet<_>>();
-            Unimock::new((
+            let generation = (
                 documents,
                 render,
                 resource,
@@ -179,6 +160,12 @@ pub(super) fn generation_with_public_files(
                 RenderGenerationMock::public_files
                     .each_call(matching!())
                     .returns(paths),
+            );
+            if public_files.is_empty() {
+                return Unimock::new(generation);
+            }
+            Unimock::new((
+                generation,
                 RenderGenerationMock::resource_bytes
                     .each_call(matching!())
                     .answers_arc(Arc::new(move |_, route| {
@@ -191,6 +178,27 @@ pub(super) fn generation_with_public_files(
         ReviewSide::After if has_stylesheet => Unimock::new((documents, render, resource)),
         ReviewSide::After => Unimock::new(documents),
     }
+}
+
+/// Mocked document bytes and tree from the same HTML source.
+pub(super) fn rendered_artifact(html: &str) -> Arc<Artifact> {
+    Arc::new(Artifact {
+        bytes: rendered_bytes(html),
+        content_type: "text/html".into(),
+        document: Some(Composed {
+            tree: parse::html(DeliveredHtml::document(html)),
+            usage: CatalogueUsage::Ready {
+                instances: vec![],
+                slots: vec![],
+                ranges: vec![],
+            },
+            warnings: vec![],
+            resources: vec![],
+            components: vec![],
+            links: vec![],
+        }),
+        fragment: None,
+    })
 }
 
 /// The bytes of the mocked render of `html`.
@@ -208,8 +216,8 @@ pub(super) fn route(path: &str, viewport: Option<Viewport>) -> String {
 
 /// One comparison record for each before view, with the facts that the view
 /// comparison records: the same path and axes with the same literal HTML on
-/// both sides make an equal document. A path in `framed` holds a frame
-/// element, and a path in `unrecorded` gets no record.
+/// both sides make an equal document. A path in `framed` is marked as holding
+/// embed markup, and a path in `unrecorded` gets no record.
 pub(super) fn classified(
     before: &[(&str, Option<Viewport>, &str)],
     head: &[(&str, Option<Viewport>, &str)],

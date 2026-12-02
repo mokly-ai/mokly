@@ -166,8 +166,10 @@ exercise retained recovery bytes through debug-only fault adapters.
   comparison state that assembly reads.
 - [`src/comparison_files.rs`](./src/comparison_files.rs) writes the before
   side and marks eligible views with equal render bytes before detail ids are set.
-- [`src/comparison_facts.rs`](./src/comparison_facts.rs) supplies the
-  comparison's byte equality and frame facts of each before route.
+- [`src/comparison_facts.rs`](./src/comparison_facts.rs) supplies two facts of
+  the comparison for each before route: its byte equality, and
+  `before_embed_markup`, true when the before document holds an element that
+  loads another document or a `base` element.
 - [`src/comparison_deferred.rs`](./src/comparison_deferred.rs) keeps candidate
   documents in a bounded buffer, uses scratch space in the private stage when
   the buffer fills, and holds unread candidates by route until the scan ends.

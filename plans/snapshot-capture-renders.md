@@ -78,7 +78,8 @@ Terms used below:
   current page is that head document plus the frame probe parts.
 - **Deferred route:** a before route whose document the writer of workspace
   443 does not write in its first pass, because the document is equal. The
-  writer writes it at the end only when another before document embeds it.
+  writer writes it at the end only when another before document or a copied
+  public file embeds it, or when the scan keeps every before snapshot.
 - **Ordered stream:** `RenderGeneration::schedule_comparison_stream`. Workers
   render up to twice the worker count of documents ahead, the sidecar
   capacity limits the renders, and the calling thread consumes each result in
@@ -123,7 +124,9 @@ three paths, decided before any read:
   frame element and no `base` element, so its scan would find nothing.
 
 At the end the writer writes each deferred route that a before document or an
-authored public HTML file embeds. It renders a deferred route without bytes at
+authored public HTML file embeds. It writes every deferred route when the scan
+keeps every before snapshot, as the before side rule requires for an address
+that the build cannot read. It renders a deferred route without bytes at
 that time, also when an earlier document embeds it (design call 7). On
 Conductive #709 every route takes the Skip path, so the writer renders nothing
 and spills nothing.
@@ -134,10 +137,12 @@ Design call 6 dropped this part. The follow-up item
 `plans/follow-ups/parallel-snapshot-renders.md` keeps it. The design below
 stays as the record of the item. The writer reads the documents that it needs
 through the ordered stream of the before generation, in two passes. The first pass covers every before
-route that the writer renders. The second pass covers the deferred routes that
-a before document embeds. Each pass consumes its results in route order. So
-the files, the markers, the deferral, and the first error stay as in the
-writer of workspace 443:
+route that the writer reads before the resources: the Write and Inspect routes.
+The second pass covers the Skip routes that the scan keeps: each one that a
+before document or a copied public file embeds, or every Skip route when the
+scan keeps every before snapshot. Each pass consumes its results in route
+order. So the files, the markers, the deferral, and the first error stay as in
+the sequential writer:
 
 - The writer maps each graph error as `comparison_files::graph` does:
   `InputsChanged` stays `InputsChanged`, and every other graph error is a
@@ -178,7 +183,7 @@ These are my calls, made on 2026-12-02 under the decision test.
 1. The writer uses the ordered stream of the before generation, like the page
    writes. An unordered batch was rejected, because it changes which error a
    build with two failures reports. A window of its own was rejected, because
-   the stream already applies the worker count and the sidecar capacity.
+   the stream already applies the worker count.
 2. Both passes use the same window. The second pass starts after the first
    pass, because the embedded set is complete only after every before
    document that can embed another document is read.
@@ -189,10 +194,11 @@ These are my calls, made on 2026-12-02 under the decision test.
 4. The parallel reads come after the fewer reads: Milestone 2 depends on
    Milestone 4. So no parallel head read is built and then removed. Under
    option D the parallel reads cover only the Write and Inspect paths and the
-   deferred routes that a document embeds.
+   deferred routes that the scan keeps: each one that a document embeds, or
+   every deferred route when the scan keeps every before snapshot.
 5. One list names the elements that load another document:
    `crates/mokly-html/src/embeds.rs`. The comparison computes the frame fact
-   from it, and the embed collector of workspace 443 reads its attributes from
+   (`before_embed_markup` since design call 8) from it, and the embed collector of workspace 443 reads its attributes from
    it. So the flag can never miss an element that the collector follows. The
    collector of workspace 443 had grown to `frame` while this plan was
    written, which a second list would have missed.
@@ -372,12 +378,19 @@ decision 1. The parallel reads are dropped, so the window sentence stays.
 Workspace 465 moves the capture rules to `docs/protocol/mokly-comparison-capture.md`.
 Write the text against the page that `main` has at that time.
 
-- [ ] The rule that lists the readers of the head capture: "The comparison
+- [x] The rule that lists the readers of the head capture: "The comparison
       output reads the base capture, and the head capture of each view that it
       compares byte for byte" becomes a rule that the comparison output reads
-      only the base capture.
-- [ ] Check that the memory rule of `docs/protocol/mokly-export.md`, "Output
-      Transaction", still holds without a change.
+      only the base capture. Done on 2026-12-02 in
+      `docs/protocol/mokly-comparison-serving.md` (finding 8 of review round
+      2, option B), because workspace 443 changes the same sentence and the
+      branch that merges second resolves it on the page that `main` has then.
+- [ ] When `main` holds workspace 465's `docs/protocol/mokly-comparison-capture.md`
+      at the merge of `main`, carry the sentence onto that page.
+- [x] Check that the memory rule of `docs/protocol/mokly-export.md`, "Output
+      Transaction", still holds without a change. It holds: the comparison
+      output still holds at most 16 MiB of before documents, and under option
+      D it holds the bytes of the Inspect routes only.
 - [ ] Run `npm run format:check`, `npm test -- tests/markdown_links.test.ts`,
       and `cargo xtask check --suite repository`. Evidence:
       `.context/snapshot-capture/m1-checks.md`.
@@ -467,8 +480,11 @@ Depends on: every other milestone
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record follow-up
       items under `plans/follow-ups/` for the rest, re-review once, and
-      report. Round 1 (2026-12-02): 5 findings, all fixed. The re-review
-      runs after the merge of workspace 443's `24f0d70da`.
+      report. Round 1 (2026-12-02): 5 findings, all fixed. Round 2
+      (2026-12-02, the re-review after the merge of workspace 443's
+      `feeeae577`): 4 findings, all fixed; the wider fix of finding 6 is the
+      follow-up item `plans/follow-ups/base-only-fallback-copies.md`, which
+      asks the user.
 - [ ] Delete this plan when the `plans` skill says, under "Deleting the
       plan".
 - [ ] Open the pull request. Its description gives the decisions and the
