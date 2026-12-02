@@ -14,7 +14,7 @@ import {
 import { ControlPlaceholder, factPlaceholder } from "../placeholders";
 
 import { AgentPool, AgentPoolWaiting } from "./billing-pool";
-import type { PoolMonth } from "./billing-pool";
+import type { LimitWrite, PoolMonth } from "./billing-pool";
 
 /** What the subscription reports about the plan, which one fact carries. */
 export type Plan = "team" | "trial" | "past-due" | "ending";
@@ -78,6 +78,7 @@ export function TeamPlan({
   opening = false,
   host = "browser",
   pool = "team",
+  limit,
 }: {
   plan: Plan;
   role: Role;
@@ -86,6 +87,8 @@ export function TeamPlan({
   host?: Host;
   /** The agent pool's month: in the pool, or past it on overage. */
   pool?: Exclude<PoolMonth, "free">;
+  /** Save limit's write, while it runs or after Mokly refused it. */
+  limit?: LimitWrite;
 }) {
   const manageable = canManageBilling(role);
   return (
@@ -127,7 +130,7 @@ export function TeamPlan({
           )
         )}
       </section>
-      <AgentPool month={pool} manageable={manageable} />
+      <AgentPool month={pool} manageable={manageable} limit={limit} />
     </div>
   );
 }

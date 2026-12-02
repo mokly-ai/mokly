@@ -5,6 +5,7 @@
  * leaves.
  */
 
+import { usage } from "../fixtures/agent-usage";
 import { sample, token } from "../fixtures/product";
 import { membership, profile, slugEdits } from "../fixtures/product-states";
 
@@ -157,5 +158,13 @@ export const writes = [
     working: "Checking…",
     heard: "Checking your subscription…",
     fields: [],
+  },
+  {
+    resting: "billing",
+    running: "billing/limit-saving",
+    control: "Save limit",
+    working: "Saving…",
+    heard: "Saving the overage limit…",
+    fields: [["overage-limit", usage.team.limitField]],
   },
 ] as const;

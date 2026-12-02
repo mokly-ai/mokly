@@ -125,5 +125,9 @@ export const poolCopy = {
     poolFacts.overageMinute +
     " and the list price of credits.",
   save: "Save limit",
+  /** Save limit's working word while its write runs. */
+  saving: "Saving…",
+  /** What screen readers hear while Save limit's write runs. */
+  savingHeard: "Saving the overage limit",
   thisMonth: (amount: string) => amount + " this month",
 } as const;

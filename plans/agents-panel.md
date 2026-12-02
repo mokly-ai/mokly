@@ -719,6 +719,10 @@ My calls of 2026-12-02, from the mockups of Milestone 1:
   day, and the owner's overage limit field. An admin reads the limit as a
   fact. The pool comes with the billing read, so the pane's waits draw it
   as bars.
+- Save limit's write follows the other settings saves. While it runs, the
+  control reads Saving…, screen readers hear "Saving the overage limit…", and
+  the field keeps the typed limit and waits disabled. A refusal while Mokly
+  is busy draws the registered write-failure fragment, with Try again.
 - The pricing page states the pools in an Agents group of its comparison
   table, and its plan frames stay as they are.
 - `docs/mockups/src/fixtures/agent-usage.ts` holds the placeholder amounts
@@ -832,6 +836,8 @@ Draw the agents panel and the login panes in the cloud mockups under
 - [x] Draw the Agent control in the bar of every ready viewer drawing, and
       the agent pool in every Billing drawing, with parity allowances that
       Milestones 13 and 20 remove.
+- [x] Draw Save limit's write while it runs and after Mokly refused it, as
+      the other settings writes are drawn.
 - [x] Run the mockup checks named in `AGENTS.md` and
       `docs/mockups/README.md`. Smoke-test the changed pages.
 - [x] Update the design and the TODOs of this plan for each problem that the
@@ -1127,9 +1133,10 @@ Tags: ui
 Depends on: 1, 19
 
 - [ ] Add the pool, the overage and its limit to the Billing pane.
-- [ ] Once the app's Billing pane draws the pool, remove the seven "Save
-      limit" allowances from
-      `docs/mockups/src/_tests_/app-parity-allowances.ts` and delete
+- [ ] Once the app's Billing pane draws the pool, remove the agent pool's
+      allowances from `docs/mockups/src/_tests_/app-parity-allowances.ts`:
+      "Save limit" on seven Billing drawings, and "Saving…" and "Saving the
+      overage limit" on `product/settings/billing/limit-saving`. Delete
       `plans/follow-ups/agent-pool-drawn-before-the-app.md`.
 
 ## Milestone 21: Usage sink follow-ups in the agent-runner repository

@@ -3,8 +3,9 @@ import type { ProductSituation } from "../product-situation";
 /**
  * The model logins of the settings dialog and the agent pool in Billing: a
  * Connect modal over each Agents pane, with the kinds of login that the pane
- * offers as its variants, and the Billing pane of a Team workspace on
- * overage. Every other Billing drawing draws the pool under its plan.
+ * offers as its variants, the Billing pane of a Team workspace on overage,
+ * and Save limit's write. Every other Billing drawing draws the pool under
+ * its plan.
  */
 export const agentLoginSituations = [
   {
@@ -66,6 +67,25 @@ export const agentLoginSituations = [
     family: "settings",
     screen: "billing",
     name: "overage",
+    sibling: true,
+    states: ["default"],
+  },
+  // Save limit's write while it runs, whose field waits disabled, and the
+  // write refused while Mokly was busy.
+  {
+    path: "product/settings/billing/limit-saving",
+    family: "settings",
+    screen: "billing",
+    name: "limit-saving",
+    sibling: true,
+    states: ["default"],
+    pending: true,
+  },
+  {
+    path: "product/settings/billing/limit-refused",
+    family: "settings",
+    screen: "billing",
+    name: "limit-refused",
     sibling: true,
     states: ["default"],
   },

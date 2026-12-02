@@ -1,5 +1,7 @@
 import { Input } from "../../../entries/design/input.mockup";
+import { WriteFailure } from "../../../entries/design/write-failure.mockup";
 import { poolCopy, usage } from "../../../fixtures/agent-usage";
+import { causes, failureReference } from "../../../fixtures/product-states";
 import { Action, Facts, Section } from "../page-parts";
 import { ControlPlaceholder, factPlaceholder } from "../placeholders";
 
@@ -39,14 +41,45 @@ function poolRows(month: PoolMonth): readonly (readonly [string, string])[] {
 const saveLimitWidth = 100;
 
 /**
+ * Save limit's write: running, or refused while Mokly was busy. The form
+ * keeps the limit that the owner typed in both.
+ */
+export type LimitWrite = "saving" | "refused";
+
+/**
  * The limit an owner sets on Team's overage, in its own form, because it
  * writes without the plan's Manage billing. Every other reader reads the
  * limit as a fact: the plan above already says that an owner manages
- * billing, so the pool does not say it again.
+ * billing, so the pool does not say it again. While the write runs, Save
+ * limit keeps its place with its working word and the field waits disabled.
+ * A refusal stands above the control, which reads Try again, because the
+ * same request can succeed.
  */
-function OverageLimit({ manageable }: { manageable: boolean }) {
+function OverageLimit({
+  manageable,
+  write,
+}: {
+  manageable: boolean;
+  write?: LimitWrite;
+}) {
   if (!manageable)
     return <Facts rows={[[poolCopy.limit, poolCopy.limitFact]]} />;
+  const saving = write === "saving";
+  const save = (
+    <Action
+      instance="billing-save-limit"
+      label={
+        saving
+          ? poolCopy.saving
+          : write === "refused"
+            ? "Try again"
+            : poolCopy.save
+      }
+      tone="secondary"
+      size="md"
+      busy={saving ? poolCopy.savingHeard : undefined}
+    />
+  );
   return (
     <div className="fo-form">
       <Input
@@ -56,15 +89,20 @@ function OverageLimit({ manageable }: { manageable: boolean }) {
         type="text"
         value={usage.team.limitField}
         helper={poolCopy.limitHelper}
+        // The registered input refuses an `undefined` value, so the field
+        // takes `disabled` only while the write runs.
+        {...(saving ? { disabled: true } : {})}
       />
-      <div>
-        <Action
-          instance="billing-save-limit"
-          label={poolCopy.save}
-          tone="secondary"
-          size="md"
+      {write === "refused" ? (
+        <WriteFailure
+          moklyInstance="billing-limit-failure"
+          cause={causes.busy}
+          reference={failureReference}
+          control={save}
         />
-      </div>
+      ) : (
+        <div>{save}</div>
+      )}
     </div>
   );
 }
@@ -73,15 +111,20 @@ function OverageLimit({ manageable }: { manageable: boolean }) {
 export function AgentPool({
   month,
   manageable,
+  limit,
 }: {
   month: PoolMonth;
   /** Whether the reader is an owner, who sets the overage limit. */
   manageable: boolean;
+  /** Save limit's write, while it runs or after Mokly refused it. */
+  limit?: LimitWrite;
 }) {
   return (
     <Section title={poolCopy.section}>
       <Facts rows={poolRows(month)} />
-      {month !== "free" && <OverageLimit manageable={manageable} />}
+      {month !== "free" && (
+        <OverageLimit manageable={manageable} write={limit} />
+      )}
     </Section>
   );
 }
