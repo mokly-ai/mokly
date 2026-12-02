@@ -216,6 +216,9 @@ minified, uncompressed bytes.
 - On 2026-12-02, Milestone 5 raised the budget to 13,568 bytes under the
   rule above. The click fixes and the element hooks of the shared runtime
   made the probe 13,375 bytes.
+- On 2026-12-02, the review fixes of Milestone 5 raised the budget to 14,848
+  bytes under the same rule. The shared scrollport, the clip cache, and the
+  shared box budget made the probe 14,643 bytes.
 - The live presence plan states the older 11,264-byte budget. Whichever change
   lands second raises the budget again, under the same rule.
 
@@ -1053,6 +1056,8 @@ Carry the element messages across origins.
       the removal rule of the `testing` skill, because
       `packages/frame/tests/probe_budget.test.ts` covers it.
 - [ ] Update the frame tests and the browser specs that name version 4.
+- [ ] Update the follow-up items that name wire version 4, such as step 4 of
+      `plans/follow-ups/probe-nested-range-candidate-search.md`.
 - [ ] Add an "Upgrade to frame wire version 5" section to the shipped guide
       `docs/guides/start/upgrade.md`, beside its version 4 section, with the
       `external docs implementor`.

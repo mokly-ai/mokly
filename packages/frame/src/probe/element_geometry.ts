@@ -4,7 +4,7 @@ import {
   boundedBox,
   boundedPixel,
   edges,
-  viewport,
+  scrollport,
   type Edges,
 } from "./clipping.js";
 
@@ -45,14 +45,17 @@ export function scrollFirstBox(
   first: () => DOMRect | undefined,
   parent: Element | null,
 ): void {
+  const win = doc.defaultView!;
   for (; parent?.nodeType === 1; parent = parent.parentElement) {
     const box = first();
     if (!box) return;
+    const port = scrollport(doc, parent, win.getComputedStyle(parent));
+    if (!port) continue;
     const rect = edges(box);
-    const bounds =
-      parent === doc.scrollingElement
-        ? viewport(doc)
-        : edges(parent.getBoundingClientRect());
-    parent.scrollBy(nearest(rect, bounds, 0), nearest(rect, bounds, 1));
+    const { bounds, scaleX, scaleY } = port;
+    parent.scrollBy(
+      scaleX ? nearest(rect, bounds, 0) / scaleX : 0,
+      scaleY ? nearest(rect, bounds, 1) / scaleY : 0,
+    );
   }
 }

@@ -1,5 +1,6 @@
 import type { ElementBoundary, ElementCheck } from "../frame_adapter.js";
 
+import { boxListBudget, checkBoxEntry } from "./box_budget.js";
 import { measureBoxModel, scrollFirstBox } from "./element_geometry.js";
 import { elementGeometry } from "./geometry.js";
 
@@ -94,11 +95,11 @@ export function elementInspection(doc: Document) {
       if (sorted.length === 0) return [];
       const nodes = sorted.map((number) => at(elements, number));
       const boxesFor = elementGeometry(doc);
-      let count = 0;
+      const addBoxes = boxListBudget();
       return nodes.map((node, index) => {
         const boxes = boxesFor(node);
-        count += boxes.length;
-        if (boxes.length > 64 || count > 8192) throw "limit";
+        checkBoxEntry(boxes.length);
+        addBoxes(boxes.length);
         return { element: sorted[index]!, boxes };
       });
     },

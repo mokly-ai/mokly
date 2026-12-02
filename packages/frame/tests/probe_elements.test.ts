@@ -108,3 +108,87 @@ test("element hover and click use the browser hit test with cached instance boxe
     { type: "hover", key: null, boxes: [] },
   ]);
 });
+
+test("element bounds and scroll offsets stop at the root's client area", (t) => {
+  const { doc, runtime, win } = elementFixture(t);
+  const root = doc.scrollingElement!;
+  Object.defineProperties(win, {
+    innerWidth: { value: 115 },
+    innerHeight: { value: 115 },
+  });
+  Object.defineProperties(root, {
+    clientWidth: { value: 100, configurable: true },
+    clientHeight: { value: 100, configurable: true },
+  });
+  const scroll = t.mock.method(root, "scrollBy", () => {});
+  const behindHorizontal = new win.DOMRect(20, 107, 20, 8);
+  const behindVertical = new win.DOMRect(107, 20, 8, 20);
+  doc.querySelector('[data-box="inner"]')!.getClientRects = () =>
+    Object.assign([behindHorizontal], { item: () => behindHorizontal });
+  doc.querySelector('[data-box="repeated"]')!.getClientRects = () =>
+    Object.assign([behindVertical], { item: () => behindVertical });
+
+  runtime.__checkElements(original);
+  const listed = runtime.__listElements([1, 2]);
+  runtime.__scrollToElement(1);
+  runtime.__scrollToElement(2);
+
+  assert.deepEqual(
+    {
+      boxes: listed.map(({ boxes }) => boxes),
+      scrolls: scroll.mock.calls.map(({ arguments: args }) => args),
+    },
+    {
+      boxes: [[], []],
+      scrolls: [
+        [0, 15],
+        [15, 0],
+      ],
+    },
+  );
+});
+
+test("an element list accepts 1,024 numbers with 8,192 boxes and rejects the next box", (t) => {
+  const { doc, runtime, win } = runtimeFixture(
+    t,
+    undefined,
+    { links: [], ranges: [] },
+    undefined,
+    true,
+  );
+  const numbers = Array.from({ length: 1024 }, (_, number) => number);
+  const rects = (row: number, count: number) => {
+    const boxes = Array.from(
+      { length: count },
+      (_, column) => new win.DOMRect(column * 8, row * 4, 1, 1),
+    );
+    return Object.assign(boxes, {
+      item: (index: number) => boxes[index] ?? null,
+    });
+  };
+  const elements = numbers.map((row) => {
+    const element = doc.createElement("i");
+    const boxes = rects(row, row < 128 ? 64 : 0);
+    element.getClientRects = () => boxes;
+    return element;
+  });
+  doc.body.replaceChildren(...elements);
+  runtime.__checkElements({ count: 1024, tagChecksum: 977497541 });
+
+  const listed = runtime.__listElements(numbers);
+  assert.deepEqual(
+    listed.map(({ element }) => element),
+    numbers,
+  );
+  assert.equal(listed[0]!.boxes.length, 64);
+  assert.equal(
+    listed.reduce((total, { boxes }) => total + boxes.length, 0),
+    8192,
+  );
+
+  elements[128]!.getClientRects = () => rects(128, 1);
+  assert.throws(
+    () => runtime.__listElements(numbers),
+    (error) => error === "limit",
+  );
+});

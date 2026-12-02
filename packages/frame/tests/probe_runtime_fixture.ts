@@ -55,6 +55,10 @@ export function runtimeFixture(
   t.after(() => dom.happyDOM.close());
   const win = dom as unknown as Window & typeof globalThis;
   const doc = win.document;
+  Object.defineProperties(doc.scrollingElement!, {
+    clientWidth: { get: () => win.innerWidth, configurable: true },
+    clientHeight: { get: () => win.innerHeight, configurable: true },
+  });
   doc.body.innerHTML = body;
   const style = doc.createElement("style");
   style.textContent = "* { visibility: visible; opacity: 1; }";

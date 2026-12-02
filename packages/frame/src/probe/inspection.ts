@@ -1,5 +1,6 @@
 import type { InstanceBoundary, InstanceBoxModel } from "../frame_adapter.js";
 
+import { boxListBudget, checkBoxEntry } from "./box_budget.js";
 import { measureBoxModel, scrollFirstBox } from "./element_geometry.js";
 import { geometry, hasText } from "./geometry.js";
 import { metadataKeys, type ProbeMetadata } from "./metadata.js";
@@ -23,14 +24,14 @@ export const inspection = (doc: Document, metadata: ProbeMetadata) => {
   const measure = () => {
     const ranges = readRanges();
     const boxesFor = geometry(doc);
-    let count = 0;
+    const addBoxes = boxListBudget();
     const boundaries: readonly InstanceBoundary[] = keys.map((key) => ({
       key,
       ranges: metadata.ranges.flatMap(([owner], index) => {
         if (owner !== key) return [];
         const boxes = boxesFor(ranges[index]!);
-        count += boxes.length;
-        if (boxes.length > 64 || count > 8192) throw "limit";
+        checkBoxEntry(boxes.length);
+        addBoxes(boxes.length);
         return [{ id: `r-${index}`, boxes }];
       }),
     }));

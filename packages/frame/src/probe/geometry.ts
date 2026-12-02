@@ -2,9 +2,9 @@ import type { Box } from "../frame_adapter.js";
 
 import {
   boundedPixel,
-  clipNode,
   combineEdges,
   edges,
+  nodeClipper,
   viewport,
   type Edges,
 } from "./clipping.js";
@@ -21,6 +21,7 @@ const GRID = 16;
 const clippedGeometry = (doc: Document) => {
   const frame = viewport(doc);
   frame.forEach((value) => boundedPixel(value));
+  const clipOf = nodeClipper(doc, frame);
   // Every box lies inside the viewport, so only a rectangle that meets the
   // viewport can cut one. A grid over the viewport finds the rectangles that
   // meet a box, in document order.
@@ -54,7 +55,7 @@ const clippedGeometry = (doc: Document) => {
       const rects = read.get(node) ?? [...nodeRects(doc, node)].map(edges);
       // A rectangle outside the viewport stays outside after clipping.
       const clip = rects.some((rect) => visible(combineEdges(rect, frame)))
-        ? clipNode(node, frame)
+        ? clipOf(node)
         : frame;
       boxes = rects.map((rect) => combineEdges(rect, clip)).filter(visible);
       measured.set(node, boxes);
@@ -85,9 +86,11 @@ const clippedGeometry = (doc: Document) => {
       span(box, (cell) => cell.forEach((index) => near.add(index)));
       let pieces = [box];
       for (const index of [...near].sort((a, b) => a - b)) {
-        const [candidate, rect] = occluders[index]!,
-          cut = combineEdges(box, rect);
-        if (visible(cut) && outside(candidate) && covers(box, index, cut))
+        const [candidate, rect] = occluders[index]!;
+        const overlap = combineEdges(box, rect);
+        if (!visible(overlap) || !outside(candidate)) continue;
+        const cut = combineEdges(overlap, clipOf(candidate));
+        if (visible(cut) && covers(box, index, cut))
           pieces = cutPieces(pieces, cut);
       }
       result.push(...pieces);

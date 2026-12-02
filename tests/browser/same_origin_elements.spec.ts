@@ -1,8 +1,4 @@
-import assert from "node:assert/strict";
-
-import { expect, type APIRequestContext } from "@playwright/test";
-
-import type { ElementMapV1 } from "@mokly/model";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 import { test } from "./browser_test.js";
 import {
@@ -11,6 +7,7 @@ import {
   type FrameTestWindow,
 } from "./frame_adapter_fixture.js";
 import { mountLocalFrame } from "./frame_adapter_local_fixture.js";
+import { builtMap, numberFor } from "./same_origin_element_map.js";
 
 let fixture: Awaited<ReturnType<typeof crossOriginFixture>>;
 test.beforeAll(async () => {
@@ -30,42 +27,30 @@ test.beforeAll(async () => {
       <div style={{width:160,height:50,overflow:"auto"}}>
         <div style={{height:200}} />
         <MockLink to="action"><span id="link">Open Action</span></MockLink>
+      </div>
+      <div style={{position:"fixed",left:260,top:24,width:100,height:20}}>
+        <div id="partial-cover-target" style={{height:20,background:"red"}} />
+        <div style={{position:"absolute",left:50,top:0,width:30,height:20,overflow:"hidden",pointerEvents:"none"}}>
+          <div style={{width:50,height:20,background:"black",pointerEvents:"auto"}} />
+        </div>
+      </div>
+      <div style={{position:"fixed",left:260,top:54,width:100,height:20}}>
+        <div id="transparent-cover-target" style={{height:20,background:"red"}} />
+        <div style={{position:"absolute",left:10,top:0,width:20,height:20,background:"black",opacity:0}} />
+        <div style={{position:"absolute",left:50,top:0,width:30,height:20,opacity:0,pointerEvents:"none"}}>
+          <div style={{height:20,background:"black",pointerEvents:"auto"}} />
+        </div>
       </div>`,
     actionRender: '(props) => <button id="keyboard">{props.label}</button>',
   });
 });
 test.afterAll(async () => fixture?.close());
 
-async function builtMap(request: APIRequestContext): Promise<ElementMapV1> {
-  const view = fixture.index.screens
-    .find(({ path }) => path === "home")
-    ?.views.find(
-      ({ viewport, colorScheme }) =>
-        viewport === "mobile" && colorScheme === "light",
-    );
-  assert.ok(view);
-  const response = await request.get(
-    `${fixture.host.url}/mokly-viewer/elements/${view.documentKey}.json`,
-  );
-  expect(response.ok()).toBe(true);
-  const map: unknown = await response.json();
-  expect(map).toMatchObject({ schemaVersion: 1 });
-  return map as ElementMapV1;
-}
-
-function numberFor(map: ElementMapV1, id: string): number {
-  const element = map.rows.findIndex(
-    (row) => row[4] !== null && map.strings[row[4]] === id,
-  );
-  assert.ok(element >= 0, id);
-  return element;
-}
-
 test("a same-origin mount checks a built map, measures its elements, and rejects a changed tag order", async ({
   page,
   request,
 }) => {
-  const map = await builtMap(request);
+  const map = await builtMap(request, fixture);
   const { count, tagChecksum } = map;
   const clipped = numberFor(map, "clipped");
   const wrapped = numberFor(map, "wrapped");
@@ -140,7 +125,7 @@ test("a local element pick follows the activated target, consumes links, and end
   page,
   request,
 }) => {
-  const map = await builtMap(request);
+  const map = await builtMap(request, fixture);
   const { count, tagChecksum } = map;
   const keyboard = numberFor(map, "keyboard");
   const link = numberFor(map, "link");
@@ -198,4 +183,38 @@ test("a local element pick follows the activated target, consumes links, and end
       ).length,
   );
   expect(pickEnds).toBe(1);
+});
+
+async function boxesFor(page: Page, request: APIRequestContext, id: string) {
+  const map = await builtMap(request, fixture);
+  const { count, tagChecksum } = map;
+  await mountLocalFrame(page, fixture);
+  return page.evaluate(
+    async ({ check, element }) => {
+      const { mounted } = window as unknown as FrameTestWindow;
+      await mounted.checkElements!(check);
+      const [boundary] = await mounted.listElementBoundaries!([element]);
+      return boundary!.boxes;
+    },
+    { check: { count, tagChecksum }, element: numberFor(map, id) },
+  );
+}
+
+test("an overflow-clipped cover leaves both visible strips of the target", async ({
+  page,
+  request,
+}) => {
+  expect(await boxesFor(page, request, "partial-cover-target")).toEqual([
+    { x: 260, y: 24, width: 50, height: 20 },
+    { x: 340, y: 24, width: 20, height: 20 },
+  ]);
+});
+
+test("transparent covers leave the target's whole visible box", async ({
+  page,
+  request,
+}) => {
+  expect(await boxesFor(page, request, "transparent-cover-target")).toEqual([
+    { x: 260, y: 54, width: 100, height: 20 },
+  ]);
 });
