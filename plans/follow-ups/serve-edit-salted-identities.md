@@ -70,11 +70,11 @@
     - The classification id hashes the review, the snapshot record, and the
       head generation key, at `changes_execution.rs:133` to line 143.
       `crates/mokly-server/src/changes.rs:187` puts it in `comparisonUrl`.
-    - A static build names its generation from its files, at
-      `crates/mokly-static/src/comparison_output.rs:67`. Serve captures
-      snapshots on demand, so it hashes the classification inputs instead.
-      On 2026-11-30, #629 moved that naming to `PendingComparison::finish`,
-      at `crates/mokly-static/src/stage_writer.rs:175`.
+    - A static build names its generation from its files, in
+      `PendingComparison::finish` at
+      `crates/mokly-static/src/stage_writer.rs:183`, where #629 moved that
+      naming on 2026-11-30. Serve captures snapshots on demand, so it hashes
+      the classification inputs instead.
   - The purpose of the salt:
     - The recipe rules give each incomplete compilation a fresh identity at
       each compile. Then the binary never reuses the definitions of an earlier

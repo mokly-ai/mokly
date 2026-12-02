@@ -48,7 +48,7 @@
     it publishes that classification as ready, at
     `crates/mokly-server/src/changes.rs:174`. Both calls reach
     `crates/mokly-server/src/comparison_metadata.rs:53`. A static build with
-    Changes runs it once, at `crates/mokly-static/src/comparison_output.rs:33`.
+    Changes runs it once, at `crates/mokly-static/src/comparison_output.rs:31`.
   - On 2026-11-16, `RenderGeneration::comparison_usage` was added in
     `crates/mokly-graph/src/types.rs`. Its default reads `comparison_document`.
     A capture returns the retained usage of a kept view without a restore, and

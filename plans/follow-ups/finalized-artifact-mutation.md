@@ -5,7 +5,7 @@
 - **Added:** 2026-11-18, from `calummoore/fu-typed-output-inventory-akh6`, an implementation concern outside the recorded finalizer-input migration. Rewritten on 2026-11-30, when the build began to stream its output to the stage.
 - **Location:**
   - `Artifact` in `crates/mokly-model/src/output/artifact.rs:21-28`.
-  - `StageWriter::write` and `StageWriter::finish`, which builds the `Artifact`, in `crates/mokly-static/src/stage_writer.rs:58-90`.
+  - `StageWriter::write` and `StageWriter::finish`, which builds the `Artifact`, in `crates/mokly-static/src/stage_writer.rs:62-65` and `:98-124`.
   - `Prepared` and `Prepared::new` in `crates/mokly-publish/src/snapshot.rs:26-140`.
   - The two safety tests: `crates/mokly-static/tests/transaction_tests.rs:227` and `crates/mokly-publish/src/_tests_/snapshot_tests.rs:73`.
 - **Reason:** The change that streams the output to the stage kept the public fields of `Artifact`, because closing them changes every reader and five test helpers. No current product caller changes the fields, so the work can wait for the user's choice.
@@ -39,6 +39,7 @@
   - `StageWriter::finish`, added on 2026-11-30, again returns an `Artifact` with public fields.
 - **Related:**
   - `plans/follow-ups/verified-copy-error-side.md`: the same file, `crates/mokly-static/src/stage_writer.rs`.
+  - `plans/follow-ups/asset-copies-retain-payloads.md`: it routes opaque assets and comparison public files through the streaming write of the same stage writer, which records the ownership entries that `StageWriter::finish` returns.
 - **Recommendation:** C. It keeps the records consistent through the type, and the `test-support` feature gives the tests a route without a product bypass.
 - **Action:** ask the user, because C removes existing public field access and changes the test route of a safety test.
 

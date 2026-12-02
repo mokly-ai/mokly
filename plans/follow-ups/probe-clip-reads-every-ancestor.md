@@ -14,7 +14,7 @@
   - The probe calls `clipNode` once per node per list, and only for a node with a rectangle in the viewport (`geometry.ts:51-63`).
   - `clipNode` walks every ancestor up to the root and reads its computed style (`clipping.ts:69`). A hidden or zero-opacity ancestor empties the clip and ends the walk (`clipping.ts:70-73`).
   - For each other ancestor that a fixed-position descendant does not escape, it calls `getBoundingClientRect()` (`clipping.ts:76`) before it checks the overflow (`clipping.ts:77-86`).
-  - `docs/protocol/mokly-frame-probe.md:93` caps the frame probe at 12,288 bytes. A higher cap changes that protocol rule, so it needs the user. On 2026-12-01, #633 cut the probe from 12,285 to 12,251 bytes. So 37 bytes are free under the cap. The contract fixture `crates/mkc-mokly-contract/fixtures/inventory.json` records that size.
+  - `docs/protocol/mokly-frame-probe.md:94` caps the frame probe at 12,288 bytes. A higher cap changes that protocol rule, so it needs the user. On 2026-12-01, #633 cut the probe from 12,285 to 12,251 bytes. So 37 bytes are free under the cap. The contract fixture `crates/mkc-mokly-contract/fixtures/inventory.json` records that size.
 - **Problem:** `clipping.ts:76` reads the rectangle of an ancestor also when that ancestor clips on neither axis. A node at depth 30 costs up to 30 rectangle reads, and the walk repeats for each sibling node.
 - **Impact if no action:** Each list repeats layout reads in proportion to the depth of the measured nodes.
 - **Root question:** How can one list read each ancestor's layout only when the clip needs it?

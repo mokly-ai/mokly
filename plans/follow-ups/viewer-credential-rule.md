@@ -3,7 +3,7 @@
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
 - **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: outside the scope of the options check of the plan for the viewer's leftover layers.
-- **Location:** `packages/viewer/README.md:185-186`, `docs/protocol/mokly-shell-fences.md:49`, `docs/protocol/mokly-comparison-panes.md:27-29`, `packages/viewer/src/shell/comparison_request.ts:51-55`, `packages/viewer/src/shell/comparison_request.ts:96-100`, `packages/viewer/src/previews/presentation.ts:120-124`, and `packages/viewer/src/standalone/live_source.ts:67-70`.
+- **Location:** `packages/viewer/README.md:185-186`, `docs/protocol/mokly-shell-fences.md:49`, `docs/protocol/mokly-comparison-panes.md:36-38`, `packages/viewer/src/shell/comparison_request.ts:51-55`, `packages/viewer/src/shell/comparison_request.ts:96-100`, `packages/viewer/src/previews/presentation.ts:173-177`, and `packages/viewer/src/standalone/live_source.ts:67-70`.
 - **Reason:** One answer changes a protocol requirement, and no recorded decision says which side is right.
 
 - **Source:** Review.
@@ -16,7 +16,7 @@
     cookie, and uses no ambient credential".
   - `docs/protocol/mokly-shell-fences.md:49` makes every read-model fetch use
     `credentials: "omit"`.
-  - `docs/protocol/mokly-comparison-panes.md:27-29` makes pane documents use
+  - `docs/protocol/mokly-comparison-panes.md:36-38` makes pane documents use
     `credentials: "same-origin"` in live delivery.
   - These viewer requests send `same-origin`: the Serve selection and its
     renewal, live pane documents, the live render, and the live render
@@ -32,7 +32,7 @@
   - **A.** Change the README to say that live Serve requests send
     same-origin credentials. Effort: Small.
   - **B.** Make every viewer request omit credentials, and edit
-    `mokly-comparison-panes.md:27-29`. Effort: Medium.
+    `mokly-comparison-panes.md:36-38`. Effort: Medium.
 - **Left out:** Changing nothing fails the goal, because the README and the
   requests disagree.
 - **Wider fix:** B, because one rule then serves every request.

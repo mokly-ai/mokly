@@ -5,7 +5,7 @@
 - **Added:** 2026-11-28, from the branch `calummoore/build-capacity-raise-upload-limits-aern`, which raised the upload limits.
 - **Location:**
   - The 64 MiB layers: `crates/mokly-model/src/output/validation.rs:9`, `crates/mkc-mokly-contract/src/limits.rs:15` and `:40`, `crates/mkc-file-store-interface/src/store.rs:12`, `crates/mkc-db/migrations/202609162000_publications/up.sql:90` and `crates/mkc-api/src/upload_blob.rs:25`.
-  - The pages that state 64 MiB: `docs/protocol/mokly-export.md:186`, `docs/protocol/mokly-export-ownership.md:65`, `docs/protocol/mokly-upload-validation.md:51`, `docs/protocol/cloud/publication-upload-validation.md:24` and `docs/guides/ci/the-upload.md:111`.
+  - The pages that state 64 MiB: `docs/protocol/mokly-export.md:158`, `docs/protocol/mokly-export-ownership.md:65`, `docs/protocol/mokly-upload-validation.md:51`, `docs/protocol/cloud/publication-upload-validation.md:24` and `docs/guides/ci/the-upload.md:111`.
   - The index format: `crates/mokly-model/src/projection_records.rs:47`, `crates/mokly-model/src/usage_schemas.rs:24-36`, `crates/mokly-model/src/detail_context.rs:24`, `crates/mkc-mokly-contract/src/index.rs:28-43`, `packages/viewer/src/catalogue/index_reader.ts:11`, `docs/protocol/mokly-catalogue-serialization.md:24-25`, `docs/protocol/mokly-format-versions.md:7` and `docs/protocol/mokly-catalogue-delivery.md:42-43`.
 - **Reason:** Each option that keeps a large catalogue publishing changes a protocol requirement, either the index format or the 64 MiB file limit, and the user has not chosen one.
 
@@ -24,7 +24,7 @@
     - The database, with the CHECK on `blobs.size` in `crates/mkc-db/migrations/202609162000_publications/up.sql:90`.
     - The blob request, with `BLOB_LIMIT` in `crates/mkc-api/src/upload_blob.rs:25`.
   - On 2026-11-28 the user approved higher upload limits, and the receiver quota for the index rose from 8 MiB to the 64 MiB ceiling. The section "Plan Archive And Limits" of `docs/protocol/cloud/publication-upload-validation.md` records the decision: a higher quota was rejected, because every layer caps a file at 64 MiB.
-  - A regular file over 64 MiB fails `mokly build` with `export-invalid`, under `docs/protocol/mokly-export.md:186`.
+  - A regular file over 64 MiB fails `mokly build` with `export-invalid`, under `docs/protocol/mokly-export.md:158`.
   - The ownership marker format allows a `size` from 0 to 67108864 only, in `docs/protocol/mokly-export-ownership.md:65`.
   - `docs/protocol/mokly-catalogue-serialization.md:24-32` requires compact JSON for the index and every entry detail.
   - `visual` at `crates/mokly-model/src/projection_records.rs:47` writes `propSchema`, `props` and `controls` into each screen, component and variant record of the index. `docs/protocol/mokly-catalogue-delivery.md:42-43` requires these fields on component parents.
@@ -56,7 +56,6 @@
 - **Previous examples:** Until 2026-11-28 the receiver quota for the index was 8 MiB, and the 48.7 MB conductive index passed it. The branch that added this item raised the quota.
 - **Related:**
   - `plans/follow-ups/variant-prop-schema-copies.md`: a shared fix. Its options B and C remove copies of prop schemas and controls from the index, a part of option C here.
-  - `plans/follow-ups/skip-equal-before-snapshots.md`: the same release. It also needs a new index version, so one release can carry both.
   - `plans/follow-ups/receiver-read-model-validation.md`: the same code. It changes the index parser in `crates/mkc-mokly-contract/src/index.rs:28-43`, which option C also changes.
   - `plans/follow-ups/screens-api-reparses-index.md`: the same cause. The size of the index that Mokly Cloud stores sets the parse cost of each page of the screens API, and option C here cuts most of it.
   - `plans/follow-ups/screen-page-memory-bound.md`: the same cause. Option B here doubles the title that one screen page can carry, which that item bounds.

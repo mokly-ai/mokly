@@ -39,7 +39,7 @@ Earlier user decision (2026-10-27): option A of the content duplication
 investigation in the workspace "Hash-Based Content Caching". Write a before
 file only when its bytes differ from the after file at the same path. When the
 before file is absent, the viewer reads the after file. The follow-up
-[skip-equal-before-snapshots.md](./follow-ups/skip-equal-before-snapshots.md)
+[skip-equal-before-snapshots.md](https://github.com/mokly-ai/mokly/blob/41d89192cbf74259bcb65d75c682abc7b18e7e48/plans/follow-ups/skip-equal-before-snapshots.md?plain=1)
 records it with five open decisions. This plan applies that rule as the
 meaning of "unchanged view", and its design calls and decisions settle those
 five questions. So Milestone 6 deletes that item.
@@ -552,7 +552,7 @@ Depends on: 5
       detail, so a marked sibling view reads the current page and a moved
       sibling reads its previous path.
 - [x] Run `cargo xtask mokly-fixtures` and commit its output.
-- [ ] Delete `skip-equal-before-snapshots.md`. Update
+- [x] Delete `skip-equal-before-snapshots.md`. Update
       `snapshot-resource-copies.md`, `unread-comparison-snapshots.md`,
       `embedded-document-closures.md`, and `asset-copies-retain-payloads.md`.
       Add an item for the unused `FRAME_PROBE_WIRE` constant in
