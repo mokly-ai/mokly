@@ -552,7 +552,9 @@ Depends on: 3, 4, 6
 - [ ] Sign one turn token for each turn with `runner_sidecar::token::sign`,
       with an expiry that covers the longest turn, and rotate the signing
       key with two `kid` values.
-- [ ] Add `runner-sidecar` at commit `41c458d`. Implement its
+- [ ] Add `runner-sidecar` at commit `e26c691`, the merge of
+      [PR #17](https://github.com/Firna-AI/agent-runner/pull/17) on
+      2026-12-02. It adds only the spawn lint of item 9 A to `41c458d`. Implement its
       `LoginStore`, `TokenLock` and `RevocationStore` over Postgres, with
       each guarantee of the agent-runner page `docs/sidecar-stores.md`:
       one rotation lock for each login across replicas, a durable
