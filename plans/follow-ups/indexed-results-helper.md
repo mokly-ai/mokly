@@ -6,7 +6,7 @@
   `calummoore/conductive-page-writes-at-full-cpu-998a`, the wider fix that its
   review split off two test and docs findings.
 - **Location:** `crates/mokly-static/src/comparison_details.rs:58`,
-  `crates/mokly-graph/src/workers.rs:230`,
+  `crates/mokly-graph/src/workers.rs:235`,
   `crates/mokly-graph/src/_tests_/stylesheet_workers_tests.rs:111`, and
   `crates/mokly-graph/workers.md:11`.
 - **Reason:** The fix is a new public module in `mokly-graph` that moves the
@@ -31,10 +31,10 @@
   check before each task, and a cancellation skip. Its result loop then
   returns the first failed or cancelled slot in path order
   (`comparison_details.rs:47-53`). `ThreadWorkers::stylesheets`
-  (`crates/mokly-graph/src/workers.rs:230-255`) runs `par_iter` on its own
+  (`crates/mokly-graph/src/workers.rs:235-260`) runs `par_iter` on its own
   pool and repeats the same index and skip for stylesheet roots. Its
   cancellation check comes from `CancellableWorkers::stylesheets`
-  (`crates/mokly-cli/src/cancelled_work.rs:190-202`), which wraps each job.
+  (`crates/mokly-cli/src/cancelled_work.rs:194-206`), which wraps each job.
 - **Problem:** A caller can get the stop wrong in ways that its tests miss.
   Replacing `fetch_min` with a plain `store` lets a later failure overwrite an
   earlier one, so a path between them still runs. Since 2026-12-02 the

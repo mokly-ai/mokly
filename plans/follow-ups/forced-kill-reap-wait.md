@@ -6,7 +6,7 @@
   warm sidecars plan, branch `calummoore/mokly-first-edit-warm-sidecars-8npz`.
 - **Location:** `crates/mokly-sidecar/src/process_clock.rs:63-65`,
   `crates/mokly-sidecar/src/process_control.rs:68-72`,
-  `crates/mokly-sidecar/src/pool_recycle.rs:49-53`,
+  `crates/mokly-sidecar/src/pool_recycle.rs:70-74`,
   `crates/mokly-sidecar/src/pool_shutdown.rs:45` and line 83, and
   `crates/mokly-sidecar/src/pool_return.rs:140`.
 - **Reason:** Shutdown, cancellation, and recycle on `main` share this wait,
@@ -42,7 +42,7 @@
       `crates/mokly-sidecar/src/pool_shutdown.rs:45`.
     - Graceful shutdown in `Pool::stop`, at line 83 of the same file. Forced
       termination in that function only sends the kill.
-    - Recycle, at `crates/mokly-sidecar/src/pool_recycle.rs:49-53`.
+    - Recycle, at `crates/mokly-sidecar/src/pool_recycle.rs:70-74`.
     - The return pass in `Pool::retire_return`, at
       `crates/mokly-sidecar/src/pool_return.rs:140`.
   - A process in uninterruptible sleep does not exit after the forced kill
