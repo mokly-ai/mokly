@@ -2,9 +2,9 @@
 
 - **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Outside the scope.
-- **Added:** 2026-12-02, from round 1 of the review of the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the older one-way links that the scan of its finding 1 found.
-- **Location:** The **Related** fields of the 95 items under `plans/follow-ups/` that lack at least one return entry, for example `plans/follow-ups/preview-sample-project-needs-log-access.md`, `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, and `plans/follow-ups/private-frames-break-after-cookie-expiry.md`.
-- **Reason:** Each of these links was already one-way on the primary branch `calummoore/json-data-views-mm0d`, at commit `63caf05e2`, before the branch that found them.
+- **Added:** 2026-12-02, from round 1 of the review of the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: the older one-way links that the scan of its finding 1 found. Updated on 2026-12-02 on the same branch: the counts include the four one-way links that its merge of the primary branch brought.
+- **Location:** The **Related** fields of the 99 items under `plans/follow-ups/` that lack at least one return entry, for example `plans/follow-ups/preview-sample-project-needs-log-access.md`, `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, and `plans/follow-ups/private-frames-break-after-cookie-expiry.md`.
+- **Reason:** Each of these links was already one-way on the primary branch `calummoore/json-data-views-mm0d`: 132 of them at commit `63caf05e2`, before the branch that found them, and the other 4 at commit `4ac47c7d0`, which that branch merged.
 
 - **Source:** Review.
 - **Category:** Process.
@@ -23,17 +23,17 @@
       - a code span with the bare file name `{name}.md`
     - Leave out a GitHub permalink, which names an old version of a file. Keep only names of items that exist.
     - For each named item, check whether its own **Related** field names back the item that holds the link, in one of those forms. A link without such a name is one-way.
-  - At the end of that branch, the scan found 1,386 links between the 782 open items. 132 of them were one-way. They involve 151 items: 80 items name an item that does not name them back, and 95 items lack at least one return entry.
-  - A scan that read only the code-span paths reported 115 one-way links at the same point. It counted 47 links whose return entry is a relative Markdown link or a bare file name. It did not see 64 one-way links that use a relative Markdown link or a bare file name.
+  - At commit `1990fd180` of that branch, on 2026-12-02, the scan found 1,396 links between the 798 open items. 136 of them were one-way. They involve 157 items: 82 items name an item that does not name them back, and 99 items lack at least one return entry. That commit merged the primary branch, which brought 4 of the 136: `plans/follow-ups/screens-read-fails-on-old-index.md` and `plans/follow-ups/search-misses-lone-index-folder-title.md`, which #646 added, each name two items that do not name them back.
+  - A scan that read only the code-span paths reported 119 one-way links at the same point. It counted 47 links whose return entry is a relative Markdown link or a bare file name. It did not see 64 one-way links that use a relative Markdown link or a bare file name.
   - Examples:
     - `plans/follow-ups/app-policy-blocks-comparison-media.md` names `plans/follow-ups/preview-sample-project-needs-log-access.md`, `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`, and `plans/follow-ups/private-frames-break-after-cookie-expiry.md`. None of the three names it back.
-    - `plans/follow-ups/input-changes-from-view-comparison.md` names six items, and none of them names it back.
-    - `plans/follow-ups/private-reads-renew-twice-after-a-late-401.md` names `plans/follow-ups/private-frames-break-after-cookie-expiry.md`, which does not name it back. Option A of `plans/follow-ups/private-comparison-overlay-leftovers.md` adds that return entry.
-- **Problem:** 132 **Related** links between open items have no return entry, which the pairing rule of the `plans` skill requires.
+    - `plans/follow-ups/input-changes-from-view-comparison.md` names eight items, and six of them do not name it back.
+    - `plans/follow-ups/private-reads-renew-twice-after-a-late-401.md` names `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md` and `plans/follow-ups/private-frames-break-after-cookie-expiry.md`, and neither names it back. Option A of `plans/follow-ups/private-comparison-overlay-leftovers.md` adds both return entries.
+- **Problem:** 136 **Related** links between open items have no return entry, which the pairing rule of the `plans` skill requires.
 - **Impact if no action:** A reader of the named item does not learn of the linked item. A fix of one item can then miss the work, the answer, or the shared fix that the other item holds.
 - **Root question:** How does each **Related** link between open items get its return entry?
 - **Options:**
-  - **A.** Read both items of each one-way link, and add the return entry with its kind of link and what it means. When the meaning of a link no longer holds, remove the link instead, and say so in the commit message. Cost: about 132 entries in 95 items. Effort: Medium.
+  - **A.** Read both items of each one-way link, and add the return entry with its kind of link and what it means. When the meaning of a link no longer holds, remove the link instead, and say so in the commit message. Cost: about 136 entries in 99 items. Effort: Medium.
 - **Left out:**
   - Change nothing. It fails the goal, because the links stay one-way.
   - A script that writes the return entries. It fails the goal, because each entry needs the kind and the meaning of its own link, which only a reader of both items can write.
@@ -44,6 +44,6 @@
   - `plans/follow-ups/item-fields-after-added-facts.md`: a shared wider fix. Its option C makes the item check report a new one-way link, so that a later change does not add more of them.
   - `plans/follow-ups/follow-up-text-errors-2026-12-02.md`: the same check. It holds the other problems that the check of 2026-12-02 found in the items of the same branch, and it leaves their one-way links to this item.
   - `plans/follow-ups/experiment-records-related-lines.md`: the same files. Both fixes change the **Related** fields of two of its four experiment records.
-  - `plans/follow-ups/private-comparison-overlay-leftovers.md`: a shared fix. Its option A adds the return entry of one of the one-way links here, as the third example above says.
+  - `plans/follow-ups/private-comparison-overlay-leftovers.md`: a shared fix. Its option A adds the return entries of two of the one-way links here, as the third example above says.
 - **Recommendation:** A. It applies a rule that is in force, one link at a time.
-- **Action:** fix after merge, apply A, because the pairing rule of the `plans` skill is in force, so the fix needs no decision.
+- **Action:** fix after merge, apply A, because the links were one-way before this branch and the fix edits 99 items outside its purpose, and the pairing rule of the `plans` skill is in force, so the fix needs no decision.

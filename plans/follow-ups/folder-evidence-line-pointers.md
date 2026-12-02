@@ -17,7 +17,8 @@
   `calummoore/element-inspection-answered-follow-ups-b9o4`: a history
   mention in **Previous examples** links the deleted item at the commit that
   it names, and **Related** names the item that lists the overlay's
-  leftovers and the item of older text errors.
+  leftovers, the item of older text errors, the item of the merge step, and
+  the item of the confined inputs.
 - **Location:** `plans/follow-ups/sequential-evidence-capture-cost.md:10`,
   lines 11, 12, 13, 14, 54, 59, 69, 78, 81, 83, 87, and 218,
   `plans/follow-ups/bundle-recipe-query-suffix.md:7`, line 8, and line 28,
@@ -234,6 +235,14 @@
   - `plans/follow-ups/follow-up-text-errors-2026-12-02.md`, same kind of fix:
     it re-anchors moved line pointers in other open items. The cost of its
     option A and its **Left out** rely on this item.
+  - `plans/follow-ups/merge-step-misses-moved-pointers.md`, same class: its
+    option C lists, after each merge commit, the lines that the merging
+    branch changed and that name a file that the merge changed. It would not
+    list the pointers recorded here, which sit in items that the moving
+    changes did not edit.
+  - `plans/follow-ups/confined-inputs-line-references.md`, same kind of fix:
+    it re-anchors the line pointers that later changes moved in another open
+    item, the item of the confined PostCSS inputs.
 - **Recommendation:** B. It fixes the 51 recorded pointers and keeps them
   easy to find after the next move.
 - **Action:** fix after merge, apply B, because the workspace orchestrator

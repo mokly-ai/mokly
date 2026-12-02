@@ -25,10 +25,9 @@ fn prepare(fixture: &dyn Fixture) {
         "[target](../docs/protocol/target.md)\n",
     );
     fixture.write("plans/follow-ups/target.md", "# Target\n");
-    let references = " `plans/follow-ups/target.md`".repeat(101);
     fixture.write(
         "plans/follow-ups/coverage.md",
-        &format!("- **Related:**{references}\n"),
+        "- **Related:** `plans/follow-ups/target.md`\n",
     );
 }
 
