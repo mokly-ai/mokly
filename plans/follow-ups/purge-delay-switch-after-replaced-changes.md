@@ -121,6 +121,10 @@
     not conflict.
   - [core-rss-retained-free-pages.md](./core-rss-retained-free-pages.md) uses
     the same switch, because its option F adds a forced purge right after it.
+  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md)
+    can edit the same text: the allocator paragraph and the Key Code entry of
+    `crates/mokly-cli/README.md`, and the module doc of
+    `crates/mokly-cli/src/allocator.rs`.
 - **Recommendation:** D. It adds no code and matches the measured design and
   the other completion effects of Serve. If the switch must come at the
   publication, A is a better code fix than B.

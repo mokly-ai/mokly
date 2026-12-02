@@ -143,6 +143,11 @@
   - `plans/follow-ups/rebuild-rehashes-unchanged-resources.md`, the same
     record. When its fix keeps the authored records across a rebuild, apply
     that authored half and B here in one change.
+  - `plans/follow-ups/empty-tmpdir-puts-scratch-in-checkout.md`, the same
+    writer, `CaptureWriter::new`. With an empty `TMPDIR`, the copy goes into
+    the working directory, and in a read-only checkout it fails as this item
+    describes for full temporary storage. That item fixes where the copy
+    goes. B here removes the copy from bodyless requests.
 - **Recommendation:** B. It removes the needless write from the bodyless path
   also in normal use, and it keeps the tag tied to the bytes of a GET. Each
   edit makes the reloaded frames revalidate their authored assets, so today

@@ -310,6 +310,10 @@
   - [serve-edit-background-pass-split.md](./serve-edit-background-pass-split.md)
     holds the decision of 2026-11-22 that brings H back only after an
     allocator change removes the retained RSS that this item measures.
+  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md):
+    the same allocator. That item measured transparent huge pages, the 2 MiB
+    pages that mimalloc asks Linux for, in `build` and `publish`. This item
+    never measured them.
 - **Recommendation:** B. Its split names the largest source of the gap that
   stays, so that F, C, or D runs only when its source is large. Until
   2026-11-22 the recommendation was A, with B in the same sessions.
