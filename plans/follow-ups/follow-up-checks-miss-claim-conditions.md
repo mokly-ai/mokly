@@ -18,12 +18,15 @@
   - The writer then fixes each problem that the check reports and commits. The rule asks for no second check.
   - Point 2 of the check prompt reports "Each fact that the code at the branch head contradicts". It lists "a path, a line, a count, a name, or a command".
   - "Writing an item" says "Copy a failure text, a count, or a command." It does not say what a copied measurement or a dated state must carry.
-  - This item calls five kinds of fact the conditions of a claim:
+  - This item calls seven kinds of fact the conditions of a claim:
     - the unit and the operation of a count
     - the commits, the fixture, and the scope of a measurement
     - the source event of a dated state, such as a release
     - what a **Related** line says that the other item does
     - the defaults of each command of a measurement procedure, and the operations that each of its timers covers
+    - each reader of a read that an option removes or replaces, at the branch head
+    - the call paths or the requests that a claim about a check covers, and those that it leaves out
+  - The first five kinds come from the reviews of 2026-12-01 below. The last two come from the review of 2026-12-02 below.
   - On 2026-12-01 the branch above refreshed perf items after merges on `main`. Its commit `aaccbd8a9` changed 85 items and deleted 1.
   - Before that commit, two parallel item checks read the 38 items whose facts the branch corrected.
   - No check read the 52 back-links of the commit. No check read the single fact fixes in the 47 items outside both checks.
@@ -46,13 +49,19 @@
     - `default-sidecar-count.md` and `head-capture-overflow-renders-twice.md` said that the default pool size sets the wall time of the second renders of assembly. The render cache, the sidecar capacity, and memory admission also bound those renders.
   - Commit `aaccbd8a9` wrote the first three of these problems. Round 1 did not report them. The fix of a pointer that the item check asked for wrote the third. The fixes of round 1 wrote the last two. The fresh check of the **Related** lines, which the fix of round 1 ran, wrote the claim of the last problem.
   - The fix of round 2 then ran one item check with the five conditions in its prompt, as option B asks. That check read the new text before the commit. It reported six facts of the new text that the code or a source contradicts. One was a count of `sidecar.spawn` records, which counts each span twice, because each span writes a `start` and an `end` record.
-- **Problem:** Point 2 of the item check does not test the conditions of a copied claim. On 2026-12-01 the checks missed the wrong unit, operation, or scope of four claims that they read. The two review rounds of the same branch found twelve such problems.
+  - On 2026-12-02 round 2 of the review of the branch `calummoore/comparison-copies-by-reference-nvrk` found four more claims of this class, in items that the branch wrote or rewrote. Item checks of that branch had read each of these items, or its changed lines:
+    - `static-pane-deployment-mix.md`: option D said that a deployment check after the pane frames load covers the stylesheets, images, fonts, and nested frames of the pane. It named only lazy images as not covered. A request that starts after the check, such as a lazy frame, or an image or a font that a hover or focus rule starts, is not covered either.
+    - `viewer-credential-rule.md`: the item added the user decision of 2026-11-12, which keeps same-origin credentials for the standalone shell. Its Recommendation still said that omitting every credential costs nothing in behaviour. [item-fields-after-added-facts.md](./item-fields-after-added-facts.md) records the same case.
+    - `asset-copies-retain-payloads.md`: option A replaced the whole read of each base public file with a streaming write, and the item said that one streaming path bounds every copy, "whatever its source". The embed scan of the static build reads the same bytes, and the item did not name it. A fresh item check read the rewritten item after the scan existed, and an item check of the review fixes passed a new **Related** line of the item.
+    - The former item on the marker's head read said that the read reached `Session::render` and its cancellation check. A view that the head capture did not hold read `Session::comparison_document`, which checked no cancellation. The sentence came from a finding check that compared the methods of two generations. The item presented it as the check of that capture miss. Two item checks of the review fixes passed it. The first one listed `crates/mokly-cli/src/cancelled_work.rs:186-189` as correct.
+  - The asset copy claim lacks the sixth kind of condition, the readers of the read that the option replaces. The deployment check and the head read claims lack the seventh, the requests or the call paths that a check covers.
+- **Problem:** Point 2 of the item check does not test the conditions of a copied claim. On 2026-12-01 the checks missed the wrong unit, operation, or scope of four claims that they read, and the two review rounds of the same branch found twelve such problems. On 2026-12-02 another review found four more in items that item checks had read.
 - **Impact if no action:** Items keep passing the check with claims that the code, the Git history, or the linked item contradicts. A later branch that trusts such a claim measures the wrong commits or counts the wrong operation.
 - **Root question:** How do follow-up items keep each copied claim within the conditions of its source?
 - **Options:**
   - **A.** Change nothing. Each review finds these claims when it reads an item. Cost: a wrong claim stays in its item until a review reads it. Effort: Small.
-  - **B.** Extend point 2 of the item check to the five kinds of condition. The check then compares each count with the code by its unit and its operation. It compares each measurement with its commits, its fixture, and its scope. It compares each dated state with its source event. It compares each **Related** claim with the other item. It compares each measurement procedure with the code that it runs: the defaults of each command, and the operations that each timer covers. Cost: each item check takes longer. Effort: Small.
-  - **C.** Do B. Also add a rule to "Writing an item". The rule says that a copied measurement names what it covered, its source run or commit, its date, and its conditions. It says that a dated state names its source event. It says that a **Related** line says what the other item changes. It says that a measurement procedure names the defaults that it relies on and the operations that each timer covers. Add the same fields to the placeholders of `skills/plans/templates/follow-up.md`. Cost: each item with a copied measurement gets longer. Effort: Medium.
+  - **B.** Extend point 2 of the item check to the seven kinds of condition. The check then compares each count with the code by its unit and its operation. It compares each measurement with its commits, its fixture, and its scope. It compares each dated state with its source event. It compares each **Related** claim with the other item. It compares each measurement procedure with the code that it runs: the defaults of each command, and the operations that each timer covers. It compares each option that removes or replaces a read with every reader of that read at the branch head. It compares each claim about what a check covers with the call paths and the requests of the code. Cost: each item check takes longer. Effort: Small.
+  - **C.** Do B. Also add a rule to "Writing an item". The rule says that a copied measurement names what it covered, its source run or commit, its date, and its conditions. It says that a dated state names its source event. It says that a **Related** line says what the other item changes. It says that a measurement procedure names the defaults that it relies on and the operations that each timer covers. It says that an option that removes or replaces a read names each reader of that read. It says that a claim about a check names the call paths or the requests that it covers, and those that it leaves out. Add the same fields to the placeholders of `skills/plans/templates/follow-up.md`. Cost: each item with a copied measurement gets longer. Effort: Medium.
   - **D.** Add a script to the `plans` skill that lists the items whose **Location** names a file that a change edits. The writer of the change then reads each listed item again. Cost: the list is noisy for busy files. It also finds only the claims that a later change made wrong. Effort: Medium.
 - **Left out:**
   - A test or a lint over item text. It breaks a rule that stays, because the `testing` skill gives plans no test apart from the link check.
@@ -60,7 +69,7 @@
   - Links to the source in place of copied claims. It breaks the rule that an item stands alone.
 - **Wider fix:** C. Each copied claim then carries its conditions. The check then compares them with the source, whoever writes the item.
 - **Previous examples:**
-  - The twelve problems of 2026-12-01 that **Background** lists.
+  - The twelve problems of 2026-12-01 and the four problems of 2026-12-02 that **Background** lists.
   - On 2026-11-22, [item-fields-after-added-facts.md](./item-fields-after-added-facts.md) recorded that `plans/follow-ups/core-rss-retained-free-pages.md` gave a cause whose probe ran before the event that the cause names.
 - **Related:**
   - [follow-up-reason-action-sentence-rule.md](./follow-up-reason-action-sentence-rule.md): the same page. Its option B also changes the follow-up template and the prompt of the item check.

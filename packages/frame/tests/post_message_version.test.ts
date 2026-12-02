@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { fakeFrame, frameView } from "../../../tests/helpers/fake_frame.js";
+import {
+  fakeFrame,
+  frameView,
+  instanceKey,
+} from "../../../tests/helpers/fake_frame.js";
 import { postMessageAdapter } from "../dist/adapters/post_message_adapter.js";
 import type { FrameEvent } from "../dist/frame_adapter.js";
 import { encodeMessage } from "../dist/probe/schema.js";
@@ -77,6 +81,14 @@ test("a page whose probe answers the version 4 handshake runs a version 4 sessio
   fake.raw(encodeMessage(nonce, { type: "ready" }, 4));
   const mounted = await promise;
   t.after(mounted.dispose);
+  for (const method of [
+    "checkElements",
+    "listElementBoundaries",
+    "elementBoxModel",
+    "scrollToElement",
+    "pickElements",
+  ])
+    assert.equal(Object.hasOwn(mounted, method), false, method);
   const events: FrameEvent[] = [];
   mounted.subscribe((event) => events.push(event));
   const request = JSON.parse(fake.posts.at(-1)!.data) as {
@@ -108,5 +120,16 @@ test("a page whose probe answers the version 4 handshake runs a version 4 sessio
   await scrolling;
   fake.raw(encodeMessage(nonce, { type: "canvas-blur" }, 4));
   fake.raw(encodeMessage(nonce, { type: "canvas-blur" }));
-  assert.deepEqual(events, [{ type: "canvas-blur" }]);
+  const click = { type: "click", key: instanceKey, boxes: [] } as const;
+  const hover = { type: "hover", key: instanceKey, boxes: [] } as const;
+  for (const body of [
+    click,
+    hover,
+    { ...click, element: 0 },
+    { ...hover, element: 0 },
+    { ...click, key: null },
+    { ...click, key: null, element: 0 },
+  ] as const)
+    fake.raw(encodeMessage(nonce, body, 4));
+  assert.deepEqual(events, [{ type: "canvas-blur" }, click, hover]);
 });

@@ -93,9 +93,12 @@ deployment file.
 `build` includes Changes unless `--no-changes` is given. It resolves the base
 ref and `HEAD`, pins their merge base once, renders the base side from that
 commit's Git tree under the [comparison contract](./mokly-comparison.md#sides),
-and writes one complete comparison generation. Entry-level Changes attribution
-and every screen comparison use that one commit, the same current documents,
-and the same source-capture and resource-comparison exclusions. The index carries `base`,
+and writes one comparison generation that holds the before side. Under the
+[generation rule](./mokly-comparison-serving.md#generation-and-serving), the
+after side reads the current documents.
+Entry-level Changes attribution and every screen comparison use that one
+commit, the same current documents, and the same source-capture and
+resource-comparison exclusions. The index carries `base`,
 `baseCommit`, `changesStatus: "ready"`, and the `comparisonUrl` of the
 generation's root; removed screens, pages, documents, components, and variants
 keep their base context under [removed previews](./mokly-removed-previews.md),
@@ -129,7 +132,10 @@ renders. It resolves the base commit without changing the checkout. With
 `build` writes each output file to its private stage as soon as it makes the
 file. Output assembly holds the bytes of one resource or public file at a time,
 while it writes that file. It holds at most twice the worker count of rendered
-views, which wait for their turn in route order. It keeps a record of each
+views, which wait for their turn in route order. The comparison output holds
+at most 16 MiB of before documents that repeat a current document, until it
+knows which ones the before side embeds. It keeps the rest in the
+private stage, and no such file enters the output. It keeps a record of each
 written file, its path, size, and digest, until it writes the ownership marker.
 It keeps the catalogue index and the entry details until it fixes the
 deployment identity. The memory of assembly therefore grows with the number of

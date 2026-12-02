@@ -4,8 +4,10 @@
 mod compose_start;
 pub mod composition;
 pub mod controls;
+pub mod delivered_document;
 pub mod diagnostic_code;
 pub mod element_map;
+pub mod embeds;
 pub mod error;
 pub mod fragment;
 pub mod links;

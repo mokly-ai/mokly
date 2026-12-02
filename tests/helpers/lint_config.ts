@@ -19,12 +19,10 @@ export async function requireLintRule(
   assert.equal(await repositoryEslint.isPathIgnored(filePath), false, filePath);
   const config = await repositoryEslint.calculateConfigForFile(filePath);
   assert.ok(config, `No flat config for ${filePath}`);
+  // A calculated config holds each severity as a number, so "error" is 2.
   const entry = config.rules?.[rule];
   const severity = Array.isArray(entry) ? entry[0] : entry;
-  assert.ok(
-    severity === 2 || severity === "error",
-    `${filePath}: missing ${rule}`,
-  );
+  assert.ok(severity === 2, `${filePath}: missing ${rule}`);
 }
 
 /** Lint only in memory and fail on parser or ignored-file diagnostics. */

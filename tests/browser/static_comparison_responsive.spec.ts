@@ -4,8 +4,8 @@
  * the window. The wide window shows each viewport choice. The narrow window
  * shows both viewports, and its compact layout compares its one shown frame.
  * In each case, scheme, and mode, every pane frame of the compared frames
- * uses its frame's scheme, each version shows its own document from the
- * pinned generation in a sandboxed `srcdoc` frame, the mode draws its
+ * uses its frame's scheme, each version shows its own document in a
+ * sandboxed `srcdoc` frame, the mode draws its
  * sections and its Current pane style, and the page does not scroll
  * sideways. The copied output makes no live request and no failed one. Refresh comparison reads the pinned generation
  * again and presents the same versions as new documents.
@@ -13,6 +13,7 @@
 
 import { expect, type Page, type Route } from "@playwright/test";
 
+import { pinnedPaneAddress, PANE_DOCUMENT_URL } from "./comparison_frames.js";
 import { markPaneDocuments } from "./comparison_scroll.js";
 import { comparisonSection, paneFrame } from "./comparison_sections.js";
 import {
@@ -114,7 +115,6 @@ for (const [width, viewport] of FIT_CASES)
             mode,
             `${NAMES[paneViewport]} · ${SCHEMES[scheme]}`,
           );
-          const file = `index.${paneViewport}${scheme === "dark" ? ".dark" : ""}.html`;
           for (const [side, title, heading] of VERSIONS) {
             const frame = paneFrame(section, side);
             await expect(frame).toHaveAttribute(
@@ -123,7 +123,13 @@ for (const [width, viewport] of FIT_CASES)
             );
             await expect(frame).toHaveAttribute(
               "data-mokly-preview-source",
-              `${generation}snapshots/${side}/mokly-generated/${comparisonPaths.changed}/${file}`,
+              pinnedPaneAddress(
+                generation,
+                side,
+                comparisonPaths.changed,
+                paneViewport,
+                scheme,
+              ),
             );
             await expect(frame).toHaveAttribute("sandbox", "allow-same-origin");
             await expect(frame).not.toHaveAttribute("src");
@@ -159,10 +165,7 @@ for (const [width, viewport] of FIT_CASES)
 
 test("Refresh comparison reads the pinned generation again and presents the same versions", async ({
   page,
-  request,
-  baseURL,
 }) => {
-  const index = await comparisonIndex(request, baseURL);
   await openAt(page, 390, "both");
   // The compact layout compares its one frame, Mobile · Light.
   await chooseMode(page, "Side by side");
@@ -176,7 +179,8 @@ test("Refresh comparison reads the pinned generation again and presents the same
 
   // Hold every pane document that the refresh reads again.
   const held: Route[] = [];
-  await page.route(`**/${index.comparisonUrl}snapshots/**/*.html`, (route) => {
+  await page.route(PANE_DOCUMENT_URL, (route) => {
+    if (route.request().resourceType() !== "fetch") return route.continue();
     held.push(route);
   });
   await page.getByRole("button", { name: "Refresh comparison" }).click();

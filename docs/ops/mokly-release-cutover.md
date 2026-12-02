@@ -3,24 +3,56 @@
 This runbook covers a Mokly change that changes a format that the receiver or
 the viewer reads. The cloud uses the workspace Mokly packages, so the Deploy
 run of the merge commit deploys such a change; no package release or pin bump
-is involved. The runbook holds the frame upgrade from wire version 4 to 5
-and the earlier 0.18 format cutover from 0.14.
+is involved. The runbook holds the frame upgrade and the earlier 0.18 format
+cutover from 0.14.
 [Deployment](./deploy.md) holds the publish proof commands.
 
 ## Frame Upgrade
 
-1. Deploy the app and API from `main`. The workspace viewer requires frame
-   wire version 5, and pages from 0.24.0 and earlier releases use frame wire
-   version 4 or an earlier version. The viewer shows a version 4 page with the
-   note that an earlier Mokly built it.
+1. Deploy the app and API from `main`.
 2. Republish each hosted catalogue with the workspace CLI from a clean
    committed checkout of the deployed commit. Use the publish command below.
 3. Run the [publish proof](./deploy.md#publish-proof).
 
-The upload envelope remains 3, the index remains 9, and entry details remain 4.
-The upgrade needs no database reset. Existing publications keep their bytes.
-Their frame interaction, and the element maps that element inspection reads,
-need a new publication from a matching CLI.
+A frame upgrade changes no index or entry detail format, so it needs no
+database reset. A deploy that also changes one of these formats follows the
+reset that [Deployment](./deploy.md#mokly-release-cutover) gives that change,
+in place of the recovery rules below. Existing publications keep their bytes.
+Under the
+[Mokly Changes](../protocol/cloud/mokly-artifact-compatibility.md#mokly-changes)
+decision, the cloud converts no stored publication.
+
+After the deploy, the app opens a stored publication only when it reads the
+index version and the entry detail version of that publication. The
+[version boundary](../protocol/cloud/mokly-artifact-compatibility.md#version-boundary)
+names the versions that the app and the receiver read. The
+[format list](../protocol/mokly-format-versions.md#version-inventory) defines
+each format and its version. Every other stored publication shows the
+[version failure card](../protocol/cloud/viewer-host.md#version-failure).
+
+A stored publication that opens keeps the frame probe of the CLI that
+published it. When that probe uses an earlier wire version, its pages run
+under the [earlier probe rules](../protocol/mokly-frame-probe-wire.md#earlier-probes).
+Element inspection needs a publication that writes the element maps.
+
+A stored publication that shows the card, or that has no element maps, needs
+a new publication. These recovery rules apply:
+
+- A stored publication keeps its bytes and its address, under the
+  [publication policy](../protocol/cloud/retention.md#publication-policy).
+  So its address still shows the card, or still has no element inspection,
+  also after **Reload**.
+- Only a commit with no ready publication for the same project and config
+  path gives a new publication, under the
+  [idempotency rules](../protocol/cloud/publication-ingest.md#idempotency-and-concurrent-uploads).
+  A run for a commit that has one prints
+  `Mokly catalogue already published for this commit` and returns the old
+  publication. When the old publication still shows the card or has no
+  element maps, publish a new commit of the same branch.
+- The new publication moves the branch address and the pull request address
+  to it, under
+  [entry and resolution](../protocol/cloud/viewer-address-state.md#entry-and-resolution).
+  Readers of an older address open it from History or **View latest**.
 
 The steps below apply only to environments that still need the earlier
 0.18 format cutover from 0.14. Republish with the workspace CLI after that
@@ -32,9 +64,10 @@ Run these steps in order after the change merges.
 
 1. Deploy the API and the app before any job publishes with 0.18.0 or later. The
    normal Deploy run of the merge commit does this. A receiver from before the
-   cutover answers HTTP 426 `upload-unsupported-version` to envelope 3, and
-   the new receiver answers 426 to every envelope other than 3 and every index
-   other than 9.
+   cutover answers HTTP 426 `upload-unsupported-version` to envelope 3. The new
+   receiver answers 426 to each envelope and index version that the
+   [version boundary](../protocol/cloud/mokly-artifact-compatibility.md#version-boundary)
+   does not accept.
 2. Reset each stable environment with
    `gh workflow run deploy.yml --ref main -f reset=true`, as
    [Promotion and infrastructure ownership](./deploy.md#promotion-and-infrastructure-ownership)

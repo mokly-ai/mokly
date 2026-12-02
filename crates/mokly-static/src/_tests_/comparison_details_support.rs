@@ -132,6 +132,8 @@ fn classified(path: &str, kind: EntryKind) -> EntryClassification {
                 rules: vec![],
                 resources: vec![],
             },
+            same_document: false,
+            before_embed_markup: false,
         }],
     }
 }
@@ -210,6 +212,7 @@ pub(super) fn details() -> BTreeMap<String, EntryDetailV4> {
             state: None,
             ignored_ids: None,
             resource_evidence: None,
+            same_document: None,
         }];
     }
     let references = details

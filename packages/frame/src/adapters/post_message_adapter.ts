@@ -16,6 +16,7 @@ import {
   validateBoundaryUsage,
   wireEvents,
 } from "./frame_usage.js";
+import { elementPickState, messageElements } from "./message_elements.js";
 import { messageTransport } from "./message_transport.js";
 import { probeFrameEvent } from "./probe_events.js";
 
@@ -71,6 +72,7 @@ export function postMessageAdapter(options: {
       });
       const notify = (event: FrameEvent) =>
         notifyFrameListeners(win, listeners, event);
+      const elementPick = elementPickState();
       const dispose = (
         code: "disposed" | "timeout" | "version" = "disposed",
       ) => {
@@ -83,6 +85,7 @@ export function postMessageAdapter(options: {
           }
         }
         disposed = true;
+        elementPick.reset();
         view.signal?.removeEventListener("abort", unload);
         win.clearTimeout(timer);
         win.removeEventListener("message", receive);
@@ -99,16 +102,26 @@ export function postMessageAdapter(options: {
         if (!frame.contentWindow) throw new FrameError("unavailable");
         frame.contentWindow.postMessage(json, frameOrigin);
       };
-      const transport = messageTransport(win, nonce, post, () =>
-        dispose("timeout"),
+      const transport = messageTransport(
+        win,
+        nonce,
+        post,
+        () => dispose("timeout"),
+        elementPick,
       );
       allowedEvents = permitted();
+      const inspectionFailure = () => (disposed ? "disposed" : usage.error);
       const check = (keys: readonly string[]) => {
-        if (disposed) throw new FrameError("disposed");
-        if (usage.error) throw new FrameError(usage.error);
+        const error = inspectionFailure();
+        if (error) throw new FrameError(error);
         if (keys.some((key) => !knownKey(usage, key)))
           throw new FrameError("missing-instance");
       };
+      const elements = messageElements(
+        transport,
+        inspectionFailure,
+        elementPick,
+      );
       const subscribeEvents = () =>
         transport.request({
           type: "subscribe",
@@ -128,7 +141,11 @@ export function postMessageAdapter(options: {
           if (disposed) throw new FrameError("disposed");
           usage = frameUsage(next);
           allowedEvents = permitted();
-          await Promise.all([mounted.highlight([], "off"), subscribeEvents()]);
+          await Promise.all([
+            transport.version === 5 ? elements.stop() : undefined,
+            mounted.highlight([], "off"),
+            subscribeEvents(),
+          ]);
           if (disposed) throw new FrameError("disposed");
         },
         async listInstanceBoundaries() {
@@ -220,11 +237,15 @@ export function postMessageAdapter(options: {
           if (loaded && message.type === "ready") {
             ready = true;
             win.clearTimeout(timer);
+            if (transport.version === 5)
+              Object.assign(mounted, elements.methods);
             if (listeners.size) subscribed();
             resolveReady(mounted);
           }
           return;
         }
+        if (message.type === "pick-end" || message.type === "error")
+          elementPick.ended();
         if (message.type === "error" && message.requestId === null)
           notify({ type: "error", code: message.code });
         if (
@@ -232,16 +253,12 @@ export function postMessageAdapter(options: {
           !allowedEvents.some((type) => type === message.type)
         )
           return;
-        if (message.type === "hover" || message.type === "click") {
-          if (message.key !== null && !knownKey(usage, message.key)) {
-            notify({ type: "error", code: "invalid-message" });
-            return;
-          }
-          notify(
-            message.type === "click"
-              ? { type: "click", key: message.key, boxes: message.boxes }
-              : { type: "hover", key: message.key, boxes: message.boxes },
-          );
+        if (
+          (message.type === "hover" || message.type === "click") &&
+          message.key !== null &&
+          !knownKey(usage, message.key)
+        ) {
+          notify({ type: "error", code: "invalid-message" });
           return;
         }
         const frameEvent = probeFrameEvent(message);

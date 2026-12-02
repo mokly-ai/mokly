@@ -77,6 +77,8 @@ The optional detail-root `reasons` uses the review result's reason shape and
 order. A view's `state` and `ignoredIds` travel with its `resourceEvidence`,
 and `before` names the base side of a ready current screen or component.
 Ready included entries carry it even when their usage workspace is unavailable.
+The generated detail view also carries the optional `sameDocument` marker
+defined by the [entry detail contract](../../docs/protocol/mokly-shell-delivery.md#entry-detail).
 `ReadError::Contract` carries a typed `ContractViolation`. Version failures
 print the supplied integer or explain its absence.
 

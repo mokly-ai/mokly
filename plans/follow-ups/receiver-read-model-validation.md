@@ -274,3 +274,7 @@
     `10.0`, which the version probe of `crates/mkc-mokly-contract` accepts.
     So whichever of the two items lands second must check the answer that
     this task gives for such a document.
+  - [version-failure-card-offers-only-reload.md](./version-failure-card-offers-only-reload.md)
+    shares a cause: until this task lands, an upload with an older entry
+    detail version is stored and shows the version failure card, whose only
+    action cannot open another publication.

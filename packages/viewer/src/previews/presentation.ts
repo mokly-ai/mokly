@@ -1,4 +1,6 @@
-/** Fetch and prepare viewer-owned snapshot presentations. */
+/** Fetch and prepare viewer-owned document presentations. */
+
+import { currentDocumentPath } from "@mokly/model";
 
 import { DeliveryFetchError } from "../catalogue/sources.js";
 import type { ViewerRead, ViewerTransport } from "../host/types.js";
@@ -6,22 +8,17 @@ import { snapshotSidePath } from "../navigation/routes.js";
 import type { ComparisonDelivery } from "../shell/comparison_context.js";
 
 import { presentSnapshotDocument } from "./presentation_document.js";
-import {
-  confinedSnapshot,
-  snapshotGeneration,
-  type SnapshotSide,
-  type SnapshotSides,
-} from "./snapshot_address.js";
-
-export type { SnapshotSides } from "./snapshot_address.js";
+import { confinedDocument, snapshotGeneration } from "./snapshot_address.js";
 
 /** Maximum snapshot HTML body accepted by the viewer. */
 export const MAX_SNAPSHOT_DOCUMENT_BYTES = 67_108_864;
 
-/** The immutable source identity and transformed `srcdoc` for one document. */
+/** The pane address, fetched address, and transformed `srcdoc` of one document. */
 export interface SnapshotPresentation {
-  /** The requested snapshot address, before provider URL normalization. */
+  /** The address against which the document's resources resolve. */
   snapshotAddress: string;
+  /** The requested source address, before provider URL normalization. */
+  sourceAddress: string;
   /** Inert HTML serialization presented by the viewer-owned frame. */
   srcdoc: string;
 }
@@ -30,6 +27,7 @@ export interface SnapshotPresentation {
 export interface SnapshotReadEnvironment {
   /** Configured catalogue source whose origin owns the generation. */
   baseUrl: string | URL;
+  /** Fetch one confined document. */
   fetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response>;
   getTransport?(): ViewerTransport | undefined;
 }
@@ -40,18 +38,23 @@ export interface SnapshotPresentationEnvironment extends SnapshotReadEnvironment
   parse(source: string): Document;
 }
 
-/** A per-generation cache of accepted snapshot presentations. */
+/** A per-generation cache of accepted presentations. */
 export interface SnapshotPresentationLoader {
-  /** Load one metadata-named snapshot beneath the configured generation. */
+  /** Load one confined document, with a separate source for a pinned before pane. */
   load(
     snapshotAddress: string,
     signal: AbortSignal,
+    sourceAddress?: string,
   ): Promise<SnapshotPresentation>;
 }
 
-interface PendingPresentation {
-  promise: Promise<SnapshotPresentation>;
+interface Pending<T> {
+  promise: Promise<T>;
   signal: AbortSignal;
+}
+
+interface PendingPresentation extends Pending<SnapshotPresentation> {
+  sourceAddress: string;
 }
 
 const COMPARISON_UNAVAILABLE = "The comparison is unavailable.";
@@ -78,17 +81,16 @@ export function readSnapshot(
   return transport({ url: new URL(url), kind, signal });
 }
 
-/** Create one generation-confined cache for the selected snapshot sides. */
+/** Create one cache for a removed preview or comparison. */
 export function createSnapshotPresentationLoader(
   generationAddress: string | URL,
-  sides: SnapshotSides,
+  purpose: "comparison" | "removed-preview",
   delivery: ComparisonDelivery,
   environment: SnapshotPresentationEnvironment,
 ): SnapshotPresentationLoader {
-  const allowedSides = new Set<SnapshotSide>(sides);
-  const kind = allowedSides.has("after") ? "comparison" : "previous-version";
+  const kind = purpose === "comparison" ? "comparison" : "previous-version";
   const failureCopy =
-    kind === "comparison"
+    purpose === "comparison"
       ? COMPARISON_UNAVAILABLE
       : PREVIOUS_VERSION_UNAVAILABLE;
   const generation = snapshotGeneration(
@@ -96,27 +98,56 @@ export function createSnapshotPresentationLoader(
     environment.baseUrl,
     failureCopy,
   );
-  const prefixes = Array.from(
-    allowedSides,
-    (side) => new URL(snapshotSidePath(side), generation),
-  );
+  const before = [new URL(snapshotSidePath("before"), generation)];
+  const current =
+    purpose === "comparison" && delivery.kind === "pinned"
+      ? [new URL(`/${currentDocumentPath("")}`, generation)]
+      : [];
+  const prefixes = [...before, ...current];
+  if (purpose === "comparison" && delivery.kind === "live")
+    prefixes.push(new URL(snapshotSidePath("after"), generation));
+  const fetches = new Map<string, Pending<string>>();
   const cache = new Map<string, PendingPresentation | SnapshotPresentation>();
+  function readSource(source: URL, signal: AbortSignal): Promise<string> {
+    const previous = fetches.get(source.href);
+    if (previous && !previous.signal.aborted) return previous.promise;
+    const promise = fetchDocument(
+      source,
+      kind,
+      delivery,
+      environment,
+      signal,
+      failureCopy,
+    ).finally(() => {
+      if (fetches.get(source.href)?.promise === promise)
+        fetches.delete(source.href);
+    });
+    fetches.set(source.href, { promise, signal });
+    return promise;
+  }
   return {
-    async load(snapshotAddress, signal) {
-      const requested = confinedSnapshot(
+    async load(snapshotAddress, signal, sourceAddress) {
+      const requested = confinedDocument(
         snapshotAddress,
         generation,
-        prefixes,
+        sourceAddress === undefined ? prefixes : before,
         failureCopy,
       );
+      const source =
+        sourceAddress === undefined
+          ? requested
+          : confinedDocument(sourceAddress, generation, current, failureCopy);
       const cached = cache.get(requested.href);
-      if (cached && "srcdoc" in cached) return cached;
-      if (cached && !cached.signal.aborted) return cached.promise;
+      if (cached?.sourceAddress === source.href) {
+        if ("srcdoc" in cached) return cached;
+        if (!cached.signal.aborted) return cached.promise;
+      }
       const pending: PendingPresentation = {
+        sourceAddress: source.href,
         promise: loadPresentation(
-          requested,
-          kind,
-          delivery,
+          requested.href,
+          source.href,
+          readSource(source, signal),
           environment,
           signal,
           failureCopy,
@@ -139,37 +170,49 @@ export function createSnapshotPresentationLoader(
 }
 
 async function loadPresentation(
-  requested: URL,
-  kind: ViewerRead["kind"],
-  delivery: ComparisonDelivery,
+  address: string,
+  source: string,
+  body: Promise<string>,
   environment: SnapshotPresentationEnvironment,
   signal: AbortSignal,
   failureCopy: string,
 ): Promise<SnapshotPresentation> {
   try {
-    signal.throwIfAborted();
-    const response = await readSnapshot(environment, kind, requested, {
-      credentials: delivery.kind === "pinned" ? "omit" : "same-origin",
-      headers: { accept: "text/html" },
-      signal,
-    });
-    if (
-      !response.ok ||
-      !sameResponseUrl(response.url, requested) ||
-      mimeEssence(response.headers.get("content-type")) !== "text/html"
-    )
-      return unavailable(failureCopy);
-    const source = await readBoundedBody(response, signal);
+    const html = await body;
     signal.throwIfAborted();
     return presentSnapshotDocument(
-      environment.parse(source),
-      requested.href,
+      environment.parse(html),
+      address,
+      source,
       (html) => environment.parse(html),
     );
   } catch {
     signal.throwIfAborted();
     return unavailable(failureCopy);
   }
+}
+
+async function fetchDocument(
+  source: URL,
+  kind: ViewerRead["kind"],
+  delivery: ComparisonDelivery,
+  environment: SnapshotPresentationEnvironment,
+  signal: AbortSignal,
+  failureCopy: string,
+): Promise<string> {
+  signal.throwIfAborted();
+  const response = await readSnapshot(environment, kind, source, {
+    credentials: delivery.kind === "pinned" ? "omit" : "same-origin",
+    headers: { accept: "text/html" },
+    signal,
+  });
+  if (
+    !response.ok ||
+    !sameResponseUrl(response.url, source) ||
+    mimeEssence(response.headers.get("content-type")) !== "text/html"
+  )
+    return unavailable(failureCopy);
+  return readBoundedBody(response, signal);
 }
 
 function sameResponseUrl(responseUrl: string, requested: URL): boolean {

@@ -197,7 +197,10 @@ of spelling them in source.
 - [`src/adapters/earlier_probe.ts`](./src/adapters/earlier_probe.ts) — the
   version 4 and version 3 handshakes and the check of their replies. Through
   them `postMessageAdapter` runs a version 4 session without the plain-wheel
-  forwarding, and rejects a version 3 page with `version`.
+  forwarding or element inspection, and rejects a version 3 page with `version`.
+- [`src/adapters/message_elements.ts`](./src/adapters/message_elements.ts) —
+  the element methods of a version 5 mount and the check that a boundary
+  reply matches its request.
 - [`src/adapters/probe_events.ts`](./src/adapters/probe_events.ts) —
   `probeFrameEvent`, which turns a validated probe event message into its
   frame event

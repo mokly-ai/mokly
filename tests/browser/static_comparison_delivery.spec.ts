@@ -8,6 +8,7 @@ import {
   deliveryIndex,
   deliveryRequests,
 } from "./comparison_delivery_assertions.js";
+import { pinnedPaneAddress } from "./comparison_frames.js";
 import { comparisonSection, paneFrame } from "./comparison_sections.js";
 import {
   comparedViewports,
@@ -71,29 +72,38 @@ test("1280px: copied comparisons read lazily and Refresh re-reads the same immut
         mode,
         `${NAMES[view]} · ${SCHEMES[scheme]}`,
       );
-      const file = `index.${view}${scheme === "dark" ? ".dark" : ""}.html`;
       for (const [side, text] of [
         ["before", "Before screen"],
         ["after", "After screen"],
       ] as const) {
         const frame = paneFrame(section, side);
-        const document = `${generation}snapshots/${side}/mokly-generated/${comparisonPaths.changed}/${file}`;
+        const document = pinnedPaneAddress(
+          generation,
+          side,
+          comparisonPaths.changed,
+          view,
+          scheme,
+        );
         await expect(frame).toHaveAttribute(
           "data-mokly-preview-source",
           document,
         );
         await expect(frame.contentFrame().locator("h1")).toHaveText(text);
         await expect
-          .poll(() => traffic.urls.filter((url) => url === document).length)
+          .poll(
+            () =>
+              traffic.paneDocuments.filter((url) => url === document).length,
+          )
           .toBe(reads);
       }
     }
-    // A pinned generation's root is never requested; panes read snapshots.
+    // Only the before snapshot and its resources come from the generation.
     expect(
       traffic.urls.filter(
         (url) =>
           url.startsWith(generation) &&
-          !url.startsWith(`${generation}snapshots/`),
+          !url.startsWith(`${generation}snapshots/before/`) &&
+          !url.startsWith(`${generation}snapshots/mokly-viewer/`),
       ),
     ).toEqual([]);
   };
@@ -103,6 +113,7 @@ test("1280px: copied comparisons read lazily and Refresh re-reads the same immut
     page.frameLocator(viewportFrame("mobile")).locator("h1"),
   ).toHaveText("After screen");
   expect(traffic.urls.filter((url) => url.includes("/diffs/"))).toEqual([]);
+  expect(traffic.paneDocuments).toEqual([]);
 
   // The Frames filter shows the Desktop · Light frame alone.
   await setFrames(page, {
@@ -128,9 +139,10 @@ test("1280px: copied comparisons read lazily and Refresh re-reads the same immut
   await openPanelTab(page, "Changes");
   await refreshButton(page).click();
   await expectSelection("both", "dark", "difference", 2);
-  for (const address of new Set(
-    traffic.urls.filter((url) => url.includes("/diffs/generations/")),
-  ))
+  for (const address of new Set([
+    ...traffic.urls.filter((url) => url.includes("/diffs/generations/")),
+    ...traffic.paneDocuments,
+  ]))
     await copiedBytes(request, directory, address);
   expect(await files(directory)).toEqual(before);
   traffic.assert();

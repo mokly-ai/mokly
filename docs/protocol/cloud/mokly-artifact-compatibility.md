@@ -1,6 +1,6 @@
 # Mokly Artifact Compatibility
 
-Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check. The frame wire carries no element messages until [Milestone 6 of the element inspection plan](../../../plans/element-inspection.md#milestone-6-frame-probe-element-messages). The app's viewer reads no element maps until [Milestone 7](../../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer). No cloud crate links `mokly-element-match` yet. The [cloud element comments step item](../../../plans/follow-ups/cloud-element-comments-alignment-step.md) adds that use.
+Status: The receiver does not run the content check yet. It checks only the index fields that its own features read, and it reads no entry detail. The [receiver read-model validation item](../../../plans/follow-ups/receiver-read-model-validation.md) adds the check. The app's viewer reads no element maps until [Milestone 7 of the element inspection plan](../../../plans/element-inspection.md#milestone-7-element-selection-in-the-viewer). No cloud crate links `mokly-element-match` yet. The [cloud element comments step item](../../../plans/follow-ups/cloud-element-comments-alignment-step.md) adds that use.
 
 The cloud uses the public artifacts and documented exports of the workspace
 packages `@mokly/mokly`, `@mokly/viewer` and `@mokly/ui`, and of the workspace
@@ -101,7 +101,7 @@ versions. The cloud uses them together.
 | Entry detail                           | 4                              | The receiver's content check and the app's viewer                     |
 | Static deployment file                 | 1                              | Served unchanged; the receiver parses none                            |
 | Element map                            | 1                              | Served unchanged; the receiver parses none; the app's viewer reads it |
-| Frame probe wire envelope              | 5                              | Packaged frame adapter and frame probe                                |
+| Frame probe wire envelope              | 5                              | Packaged frame adapter and probe with element inspection              |
 | Removed page/document preview metadata | 3                              | Packaged removed-preview reader                                       |
 | Historical snapshot identity domain    | `mokly-historical-snapshot-v3` | Package-generated 64 lowercase hex identity                           |
 
@@ -112,25 +112,25 @@ file carries them. Never infer Changes from rendered views or
 file names; the index records carry them. Envelope unknown fields fail; marker
 unknown fields are ignored.
 
-Require an object root before probing its artifact version; positional arrays
-are invalid bundles, including arrays that begin with a version number.
-Check an artifact version before its typed body or paths. The receiver
-accepts only envelope 3, marker 3 and index 10. Every other
-envelope or index version, and every marker version other than 3, returns
-HTTP 426 `upload-unsupported-version`, with the artifact kind in the typed
-error. The API reason and data shape are in
-[REST API](./rest-api.md#reason-catalogue). SemVer syntax is independent;
-a producer version string never authorizes a different schema.
+Require an object root before probing its artifact version. Positional arrays
+are invalid bundles, including arrays that begin with a version number. Check
+an artifact version before its typed body or paths. The receiver accepts only
+envelope 3, marker 3 and index 10. Every other envelope, marker or index version
+returns HTTP 426 `upload-unsupported-version`, with the artifact kind in the
+typed error. The API reason and data shape are in
+[REST API](./rest-api.md#reason-catalogue). SemVer syntax is a separate check.
+A producer version string never authorizes a different schema.
 
-Decision: the envelope 3 and index 10 gates are the only version gates, and
-the receiver has no `moklyVersion` floor. These gates already answer 426 to
-every earlier producer: releases up to 0.16 write envelope 2, 0.17 writes
-index 8, and 0.18 to 0.24 write index 9. Rejected: a floor at 0.25.0, because
-it refuses no extra producer; a separate gate for each detail and preview file, because the
-[content check](../mokly-upload-validation.md#catalogue-content) already
-checks each detail version, and the receiver parses no preview file; and
-accepting only the workspace version, because it refuses compatible published
-releases.
+Decision: the receiver has no `moklyVersion` floor, because the version gates
+above already answer 426 to every earlier producer: releases up to 0.16 write
+envelope 2, 0.17 writes index 8, and 0.18 to 0.24 write index 9. A floor at
+0.25.0 would refuse no extra producer. The
+[content check](../mokly-upload-validation.md#catalogue-content) already checks
+each detail version, and the receiver parses no preview file. Accepting only
+the workspace version would refuse compatible published releases.
+A comparison generation layout has no version of its own. A change to it
+keeps every version gate above under the
+[layout rule](../mokly-format-versions.md#comparison-generation-layout).
 
 ### Ownership Schema 3 Boundary
 

@@ -49,5 +49,8 @@
   - [hosted-upload-reuse-check.md](./hosted-upload-reuse-check.md)
     publishes `examples/basic` twice in the same way to check the content
     ids. One pair of publications can serve both tasks.
+  - [publish-proof-needs-compatible-release.md](./publish-proof-needs-compatible-release.md)
+    shares a window: a released CLI gets HTTP 426 from a deployed receiver
+    until an npm release writes the formats that the receiver reads.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/gzip-blob-uploads.md?plain=1#L413).

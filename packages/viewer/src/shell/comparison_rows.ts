@@ -88,8 +88,8 @@ export function removedComparisonPlans(
 }
 
 /**
- * The comparison facts of each row by its entry id: the routed entry's from
- * its detail, and another row of a variant set's from its index record.
+ * Find each row's comparison facts by entry id. A sibling supplies its
+ * projected views and the base path from its held detail.
  */
 export function comparedRows(
   data: Pick<WorkspaceData, "compared" | "variants">,
@@ -103,7 +103,7 @@ export function comparedRows(
         : undefined;
     const row = data.variants.find((variant) => variant.value.path === entry);
     const compared = row
-      ? publicComparedEntry(row.value, undefined)
+      ? publicComparedEntry(row.value, undefined, row.basePath)
       : undefined;
     return compared ? { compared, usingChanged: new Set() } : undefined;
   };

@@ -53,6 +53,15 @@
     branch, and
     [experiment-records-related-lines.md](./experiment-records-related-lines.md)
     records missing **Related** lines.
+  - A later case, from round 2 of the review of the branch
+    `calummoore/comparison-copies-by-reference-nvrk` on 2026-12-02: a change
+    of that branch added to `plans/follow-ups/viewer-credential-rule.md` the
+    user decision of 2026-11-12, which keeps same-origin credentials for the
+    standalone shell. The item kept a Recommendation that omitting every
+    credential costs nothing in behaviour, an option that covered only live
+    Serve requests, and the Kind, the Reason, and the Action of a question
+    that the user had answered. It told the reader to check its options again
+    in place of a fix. The same review rewrote every field of the item.
 - **Problem:** A change that adds facts to an item can leave its other fields,
   its causes, and its links out of date, and no rule asks the writer to check
   them.
@@ -72,12 +81,16 @@
     until a test, a run, or a read of the code shows it. Effort: Small.
 - **Left out:** A check over item text, because the `testing` skill says
   plans never get a test apart from the link check.
-- **Wider fix:** B.
+- **Wider fix:** B, because one rule in the shared skill then covers every
+  writer who adds a fact to an item, and no review has to find the same gaps
+  again.
 - **Previous examples:** On 2026-11-22,
   `plans/follow-ups/serve-edit-background-pass-split.md` missed the cuts of
   its own branch, and
   [experiment-records-related-lines.md](./experiment-records-related-lines.md)
-  records missing **Related** lines.
+  records missing **Related** lines. On 2026-12-02,
+  `plans/follow-ups/viewer-credential-rule.md` kept fields that its added
+  decision contradicted, as **Background** says.
 - **Related:**
   - [follow-up-code-lists-go-stale.md](./follow-up-code-lists-go-stale.md):
     another rule for "Keeping an item current", for lists of code places. The

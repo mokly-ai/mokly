@@ -1,7 +1,5 @@
 # Frame Probe
 
-Status: The probe has no element support yet. [Milestone 6 of the element inspection plan](../../plans/element-inspection.md#milestone-6-frame-probe-element-messages) adds it and raises the budget under the rule below.
-
 The frame probe is the in-frame script of the cross-origin
 [frame adapter](./mokly-frame-adapter.md). The
 [frame package](./mokly-frame-package.md) builds it. Decision: the script and
@@ -91,13 +89,14 @@ numeric geometry and input values, element numbers, and focus visibility.
 
 ## Delivery Constraints
 
-Served documents and comparison snapshots stay byte-unmodified. Snapshots never
-embed the script or negotiate a session. Local script-disabled frames keep the
-same-origin adapter's inspection even when published copies contain the inert
-script.
+Served documents and comparison snapshots stay byte-unmodified. No snapshot
+embeds the script. A pinned after pane presents a current document with the
+script and its metadata inert, because the pane frame runs no script. No pane
+negotiates a session. Local script-disabled frames keep the same-origin
+adapter's inspection even when published copies contain the inert script.
 No React, server module, cookie, network request, or host-specific integration is
 included in the IIFE. The built `client/frame-probe.js` stays within its
-script budget of **15,616 bytes, minified and uncompressed**. A change that
+script budget of **17,664 bytes, minified and uncompressed**. A change that
 needs more room raises the budget to the measured size of the built probe,
 rounded up to the next 256 bytes, and the unit stays minified, uncompressed
 bytes. Decision: the budget follows the probe's measured size, because the

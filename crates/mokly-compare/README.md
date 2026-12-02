@@ -313,7 +313,7 @@ pass adds its shared evidence, its warnings, and the current usage of both
 sides. Call
 `ReuseAttempt::accept` after the Ready publication and `discard` after a
 failure. `ReuseWork` returns the work and the charges of the timing span. The
-[reuse rules](../../docs/protocol/mokly-comparison-serving.md#view-comparison-reuse)
+[reuse rules](../../docs/protocol/mokly-comparison-reuse.md)
 own the admission, the invalidation, and the bound.
 
 The [comparison contract](../../docs/protocol/mokly-comparison.md) owns
@@ -507,7 +507,11 @@ dependencies, and no test uses the internet.
 
 - [`src/comparison_types.rs`](./src/comparison_types.rs) defines
   `Comparison`, `ComparisonRequest`, and `ComparisonResult`, the comparison
-  boundary and its retained output.
+  boundary and its retained output. Each `DocumentComparison` records whether
+  both sides hold its route with equal bytes and whether its before document
+  holds an element that loads another document or a `base` element.
+  [`mokly-static`](../mokly-static/README.md#what-this-crate-does) says how
+  the comparison generation of a build reads these facts.
 - [`src/comparison.rs`](./src/comparison.rs) defines `Engine`, the one
   catalogue-wide comparison for build, Serve, and static projection.
   [`src/comparison_policy.rs`](./src/comparison_policy.rs) defines the explicit

@@ -51,21 +51,7 @@ to the public paths of the [viewer namespace](./mokly-viewer-namespace.md#public
 
 ## The Stub
 
-The stub is one HTML document, written once per shell route by `build` and
-returned for every shell route by Serve, with identical bytes for every route
-of one deployment: the document type, an `<html>` element with `lang="en"` and
-the shell's `mbk-document` class, a `<title>` with the catalogue title, the
-`/mokly-viewer/shell.css` stylesheet link, an SVG icon link
-to `/mokly-viewer/client/brand.svg` using the Browse brand mark, one
-`<div data-mokly-shell>` mount element, a `<noscript>` sentence that says the
-catalogue needs JavaScript, and one `<script type="module" src="/mokly-viewer/client/shell.js">`. It embeds no
-catalogue data, no descriptor, and no route; the shell reads the route from
-`location` and applies the stored or system appearance before its first
-render. Before the bundle runs, the shell stylesheet gives the stub the Auto
-interface appearance through the document class, under the
-[appearance contract](./mokly-viewer-appearance.md#standalone-appearance-control).
-The [frame probe](./mokly-frame-probe.md) script is the
-[frame adapter's](./mokly-frame-adapter.md).
+The stub continues in [Shell Stub](./mokly-shell-stub.md).
 
 ## Catalogue Index
 
@@ -157,6 +143,23 @@ generated TypeScript types are normative, and a detail is canonical JSON. In
 Serve a view's usage is `pending` until its first render completes and the
 next publication replaces the detail; `build` renders every view before it
 writes, so a built detail carries no `pending` view.
+
+In a detail that `build` or `publish` writes, a view of a current screen or
+component carries `sameDocument: true` exactly when three facts hold. Its entry
+has the same path on both sides. The view exists on both sides. Its before
+snapshot bytes equal its current document without the
+[frame probe](./mokly-frame-probe.md#publication-boundary) script, template, and
+link attributes. Serve never writes the marker. A reader accepts the marker on
+any view and checks none of the three facts. The marker is an
+[additive optional field](./mokly-catalogue-serialization.md#versions), so entry
+detail 4 keeps its number. Decision: the marker states a fact about the view,
+not that the build skipped a before snapshot, so it stays true whatever a later
+rule keeps or skips. Reading the review state `unchanged` in place of the marker
+was rejected, because a screen keeps that state when only the inner markup of a
+component changed. A fallback to the current document on a 404 answer was
+rejected, because a host that answers 403 or serves a fallback page then breaks
+the comparison. A list file of these views in the generation was rejected,
+because it adds a request and a second source.
 
 The workspace of a current component variant omits `usedBy` and `affected`.
 Its page reads both lists from its component parent's detail. Screens,

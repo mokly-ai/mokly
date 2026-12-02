@@ -16,6 +16,7 @@ import {
   UNRESOLVED_LEAD,
   openChangesEvidence,
 } from "./comparison_evidence_page.js";
+import { isCurrentPaneFetch } from "./comparison_frames.js";
 import { comparisonPaths, test } from "./comparison_test.js";
 import {
   changesPaths,
@@ -34,11 +35,15 @@ test.use({ viewport: { width: 1440, height: 1000 } });
 /** A snapshot document of a comparison generation. */
 const SNAPSHOT = /\/diffs\/generations\/[^/]+\/snapshots\//u;
 
-/** Count the comparison's snapshot document requests from the page's start. */
+/** Count comparison document and snapshot resource requests. */
 function comparisonRequests(page: Page): { count: number } {
   const seen = { count: 0 };
   page.on("request", (request) => {
-    if (SNAPSHOT.test(new URL(request.url()).pathname)) seen.count++;
+    if (
+      SNAPSHOT.test(new URL(request.url()).pathname) ||
+      isCurrentPaneFetch(request)
+    )
+      seen.count++;
   });
   return seen;
 }

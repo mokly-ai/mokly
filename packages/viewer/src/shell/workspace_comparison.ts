@@ -16,6 +16,7 @@ import {
   type CanvasComparisonController,
   type ComparedFrameChoice,
 } from "./comparison_compared_frame.js";
+import { useComparisonEnvironment } from "./comparison_context.js";
 import { comparedFrameOutcome } from "./comparison_outcome.js";
 import type { ComparisonFrameDemand } from "./comparison_presentation.js";
 import {
@@ -107,9 +108,15 @@ export function useWorkspaceComparison({
     [data, routed, usingChanged],
   );
   const generations = comparison.generations;
+  const environment = useComparisonEnvironment();
+  const pinnedBaseUrl =
+    environment?.delivery().kind === "pinned" ? environment.baseUrl : undefined;
   const compared = useMemo(
-    () => (generations ? comparedFrames(plans, generations, rows) : []),
-    [generations, plans, rows],
+    () =>
+      generations
+        ? comparedFrames(plans, generations, rows, pinnedBaseUrl)
+        : [],
+    [generations, pinnedBaseUrl, plans, rows],
   );
   const sideKey = comparedFrameKey(compared, choice.chosen);
   const component = data.entry.kind === "component";

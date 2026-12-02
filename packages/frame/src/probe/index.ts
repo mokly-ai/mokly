@@ -1,3 +1,4 @@
+import { elementInspection } from "./elements.js";
 import { inspectionError } from "./inspection.js";
 import { probeNavigation } from "./links.js";
 import { readMetadata, unavailableMetadata } from "./metadata.js";
@@ -55,16 +56,12 @@ const receive = (event: MessageEvent<unknown>): void => {
         accepted,
         win,
         probeNavigation(accepted),
-        (event) => {
-          if (event.type === "click") {
-            const { key, boxes } = event;
-            if (key !== null) send({ type: "click", key, boxes });
-          } else
-            send(
-              event.type === "error" ? { ...event, requestId: null } : event,
-            );
+        (event) =>
+          send(event.type === "error" ? { ...event, requestId: null } : event),
+        {
+          elements: elementInspection(win.document),
+          onDispose: () => win.removeEventListener("message", receive),
         },
-        { onDispose: () => win.removeEventListener("message", receive) },
       );
     }
     send({ type: "ready" });
@@ -76,24 +73,62 @@ const receive = (event: MessageEvent<unknown>): void => {
   if (requestId <= lastRequest) return;
   lastRequest = requestId;
   try {
-    if (type === "highlight") runtime.__highlight(message.keys, message.mode);
-    else if (type === "scroll-to") runtime.__scroll(message.key);
-    else if (type === "subscribe") runtime.__subscribe(message.events);
-    const reply =
-      type === "list"
-        ? { type: "boundaries" as const, boundaries: runtime.__list() }
-        : type === "measure"
-          ? {
-              type: "box-model" as const,
-              boxModel: runtime.__boxModel(message.key),
-            }
-          : type === "measure-content"
-            ? {
-                type: "content-box" as const,
-                contentBox: runtime.__contentBox(),
-              }
-            : { type: "ack" as const };
-    send({ requestId, ...reply });
+    let reply: MessageBody = { type: "ack", requestId };
+    switch (type) {
+      case "highlight":
+        runtime.__highlight(message.keys, message.mode);
+        break;
+      case "scroll-to":
+        runtime.__scroll(message.key);
+        break;
+      case "subscribe":
+        runtime.__subscribe(message.events);
+        break;
+      case "list":
+        reply = { type: "boundaries", requestId, boundaries: runtime.__list() };
+        break;
+      case "measure":
+        reply = {
+          type: "box-model",
+          requestId,
+          boxModel: runtime.__boxModel(message.key),
+        };
+        break;
+      case "measure-content":
+        reply = {
+          type: "content-box",
+          requestId,
+          contentBox: runtime.__contentBox(),
+        };
+        break;
+      case "check-elements":
+        runtime.__checkElements({
+          count: message.count,
+          tagChecksum: message.tagChecksum,
+        });
+        break;
+      case "list-elements":
+        reply = {
+          type: "element-boundaries",
+          requestId,
+          boundaries: runtime.__listElements(message.elements),
+        };
+        break;
+      case "measure-element":
+        reply = {
+          type: "box-model",
+          requestId,
+          boxModel: runtime.__elementBoxModel(message.element),
+        };
+        break;
+      case "scroll-to-element":
+        runtime.__scrollToElement(message.element);
+        break;
+      case "pick-elements":
+        runtime.__pickElements(message.active);
+        break;
+    }
+    send(reply);
   } catch (error) {
     send({ type: "error", requestId, code: inspectionError(error) });
   }
