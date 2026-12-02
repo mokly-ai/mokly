@@ -165,7 +165,7 @@ other than Current. Each compared row gets snapshots of its own views and
 resources. When you change the shown frames, the compared frame or the mode,
 Mokly renews each row's snapshots as needed before using them. Mokly reloads
 an expired comparison for you. In a static build, each compared row uses the
-snapshots that the build includes.
+before snapshots that the build includes and the build's current pages.
 
 If a row's comparison fails, its frames show the error while the other rows
 still compare. Choose Try again on that row to load its comparison again.

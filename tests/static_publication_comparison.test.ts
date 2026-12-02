@@ -74,16 +74,20 @@ test(
       );
       assert.ok(received.has(`${generation}/entries/retired.json`));
       assert.ok(received.has("view/retired/index.html"));
-      for (const [side, binary, colour, text] of [
+      for (const [prefix, binary, colour, text] of [
         [
-          "before",
+          `${generation}/snapshots/before/`,
           historicalBinary,
           /color:\s*(?:red|#f00)(?:[;}\s])/u,
           "Before",
         ],
-        ["after", currentBinary, /color:\s*(?:blue|#00f)(?:[;}\s])/u, "After"],
+        [
+          "static/",
+          currentBinary,
+          /color:\s*(?:blue|#00f)(?:[;}\s])/u,
+          "After",
+        ],
       ] as const) {
-        const prefix = `${generation}/snapshots/${side}/`;
         const asset = [...received].find(
           ([name]) =>
             name.startsWith(prefix) && name.endsWith("/styles/asset.png"),

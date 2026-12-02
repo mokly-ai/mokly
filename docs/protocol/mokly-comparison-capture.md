@@ -2,13 +2,13 @@
 
 This page expands the [comparison serving contract](./mokly-comparison-serving.md).
 
-A capture is a bounded store of one side's rendered views. A later read of a
-kept view restores it without a render. Each preparation of a base side
-captures it, in Serve, `build`, and `publish`. A Serve classification that
-reuses the kept base captures nothing again. `build` and `publish` also
-capture the head side once, during the build check. Changes, the output, and
-the comparison output read that head capture. Each side's capture has its own
-256 MiB bound beside the render cache.
+A capture holds one side's rendered views within its own 256 MiB bound beside
+the render cache. A later read of a kept view restores it without a render.
+Serve, `build`, and `publish` capture each base that they prepare. Serve can
+reuse a kept base without another capture. `build` and `publish` capture the
+head once during the build check. Changes and the output read the head capture.
+The comparison output reads the base capture and reads the head capture for
+each view that it compares byte for byte.
 Decision: the head has its own capture, so a later read restores each kept
 head view without a render. A larger render cache, bounded render batches, and
 a reordered build were rejected. A cache that the head exceeds still thrashes,
