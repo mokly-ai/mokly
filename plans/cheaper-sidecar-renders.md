@@ -76,12 +76,17 @@ A replay of 1,000 recorded Conductive render requests in one sidecar process tes
 - **Previous examples:** The same splice class is in `packages/mokly/src/sidecar/postcss-context.ts:90`, and in `apps/site/src/docs/sample-lines.ts:51` and `apps/site/src/docs/sample-render.ts:76` of the cloud site. The last two are outside Mokly.
 - **Recommendation:** B. A holds almost all of the gain, and the two additions in B cannot change the bytes. C and D add code for a few percent more. F changes the output, H keeps state across renders, and E and I change the core or a contract for a few percent at most.
 - **Action:** ask the user, because the user asked to approve the planned change before any product code.
+- **Answer:** B, from Cal's performance orchestrator under Cal's performance delegation, 2026-12-02. Reason: B keeps every output byte, changes no contract, and holds almost all of the measured gain. Conditions:
+  - A table-driven unit test of the splice compares each case with the sequential splice: disjoint and adjacent ranges, a range at the start and at the end, an empty replacement, and the overlap of a deferred link on a `<style>` element with the exact bytes of `main`. The randomized check stays a one-time proof, and the pull request description records its result.
+  - Each boundary token takes 24 fresh bytes of the CSPRNG. No byte serves two tokens, no token derives from another, and each sidecar process has its own pool. A unit test shows that two tokens of one draw differ and that the pool draws again.
+  - The full byte comparison of Conductive #709 and `examples/basic`, and the replay with equal response frames, run as planned.
+  - Follow-up items record G as fix after merge, the broken bytes that F would fix, C, D, and H as later gains with H waiting for a separate decision, and E and I outside this task.
 
 ## Design calls
 
-- No new test (my call, 2026-12-02). The change keeps the behaviour, and the `testing` skill gives such a change no new test. The existing sidecar tests cover the link rewrites, the markers, the styles, and the props digests. A red test before the change would need a time limit, and the rules forbid it. The proofs are one-time checks under `.context/`: a randomized equivalence check of the splice, a replay of recorded Conductive render requests with equal response bytes, and a byte comparison of the full Conductive and `examples/basic` builds against `main`.
+- New tests (Cal's condition of 2026-12-02, which replaced my call of no new test). `tests/sidecar_splice.test.ts` compares each case of a table with the sequential splice of `main`, and checks the bytes of `main` for a deferred link on an extracted `<style>` element through `finishMarkup`. `tests/sidecar_boundary_tokens.test.ts` checks that the tokens of one draw use each byte once and that an empty pool draws again. A case of the existing material-key test checks that the shared props digest equals `reviewMaterialKey`. The randomized equivalence check, the replay, and the byte comparisons stay one-time proofs under `.context/`.
 - Overlapping ranges keep the sequential splice (my call, 2026-12-02). Only a rewritten link attribute on a `<style>` element gives an overlap. `main` writes broken bytes in that case, and this change keeps them. A follow-up item records that defect, because its fix changes the output.
-- Pooled boundary tokens (my call, 2026-12-02). Each token still takes 24 bytes that no other token shares, from the operating system's random source. So a consumer that sees one token learns nothing about another, as today.
+- Pooled boundary tokens (my call, 2026-12-02, with Cal's condition). Each token takes 24 fresh bytes of the CSPRNG, `randomBytes` of `node:crypto`. No byte serves two tokens, and no token derives from another token, so a consumer that sees one token learns nothing about the others. Each sidecar process has its own pool, which one draw fills with the bytes of 256 tokens.
 
 ## Milestone 1: One-pass splice
 
@@ -89,9 +94,10 @@ Depends on: none
 
 The splice of `finishMarkup` joins the pieces once. Overlapping ranges keep the sequential splice.
 
-- [ ] Change the splice in `packages/mokly/src/sidecar/markup.ts`.
-- [ ] Run the randomized equivalence check of the old and the new splice once, with overlapping ranges. Save its output under `.context/cheaper-renders/`.
-- [ ] Run the targeted sidecar tests of `AGENTS.md`.
+- [x] Change the splice in `packages/mokly/src/sidecar/markup.ts`.
+- [x] Add `tests/sidecar_splice.test.ts`: a table of cases compared with the sequential splice, and the bytes of `main` for a deferred link on an extracted `<style>` element. See each new case fail first.
+- [x] Run the randomized equivalence check of the old and the new splice once, with overlapping ranges. Save its output under `.context/cheaper-renders/`.
+- [x] Run the targeted sidecar tests of `AGENTS.md`.
 
 ## Milestone 2: One props digest and pooled tokens
 
@@ -99,9 +105,10 @@ Depends on: none
 
 Each component instance encodes and digests its props once. Boundary tokens come from a pooled random source.
 
-- [ ] Share one props encoding and one digest in `packages/mokly/src/authoring/components.ts`.
-- [ ] Take boundary tokens from a pooled random source in `packages/mokly/src/sidecar/render-session.ts`.
-- [ ] Run the targeted sidecar and authoring tests of `AGENTS.md`.
+- [x] Share one props encoding and one digest in `packages/mokly/src/authoring/components.ts`.
+- [x] Take boundary tokens from a pooled random source in `packages/mokly/src/sidecar/render-session.ts`.
+- [x] Add `tests/sidecar_boundary_tokens.test.ts` and a shared-digest case to the material-key test. See each new case fail first.
+- [x] Run the targeted sidecar and authoring tests of `AGENTS.md`.
 
 ## Milestone 3: Proofs and local timing
 
@@ -110,9 +117,10 @@ Depends on: 1, 2
 - [ ] Replay the recorded Conductive render requests against the dist of `main` and of this branch. Save the response hashes and the times under `.context/cheaper-renders/`.
 - [ ] Build Conductive PR #709 and `examples/basic` with `main` and with this branch. Compare the output trees, the standard output, and the distinct warnings byte for byte.
 - [ ] Time untimed Conductive builds of both arms in one machine, and record the peak memory and the lowest MemAvailable of each.
-- [ ] Record a follow-up item for the broken splice of a rewritten link on a `<style>` element.
-- [ ] Record a follow-up item for the remaining render costs that options C, D, H, and I name.
-- [ ] Record a follow-up item for the wider fix of option G: one shared one-pass splice helper in the sidecar.
+- [x] Record a follow-up item for the broken splice of a rewritten link on a `<style>` element.
+- [ ] Record follow-up items for the remaining render costs that options C, D, H, and I name.
+- [x] Record a follow-up item for option E, the core composition, which is outside this task.
+- [x] Record a follow-up item for the wider fix of option G: one shared one-pass splice helper in the sidecar.
 
 ## Milestone 4: Verification, commit, review, and pull request
 
