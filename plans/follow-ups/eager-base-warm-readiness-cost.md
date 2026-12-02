@@ -70,7 +70,7 @@
   - Startup order on `237c1785b`, from the code:
     - `AttemptPreparation::prepare` validates the working configuration. Then
       it calls `EagerStarts::start` at
-      `crates/mokly-cli/src/serve_services.rs:222` to line 224, before the
+      `crates/mokly-cli/src/serve_services.rs:223` to line 225, before the
       head catalogue work at line 240.
     - `NativeEagerFactory::start` spawns one `mokly-base-prepare` thread, at
       `crates/mokly-cli/src/serve_eager_task.rs:108` to line 140. The thread

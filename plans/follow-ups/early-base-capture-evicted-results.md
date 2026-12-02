@@ -14,7 +14,7 @@
 - **Location:** `crates/mokly-graph/src/prefetch_state.rs:96` to line 109 and
   line 128 to line 137, `crates/mokly-graph/src/session_prefetch.rs:26` to
   line 36, `crates/mokly-graph/src/evaluation.rs:73` to line 87,
-  `crates/mokly-graph/src/workers.rs:124`,
+  `crates/mokly-graph/src/workers.rs:129`,
   `crates/mokly-graph/src/capture_window.rs:24`, and
   `crates/mokly-cli/src/serve_capture_workers.rs:25`.
 - **Reason:** On 2026-11-21 the user accepted the diagnostic pair, kept step 1
@@ -80,15 +80,15 @@
   - That pool has as many threads as the smaller of the comparison parallelism
     and the sidecar limit, at `serve_capture_workers.rs:25` to line 27. Each
     window limit is at most that size, at
-    `crates/mokly-cli/src/capture_workers.rs:61` to line 75. So the two windows
+    `crates/mokly-cli/src/capture_workers.rs:64` to line 78. So the two windows
     together run no more jobs than the pool has threads.
   - A capture job that reaches a running early render waits on its pool thread
     until that render ends, at `prefetch_state.rs:96` to line 103.
   - The ordered capture already bounds its waiting results. The charge of each
     encoded result joins the queue when the window reports its completion, at
-    `crates/mokly-graph/src/collection_jobs.rs:152`. Its consumer keeps a worker
+    `crates/mokly-graph/src/collection_jobs.rs:156`. Its consumer keeps a worker
     slot until the queued charge fits the room left, at
-    `crates/mokly-graph/src/collection_jobs.rs:188`. A result that can never
+    `crates/mokly-graph/src/collection_jobs.rs:192`. A result that can never
     fit that room, at its report, while it waits, or at its turn, frees its slot
     at once.
   - `docs/protocol/mokly-base-preparation.md:72` to line 74 require early

@@ -4,7 +4,7 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-11-20, from PR #394's startup-output repair.
 - **Location:** `crates/mokly-cli/tests/changes_parent_death_tests.rs:111` and
-  `crates/mokly-cli/tests/design_attribution_tests.rs:49`.
+  `crates/mokly-cli/tests/design_attribution_tests.rs:51`.
 - **Reason:** These older fixtures run build or attribution commands, outside
   the Serve path that the render-store repair activates.
 

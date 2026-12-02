@@ -5,7 +5,7 @@
 - **Added:** 2026-12-02, from the round 2 check of finding 9 in the review of
   the branch `calummoore/conductive-captures-at-full-cpu-75ve`. It was a new
   problem inside the scope, and no review round followed it.
-- **Location:** `crates/mokly-cli/src/render_runtime.rs:189-192` and
+- **Location:** `crates/mokly-cli/src/render_runtime.rs:145-148` and
   `crates/mokly-cli/src/serve_capture_workers.rs:32`.
 - **Reason:** The branch used its last fix round on findings 8, 9, and 11. The
   value that this item names is the same in both places, so nothing breaks

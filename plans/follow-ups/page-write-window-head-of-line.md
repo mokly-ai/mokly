@@ -27,12 +27,12 @@
     after the calling thread consumed the oldest one, and it keeps at most
     twice the worker count of views started and not consumed. The worker
     count is one for each logical CPU
-    (`crates/mokly-cli/src/render_runtime.rs:182-183`), so the window is 8 on
+    (`crates/mokly-cli/src/render_runtime.rs:138-139`), so the window is 8 on
     4 CPUs.
   - **Capture window:** `capture_window::parallel` in
     `crates/mokly-graph/src/capture_window.rs`. It starts a new view when any
     render ends, up to the smaller of the worker count and the sidecar
-    capacity (`crates/mokly-cli/src/capture_workers.rs:61-66`), and its caller
+    capacity (`crates/mokly-cli/src/capture_workers.rs:64-69`), and its caller
     decides when a finished view leaves.
 - **Background:** `docs/protocol/mokly-export.md:130` holds at most twice the
   worker count of rendered views in assembly.
