@@ -1,4 +1,4 @@
-"""The capture Plan reader uses envelope 3, marker 3 and required index 9."""
+"""The capture Plan reader uses envelope 3, marker 3 and required index 10."""
 
 import json
 from pathlib import Path

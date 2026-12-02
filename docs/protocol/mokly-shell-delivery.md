@@ -69,7 +69,7 @@ The [frame probe](./mokly-frame-probe.md) script is the
 
 The index is the read model v10 of the
 [catalogue contract](./mokly-catalogue.md), which owns its fields and the tree
-rules: `schemaVersion: 9`, `identity`, `deploymentId`, one integer `revision`,
+rules: `schemaVersion: 10`, `identity`, `deploymentId`, one integer `revision`,
 the `base` ref when Changes is configured, `baseCommit` while Changes is
 ready, `changesStatus`, `comparisonUrl`, `tree`, every current entry record,
 and `removedEntries`. Each current and removed record carries the `detailId`

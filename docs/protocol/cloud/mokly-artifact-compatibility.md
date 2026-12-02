@@ -11,9 +11,7 @@ Use file artifacts and documented exports only. Never import Mokly internals,
 vendor source or patch its runtime. The Mokly protocol docs of the same commit
 are the contract, and the format inventory, the generated declarations and the
 public readers decide each version. Where a Mokly prose page names another
-number, such as `schemaVersion: 8` for the index in
-[Mokly shell delivery](../mokly-shell-delivery.md), the cloud still requires
-index 9.
+number, they still decide it.
 
 ## Contract Sources
 
@@ -144,7 +142,7 @@ Exports use these paths; the cloud stores and serves them unchanged.
 | `static/mokly-generated/<path>/index[.<viewport>][.dark].html`              | Current rendered views and documents                                              |
 | `static/mokly-generated/styles/**`, `static/mokly-generated/assets/**`      | Bundled stylesheets and CSS assets                                                |
 | `static/**` outside the generated tree                                      | Referenced authored closure                                                       |
-| `mokly-viewer/index.json`                                                   | Catalogue index 9, also carried in the Plan archive                               |
+| `mokly-viewer/index.json`                                                   | Catalogue index 10, also carried in the Plan archive                              |
 | `mokly-viewer/entries/<path>.json`                                          | Entry detail 4 of each current entry                                              |
 | `mokly-viewer/deployment.json`                                              | Static deployment file 1                                                          |
 | `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | Shell bundle, frame probe, styles and fonts                                       |
