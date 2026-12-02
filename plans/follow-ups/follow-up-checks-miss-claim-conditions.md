@@ -2,7 +2,7 @@
 
 - **Severity:** Medium. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
 - **Kind:** Needs decision.
-- **Added:** 2026-12-01, from round 1 of the review of `calummoore/perf-follow-ups-uoil`: the blocked wider fix of findings 2, 4, 8, 9, 11, 12, and 14.
+- **Added:** 2026-12-01, from round 1 of the review of `calummoore/perf-follow-ups-uoil`: the blocked wider fix of findings 2, 4, 8, 9, 11, 12, and 14. Updated on 2026-12-02 on the branch `calummoore/element-inspection-answered-follow-ups-b9o4`: new **Related** links name the item of the merge step and the item of older text errors.
 - **Location:** `skills/plans/references/follow-up-items.md` in the shared skills repository `Firna-AI/skills`, its section "Writing an item" and point 2 of the prompt in "Checking new items". Also `skills/plans/templates/follow-up.md` in the same repository.
 - **Reason:** The fix changes the shared `plans` skill in `Firna-AI/skills`, which every repository that uses the skills follows.
 
@@ -79,5 +79,7 @@
   - [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md): the same class. Its option B lists the items that cite a changed protocol section, as option D here does for any changed file.
   - [decision-test-waits-before-measuring.md](./decision-test-waits-before-measuring.md): the same class, item claims that their source does not back. There, two items asked the user about the probe cap before anyone counted the bytes of their fixes.
   - [follow-up-text-errors-2026-12-01.md](./follow-up-text-errors-2026-12-01.md): the same cause. The runbook gives no main-preview release time for `mokly-build-v11`, which its option A adds.
+  - `plans/follow-ups/merge-step-misses-moved-pointers.md`: a shared approach. Its option C lists, after each merge commit, the lines that the merging branch changed and that name a file that the merge changed, as option D here lists the items whose **Location** names a file that a change edits.
+  - `plans/follow-ups/follow-up-text-errors-2026-12-02.md`: the same class. It records lines and facts that later changes moved or made wrong in open items. Option D here would list those of its items whose **Location** names the changed file. Its **Wider fix** names option D here.
 - **Recommendation:** C. The new writing rule gives the extended check the conditions that it compares with each source.
 - **Action:** ask the user, because C changes the shared skills of every repository that uses them.

@@ -7,7 +7,9 @@
   finding 2, "Authored file copies delay shutdown". The check of that day
   confirmed it with the severity Medium, not High. Updated 2026-11-23 for the
   route gate and the removed generated gzip copy of the second review fix
-  round.
+  round. Updated on 2026-12-02 on the branch
+  `calummoore/element-inspection-answered-follow-ups-b9o4`: a new **Related**
+  link names the item of the flaky deadline test.
 - **Location:** `crates/mokly-server/src/authored_assets.rs`
   (`AuthoredAssets::reserve`, `AuthoredRequest::admit`, and
   `AuthoredRecord::gzip`), `crates/mokly-server/src/work_delivery.rs`
@@ -209,6 +211,10 @@
     `JsonBody::temporary_response` to the store body types, so do the two
     together or in order.
   - [sidecar-limit-named-core-count.md](./sidecar-limit-named-core-count.md): the same class. The **Terms** entry "Worker permit" here uses the name "core count", which that item replaces.
+  - `plans/follow-ups/flaky-server-deadline-test-drops-mock.md`, the same code:
+    both depend on what `Workers::stop` waits for. Its option B makes the
+    permit wait cover every handle of a preview render, and option D here
+    stops the wait for abandoned file work. Design the two together.
 - **Recommendation:** B. It covers the full job, including the detached gzip
   encode that the runtime drop waits for, and its owner can pass
   `Workers.closed`, so no CLI change is needed. A regression test can pass a
