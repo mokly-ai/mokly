@@ -1,5 +1,7 @@
 //! SQL lifecycle constraints, idempotency and collection fencing.
 
+use std::slice;
+
 use chrono::{Duration, Utc};
 use mkc_domain::blob::BlobKey;
 use mkc_store_interface::publication::{PublicationFailure, PublicationState};
@@ -28,9 +30,15 @@ fn queries_enforce_monotonic_state_immutable_files_and_content_lifetimes() {
             assert!(!q.ready_publication(upload.id, Changes::NoComparison)?);
             assert!(q.validate_publication(upload.id, &metadata)?);
             assert!(!q.validate_publication(upload.id, &metadata)?);
-            q.insert_blob(&blob)?;
-            q.insert_publication_file(&file)?;
-            assert_eq!(q.blob(project.id, &blob.key.hash)?.unwrap().ref_count, 1);
+            q.reserve_blobs(slice::from_ref(&blob))?;
+            q.insert_publication_files(slice::from_ref(&file))?;
+            assert_eq!(
+                q.project_blobs(project.id, slice::from_ref(&blob.key.hash))?
+                    .pop()
+                    .unwrap()
+                    .ref_count,
+                1
+            );
             assert!(!q.mark_blob_deleting(&blob.key)?);
             assert!(q.ready_publication(upload.id, Changes::NoComparison)?);
             assert!(!q.fail_publication(upload.id, PublicationFailure::Internal)?);
@@ -54,7 +62,13 @@ fn queries_enforce_monotonic_state_immutable_files_and_content_lifetimes() {
             );
             assert!(q.expire_publication(upload.id, Utc::now())?);
             q.delete_publication_files(upload.id)?;
-            assert_eq!(q.blob(project.id, &blob.key.hash)?.unwrap().ref_count, 0);
+            assert_eq!(
+                q.project_blobs(project.id, slice::from_ref(&blob.key.hash))?
+                    .pop()
+                    .unwrap()
+                    .ref_count,
+                0
+            );
             assert!(q.latest_publication(project.id, "feature")?.is_none());
             assert!(q.mark_blob_deleting(&blob.key)?);
             assert!(!q.delete_blob_record(&BlobKey {

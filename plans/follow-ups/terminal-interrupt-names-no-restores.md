@@ -38,7 +38,12 @@
 - **Root question:** Which queued work must the first interrupt stop?
 - **Options:**
   - **A.** Change "queued renders" to "queued renders and capture restores".
-    The code meets it today. Effort: Small.
+    The code meets it today, except the head read of `same_document` in
+    `crates/mokly-static/src/comparison_files.rs`: the comparison output of
+    `build` can start that capture restore after the first interrupt. So A
+    waits for option D or E of
+    `plans/follow-ups/marker-reads-head-twice.md`, which adds the check.
+    Effort: Small.
   - **B.** Change it to "every queued job that has not started". Cost: the code
     does not meet it today, because render-key jobs run without a check. It
     needs option C of `plans/follow-ups/ordered-stream-jobs-skip-cancel-check.md`
@@ -56,7 +61,13 @@
     its option C.
   - `plans/follow-ups/build-sigterm-exit-delay.md`: the same interrupt rule and
     the same cause, build work that continues after a stop signal.
-- **Recommendation:** A. It names the restores that the code already stops,
-  and B can follow when the schedulers check every job.
+  - `plans/follow-ups/marker-reads-head-twice.md`: the same cause. The head
+    read of `same_document` in `crates/mokly-static/src/comparison_files.rs`
+    can start a capture restore after the first interrupt. Option A here
+    waits for its option D or E, which adds the check.
+- **Recommendation:** A, after option D or E of
+  `plans/follow-ups/marker-reads-head-twice.md`. It names the restores that
+  the code stops once that fix checks the head read of `same_document`, and
+  B can follow when the schedulers check every job.
 - **Action:** ask the user, because the change rewords a requirement in a
   protocol doc.

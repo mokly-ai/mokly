@@ -76,8 +76,6 @@
 - **Previous examples:** PR #223 kept a component's usage lists only in its
   parent detail, the same class of copy in the entry details.
 - **Related:**
-  - [skip-equal-before-snapshots.md](./skip-equal-before-snapshots.md): it
-    also needs a new index number. One release can carry both.
   - [index-room-under-file-ceiling.md](./index-room-under-file-ceiling.md):
     a shared fix. Its option C moves `controls`, `propSchema` and `props`
     out of the index, which also removes the variant copies of this item.

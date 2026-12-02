@@ -29,6 +29,7 @@
             "resources": [],
             "rules": []
           },
+          "sameDocument": true,
           "state": "unchanged",
           "usage": {
             "instances": [],

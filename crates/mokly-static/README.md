@@ -9,7 +9,7 @@ by publish. It reads documents from `mokly-graph` and comparison results from
 ## Responsibilities
 
 - Write every shell route, current detail, document, and reached resource.
-- Capture comparison documents, resources, removed records, and preview metadata.
+- Write the before generation, removed records, and preview metadata.
 - Insert bounded frame probe metadata into current document heads.
 - Validate package module requests against the exact browser inventory.
 - Compute deterministic deployment identities and finalize the ownership marker.
@@ -39,21 +39,34 @@ optional upload metadata. Ready Changes supplies the base commit, the
 generation root, detail-root reasons, each view's state, ignore ids, and
 evidence, the base side, workspace lists, and removed records from the same
 comparison result. The review result and the change snapshot stay private; no
-generation file holds them. Both pinned graph sides supply immutable documents
-and resources. Removed details carry their historical snapshot ID and content
-id. Removed page and document previews carry typed preview metadata.
+generation file holds them. The generation omits repeated before documents
+under the [before side rule](../../docs/protocol/mokly-comparison-serving.md#before-side-of-a-build).
+It keeps the documents that before documents embed or removed previews read.
+It uses the same MIME lookup as Serve and Mokly Cloud when it scans copied
+public files for embeds. The scan includes files with unknown types and skips
+types such as stylesheets and raster images that cannot embed documents.
+Every before resource stays. The after pane and a marked before pane read the
+current document from `static/mokly-generated/`. See the
+[pane contract](../../docs/protocol/mokly-comparison-panes.md#presentation).
+Removed details carry their historical snapshot ID
+and content id. Removed page and document previews carry typed preview metadata.
 `mokly_compare::projection_removed` owns these records, details, and metadata.
 The caller uses its shared workspace initializer for removed visual details
 before applying the comparison workspace projection.
 Each generation also holds a copy of each viewer face that the output
 delivers, at `snapshots/mokly-viewer/fonts/`, where the unchanged face address
 of a snapshot document resolves; the copies join the generation identity.
-The writer fills a private pending directory within the stage and moves it to the
-generation's digest path with one exclusive rename. Deployment identity uses the
-recorded digests. Disabled or unavailable Changes writes no generation. Both
-states remain explicit in the index.
+The writer fills a private pending directory within the stage. It hashes the
+files in that directory to name the generation, then moves the directory to
+that path with one exclusive rename. Deployment identity uses the recorded
+digests. Disabled or unavailable Changes writes no generation. Both states
+remain explicit in the index.
 Assembly trusts the typed index and detail records from the same build.
 Publication takes its base ref and commit from that same result.
+Assembly projects the workspace of each current detail as one task on the
+render workers, so the base views that different details read render at the
+same time. It applies the results in path order and returns the error of the
+earliest failed path.
 
 `OutputTransactions` implements `dyn Transactions` over injected `Files` and
 `mokly_platform::rename::Rename` boundaries. It accepts missing, empty, or owned output.
@@ -130,8 +143,15 @@ exercise retained recovery bytes through debug-only fault adapters.
   into the private stage.
 - [`src/assembly_views.rs`](./src/assembly_views.rs) renders the planned
   documents through the ordered stream and writes them in route order.
+- [`src/comparison_details.rs`](./src/comparison_details.rs) applies the
+  comparison evidence and projects the workspace of every current detail on
+  the render workers.
 - [`src/changes.rs`](./src/changes.rs) defines `ChangeState`, the retained
   comparison state that assembly reads.
+- [`src/comparison_files.rs`](./src/comparison_files.rs) writes the before
+  side and marks eligible views with equal render bytes before detail ids are set.
+  The writer keeps candidate documents in a bounded buffer and uses scratch
+  space in the private stage when the buffer fills.
 - [`src/transaction.rs`](./src/transaction.rs) defines `Transactions`,
   `Transaction`, and `OutputTransactions`, which reserve output, open the stage,
   and install or recover the output directory.

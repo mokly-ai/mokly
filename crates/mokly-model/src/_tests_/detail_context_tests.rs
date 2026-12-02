@@ -74,6 +74,7 @@ fn identity_deployment_revision_kind_and_view_order_are_fenced() {
                 state: None,
                 ignored_ids: None,
                 resource_evidence: None,
+                same_document: None,
             })
             .collect(),
         workspace: None,

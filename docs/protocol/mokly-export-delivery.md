@@ -112,10 +112,11 @@ responses. Use `Vary: Origin` when selecting an allowed origin dynamically. No
 wildcard CORS, cookies, authorization headers, or credentials are used; clients
 fetch with `credentials: "omit"`. CORS is unnecessary for same-origin reads.
 The [shell delivery fences](./mokly-shell-delivery.md#fetch-and-fences)
-own the client side. Removed-preview and comparison HTML beneath a
-generation's `snapshots/before/` and `snapshots/after/` trees is fetched and
-validated by the viewer rather than loaded as a frame URL; it needs the same
-CORS and `nosniff` headers and a `text/html` MIME type.
+own the client side. The viewer fetches and validates the removed-preview and
+comparison HTML beneath a generation's `snapshots/before/` tree, and the
+current documents that comparison panes present. A preview or a pane never
+loads that HTML as a frame URL. That HTML needs the same CORS and `nosniff`
+headers and a `text/html` MIME type.
 
 ## Static Navigation
 
@@ -165,21 +166,26 @@ fallback.
 
 ## Static Comparisons
 
-Each build with Changes packages one complete comparison, with every
-before and after document, the removed entries' details, the removed
-previews, and the transitive resources under one generation root:
+Each build with Changes packages one complete comparison. Its generation
+holds the before documents and resources that the
+[before side rule](./mokly-comparison-serving.md#before-side-of-a-build)
+keeps, the removed entries' details, and the removed previews under one
+generation root:
 
 ```text
 mokly-viewer/diffs/generations/<generation>/
 ```
 
-The generation keeps the snapshot document bytes and the relative snapshot
-paths of the comparison unchanged. It holds no review file.
+Under the [generation rule](./mokly-comparison-serving.md#generation-and-serving),
+the after side reads the current documents under `static/mokly-generated/`.
+The generation keeps the before snapshot bytes and their relative paths
+unchanged. It holds no review file.
 
 The index's `comparisonUrl` names this immutable root directly. A selected
-diff loads only the snapshot documents that it shows, resolved against that
-root; the comparison's view states and evidence come from the selected
-entry's detail. An opened removed entry loads its detail and its historical
+diff loads only the documents that it shows. It resolves each before document
+against that root and each current document against the source origin root.
+The comparison's view states and evidence come from the selected entry's
+detail. An opened removed entry loads its detail and its historical
 documents from the same root. A static build needs no selection endpoint and
 requests no generation root; Serve keeps its selection endpoint.
 

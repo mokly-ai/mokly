@@ -70,11 +70,11 @@
     - The classification id hashes the review, the snapshot record, and the
       head generation key, at `changes_execution.rs:133` to line 143.
       `crates/mokly-server/src/changes.rs:187` puts it in `comparisonUrl`.
-    - A static build names its generation from its files, at
-      `crates/mokly-static/src/comparison_output.rs:67`. Serve captures
-      snapshots on demand, so it hashes the classification inputs instead.
-      On 2026-11-30, #629 moved that naming to `PendingComparison::finish`,
-      at `crates/mokly-static/src/stage_writer.rs:175`.
+    - A static build names its generation from its files, in
+      `PendingComparison::finish` at
+      `crates/mokly-static/src/stage_writer.rs:183`, where #629 moved that
+      naming on 2026-11-30. Serve captures snapshots on demand, so it hashes
+      the classification inputs instead.
   - The purpose of the salt:
     - The recipe rules give each incomplete compilation a fresh identity at
       each compile. Then the binary never reuses the definitions of an earlier
@@ -227,7 +227,7 @@
       This item does not decide whether that sentence needs new words.
     - Only Serve keeps view comparisons, in memory. A disk cache was rejected,
       because it adds persistent state beyond one process. Source:
-      [View Comparison Reuse](../../docs/protocol/mokly-comparison-serving.md#view-comparison-reuse).
+      [View Comparison Reuse](../../docs/protocol/mokly-comparison-reuse.md).
     - User decision of 2026-11-21: keep the product identity unchanged. Tests
       check the comparison root for stability and stage transitions within
       each process. They compare its named content across processes, with

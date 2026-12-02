@@ -1,5 +1,7 @@
 //! Parent deletion through the same Store boundary that API services use.
 
+use std::slice;
+
 use mkc_domain::blob::{BlobHash, BlobKey};
 use mkc_store_interface::blob::{Blob, PublicationFile};
 use mkc_store_interface::build_state::BuildState;
@@ -38,15 +40,15 @@ fn delete_published_parent(organization: bool, expired: bool) {
             q.start_build(build.id, &a)?.unwrap();
             assert!(q.mint_build_grant(&g)?);
             q.insert_publication(&p)?;
-            q.insert_blob(&blob)?;
-            q.insert_publication_file(&PublicationFile {
+            q.reserve_blobs(slice::from_ref(&blob))?;
+            q.insert_publication_files(slice::from_ref(&PublicationFile {
                 publication_id: p.id,
                 project_id: f.project.id,
                 path: "index.html".into(),
                 key: blob.key.clone(),
                 size: blob.size,
                 content_type: blob.content_type.clone(),
-            })?;
+            }))?;
             assert!(q.mark_blob_stored(&blob.key)?);
             assert!(q.ready_publication(p.id, Changes::NoComparison)?);
             assert!(q.consume_build_grant(g.id, p.id, &|| f.now)?);
@@ -83,7 +85,13 @@ fn delete_published_parent(organization: bool, expired: bool) {
             assert!(q.build_grant(&g.token_digest)?.is_none());
             assert!(q.publication(p.id)?.is_none());
             assert!(q.publication_files(p.id)?.is_empty());
-            assert_eq!(q.blob(f.project.id, &blob.key.hash)?.unwrap().ref_count, 0);
+            assert_eq!(
+                q.project_blobs(f.project.id, slice::from_ref(&blob.key.hash))?
+                    .pop()
+                    .unwrap()
+                    .ref_count,
+                0
+            );
             Ok(())
         }))
         .unwrap();

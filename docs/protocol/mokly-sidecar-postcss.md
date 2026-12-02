@@ -198,7 +198,7 @@ distinct witnessed version of the current generation, including configuration
 reads of earlier stylesheet requests in that generation. A new generation
 drops the witnesses of earlier generations. A reused result keeps its
 witnesses, also after its worker is replaced or disposed. Conflicting versions
-use the static build's [input-change outcome](./mokly-export.md).
+use the static build's [input-change outcome](./mokly-export-fingerprint.md).
 
 The core keeps each observed read that maps through the side's source root or
 selected dependency roots, including a read that no plugin declares as a
@@ -247,4 +247,4 @@ separate isolation and input-domain contract.
 ## Related Docs
 
 - [Sidecar transport and lifecycle](./mokly-sidecar.md).
-- [Static build fingerprints](./mokly-export.md).
+- [Static build fingerprints](./mokly-export-fingerprint.md).

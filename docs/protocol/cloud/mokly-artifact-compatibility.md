@@ -107,24 +107,24 @@ file names; the index records carry them. Envelope unknown fields fail; marker
 unknown fields are ignored.
 
 Require an object root before probing its artifact version; positional arrays
-are invalid bundles, including arrays that begin with a version number.
-Check an artifact version before its typed body or paths. The receiver
-accepts only envelope 3, marker 3 and index 9. Every other
-envelope or index version, and every marker version other than 3, returns
-HTTP 426 `upload-unsupported-version`, with the artifact kind in the typed
-error. The API reason and data shape are in
-[REST API](./rest-api.md#reason-catalogue). SemVer syntax is independent;
-a producer version string never authorizes a different schema.
+are invalid bundles, including arrays that begin with a version number. Check an
+artifact version before its typed body or paths. The receiver accepts only
+envelope 3, marker 3 and index 9. Every other envelope, marker or index version
+returns HTTP 426 `upload-unsupported-version`, with the artifact kind in the
+typed error. The API reason and data shape are in
+[REST API](./rest-api.md#reason-catalogue). SemVer syntax is independent; a
+producer version string never authorizes a different schema.
 
 Decision: the envelope 3 and index 9 gates are the only version gates, and the
-receiver has no `moklyVersion` floor. These gates already answer
-426 to every earlier producer: releases up to 0.16 write envelope 2, and 0.17
-writes index 8. Rejected: a floor at 0.18.0, because it refuses no extra
-producer; a separate gate for each detail and preview file, because the
-[content check](../mokly-upload-validation.md#catalogue-content) already
-checks each detail version, and the receiver parses no preview file; and
-accepting only the workspace version, because it refuses compatible published
-releases.
+receiver has no `moklyVersion` floor. These gates already answer 426 to every
+earlier producer: releases up to 0.16 write envelope 2, and 0.17 writes index 8.
+Rejected: a floor at 0.18.0, because it refuses no extra producer; a separate
+gate for each detail and preview file, because the
+[content check](../mokly-upload-validation.md#catalogue-content) already checks
+each detail version, and the receiver parses no preview file; and accepting only
+the workspace version, because it refuses compatible published releases. A
+layout change of a comparison generation keeps both gates, under the
+[layout rule](../mokly-format-versions.md#comparison-generation-layout).
 
 ### Ownership Schema 3 Boundary
 

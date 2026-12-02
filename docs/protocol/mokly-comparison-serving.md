@@ -3,24 +3,33 @@
 ## Generation And Serving
 
 A comparison generation is an immutable set of files under
-`mokly-viewer/diffs/generations/<generation>/`: `entries/<entry path>.json`,
-the entry detail of each removed entry under
-the [shell delivery contract](./mokly-shell-delivery.md#entry-detail); the
-removed previews of the [removed previews contract](./mokly-removed-previews.md);
-and the before and after snapshots with their transitive resources at the
-paths of the [artifact path contract](./mokly-artifact-paths.md). It holds no
-review file: the index and the entry details carry the comparison's public
-facts under the
+`mokly-viewer/diffs/generations/<generation>/`. A generation of `build` holds
+the entry detail of each removed entry at `entries/<entry path>.json` under the
+[shell delivery contract](./mokly-shell-delivery.md#entry-detail), the removed
+previews of the [removed previews contract](./mokly-removed-previews.md), and
+its [before side](#before-side-of-a-build) at the paths of the
+[artifact path contract](./mokly-artifact-paths.md). It holds no after
+snapshot. The after pane of its comparison reads the current document. A
+selected generation of Serve holds the before and after snapshots with their
+transitive resources.
+Decision: `build` writes no after snapshot and no repeated before snapshot,
+because each one repeats a current document of the same build. Serve keeps
+both sides, because it holds them only in memory, and its current documents
+can change while a comparison is open. Keeping these snapshots, compressing
+the upload as one stream, and assembling pages in the cloud's edge worker were
+rejected, because the build output still repeats each page.
+No generation holds a review file. The index and the entry details carry the
+comparison's public facts under the
 [comparison contract](./mokly-comparison.md#review-result-v8-and-snapshot-v4).
 A file of a generation never changes after it is written or captured. Generation files
 carry no deployment id and no revision: a removed entry's detail carries its
 `detailId` and `snapshotId` instead, so one comparison gives the same bytes in
 every build and in every Serve process. The generation name hashes the files
-as they are. Every generation route answers GET and HEAD with
-`X-Content-Type-Options: nosniff`; snapshot documents are `text/html`. In
-Serve the generation root, the URL that ends with `<generation>/`, answers GET
-and HEAD with 204 and no body while the generation is retained. The files of a
-generation never change, so Serve sends them with
+that the generation holds, as they are. Every generation route answers GET and
+HEAD with `X-Content-Type-Options: nosniff`; snapshot documents are
+`text/html`. In Serve the generation root, the URL that ends with
+`<generation>/`, answers GET and HEAD with 204 and no body while the generation
+is retained. The files of a generation never change, so Serve sends them with
 `Cache-Control: private, max-age=31536000, immutable`. The root's 204 answer
 stays `no-store`. A static build writes no file for the root, and its shell
 never requests it.
@@ -45,9 +54,37 @@ under the [base lifetime rule](./mokly-base-preparation.md#serve-base-lifetime).
 An old capture held by in-flight work can overlap a new
 classification's capture. These bounds are separate, not a process memory limit.
 A route whose generation is gone returns 404
-and never redirects or starts work. The shell derives every snapshot and
-preview URL from the generation root and the entry's path; no descriptor and
-no second pointer exists.
+and never redirects or starts work. The shell derives every pane and preview
+URL from the entry's path and from the generation root, or from the source
+origin root for a [pinned pane](./mokly-comparison-panes.md#presentation) that
+presents a current document. No descriptor and no second pointer exists.
+
+### Before Side Of A Build
+
+A generation of `build` holds no before snapshot of a document in two cases. In
+both cases, the before bytes of the document equal its current document without
+the [frame probe](./mokly-frame-probe.md#publication-boundary) script, template,
+and link attributes. The first case is the document of a view that carries
+`sameDocument: true` under the
+[entry detail rule](./mokly-shell-delivery.md#entry-detail). The second case is
+the document of a current page or Markdown document whose entry has the same
+path on both sides. A before snapshot stays when any before document or copied
+public file embeds it through `iframe[src]`, `frame[src]`, `object[data]`, or
+`embed[src]`, also inside a `srcdoc` document. It also stays when the preview
+of a removed entry reads it. Decision: an embedded document keeps its before
+snapshot, because a nested frame of a before pane loads it as a frame URL on
+the before side. The current document would show the current resources there.
+
+A moved or case-renamed entry keeps every before snapshot, because both cases
+need the same path on both sides. Decision: the rule does not pair the two
+paths of a move, because moves are rare, so their snapshots cost little.
+
+The generation holds every stylesheet, asset, and public file that a before
+document reaches, also when it holds no snapshot of that document. It also holds
+the viewer's two faces under `snapshots/mokly-viewer/fonts/`. Decision: the
+build skips no equal before resource, because a before stylesheet resolves its
+`url()` and `@import` addresses on the before side, and no viewer or host can
+redirect a request that a stylesheet makes.
 
 ## Serve
 
@@ -108,8 +145,10 @@ A capture is a bounded store of one side's rendered views. A later read of a
 kept view restores it without a render. Each preparation of a base side
 captures it, in Serve, `build`, and `publish`. A Serve classification that
 reuses the kept base captures nothing again. `build` and `publish` also
-capture the head side once, during the build check. Changes, the output, and
-the comparison output read that head capture. Each side's capture has its own
+capture the head side once, during the build check. Changes and the output
+read that head capture. The comparison output reads the base capture, and the
+head capture of each view that it compares byte for byte. Each side's capture
+has its own
 256 MiB bound beside the render cache.
 Decision: the head has its own capture, so a later read restores each kept
 head view without a render. A larger render cache, bounded render batches, and
@@ -171,62 +210,22 @@ sidecar.
 
 ## View Comparison Reuse
 
-Serve keeps the view comparisons of one classification, its last accepted
-classification, for the
-[proven view reuse](./mokly-changes-serving.md#proven-view-reuse) of the next
-classification. A classification is accepted when Serve has published its
-`ready` state and no replacement or shutdown has cancelled the classification.
-Each accepted classification replaces the kept comparisons with its own. A
-failed, cancelled, or superseded classification leaves them unchanged. `build`
-and `publish` keep no view comparison and compare every view.
-Decision: only Serve keeps view comparisons, in memory. A cache on disk or one
-shared across commands was rejected, because it adds persistent state beyond
-one Serve process.
-Decision: a failed or cancelled classification keeps the earlier comparisons.
-Keeping them with the published Changes state was rejected, because an
-`unavailable` state would drop them, and the next classification would compare
-every view again.
-
-Reuse never changes output. A classification that reuses comparisons
-publishes the same bytes as a full comparison of the same inputs: the index,
-the entry details, the generation files, and the snapshots. It reports the
-same Changes, moved, and ignored-only counts, the same warnings, and the same
-failure diagnostics. Reuse changes no cancellation, publication, or capture
-rule of this page.
-
-The kept comparisons hold no document, no document tree, no resource bytes,
-and no usage. They keep no base capture, no render generation, and no base
-cache lease alive. Serve compares every view in full when it keeps no
-comparison. It also compares every view in full when the base commit, the
-selected base reference, the adopted configuration, or an effective comparison
-setting differs from that of the kept comparisons.
-
-The kept comparisons and the comparisons that each running classification
-collects share one fixed byte bound of at most 32 MiB. A cancelled
-classification that still drains counts too. A comparison that several of them
-share counts once. The collected comparisons never pass the bound. A
-classification whose comparisons do not fit still publishes its complete
-output. When Serve accepts it, Serve keeps no comparison, and the next
-classification compares every view in full. This bound is separate from the
-comparison store, the base captures, and the render cache.
-Decision: the bound is a fixed byte count of at most 32 MiB, one eighth of the
-render cache bound. A limit on the number of views was rejected, because it
-does not bound bytes.
-Decision: comparisons that do not fit are not kept at all. Keeping the views
-that fit, or the earlier comparisons, was rejected, because Serve keeps either
-every comparison of its last accepted classification or none.
+The view comparisons that Serve keeps between classifications follow the
+[view comparison reuse contract](./mokly-comparison-reuse.md).
 
 ## Build And Publish
 
 `build` writes one complete comparison into the output directory unless
 `--no-changes` is given: it resolves the merge base once, renders both
 sides through the render graph, classifies every entry and view, and writes
-the generation beside the index, whose `comparisonUrl` names it and whose
-`changesStatus` is `ready`. A static host serves the generation as plain
-files. The [static delivery contract](./mokly-export-delivery.md) owns the
-hosting rules, and a generation URL is never rewritten to another generation.
-The viewer fetches and validates snapshot documents under the generation and
-presents them in script-disabled frames; it never loads them as frame URLs.
+the generation of the before side beside the index, whose `comparisonUrl`
+names it and whose `changesStatus` is `ready`. The after pane reads the
+current document. A static host serves the generation as plain files. The
+[static delivery contract](./mokly-export-delivery.md) owns the hosting rules,
+and a generation URL is never rewritten to another generation. The viewer
+fetches and validates each pane and preview document and presents it in a
+script-disabled frame. A pane or a preview never loads its document as a frame
+URL.
 
 A base whose sources fail the current validation makes Changes unavailable:
 the build completes with

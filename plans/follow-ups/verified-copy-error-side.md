@@ -5,7 +5,7 @@
 - **Added:** 2026-11-30, from the branch `calummoore/parallel-rendering-rpdj`, round 2 review, finding 14, "Copy failures name the source path".
 - **Location:**
   - `crates/mokly-source-interface/src/stream.rs:50-62`: `copy_verified` maps an output write failure to `SourceError::Io { operation: "write resource", path: <input path> }`.
-  - `crates/mokly-static/src/stage_writer.rs:67-97`: `write_stream`, which copies a public file into the stage with `copy_verified` at line 84.
+  - `crates/mokly-static/src/stage_writer.rs:68-95`: `write_stream`, which copies a public file into the stage with `copy_verified` at line 82.
   - `crates/mokly-static/src/error.rs:218`: the build reports it as "source capture failed".
   - `crates/mokly-graph/src/asset_delivery.rs:45-50`: `AssetRead::copy_to`, which Serve uses and which calls `copy_verified`.
   - Option C also changes the stream wrappers and callers: `crates/mokly-cli/src/cancelled_stream.rs:21`, `crates/mokly-compare/src/base_reader.rs:94`, `crates/mokly-source-interface/src/range_evidence.rs:76`, and `crates/mokly-render/src/physical_inputs.rs:79`.

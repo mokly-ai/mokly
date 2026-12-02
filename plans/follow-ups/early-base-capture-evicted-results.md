@@ -93,10 +93,10 @@
   - By line 23 of that page, memory use stays bounded independently of
     repository size. By line 187 to line 189, each early render ends before its
     classification ends.
-  - By `docs/protocol/mokly-comparison-serving.md:41` to line 46, the base
-    capture has its own 256 MiB bound beside the render cache. By line 133 to
-    line 137, the capture window takes the smaller of the worker count and the
-    sidecar capacity. The decision at line 143 to line 145 rejected a larger
+  - By `docs/protocol/mokly-comparison-serving.md:50` to line 55, the base
+    capture has its own 256 MiB bound beside the render cache. By line 174 to
+    line 176, the capture window takes the smaller of the worker count and the
+    sidecar capacity. The decision at line 184 to line 186 rejected a larger
     window for cached views, because an eviction can make one render again
     beyond the capacity.
 - **Measured evidence:** The measurements of 2026-11-21 gave these values. This
@@ -240,7 +240,7 @@
   - A pin only near the capture cursor, with no admission. Results that complete
     far ahead are the evicted ones, so it fails the goal.
   - A capture out of route order. It can change which views a full capture bound
-    keeps, and the window at `docs/protocol/mokly-comparison-serving.md:135`
+    keeps, and the window at `docs/protocol/mokly-comparison-serving.md:174`
     uses route order.
   - Early renders inside the capture window. The decision at
     `docs/protocol/mokly-base-preparation.md:79` and line 80 rejected it,
@@ -248,7 +248,7 @@
   - Change nothing. It keeps the re-reads that the user deferred to this item.
 - **Assumptions:** All options share these, unless a line says otherwise.
   - Output stays equal, and a compact restore stays a correct fallback. Source:
-    `docs/protocol/mokly-comparison-serving.md:153` and `cache.md:69`.
+    `docs/protocol/mokly-comparison-serving.md:192` and `cache.md:69`.
   - Early renders start at once, and between one and the sidecar capacity run.
     The capture takes each result at the view's turn. Source:
     `docs/protocol/mokly-base-preparation.md:72` to line 78.
@@ -264,7 +264,7 @@
     4 on `main`. Measure the busy time of each pool thread, and the waits for
     running early renders. Repeat cold pairs, because the pairs differ in sign.
   - A wider window for jobs that need no sidecar changes the decision at
-    `docs/protocol/mokly-comparison-serving.md:145`, so it needs a user decision.
+    `docs/protocol/mokly-comparison-serving.md:184`, so it needs a user decision.
 - **Wider fix:** D. It removes the class by structure, because the handoff no
   longer depends on an entry that the cache can evict. A also bounds the lead
   for every early-render window, but other cache pressure can still evict.
@@ -273,6 +273,9 @@
   `eviction_after_key_probing_renders_the_missing_input_and_keeps_exact_bytes`
   in `crates/mokly-graph/src/_tests_/prefetch_eviction_tests.rs` covers it.
 - **Related:**
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its
+    option B deletes the `prefetch_tasks` default body that option A here
+    edits.
   - `plans/follow-ups/restore-decoder-charge.md` records that compact restores
     run uncharged. Each extra restore of this item is one such restore. Neither
     fix replaces the other.

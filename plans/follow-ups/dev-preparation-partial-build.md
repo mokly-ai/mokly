@@ -99,6 +99,11 @@
   runtime output list for every package. E also covers every root-build stage,
   but changes the recorded build trigger.
 - **Previous examples:** None found.
+- **Related:**
+  - [mixed-case-public-html.md](./mixed-case-public-html.md): another part of
+    the same file, `crates/mokly-server/src/assets.rs`, whose `content_type`
+    at line 139 that item can move to a shared function. There is no shared
+    cause or fix, so neither item waits for the other.
 - **Recommendation:** B. It detects incomplete runtime output under the existing
   dev-preparation requirement. Its wider package-build work affects effort, not
   approval. The record first recommended D.

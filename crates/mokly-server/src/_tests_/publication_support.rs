@@ -61,6 +61,7 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
                     state: None,
                     ignored_ids: None,
                     resource_evidence: None,
+                    same_document: None,
                 },
                 DetailView {
                     viewport: desktop.viewport,
@@ -69,6 +70,7 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
                     state: None,
                     ignored_ids: None,
                     resource_evidence: None,
+                    same_document: None,
                 },
             ],
             resource_evidence: None,
