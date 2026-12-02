@@ -245,7 +245,7 @@ pub(super) fn classified(
                         resources: vec![],
                     },
                     same_document: current.is_some_and(|&(_, _, other)| other == html),
-                    before_frames: framed.contains(&path),
+                    before_embed_markup: framed.contains(&path),
                 }],
             }
         })

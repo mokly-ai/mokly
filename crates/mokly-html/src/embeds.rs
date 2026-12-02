@@ -1,4 +1,5 @@
-//! Elements that load another document into the document that holds them.
+//! Elements that decide which documents a document loads: the elements that load
+//! another document, and the `base` element, which sets the address that they load.
 
 use crate::tree::{self, Node};
 
@@ -13,10 +14,13 @@ pub fn source_attribute(name: &str) -> Option<&'static str> {
     }
 }
 
-/// Whether any element of the tree, region children included, can load
-/// another document, through its source attribute or an `srcdoc` document.
-pub fn holds_embedding_element(nodes: &[Node]) -> bool {
-    tree::walk(nodes).any(
-        |node| matches!(node, Node::Element(element) if source_attribute(&element.name).is_some()),
-    )
+/// Whether any element of the tree, region children included, can load another
+/// document, through its source attribute or an `srcdoc` document, or is a
+/// `base` element. A reader that follows embedded documents finds no target and
+/// no address that it cannot resolve in a tree without such an element.
+pub fn holds_embed_markup(nodes: &[Node]) -> bool {
+    tree::walk(nodes).any(|node| {
+        matches!(node, Node::Element(element)
+            if element.name == "base" || source_attribute(&element.name).is_some())
+    })
 }

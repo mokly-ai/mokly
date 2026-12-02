@@ -114,13 +114,13 @@ three paths, decided before any read:
 
 - **Write:** the route is not an equal document under those rules. The
   writer renders it, collects its embedded routes, and writes it.
-- **Inspect:** the route is an equal document with `before_frames`. The
+- **Inspect:** the route is an equal document with `before_embed_markup`. The
   writer renders it and collects its embedded routes. It writes it when an
   earlier document embeds it, and defers it with its bytes otherwise, as
   workspace 443 does.
-- **Skip:** the route is an equal document without `before_frames`. The
+- **Skip:** the route is an equal document without `before_embed_markup`. The
   writer reads nothing and defers the route without bytes. It holds no
-  frame element, so it embeds nothing.
+  frame element and no `base` element, so its scan would find nothing.
 
 At the end the writer writes each deferred route that a before document or an
 authored public HTML file embeds. It renders a deferred route without bytes at
@@ -191,7 +191,7 @@ These are my calls, made on 2026-12-02 under the decision test.
    option D the parallel reads cover only the Write and Inspect paths and the
    deferred routes that a document embeds.
 5. One list names the elements that load another document:
-   `crates/mokly-html/src/embeds.rs`. The comparison computes `before_frames`
+   `crates/mokly-html/src/embeds.rs`. The comparison computes the frame fact
    from it, and the embed collector of workspace 443 reads its attributes from
    it. So the flag can never miss an element that the collector follows. The
    collector of workspace 443 had grown to `frame` while this plan was
@@ -212,6 +212,17 @@ These are my calls, made on 2026-12-02 under the decision test.
    later path. Both are true errors. Each path then stays decided before any
    read, which the parallel reads of the follow-up item need. Finding 1 of
    review round 1 raised it on 2026-12-02.
+8. The frame fact also counts the `base` element, and its name becomes
+   `before_embed_markup` (it was `before_frames`). Since workspace 443's
+   review round 2 (`24f0d70da`), the scan keeps every before snapshot when a
+   `<base href>` cannot be resolved, also in a document without a frame
+   element. So the writer must read every equal document with a `base`
+   element, and option D then keeps the output of workspace 443 in every
+   case. A `base` element is not a frame, so the field has a new name, and
+   `holds_embedding_element` of `crates/mokly-html/src/embeds.rs` becomes
+   `holds_embed_markup`. None of the 6,868 current pages of Conductive #709
+   holds a `base` or a frame element, so the change renders nothing there.
+   The orchestrator approved it on 2026-12-02.
 
 ## Decisions
 
@@ -351,7 +362,10 @@ question, and moved the wider fix from E to F. Its report is
 ## Milestone 1: Documentation and protocol
 
 Depends on: 4, and the merge of workspace 465 or the orchestrator's order of
-the two branches
+the two branches. The orchestrator's order (2026-12-02): the branch that
+merges second writes the sentence on the page that `main` has then.
+Workspace 465 will probably merge first, so the sentence goes to
+`docs/protocol/mokly-comparison-capture.md`. Check `main` before the edit.
 
 State that the comparison output reads no head document, under option D of
 decision 1. The parallel reads are dropped, so the window sentence stays.

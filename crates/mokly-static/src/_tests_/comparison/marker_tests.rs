@@ -204,8 +204,8 @@ pub(super) fn assert_marker_and_retention(stage: &mut StageWriter, writes: &Mute
         .filter(|path| documents.contains_key(**path))
     {
         assert_eq!(
-            files[format!("{root}{path}").as_str()],
-            documents[*path].as_slice(),
+            String::from_utf8_lossy(files[format!("{root}{path}").as_str()]),
+            String::from_utf8_lossy(&documents[*path]),
             "{path}"
         );
     }

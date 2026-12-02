@@ -182,8 +182,8 @@ impl ViewConsumer for Consumer<'_> {
         let same_document = before_route.is_some()
             && before_route == after_route
             && matches!(&artifacts, [Some(before), Some(after)] if before.bytes == after.bytes);
-        let before_frames =
-            before_document.is_some_and(|document| embeds::holds_embedding_element(&document.tree));
+        let before_embed_markup =
+            before_document.is_some_and(|document| embeds::holds_embed_markup(&document.tree));
         result.views.push(PendingView::new(Arc::new(ImmutableView {
             document: DocumentComparison {
                 key,
@@ -196,7 +196,7 @@ impl ViewConsumer for Consumer<'_> {
                     resources: evidence,
                 },
                 same_document,
-                before_frames,
+                before_embed_markup,
             },
             observation,
             material: comparison

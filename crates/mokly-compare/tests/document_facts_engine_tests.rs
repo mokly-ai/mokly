@@ -1,4 +1,4 @@
-//! The comparison records which documents keep their bytes and which can load another.
+//! The comparison records which documents keep their bytes and which hold embed markup.
 
 use mokly_compare::comparison_types::ComparisonResult;
 
@@ -10,7 +10,7 @@ mod engine_support;
 
 use engine_support::Fixture;
 
-/// The `(same_document, before_frames)` pair of each document of one classified entry.
+/// The `(same_document, before_embed_markup)` pair of each document of one classified entry.
 fn facts(result: &ComparisonResult, path: &str) -> Vec<(bool, bool)> {
     result
         .entries
@@ -19,12 +19,12 @@ fn facts(result: &ComparisonResult, path: &str) -> Vec<(bool, bool)> {
         .unwrap_or_else(|| panic!("no classified entry {path}"))
         .documents
         .iter()
-        .map(|document| (document.same_document, document.before_frames))
+        .map(|document| (document.same_document, document.before_embed_markup))
         .collect()
 }
 
 #[test]
-fn documents_record_equal_bytes_on_one_route_and_before_frame_elements() {
+fn documents_record_equal_bytes_on_one_route_and_before_embed_markup() {
     let fixture = Fixture::new(&[
         (
             "specs/same.screen.html",
@@ -51,6 +51,10 @@ fn documents_record_equal_bytes_on_one_route_and_before_frame_elements() {
             "---\ntitle: Guide\n---\n<!doctype html><html><head><title>Guide</title></head><body><p>Guide</p></body></html>",
         ),
         (
+            "specs/rooted.page.html",
+            "---\ntitle: Rooted\n---\n<!doctype html><html><head><title>Rooted</title><base href=\"../\"></head><body><p>Rooted</p></body></html>",
+        ),
+        (
             "specs/framing.page.html",
             "---\ntitle: Framing\n---\n<!doctype html><html><head><title>Framing</title></head><body><iframe src=\"../same/index.mobile.html\"></iframe></body></html>",
         ),
@@ -74,6 +78,7 @@ fn documents_record_equal_bytes_on_one_route_and_before_frame_elements() {
         ("gone", (false, true)),
         ("guide", (true, false)),
         ("framing", (true, true)),
+        ("rooted", (true, true)),
     ] {
         let facts = facts(&result, path);
         assert!(!facts.is_empty(), "{path} has no compared document");

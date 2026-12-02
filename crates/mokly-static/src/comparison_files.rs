@@ -30,9 +30,10 @@ pub(crate) fn graph<T>(result: std::result::Result<T, GraphError>) -> Result<T> 
 /// Write before resources and the documents that differ or have a before-side reader.
 /// The comparison's facts decide which documents are equal, so the writer reads no head
 /// document. It reads an equal document in the first pass only when the document holds
-/// an element that loads another document. It leaves other equal documents unread until
-/// the public files are written, then renders one when another before document or a copied
-/// public file embeds it, or when the scan requires keeping all before documents.
+/// an element that loads another document or a `base` element, the markup that the scan
+/// reads. It leaves the other equal documents unread until the public files are written,
+/// then renders one when another before document or a copied public file embeds it, or
+/// when the scan requires keeping all before documents.
 pub(crate) fn write_before(
     generation: &dyn RenderGeneration,
     head: &dyn RenderGeneration,
@@ -56,7 +57,7 @@ pub(crate) fn write_before(
                 plan,
                 fact.same_document,
             );
-        if equal && !fact.before_frames {
+        if equal && !fact.before_embed_markup {
             deferred.defer(&plan.route);
             continue;
         }

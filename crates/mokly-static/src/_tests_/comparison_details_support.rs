@@ -133,7 +133,7 @@ fn classified(path: &str, kind: EntryKind) -> EntryClassification {
                 resources: vec![],
             },
             same_document: false,
-            before_frames: false,
+            before_embed_markup: false,
         }],
     }
 }

@@ -44,10 +44,11 @@ under the [before side rule](../../docs/protocol/mokly-comparison-serving.md#bef
 It keeps the documents that before documents or copied public files embed
 and those that removed previews read.
 The comparison result supplies byte equality and records which before
-documents hold an element that loads another document. The writer reads no
-head document. It renders an equal before document for the scan when that
-document holds such an element. It defers the other equal documents by
-route and renders them after the scan when an embed needs them.
+documents hold an element that loads another document or a `base` element,
+the markup that the scan reads. The writer reads no head document. It renders
+an equal before document for the scan when that document holds such an
+element. It defers the other equal documents by route and renders them after
+the scan when an embed or the fallback below needs them.
 
 The `mokly-html` document reader scans copied public files. It uses the same
 MIME lookup as Serve and Mokly Cloud, includes unknown types, and skips types

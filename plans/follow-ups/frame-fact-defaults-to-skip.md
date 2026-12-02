@@ -1,15 +1,15 @@
-# A document record without a frame fact lets the writer skip the read
+# A document record without an embed markup fact lets the writer skip the read
 
 - **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
 - **Kind:** Fix after merge.
 - **Added:** 2026-12-02, from the branch
   `calummoore/conductive-snapshot-capture-5knn`, finding 2 of review round 1.
-- **Location:** `crates/mokly-compare/src/comparison_types.rs:44-47` (the two
+- **Location:** `crates/mokly-compare/src/comparison_types.rs:44-48` (the two
   facts of `DocumentComparison`),
   `crates/mokly-compare/src/comparison_consumer.rs:182-199` (where
   `Consumer::consume` sets them),
   `crates/mokly-static/src/comparison_facts.rs` (the index of the facts), and
-  `crates/mokly-static/src/comparison_files.rs:56` (the Skip decision of
+  `crates/mokly-static/src/comparison_files.rs:60` (the Skip decision of
   `write_before`).
 - **Reason:** The fix changes `crates/mokly-compare`, whose changes the
   orchestrator asked to see first, and the meaning of a field that decision 1
@@ -27,55 +27,59 @@
     embeds it.
 - **Background:**
   - `same_document` is true when both sides hold the route and its two
-    documents have the same bytes. `before_frames` is true when the before
-    document holds an `iframe`, `frame`, `embed`, or `object` element.
+    documents have the same bytes. `before_embed_markup` is true when the
+    before document holds an `iframe`, `frame`, `embed`, `object`, or `base`
+    element.
     `Consumer::consume` computes both from the two documents that it holds.
   - The writer takes the Skip path when the route is an equal document under
-    its rules and `before_frames` is false. So a false `before_frames` means
-    "this document loads no other document".
+    its rules and `before_embed_markup` is false. So a false
+    `before_embed_markup` means "a scan of this document finds nothing".
   - A route without a record gets the default fact, which is not equal, so
     the writer reads and writes it. Two records of one route merge
-    `same_document` with AND and `before_frames` with OR.
+    `same_document` with AND and `before_embed_markup` with OR.
   - Every producer must write both fields, because `DocumentComparison` has
     no default. Today `Consumer::consume` is the only producer outside the
     tests. The test records of `crates/mokly-compare` and
-    `crates/mokly-server` write `same_document: false, before_frames: false`.
-  - `documents_record_equal_bytes_on_one_route_and_before_frame_elements` in
+    `crates/mokly-server` write `same_document: false` and
+    `before_embed_markup: false`.
+  - `documents_record_equal_bytes_on_one_route_and_before_embed_markup` in
     `crates/mokly-compare/tests/document_facts_engine_tests.rs` checks both
-    facts for views and pages. The writer test
+    facts for views and pages, also for a page with only a `base` element.
+    The writer test
     `static_generation_keeps_only_different_or_required_before_documents`
     checks the reads and the files for an equal view and an equal page that
     hold a frame element.
 - **Problem:** The value that keeps the read is `true`, but the easy value to
   write is `false`. A new producer that proves `same_document` and writes
-  `before_frames: false` without a check sends an equal document with a frame
-  element to the Skip path.
+  `before_embed_markup: false` without a check sends an equal document with a
+  frame or a `base` element to the Skip path.
 - **Impact if no action:** None today. With such a producer, the writer
-  never collects the embed targets of that document. The comparison
-  generation then lacks the before documents that only it embeds, and a
-  frame of that before pane loads no document. No error shows it.
+  never scans that document. The comparison generation then lacks the
+  before documents that only it embeds, and a frame of that before pane loads
+  no document. With an unresolvable `<base href>`, the generation also misses
+  the fallback that keeps every before snapshot. No error shows it.
 - **Root question:** How does a document record fail safe when its producer
-  does not prove that the before document loads no other document?
+  does not prove that a scan of the before document finds nothing?
 - **Options:**
   - **A.** Change nothing. The engine test and the writer test cover the
     one producer and the writer. Effort: Small.
   - **B.** Turn the fact into a proof that permits the skip: replace
-    `before_frames` with `before_embeds_nothing`, true only when the
+    `before_embed_markup` with `before_scan_finds_nothing`, true only when the
     comparison read the before document and found no element that loads
-    another document. A record without the proof then makes the writer read.
+    another document and no `base` element. A record without the proof then
+    makes the writer read.
     Change the field, `Consumer::consume`, the test records, the merge of
     `comparison_facts.rs` (AND for both facts), and the Skip condition. Update
     `crates/mokly-compare/README.md`, `crates/mokly-static/README.md`, and
     the engine test. Effort: Small.
   - **C.** Replace both facts with one enum without a default, such as
-    `BeforeDocument::Different`, `BeforeDocument::EqualWithFrames`, and
-    `BeforeDocument::EqualWithoutFrames`, so that each producer names one
-    case. This also removes the pair "not equal, with frames" that the writer
-    never reads. Change the same files as B. Effort: Small.
+    `BeforeDocument::Different`, `BeforeDocument::EqualWithEmbedMarkup`, and
+    `BeforeDocument::EqualWithoutEmbedMarkup`, so that each producer names
+    one case. This also removes the pair "not equal, with embed markup" that
+    the writer never reads. Change the same files as B. Effort: Small.
 - **Left out:**
-  - A debug check in the writer that renders a Skip route to look for a
-    frame element. It reads each equal document again, which the change
-    removed.
+  - A debug check in the writer that renders a Skip route to look for embed
+    markup. It reads each equal document again, which the change removed.
   - A test for every producer. A test for the class needs the user's
     approval, and B and C remove the class.
 - **Wider fix:** B. `false`, the value that a record gets without a check,

@@ -9,8 +9,9 @@ use mokly_compare::comparison_types::ComparisonResult;
 pub(crate) struct DocumentFact {
     /// Both sides hold the route, and its two documents have the same bytes.
     pub(crate) same_document: bool,
-    /// The before document holds an element that loads another document.
-    pub(crate) before_frames: bool,
+    /// The before document holds an element that loads another document, or a
+    /// `base` element.
+    pub(crate) before_embed_markup: bool,
 }
 
 /// The facts of every compared before document. A route without a record has
@@ -23,7 +24,7 @@ pub(crate) struct DocumentFacts<'a> {
 impl<'a> DocumentFacts<'a> {
     /// Index each document record of the comparison by its before route. When two
     /// records share a route, its document is equal only when both records prove it,
-    /// and it loads another document when either record found such an element.
+    /// and it holds embed markup when either record found such an element.
     pub(crate) fn new(result: &'a ComparisonResult) -> Self {
         let mut routes = BTreeMap::new();
         for document in result.entries.iter().flat_map(|entry| &entry.documents) {
@@ -32,13 +33,13 @@ impl<'a> DocumentFacts<'a> {
             };
             let fact = DocumentFact {
                 same_document: document.same_document,
-                before_frames: document.before_frames,
+                before_embed_markup: document.before_embed_markup,
             };
             routes
                 .entry(route)
                 .and_modify(|known: &mut DocumentFact| {
                     known.same_document &= fact.same_document;
-                    known.before_frames |= fact.before_frames;
+                    known.before_embed_markup |= fact.before_embed_markup;
                 })
                 .or_insert(fact);
         }

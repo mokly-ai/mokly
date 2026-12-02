@@ -68,7 +68,8 @@
     with the read-based result. B extends `Consumer::consume` in
     `crates/mokly-compare/src/comparison_consumer.rs`. Commit `916e7997d`
     added two facts of each document there in the same way, `same_document`
-    and `before_frames`, at lines 182-186. Effort: Large.
+    and the frame fact, now `before_embed_markup`, at lines 182-186. Effort:
+    Large.
   - **C.** Skip the base read when no entry-owned instance of the head view
     has a counterpart component, because the projection then lists no change.
     On Conductive, 1,238 of 6,868 head views have no entry-owned instance of
