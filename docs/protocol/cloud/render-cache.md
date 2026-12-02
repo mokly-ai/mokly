@@ -8,8 +8,9 @@ exchange, `mokly publish` fetches the rendered documents that the cache of its
 project holds before it renders. Later, it uploads the documents that the
 cache lacks. The exchange owns the requests, the answers, the entry and pack
 formats, the time limits of the CLI and the faults. This page holds the
-choices of Mokly Cloud: its routes, authorization, scopes, checks, storage and
-retention.
+choices of Mokly Cloud: its routes, authorization, scopes and checks.
+[Render cache storage](./render-cache-storage.md) holds its storage, bound,
+retention and deletion.
 
 ## Routes
 
@@ -29,12 +30,30 @@ gives is a route of this table on the API origin. A lookup answers only the
 keys that the read scopes of its caller hold. A commit records its keys only
 in the write scope of its caller.
 
-Pack IDs are UUID v7, as every entity ID. A pack read serves only a pack of a
-scope that its caller may read. Any other pack is `not-found`. A pack read
-answers 206 with the requested range and its `Content-Range`. A pack write
-answers 201, and 200 when it repeats a complete write. A commit answers 200,
-also when it repeats. The receiver stores the pack version that the upload
-request names, and a lookup answer gives it with each pack.
+Pack IDs are UUID v7, as every entity ID. A pack read answers 206 with the
+requested range and its `Content-Range`. A pack write answers 201, and 200
+when it repeats a complete write. A commit answers 200, also when it repeats.
+The receiver stores the pack version that the upload request names, and a
+lookup answer gives it with each pack.
+
+The URL of each pack in a lookup answer carries an expiring read capability.
+The API signs and checks it as the catalogue capability of
+[private access](./catalogue-hosting.md#private-access), with an audience of
+its own. It binds the bearer identity, the project, the scope that the lookup
+resolved, the pack, and the set of pack entries that the answer grants. It
+expires no earlier than 300 seconds after the answer, the limit of the CLI for
+the lookup and the fetches of one side, retries included. A pack read with
+another bearer, or with a range outside the granted entries, fails the
+capability. A read that fails it is `upload-forbidden`, also for a pack that
+does not exist. It is never `not-found`, because the exchange reads a 404 of a
+fetch as a miss. A read with a valid capability of a removed pack is
+`not-found`.
+
+Decision: the capability binds the granted entries as a set over the entries
+of the pack. A list of byte ranges was rejected, because a pack of 16 MiB can
+hold about a thousand entries. A check of the scope alone was rejected,
+because a pack read names no branch or pull request, and every entry of the
+pack would be open to the caller.
 
 The receiver has no route that lists keys or entries. Decision: a lookup must
 name each key, and only a caller with the sources and the same Mokly build can
@@ -51,13 +70,15 @@ publications on their own hosts.
 ## Authorization
 
 Each cache request carries one publishing bearer: a project token or the
-`mkb_` token of a cloud build. The API authenticates the bearer as the
-[upload routes](./publication-ingest.md#http-boundary) do, before it reads a
-body byte. A missing, unknown, malformed or revoked bearer is
-`upload-unauthorized`. A bearer of another project is `upload-forbidden`. The
-cache routes apply the [plan gate](./billing-plan-gates.md#plan-gated-writes)
-of uploads: while the project's `publishingAllowed` is false, a cache request
-is `upload-plan-required`.
+`mkb_` token of a cloud build. The API checks the bearer before it reads a
+body byte. It reads the bearer with the token grammar and the token lookup of
+the [upload routes](./publication-ingest.md#http-boundary), but a build grant
+follows the rule below, not their grant rule. A missing, unknown, malformed or
+revoked bearer is `upload-unauthorized`. A bearer of another project is
+`upload-forbidden`. The cache routes apply the
+[plan gate](./billing-plan-gates.md#plan-gated-writes) of uploads: while the
+project's `publishingAllowed` is false, a cache request is
+`upload-plan-required`.
 
 A project token authorizes the cache of its project while the token is
 active.
@@ -65,15 +86,17 @@ active.
 A build grant authorizes the cache of its project while the grant is
 unexpired. Its build must also be `running` on the grant's attempt with a live
 lease. This holds also after the ready commit of the publication consumed the
-grant for uploads. When the grant has expired, or its build does not run on
-that attempt with a live lease, the request is `upload-unauthorized`. A
-request whose branch or pull request breaks the envelope rule of
+grant, which the upload routes then refuse. When the grant has expired, or its
+build does not run on that attempt with a live lease, the request is
+`upload-unauthorized`. A request whose branch or pull request breaks the
+envelope rule of
 [build uploads](./publication-ingest-lifecycle.md#build-uploads) is
 `upload-forbidden`. Cache requests record no build upload outcome, because a
 cache fault never changes the publication result.
 
-Decision: the CLI uploads cache entries after its Complete answer. A grant
-that the ready commit ends would refuse every cache upload of a cloud build.
+Decision: the cache routes accept a consumed grant, because the CLI uploads
+cache entries after its Complete answer. The grant rule of the upload routes
+would refuse every cache upload of a cloud build.
 
 ## Scopes
 
@@ -156,81 +179,18 @@ The receiver parses no entry. Decision: a new Mokly entry format then needs no
 cloud change. Entries of an earlier Mokly build never match a new key, and
 they age out.
 
-A lookup and a commit each carry at most 100,000 keys and 16 MiB of JSON, and
-an upload request carries at most 16 MiB of JSON. A body above its bound is
-`payload-too-large`. Decision: these bounds hold the largest catalogue that
-the upload limits allow. The 16 KiB limit of other JSON bodies was rejected for
-the upload request, because a large first upload lists hundreds of packs.
+Each [JSON request](../mokly-render-cache-exchange-messages.md#common-rules)
+carries at most 16 MiB of JSON, and a lookup and a commit each carry at most
+100,000 keys. A body above its bound is `payload-too-large`. Decision: these
+bounds hold the largest catalogue that the upload limits allow. The 16 KiB
+limit of other JSON bodies was rejected for the upload request, because a
+large first upload lists hundreds of packs.
 
-Cache requests share the upload memory budget of the API process. A lookup or
-a commit charges its body size, and a pack write charges its pack size. A pack
+Cache requests share the upload memory budget of the API process. A JSON
+request charges its body size, and a pack write charges its pack size. A pack
 read streams from storage and charges nothing. When the bytes of a request do
 not fit, the receiver refuses it at once with `upload-unavailable`.
 
 No billing plan sets a usage limit on the cache, because billing defines no
 usage limit, as for builds. No route adds a rate limit for each project, as
 the upload routes have none.
-
-## Storage
-
-The API stores packs in the publication bucket, under their own prefix, apart
-from the publication files.
-[Publication storage](./persistence-publication-storage.md#object-prefixes)
-names the prefix. The receiver records each pack with its project, scope,
-size, SHA-256, and written and used times. It records each key with its pack
-and byte range.
-
-Decision: the API stores packs in Google Cloud Storage and serves them itself.
-Signed storage URLs and Cloudflare R2 were not chosen yet, because their gain
-depends on the size of documents and on where builds run. The form of the
-exchange lets a later move to them change only the receiver.
-
-Decision: packs have their own tables and their own collector. Blob
-references count only publication files, so a separate store keeps the
-collection of publication blobs unchanged.
-
-## Bound And Retention
-
-The bound and the retention act on whole packs. The entries of a pack share
-its written and used times. A read of any range of a pack updates the used
-time of that pack.
-
-- A pack goes 14 days after its write, also when builds still read it. A
-  lookup never answers a pack that is 14 days old or older.
-- The bound of each project is 20 GiB, or 21,474,836,480 bytes. It counts the
-  committed packs and the declared sizes of the open uploads of the project.
-- An upload request first evicts least-recently-used committed packs until
-  its declared sizes fit. When they still do not fit, the request is
-  `upload-unavailable`.
-- In a project with a repository link, the scopes of a deleted branch and of
-  a closed or merged pull request go. This holds for build scopes and for CI
-  scopes.
-- The shared CI scope and every scope of a project without a repository link
-  get no branch or pull request events. They go only by age and by the bound.
-- The daily maintenance command deletes the packs that are 14 days old or
-  older, and the scopes of deleted branches and closed pull requests. No build
-  reads the scope of a closed reference, so its deletion can wait for that
-  run. The command also evicts packs above the bound.
-
-Decision: a pack goes 14 days after its write, used or not, so a wrong entry
-lives at most 14 days. Expiry 30 days after the last use was rejected,
-because a wrong entry that builds keep reading would then never expire.
-
-Decision: the bound is 20 GiB for each project. Storage at that bound costs
-little, so a bound of 8 GiB was rejected. The bound uses the binary unit, as
-every other cache bound does.
-
-## Deletion
-
-Project and workspace deletion remove the cache rows of each deleted project
-at once. The collector deletes the objects of expired, evicted and deleted
-packs after its grace, as [Retention](./retention.md#render-cache-collection)
-defines. The version rules of the bucket then apply.
-
-The bucket keeps object versions, a 7-day soft delete and a rule that deletes
-an old version 30 days after it stops being current. So each pack that the
-collector deletes stays stored about 37 more days.
-
-Decision: packs stay in the publication bucket, so its versions and its soft
-delete apply to them. A bucket of their own without versions or soft delete
-was rejected. It needs a Terraform change and a second file store binding.

@@ -32,7 +32,7 @@
           "schemaVersion": 1,
           "packs": [
             {
-              "url": "https://api.example.com/v1/projects/p-123/render-cache/packs/pack-1",
+              "url": "https://api.example.com/v1/projects/p-123/render-cache/packs/pack-1?capability=CAPABILITY",
               "packVersion": 1,
               "entries": [
                 {
@@ -58,7 +58,7 @@
       "valid": true,
       "request": {
         "method": "GET",
-        "url": "https://api.example.com/v1/projects/p-123/render-cache/packs/pack-1",
+        "url": "https://api.example.com/v1/projects/p-123/render-cache/packs/pack-1?capability=CAPABILITY",
         "headers": {
           "Authorization": "Bearer TOKEN",
           "Range": "bytes=0-35839"
@@ -70,6 +70,23 @@
         "headers": {
           "Content-Range": "bytes 0-35839/52224"
         }
+      }
+    },
+    {
+      "name": "fetch-of-a-removed-pack-is-a-miss",
+      "step": "fetch",
+      "valid": false,
+      "miss": true,
+      "request": {
+        "method": "GET",
+        "url": "https://api.example.com/v1/projects/p-123/render-cache/packs/pack-1?capability=CAPABILITY",
+        "headers": {
+          "Authorization": "Bearer TOKEN",
+          "Range": "bytes=0-35839"
+        }
+      },
+      "answer": {
+        "status": 404
       }
     },
     {

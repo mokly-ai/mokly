@@ -217,8 +217,10 @@ Change a doc only when a requirement or a decision changes.
   and [viewer build navigation](./viewer-build-navigation.md).
 - [Retention](./retention.md) — successful publications kept until parent deletion, attempt and grant cleanup, fenced content collection and render cache collection.
 - [Render cache](./render-cache.md) — the receiver of the render cache
-  exchange: routes, authorization, scopes, the writer right of project tokens,
-  checks, storage, bound, retention and deletion.
+  exchange: routes, pack read capabilities, authorization, scopes, the writer
+  right of project tokens and checks, with
+  [render cache storage](./render-cache-storage.md): storage, bound, retention
+  and deletion.
 
 ## Boundary With The Open-Source Protocol
 

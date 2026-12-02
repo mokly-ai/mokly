@@ -29,7 +29,7 @@ that the architecture doc names.
    commit's `Mokly` check run with the Changes count and links into the
    hosted viewer.
 8. After the completion answer, the producer uploads the rendered documents
-   that the lookup did not find. It writes them to the API in packs, then
+   that the lookup or the fetch did not find. It writes them to the API in packs, then
    commits the byte range of each key. The API records the keys in the write
    scope of the token. A cache fault never changes the publication.
 9. The ready publication stays until its project or workspace is deleted.

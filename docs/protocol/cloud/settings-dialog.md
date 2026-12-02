@@ -119,6 +119,10 @@ Repository and config path are read-only. The `project` pane's Automatic
 builds switch is defined in
 [Viewer build navigation](./viewer-build-navigation.md#project-setting-and-onboarding).
 
+The create token modal of the `tokens` pane opens without the shared cache
+right, which [Render cache](./render-cache.md#writer-right) calls the writer
+right. The modal shows its Branch field only after the admin grants the right.
+
 The Workspace pane's **GitHub accounts** fact row and its administrator-only
 **Manage** action follow the rules in [GitHub accounts](./settings-dialog-github.md).
 

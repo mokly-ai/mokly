@@ -15,7 +15,9 @@ characters. A byte range is an `offset` and a `length` in bytes. `offset` is a
 safe integer of 0 or more, and `length` is a safe integer of 1 or more. A
 range ends at most 16 MiB (16,777,216 bytes) after the start of its pack.
 
-The lookup, the upload request, and the commit are JSON requests:
+The JSON requests are the lookup, the upload request, and the commit. The JSON
+answers are the answers to the lookup and to the upload request. The
+[commit](#commit) has its own success rule. A JSON request has this form:
 
 ```http
 POST <url>
@@ -27,12 +29,12 @@ Content-Length: <bytes>
 
 Every request of the exchange, a fetch and a pack write included, carries
 `Authorization` only when its URL is on the origin of the cache endpoint. The
-body of a JSON request is one UTF-8 JSON object. The object holds
-`schemaVersion`, the number `1`, and the `branch` and the `pullRequest` of the
-[upload manifest](./mokly-upload.md#upload-manifest), beside the fields of its
-step.
+body of a JSON request is one UTF-8 JSON object of at most 16 MiB. The object
+holds `schemaVersion`, the number `1`, and the `branch` and the `pullRequest`
+of the [upload manifest](./mokly-upload.md#upload-manifest), beside the fields
+of its step.
 
-The answer to a JSON request succeeds only with status 200 and
+A JSON answer succeeds only with status 200 and
 `Content-Type: application/json`, optionally with media-type parameters. Its
 `schemaVersion` is the number `1`. The CLI reads at most 16 MiB of it, and it
 ignores unknown fields. A missing or invalid field, another 2xx status, invalid
@@ -98,8 +100,9 @@ the last byte of that range. The CLI joins the key ranges of one pack that
 touch each other into one fetch, and it requests no other byte.
 
 A fetch succeeds only with status 206, a `Content-Range` that names the
-requested range, and a body of exactly that many bytes. Every other answer,
-200 included, is a fetch fault.
+requested range, and a body of exactly that many bytes. A 404 answer is a miss
+for each key in the requested range, because a receiver can remove a pack
+after its lookup answer. Every other answer, 200 included, is a fetch fault.
 
 ## Upload Request
 
@@ -188,17 +191,18 @@ allows. Mokly Cloud keeps it open for 60 minutes.
 
 ## Statuses
 
-Statuses map by value alone. The CLI reads no error body.
+Statuses map by value and step alone. The CLI reads no error body.
 
 | Status                       | Meaning                                                      | CLI                              |
 | ---------------------------- | ------------------------------------------------------------ | -------------------------------- |
-| 200                          | The lookup or the upload request has its answer              | Reads the answer                 |
+| 200                          | A JSON answer                                                | Reads the answer                 |
 | 206                          | A fetch has its range                                        | Checks each entry of the range   |
 | Any 2xx                      | A pack write or a commit succeeded                           | Continues                        |
 | 408, 429, 500, 502, 503, 504 | A temporary failure                                          | Retries under the upload retries |
 | 400                          | An invalid body, or a pack body that differs from its upload | Fault                            |
-| 401 or 403                   | The bearer may not use this cache                            | Fault                            |
-| 404                          | An unknown pack or upload                                    | Fault                            |
+| 401 or 403                   | The bearer may not make this request                         | Fault                            |
+| 404 to a fetch               | A pack that the receiver removed after the lookup            | A miss for each key in the range |
+| 404 to another request       | An unknown endpoint, pack, or upload                         | Fault                            |
 | 410                          | An expired upload                                            | Fault                            |
 | 413                          | A body or a count of keys above its bound                    | Fault                            |
 | Any other status             | An unexpected answer, a redirect included                    | Fault                            |
@@ -210,12 +214,12 @@ attempts and the waits.
 
 ## Bounds
 
-| Bound                                      | Maximum |
-| ------------------------------------------ | ------- |
-| Keys in a lookup or a commit               | 100,000 |
-| JSON body of a lookup or a commit          | 16 MiB  |
-| Lookup or upload answer that the CLI reads | 16 MiB  |
-| One pack                                   | 16 MiB  |
+| Bound                          | Maximum |
+| ------------------------------ | ------- |
+| Keys in a lookup or a commit   | 100,000 |
+| Body of a JSON request         | 16 MiB  |
+| JSON answer that the CLI reads | 16 MiB  |
+| One pack                       | 16 MiB  |
 
 A receiver may impose lower bounds and answer 413 above them.
 
@@ -224,9 +228,11 @@ A receiver may impose lower bounds and answer 413 above them.
 The [exchange fixture](./fixtures/render-cache-exchange-v1.json) has the root
 fields `schemaVersion`, the number `1`, `endpoint`, and `cases`. Each case has
 a unique `name`, a `step`, `valid`, a `request`, and an `answer`. The step is
-`lookup`, `fetch`, `upload`, `write`, or `commit`. A request has `method`,
-`url`, `headers`, and a JSON `document` when its body is JSON. An answer has
-`status`, and optionally `contentType`, `headers`, and a JSON `document`.
+`lookup`, `fetch`, `upload`, `write`, or `commit`. `valid` is `true` when the
+answer is a success of its step. A case whose answer is a miss, not a fault,
+also has `miss`, the boolean `true`. A request has `method`, `url`, `headers`,
+and a JSON `document` when its body is JSON. An answer has `status`, and
+optionally `contentType`, `headers`, and a JSON `document`.
 
 Decision: the messages follow the upload exchange, with JSON bodies, version
 numbers, lowercase hexadecimal keys, and `Range` fetches. Shapes only in the

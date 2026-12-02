@@ -70,7 +70,7 @@ as store hits, so the render graph makes no remote read.
 
 The fetch writes the documents to the store in batches through a fixed buffer,
 so it adds no document memory. The command holds each entry that the fetch
-adds until the command ends, under the
+adds until the command ends or its store turns off, under the
 [bound rule](./mokly-render-store.md#bound-and-eviction). A fetched entry that
 the store drops is a normal event, and its view renders.
 
@@ -82,6 +82,15 @@ length and the SHA-256 digest in its header, and the entry must fill its range.
 A rejected entry is a miss, and its view renders locally. A rejected entry
 affects only its own key. The remote entry warning appears at most once in the
 command.
+
+A fetch that answers 404 is a miss for each key in its range. The views of
+those keys render, with no warning. The exchange stays on for the other packs,
+the other side, and the upload.
+
+Decision: a 404 fetch is a miss, because a receiver can remove a pack after
+its lookup answer, through eviction or an age limit. A fetch fault was
+rejected, because a routine removal would then turn the exchange off for the
+rest of the command and print the fetch warning.
 
 For supported inputs, a fetched document equals a fresh render, so the
 exchange changes time only. A render with unsupported inputs can reuse an
@@ -98,11 +107,12 @@ can check an output. The scope rules of the receiver protect that content.
 `publish` prints the lines of its Complete answer, the summary and the viewer
 URL, before the cache upload starts. After a successful
 [Complete](./mokly-upload-exchange.md#complete) answer, the CLI uploads the
-documents that this command rendered and that no lookup found. It reads them
-from the local store, so it does not upload a document that the store did not
-keep. It does not upload a document whose entry does not fit in one pack. When
-more than 100,000 documents qualify, it uploads those of the first 100,000
-store keys in ascending order. The upload has these steps:
+documents that this command rendered and that no lookup found. A key whose
+fetch answered 404 counts as a key that no lookup found. The CLI reads the
+documents from the local store, so it does not upload a document that the
+store did not keep. It does not upload a document whose entry does not fit in
+one pack. When more than 100,000 documents qualify, it uploads those of the
+first 100,000 store keys in ascending order. The upload has these steps:
 
 1. The upload request names the pack format version, and the size and the
    SHA-256 digest of each pack.
@@ -156,7 +166,8 @@ pack.
 ## URLs And Credentials
 
 Each URL of an answer must be an absolute `http:` or `https:` URL without
-userinfo. It can name an origin other than that of the endpoint. The CLI sends
+userinfo. It can name an origin other than that of the endpoint. The CLI keeps
+the query of each URL, and it adds no query of its own. The CLI sends
 the bearer token only to the origin of the endpoint: the same scheme, hostname,
 and effective port. It sends no credential to any other origin. The exchange
 follows no redirect. HTTPS uses the certificate trust of the
@@ -204,7 +215,8 @@ command writes at most once:
 | Upload fault | An upload request, a pack write, or a commit that fails, times out, or gets a redirect, an invalid answer or URL, an upload that passes 300 seconds, or a cancellation of the upload | The upload warning       | Off for the rest of the command |
 
 A request fails when it ends with an error status after its retries, or with a
-transport failure. The
+transport failure. A fetch that answers 404 does not fail, as [Fetch](#fetch)
+says. The
 [statuses](./mokly-render-cache-exchange-messages.md#statuses) give the meaning
 of each status. The [cache warnings](./mokly-terminal-cache.md#cache-warnings)
 give the text of each warning. Apart from the warnings, the exchange adds no
@@ -217,6 +229,8 @@ counts.
 
 A receiver decides which keys a caller may read, and where the writes of the
 caller go. It can decide from the bearer token, and from the branch and the
-pull request that each lookup, upload request, and commit names. The
+pull request that each lookup, upload request, and commit names. A fetch and a
+pack write name neither, so a receiver that limits them can put a capability
+in the URLs of its answers. The
 [Mokly Cloud render cache rules](./cloud/render-cache.md) give the scopes, the
 authorization, the storage, and the retention of Mokly Cloud.

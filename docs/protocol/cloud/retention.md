@@ -113,8 +113,8 @@ of the fenced collector.
 ## Render Cache Collection
 
 The maintenance command also collects the packs of the
-[render cache](./render-cache.md#bound-and-retention), beside publication
-retention. That page decides which packs go: expired packs, evicted packs, and
+[render cache](./render-cache-storage.md#bound-and-retention), beside
+publication retention. That page decides which packs go: expired packs, evicted packs, and
 the packs of a scope, a project or a workspace that went. The collector
 deletes the object of each such pack after a 24-hour grace, the grace of
 publication blobs. It never deletes a publication blob, and blob collection

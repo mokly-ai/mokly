@@ -106,7 +106,7 @@ implemented operation.
 | `upload-unsupported-version`   | `failed-precondition` | 426  | Unsupported upload envelope, ownership marker or catalogue index version                                                         | —                                        |
 | `upload-invalid-bundle`        | `bad-request`         | 400  | Invalid upload framing, artifacts, type or request metadata                                                                      | —                                        |
 | `upload-unauthorized`          | `unauthenticated`     | 401  | Missing, unknown, malformed or revoked publishing bearer                                                                         | —                                        |
-| `upload-forbidden`             | `permission-denied`   | 403  | Bearer or uploaded repository/config belongs elsewhere                                                                           | —                                        |
+| `upload-forbidden`             | `permission-denied`   | 403  | Bearer or uploaded repository/config belongs elsewhere, or a render cache pack read fails its read capability                    | —                                        |
 | `builds-unavailable`           | `failed-precondition` | 400  | Build request or enabling Automatic builds without configured builds and installation access                                     | —                                        |
 | `build-ineligible`             | `failed-precondition` | 400  | Requested pull request is closed or comes from a fork                                                                            | `{cause: IneligibleCause}`               |
 | `build-already-active`         | `already-exists`      | 409  | Active build exists for the requested head                                                                                       | `{buildId: UUID}`                        |
@@ -127,7 +127,10 @@ Standard codes fix statuses: in particular, `failed-precondition` is 400, not
 Comments and approvals are registered, documented and unavailable.
 The document marks every deferred operation with `x-deferred: true` and omits
 the marker on implemented operations.
-Inaccessible reads return 404 even when the ID exists. Authentication precedes
+Inaccessible reads return 404 even when the ID exists. A render cache pack
+read that fails its read capability is the exception. It returns 403
+`upload-forbidden` also for a missing pack, because the render cache exchange
+reads a 404 of a fetch as a miss. Authentication precedes
 private store access. Publishing bearer authentication is implemented only on
 the plan, blob and completion upload routes and on the five
 [render cache routes](./render-cache.md#routes). The render cache routes add

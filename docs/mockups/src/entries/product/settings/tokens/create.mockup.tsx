@@ -20,7 +20,7 @@ const screens = {
 export default defineScreen({
   title: "Create a token",
   description:
-    "Create a token — the modal the pane opens to name one, here with Write the shared cache on. Its branch field starts with the repository's default branch, shows only while the switch is on and cannot change once the token exists. Static controls depict the documented action; no live writes occur.",
+    "Create a token — the modal as the pane opens it: an empty name, and Write the shared cache off, so no branch field shows. Working and Name refused draw the switch on, with the branch field, which starts with the repository's default branch and cannot change once the token exists. Static controls depict the documented action; no live writes occur.",
 
   relatedDocs: [
     "docs/protocol/cloud/product-mockups.md",
@@ -45,7 +45,7 @@ export default defineScreen({
       slug: "loading",
       title: "Create a token · Working",
       description:
-        "Create a token — the write in flight: Create token is busy with Creating…, which refuses a second press, and screen readers hear Creating token. The name, the switch and the branch it sends wait disabled. Static controls depict the documented action; no live writes occur.",
+        "Create a token — the write in flight for a token that writes the shared cache: Create token is busy with Creating…, which refuses a second press, and screen readers hear Creating token. The name, the switch and the branch it sends wait disabled. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "settings", "loading"],
       props: { state: "loading" },
     },
@@ -53,7 +53,7 @@ export default defineScreen({
       slug: "error",
       title: "Create a token · Name refused",
       description:
-        "Create a token — a name the reader can only answer by editing, so the refusal sits on the field. This token is an ordinary one: Write the shared cache is off, as the modal opens, so no branch field shows. Static controls depict the documented action; no live writes occur.",
+        "Create a token — a name the reader can only answer by editing, so the refusal sits on the field. This reader turned on Write the shared cache, so the branch field and its line show, and every field stays editable. Static controls depict the documented action; no live writes occur.",
       tags: ["product", "folio", "settings", "error"],
       props: { state: "error" },
     },

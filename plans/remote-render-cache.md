@@ -1,6 +1,6 @@
 # Remote render cache
 
-Status: Active. On branch `calummoore/remote-cache-feature-jkjb`, no pull request yet. The work spans two pull requests, one for each stage. The stage 1 pull request keeps this plan, and the stage 2 pull request deletes it, as the `plans` skill says. Cal answered decisions 1, 2, 3, and 5 on 2026-12-02, and approved the implementation on the same day. Decisions 4, 6, and 7 wait for Cal, and no work that they affect starts before the answers.
+Status: Active. On branch `calummoore/remote-cache-feature-jkjb`, no pull request yet. The work spans two pull requests, one for each stage. The stage 1 pull request keeps this plan, and the stage 2 pull request deletes it, as the `plans` skill says. Cal answered decisions 1, 2, 3, and 5 on 2026-12-02, and approved the implementation on the same day. Decisions 4, 6, and 7 wait for Cal, and no work that they affect starts before the answers. Milestones 4.1 and 4.2 hold that work, so stage 1 does not wait for them. Review round 1 of stage 1 ran on 2026-12-02, and Milestone 4 records it and its fix round. Review findings 52, 102, and 103 wait for Cal in their follow-up items. Whether the stage 1 pull request may open while these decisions and findings stay open also waits for Cal.
 
 Mokly renders each view of a catalogue to an HTML document. A cloud build runs
 the repository's own `mokly publish` in a fresh, one-shot sandbox. A pull
@@ -13,9 +13,13 @@ on the cloud template before #639. On a 4-vCPU computer, #639 cut it from 330
 to 349 s down to 255 to 272 s, and renders still take most of that time.
 
 The change builds a remote render cache in two stages. Stage 1 lets `build`
-and `publish` read and write the render store on disk, so each view renders at
-most once per command, and a later command reuses the stored documents. Stage
-2 adds an open render cache exchange to `mokly publish`, and Mokly Cloud
+and `publish` read and write the render store on disk. A view that a capture
+drops is then read back from the store when the store holds it, and a later
+command reuses the stored documents. Each view renders at most once per
+command only when every offer reaches the store. The writer still drops some
+offers, so some views still render twice in one command.
+`plans/follow-ups/head-capture-overflow-renders-twice.md` keeps those cases.
+Stage 2 adds an open render cache exchange to `mokly publish`, and Mokly Cloud
 implements it for each project. A cloud build or a CI upload then fetches the
 documents that the cache holds before it renders, and it uploads the
 documents that the cache lacks.
@@ -42,7 +46,8 @@ Contract owners:
 - A new open protocol page, `docs/protocol/mokly-render-cache-exchange.md`,
   the [upload CLI](../docs/protocol/mokly-upload.md), and the
   [format inventory](../docs/protocol/mokly-format-versions.md).
-- A new cloud page, `docs/protocol/cloud/render-cache.md`, the
+- A new cloud page, `docs/protocol/cloud/render-cache.md`, with its storage
+  page `docs/protocol/cloud/render-cache-storage.md`, the
   [cloud build runner](../docs/protocol/cloud/cloud-build-runner.md), the
   [REST API](../docs/protocol/cloud/rest-api.md),
   [retention](../docs/protocol/cloud/retention.md), and the
@@ -101,7 +106,10 @@ Contract owners:
   store back to 2 GiB. The other options were A, keep 128 MiB; B, 2 GiB for
   every command; C, a separate 2 GiB namespace for builds; D, a bound that
   follows the command; and G, 2 GiB with an environment setting. Reason, as
-  the option states: each view renders once at every catalogue size.
+  the option states: each view renders once at every catalogue size. Review
+  finding 107 found on 2026-12-02 that this holds only when every offer
+  reaches the store. The writer still drops some offers, as
+  `plans/follow-ups/head-capture-overflow-renders-twice.md` records.
 - 2026-12-02, Cal, decision 3 of this plan: option B, with a bound of 20 GB
   for each project in place of the 8 GiB of the option, "its cheap". Each
   pack goes 14 days after it was written, used or not. Least-recently-used
@@ -132,7 +140,8 @@ Contract owners:
   cache receiver. Mokly Cloud is one receiver.
 - **Head capture:** the bounded in-memory store of the head views that
   `build` and `publish` fill once. Views that do not fit its 256 MiB bound
-  render again when assembly or the comparison reads them.
+  are read back from the render store when assembly or the comparison reads
+  them, and they render again when the store does not hold them.
 
 ## Plan-Wide Assumptions
 
@@ -170,8 +179,11 @@ user decision.
 - My call, 2026-12-01: `build` and `publish` read the store after a render
   cache miss, on both sides, as Serve does. So a view that the head capture
   or the base capture drops is read back from the store when the store holds
-  it, and it does not render again. This settles
-  the "Views that the head capture drops render twice" follow-up. The user
+  it, and it does not render again. This removes the second renders of
+  `plans/follow-ups/head-capture-overflow-renders-twice.md` for each view
+  whose first render reached the store. Corrected on 2026-12-02 by review
+  finding 107: the item stays open for the views whose offer does not reach
+  the store, such as an offer that the writer drops. The user
   decision of 2026-12-01 removed the reason to rule out the render store.
   The head capture keeps a view when it fits at its turn in route order
   (`crates/mokly-compare/src/capture_collection.rs:78-82`). The decision to
@@ -192,6 +204,43 @@ user decision.
 - My call, 2026-12-01: `build` and `publish` write the `render.store` state
   records of `--debug-timings`, as Serve does, so that a run reports its hits,
   misses, writes, and drops.
+- My call, 2026-12-02, from review finding 3: the render store moves into a
+  versioned directory inside the render kind, and the first open removes the
+  entries of the older layout under their old locks. An older Mokly in the
+  same checkout takes only the entry and state locks, never the lease locks,
+  so in the shared directory it could remove a segment that a running `build`
+  holds. A new segment format alone was rejected, because the older release
+  removes an entry that it cannot read. Each release that ships the leases in
+  the shared directory would make a later move harder.
+- My call, 2026-12-02, from review finding 1: a command keeps one lease
+  handle for each stripe, shared by its reads and its writes, and a store
+  that turns off releases the leases of the command. A handle for each held
+  segment could reach the open-file limit of the process in a large build. A
+  store that is off reads nothing again, so its leases protect nothing. The
+  wider lease design waits for Cal in
+  `plans/follow-ups/render-lease-stripes-hold-neighbours.md`.
+- My call, 2026-12-02, from review finding 2: a composition that renders
+  again outside a capture is walked before it enters the render cache. It
+  enters the render cache and goes to the store only when the walk and the
+  link checks of its side pass. Before, a route that passed its checks once
+  let new bytes of that route reach the store without a resource check. A
+  check bound to the bytes of every offer is in
+  `plans/follow-ups/render-store-offers-unchecked-compositions.md`.
+- My call, 2026-12-02, from review finding 7: the one-shot writer starts
+  before the command can offer. Its constructor returns after the writer
+  first waits for work. Before, an offer that met the writer's first check of
+  its queue was dropped, so a test of the first write depended on thread
+  timing.
+- My call, 2026-12-02, from review finding 106: `publish` finishes its held
+  writes through a completion step of the publish flow, after a successful
+  Complete answer. A unit test of the publish flow then fails when the step
+  is missing or runs after a failure. Stage 2 splits that step, as Milestone
+  5 says.
+- My call, 2026-12-02, from the gate failures of 2026-12-02: the tests and
+  the mockup determinism guard give each build that must render its own Mokly
+  cache. A second build in the same path now reuses the stored documents, so
+  a check that compares two renders, or that needs a render to change an
+  input, would compare a render with a stored copy.
 
 ### Stage 2: the render cache exchange
 
@@ -237,7 +286,11 @@ user decision.
 - My call, 2026-12-01: a fault of the exchange turns it off for the rest of
   the command, with one warning line for each fault class. The command then
   renders as it would without the remote cache. A rejected document renders
-  locally and adds the entry warning once.
+  locally and adds the entry warning once. Review finding 104 added on
+  2026-12-02 that a fetch that answers 404 is a miss for the keys of its
+  range, not a fault, because a receiver can remove a pack after its lookup
+  answer. The exchange stays on for the other packs, the other side, and the
+  upload, and the upload treats those keys as not found.
 - My call, 2026-12-01: a remote entry holds one document with the lossless
   content of a render store document. Its header names the entry format
   version 1, the Mokly version, the store key, and the SHA-256 of the
@@ -313,6 +366,12 @@ user decision.
     `Content-Length`, `Host`, or `Transfer-Encoding`.
   - A pack write or a commit succeeds on any 2xx, and the CLI reads no
     commit body.
+  - Review findings 55 and 57, 2026-12-02: the messages page names the JSON
+    requests, the lookup, the upload request, and the commit, and the JSON
+    answers, those of the lookup and the upload request, once. Each shared
+    rule names its set: a JSON request body holds at most 16 MiB, and a JSON
+    answer needs status 200 and JSON. So the commit keeps its own rule, and
+    no step drops out of a shared bound.
   - The commit groups its entries by pack digest, in the order of the upload
     request, and the entries cover each pack with no gap.
   - A receiver keeps an upload open for at least the 300 seconds that the
@@ -341,6 +400,21 @@ user decision.
   A lookup names its keys, and only someone with the sources and the same
   Mokly build can compute them. So a cache read reveals nothing that the
   sources do not give.
+- My call, 2026-12-02, from review finding 101, option A: the URL of each
+  pack in a lookup answer carries an expiring read capability. The API signs
+  and checks it as the catalogue capability of private access
+  (`docs/protocol/cloud/catalogue-hosting.md`), with HMAC-SHA-256 and an
+  audience of its own. It binds the bearer identity, the project, the scope
+  that the lookup resolved, the pack, and the granted entries as a set over
+  the entries of the pack. It lives at least the 300 seconds of the lookup
+  and the fetches of one side, retries included. A pack read that fails it
+  answers 403 `upload-forbidden`, which the CLI treats as a fault, never 404,
+  because a 404 is a miss. A list of byte ranges was rejected, because a
+  16 MiB pack can hold about a thousand entries. A check of the pack's scope
+  alone was rejected, because a pack read names no branch or pull request,
+  and every entry of a readable pack would be open to the caller. Entry
+  encryption, option D, waits for Cal in
+  `plans/follow-ups/render-cache-entry-encryption.md`.
 - My call, 2026-12-01: a build grant authorizes the cache of its project
   while its build attempt runs with a live lease. That holds also after the
   publication's ready commit consumed the grant for uploads
@@ -393,8 +467,8 @@ user decision.
   ranges overlap. It parses no entry, so a new Mokly entry format needs no
   cloud change. Entries of an earlier Mokly build never match a new key, and
   they age out. Cache requests share the upload memory budget of the API
-  process, and the lookup and commit bodies have their own bounds above the
-  16 KiB JSON limit.
+  process, and the lookup, upload request, and commit bodies have their own
+  bounds above the 16 KiB JSON limit.
 - My call, 2026-12-01: no billing plan limits the cache, because billing
   defines no usage limit, as for builds. No route adds a rate limit for each
   project, as the upload routes have none.
@@ -427,12 +501,14 @@ user decision.
   - A build-grant request that names another branch or pull request than its
     build record is refused with `upload-forbidden`, as the upload envelope
     check refuses it.
-  - A pack read checks that the pack belongs to a scope that the caller may
-    read. Pack ids are UUID v7, as every entity id, and the scope check
-    guards each read.
+  - A pack read checks the read capability of its URL. Pack ids are UUID
+    v7, as every entity id. Changed on 2026-12-02 by review finding 101: a
+    check of the pack's scope alone guarded each read before.
   - A pack read that answers `not-found`, because eviction or the age limit
     removed the pack after the lookup, is a normal miss for its keys. Their
-    views render, with no warning, and the exchange stays on.
+    views render, with no warning, and the exchange stays on. Review finding
+    104 added on 2026-12-02 that the upload treats their keys as keys that
+    the lookup did not find, and that the exchange pages state the miss.
   - A lookup and a commit each carry at most 100,000 keys and 16 MiB of
     JSON, which holds the largest catalogue that the upload limits allow.
     `docs/protocol/cloud/rest-transport.md` lists them beside the other
@@ -456,8 +532,10 @@ user decision.
   - Read order: the caller's write scope first, then the shared CI scope,
     then the default scope. This corrects the call above: a writer-token
     upload also reads the default scope, as option B, which E extends, says.
-  - Pack reads stream from storage and charge no upload memory. Lookups and
-    commits charge their body size, and pack writes charge their pack size.
+  - Pack reads stream from storage and charge no upload memory. Each JSON
+    request, the lookup, the upload request, and the commit, charges its body
+    size, and pack writes charge their pack size. Review finding 57 added the
+    upload request on 2026-12-02.
   - The maintenance command reports the counts of deleted packs, as it
     reports its other counts.
   - A request's reference is its pull request when it names one, otherwise
@@ -472,13 +550,15 @@ user decision.
     `render_cache_entries`; the storage prefix `render-cache/`; the owner
     crate `mkc-publications`. They reuse the existing reasons and add none:
     `upload-plan-required` for the plan gate, `upload-forbidden` for a
-    branch mismatch, `upload-unauthorized` for a bad bearer,
+    branch mismatch and for a pack read that fails its read capability,
+    `upload-unauthorized` for a bad bearer,
     `upload-unavailable` for a full bound or memory budget,
     `upload-timeout` for a slow pack body, `upload-expired` after the upload
     expiry, `upload-blob-mismatch` for a pack of the wrong size or digest,
     `validation-failed` for a bad commit or pack size, `payload-too-large`
-    above the body bounds, and `not-found` for a pack outside the read
-    scopes.
+    above the body bounds, and `not-found` for a pack that the receiver
+    removed after the lookup. Changed on 2026-12-02 by review finding 101:
+    `not-found` answered a pack outside the read scopes before.
   - The token field is `sharedCacheBranch`, the name that the mockups use.
 - My calls, 2026-12-02, from the mockups of Milestone 1:
   - The Branch field uses the branch grammar of the upload envelope: not
@@ -1124,9 +1204,10 @@ Answered on 2026-12-02: Cal chose E.
 ## Earlier Work
 
 - PR #639, merged on 2026-12-01, renders the views that assembly needs in
-  parallel. It left a disk-backed capture open in the "Views that the head
-  capture drops render twice" follow-up. Stage 1 settles that item with the
-  render store.
+  parallel. It left a disk-backed capture open in
+  `plans/follow-ups/head-capture-overflow-renders-twice.md`. Stage 1 reads a
+  dropped view back from the render store when the store holds it, and the
+  item keeps the views that still render twice.
 - `plans/follow-ups/conductive-cloud-build-time-check.md` measures #639 in
   the cloud template. Its run gives the baseline of this change.
 - The plan `plans/base-prepare-command.md` on the branch
@@ -1164,11 +1245,9 @@ Depends on: 1
 Write the requirements and the decisions of both stages. Each page whose
 behaviour a later milestone builds starts with a status line that links that
 milestone. The Privacy Policy changes in Milestone 6 instead, because it
-describes the live service.
+describes the live service. The work that waits for decisions 4, 6, and 7
+moved to Milestones 4.1 and 4.2 on 2026-12-02, after review finding 108.
 
-- [ ] Record Cal's answers to decisions 4, 6, and 7 in this plan, with their
-      dates. When an answer needs another screen, such as options C and D of
-      decision 4, add its mockups to Milestone 1 first.
 - [x] `docs/protocol/mokly-render-store.md`: `build` and `publish` read and
       write the store on both sides. Their writes start at once, and a
       successful command finishes its held writes. Add the bound rule of
@@ -1218,19 +1297,15 @@ describes the live service.
       Milestone 3, which fixes it.
 - [x] Run `npm run format:check` and
       `npm test -- tests/markdown_links.test.ts`.
-- [ ] When Cal answers decision 4, add its recovery to
-      `docs/protocol/cloud/render-cache.md`, and its configuration field to
-      `docs/protocol/mokly-configuration.md` when the answer is F.
-- [ ] When Cal answers decisions 6 and 7, align the mockup copy with the
-      answers.
 - Evidence: `.context/remote-render-cache/reports/m2-docs.md`.
 
 ## Milestone 3: Stage 1, the render store in build and publish
 
 Depends on: 2
 
-Let `build` and `publish` read and write the render store, so that each view
-renders at most once per command while the store has room.
+Let `build` and `publish` read and write the render store, so that a view
+that a capture drops is read back from the store when the store holds the
+view, and does not render again.
 
 - [x] Measure conductive at its current `main` with the release CLI on a
       4-vCPU computer: `mokly build --no-changes --debug-timings` and a build
@@ -1255,7 +1330,7 @@ renders at most once per command while the store has room.
 - [x] Give one-shot commands their writer rule: writes start at once, a
       successful command finishes its held writes, and a failed or cancelled
       command drops them.
-- [ ] Read a view that the head or base capture dropped back from the store.
+- [x] Read a view that the head or base capture dropped back from the store.
 - [x] Apply decision 2 E: the 2 GiB bound, and the hold of a command on its
       own entries until it ends.
 - [x] Write the `render.store` state records in `build` and `publish`.
@@ -1320,19 +1395,125 @@ Depends on: 3
 - The merge resolution report is in
   `.context/remote-render-cache/merge-2026-12-02/resolution-report.md`.
 - [ ] Run the targeted tests and the complete gate named in `AGENTS.md`.
+  - Gate run 3, 2026-12-02, at `d50477642`, failed. The repository suite
+    passed. Five Node tests of the viewer suite and the determinism test of
+    the `cloud-mockups` suite failed because of stage 1: `build` and
+    `publish` print the cache line, and a second build reuses the stored
+    documents. The `cloud-rust` and `cloud-app` suites could not link
+    `libpq`, and `cloud-infrastructure` found no BuildKit, which are faults
+    of the computer. The other 14 suites passed. Evidence:
+    `.context/remote-render-cache/gate-stage1-run3.log`,
+    `.context/remote-render-cache/gate-run3-failures.md`, and the single
+    suite runs in `.context/remote-render-cache/gate-run3-suites/`.
 - [ ] Commit with Conventional Commits and push the branch.
 - [ ] Review the complete local diff against `origin/main` with the
       `implementation-review` skill after the push. Report the findings,
       then apply the fix rule: fix the `fix now` findings, record follow-up
       items under `plans/follow-ups/` for the rest, re-review once, and
       report.
+  - [x] Round 1, 2026-12-02, of `d50477642`: three first-pass reviews, of
+        the code, of the Mokly docs, and of the cloud docs, mockups, and
+        plans, then a check of each finding. It gave 26 findings: 2 removed,
+        3 repeats of other findings, 17 to fix now, finding 5 to fix after
+        the merge, and findings 52, 102, and 103, which wait for Cal.
+        Findings file:
+        `.context/reviews/calummoore/remote-cache-feature-jkjb/findings.md`.
+  - [ ] Fix round 1: apply the final call of each finding.
+    - Code: findings 1, 2, 3, 6, 7, and 106, as the stage 1 design calls of
+      2026-12-02 say, with the render store pages, the crate READMEs, and
+      the status lines of finding 58.
+    - Tests: the failures of gate run 3. Each test and the mockup
+      determinism guard give each build that must render its own Mokly
+      cache.
+    - Mockups: finding 109. The create token modal opens without the writer
+      right.
+    - Docs:
+      - Findings 55 and 57: the exchange messages name the JSON requests and
+        the JSON answers once.
+      - Finding 101: each pack URL carries a read capability.
+      - Finding 104: a fetch that answers 404 is a miss.
+      - Finding 105: the grant rule of the cache routes.
+      - Finding 109: the create token modal opens without the writer right.
+      - The cloud render cache page passed 250 lines, so its storage, bound,
+        retention, and deletion moved to
+        `docs/protocol/cloud/render-cache-storage.md`.
+    - Plan: findings 107 and 108 correct this plan. Findings 55, 101, 104,
+      105, 106, and 109 add tasks to Milestones 5, 6, and 7. The TODOs that
+      wait for decisions 4, 6, and 7 moved to Milestones 4.1 and 4.2.
+    - Milestone 3 deleted
+      `plans/follow-ups/head-capture-overflow-renders-twice.md` as fixed.
+      Finding 107 showed that the writer still drops some offers, so some
+      views still render twice. This round restores the item, narrowed to
+      the causes that remain.
+    - Follow-up items that this round adds or rewrites:
+      - They wait for Cal:
+        `plans/follow-ups/head-capture-overflow-renders-twice.md` (finding
+        107), `plans/follow-ups/render-lease-stripes-hold-neighbours.md` (the
+        lease class of findings 1, 51, 3, and 53),
+        `plans/follow-ups/render-store-key-checkout-paths.md` (finding 52),
+        `plans/follow-ups/render-cache-entry-encryption.md` (finding 101,
+        option D), `plans/follow-ups/render-cache-default-branch-writes.md`
+        (finding 102),
+        `plans/follow-ups/render-cache-ended-reference-scopes.md` (finding
+        103), and `plans/follow-ups/render-cache-answered-pack-window.md`
+        (finding 104, option C).
+      - They wait for Cal and change the shared skills:
+        `plans/follow-ups/partial-fix-narrows-item.md`,
+        `plans/follow-ups/multi-pull-request-plan-milestones.md`,
+        `plans/follow-ups/follow-up-status-line-step.md`, and
+        `plans/follow-ups/follow-up-pointer-form.md`.
+      - They wait until after the merge:
+        `plans/follow-ups/render-eviction-unmeasured-entries.md` (finding 5)
+        and `plans/follow-ups/render-store-offers-unchecked-compositions.md`
+        (finding 2, option C).
+      - The problems outside the review scope:
+        `plans/follow-ups/assembly-fallback-skips-closure-walk.md` and
+        `plans/follow-ups/graph-cache-probe-contention-text.md`.
+      - Findings 110 and 111 correct other follow-up items.
+  - [ ] Re-review once, and report.
 - [ ] Open the stage 1 pull request. It keeps this plan. Its description
       gives the decisions and the design calls of stage 1 with their dates,
       a permalink to this plan, and the follow-up items that it adds.
 
+## Milestone 4.1: Stage 2 mockups for decisions 4, 6, and 7
+
+Tags: mockup
+
+Depends on: 1
+
+Draw what the answers to decisions 4, 6, and 7 need, after Cal answers them.
+Read the `mockups` and `product-ui` skills first. Review finding 108 moved
+this work out of Milestone 2 on 2026-12-02, so that stage 1 does not wait for
+these answers.
+
+- [ ] Record Cal's answers to decisions 4, 6, and 7 in this plan, with their
+      dates.
+- [ ] When the answer to decision 4 needs a screen, such as options C and D,
+      draw it.
+- [ ] When Cal answers decisions 6 and 7, align the copy of the token
+      mockups with the answers. Keep the create token modal open without the
+      writer right.
+- [ ] Run the mockup check that `docs/mockups/README.md` gives. Smoke-test
+      the changed pages.
+- [ ] Update the design and the TODOs of this plan for each problem that the
+      mockups show.
+
+## Milestone 4.2: Stage 2 docs for decisions 4, 6, and 7
+
+Depends on: 4.1
+
+- [ ] When Cal answers decision 4, add its recovery to
+      `docs/protocol/cloud/render-cache.md`, and its configuration field to
+      `docs/protocol/mokly-configuration.md` when the answer is F.
+- [ ] When Cal answers decisions 6 and 7, align the product words of the
+      writer right in `docs/protocol/cloud/settings-dialog.md` and
+      `docs/protocol/cloud/product-mockups-settings.md` with the answers.
+- [ ] Run `npm run format:check` and
+      `npm test -- tests/markdown_links.test.ts`.
+
 ## Milestone 5: Stage 2, the cache exchange in mokly publish
 
-Depends on: 2, 3
+Depends on: 2, 3, 4.2
 
 Add the open cache exchange to `publish`.
 
@@ -1352,10 +1533,18 @@ Add the open cache exchange to `publish`.
 - [ ] Fetch the byte ranges of the lookup answer, with the ranges of one pack
       merged into as few requests as possible, and check each entry of each
       range.
-- [ ] Upload the rendered documents that the lookup did not find, after the
-      Complete answer, within the time limits: packs of whole entries up to
-      16 MiB, the upload request, the pack writes, and the commit request
-      with the byte range of each key.
+- [ ] Upload the rendered documents that the lookup did not find, or whose
+      fetch answered 404, after the Complete answer, within the time limits:
+      packs of whole entries up to 16 MiB, the upload request, the pack
+      writes, and the commit request with the byte range of each key.
+- [ ] Split `DocumentWriter::finish` into a drain step, which finishes the
+      held writes, and a release step, which ends the command's hold on its
+      entries. Give `build` and `publish` one owner of these steps. It gives
+      the publish flow an explicit completion step that drains, and it ends
+      the hold in a later step. The cache upload runs between the two steps,
+      so it reads entries that the command still holds. Test the shared owner
+      once. That test also checks the completion of `build`, which no test
+      checks now (review finding 106, option B).
 - [ ] Apply the fault rules and the warnings, and add the `cache.*` spans.
 - [ ] Reuse the HTTP adapter, the certificate trust, the retries, and the
       secret redaction of `mokly-publish`.
@@ -1378,15 +1567,28 @@ Add the open cache exchange to `publish`.
         of the range, and renders only the damaged entry's view.
   - [ ] The token never appears in the output of a cache fault, and never
         reaches a URL on another origin.
+  - [ ] A fetch that answers 404 makes each key of its range a miss. Their
+        views render with no warning, the exchange stays on for the other
+        packs, the other side, and the upload, and the upload sends those
+        documents (review finding 104).
+- [ ] Run every case of `docs/protocol/fixtures/render-cache-exchange-v1.json`
+      through the real CLI client of the exchange, as
+      `crates/mokly-publish/tests/fixture_server_tests.rs` runs the upload
+      plan fixture. A case with `valid` succeeds, a case with `miss` gives a
+      miss, and each other case gives a fault. The fetch cases also show that
+      the CLI keeps the query of a pack URL. Add the fixture to the copy list
+      of `xtask/scripts/mokly-fixtures.mjs` when it is not there yet (review
+      finding 55, option D).
 - [ ] Regenerate the cloud contract fixtures with
-      `cargo xtask mokly-fixtures` when the change adds exchange fixtures.
+      `cargo xtask mokly-fixtures` when the change adds or changes exchange
+      fixtures.
 - [ ] Update `docs/guides/cli/publish.md`, `docs/guides/ci/publish-from-ci.md`,
       and the READMEs of `mokly-publish`, `mokly-cli`, and `packages/mokly`.
 - [ ] Remove or narrow each status line that links this milestone.
 
 ## Milestone 6: Stage 2, the render cache in Mokly Cloud
 
-Depends on: 2
+Depends on: 2, 4.2
 
 Implement the receiver in the API, with its storage, retention, and
 authorization. This milestone has no screen work.
@@ -1410,6 +1612,18 @@ authorization. This milestone has no screen work.
       Authorize a project token under decision 1: the CI scopes, and the
       shared CI scope for a writer token that declares its branch. Derive the
       scopes.
+- [ ] Give the cache bearer check one owner, next to `check_build` in
+      `crates/mkc-publications/src/build_upload.rs`, and call it from every
+      cache route in place of the upload authorization, which refuses a
+      consumed grant. The unit test of a consumed grant then runs the same
+      function as the routes (review finding 105, option D).
+- [ ] Sign the read capability of each pack URL in the lookup answer, and
+      check it in the pack read before the pack lookup. Extend the HMAC
+      capability of `crates/mkc-publications/src/capability.rs`, which the
+      catalogue capability uses, with an audience of its own. Bind the
+      granted entries as a set over the entries of the pack, such as one bit
+      for each entry in offset order, not as a list of byte ranges. A failed
+      check answers 403 `upload-forbidden` (review finding 101, option A).
 - [ ] Apply decision 4 when its answer needs a route.
 - [ ] Update `apps/site/src/content/legal/privacy.md` and
       `docs/protocol/cloud/site-legal.md` with the cache, its retention, the
@@ -1442,6 +1656,32 @@ authorization. This milestone has no screen work.
         digest, and a commit with a range outside its pack or with ranges
         that overlap, are refused. Also a refused cookie session, the
         response headers, and the body bounds.
+  - [ ] An API round trip with a build grant of a pull request build
+        completes a publication first. Then it writes and commits cache
+        packs with the same grant while the attempt's lease lives, and a
+        later build of the same pull request looks the keys up and finds
+        them. A published build gets no next attempt, so the later build is
+        another build (review finding 105, option A).
+  - [ ] API tests of the read capability: a pack read with a range outside
+        the lookup answer is refused with 403, and so is a pack read for a
+        scope that the caller may not read. A pack read with a valid
+        capability of a removed pack answers 404 (review findings 101 and
+        104).
+  - [ ] Run every case of `docs/protocol/fixtures/render-cache-exchange-v1.json`
+        through the real receiver routes, as
+        `crates/mkc-api/src/_tests_/upload/plan_tests.rs` runs the upload plan
+        fixture from the cloud contract fixtures. Add the fixture to the copy
+        list of `xtask/scripts/mokly-fixtures.mjs` when it is not there yet,
+        and regenerate the cloud contract fixtures with
+        `cargo xtask mokly-fixtures` (review finding 55, option D).
+  - [ ] Add a recorded-runner mode next to `RunMode::Publish` in
+        `crates/mkc-api/tests/github/build_provider.rs`. After
+        `build_exchange::publish`, it sends the cache upload request, a pack
+        write, and the commit with the same build token, before it returns.
+        A test under `crates/mkc-api/tests/github/build_api/` runs two
+        requested builds of one branch. The first build's commit answers 200
+        after its publication is ready, and the second build's lookup finds
+        the keys (review finding 105, option E).
   - [ ] A collector test: deleted packs lose their objects after the grace,
         and publication blobs under `sha256/` stay.
 - [ ] Update the READMEs of `mkc-api`, `mkc-store-pg`, and
@@ -1452,15 +1692,18 @@ authorization. This milestone has no screen work.
 
 Tags: ui
 
-Depends on: 1, 6
+Depends on: 1, 4.1, 6
 
-Build the token screens of Milestone 1 in the app. Read the `product-ui`
-skill and the app README first.
+Build the token screens of Milestones 1 and 4.1 in the app. Read the
+`product-ui` skill and the app README first.
 
 - [ ] Add the writer right and its branch to the create token dialog, as the
       mockup draws it.
 - [ ] Show the right and its branch in each token row.
 - [ ] App tests of the create dialog and the row, each seen to fail first.
+  - [ ] A token that an admin creates without a change to the writer right
+        has no right, and the create request sends no branch (review finding
+        109, option D).
 - [ ] Check both screens in a browser, and save a screenshot under
       `.context/remote-render-cache/`.
 - [ ] Remove or narrow each status line that links this milestone.

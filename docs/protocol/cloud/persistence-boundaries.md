@@ -132,8 +132,8 @@ publications with their parent. Postgres regression tests cover both parent
 types and both publication states.
 
 `render_cache_packs` records each pack of the
-[render cache](./render-cache.md#storage), and `render_cache_entries` records
-each committed key with its pack and byte range. `project_tokens` holds the
+[render cache](./render-cache-storage.md#storage), and `render_cache_entries`
+records each committed key with its pack and byte range. `project_tokens` holds the
 writer right of each token. Project and workspace deletion remove the cache
 rows at once. The collector removes their objects after its grace, as
 [Retention](./retention.md#render-cache-collection) defines.

@@ -16,17 +16,18 @@ import { TokensPane } from "./tokens-pane";
 
 /**
  * The modal asks for the token's name, and whether the token writes the
- * shared cache. That right names one branch, so its branch field shows only
- * while the switch is on. The field starts with the repository's default
- * branch, and the branch cannot change once the token exists. The one line
- * under the field says where such a token belongs. The same modal reveals the
- * secret once the token exists, because the reader is still in the operation
- * they started.
+ * shared cache. The switch starts off, so a token gets that right only when
+ * the reader turns it on. That right names one branch, so its branch field
+ * shows only while the switch is on. The field starts with the repository's
+ * default branch, and the branch cannot change once the token exists. The one
+ * line under the field says where such a token belongs. The same modal reveals
+ * the secret once the token exists, because the reader is still in the
+ * operation they started.
  */
 function CreateModal({
   working = false,
   refused = false,
-  sharedCache = true,
+  sharedCache = false,
 }: {
   working?: boolean;
   refused?: boolean;
@@ -126,6 +127,10 @@ function RevealModal({ copied }: { copied: boolean }) {
   );
 }
 
+/**
+ * The modal as the pane opens it: an empty name, and Write the shared cache
+ * off, so no branch field shows.
+ */
 export function SettingsTokensCreateScreen({
   viewport,
 }: {
@@ -142,8 +147,9 @@ export function SettingsTokensCreateScreen({
 }
 
 /**
- * The write in flight: its control says what it is doing and refuses a second
- * press, and the name, the switch and the branch that it sends wait disabled.
+ * The write in flight for a token that writes the shared cache: its control
+ * says what it is doing and refuses a second press, and the name, the switch
+ * and the branch that it sends wait disabled.
  */
 export function SettingsTokensCreateLoadingScreen({
   viewport,
@@ -155,15 +161,15 @@ export function SettingsTokensCreateLoadingScreen({
       viewport={viewport}
       state="default"
       screen="product/settings/tokens/create/loading"
-      modal={<CreateModal working />}
+      modal={<CreateModal working sharedCache />}
     />
   );
 }
 
 /**
  * A name the reader can only answer by editing belongs on the field. This
- * reader makes an ordinary token, so the switch is off and no branch field
- * shows: the modal as it opens.
+ * reader turned on Write the shared cache, so the branch field and its line
+ * show, and every field stays editable.
  */
 export function SettingsTokensCreateErrorScreen({
   viewport,
@@ -175,7 +181,7 @@ export function SettingsTokensCreateErrorScreen({
       viewport={viewport}
       state="default"
       screen="product/settings/tokens/create/error"
-      modal={<CreateModal refused sharedCache={false} />}
+      modal={<CreateModal refused sharedCache />}
     />
   );
 }

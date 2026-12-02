@@ -114,8 +114,8 @@ prefix every request is byte-for-byte unchanged. Listing filters beneath
 pagination tokens and timestamps, and ignores names outside that boundary:
 `pr-1/` never accepts `pr-10/`.
 
-[Render cache](./render-cache.md#storage) packs use their own logical prefix,
-`render-cache/`, beside `sha256/`. The physical name of a pack starts with
+[Render cache](./render-cache-storage.md#storage) packs use their own logical
+prefix, `render-cache/`, beside `sha256/`. The physical name of a pack starts with
 the same `<prefix>/` as a blob, so a PR environment keeps its packs under
 `pr-N/` too. The listing beneath `<prefix>/sha256/` never returns a pack.
 
