@@ -99,6 +99,7 @@
   runtime output list for every package. E also covers every root-build stage,
   but changes the recorded build trigger.
 - **Previous examples:** None found.
+- **Related:** `plans/follow-ups/installed-docs-link-unshipped-pages.md` adds a link rewrite next to the docs-copy filter of `packages/mokly/scripts/build.mjs:44`.
 - **Recommendation:** B. It detects incomplete runtime output under the existing
   dev-preparation requirement. Its wider package-build work affects effort, not
   approval. The record first recommended D.

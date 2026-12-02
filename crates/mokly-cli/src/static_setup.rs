@@ -66,6 +66,7 @@ pub(super) fn setup(
             ),
             mode: context.style.mode,
         },
+        Some(context.phases.clone()),
     ) {
         Ok(services) => services,
         Err(source) => {

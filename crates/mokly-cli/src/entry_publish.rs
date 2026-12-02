@@ -32,7 +32,7 @@ use mokly_publish::settings::Settings;
 use mokly_publish::snapshot::Prepared;
 
 use crate::interrupts::Interrupts;
-use crate::one_shot::Lines;
+use crate::one_shot::{Lines, command_output};
 use crate::publication_runtime;
 use crate::terminal::Terminal;
 use crate::{command_diagnostics, render_runtime, serve_trace};
@@ -45,6 +45,7 @@ pub(super) fn run(
     terminal: Arc<dyn Terminal>,
 ) -> ExitCode {
     configure_temporary_files();
+    let (progress, terminal) = command_output(style, publish.common.debug_timings, terminal);
     let cache = render_runtime::cache();
     if publish.common.debug_timings {
         serve_trace::install(
@@ -59,6 +60,7 @@ pub(super) fn run(
     let interrupts = match Interrupts::publish() {
         Ok(interrupts) => interrupts,
         Err(error) => {
+            timing.exit();
             terminal.stderr(&style.error(Code::UploadFailed, &error.to_string(), &redactor));
             return ExitCode::FAILURE;
         }
@@ -74,6 +76,7 @@ pub(super) fn run(
     ) {
         Ok(settings) => settings,
         Err(error) => {
+            timing.exit();
             terminal.stderr(&render(&error, style, &redactor));
             return ExitCode::FAILURE;
         }
@@ -81,6 +84,7 @@ pub(super) fn run(
     let directory = match env::current_dir() {
         Ok(directory) => directory,
         Err(_) => {
+            timing.exit();
             terminal.stderr(&style.error(
                 Code::GitFailed,
                 "The working directory could not be read.",
@@ -94,6 +98,7 @@ pub(super) fn run(
         redactor.clone(),
         terminal.clone(),
         directory.clone(),
+        progress,
     ));
     let options = Options {
         directory,
@@ -115,6 +120,7 @@ pub(super) fn run(
     let http = match ReqwestHttp::new() {
         Ok(http) => http,
         Err(_) => {
+            timing.exit();
             terminal.stderr(&style.error(Code::UploadTransport, "", &redactor));
             return ExitCode::FAILURE;
         }
@@ -155,6 +161,7 @@ pub(super) fn run(
     {
         Ok(runtime) => runtime,
         Err(_) => {
+            timing.exit();
             terminal.stderr(&style.error(
                 Code::UploadFailed,
                 "The publication runtime could not start.",
@@ -172,6 +179,7 @@ pub(super) fn run(
             ExitCode::SUCCESS
         }
         Err(error) => {
+            timing.exit();
             terminal.stderr(&mokly_cli::publish_errors::command(
                 &error,
                 style,

@@ -25,6 +25,7 @@ impl Fixture {
         command
             .current_dir(self.path())
             .env("MOKLY_OUTPUT", "plain")
+            .env_remove("MOKLY_PROGRESS")
             .env("MOKLY_PACKAGE_ROOT", workspace().join("packages/mokly"))
             .env("XDG_CACHE_HOME", &cache)
             .env("HOME", &cache)

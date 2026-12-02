@@ -112,6 +112,7 @@
   `calummoore/conductive-page-writes-at-full-cpu-998a` found no test that
   cancels during the workspace projection, and that branch added one.
 - **Related:**
+  - `plans/follow-ups/cancelled-capture-advances-render-count.md`: the same class, capture work that goes on after an interrupt, in the same file, `cancelled_work.rs`.
   - `plans/follow-ups/terminal-interrupt-names-no-restores.md`: its broad
     wording becomes true only after C.
   - `plans/follow-ups/build-sigterm-exit-delay.md`: the same cause, build work

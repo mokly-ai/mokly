@@ -25,6 +25,7 @@ fn log_windows_normalize_text_complete_only_at_the_end_and_keep_attempt_sequence
         for bytes in [
             b"\x1b[31mhello\x1b[0m\r\nworld\r\t\x00\xff".to_vec(),
             b"second\n".to_vec(),
+            "Rendering catalogue…\r".as_bytes().to_vec(),
         ] {
             q.append_build_log(
                 id,
@@ -41,16 +42,17 @@ fn log_windows_normalize_text_complete_only_at_the_end_and_keep_attempt_sequence
     });
     finish(&app, project.id, id, BuildState::Failed);
     let first = read(&app, project.id, &format!("builds/{id}/log?limit=1"));
-    assert_eq!(first["chunks"][0]["text"], "hello\nworld\n\t�");
+    assert_eq!(first["chunks"][0]["text"], "hello\nworld\r\t�");
     assert_eq!(first["chunks"][0]["attempt"], 1);
     assert_eq!(first["nextAfter"], 1);
     assert_eq!(first["complete"], false);
     let last = read(&app, project.id, &format!("builds/{id}/log?after=1"));
     assert_eq!(last["chunks"][0]["text"], "second\n");
-    assert_eq!(last["nextAfter"], 2);
+    assert_eq!(last["chunks"][1]["text"], "Rendering catalogue…\r");
+    assert_eq!(last["nextAfter"], 3);
     assert_eq!(last["complete"], true);
-    let empty = read(&app, project.id, &format!("builds/{id}/log?after=2"));
-    assert_eq!(empty["nextAfter"], 2);
+    let empty = read(&app, project.id, &format!("builds/{id}/log?after=3"));
+    assert_eq!(empty["nextAfter"], 3);
     assert_eq!(empty["complete"], true);
     for query in [
         "after=-1",

@@ -15,6 +15,7 @@ use crate::background::{BackgroundRead, BackgroundWorker};
 use crate::cache::Artifact;
 use crate::capture_window::{self, CaptureConsumer};
 use crate::closure::Closure;
+use crate::collection::CaptureObserver;
 use crate::comparison_stream::{self, ComparisonConsumer};
 use crate::error::{GraphError, InternalError, Result};
 use crate::types::ComparisonDocument;
@@ -103,6 +104,10 @@ impl fmt::Debug for dyn StylesheetWorker + '_ {
 /// Worker scheduling is an injectable runtime boundary.
 #[cfg_attr(any(test, feature = "mock"), unimock::unimock(api = RenderWorkersMock))]
 pub trait RenderWorkers: Send + Sync {
+    /// Create an observer for the next capture pass, when progress is enabled.
+    fn capture_observer(&self) -> Option<Arc<dyn CaptureObserver>> {
+        None
+    }
     /// Run a bounded capture window and join every admitted task before returning.
     fn capture_window(
         &self,

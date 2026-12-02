@@ -50,6 +50,31 @@ test("the build output is the runner's argv and real tool output, with no creden
   assert.equal(elisionText(48_200), "48.2 KB of output not kept");
 });
 
+test("each publish prints its private build directory before anything else", () => {
+  const firsts = Object.entries(builds).flatMap(([name, build]) => {
+    const lines = build.output.map((entry) =>
+      "elided" in entry ? "elided" : entry.stream + ": " + entry.text,
+    );
+    return lines.flatMap((line, index) =>
+      line.startsWith("system: $ ") && line.includes(" publish --config ")
+        ? [[name, lines[index + 1] ?? "nothing"] as const]
+        : [],
+    );
+  });
+  assert.deepEqual(
+    firsts.map(([name]) => name),
+    ["published", "timedOut", "pullRequest"],
+  );
+  // The directory is a private one under the sandbox's temporary root,
+  // outside the checkout, as `publish` creates one for each run.
+  for (const [name, first] of firsts)
+    assert.match(
+      first,
+      /^stdout: Mokly publish build: \/tmp\/mokly-publish-[0-9A-Za-z]{6}\/site$/,
+      name,
+    );
+});
+
 test("a Bun lockfile ends the build at the lockfile search, before any install", () => {
   const build = builds.lockfile;
   const output = build.output.map((entry) =>

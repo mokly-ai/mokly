@@ -32,6 +32,14 @@ npx mokly build --config tools/mokly.config.json --base origin/main
 but the flag has no effect, because no base install runs. Build starts no
 server or watcher. Use [Serve](/docs/cli/serve/) for watched browsing.
 
+## Progress
+
+In a terminal, one spinner line shows the current phase and counts documents
+as Mokly renders them. In CI or a pipe, Mokly prints plain progress lines to
+stdout. These lines show phase starts, phase ends with their durations, and
+comparison steps. Updated counts print at most once every 10 seconds. The
+result lines follow the progress lines.
+
 ## Output
 
 The output contains `index.html`, `404.html`, and one shell stub at

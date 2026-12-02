@@ -53,7 +53,7 @@ test("a newer attempt replaces the output of the older one", () => {
   assert.deepEqual(outputLines(late), [{ kind: "ink", text: "second try" }]);
 });
 
-test("output reads alike across streams and Mokly's lines stand alone", () => {
+test("each output line belongs to one stream", () => {
   const view = receiveWindow(
     emptyLog,
     logWindow([
@@ -67,13 +67,158 @@ test("output reads alike across streams and Mokly's lines stand alone", () => {
   );
   assert.deepEqual(outputLines(view), [
     { kind: "system", text: "$ npm ci" },
-    { kind: "ink", text: "added 1 package" },
+    { kind: "ink", text: "added 1 pack" },
+    { kind: "ink", text: "age" },
     { kind: "ink", text: "warn: old" },
     { kind: "ink", text: "partial" },
     { kind: "system", text: "exit 0" },
     { kind: "ink", text: "one" },
     { kind: "ink", text: "" },
     { kind: "ink", text: "three" },
+  ]);
+});
+
+test("a run of redraws folds into its newest text", () => {
+  const view = receiveWindow(
+    emptyLog,
+    logWindow([
+      chunk(1, "Loading configuration…\rLoading configuration (347ms)\n"),
+      chunk(
+        2,
+        "Rendering catalogue…\rRendering catalogue · 1 of 3 documents\r" +
+          "Rendering catalogue · 2 of 3 documents\rRendering catalogue (1.2s)\n",
+      ),
+    ]),
+  );
+  assert.deepEqual(outputLines(view), [
+    { kind: "ink", text: "Loading configuration (347ms)" },
+    { kind: "ink", text: "Rendering catalogue (1.2s)" },
+  ]);
+});
+
+test("a redraw split over two chunks replaces the open line", () => {
+  let view = receiveWindow(
+    emptyLog,
+    logWindow([chunk(1, "Rendering catalogue · 1 of 3 documents\r")]),
+  );
+  view = receiveWindow(
+    view,
+    logWindow([chunk(2, "Rendering catalogue · 2 of 3 documents\r")]),
+  );
+  assert.deepEqual(outputLines(view), [
+    { kind: "ink", text: "Rendering catalogue · 2 of 3 documents" },
+  ]);
+  // The text after the carriage return can itself arrive in two chunks.
+  view = receiveWindow(
+    view,
+    logWindow([chunk(3, "Rendering catalogue (1."), chunk(4, "2s)\n")]),
+  );
+  assert.deepEqual(outputLines(view), [
+    { kind: "ink", text: "Rendering catalogue (1.2s)" },
+  ]);
+});
+
+test("a carriage return before a newline ends the line in a chunk and across two", () => {
+  const view = receiveWindow(
+    emptyLog,
+    logWindow([
+      chunk(1, "first draft\rfirst line\r"),
+      chunk(2, "\nsecond line\r\nthird line\n"),
+    ]),
+  );
+  assert.deepEqual(outputLines(view), [
+    { kind: "ink", text: "first line" },
+    { kind: "ink", text: "second line" },
+    { kind: "ink", text: "third line" },
+  ]);
+});
+
+test("a line of the other stream ends a waiting redraw and keeps the log's order", () => {
+  const view = receiveWindow(
+    emptyLog,
+    logWindow([
+      chunk(1, "Rendering catalogue · 1 of 3 documents\r"),
+      chunk(2, "warning: slow screen\n", { stream: "stderr" }),
+      chunk(
+        3,
+        "Rendering catalogue · 2 of 3 documents\r" +
+          "Rendering catalogue · 3 of 3 documents\r",
+      ),
+    ]),
+  );
+  assert.deepEqual(outputLines(view), [
+    { kind: "ink", text: "Rendering catalogue · 1 of 3 documents" },
+    { kind: "ink", text: "warning: slow screen" },
+    { kind: "ink", text: "Rendering catalogue · 3 of 3 documents" },
+  ]);
+  // A chunk of the other stream that held only terminal escapes has no text,
+  // so the redraw after it still replaces the waiting line.
+  const quiet = receiveWindow(
+    emptyLog,
+    logWindow([
+      chunk(1, "Rendering catalogue · 1 of 3 documents\r"),
+      chunk(2, "", { stream: "stderr" }),
+      chunk(3, "Rendering catalogue · 2 of 3 documents\r"),
+    ]),
+  );
+  assert.deepEqual(outputLines(quiet), [
+    { kind: "ink", text: "Rendering catalogue · 2 of 3 documents" },
+  ]);
+});
+
+test("a stopped redraw keeps its last text", () => {
+  const view = receiveWindow(
+    emptyLog,
+    logWindow(
+      [
+        chunk(
+          1,
+          "Receiving objects:  48% (1031/2148)\r" +
+            "Receiving objects:  73% (1569/2148)\r",
+          { stream: "stderr" },
+        ),
+      ],
+      { complete: true },
+    ),
+  );
+  assert.deepEqual(outputLines(view), [
+    { kind: "ink", text: "Receiving objects:  73% (1569/2148)" },
+  ]);
+});
+
+for (const [name, first, last, latest] of [
+  ["trailing", "first count\r", "last count\r", "last count"],
+  ["leading", "\rcount 1", "\rcount 2", "count 2"],
+]) {
+  test(`${name} carriage returns redraw counts without erasing a warning`, () => {
+    const view = receiveWindow(
+      emptyLog,
+      logWindow([
+        chunk(1, "warning: slow screen", { stream: "stderr" }),
+        chunk(2, first),
+        chunk(3, last),
+      ]),
+    );
+    assert.deepEqual(outputLines(view), [
+      { kind: "ink", text: "warning: slow screen" },
+      { kind: "ink", text: latest },
+    ]);
+  });
+}
+
+test("a system line after a waiting redraw starts a line of its own", () => {
+  const view = receiveWindow(
+    emptyLog,
+    logWindow([
+      chunk(1, "$ mokly publish\n", { stream: "system" }),
+      chunk(2, "Rendering catalogue · 2 of 3 documents\r"),
+      chunk(3, "stopped at the time limit\n", { stream: "system" }),
+    ]),
+  );
+  assert.deepEqual(outputLines(view), [
+    { kind: "system", text: "$ mokly publish" },
+    { kind: "ink", text: "Rendering catalogue · 2 of 3 documents" },
+    { kind: "system", text: "stopped at the time limit" },
   ]);
 });
 
