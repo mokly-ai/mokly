@@ -1,6 +1,6 @@
 # Vite Adapter Graph Splits
 
-Status: The split clause is missing when the failing value or the registered definition has more than one declaring file, or when an imported helper creates the definition. The [split clause item](../../plans/follow-ups/vite-split-clause-declaring-files.md) searches every declaring file and the defining module.
+Status: The split clause is missing when the failing value or the registered definition has more than one declaring file, or when an imported helper creates the definition in a module that both graphs share. The [split clause item](../../plans/follow-ups/vite-split-clause-declaring-files.md) searches every declaring file and the defining module.
 
 This page continues the
 [Vite adapter folder graph rules](./mokly-vite-adapter-folder-graphs.md).

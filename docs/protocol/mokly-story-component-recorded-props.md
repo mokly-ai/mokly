@@ -1,6 +1,6 @@
 # Story Component Recorded Props
 
-Status: Two inputs that a component can tell apart can still give one record, such as a `Date` and its ISO text, `NaN` and its tagged text, or an element and a plain object of the same shape, so an edit between them drops out of Changes. The [recorded props kinds item](../../plans/follow-ups/story-recorded-props-value-kinds.md) decides how the record keeps them apart.
+Status: Two inputs that a component can tell apart can still give one record, such as a `Date` and its ISO text, `NaN` and its tagged text, or an element and a plain object of the same shape, so an edit between them drops out of Changes. The [recorded props kinds item](../../plans/follow-ups/story-recorded-props-value-kinds.md) decides how the record keeps them apart. An object with an accessor field or a non-enumerable field does not record as a digest text yet. Mokly records it one field at a time, so a swap with a plain object of the same enumerable fields can drop out of Changes. The [recorded props accessor item](../../plans/follow-ups/recorded-props-accessor-objects.md) decides which record such an object gives.
 
 This page continues the
 [story component use contract](./mokly-story-component-uses.md). It defines

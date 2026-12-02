@@ -1,6 +1,6 @@
 # Storybook Story Setup
 
-Status: The changes of a `beforeAll` hook that returns no cleanup, or that throws after it made them, stay in the renders of other folders of the same sidecar. The [setup failure process item](../../plans/follow-ups/storybook-setup-failure-process-replacement.md) decides how the sidecar drops them. The sidecar also composes the stories of a file for `describe` without the setup of its folder yet, so the saved props of a story can miss the changes of its setup. The [setup before describe item](../../plans/follow-ups/storybook-setup-before-describe.md) decides when the setup runs.
+Status: The changes of a `beforeAll` hook that returns no cleanup, that throws after it made them, or whose cleanup throws partway stay in the renders of other folders of the same sidecar. The [setup failure process item](../../plans/follow-ups/storybook-setup-failure-process-replacement.md) decides how the sidecar drops them. The sidecar also composes the stories of a file for `describe` without the setup of its folder yet, so the saved props of a story can miss the changes of its setup, or hold the changes of another setup that the sidecar left active. The [setup before describe item](../../plans/follow-ups/storybook-setup-before-describe.md) decides when the setup runs.
 
 This page continues the [Storybook stories contract](./mokly-storybook.md). It
 defines how the sidecar sets up each story render, and the globals that each

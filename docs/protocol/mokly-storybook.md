@@ -1,6 +1,6 @@
 # Storybook Stories
 
-Status: A story that a destructured declaration exports does not take its place in source order yet, so the parent page can be a later story. The [story parent order item](../../plans/follow-ups/story-parent-order-storybook-index.md) decides the order of the stories, also for an authored `__namedExportsOrder`.
+Status: A story that a destructured declaration exports does not take its place in source order yet, so the parent page can be a later story. A type-only export with the name of a story lists that story twice. The [story parent order item](../../plans/follow-ups/story-parent-order-storybook-index.md) decides the order of the stories, also for an authored `__namedExportsOrder`, a preview `storySort`, and a story with `!autodocs`. The saved props of a story can miss an arg that the setup of its folder adds or changes. So a render can keep an added arg that its request leaves out, and it can drop an arg that the setup turns into an element. The [setup before describe item](../../plans/follow-ups/storybook-setup-before-describe.md) decides when the setup runs.
 
 ## Stories Files
 
@@ -67,14 +67,14 @@ and the story follow, in that order. A `!name` tag removes the tag `name`. A
 story is included when its combined tags contain `dev` and `mokly`. So `!dev`
 or `!mokly` in the preview, the meta, or the story leaves the story out,
 unless a later tag adds the removed tag again. The meta's `includeStories`
-and `excludeStories` filters also apply, as in Storybook. Decision: Mokly
-applies Storybook's own tag rule. `!dev` hides a story from Storybook's
-sidebar and from Mokly, and `!mokly` hides it from Mokly only.
+and `excludeStories` filters also apply, as in Storybook. Mokly composes no
+story that its tags or these filters leave out. Decision: Mokly applies
+Storybook's own tag rule. `!dev` hides a story from Storybook's sidebar and
+from Mokly, and `!mokly` hides it from Mokly only.
 
 A stories file without an included story gives no entry and no warning.
-Decision: such a file gives no warning, because a warning would fail
-`--strict`, and Storybook's sidebar shows no story without the `dev` tag
-either.
+Decision: such a file gives no warning, because a warning would fail `--strict`,
+and Storybook's sidebar shows no story without the `dev` tag either.
 
 ## The Entry And Its Variants
 
