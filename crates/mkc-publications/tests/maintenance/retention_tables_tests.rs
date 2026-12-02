@@ -1,6 +1,7 @@
 //! Every publication child table needs an explicit, exercised retention policy.
 
 use std::collections::BTreeMap;
+use std::slice;
 use std::sync::Arc;
 
 use chrono::{Duration, Utc};
@@ -88,9 +89,9 @@ fn maintenance_keeps_ready_children_and_explicit_expiry_applies_its_release_poli
             q.insert_user(&user)?;
             q.insert_publication(&old)?;
             q.insert_publication(&latest)?;
-            q.insert_blob(&content)?;
-            q.insert_publication_file(&reference)?;
-            q.insert_publication_file(&private_metadata)?;
+            q.reserve_blobs(slice::from_ref(&content))?;
+            q.insert_publication_files(slice::from_ref(&reference))?;
+            q.insert_publication_files(slice::from_ref(&private_metadata))?;
             q.insert_publication_screen_views(
                 old.id,
                 &[ScreenViews::new(
@@ -142,7 +143,13 @@ fn maintenance_keeps_ready_children_and_explicit_expiry_applies_its_release_poli
                 (PublicationState::Ready, None)
             );
             assert_eq!(q.publication_files(old.id)?.len(), 2);
-            assert_eq!(q.blob(project.id, &content.key.hash)?.unwrap().ref_count, 2);
+            assert_eq!(
+                q.project_blobs(project.id, slice::from_ref(&content.key.hash))?
+                    .pop()
+                    .unwrap()
+                    .ref_count,
+                2
+            );
             assert!(q.expire_publication(old.id, Utc::now())?);
             q.delete_publication_files(old.id)?;
             q.insert_publication_event(&PublicationEvent {
@@ -169,7 +176,13 @@ fn maintenance_keeps_ready_children_and_explicit_expiry_applies_its_release_poli
             let retained = q.publication(old.id)?.unwrap();
             assert_eq!(retained.state, PublicationState::Expired);
             assert_eq!(retained.changes, Some(changes));
-            assert_eq!(q.blob(project.id, &content.key.hash)?.unwrap().ref_count, 0);
+            assert_eq!(
+                q.project_blobs(project.id, slice::from_ref(&content.key.hash))?
+                    .pop()
+                    .unwrap()
+                    .ref_count,
+                0
+            );
             Ok(())
         }))
         .unwrap();

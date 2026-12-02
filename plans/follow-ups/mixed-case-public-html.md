@@ -172,8 +172,6 @@
       `crates/mokly-graph/src/planning_resources.rs`.
     - [dev-preparation-partial-build.md](./dev-preparation-partial-build.md),
       in `crates/mokly-server/src/assets.rs`.
-    - [plan-reservation-round-trips.md](./plan-reservation-round-trips.md),
-      in `crates/mkc-publications/src/reservation/reserve.rs`.
 - **Recommendation:** D. It makes the walk and the rule diff follow the table
   by which Serve and Mokly Cloud deliver each file, so every name that they
   serve as HTML or CSS gets the checks of its lowercase form, at the effort

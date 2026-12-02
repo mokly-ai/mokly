@@ -148,7 +148,7 @@ impl Assembler for CatalogueAssembler {
         }
         if let Some(changes) = input.changes.ready() {
             projection_index::apply(&mut index, changes);
-            comparison_details::current(&mut details, changes)?;
+            comparison_details::current(&mut details, changes, writer.cancellation().as_ref())?;
             comparison_output::append(
                 changes,
                 &mut index,
