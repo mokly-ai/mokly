@@ -1,5 +1,7 @@
 //! Standalone catalogue configuration without API mail credentials.
 
+use std::path::PathBuf;
+
 use crate::capabilities::DeploymentEnvironment;
 use crate::desktop::DesktopConfig;
 use crate::publications::{PublicationConfig, PublicationSettings};
@@ -15,6 +17,9 @@ pub struct CatalogueSettings {
     pub desktop_client: bool,
     /// Catalogue listener, storage and capabilities.
     pub publications: PublicationSettings,
+    /// The cloud's own frame probe script, served in place of each uploaded
+    /// copy. `None` keeps the uploaded copies.
+    pub frame_probe: Option<PathBuf>,
 }
 
 /// Standalone configuration boundary.
@@ -47,6 +52,15 @@ impl CatalogueConfig for EnvironmentConfig {
             app_origin,
             desktop_client: self.desktop_client()?,
             publications,
+            frame_probe: self
+                .environment
+                .get("MKC_FRAME_PROBE_FILE")
+                .filter(|value| !value.is_empty())
+                .map(PathBuf::from),
         })
     }
 }
+
+#[cfg(test)]
+#[path = "_tests_/catalogue_tests.rs"]
+mod tests;

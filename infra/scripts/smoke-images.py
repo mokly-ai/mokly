@@ -180,8 +180,11 @@ def rust_smoke(api_root, api_config, catalogue_root, catalogue_config, directory
         command(["psql", database, "-v", "ON_ERROR_STOP=1", "-f", "-"], input=sql, text=True, stdout=subprocess.DEVNULL)
         address = urlsplit(scoped)
         reader_url = urlunsplit(address._replace(netloc=f"{reader}:{password}@{address.hostname}:{address.port or 5432}"))
+        probe_file = next(item.split("=", 1)[1] for item in catalogue_config["Env"]
+                          if item.startswith("MKC_FRAME_PROBE_FILE="))
         catalogue = Api("unused", command=inside(catalogue_root, catalogue_config), overrides=dict(
-            api.environment, MKC_DATABASE_URL=reader_url, MKC_CATALOGUE_BIND="127.0.0.1:0"))
+            api.environment, MKC_DATABASE_URL=reader_url, MKC_CATALOGUE_BIND="127.0.0.1:0",
+            MKC_FRAME_PROBE_FILE=probe_file))
         with urlopen(catalogue.url + "/_health", timeout=5) as response:
             assert response.status == 200 and response.read() == b"ok"
             assert response.headers["Cache-Control"] == "no-store"
@@ -202,11 +205,14 @@ def rust_smoke(api_root, api_config, catalogue_root, catalogue_config, directory
             route = "/view/start/" if path == "view/start/index.html" else "/" + path
             data, headers = Catalogue.fetch(catalogue, publication, route, cookie=cookie, origin=api.origin)
             assert data == fixture[path] and headers["cache-control"] == "no-store"
+        probe = (catalogue_root / probe_file.lstrip("/")).read_bytes()
+        data, headers = Catalogue.fetch(catalogue, publication, "/mokly-viewer/client/frame-probe.js", cookie=cookie, origin=api.origin)
+        assert probe and data == probe and headers["cache-control"] == "no-store"
         for subcommand in ("prune", "publication-check-status"):
             result = command(inside(api_root, api_config, [subcommand]), env=environment, capture_output=True, text=True)
             events = [json.loads(line)["fields"] for line in result.stdout.splitlines() if line.startswith("{")]
             assert any(event.get("message") == ("authentication records pruned" if subcommand == "prune" else "publication check status") for event in events), result.stdout
-        print("PASS API/catalogue images: migrate, health, unknown host, signed private grant, exact publication bytes, prune, dead-letter count", flush=True)
+        print("PASS API/catalogue images: migrate, health, unknown host, signed private grant, exact publication bytes, cloud frame probe, prune, dead-letter count", flush=True)
     finally:
         for service in (catalogue, api):
             if service:

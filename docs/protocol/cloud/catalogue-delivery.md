@@ -44,7 +44,7 @@ every subsequent network request checks current visibility and membership.
 No CDN may bypass that check. ETags identify exact bytes; private responses
 never become unauthenticated 304 responses.
 
-Every indexed file response identifies its stored bytes with weak
+Every indexed file response identifies its served bytes with weak
 `ETag: W/"<lowercase SHA-256>"`. Weak validators are required because one
 stored identity can have identity, gzip and Brotli representations. For a GET
 or HEAD whose otherwise successful response is a public `no-cache` or immutable

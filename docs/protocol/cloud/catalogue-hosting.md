@@ -3,7 +3,7 @@
 The catalogue server serves user-authored catalogues from a wildcard
 catalogue domain, never from the API or app origin. It serves the exact
 indexed bytes of an authorized ready publication and neither evaluates nor
-rewrites HTML. The [architecture doc](../../architecture/cloud.md) places it among the
+rewrites HTML. The one exception is the [frame probe](#frame-probe). The [architecture doc](../../architecture/cloud.md) places it among the
 other components.
 
 `GET /_health` is reserved for ingress/readiness probes on every host. It returns
@@ -80,7 +80,8 @@ Every stored file keeps its export-relative path from the
 | `/static/**`                                                                   | Exact indexed authored asset closure                                    |
 | `/mokly-viewer/index.json`, `/mokly-viewer/entries/**`                         | Exact indexed catalogue index and current entry details                 |
 | `/mokly-viewer/deployment.json`                                                | Exact indexed deployment file                                           |
-| `/mokly-viewer/client/**`, `/mokly-viewer/shell.css`, `/mokly-viewer/fonts/**` | Exact indexed shell bundle, frame probe, styles and fonts               |
+| `/mokly-viewer/client/frame-probe.js`                                          | The cloud's [frame probe](#frame-probe) when indexed                    |
+| `/mokly-viewer/client/**`, `/mokly-viewer/shell.css`, `/mokly-viewer/fonts/**` | Exact indexed shell bundle, styles and fonts                            |
 | `/mokly-viewer/diffs/generations/<generation>/**`                              | Exact indexed comparison file, `no-store`; never rewrite its generation |
 | Other `.html` or `.htm` file                                                   | Exact indexed file, retaining extension                                 |
 | Other directory ending `/`                                                     | Directory `index.html`                                                  |
@@ -118,6 +119,22 @@ Blob URLs also require publication access; hashes are never capabilities.
 [Catalogue delivery](./catalogue-delivery.md) defines the exact CSP, CORS,
 `nosniff`, `Vary`, ETag, range, compression and bounded-cache rules.
 Comparison resources under `mokly-viewer/diffs/**` use `no-store` on every URL.
+
+## Frame Probe
+
+Each published page loads its frame probe from
+`/mokly-viewer/client/frame-probe.js`. When a publication indexes that path,
+the server answers it with the frame probe of its own deploy, not the uploaded
+copy. The response keeps the access, MIME, cache and range rules of the indexed
+file. Its ETag and length come from the served bytes, so a deploy reaches open
+pages at their next revalidation. A publication without the path keeps the
+404 response. The `/__blobs/<hash>/` URL of the path serves the uploaded bytes.
+When the server has no readable probe file, it logs a warning and serves the
+uploaded copy.
+
+Decision (2026-12-02, user): the cloud serves its own probe, because the rest
+of each page is data that the probe reads. So every stored publication speaks
+the wire version of the current viewer, with no republish.
 
 ## Viewer Resource Reads
 

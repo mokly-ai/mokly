@@ -1,0 +1,31 @@
+# Frame probe ignores older desktop adapters
+
+- **Severity:** High. **Likelihood:** Common. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
+- **Kind:** Fix after merge.
+- **Added:** 2026-12-02, from the branch `calummoore/mokly-desktop-preview-error-13rm`, plan item 1 "Desktop 0.4.1 cannot talk to the current probe".
+- **Location:** `packages/frame/src/probe/index.ts:40`, `packages/frame/src/probe/schema.ts:107`, the section "Earlier Probes" of `docs/protocol/mokly-frame-probe-wire.md`, and the section "Screen Frames" of `docs/protocol/cloud/desktop-app.md`.
+- **Reason:** On 2026-12-02 the user accepted the outage for now, because the product has no users and is not live, and chose this fix for later.
+
+- **Terms:**
+  - **Wire version:** The version number in each message between the viewer's frame adapter and the frame probe. A probe ignores a message of another version.
+  - **Frame probe:** The script at `/mokly-viewer/client/frame-probe.js` that each published page loads. It answers the viewer's adapter from inside the frame.
+- **Background:**
+  - The Mokly Cloud catalogue server answers the probe path of each publication with the probe of its own workspace build, by the user decision of 2026-12-02. So every cloud page gets the newest probe at each deploy.
+  - The desktop shell bundles its viewer, and so its adapter, at release time. A web tab that stays open across a deploy also keeps its old adapter.
+  - The adapter already speaks one earlier wire version: a version 5 adapter also runs a version 4 session. The probe speaks only its own version.
+  - #642 moved the probe to wire version 5 on 2026-12-02. Desktop 0.4.1, released on 2026-12-01, speaks version 4 only.
+- **Problem:** An installed shell whose adapter is older than the cloud's probe gets no answer from any cloud page. Its frames show "This preview could not be loaded." until the shell updates. Desktop 0.4.1 has this problem from the first deploy of the cloud probe.
+- **Impact if no action:** After each wire change, each installed shell and each open tab that has not updated shows no cloud previews.
+- **Root question:** How does an installed desktop shell keep its previews when its adapter is older than the cloud's probe?
+- **Options:**
+  - **A.** Keep the outage, and record the limit in `docs/protocol/cloud/desktop-app.md`. Effort: Small.
+  - **C.** The probe also answers the previous wire version. It keeps the version of the first hello that it accepts, 4 or 5 today, and a version 4 session refuses the version 5 events, canvas scroll and canvas press. The probe keeps the previous version until the user retires the desktop releases that speak it. The probe had about 730 bytes left in its 13,312-byte budget after #642. Effort: Medium.
+- **Left out:**
+  - A rule that a desktop release ships before each wire change makes each change wait for installed shells to update.
+  - A probe served by the shell cannot reach shells already installed, and probe fixes then reach the shell only by release.
+  - A wire version in the frame address fails, because pages load the probe from a fixed path.
+  - An update message in the frame and a minimum desktop version keep no previews.
+- **Wider fix:** C. The probe then supports older adapters, so no release order matters.
+- **Previous examples:** The version 4 fallback of the adapter, in the section "Earlier Probes" of `docs/protocol/mokly-frame-probe-wire.md`.
+- **Recommendation:** C. The user chose it on 2026-12-02 for the time before the product goes live.
+- **Action:** fix after merge, apply C, because the user chose it for later and accepted the outage until then.

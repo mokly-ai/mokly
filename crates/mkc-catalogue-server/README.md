@@ -34,6 +34,15 @@ can render its own documents without allowing cross-publication embedding. See
 [Catalogue hosting](../../docs/protocol/cloud/catalogue-hosting.md) for the framing
 contract.
 
+The frame probe path `mokly-viewer/client/frame-probe.js` is the one
+exception to exact bytes. When a publication indexes it, the server answers
+with the probe that `MKC_FRAME_PROBE_FILE` names, read once at startup, after
+the same authorization, cache and range rules. The ETag and length come from
+those bytes. The `__blobs/` URL of the path keeps the uploaded bytes. Without a
+readable file the server logs one warning and serves the uploaded copies. See
+[Catalogue hosting](../../docs/protocol/cloud/catalogue-hosting.md#frame-probe).
+The image builds `@mokly/frame` and sets the setting.
+
 `MKC_DESKTOP_CLIENT=true` adds `mokly-app://desktop` to the same typed origin
 set used by the grant check, CORS and `frame-ancestors`. Both admitted origins
 receive an exact CORS echo with credentials. All others receive no CORS
@@ -116,7 +125,10 @@ The launch scripts share `.context/catalogue-signing-key` across processes.
 No email provider settings are required by this server. Optional
 `MKC_DESKTOP_CLIENT` admits the desktop shell's origin, as above.
 `MKC_CATALOGUE_HOT_CACHE_BYTES` accepts a nonnegative integer byte capacity,
-defaults to `134217728`, and disables cache allocation at `0`.
+defaults to `134217728`, and disables cache allocation at `0`. Optional
+`MKC_FRAME_PROBE_FILE` names the frame probe to serve. `dev-catalogue.sh`
+defaults it to `packages/frame/dist/browser/frame-probe.js`, which
+`npm run build` writes.
 
 Against a local published catalogue, inspect negotiated and ranged delivery
 with its publication host:
