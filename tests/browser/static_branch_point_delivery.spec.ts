@@ -15,6 +15,7 @@ import {
   deliveryIndex,
   deliveryRequests,
 } from "./comparison_delivery_assertions.js";
+import { pinnedPaneAddress } from "./comparison_frames.js";
 import { missingResourceNotice } from "./document_error_allowance.js";
 
 for (const scenario of branchPointDeliveryCases) {
@@ -72,7 +73,12 @@ for (const scenario of branchPointDeliveryCases) {
         ["before", pair.before, pair.text[0]],
         ["after", pair.after, pair.text[1]],
       ] as const) {
-        const address = `${generation}snapshots/${side}/mokly-generated/${entryPath}/${file}`;
+        const address = pinnedPaneAddress(
+          generation,
+          side,
+          entryPath,
+          "desktop",
+        );
         const response = await page.goto(address);
         await expect(page.locator(pair.selector)).toHaveText(text);
         expect(await response!.body()).toEqual(
@@ -83,7 +89,11 @@ for (const scenario of branchPointDeliveryCases) {
             .locator(".branch-badge")
             .evaluate((element) => getComputedStyle(element).backgroundImage);
           const asset = /^url\("(.+)"\)$/.exec(background)![1]!;
-          expect(asset).toContain(`${generation}snapshots/${side}/`);
+          expect(asset).toContain(
+            side === "before"
+              ? `${generation}snapshots/before/`
+              : `${branchCopy.url}/static/`,
+          );
           await expect.poll(() => traffic.urls).toContain(asset);
           expect(
             (

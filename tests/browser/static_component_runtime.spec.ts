@@ -6,7 +6,7 @@ import { test } from "./static_test.js";
 import {
   canvasFrame,
   chooseScheme,
-  chooseVariant,
+  openVariant,
   chooseViewport,
   expectFrameSource,
   NARROW_WINDOW,
@@ -50,9 +50,9 @@ for (const viewport of ["mobile", "desktop"] as const) {
     const dark = page.locator(variantFrame("disabled", "dark"));
     await expect(dark).toBeVisible();
     await expectFrameSource(dark, /\/disabled\/index\.desktop\.dark\.html$/);
-    // A row of Variants selects that row's frame, in the chosen scheme in
-    // the compact layout.
-    await chooseVariant(page, "Default");
+    // A saved variant's row opens its own page, which selects its frame, in
+    // the chosen scheme in the compact layout.
+    await openVariant(page, "Default");
     await expect(
       page.locator('[data-inspect-section="variants"] [data-checked]'),
     ).toHaveText("Default");

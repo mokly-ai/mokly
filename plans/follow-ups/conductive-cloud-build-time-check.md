@@ -122,8 +122,9 @@
     `output.stage` span of step 2 sets an upper bound on the time that the
     second renders of option A add. The span also includes file writes and
     reads of kept views.
-  - `plans/follow-ups/plan-reservation-round-trips.md`: the same conductive
-    publish can record the production round-trip time that it lacks.
+  - The 2026-12-02 reservation change (#651) replaced the repeated upload Plan
+    file reservation statements. The earlier production round-trip
+    measurement item predates that change.
   - `plans/follow-ups/runner-base-install-not-measured.md` and
     `plans/follow-ups/production-ingest-timing-not-reviewed.md`: the same kind
     of measurement on a real repository build.
@@ -141,3 +142,7 @@
   - [default-sidecar-count.md](./default-sidecar-count.md): a shared cost, the
     build time of Conductive at `3371d05f2`. That item compared sidecar counts
     with `@mokly/mokly` 0.21.0 on the 8-vCPU template `mokly-build-v9`.
+  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md):
+    the same Conductive cloud build and runner code at
+    `crates/mkc-build-sandbox/src/command.rs:36`, so a time cost of turning off
+    transparent huge pages would show in the times of this task.

@@ -1,4 +1,4 @@
-"""Run the built workspace CLI against live local publication services."""
+"""Run a compatible CLI against live local publication services."""
 
 import json
 from pathlib import Path
@@ -11,7 +11,7 @@ from publication_smoke_fixture import (
     cli_result, fixture_environment, require_dependencies,
 )
 from publication_artifact_versions import ENVELOPE_VERSION, INDEX_VERSION, MARKER_VERSION
-from publication_smoke_consumer import workspace_cli
+from publication_smoke_consumer import install_published_cli, minimum_cli_version, workspace_cli
 from publication_exchange import INDEX
 from publication_smoke_support import project_and_token
 
@@ -118,7 +118,13 @@ def cli_smoke(api, catalogue, owner):
     workspace, project, token = project_and_token(api, owner, "Published CLI")
     try:
         with tempfile.TemporaryDirectory(prefix="publication-smoke-", dir=temporary_root) as scratch:
-            cli = workspace_cli(root)
+            # The sandbox floor stays at 0.25.0 until the index 11 release.
+            floor = minimum_cli_version(root)
+            cli = (
+                install_published_cli(Path(scratch), floor=floor)
+                if floor != "0.25.0"
+                else None
+            ) or workspace_cli(root)
             checkout = _prepare_isolated_checkout(root, Path(scratch), cli)
             destination = _build_fixture(checkout, cli, checkout / ".context/export", "HEAD~1")
             index = json.loads((destination / INDEX).read_bytes())

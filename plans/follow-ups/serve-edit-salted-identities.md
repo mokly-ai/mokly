@@ -68,12 +68,12 @@
     - Serve publishes the generation key as `live.generation` and in
       `live.json`, at `crates/mokly-server/src/snapshot.rs:147`.
     - The classification id hashes the review, the snapshot record, and the
-      head generation key, at `changes_execution.rs:143` to line 151.
-      `crates/mokly-server/src/changes.rs:198` puts it in `comparisonUrl`.
-    - A static build names its generation from its files, in
-      `PendingComparison::finish` at `crates/mokly-static/src/stage_writer.rs:175`.
-      #629 moved that naming there on 2026-11-30. Serve captures snapshots on
-      demand, so it hashes the classification inputs instead.
+      head generation key in `crates/mokly-server/src/changes_execution.rs`.
+      `crates/mokly-server/src/changes.rs` puts it in `comparisonUrl`.
+    - A static build hashes the files it keeps, in `PendingComparison::finish`
+      in `crates/mokly-static/src/stage_writer.rs`. #629 moved the naming
+      there on 2026-11-30. Serve captures snapshots on demand, so it hashes
+      the classification inputs.
   - The purpose of the salt:
     - The recipe rules give each incomplete compilation a fresh identity at
       each compile. Then the binary never reuses the definitions of an earlier
@@ -220,13 +220,15 @@
       generation, so that the shell and the Changes identity keep their
       behaviour.
     - One comparison gives the same generation file bytes in every build and
-      Serve process. The same paragraph says that the generation name hashes
-      the files. Source:
+      Serve process. Source:
       [Generation And Serving](../../docs/protocol/mokly-comparison-serving.md#generation-and-serving).
-      This item does not decide whether that sentence needs new words.
+      The name of a `build` generation hashes only its own files. Source:
+      [Deployment Identity](../../docs/protocol/mokly-export-browser.md#deployment-identity).
+      Serve names a selected generation `selected-<uuid>`. No protocol doc
+      states the name of the generation that the index of Serve advertises.
     - Only Serve keeps view comparisons, in memory. A disk cache was rejected,
       because it adds persistent state beyond one process. Source:
-      [View Comparison Reuse](../../docs/protocol/mokly-comparison-serving.md#view-comparison-reuse).
+      [View Comparison Reuse](../../docs/protocol/mokly-comparison-reuse.md).
     - User decision of 2026-11-21: keep the product identity unchanged. Tests
       check the comparison root for stability and stage transitions within
       each process. They compare its named content across processes, with

@@ -1,9 +1,9 @@
-//! Installed CLI minimum for upload envelope 3 and catalogue index 9.
+//! Minimum release for selecting an installed CLI.
 
 use semver::Version;
 
-/// First release that produces upload envelope 3 with catalogue index 9.
-pub const MIN_MOKLY_VERSION: &str = "0.18.0";
+/// First release that produced index 10. Raise this when an index 11 release ships.
+pub const MIN_MOKLY_VERSION: &str = "0.25.0";
 
 pub(crate) fn supported(output: &[u8]) -> bool {
     let Ok(output) = str::from_utf8(output) else {

@@ -14,8 +14,10 @@ import {
   frameUsage,
   knownKey,
   validateBoundaryUsage,
+  wireEvents,
 } from "./frame_usage.js";
 import { messageTransport } from "./message_transport.js";
+import { probeFrameEvent } from "./probe_events.js";
 
 /** Explicit opt-in for a separately hosted, nonopaque consumer document. */
 export function postMessageAdapter(options: {
@@ -36,7 +38,15 @@ export function postMessageAdapter(options: {
       const url = frameUrl(frame, view, frameOrigin);
       let usage = frameUsage(view.usage);
       const { canvasInput } = view;
-      let allowedEvents = frameEvents(usage, canvasInput);
+      let canvasScroll = view.canvasScroll;
+      // The events that the mount asks for, of those that the session's
+      // wire version knows. A version 4 page keeps its own scroll.
+      const permitted = () =>
+        wireEvents(
+          frameEvents(usage, canvasInput, canvasScroll),
+          transport.version,
+        );
+      let allowedEvents: ReturnType<typeof permitted> = [];
       url.searchParams.set("mokly-host", win.location.origin);
       const bytes = win.crypto.getRandomValues(new Uint8Array(16));
       const nonce = [...bytes]
@@ -92,6 +102,7 @@ export function postMessageAdapter(options: {
       const transport = messageTransport(win, nonce, post, () =>
         dispose("timeout"),
       );
+      allowedEvents = permitted();
       const check = (keys: readonly string[]) => {
         if (disposed) throw new FrameError("disposed");
         if (usage.error) throw new FrameError(usage.error);
@@ -116,7 +127,7 @@ export function postMessageAdapter(options: {
         async updateUsage(next) {
           if (disposed) throw new FrameError("disposed");
           usage = frameUsage(next);
-          allowedEvents = frameEvents(usage, canvasInput);
+          allowedEvents = permitted();
           await Promise.all([mounted.highlight([], "off"), subscribeEvents()]);
           if (disposed) throw new FrameError("disposed");
         },
@@ -157,6 +168,13 @@ export function postMessageAdapter(options: {
             throw new FrameError("invalid-message");
           return response.contentBox;
         },
+        async canvasScroll(forward) {
+          if (disposed) throw new FrameError("disposed");
+          canvasScroll = forward;
+          allowedEvents = permitted();
+          if (listeners.size) await subscribeEvents();
+          if (disposed) throw new FrameError("disposed");
+        },
         subscribe(listener) {
           if (disposed) throw new FrameError("disposed");
           if (initialSubscription === listener) {
@@ -185,9 +203,16 @@ export function postMessageAdapter(options: {
           event.ports.length
         )
           return;
-        if (loaded && !ready && earlierReady(event.data, nonce)) {
-          dispose("version");
-          return;
+        if (loaded && !ready) {
+          const earlier = earlierReady(event.data, nonce);
+          if (earlier === 3) {
+            dispose("version");
+            return;
+          }
+          if (earlier === 4) {
+            transport.useVersion(4);
+            allowedEvents = permitted();
+          }
         }
         const message = transport.receive(event.data);
         if (!message) return;
@@ -217,31 +242,10 @@ export function postMessageAdapter(options: {
               ? { type: "click", key: message.key, boxes: message.boxes }
               : { type: "hover", key: message.key, boxes: message.boxes },
           );
-        } else if (message.type === "geometry") notify({ type: "geometry" });
-        else if (message.type === "pick-end")
-          notify({ type: "pick-end", reason: message.reason });
-        else if (message.type === "navigation")
-          notify({ type: "navigation", navigation: message.navigation });
-        else if (message.type === "canvas-wheel")
-          notify({
-            type: message.type,
-            deltaY: message.deltaY,
-            deltaMode: message.deltaMode,
-            x: message.x,
-            y: message.y,
-          });
-        else if (message.type === "canvas-pinch")
-          notify({
-            type: message.type,
-            scale: message.scale,
-            x: message.x,
-            y: message.y,
-          });
-        else if (message.type === "canvas-key")
-          notify({ type: message.type, key: message.key });
-        else if (message.type === "canvas-focus")
-          notify({ type: message.type, visible: message.visible });
-        else if (message.type === "canvas-blur") notify({ type: message.type });
+          return;
+        }
+        const frameEvent = probeFrameEvent(message);
+        if (frameEvent) notify(frameEvent);
       };
       const load = () => {
         if (loaded) {

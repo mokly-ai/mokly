@@ -7,6 +7,8 @@ import type { MarkerDraft } from "../generated/sidecar/MarkerDraft.js";
 import type { HtmlInput } from "./html_input.js";
 import { uniqueMarkerIds } from "./marker-ids.js";
 import { markerRecords } from "./markup-records.js";
+import { splice } from "./splice.js";
+import type { Replacement } from "./splice.js";
 import type { InlineAttribution } from "./style-ownership.js";
 
 type Node = DefaultTreeAdapterMap["node"];
@@ -20,8 +22,7 @@ export function finishMarkup(
 ): { html: string; styles: CollectedStyle[]; markers: MarkerDraft[] } {
   uniqueMarkerIds(session);
   const document = input.tree;
-  let html = input.html;
-  const replacements: { start: number; end: number; text: string }[] = [];
+  const replacements: Replacement[] = [];
   const used = new Set<string>();
   const styles: CollectedStyle[] = [];
   const markers = markerRecords(session);
@@ -103,10 +104,9 @@ export function finishMarkup(
   if (used.size !== session.markers.size)
     throw new Error("render dropped a Mokly marker");
   markers.finish();
-  for (const replacement of replacements.sort((a, b) => b.start - a.start))
-    html =
-      html.slice(0, replacement.start) +
-      replacement.text +
-      html.slice(replacement.end);
-  return { html, styles, markers: markers.records };
+  return {
+    html: splice(input.html, replacements),
+    styles,
+    markers: markers.records,
+  };
 }

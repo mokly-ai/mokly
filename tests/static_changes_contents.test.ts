@@ -11,7 +11,7 @@ import { command } from "./helpers/static_publication.js";
 import { timings } from "./helpers/static_timings.js";
 
 test(
-  "static comparisons retain removed records evidence and isolated before and after resources",
+  "static comparisons retain removed records and evidence with historical and current resources",
   { timeout: 120_000 },
   async () => {
     const { root, base } = await fixture();
@@ -56,9 +56,7 @@ test(
       );
       assert.match(
         output
-          .get(
-            `${prefix}/snapshots/after/mokly-generated/home/index.desktop.html`,
-          )!
+          .get("static/mokly-generated/home/index.desktop.html")!
           .toString(),
         /After/u,
       );
@@ -66,10 +64,7 @@ test(
         output.get(`${prefix}/snapshots/before/logo.svg`)!.toString(),
         /Before asset/u,
       );
-      assert.match(
-        output.get(`${prefix}/snapshots/after/logo.svg`)!.toString(),
-        /After asset/u,
-      );
+      assert.match(output.get("static/logo.svg")!.toString(), /After asset/u);
       const detail = await detailJson(
         ready.output,
         "mokly-viewer/entries/home.json",

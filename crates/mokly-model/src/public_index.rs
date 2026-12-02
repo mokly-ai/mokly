@@ -10,17 +10,17 @@ use crate::public_records::{
     RemovedCatalogueRecord,
 };
 
-/// Public tree nodes. Entry children hold variants and index-folder members.
+/// Public tree nodes. Entry children hold only variants.
 #[derive(Serialize, TS)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum CatalogueNode {
-    /// A folder with no screen or component own page.
+    /// A folder, with its own page of any kind as its first child.
     Folder {
         /// Complete folder path.
         path: String,
         /// Resolved folder title.
         title: String,
-        /// Own document, page, or use-case path.
+        /// Own page path.
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         index: Option<String>,
@@ -39,22 +39,14 @@ pub enum CatalogueNode {
     Entry {
         /// Current entry path.
         path: String,
-        /// Present as true exactly on hidden index folders.
-        #[serde(skip_serializing_if = "Option::is_none")]
-        #[ts(optional)]
-        hidden: Option<True>,
-        /// Authored folder child order, only on an index folder.
-        #[serde(skip_serializing_if = "Option::is_none")]
-        #[ts(optional)]
-        order: Option<Vec<String>>,
-        /// Variants in authored order, then index-folder members.
+        /// Variants in authored order.
         #[serde(skip_serializing_if = "Option::is_none")]
         #[ts(optional)]
         children: Option<Vec<CatalogueNode>>,
     },
 }
-/// The literal boolean true used by optional hidden fields.
-#[derive(Clone, Debug, Deserialize, Serialize, TS)]
+/// The literal boolean true used by optional markers.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize, TS)]
 #[serde(try_from = "bool", into = "bool")]
 #[ts(type = "true")]
 pub struct True;
@@ -65,7 +57,7 @@ impl TryFrom<bool> for True {
         if value {
             Ok(Self)
         } else {
-            Err("hidden must be true or absent")
+            Err("optional marker must be true or absent")
         }
     }
 }

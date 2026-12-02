@@ -1,62 +1,128 @@
-# Viewer docs and requests disagree on credentials
+# Viewer READMEs and a comment misstate credentials
 
-- **Severity:** Low. **Effort:** Medium. **Confidence:** High. **Harder later:** No.
-- **Kind:** Fix after merge.
-- **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: outside the scope of the options check of the plan for the viewer's leftover layers. Rewritten on 2026-12-02 on the branch `calummoore/json-optimisation-plan-4bg8`, because a user decision of 2026-11-12 had changed the rule that the item questioned.
-- **Location:** The two README sentences: `packages/viewer/README.md:206-207` and `packages/viewer/src/previews/README.md:26-28`. The rule: `docs/protocol/mokly-shell-fences.md:59-64`. The request sites: `packages/viewer/src/catalogue/sources.ts:71-76`, `packages/viewer/src/previews/request.ts:160-165`, `packages/viewer/src/previews/presentation.ts:120-124`, `packages/viewer/src/shell/comparison_request.ts:55-59` and `:98-103`, and `packages/viewer/src/standalone/live_source.ts:34`, `:52-64` and `:69-77`. The host fetches: `packages/viewer/src/standalone/data_source.ts:29-37`, `packages/viewer/src/standalone/shell.tsx:138-141` and `packages/viewer/src/viewer/environment.ts:50`.
-- **Reason:** The drift predates the branch that rewrote this item, C changes five files outside that branch, and the decision of 2026-11-12 sets the rule.
+- **Severity:** Low. **Effort:** Small. **Confidence:** High. **Harder later:** No.
+- **Kind:** Outside the scope.
+- **Added:** 2026-11-01, from the branch `calummoore/mokly-viewer-responsibilities`: outside the scope of the options check of the plan for the viewer's leftover layers. Rewritten on 2026-12-02 in the index 11 branch and after round 2 of `calummoore/comparison-copies-by-reference-nvrk`: the user decided the credential rule on 2026-11-12, so the item no longer needs a decision.
+- **Location:** `packages/viewer/README.md:203-204`, `packages/viewer/src/previews/README.md:28`, `packages/viewer/src/catalogue/sources.ts:68` and `:76`, `docs/protocol/mokly-shell-fences.md:52-57`, `docs/protocol/mokly-comparison-panes.md:36-40`, `packages/viewer/src/standalone/data_source.ts:34-37`, `packages/viewer/src/standalone/shell.tsx:139-141`, `packages/viewer/src/shell/comparison_request.ts:58` and `:101`, `packages/viewer/src/previews/presentation.ts:174`, and `packages/viewer/src/previews/request.ts:159-164`.
+- **Reason:** Each line to fix is an unchanged line of the branch that found it.
 
 - **Source:** Review.
 - **Category:** Docs or spec.
 - **Terms:**
-  - **Standalone shell:** the browser entry of `@mokly/viewer` that each page of `mokly serve` and of a `mokly build` output loads. It reads only the origin of its page.
-  - **Embedded viewer:** the `MoklyViewer` React component that a host application renders, such as the Mokly Cloud app under `packages/app`.
-  - **Pinned delivery:** a comparison whose generation the catalogue index names, as in a static build.
-  - **Live delivery:** a comparison that Serve prepares on request.
-  - **Ambient credential:** a credential, such as a cookie, that the browser adds to a request by itself when the `credentials` mode of the request allows it.
+  - **Standalone shell:** the viewer page that `mokly serve` and a static
+    build serve from their own origin.
+  - **Embedded viewer:** a `@mokly/viewer` instance that a host application
+    mounts with an index object or an index URL.
+  - **Pinned delivery:** a comparison that reads the generation that the
+    index's `comparisonUrl` names, as in a static build. Live delivery is a
+    comparison that Serve prepares on request.
 - **Background:**
-  - `docs/protocol/mokly-shell-fences.md:59-64` gives the rule: "The standalone shell sends `credentials: "same-origin"` with every read, and an embedded viewer sends `credentials: "omit"`."
-  - The same lines keep its decision. The standalone shell reads only the origin of its page, and that origin can need its cookie, for example behind a private preview proxy. `omit` was rejected, because such a proxy then rejects every read after the page loads.
-  - The user chose this rule on 2026-11-12, in #289, commit `b1c6d6be4`. Before it, the standalone shell read its index, details, deployment file and live descriptor with `omit`. Behind a private preview proxy, each read after the page load then got a 404, and the shell showed "The catalogue could not be loaded".
-  - Two host fetches apply the rule in the standalone shell. `ownOriginFetch` at `packages/viewer/src/standalone/data_source.ts:29-37` sends same-origin credentials with the index, detail, deployment file and live descriptor reads. The comparison fetch at `packages/viewer/src/standalone/shell.tsx:138-141` sets same-origin credentials on every comparison and removed-preview request.
-  - The live render POST and the expiry HEAD set same-origin credentials themselves, at `packages/viewer/src/standalone/live_source.ts:56` and `:73`. The event stream at line 34 uses `EventSource`, which sends same-origin credentials and has no `omit` mode.
-  - The request sites still give their own modes, and the standalone fetches replace them:
-    - `fetchJson` gives `omit` at `packages/viewer/src/catalogue/sources.ts:76`.
-    - The renewal HEAD of `renewPreview` gives `omit` at `packages/viewer/src/previews/request.ts:162`.
-    - Pane documents give `omit` for pinned delivery and same-origin for live delivery, at `packages/viewer/src/previews/presentation.ts:121`.
-    - The selection request and its renewal give same-origin, at `packages/viewer/src/shell/comparison_request.ts:58` and `:101`.
-  - The embedded viewer always uses pinned delivery, at `packages/viewer/src/viewer/environment.ts:46-49`. Its fetch at line 50 serves comparisons and removed previews, and it keeps the mode of each request site.
-  - Its index, detail and deployment reads use the default fetch of `fetchJson` at `packages/viewer/src/catalogue/sources.ts:74`. `embeddedDataSource` at `packages/viewer/src/viewer/index_source.ts:82-107` passes no fetch, at lines 91, 96 and 103, and line 61 passes none either. So these reads send `omit`.
-  - Only the standalone shell sends live requests, such as the renewal HEAD.
-  - The branch `calummoore/json-optimisation-plan-4bg8`, which rewrote this item, changes `packages/viewer/README.md`, `sources.ts`, `request.ts` and `data_source.ts` for the family files, not for credentials. The drift is older than that branch. C also changes `presentation.ts`, `comparison_request.ts`, `live_source.ts`, `environment.ts` and `packages/viewer/src/previews/README.md`, which that branch does not change.
-  - `packages/viewer/tests/removed_preview_renewal.test.tsx:112-118` checks that the renewal HEAD sends `omit`. Its test environment has live delivery and passes each mode through, so no production host sends that HEAD with `omit`.
-  - `docs/protocol/mokly-comparison-panes.md:32-36` gives pane documents `omit` for pinned delivery and same-origin for live delivery. It sends the standalone shell to the shell fetch rules, which give same-origin for both and the reason. `docs/protocol/mokly-viewer.md:66-69` gives the embedded viewer `omit` for a detail URL.
-  - Serve itself reads no cookie. It checks only the origin and a token header, at `crates/mokly-server/src/security.rs:23-34`. A proxy in front of Serve or of a static host can need the cookie.
-- **Problem:** `packages/viewer/README.md:206-207` says that the viewer "uses no ambient credential", but each standalone read carries the cookies of its origin. `packages/viewer/src/previews/README.md:26-28` says that the renewal HEAD omits credentials, but only the standalone shell sends it, with same-origin credentials. Both sentences follow request-site modes that the standalone fetches replace.
-- **Impact if no action:** A reader of the README, which ships in the npm package, gets a wrong promise about cookies. A later change that trusts the README or a request-site mode can bring back `omit` and break every read behind a private preview proxy.
-- **Root question:** How do the viewer's docs and its requests agree on the credentials of each request?
+  - On 2026-11-12 the user chose the credential rule, as decision 1A of PR
+    #289 (`b1c6d6be4`). `docs/protocol/mokly-shell-fences.md:52-57` records
+    it. The standalone shell sends `credentials: "same-origin"` with every
+    read, and an embedded viewer sends `credentials: "omit"`. The decision
+    rejected `omit` for the standalone shell, because a private preview proxy
+    then rejects every read after the page loads.
+  - `docs/protocol/mokly-comparison-panes.md:36-40` gives pane documents
+    `omit` in pinned delivery and `same-origin` in live delivery. The
+    standalone shell sends `same-origin` for both.
+  - The code follows the rule:
+    - `ownOriginFetch`, at `packages/viewer/src/standalone/data_source.ts:34-37`,
+      sends `same-origin` with each standalone read of the index, the
+      details, and the live routes.
+    - The comparison environment of the standalone shell, at
+      `packages/viewer/src/standalone/shell.tsx:139-141`, sends `same-origin`
+      with each comparison and preview request, also when the request asks
+      for `omit`.
+    - The Serve selection and its renewal ask for `same-origin` themselves,
+      at `packages/viewer/src/shell/comparison_request.ts:58` and `:101`.
+    - An embedded viewer reads a URL index and its details with `omit`, at
+      `packages/viewer/src/catalogue/sources.ts:76`, and pinned pane
+      documents with `omit`, at `packages/viewer/src/previews/presentation.ts:174`.
+  - So the standalone shell sends `same-origin` in Serve and in a static
+    build: with the index, the details, the deployment file, the live
+    routes, the Serve selection and its renewal, and the pane and preview
+    documents.
+  - `packages/viewer/README.md:203-204` says that the viewer "reads no
+    cookie, and uses no ambient credential".
+  - `packages/viewer/src/previews/README.md:28` says that `renewPreview`
+    omits credentials. `renewPreview`, at
+    `packages/viewer/src/previews/request.ts:159-164`, asks for `omit`, but
+    the comparison environment of the standalone shell sends `same-origin`.
+  - The doc comment of `fetchJson`, at
+    `packages/viewer/src/catalogue/sources.ts:68`, says "An ordinary
+    same-origin GET without custom headers or credentials". `fetchJson` asks
+    for `omit` at line 76, but in the standalone shell `ownOriginFetch`
+    replaces that with `same-origin`.
+  - Serve reads no cookie. It checks only the origin and a token header, in
+    `crates/mokly-server/src/security.rs:23-34`.
+- **Problem:** Two READMEs and one doc comment misstate the recorded rule.
+  `packages/viewer/README.md:203-204` promises no ambient credential, and
+  `packages/viewer/src/previews/README.md:28` and
+  `packages/viewer/src/catalogue/sources.ts:68` say that `renewPreview` and
+  `fetchJson` send none. The standalone shell sends `same-origin` with every
+  read.
+- **Impact if no action:** A reader of the READMEs trusts a promise that the
+  standalone shell breaks on purpose. A later change that follows the README
+  can make every read fail behind a private preview proxy.
+- **Root question:** How do the viewer READMEs and doc comments describe the
+  credentials that each viewer request sends?
 - **Options:**
-  - **A.** Correct the two README sentences. Effort: Small.
-    - `packages/viewer/README.md:206-207` then says that the standalone shell sends same-origin credentials with every read, static or Serve, and that an embedded viewer sends none. It links the shell fetch rules for the reason.
-    - `packages/viewer/src/previews/README.md:26-28` then says that the renewal HEAD uses the mode of the host's fetch, which is same-origin in the standalone shell.
-  - **B.** Reverse the decision of 2026-11-12, and make every viewer request omit credentials. Only the user can choose B, because it reverses a recorded user decision. Effort: Medium.
-    - Change the rule and its decision at `docs/protocol/mokly-shell-fences.md:59-64`, and the standalone sentence at `docs/protocol/mokly-comparison-panes.md:34-36`.
-    - Change `data_source.ts:29-37`, `shell.tsx:138-141`, `live_source.ts:56` and `:73`, `comparison_request.ts:58` and `:101`, and `presentation.ts:121`. Replace the `EventSource` of `live_source.ts:34` with a streamed fetch, because `EventSource` has no `omit` mode.
-    - Change the credential checks of `packages/viewer/tests/standalone_transport.test.ts`, `comparison_request.test.ts:28` and `live_render.test.ts:102`, and the README sentences of A.
-    - Cost: behind a private preview proxy, every standalone read after the page load fails again, in Serve and in a static build.
+  - **A.** Correct both READMEs. In `packages/viewer/README.md:203-204`, say
+    that the standalone shell sends same-origin credentials with every read,
+    in Serve and in a static build, and that an embedded viewer sends none.
+    Link the [shell fetch rules](../../docs/protocol/mokly-shell-fences.md#fetch-and-fences),
+    the home of the decision, in place of a credential promise of the README.
+    In `packages/viewer/src/previews/README.md:28`, say that `renewPreview`
+    asks for no credentials, and that the standalone shell sends same-origin
+    credentials. In the doc comment of `fetchJson`, at
+    `packages/viewer/src/catalogue/sources.ts:68`, say that it asks for no
+    credentials and that the fetch of the caller can set them. Effort: Small.
+  - **B.** Make every viewer request omit credentials, and edit
+    `docs/protocol/mokly-shell-fences.md:52-57` and
+    `docs/protocol/mokly-comparison-panes.md:36-40`. It reverses the user's
+    decision of 2026-11-12. A private preview proxy then rejects every read
+    of the standalone shell after the page loads. Effort: Medium.
   - **C.** Do A, and give each host one credential mode that its fetch applies to every request. Effort: Medium.
     - The standalone fetches keep same-origin. The embedded fetch at `environment.ts:50` and the default fetch of `fetchJson` at `sources.ts:74` set `omit`.
     - Remove the request-site modes at `sources.ts:76`, `request.ts:162`, `presentation.ts:121`, and `comparison_request.ts:58` and `:101`. Send the live render and the expiry HEAD of `live_source.ts:52-77` through `ownOriginFetch`.
     - Move the mode checks of `removed_preview_renewal.test.tsx:112-118`, `comparison_request.test.ts:28` and `sources.test.ts:108-116` to tests of each host's fetch.
     - No request changes, so the protocol pages stay as they are.
 - **Left out:**
-  - Change nothing. It fails the goal, because two README sentences contradict the requests.
-  - Send same-origin credentials from every host, the embedded viewer included. A is better on every point. A catalogue on another origin still gets no cookie, and a host on the same origin would send its own cookies with each catalogue read. It also changes the embedded rule of `docs/protocol/mokly-export-delivery.md:112-113` and `docs/protocol/mokly-viewer.md:66-69`.
-- **Wider fix:** C. With one mode in each host's fetch, no request site can give a mode that its host replaces. A new request gets the mode of its host. The `documentation` skill already holds the README side: a change of behaviour updates each doc that states it.
-- **Previous examples:** None found.
+  - Change nothing. It fails the goal, because the READMEs and the requests
+    disagree.
+  - Describe only the live Serve requests. It leaves the reads of a static
+    build out, so it fails the goal.
+- **Wider fix:** C. Each host owns the mode once. A corrects the docs and comment under the current fetch rule.
+- **Previous examples:** This item, from 2026-11-01: live Serve requests
+  already sent `same-origin` while the README promised no ambient
+  credential. PR #289 (`b1c6d6be4`, 2026-11-12) then changed every read of
+  the standalone shell from `omit` to `same-origin`, for private preview
+  proxies, and the README kept its promise.
 - **Related:**
   - `plans/follow-ups/viewer-readme-passes-300-lines.md`: the same file. It splits `packages/viewer/README.md`, and it cites this item for the sentence at lines 206-207. The branch that lands second moves or rewrites that sentence.
-  - `plans/follow-ups/private-catalogues-lose-changes-and-blocked-cookie-access.md`: options that conflict. Its option B keeps the standalone shell that sends the cookie to its own origin, which option B here removes. Its option B also adds a credential transport for the reads of an embedded viewer. The embedded sentence that A and C here write must then follow its answer.
-  - `plans/follow-ups/private-comparison-overlay-blocks-current.md`: options that conflict. It counts on the same-origin credentials of the standalone shell, so that the new tab of its card can load a private catalogue. Option B here removes them.
-- **Recommendation:** C. It corrects both README sentences and gives each host one place for the rule of 2026-11-12, which the docs then state.
-- **Action:** fix after merge, apply C, because the drift predates the branch that rewrote this item, and C changes five files outside that branch.
+  - [static-pane-deployment-mix.md](./static-pane-deployment-mix.md): the
+    same request file, `packages/viewer/src/shell/comparison_request.ts`.
+    Its options A, D, F, and G add deployment and pane reads, which follow
+    the recorded shell fetch rule that A here describes. Neither item waits
+    for the other.
+  - [static-stage-frame-deployment-mix.md](./static-stage-frame-deployment-mix.md):
+    its option A adds a deployment read, which follows the recorded shell
+    fetch rule that A here describes. Both items name
+    `docs/protocol/mokly-shell-fences.md`. Neither item waits for the other.
+  - [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md):
+    it states the same rule at lines 20-21. Its option B adds a host
+    transport for every read of an embedded viewer, which changes the text
+    "an embedded viewer sends none" that A here writes into the README. If
+    that option lands first, A here describes the transport. Neither item
+    waits for the other.
+  - [private-comparison-overlay-blocks-current.md](./private-comparison-overlay-blocks-current.md):
+    its Background, at line 22, relies on the standalone `same-origin` rule
+    that B here reverses. Neither item waits for the other.
+- **Recommendation:** The index 11 branch proposed C on 2026-12-02 to
+  centralize the rule. The #667 review proposed A on 2026-12-02 to correct
+  the docs and comment without changing request sites. Both apply the
+  credential policy of 2026-11-12.
+- **Action:** fix after merge. Correct the docs under the recorded rule.
+  The choice of a direct fix or a shared request implementation remains with
+  this follow-up.

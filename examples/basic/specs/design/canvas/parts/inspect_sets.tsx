@@ -90,7 +90,8 @@ export function ComponentHead({
  * its own example's row, then its saved variants', eight frames in all. The
  * Variants list names the own example first, as the set does; no artboard
  * shows it chosen, so it is a picture. With no frame selected, Props asks
- * for a variant, and a variant in the Variants list selects its Light frame,
+ * for a variant, and a variant in the Variants list opens its own page, which
+ * selects its Light frame,
  * and on a phone its frame of the appearance's scheme: Default opens it
  * chosen, where Props edits it, and Disabled likewise. With Disabled's frame
  * selected, the list checks Disabled, Selection names the frame, and Props

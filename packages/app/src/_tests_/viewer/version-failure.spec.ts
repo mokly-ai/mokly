@@ -19,7 +19,7 @@ test("version failure keeps cloud chrome, selection and theme until a complete r
       if (request.url() === origin + "/mokly-viewer/index.json") reads += 1;
     });
     // The package asks for the selected entry's detail, whose version it
-    // refuses; the index it was given is the receiver-validated v9.
+    // refuses. The receiver has validated the index at version 11.
     const asked =
       made.publicationPath +
       "?catalogueScreen=start&view=changes&viewport=both&scheme=dark&search=start&tag=critical";

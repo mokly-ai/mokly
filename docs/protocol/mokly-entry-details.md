@@ -81,6 +81,24 @@ proven. In Serve a view's usage is `pending` until its first render completes
 and the next publication replaces the file. `build` renders every view before
 it writes, so a built file carries no `pending` view.
 
+### Same Document
+
+In a detail that `build` or `publish` writes, a view of a current screen or
+component carries `sameDocument: true` exactly when three facts hold. Its entry
+has the same path on both sides. The view exists on both sides. Its before
+snapshot bytes equal its current document without the
+[frame probe](./mokly-frame-probe.md#publication-boundary) script, template, and
+link attributes. Serve never writes the marker. A reader accepts the marker on
+any view and checks none of the three facts. The marker is an
+[additive optional field](./mokly-catalogue-serialization.md#versions), so it keeps the detail version. Decision: the marker states a fact about the view,
+not that the build skipped a before snapshot, so it stays true whatever a later
+rule keeps or skips. Reading the review state `unchanged` in place of the marker
+was rejected, because a screen keeps that state when only the inner markup of a
+component changed. A fallback to the current document on a 404 answer was
+rejected, because a host that answers 403 or serves a fallback page then breaks
+the comparison. A list file of these views in the generation was rejected,
+because it adds a request and a second source.
+
 ## Usage Lists
 
 `usedBy` lists the current uses of a component, and `affected` the consumers

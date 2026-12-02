@@ -165,10 +165,9 @@ Serve, the static build, and embedded viewers with either adapter use one
 presentation path. After the removed entry's historical file validates, the
 viewer fetches the historical document of every shown frame before reporting
 ready. Its URL must be on the configured source origin beneath the before-side
-directory of the generation that the index's `comparisonUrl` names. The GET carries
-the mount's abort signal and the credential rule of the
-[comparison pane contract](./mokly-comparison-panes.md). Comparison loaders
-also accept the after side; removed previews never do.
+directory of the generation that the index's `comparisonUrl` names. The GET
+carries the mount's abort signal and the credential rule of the
+[comparison pane contract](./mokly-comparison-panes.md).
 
 Accept a response only when its final URL is the requested document address
 or that address with only its final `.html` suffix removed. An `index.html`

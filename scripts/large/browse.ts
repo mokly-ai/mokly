@@ -5,7 +5,7 @@ import {
   openInspectFold,
   openPanelTab,
 } from "../../tests/browser/panel_actions.js";
-import { chooseVariant } from "../../tests/browser/workspace_actions.js";
+import { chooseOwnExample } from "../../tests/browser/workspace_actions.js";
 
 import { changesSummary, firstScreen } from "./changes.js";
 import { changesVisible, delivered, observeDelivery } from "./delivery.js";
@@ -73,7 +73,7 @@ export async function browse(
   // the selected frame, so this chooses the component's own example.
   await openPanelTab(page, "Inspect");
   const props = await openInspectFold(page, "props");
-  await chooseVariant(page, "Action");
+  await chooseOwnExample(page, "Action");
   const edited = performance.now();
   await props
     .getByRole("textbox", { name: "label", exact: true })

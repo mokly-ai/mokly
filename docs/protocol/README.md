@@ -15,9 +15,8 @@ and moves are paired with their previous path.
 
 For duplicate CSS, configured-link placement or overlap, and stylesheet owners,
 continue with safe, unambiguous output and warn when an authored input is
-discarded. Confinement and source protection still apply. `build --strict` and
-`publish --strict` stop installation and upload on
-[a counted warning](./mokly-build-warnings.md#strict-mode); Serve refuses strict mode.
+discarded. Confinement and source protection still apply.
+`build --strict` and `publish --strict` stop installation and upload on [a counted warning](./mokly-build-warnings.md#strict-mode). Serve refuses strict mode.
 
 ## Supported Formats
 
@@ -84,7 +83,7 @@ How two commits are compared: tree comparison, CSS attribution, component eviden
 - [Catalogue Entry Records](./mokly-component-manifest.md)
 - [Changes and screen comparisons](./mokly-changes.md)
 - [Changes Serving And Comparison](./mokly-changes-serving.md)
-- [Comparison Generation And Serving](./mokly-comparison-serving.md)
+- [Comparison Generation And Serving](./mokly-comparison-serving.md), with its [Base And Head Capture](./mokly-comparison-capture.md)
 - [Comparison Region Pairing](./mokly-comparison-region-pairing.md)
 - [Component Change Attribution](./mokly-component-changes.md)
 - [Component Comparison Records](./mokly-component-comparison-records.md)
@@ -126,6 +125,7 @@ The development server, on-demand rendering, the watcher, live controls, termina
 - [CLI Terminal Compatibility And Errors](./mokly-terminal-errors.md)
 - [CLI Terminal Output](./mokly-terminal-output.md)
 - [CLI Comparison Steps](./mokly-terminal-steps.md)
+- [CLI Progress](./mokly-terminal-progress.md)
 - [CLI Help And Version Bytes](./mokly-terminal-help.md)
 - [Component Controls](./mokly-component-controls.md)
 - [Mokly Build And Browse Runtime](./mokly-runtime.md)

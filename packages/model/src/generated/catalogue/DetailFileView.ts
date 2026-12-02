@@ -3,6 +3,7 @@
 import type { ColorScheme } from "./ColorScheme.js";
 import type { DetailFileUsage } from "./DetailFileUsage.js";
 import type { ReviewState } from "./ReviewState.js";
+import type { True } from "./True.js";
 import type { ViewEvidence } from "./ViewEvidence.js";
 import type { Viewport } from "./Viewport.js";
 
@@ -35,4 +36,8 @@ ignoredIds?: Array<string>,
 /**
  * Ready public comparison evidence.
  */
-resourceEvidence?: ViewEvidence, };
+resourceEvidence?: ViewEvidence,
+/**
+ * Present as true when a same-path view has equal before and head document bytes.
+ */
+sameDocument?: True, };

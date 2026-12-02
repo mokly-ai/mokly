@@ -141,7 +141,7 @@ test("private settings keep an exact branch and viewer query through email sign-
   );
   await expect(
     savedVariant(page, "Draft", { includeHidden: true }),
-  ).toHaveAttribute("aria-pressed", "true");
+  ).toHaveAttribute("aria-current", "page");
   await expect(page.locator("input[data-mokly-search]")).toHaveValue(
     "notice tag:a tag:b",
   );

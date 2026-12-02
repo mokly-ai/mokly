@@ -82,13 +82,13 @@ fn toolchain_stage_rejects_disagreeing_pin_files() {
             "packages/mokly/package.json",
             r#"{"version":"0.0.0"}"#.into(),
             "version",
-            ">= 0.18.0",
+            "0.18.0 or the minor release before it",
         ),
         (
             "crates/mkc-build-sandbox/src/versions.rs",
             VERSIONS.replace("0.18.0", "1.0.0"),
             "version",
-            ">= 1.0.0",
+            "1.0.0 or the minor release before it",
         ),
         (
             "infra/e2b/build/e2b.Dockerfile",

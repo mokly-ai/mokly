@@ -21,9 +21,10 @@ pub(super) struct SystemTerminal {
 
 impl Terminal for SystemTerminal {
     fn stdout(&self, text: &str) {
-        let _ = io::stdout()
-            .lock()
-            .write_all(lines(text, self.raw.load(Ordering::SeqCst)).as_bytes());
+        let mut stdout = io::stdout().lock();
+        let _ = stdout
+            .write_all(lines(text, self.raw.load(Ordering::SeqCst)).as_bytes())
+            .and_then(|()| stdout.flush());
     }
     fn stderr(&self, text: &str) {
         let _ = io::stderr()

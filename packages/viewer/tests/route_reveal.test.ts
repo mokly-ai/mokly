@@ -15,12 +15,12 @@ import { withRoute } from "../src/shell/store_filters.js";
 import { createInitialShellState } from "../src/shell/store_initial.js";
 
 import {
-  publishedModel,
   publishedPage,
   publishedScreen,
   publishedScreenVariant,
   removedEntry,
 } from "./published_entries_fixture.js";
+import { publishedModel } from "./published_model_fixture.js";
 
 /**
  * A Welcome screen that lists the Empty variant and the Settings folder

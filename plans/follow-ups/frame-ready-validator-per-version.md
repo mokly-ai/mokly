@@ -6,16 +6,19 @@
 - **Location:** `packages/frame/src/adapters/earlier_probe.ts`, `packages/frame/src/probe/schema.ts`.
 - **Category:** Code structure.
 
-- **Background:** `postMessageAdapter` accepts a version 4 `ready` through the wire schema, and a version 3 `ready` through its own check in `earlier_probe.ts`. Both checks test the channel, the nonce, and the exact fields.
+- **Background:** `postMessageAdapter` accepts a version 5 `ready` through the wire schema, and a version 4 or version 3 `ready` through its own check in `earlier_probe.ts`. The wire schema's `envelope` already takes the version as a parameter, for the version 4 session. Both checks test the channel, the nonce, and the exact fields.
 - **Problem:** The two checks can drift apart. A test now covers the version 3 check, but nothing keeps the two in step.
 - **Impact if no action:** A later change to one check can accept a reply that the other rejects.
 - **Root question:** How can every wire version share one rule for the envelope of a reply?
 - **Options:**
-  - **A.** Make the envelope check take the version as a parameter, and use it for both versions. Effort: Medium.
+  - **A.** Reuse the version-aware envelope check for `ready` replies in versions 3, 4, and 5. Effort: Medium.
 - **Left out:** A test for the class of drift. It needs the user's approval and a shared check removes the drift itself.
 - **Wider fix:** A.
 - **Previous examples:** None found.
 - **Related:**
   - [static-tabs-mix-held-details.md](./static-tabs-mix-held-details.md): the same reply, under its option C only. That option adds a document key to the `ready` reply and raises the wire version of the frame probe, so one more version shares the envelope check that A here builds. The change that lands second adapts.
+  - Main's #667 review found a stale Rust frame wire constant on 2026-12-02.
+    The index 11 branch had already removed that constant in `6aae9c8bb`.
+    `@mokly/frame` still owns the envelope version that this item checks.
 - **Recommendation:** A.
 - **Action:** fix after merge, apply A, because it touches the current wire schema.

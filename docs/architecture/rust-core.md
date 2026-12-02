@@ -228,8 +228,9 @@ Comparison works on trees, never on text offsets. The
   bytes. The render cache keeps the documents that its full tier evicts in a
   compact tier inside the same bound, and render store writes stay inside it
   too. A dependency install has a time limit.
-- Sidecars are recycled after a fixed number of renders or when their
-  resident size passes a fixed cap. The fragment cache makes a recycle cheap.
+- Sidecars are recycled when their resident size passes a fixed cap, and in
+  Serve also after a fixed number of renders. The fragment cache makes a
+  recycle cheap.
   The [sidecar memory contract](../protocol/mokly-sidecar-memory.md) owns
   the limits.
 - The [diagnostics contract](../protocol/mokly-timings.md) records the time

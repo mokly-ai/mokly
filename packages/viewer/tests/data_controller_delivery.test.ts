@@ -106,7 +106,7 @@ test("a newer detail installs with the refetched index of its revision", async (
 test("a detail of a newer format reports a version error", async () => {
   const fixture = controllerFixture(indexFixture());
   fixture.navigate("/view/guide/");
-  const error = new MoklyVersionError("detail", 5, 4);
+  const error = new MoklyVersionError("detail", 6, 5);
   fixture.source.detail("guide").reject(error);
   await flush();
   assert.deepEqual(fixture.versionErrors, [error]);

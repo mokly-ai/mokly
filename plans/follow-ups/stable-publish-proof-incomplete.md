@@ -35,5 +35,9 @@
   - [hosted-upload-reuse-check.md](./hosted-upload-reuse-check.md): it also publishes with the first release that writes catalogue index 11, and its second publication checks the same upload of changed files only. One pair of publications can serve both items.
   - [viewer-frames-refuse-desktop-host.md](./viewer-frames-refuse-desktop-host.md): a weaker link, the same wait. Its second proof of the desktop frames, after the index 11 cutover, also waits for the first Mokly release that writes catalogue index 11, so it can run in the same window as this proof.
   - [conductive-cloud-build-time-check.md](./conductive-cloud-build-time-check.md): a weaker link, the same wait. Its step 3 records a managed conductive build with the first Mokly release that writes catalogue index 11, so it can run in the same window as this proof.
+  - [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md):
+    also publishes to main-preview. The check uses the workspace CLI while
+    the receiver needs index 11 and npm releases still write index 10.
+    Neither item waits for the other.
 
 Source: [the initial scope post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/mokly-cloud-initial-scope.md?plain=1#L2824-L2856) and [the delta upload post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/publication-delta-upload.md?plain=1#L514-L524) of the deleted plans.

@@ -130,11 +130,14 @@ The index reader and the detail reader each require the version that the
 [format inventory](./mokly-format-versions.md) gives. Each rejects an earlier
 or unknown number before it reads any other field, under the
 [rejection rule](./mokly-format-versions.md#rejection-before-interpretation).
-Writers are allowlisted. Optional fields are additive; a removal, a required
+Writers are allowlisted. Optional fields are additive. A removal, a required
 addition, a changed meaning, a new union discriminant, or an incompatible
-path requires a new number. The detail's view `state` and `ignoredIds` and
-its `before` address are additive optional fields, so they keep the detail's
-number. The review result stays in memory under the
+path requires a new number. A path inside a comparison generation is the
+exception, because the layout of a generation has no number of its own under
+the [layout rule](./mokly-format-versions.md#comparison-generation-layout).
+The detail's view `state`, `ignoredIds`, and `sameDocument` and its `before`
+address are additive optional fields, so they keep the detail's number. The
+review result stays in memory under the
 [comparison contract](./mokly-comparison.md). The required `detailId` and the
 family and historical file shapes use the detail version in the
 [format inventory](./mokly-format-versions.md). The generated

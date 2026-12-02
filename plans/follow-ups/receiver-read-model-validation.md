@@ -308,9 +308,8 @@
   - [index-parse-copies-titles.md](./index-parse-copies-titles.md) shares
     the parser: the second index parse that this task adds must fit the
     memory bound that that item chooses.
-  - [equal-before-snapshot-reader-checks.md](./equal-before-snapshot-reader-checks.md)
-    asks whether the detail readers that this task runs reject a misplaced
-    `sameDocument` flag, under the same misplaced-field rule.
+  - #667 settled the earlier [marker checks proposal](https://github.com/mokly-ai/mokly/blob/c55ee81fdb8e61a2a5a8cde724c4dc07eb6bb4d6/plans/follow-ups/equal-before-snapshot-reader-checks.md).
+    Readers accept `sameDocument` without checking its three facts.
   - [detail-readers-copy-shared-records.md](./detail-readers-copy-shared-records.md):
     the same code. The detail readers that steps 3 and 4 run copy each shared
     record into every view that names it, so one crafted upload can exhaust

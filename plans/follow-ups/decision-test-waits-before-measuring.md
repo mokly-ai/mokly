@@ -11,7 +11,7 @@
 - **Terms:**
   - **Decision test:** the rule in `outcomes.md` of the `decisions-and-findings` skill that says when an item waits for the user's answer.
   - **Frame probe:** the script that the static build adds to each published page, from `packages/frame/src/probe/index.ts`.
-  - **Probe cap:** the 12,288-byte limit of the frame probe in `docs/protocol/mokly-frame-probe.md`, which `packages/frame/tests/probe_budget.test.ts` checks.
+  - **Probe cap:** the limit of the frame probe in `docs/protocol/mokly-frame-probe.md`, which `packages/frame/tests/probe_budget.test.ts` checks. The limit was 12,288 bytes when the two items below asked for a decision.
 - **Background:**
   - The decision test sends an item to the user when one of its conditions holds.
   - One condition is that the recommended option is blocked. An option that changes a requirement in a protocol doc without a recorded user decision is blocked.
@@ -23,7 +23,7 @@
     - The severity is Low, and the impact is only that the work waits for the answer.
     - The **Action** reason says only that the item is a decision.
   - #634 at 10:45:39Z on 2026-12-01 added `probe-clip-reads-every-ancestor.md` and `probe-nested-range-candidate-search.md`. It left the frame probe at 12,285 bytes, with 3 bytes free under the probe cap.
-  - #633 at 11:26:58Z on the same day cut the probe to 12,251 bytes, as `crates/mkc-mokly-contract/fixtures/inventory.json` records. That leaves 37 bytes free.
+  - #633 at 11:26:58Z on the same day cut the probe to 12,251 bytes, as `crates/mkc-mokly-contract/fixtures/inventory.json` at `b267fde0e` records. That left 37 bytes free at the time.
   - At `aaccbd8a9` of the branch above, both probe items had the kind Needs decision. Each said that its recommended fix may need more than the 37 free bytes. Nobody had counted the bytes of either fix.
   - Later on 2026-12-01, the review fixes of the same branch made both probe items count first. Both items now have the kind Fix after merge:
     - The **Action** of `probe-clip-reads-every-ancestor.md` applies B, because a byte count at the time of the fix decides whether B fits under the probe cap. When only A fits, its **Recommendation** applies A. It then records B as a new Needs-decision item. It asks the user about the cap only when neither fits.

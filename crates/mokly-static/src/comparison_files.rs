@@ -1,10 +1,17 @@
-//! Capture each side's documents and closure at their unchanged relative addresses.
+//! Write the before documents and closure at their unchanged relative addresses.
+
+use std::collections::BTreeMap;
 
 use mokly_graph::error::GraphError;
-use mokly_graph::types::RenderGeneration;
+use mokly_graph::types::{DocumentPlan, RenderGeneration};
+use mokly_model::catalogue::ModelEntry;
+use mokly_model::namespace;
+use mokly_model::public_detail::EntryDetail;
+use mokly_model::public_index::True;
 use mokly_model::review_affected::ReviewSide;
 use mokly_model::routes;
 
+use crate::comparison_embeds::EmbeddedDocuments;
 use crate::error::{Error, InternalError, Result};
 use crate::resource_bytes;
 use crate::stage_writer::PendingComparison;
@@ -19,37 +26,103 @@ pub(crate) fn graph<T>(result: std::result::Result<T, GraphError>) -> Result<T> 
     }
 }
 
-pub(crate) fn side(
+/// Write before resources and the documents that differ or have a before-side reader.
+pub(crate) fn write_before(
     generation: &dyn RenderGeneration,
-    side: ReviewSide,
+    head: &dyn RenderGeneration,
+    details: &mut BTreeMap<String, EntryDetail>,
+    removed: &BTreeMap<String, EntryDetail>,
     writer: &mut PendingComparison<'_>,
 ) -> Result<()> {
-    for plan in generation.plans().values() {
+    let plans = generation.plans();
+    let mut embedded = EmbeddedDocuments::new(plans);
+    let mut deferred = writer.deferred_documents();
+    for plan in plans.values() {
         writer.checkpoint()?;
         let artifact = graph(generation.render(&plan.route))?;
-        writer.write(
-            &routes::comparison_snapshot(side, &format!("mokly-generated/{}", plan.route)),
-            &artifact.bytes,
-        )?;
+        if let Some(document) = &artifact.document {
+            embedded.collect(&namespace::generated(&plan.route), &document.tree);
+        }
+        let entry = &generation.catalogue().model.entries[plan.entry];
+        let detail = details.get_mut(&entry.metadata.path);
+        if !removed.contains_key(&entry.metadata.path)
+            && same_document(head, entry, detail, plan, &artifact.bytes)?
+            && !embedded.contains(&plan.route)
+        {
+            deferred.save(&plan.route, &artifact.bytes)?;
+        } else {
+            writer.write(&generated_snapshot_path(&plan.route), &artifact.bytes)?;
+        }
     }
-    for route in generation.resource_routes() {
+    let resources = generation.resource_routes();
+    for route in &resources {
         writer.checkpoint()?;
-        let path = routes::comparison_snapshot(side, &format!("mokly-generated/{route}"));
-        let bytes = resource_bytes::generated(generation, &route, &path)?.ok_or_else(|| {
-            Error::Invalid {
+        let path = generated_snapshot_path(route);
+        let bytes =
+            resource_bytes::generated(generation, route, &path)?.ok_or_else(|| Error::Invalid {
                 path: route.clone(),
-            }
-        })?;
+            })?;
         writer.write(&path, &bytes)?;
     }
     for path in generation.public_files() {
         writer.checkpoint()?;
         let route = format!("static/{path}");
-        let bytes = graph(generation.resource_bytes(&route))?
-            .ok_or_else(|| Error::Invalid { path: route })?;
-        writer.write(&routes::comparison_snapshot(side, &path), &bytes)?;
+        let Some(bytes) = graph(generation.resource_bytes(&route))? else {
+            return Err(Error::Invalid { path: route });
+        };
+        embedded.collect_file(&route, &bytes);
+        writer.write(
+            &routes::comparison_snapshot(ReviewSide::Before, &path),
+            &bytes,
+        )?;
     }
-    Ok(())
+    embedded.check_resources(&resources);
+    deferred.write_embedded(&embedded, writer)
+}
+
+pub(crate) fn generated_snapshot_path(route: &str) -> String {
+    routes::comparison_snapshot(
+        ReviewSide::Before,
+        &format!("{}/{route}", namespace::GENERATED_DIRECTORY),
+    )
+}
+
+fn same_document(
+    head: &dyn RenderGeneration,
+    entry: &ModelEntry,
+    detail: Option<&mut EntryDetail>,
+    plan: &DocumentPlan,
+    before_bytes: &[u8],
+) -> Result<bool> {
+    if plan.viewport.is_none() {
+        let Some(current) = head.plans().get(&plan.route) else {
+            return Ok(false);
+        };
+        let current = &head.catalogue().model.entries[current.entry];
+        return Ok(current.metadata.path == entry.metadata.path
+            && current.content.kind() == entry.content.kind()
+            && graph(head.render(&plan.route))?.bytes == before_bytes);
+    }
+    let Some(detail) = detail else {
+        return Ok(false);
+    };
+    if detail.entry.kind != entry.content.kind()
+        || !detail
+            .before
+            .as_ref()
+            .is_some_and(|before| before.path == detail.entry.path)
+    {
+        return Ok(false);
+    }
+    if let Some(view) = detail.views.iter_mut().find(|view| {
+        routes::view(&entry.metadata.path, view.viewport, view.color_scheme) == plan.route
+    }) && head.plans().contains_key(&plan.route)
+        && graph(head.render(&plan.route))?.bytes == before_bytes
+    {
+        view.same_document = Some(True);
+        return Ok(true);
+    }
+    Ok(false)
 }
 
 pub(crate) fn compare<T>(result: mokly_compare::error::Result<T>) -> Result<T> {

@@ -91,14 +91,12 @@
   - `removed-detail-usage-restore.md` notes the second walk in its option
     B, under a different root question: removed-entry usage without a
     document restore.
-  - `embedded-document-closures.md`: the same code. Its option B also copies
-    the embedded catalogue documents in the selected capture at
-    `crates/mokly-server/src/comparison_capture.rs:177`, where this item
-    walks the closure.
-  - `skip-equal-before-snapshots.md`: the same selected capture. Its Serve
-    design skips a shared before document in `capture_side` at
-    `crates/mokly-server/src/comparison_capture.rs:151`, whose closure walk
-    this item changes.
+  - `embedded-document-closures.md`: the same closure read in Serve's
+    selected capture at `crates/mokly-server/src/comparison_capture.rs:177`.
+    Its option B changes the loop at line 181 after that read, and its option
+    C changes the closure walk. Neither item waits for the other.
+  - The 2026-12-01 equal-before proposal also addressed this walk. #667
+    kept both live sides and skipped equal before snapshots in static output.
 - **Recommendation:** B, after a later branch shows that each caller still
   catches an input change between the two walks. Otherwise keep A.
 - **Action:** ask the user, because B removes a failure path for inputs that

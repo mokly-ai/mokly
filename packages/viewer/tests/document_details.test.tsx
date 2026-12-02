@@ -13,11 +13,11 @@ import {
 } from "./catalogue_reader_fixture.js";
 import { fixtureDetailFiles } from "./detail_file_fixture.js";
 import {
-  publishedCatalogue,
   publishedDocument,
   publishedScreen,
   removedEntry,
 } from "./published_entries_fixture.js";
+import { publishedCatalogue } from "./published_model_fixture.js";
 import { storeMarkup } from "./shell_markup.js";
 
 /** The public fixture's index, with a screen that names the overview document. */

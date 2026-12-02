@@ -98,7 +98,7 @@ export function CatalogueNavigationView({
         maximumWidth={480}
         operable={false}
         resizable={!drawer}
-        sections={navigationSections(shown, { current, id })}
+        sections={navigationSections(shown, { current })}
         status={
           showChanges
             ? navigationStatus(changesStatus, changedOnly, shown.length)

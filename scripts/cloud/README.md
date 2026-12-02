@@ -31,9 +31,14 @@ format dependency.
   from `checksums.json`. Fixture consumers use that metadata, not a release pin.
 - `publication_smoke_fixture.py` strictly validates two source-only revisions
   of the [frozen fixture](./fixtures/publication-smoke-v0.19/README.md).
-- `publication_smoke_consumer.py` selects the built workspace CLI for the
-  publication smoke and installs npm `latest` for the capture recorder.
-- `publication_smoke_cli.py` publishes with the workspace executable,
+- `publication_smoke_consumer.py` installs npm `latest` in an isolated prefix
+  with dependencies published at least an hour before the run, or before that
+  release when it is newer. It rejects linked or escaped package paths and
+  records the installed version. The capture recorder uses that installation.
+- `publication_smoke_cli.py` selects the workspace executable while the cloud
+  build runner's CLI floor is 0.25.0. After the floor advances, it uses the
+  isolated installation when npm `latest` meets the floor. It publishes with
+  the selected executable,
   compares every served file with a strict build of the same checkout and
   base, checks replay, and compares the real dirty refusal with its recording.
 - `build_upload_fixture.py` adapts the released contract export for build

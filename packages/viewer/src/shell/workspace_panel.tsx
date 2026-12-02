@@ -30,7 +30,11 @@ import type {
   FramesSectionModel,
 } from "./inspect_frames.js";
 import { EntryInspectHead } from "./inspect_head.js";
-import { screenVariants, setVariants } from "./inspect_variants.js";
+import {
+  screenVariants,
+  setVariants,
+  type VariantMarks,
+} from "./inspect_variants.js";
 import type { RetryFocus } from "./retry_focus.js";
 import { EntryRightPanel, shownPanelTab } from "./right_panel.js";
 import { useShellStore } from "./store_context.js";
@@ -47,6 +51,8 @@ import { WorkspaceUsage } from "./workspace_usage.js";
 /** What the workspace gives its right panel. */
 export interface WorkspacePanelInput {
   catalogue: Catalogue;
+  /** What Variants marks its rows by: the change context and the filter. */
+  marks: VariantMarks;
   changedViews: readonly ChangedView[];
   /** Whether the Changes tab offers the entry's comparison. */
   changes: boolean;
@@ -224,8 +230,9 @@ export function WorkspacePanel({ input }: { input: WorkspacePanelInput }) {
                   data.variants,
                   input.set.chosen,
                   input.set.choose,
+                  input.marks,
                 )
-              : screenVariants(input.catalogue, input.routed),
+              : screenVariants(input.catalogue, input.routed, input.marks),
           }}
         />
       }

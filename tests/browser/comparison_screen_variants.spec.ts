@@ -1,9 +1,9 @@
 /**
  * Screen variants in Changes on the copied comparison output, under the
- * variant navigation contract. A screen parent whose own views stay
- * unmodified marks only its changed variants. Changes shows the changed and
- * the removed variant under it, hides the unmodified variant, and opens the
- * first changed variant from the parent row. A removed variant opens its
+ * variant navigation contract. The tree lists no variants: Changes shows the
+ * screen parent whose variant changed or was removed, with the changed mark,
+ * and its row opens the parent. Inspect's Variants list marks the changed
+ * variant, names the removed one, and opens each. A removed variant opens its
  * previous version and links back to its parent.
  */
 
@@ -15,28 +15,13 @@ import {
   changedDot,
   changedText,
   chooseFilter,
+  inspectVariant,
   navRow,
 } from "./comparison_ui.js";
 import { inspectHead } from "./inspect_head.js";
 import { previousVersionLabel } from "./previous_version.js";
 
-const LIST = `[data-nav-disclosure="variants:${comparisonPaths.screenParent}"]`;
-
-test("the Changes filter shows a changed screen variant under its marked parent", async ({
-  page,
-}) => {
-  await page.goto(`/view/${comparisonPaths.unchanged}/`);
-  await chooseFilter(page, "changed");
-  await expect(navRow(page, comparisonPaths.screenVariant)).toBeVisible();
-  await expect(navRow(page, comparisonPaths.screenSibling)).toBeHidden();
-  await expect(page.locator(LIST)).toBeVisible();
-  await expect(navRow(page, comparisonPaths.screenParent)).toHaveAttribute(
-    "data-changed-variants",
-    "true",
-  );
-});
-
-test("Changes opens the first changed variant of an unmodified screen parent", async ({
+test("Changes opens an unmodified screen parent, and Inspect marks its changed variant and opens it", async ({
   page,
 }) => {
   await page.goto(`/view/${comparisonPaths.unchanged}/`);
@@ -44,28 +29,37 @@ test("Changes opens the first changed variant of an unmodified screen parent", a
   const parent = navRow(page, comparisonPaths.screenParent);
   await expect(parent).not.toHaveAttribute("data-changed", "true");
   await expect(parent).toHaveAttribute("data-changed-variants", "true");
+  await expect(navRow(page, comparisonPaths.screenVariant)).toHaveCount(0);
 
   await parent.click();
 
-  // The landing's address names the first changed view's Mobile viewport.
   await expect(page).toHaveURL(
-    new RegExp(
-      `/view/${comparisonPaths.screenVariant}/\\?viewport=mobile$`,
-      "u",
+    new RegExp(`/view/${comparisonPaths.screenParent}/$`, "u"),
+  );
+  const variant = inspectVariant(page, comparisonPaths.screenVariant);
+  await expect(variant.locator("[data-inspect-variant-changed]")).toHaveCount(
+    1,
+  );
+  await expect(
+    inspectVariant(page, comparisonPaths.screenSibling).locator(
+      "[data-inspect-variant-changed]",
     ),
+  ).toHaveCount(0);
+
+  await variant.click();
+  await expect(page).toHaveURL(
+    new RegExp(`/view/${comparisonPaths.screenVariant}/`, "u"),
   );
   await expect(page.locator("#mb-main h2").first()).toHaveText("Save failed");
-  await expect(navRow(page, comparisonPaths.screenVariant)).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  // The tree lists no variants, so the parent's row is the current row.
+  await expect(parent).toHaveAttribute("aria-current", "page");
   await expect(page.locator('button[data-filter="changed"]')).toHaveAttribute(
     "aria-pressed",
     "true",
   );
 });
 
-test("the changed mark draws one trailing dot on screen variants", async ({
+test("the changed mark draws one trailing dot on a screen parent", async ({
   page,
 }) => {
   await page.goto(`/view/${comparisonPaths.unchanged}/`);
@@ -73,50 +67,26 @@ test("the changed mark draws one trailing dot on screen variants", async ({
   const dot = { color: accentFill, content: '""', radius: "50%", width: "6px" };
 
   expect(await changedDot(page, comparisonPaths.screenParent)).toEqual(dot);
-  expect(await changedDot(page, comparisonPaths.screenVariant)).toEqual(dot);
-  expect(
-    (await changedDot(page, comparisonPaths.screenRemovedVariant)).content,
-  ).toBe("none");
-  expect(await changedText(page, comparisonPaths.screenVariant)).toBe("block");
-  expect(await changedText(page, comparisonPaths.screenRemovedVariant)).toBe(
-    "none",
-  );
-
-  await navRow(page, comparisonPaths.screenVariant).click();
-  await expect(navRow(page, comparisonPaths.screenVariant)).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  // The current row keeps the accent dot on its soft accent fill.
-  expect(await changedDot(page, comparisonPaths.screenVariant)).toEqual(dot);
+  expect(await changedText(page, comparisonPaths.screenParent)).toBe("block");
 
   await chooseFilter(page, "all");
-  await expect(navRow(page, comparisonPaths.screenSibling)).toBeVisible();
-  expect((await changedDot(page, comparisonPaths.screenSibling)).content).toBe(
+  expect((await changedDot(page, comparisonPaths.unchanged)).content).toBe(
     "none",
   );
-  expect(await changedText(page, comparisonPaths.screenSibling)).toBe("none");
 });
 
-test("a removed screen variant keeps a Removed row under its surviving parent", async ({
+test("a removed screen variant of a surviving parent opens from Inspect's Variants list", async ({
   page,
 }) => {
   await page.goto(`/view/${comparisonPaths.screenParent}/`);
-  // The parent's own page and row render before the hidden check.
   await expect(page.locator("#mb-main h2").first()).toHaveText(
     "Workspace screen",
   );
-  await expect(navRow(page, comparisonPaths.screenParent)).toBeVisible();
-  const removed = navRow(page, comparisonPaths.screenRemovedVariant);
-  await expect(removed).toBeHidden();
-
-  await chooseFilter(page, "changed");
-
-  await expect(page.locator(`${LIST} a[data-nav-row]`)).toContainText([
-    "Save failed",
-    "Workspace deleted · Removed",
-  ]);
-  await expect(removed).toBeVisible();
+  await expect(navRow(page, comparisonPaths.screenRemovedVariant)).toHaveCount(
+    0,
+  );
+  const removed = inspectVariant(page, comparisonPaths.screenRemovedVariant);
+  await expect(removed).toHaveText("Workspace deleted · Removed");
 
   await removed.click();
 
@@ -140,8 +110,4 @@ test("a removed screen variant keeps a Removed row under its surviving parent", 
       exact: true,
     }),
   ).toHaveAttribute("href", `/view/${comparisonPaths.screenParent}/`);
-
-  await chooseFilter(page, "all");
-  await expect(removed).toBeHidden();
-  await expect(navRow(page, comparisonPaths.screenParent)).toBeVisible();
 });

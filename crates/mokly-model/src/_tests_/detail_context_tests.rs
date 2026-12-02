@@ -106,6 +106,7 @@ fn identity_deployment_revision_kind_and_view_order_are_fenced() {
         view.state = None;
         view.ignored_ids = None;
         view.resource_evidence = None;
+        view.same_document = None;
     }
     validate(&detail, &index, &details).unwrap();
     for mutation in 0..7 {

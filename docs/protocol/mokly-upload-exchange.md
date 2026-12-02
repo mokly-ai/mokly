@@ -196,17 +196,17 @@ not a marker entry and is in neither count. A first publish to an empty
 receiver therefore reports `0 unchanged`, and a lost PUT response followed by
 a re-plan still counts that digest as uploaded.
 
-Rich progress is per Plan round. Hash each Plan-archive file and combine those
-digests with that round's `missing` set. `<total>` is the number of marker
-entries whose digest is in that combined set. `<n>` begins at the number whose
-digest belongs to any Plan-archive file, then advances by every marker
-entry sharing a digest when that digest's PUT completes. `<size>` counts file
-bytes once per distinct combined digest, including the raw bytes of files in
-the Plan archive; it does not count the compressed archive or gzip Blob body.
-The marker's own byte length participates even though it is not an entry. A
-re-plan restarts at that round's initial `<n>`, `<total>` and `<size>`. A round
-with empty `missing` shows no progress label. In one round, its final `<n>`
-equals the summary's `<uploaded>`. The
+Rich progress and the plain count lines are per Plan round. Hash each
+Plan-archive file and combine those digests with that round's `missing` set.
+`<total>` is the number of marker entries whose digest is in that combined set.
+`<n>` begins at the number whose digest belongs to any Plan-archive file, then
+advances by every marker entry sharing a digest when that digest's PUT
+completes. `<size>` counts file bytes once per distinct combined digest,
+including the raw bytes of files in the Plan archive; it does not count the
+compressed archive or gzip Blob body. The marker's own byte length participates
+even though it is not an entry. A re-plan restarts at that round's initial
+`<n>`, `<total>` and `<size>`. A round with empty `missing` shows no progress
+label. In one round, its final `<n>` equals the summary's `<uploaded>`. The
 [terminal output contract](./mokly-terminal-output.md) owns the progress label.
 
 Decision in force: the progress `<size>` counts decoded file bytes because the

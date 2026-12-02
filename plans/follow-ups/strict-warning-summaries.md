@@ -31,14 +31,13 @@
   fails. On 2026-12-02 they are at:
   - `README.md:166` and `:173`, and `docs/guides/start/build.md:52`.
   - `docs/guides/cli/check.md:16`, `docs/guides/cli/build.md:26`, and
-    `docs/guides/cli/publish.md:33` and `:94-95`.
+    `docs/guides/cli/publish.md`.
   - `docs/guides/cli/serve.md:70`, `docs/guides/authoring/screens.md:236-237`,
     and `docs/guides/cli/options-and-exit-status.md:34` and `:51-52`.
-  - `docs/protocol/mokly-upload.md:66-67`, and `docs/protocol/mokly-export.md:35`
-    and `:126`.
+  - `docs/protocol/mokly-upload.md` and `docs/protocol/mokly-export.md`.
   - `docs/protocol/mokly-package.md:91`, and
     `docs/protocol/mokly-terminal-help.md:84` and `:120`.
-  - `examples/basic/specs/design/library/README.md:352-353`.
+  - `examples/basic/specs/design/library/README.md`.
   - `docs/protocol/cloud/mockup-links-and-flows.md:18-19`: "Every build,
     validation and publish that this repository runs uses `--strict`, so
     both errors and warnings must be fixed in source." A `base-dependencies`

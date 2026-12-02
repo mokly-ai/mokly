@@ -12,7 +12,11 @@ import { test } from "./browser_test.js";
 import { useCaseStepFrame } from "./use_case_steps.js";
 import type {} from "./viewer_harness.js";
 import { startViewerPick } from "./viewer_pick.js";
-import { canvasFrame, chooseVariant } from "./workspace_actions.js";
+import {
+  canvasFrame,
+  chooseOwnExample,
+  openVariant,
+} from "./workspace_actions.js";
 
 let fixture: Awaited<ReturnType<typeof viewerFixture>>;
 test.beforeAll(async () => {
@@ -26,7 +30,7 @@ test.beforeEach(async ({ page }) => {
   await page.waitForFunction(() => Boolean(window.viewerHarness));
 });
 
-test("frame links emit committed navigation, and a row of Variants selects its frame without one", async ({
+test("frame links and saved variant rows emit committed navigation, and the own example's row none", async ({
   page,
 }) => {
   await page.evaluate(() => window.viewerHarness.start("one", { cross: true }));
@@ -35,17 +39,20 @@ test("frame links emit committed navigation, and a row of Variants selects its f
   await expect(
     page.locator("#one").getByRole("heading", { name: "Action", exact: true }),
   ).toBeVisible();
-  await chooseVariant(page, "Disabled");
-  await expect(
-    page.locator('#one [data-inspect-section="variants"] [data-checked]'),
-  ).toHaveText("Disabled");
-  const events = await page.evaluate(() =>
-    window.viewerHarness
-      .get("one")
-      .events.filter((event) => event.name === "navigate")
-      .map((event) => event.value),
+  const navigations = () =>
+    page.evaluate(() =>
+      window.viewerHarness
+        .get("one")
+        .events.filter((event) => event.name === "navigate")
+        .map((event) => event.value),
+    );
+  const checked = page.locator(
+    '#one [data-inspect-section="variants"] [data-checked]',
   );
-  expect(events).toEqual([
+  // The own example's row chooses its frame in place, so no route commits.
+  await chooseOwnExample(page, "Action");
+  await expect(checked).toHaveText("Action");
+  expect(await navigations()).toEqual([
     expect.objectContaining({
       screenPath: "action",
       navigation: {
@@ -55,6 +62,13 @@ test("frame links emit committed navigation, and a row of Variants selects its f
       },
     }),
   ]);
+  // A saved variant's row opens its own page, which commits its route.
+  await openVariant(page, "Disabled");
+  await expect(checked).toHaveText("Disabled");
+  await expect.poll(async () => (await navigations()).length).toBe(2);
+  expect((await navigations())[1]).toEqual(
+    expect.objectContaining({ screenPath: "action/disabled" }),
+  );
 });
 
 async function activateUnknownFrameLink(page: Page) {

@@ -1,14 +1,14 @@
 {
   "moklyVersion": "0.0.0",
   "files": {
-    "catalogue.json": "78e792f05ae23ded672cb140b33a86e0329ffe3a1d1d78e2b03aeeca3b415d8b",
+    "catalogue.json": "6156499b58a0d60ebd383075aadebafd0c5f05495e5f5e3e9961e404b0fa4a2b",
     "cli-errors.json": "44fa80f5ebadffc97828af82df9c93a79ff2da025373401cc38135d29ff0ab4b",
-    "dogfood.tar.gz": "7dc852f1101a9ac4a32aee61d903e139e2171769d781da770d335919388de406",
+    "dogfood.tar.gz": "6528ed4371ff2add4105bb4595d3e8906410549adc3e587fd821aa18283ed8f2",
     "export-ownership-v3.json": "3f9d7fed25844c93670cf05891b6acef12e750d4fab38d7994f74247be9b375d",
-    "index.json": "b9c0b1c66c1146bbeb5f7e3899717be6fe4867a59d6cd438cc8c116caa4d58e0",
-    "inventory.json": "8e817a4a463962d16e45c1dea227c46eff27bce00f7cf79e2f30e252ddb72986",
+    "index.json": "12c253654979b981d8137ed05492c08f9d1a65e3383ede2b55e8f9d7a35812ef",
+    "inventory.json": "9cc2168ce3b82f28ec8290a3a0b82286916091fd6f699f4692d193ad0c778e6f",
     "mokly-upload.json": "fa36968e5161b02bf824abe8336038b35cc9db1f0dd3359f7f101cb6106b9a56",
-    "plan.tar.gz": "2d4d5e6559bd19155d917e0e92da74fa09c03f0114683ccc1ca8be6d464057c9",
+    "plan.tar.gz": "abcfac4e4af16580c1024ca718688bc344820972bcb9f400f64b2760900ea0a3",
     "upload-plan-v1.json": "e260ed994ba4c77d52646996de6a06f25a997d683b99cf3c36effa7560c89065"
   }
 }

@@ -105,25 +105,25 @@ file carries them. Never infer Changes from rendered views or
 file names; the index records carry them. Envelope unknown fields fail; marker
 unknown fields are ignored.
 
-Require an object root before probing its artifact version; positional arrays
-are invalid bundles, including arrays that begin with a version number.
-Check an artifact version before its typed body or paths. The receiver
-accepts only envelope 3, marker 3 and index 11. Every other
-envelope or index version, and every marker version other than 3, returns
-HTTP 426 `upload-unsupported-version`, with the artifact kind in the typed
-error. The API reason and data shape are in
-[REST API](./rest-api.md#reason-catalogue). SemVer syntax is independent;
-a producer version string never authorizes a different schema.
+Require an object root before probing its artifact version. Positional arrays
+are invalid bundles, including arrays that begin with a version number. Check
+an artifact version before its typed body or paths. The receiver accepts only
+envelope 3, marker 3 and index 11. Every other envelope, marker or index version
+returns HTTP 426 `upload-unsupported-version`, with the artifact kind in the
+typed error. The API reason and data shape are in
+[REST API](./rest-api.md#reason-catalogue). SemVer syntax is a separate check.
+A producer version string never authorizes a different schema.
 
-Decision: the envelope 3 and index 11 gates are the only version gates, and the
-receiver has no `moklyVersion` floor. These gates already answer
-426 to every earlier producer: releases up to 0.16 write envelope 2, and each
-later release before index 11 writes an older index. Rejected: a release floor,
-because it refuses no extra producer; a separate gate for each detail and preview file, because the
-[content check](../mokly-upload-validation.md#catalogue-content) already
-checks each detail version, and the receiver parses no preview file; and
-accepting only the workspace version, because it refuses compatible published
-releases.
+Decision: the receiver has no `moklyVersion` floor, because the version gates
+above already answer 426 to every earlier producer: releases up to 0.16 write
+envelope 2, 0.17 writes index 8, 0.18 to 0.24 write index 9, and 0.25.0
+writes index 10. A separate release floor would refuse no extra producer. The
+[content check](../mokly-upload-validation.md#catalogue-content) already checks
+each detail version, and the receiver parses no preview file. Accepting only
+the workspace version would refuse compatible published releases.
+A comparison generation layout has no version of its own. A change to it
+keeps every version gate above under the
+[layout rule](../mokly-format-versions.md#comparison-generation-layout).
 
 ### Ownership Schema 3 Boundary
 
@@ -137,18 +137,18 @@ the comparison paths per
 
 Exports use these paths; the cloud stores and serves them unchanged.
 
-| Export-relative path                                                        | Purpose                                                                            |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| `index.html`, `404.html`, `view/<path>/index.html`                          | The shell stub, with the same bytes for every route                                |
-| `static/mokly-generated/<path>/index[.<viewport>][.dark].html`              | Current rendered views and documents                                               |
-| `static/mokly-generated/styles/**`, `static/mokly-generated/assets/**`      | Bundled stylesheets and CSS assets                                                 |
-| `static/**` outside the generated tree                                      | Referenced authored closure                                                        |
-| `mokly-viewer/index.json`                                                   | Catalogue index 11, also carried in the Plan archive                               |
-| `mokly-viewer/entries/<family path>.json`                                   | Entry detail 5: the family file of each current family                             |
-| `mokly-viewer/deployment.json`                                              | Static deployment file 1                                                           |
-| `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | Shell bundle, frame probe, styles and fonts                                        |
-| `mokly-viewer/diffs/generations/<64 lowercase hex>/**`                      | Historical files, snapshots, their resources and removed previews, with `no-store` |
-| `mokly-upload.json`, `.mokly-export-artifact`                               | Private ingest metadata                                                            |
+| Export-relative path                                                        | Purpose                                                                                   |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `index.html`, `404.html`, `view/<path>/index.html`                          | The shell stub, with the same bytes for every route                                       |
+| `static/mokly-generated/<path>/index[.<viewport>][.dark].html`              | Current rendered views and documents                                                      |
+| `static/mokly-generated/styles/**`, `static/mokly-generated/assets/**`      | Bundled stylesheets and CSS assets                                                        |
+| `static/**` outside the generated tree                                      | Referenced authored closure                                                               |
+| `mokly-viewer/index.json`                                                   | Catalogue index 11, also carried in the Plan archive                                      |
+| `mokly-viewer/entries/<family path>.json`                                   | Entry detail 5: the family file of each current family                                    |
+| `mokly-viewer/deployment.json`                                              | Static deployment file 1                                                                  |
+| `mokly-viewer/client/**`, `mokly-viewer/shell.css`, `mokly-viewer/fonts/**` | Shell bundle, frame probe, styles and fonts                                               |
+| `mokly-viewer/diffs/generations/<64 lowercase hex>/**`                      | Historical files, before snapshots, their resources and removed previews, with `no-store` |
+| `mokly-upload.json`, `.mokly-export-artifact`                               | Private ingest metadata                                                                   |
 
 A comparison generation holds no review file. Mokly writes no
 private manifest and no comparison summary, and the
@@ -195,11 +195,11 @@ transport is a change to the viewer package and its protocol. See
 
 ## Frame Boundary
 
-Published pages use `mokly-viewer/client/frame-probe.js`, channel
-`mokly-frame-probe` and frame wire version 4. A viewer and a page with
-different frame wire versions reject each other's frame protocol, so pages
-from a Mokly release with an earlier wire version do not work in the viewer.
-For wire version 3, the viewer asks the reader to update Mokly and publish again.
+Published pages use `mokly-viewer/client/frame-probe.js` on channel
+`mokly-frame-probe` at the [listed](../mokly-format-versions.md#version-inventory)
+wire version. The [earlier probe rules](../mokly-frame-probe-wire.md#earlier-probes)
+say which earlier pages run. For a rejected page, the viewer asks the reader to
+update Mokly and publish again.
 Republish such catalogues after the matching app deploys. Stored publications are not converted.
 
 The public index and detail readers gate versions and return copies.

@@ -2,6 +2,7 @@
 
 use serde_json::{Value, json};
 
+use crate::canonical;
 use crate::read_contract::ContractViolation;
 use crate::readers::reader_fixtures;
 use crate::readers::{self, ReadError};
@@ -111,6 +112,17 @@ fn lenient_detail_rejects_invalid_usage_row_keys_and_counts() {
 }
 
 #[test]
+fn entry_detail_readers_keep_the_same_document_marker() {
+    let fixture = reader_fixtures::detail("components/action");
+    let decoded = readers::detail_lenient(&fixture.to_string()).unwrap();
+    let encoded = canonical::to_string(&decoded).unwrap();
+    let value: Value = serde_json::from_str(&encoded).unwrap();
+    assert_eq!(value[0]["views"][0]["sameDocument"], json!(true));
+    assert_eq!(value[0]["views"][1].get("sameDocument"), None);
+    assert_eq!(readers::detail(&fixture.to_string()).unwrap(), decoded);
+}
+
+#[test]
 fn strict_readers_report_unknown_fields_after_typed_decoding() {
     for pointer in [
         "",
@@ -214,7 +226,7 @@ fn lenient_readers_keep_schema_props_and_known_field_checks() {
         Err(ReadError::Invalid { .. })
     ));
     let mut value = reader_fixtures::index();
-    value["schemaVersion"] = json!(8);
+    value["schemaVersion"] = json!(9);
     value["token"] = Value::Null;
     assert!(matches!(
         readers::index_lenient(&value.to_string()),

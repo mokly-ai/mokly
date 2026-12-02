@@ -1,4 +1,5 @@
-//! Validate current-only public navigation and exact variant placement.
+//! Validate current-only public navigation and exact variant placement. An
+//! entry node holds only its own variants; a folder's own page is its first child.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -55,9 +56,15 @@ fn walk<'a>(
         .iter()
         .enumerate()
         .rev()
-        .map(|(position, node)| (position, node, parent, own_index))
+        .map(|(position, node)| (position, node, parent, own_index, false))
         .collect();
-    while let Some((position, node, parent, own_index)) = pending.pop() {
+    while let Some((position, node, parent, own_index, in_entry)) = pending.pop() {
+        if in_entry
+            && !matches!(node, CatalogueNode::Entry { path, .. }
+                if variants.get(path.as_str()) == Some(&parent))
+        {
+            return Err(invalid(ContractViolation::TreeVariant));
+        }
         match node {
             CatalogueNode::Folder {
                 path,
@@ -84,18 +91,11 @@ fn walk<'a>(
                 }) {
                     return Err(invalid(ContractViolation::TreeIndex));
                 }
-                pending.extend(
-                    children.iter().enumerate().rev().map(|(position, child)| {
-                        (position, child, path.as_str(), index.as_deref())
-                    }),
-                );
+                pending.extend(children.iter().enumerate().rev().map(|(position, child)| {
+                    (position, child, path.as_str(), index.as_deref(), false)
+                }));
             }
-            CatalogueNode::Entry {
-                path,
-                children,
-                order: authored,
-                ..
-            } => {
+            CatalogueNode::Entry { path, children } => {
                 if !entries.contains(path.as_str())
                     || !seen.insert(path)
                     || !(direct(path, parent) || position == 0 && own_index == Some(path))
@@ -107,7 +107,6 @@ fn walk<'a>(
                 {
                     return Err(invalid(ContractViolation::TreeVariant));
                 }
-                order(authored.as_deref())?;
                 if let Some(children) = children {
                     if children.is_empty() {
                         return Err(invalid(ContractViolation::EmptyChildren));
@@ -117,7 +116,7 @@ fn walk<'a>(
                             .iter()
                             .enumerate()
                             .rev()
-                            .map(|(position, child)| (position, child, path.as_str(), None)),
+                            .map(|(position, child)| (position, child, path.as_str(), None, true)),
                     );
                 }
             }

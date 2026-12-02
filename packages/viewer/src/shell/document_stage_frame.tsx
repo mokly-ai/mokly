@@ -51,7 +51,8 @@ export function documentScheme(
 /**
  * Mount a document's frame through its adapter, with the same logical
  * navigation as a view's frame. A reading frame on the canvas passes
- * `onCanvasInput`, which receives its document's canvas input.
+ * `onCanvasInput`, which receives its document's canvas input, and
+ * `forwardScroll` while it is not the canvas's active frame.
  */
 export function useDocumentFrame(
   entry: DocumentEntry,
@@ -59,6 +60,7 @@ export function useDocumentFrame(
   fragment: string | undefined,
   stage: RefObject<HTMLDivElement | null> | undefined,
   onCanvasInput?: CanvasInputListener,
+  forwardScroll = false,
 ) {
   const store = useShellStore();
   const registry = useOptionalShellFrameRegistry();
@@ -73,6 +75,7 @@ export function useDocumentFrame(
   const generation = useFrameGeneration(source, documentKeyOf(entry, scheme));
   const mounted = useMountedShellFrame({
     enabled: store.interactive,
+    forwardScroll,
     generation,
     identity,
     layout: { stage },

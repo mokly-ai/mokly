@@ -1,5 +1,7 @@
 //! Immutable generation inventory, historical details, and cancellation.
 
+use std::collections::BTreeMap;
+
 use mokly_compare::comparison_types::ComparisonResult;
 use mokly_compare::projection_index;
 use mokly_model::canonical;
@@ -31,6 +33,7 @@ fn append_generation(result: ComparisonResult) -> (CatalogueReadModel, Vec<File>
     comparison_output::append(
         &result,
         &mut index,
+        &mut BTreeMap::new(),
         &mut stage,
         b"shell",
         "mokly.config.json",
@@ -147,6 +150,7 @@ fn generation_with_faces(sans: &'static str, mono: &'static str) -> (String, Vec
     comparison_output::append(
         &result,
         &mut index,
+        &mut BTreeMap::new(),
         &mut output,
         b"shell",
         "mokly.config.json",
@@ -155,6 +159,29 @@ fn generation_with_faces(sans: &'static str, mono: &'static str) -> (String, Vec
     .unwrap();
     let files = std::mem::take(&mut writes.lock().unwrap().files);
     (index.comparison_url.0.unwrap(), files)
+}
+
+#[test]
+fn a_generation_name_hashes_exactly_its_file_set() {
+    let (root, files) = generation_with_faces("sans bytes", "mono bytes");
+    let mut inventory: Vec<_> = files
+        .iter()
+        .filter_map(|file| Some((file.path.strip_prefix(&root)?, digest(&file.bytes))))
+        .collect();
+    inventory.sort_by_key(|(path, _)| *path);
+    assert_eq!(
+        inventory.iter().map(|(path, _)| *path).collect::<Vec<_>>(),
+        [
+            "entries/old.json",
+            "previews/old/index.json",
+            "snapshots/before/mokly-generated/old/index.html",
+            "snapshots/mokly-viewer/fonts/Geist-Variable.woff2",
+            "snapshots/mokly-viewer/fonts/GeistMono-Variable.woff2",
+        ]
+    );
+    let mut preimage = serde_json::to_vec(&inventory).unwrap();
+    preimage.push(b'\n');
+    assert_eq!(root, routes::comparison_generation(&digest(&preimage)));
 }
 
 #[test]
@@ -206,7 +233,7 @@ fn the_generation_holds_no_review_file_and_its_removed_detail_is_compact() {
 }
 
 #[test]
-fn cancellation_after_both_sides_stops_before_removed_records_are_published() {
+fn cancellation_before_preview_write_leaves_generation_unpublished() {
     let result = result();
     let publication = projection_index::publication("mokly.config.json".into(), "base");
     let mut index = projection::index(&result.after.catalogue().model, &[], &publication);
@@ -214,7 +241,7 @@ fn cancellation_after_both_sides_stops_before_removed_records_are_published() {
         CancellationMock::requested
             .next_call(matching!())
             .returns(false)
-            .n_times(4),
+            .n_times(2),
         CancellationMock::requested
             .next_call(matching!())
             .returns(true),
@@ -224,6 +251,7 @@ fn cancellation_after_both_sides_stops_before_removed_records_are_published() {
         comparison_output::append(
             &result,
             &mut index,
+            &mut BTreeMap::new(),
             &mut stage,
             b"shell",
             "mokly.config.json",
@@ -233,7 +261,7 @@ fn cancellation_after_both_sides_stops_before_removed_records_are_published() {
     ));
     assert!(stage.entries().is_empty());
     let writes = writes.lock().unwrap();
-    assert_eq!(writes.files.len(), 2);
+    assert_eq!(writes.files.len(), 1);
     assert!(writes.moves.is_empty());
     assert!(index.removed_entries.is_empty());
     assert!(index.comparison_url.0.is_none());

@@ -55,6 +55,10 @@
   - [plan-template-lacks-status-line-slot.md](./plan-template-lacks-status-line-slot.md):
     another change to the shared `plans` skill: a status-line slot in the
     plan template. One skills pull request can carry both.
+  - [follow-up-checks-miss-claim-conditions.md](./follow-up-checks-miss-claim-conditions.md):
+    the same template, `skills/plans/templates/follow-up.md`. Its option C
+    adds fields to the placeholders that B here edits, so one pull request
+    can change both.
 - **Recommendation:** B. One phrase makes the template match the rule.
 - **Action:** ask the user, because B changes the shared skills of every
   repository that uses them.

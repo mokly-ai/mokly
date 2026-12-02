@@ -207,3 +207,7 @@
     defines which ready Changes starts the 30 ms when Serve replaces a
     comparison right after its publication. Its fix edits the definition of
     the first ready Changes in this item.
+  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md)
+    holds options that change the same files, `crates/mokly-cli/src/allocator.rs`
+    and `crates/mokly-cli/tests/allocator_tests.rs`, and one of them sets a
+    short purge delay in `build` and `publish`.

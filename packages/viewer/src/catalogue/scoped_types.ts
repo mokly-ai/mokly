@@ -17,6 +17,7 @@ import type {
   RemovedCatalogueScreen,
   RemovedEntry,
   ReviewState,
+  True,
   ViewEvidence,
 } from "@mokly/model";
 
@@ -47,6 +48,7 @@ export interface ShellCatalogueView extends CatalogueView {
   state?: ReviewState;
   ignoredIds?: readonly string[];
   resourceEvidence?: ViewEvidence;
+  sameDocument?: True;
 }
 
 interface VisualDetail {

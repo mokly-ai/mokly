@@ -56,16 +56,16 @@ test("the version gate runs before any other field is read", () => {
   for (const value of [
     undefined,
     null,
-    "9",
+    "10",
     7,
     [],
     {},
     { schemaVersion: 6 },
     { schemaVersion: 10 },
     { schemaVersion: 12, tree: "not a tree" },
-    { schemaVersion: "9" },
+    { schemaVersion: "11" },
     { ...rawIndexFixture(), schemaVersion: 6 },
-    { ...rawIndexFixture(), schemaVersion: 8 },
+    { ...rawIndexFixture(), schemaVersion: 9 },
   ])
     assert.throws(
       () => readCatalogueIndex(value),

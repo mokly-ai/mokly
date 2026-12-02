@@ -70,7 +70,7 @@
   - Startup order on `237c1785b`, from the code:
     - `AttemptPreparation::prepare` validates the working configuration. Then
       it calls `EagerStarts::start` at
-      `crates/mokly-cli/src/serve_services.rs:221` to line 223, before the
+      `crates/mokly-cli/src/serve_services.rs:223` to line 225, before the
       head catalogue work at line 240.
     - `NativeEagerFactory::start` spawns one `mokly-base-prepare` thread, at
       `crates/mokly-cli/src/serve_eager_task.rs:108` to line 140. The thread
@@ -244,3 +244,7 @@
     a shared cost: the snapshot reads of #456 can also slow the warm
     `serve.ready` span. The two tasks cannot share rounds, because no arm of
     that task holds the eager base preparation of #461.
+  - [git-scratch-inside-checkout.md](./git-scratch-inside-checkout.md): the
+    same function. Its option D salts the source key of a filtered checkout
+    with a random value, at `crates/mokly-git/src/source_key.rs:62` to line
+    80, where option D here derives the key from one settings sample.

@@ -5,13 +5,12 @@
 - **Added:** 2026-11-16, from the branch
   `calummoore/mokly-base-usage-without-restore-g972`, a new problem that the
   options check of its plan found.
-- **Location:** `crates/mokly-compare/src/projection_removed.rs:85` and
-  lines 90-93, `crates/mokly-graph/src/session.rs:191` and line 207,
-  `crates/mokly-graph/src/session_render.rs:59-99` and line 150,
-  `crates/mokly-server/src/comparison_graph.rs:205-209` and lines 210-214,
-  `CapturedGeneration::render` at
-  `crates/mokly-compare/src/capture_generation.rs:173-175`, and
-  `capture_with_bound` at `crates/mokly-compare/src/comparison_capture.rs:86`.
+- **Location:** `crates/mokly-compare/src/projection_removed.rs`,
+  `crates/mokly-graph/src/session.rs` and `session_render.rs`,
+  `crates/mokly-server/src/comparison_graph.rs`,
+  `CapturedGeneration::render` in
+  `crates/mokly-compare/src/capture_generation.rs`, and
+  `capture_with_bound` in `crates/mokly-server/src/comparison_capture.rs`.
 - **Reason:** The branch that found this path moved only workspace input
   projection to the new usage read, and this path reads through `render`,
   whose source checks differ from that read.
@@ -43,6 +42,8 @@
   - `CapturedGeneration::render` reads `comparison_document`. For a kept
     view, that read decompresses the document and decodes its tree. For
     another view, it reads `comparison_document` of the source.
+  - Before commit `b513abd6d`, Serve ran the projection on acceptance and
+    again on publication of the ready state.
   - Serve runs this projection once for each accepted classification. The
     accept path calls `comparison_metadata::prepare` at
     `crates/mokly-server/src/changes_execution.rs:154`, and `prepare` calls
@@ -136,6 +137,7 @@
   - `plans/follow-ups/detail-view-match-copies.md`: it moves the view match at `projection_removed.rs:90-92` that this item's function holds.
   - `plans/follow-ups/duplicate-head-closure-walk.md`: the same code, the document job `artifact` and its closure walk in `crates/mokly-graph/src/session_render.rs`. Its option B lets a closure read walk the closure once. Option B here skips that document job for a removed entry over a base without a capture. The two fixes do not conflict.
   - `plans/follow-ups/removed-component-unproven-empty-lists.md`: the same function. Its options A and B check that the usage which `projection_removed::details` copies into each historical view is ready, before `projection_removed::workspaces` gives the usage lists. B, C and D here change how `details` reads that usage, so the check must read the value that the fix here produces.
+  - `plans/follow-ups/marker-reads-head-twice.md`: its option D adds a cancellation check at the start of `CapturedGeneration::comparison_document`, which this item names. Neither item waits for the other.
 - **Recommendation:** C. It removes the restore and keeps every check and
   error of the current reads. B is simpler, and it gives a base without a
   capture the checks of a captured base. Choose B if the user accepts that

@@ -30,7 +30,7 @@
     delivers, a `StylesheetRoot` in `crates/mokly-css/src/types.rs`.
 - **Background:**
   - The CLI sizes the render pool with `std::thread::available_parallelism()`,
-    at `crates/mokly-cli/src/render_runtime.rs:122`. The doc comment of
+    at `crates/mokly-cli/src/render_runtime.rs:139`. The doc comment of
     `ThreadWorkers` says that the pool is independent of global Rayon
     settings.
   - `bundle` in `crates/mokly-css/src/delivery.rs:41` creates a `lightningcss`
@@ -179,6 +179,12 @@
   - `plans/follow-ups/native-html-head-usage-overhead.md` shares evidence: its
     2026-11-20 profile saw four Rayon threads outside the render pool,
     possibly this global pool.
+  - `plans/follow-ups/indexed-results-helper.md`: its option C moves
+    `ThreadWorkers::stylesheets` onto a shared helper. The helper must keep each
+    root inside the render pool, which this item depends on.
+  - `plans/follow-ups/scheduler-defaults-hide-missing-forwards.md`: its option
+    B removes the serial `stylesheets` default that `SerialStylesheets` uses,
+    and gives that struct an explicit serial body.
   - `plans/follow-ups/eager-base-competes-with-head-usage.md` shares a cost:
     eager base preparation can bundle base roots on the global Rayon pool
     during the head usage pass.

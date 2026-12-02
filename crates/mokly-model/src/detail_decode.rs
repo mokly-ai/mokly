@@ -146,6 +146,7 @@ fn decode_view(view: DetailFileView, table: &DetailRecords) -> Result<DetailView
         state: view.state,
         ignored_ids: view.ignored_ids,
         resource_evidence: view.resource_evidence,
+        same_document: view.same_document,
     })
 }
 

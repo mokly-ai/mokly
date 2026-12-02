@@ -34,6 +34,9 @@
   - Repeat the install, the update and the sign-in on Linux with `Mokly-linux-x86_64.AppImage`, because only the AppImage updates in place. Integrate the AppImage into the desktop before the sign-in, so that it registers the `mokly` scheme.
   - For each platform, record the date, the device and architecture, the installed asset, the source and target versions, the update result and the handoff result.
   - Record the results in the pull request that deletes this item. Record each failure in a new follow-up item, with the log of the shell.
+  - The earlier proof proposed starting on `0.1.0-alpha.2` and recording
+    the result in a runbook. The 2026-12-02 cutover proof starts on `0.4.1`
+    and records the two installed walks in the pull request.
 - **Impact if no action:** A broken updater can strand every installed copy on its first version, and nobody knows it. After the cutover, an installed `0.4.1` that does not update opens the version error for every new publication.
 - **Needs:** A Mac and a Linux machine, `0.4.1` on the update feed, the deploy of the index 11 change, the first desktop release that reads index 11 as the latest release of the feed, and a production account that can read a project with an index 11 publication.
 - **Done when:** The pull request that deletes this item records a dated working install, update and sign-in on both platforms, from `0.4.1` to the first desktop release that reads index 11. Record an updater defect only when an installed walk fails.
@@ -44,5 +47,6 @@
   - `plans/follow-ups/viewer-frames-refuse-desktop-host.md`: the same installed shell. That item checks the screen frames in `0.4.1` before the cutover and in the first desktop release that reads index 11 after it, the two releases of the walk here, so one installed shell can serve both.
   - `plans/follow-ups/desktop-grant-delivery-fallback.md`: the same file and the same cause on Linux. That item names `packages/desktop/src/handoff.ts:4`, and it records that an AppImage that is not integrated cannot receive the grant. The Linux walk here integrates the AppImage before the sign-in for that reason.
   - `plans/follow-ups/desktop-update-download-rejection.md`: a weaker link, the same file, `packages/desktop/src/updates.ts`. A failed download in the walk here can meet the unhandled rejection of that item.
+  - [desktop-release-before-layout-release.md](./desktop-release-before-layout-release.md): that task releases the desktop app before the npm release that writes a new comparison layout. It reaches installed apps only through the updater, which this item proves. Neither item waits for the other.
 
 Source: [the post-merge tasks](https://github.com/mokly-ai/mokly-cloud/blob/06320e4f484905567fa9e06bea1a87350b59abb3/plans/desktop-app-shell.md?plain=1#L796-L825) of the deleted plan.

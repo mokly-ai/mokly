@@ -22,9 +22,10 @@
   - The browser spec "a removed entry opens its advertised snapshot in Changes", in `packages/app/src/_tests_/viewer/retained.spec.ts:52-73`, runs the app against a local API. It opens a removed screen in Changes and expects the screen's heading in the preview frame. It is not a live check in a deployed Mokly Cloud.
 - **Task:** In the Mokly Cloud viewer host, open a public published catalogue with a removed screen, and confirm that the `detail` source answers the removed record's path and `snapshotId` with the removed detail. Fix the host when it does not.
 - **Impact if no action:** A removed screen's preview in Mokly Cloud can show the unavailable state, while the standalone shell shows it.
-- **Needs:** A public catalogue with a removed screen, published to Mokly Cloud. Mokly Cloud runs the workspace `@mokly/viewer`, 0.23.0 in `packages/app/package.json` at commit `c3e1026b3`, which contains this change.
+- **Needs:** A public catalogue with a removed screen, published to Mokly Cloud. Mokly Cloud runs the workspace `@mokly/viewer` and needs an index 11 publication for this check. The removed detail source first shipped in viewer 0.19.0.
 - **Done when:** A removed screen's preview renders in a public Mokly Cloud catalogue, and the host's `detail` source answers removed records.
 - **Related:**
   - [viewer-data-hides-detail-paths.md](./viewer-data-hides-detail-paths.md): the same code. Its option B moves `detailUrl` to the path functions of `@mokly/viewer/data`.
   - [private-catalogues-lose-changes-and-blocked-cookie-access.md](./private-catalogues-lose-changes-and-blocked-cookie-access.md): the same previews. A private catalogue loses the previous versions of removed entries, so this check needs a public catalogue.
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md): the same viewer upgrade. It checks the uploads that this host then reads.
+  - [cloud-comparison-check-after-deploy.md](./cloud-comparison-check-after-deploy.md): its publication on main-preview has the removed screen `example/screens/removed-check`, and its last step opens the previous version of that screen. One publication serves both tasks. Neither item waits for the other.

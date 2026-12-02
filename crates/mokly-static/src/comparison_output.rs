@@ -1,15 +1,17 @@
 //! Install one immutable comparison generation before the deployment identity is fixed.
 
+use std::collections::BTreeMap;
+
 use mokly_compare::comparison_types::ComparisonResult;
 use mokly_compare::{projection_index, projection_removed, projection_workspace};
 use mokly_model::nullable::Nullable;
 use mokly_model::output::artifact::File;
+use mokly_model::public_detail::EntryDetail;
 use mokly_model::public_index::CatalogueReadModel;
-use mokly_model::review_affected::ReviewSide;
 use mokly_model::routes;
 use mokly_model::{detail_encoding, namespace};
 
-use crate::comparison_files::{compare, side};
+use crate::comparison_files::{compare, write_before};
 use crate::error::Result;
 use crate::identity;
 use crate::stage_writer::{PendingComparison, StageWriter};
@@ -18,6 +20,7 @@ use crate::stage_writer::{PendingComparison, StageWriter};
 pub(crate) fn append(
     result: &ComparisonResult,
     index: &mut CatalogueReadModel,
+    current_details: &mut BTreeMap<String, EntryDetail>,
     output: &mut StageWriter,
     stub: &[u8],
     config_path: &str,
@@ -28,8 +31,13 @@ pub(crate) fn append(
     let mut details = compare(projection_removed::details(result, &historical))?;
     projection_removed::workspaces(&mut details);
     let mut pending = output.comparison()?;
-    side(result.before.as_ref(), ReviewSide::Before, &mut pending)?;
-    side(result.after.as_ref(), ReviewSide::After, &mut pending)?;
+    write_before(
+        result.before.as_ref(),
+        result.after.as_ref(),
+        current_details,
+        &details,
+        &mut pending,
+    )?;
     faces(viewer, &mut pending)?;
     for preview in projection_removed::previews(result) {
         pending.write(

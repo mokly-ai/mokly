@@ -25,8 +25,10 @@ test("links stay inert while a version is still loading", async ({ page }) => {
   });
   // The current version's stylesheet waits, so its document keeps loading.
   await page.route(
-    "**/snapshots/after/mokly-generated/styles/changed.css",
+    "**/static/mokly-generated/styles/changed.css",
     async (route) => {
+      if (route.request().frame().url() !== "about:srcdoc")
+        return route.continue();
       await held;
       await route.continue().catch(() => undefined);
     },
@@ -133,7 +135,7 @@ test("smooth-scroll CSS in the documents and the host still moves every version 
   const smooth = "* { scroll-behavior: smooth !important; }";
   // Every presentation's stylesheet asks for smooth scrolling.
   await page.route(
-    "**/snapshots/*/mokly-generated/styles/changed.css",
+    /\/(?:snapshots\/before|static)\/mokly-generated\/styles\/changed\.css$/u,
     async (route) => {
       const response = await route.fetch();
       const css = await response.text();

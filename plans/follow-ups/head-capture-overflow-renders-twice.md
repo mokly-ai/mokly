@@ -6,9 +6,9 @@
   Its plan, decision 1 of 2026-11-30, left the disk-backed capture for later.
 - **Location:** `crates/mokly-compare/src/capture_weight.rs:12`,
   `crates/mokly-compare/src/comparison_capture.rs:44`,
-  `crates/mokly-compare/src/capture_collection.rs:68`,
+  `crates/mokly-compare/src/capture_collection.rs:78`,
   `crates/mokly-static/src/assembly_views.rs:87`, and
-  `docs/protocol/mokly-comparison-serving.md:102`.
+  `docs/protocol/mokly-comparison-capture.md:5-18`.
 - **Reason:** Each fix changes requirements of a protocol doc, and on
   2026-11-30 the user chose a parallel second render first and left this fix
   for later.
@@ -51,6 +51,10 @@
     `--base`, the comparison also reads dropped head views, at
     `crates/mokly-compare/src/comparison_preparation.rs:117` and `:207`. So
     a dropped view can render a third time.
+  - Since #667 on 2026-12-02, the comparison writer also reads head
+    views for the equal-byte check in `same_document`, in
+    `crates/mokly-static/src/comparison_files.rs`. A dropped view can
+    render again there.
   - The runs of the **Problem** used release builds of the CLI from before
     and after the change of #639, in turn, on a 4 vCPU, 7.7 GiB computer.
     Before it, with one render at a time, assembly took 193 s and 185 s, of
@@ -68,8 +72,8 @@
   272 s of build time.
 - **Impact if no action:** Large builds and publishes spend most of their
   assembly time on renders that already ran. The cost grows with the number
-  of views beyond the capture bound, and doubles again for pull request
-  builds with Changes.
+  of views beyond the capture bound. Pull request builds with Changes can
+  render those views again during classification and the document byte check.
 - **Root question:** How do `build` and `publish` render each head view only
   once, without memory that grows with the catalogue?
 - **Options:**
@@ -85,12 +89,9 @@
     only the stage recursively. This store differs from the render store: it
     holds only the views of one build check and dies with the build, so it
     keeps no result across builds. In
-    `docs/protocol/mokly-comparison-serving.md`, the rules at lines 104,
-    109-110, 126-127, and 146-151 change: a capture keeps every view, in
-    memory or on disk. That page has 249 lines and a cap of 250
-    (`scripts/verification/ratchets/length-policy.mjs:8`), and no page cap
-    can be added, so the change must split the page or stay within one added
-    line. Effort: Large.
+    `docs/protocol/mokly-comparison-capture.md`, the rules for the bound,
+    skipped views and reads from source change. A capture keeps every view,
+    in memory or on disk. Effort: Large.
   - **C.** Let assembly write each head view to the private stage during the
     capture, at its turn in route order, so that assembly does not read the
     views again. The stage writer and its checkpoints then run during the
@@ -102,7 +103,7 @@
     private stage before it fails on an assembly warning, at
     `crates/mokly-cli/src/static_build.rs:192-211`. But C is the reordered
     build that the decision at
-    `docs/protocol/mokly-comparison-serving.md:111-115` rejected, because a
+    `docs/protocol/mokly-comparison-capture.md:12-16` rejected, because a
     reorder changes the stage order of the build. So C changes that decision.
     Effort: Large.
 - **Left out:** A larger in-memory capture bound, because memory then grows
@@ -129,6 +130,15 @@
     changes.
   - `plans/follow-ups/asset-copies-retain-payloads.md`: it uses
     `assembly.rs` and the stage writer, which option C moves.
+  - [marker-reads-head-twice.md](./marker-reads-head-twice.md): the same head
+    reads of `same_document`. Its options C and E record the digest of each
+    head view where assembly writes it, so these two reads, and the renders
+    of dropped views in them, go away. B here removes every second render.
+    Neither item waits for the other.
+  - [unread-comparison-snapshots.md](./unread-comparison-snapshots.md): its
+    options B, C, and D each drop the byte check of pages and Markdown
+    documents in `same_document`, and with it the head read at
+    `comparison_files.rs:104`. Neither item waits for the other.
   - [default-sidecar-count.md](./default-sidecar-count.md): a shared cost, the
     second renders of the JavaScript views that neither the head capture nor
     the render cache holds. Since #639, the number of sidecars that the pool

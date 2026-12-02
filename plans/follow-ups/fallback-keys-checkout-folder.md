@@ -5,12 +5,12 @@
 - **Added:** 2026-11-01, from review round 1, finding 1, of the branch
   `conductor/rust-rebuild-133-folder-keys`. The final call split the
   finding: that branch applied option D, and this item holds option A.
-- **Location:** `crates/mokly-graph/src/render_inputs.rs:155`,
-  `crates/mokly-render/src/graph.rs:126`,
-  `packages/mokly/src/sidecar/bundle-recipe.ts:157`,
-  `crates/mokly-graph/src/graph.rs:268`,
-  `crates/mokly-render/src/side.rs:87`, `docs/protocol/mokly-sidecar.md:89`,
-  and `docs/protocol/mokly-shell-delivery.md:105-108`.
+- **Location:** `crates/mokly-graph/src/render_inputs.rs`,
+  `crates/mokly-render/src/graph.rs`,
+  `packages/mokly/src/sidecar/bundle-recipe.ts`,
+  `crates/mokly-graph/src/graph.rs`, `crates/mokly-render/src/side.rs`,
+  `docs/protocol/mokly-sidecar.md`, and
+  [Document keys](../../docs/protocol/mokly-shell-delivery.md#document-keys).
 - **Reason:** A linked preview is a rare setup, and option A changes graph
   identity code outside the diff of the branch that found it.
 
@@ -38,18 +38,20 @@
   - Commit `337a645c` applied that choice in
     `crates/mokly-render/src/render_environment.rs`. It changed only the
     bundle environment, at line 120, and not the fallback key.
-  - `docs/protocol/mokly-shell-delivery.md:105-108` states the requirement. The
+  - [Document keys](../../docs/protocol/mokly-shell-delivery.md#document-keys)
+    states the requirement. The
     folder of the checkout is not an input of `documentKey`. Two checkouts
     of one commit with equal installed dependencies give equal document
     keys, and their builds give the same `deploymentId`. The status line of
     that page links this item.
   - `RenderKeys::build` in `crates/mokly-graph/src/render_inputs.rs` gives
-    each entry module its own render input key. Lines 101 to 108 and 155 to
-    159 skip a stories file when a preview exists that the module graph does
-    not name. They skip every other entry module when the graph does not
-    name the configured renderer. These modules use the fallback key, as
+    each eligible entry module its own render input key.
+    `crates/mokly-graph/src/render_preparation.rs:52-57` and `:94-99` skip a
+    stories file when a preview exists that the module graph does not name.
+    They skip a non-story entry module when the graph does not name the
+    configured renderer. These modules use the fallback key, as
     `docs/protocol/mokly-watch.md:80-82` requires.
-  - `PREVIEWS`, at `render_inputs.rs:19`, lists only `.storybook/preview.*`
+  - `PREVIEWS`, at `render_inputs.rs:18`, lists only `.storybook/preview.*`
     names. The module graph names each module by its real path. When
     `.storybook` is a symbolic link to an in-repository folder, such as
     `storybook`, the graph names `storybook/preview.tsx`, so the preview is
@@ -66,22 +68,22 @@
     configured path reaches through symbolic links. The module graph names a
     linked renderer by that path, so a linked renderer no longer sends entry
     modules to the fallback key.
-  - `crates/mokly-render/src/graph.rs:126` to line 134 builds the fallback
+  - `crates/mokly-render/src/graph.rs:147` to line 157 builds the fallback
     key from `generation.id`, the class maps digest, and the binding table.
-    Line 145 passes it to `RenderKeys::build`.
-  - `generationId`, at `packages/mokly/src/sidecar/compiled.ts:24`, hashes
+    Line 160 passes it to the render-key builder.
+  - `generationId`, at `packages/mokly/src/sidecar/compiled.ts:33`, hashes
     the compilation identity and the evaluation digest. The compilation
-    identity, at `packages/mokly/src/sidecar/bundle-recipe.ts:155` to line
-    168, hashes `params.sourceRoot`, the dependency roots, and the
+    identity, at `packages/mokly/src/sidecar/bundle-recipe.ts:217` to line
+    229, hashes `params.sourceRoot`, the dependency roots, and the
     repository roots. These are physical paths.
-  - The live generation key, at `crates/mokly-graph/src/graph.rs:267` to
-    line 269, also hashes `RenderKeys::fallback`. Decision 5 A of PR #227,
+  - The live generation key, at `crates/mokly-graph/src/graph.rs:255` to
+    line 258, also hashes `RenderKeys::fallback`. Decision 5 A of PR #227,
     2026-10-27, keeps the bundle fingerprint in the live generation, so that
     the shell and the Changes identity keep their behaviour. Only Serve has
     a live generation. A static build has no `live` field.
-  - The side identity, at `crates/mokly-render/src/side.rs:87` to line 93,
+  - The side identity, at `crates/mokly-render/src/side.rs:122` to line 134,
     is `head` for the head and the base commit for a base. Neither depends
-    on the folder. `docs/protocol/mokly-sidecar.md:89-90` says that the
+    on the folder. `docs/protocol/mokly-sidecar.md:99-100` says that the
     whole-bundle key contains the generation id, so it never matches across
     sides. Render input keys hold no side marker. The decision on that page
     is that equal inputs share render cache entries across sides.
@@ -117,17 +119,17 @@
     installation identities, the class maps, and the bindings. Keep the
     generation ids for worker isolation. Extend the checkout-equality test
     with the linked-preview setup of `key_fallback_tests.rs:50`. Align the
-    fallback sentence of `crates/mokly-render/README.md:66` to line 69.
+    fallback sentence of `crates/mokly-render/README.md:77` to line 79.
     Remove the status line of `docs/protocol/mokly-shell-delivery.md`.
     Effort: Medium. The finding check added three conditions:
     - Change only the whole-bundle key that document and fragment keys use.
-      The live generation at `crates/mokly-graph/src/graph.rs:268` keeps the
+      The live generation at `crates/mokly-graph/src/graph.rs:255-258` keeps the
       bundle fingerprint, under decision 5 A of PR #227.
     - Keep a folder-independent side identity in the new key: `head`, or the
-      base commit, from `crates/mokly-render/src/side.rs:87-93`. Without it,
+      base commit, from `crates/mokly-render/src/side.rs:122-134`. Without it,
       equal content can match across sides. That is a behaviour change that
       needs the user.
-    - Rewrite `docs/protocol/mokly-sidecar.md:89-90`. It says that the
+    - Rewrite `docs/protocol/mokly-sidecar.md:99-100`. It says that the
       whole-bundle key contains the generation id and so never matches
       across sides.
   - **B.** Make the sidecar's compilation identity folder-independent, with

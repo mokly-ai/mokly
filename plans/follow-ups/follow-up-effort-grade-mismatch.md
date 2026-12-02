@@ -31,8 +31,9 @@
     **Recommendation** names. 16 items differ:
     - `blobless-base-read-extra-listing.md`: first line Medium, option B Small.
     - `build-sigterm-exit-delay.md`: Medium, option A Small.
-    - `embedded-document-closures.md`: Medium, option C Large. Resolved on
-      2026-12-01: that item now gives Large, the grade of option C.
+    - `embedded-document-closures.md`: Medium, option C Large. The
+      index 11 branch corrected the grade on 2026-12-01. Main confirmed
+      Large on 2026-12-02 while updating the static embed rules.
     - `mac-buttons-follow-measured-bar.md`: Large, option A Small.
     - `macos-serve-signal-test-cache-warning.md`: Small, option B Medium.
       Resolved on 2026-11-22: that item now recommends option A, which is

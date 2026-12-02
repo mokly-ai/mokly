@@ -75,6 +75,24 @@ fn index_round_trips_empty_arrays_null_comparison_and_variant_tree() {
 }
 
 #[test]
+fn index_accepts_a_screen_as_the_first_child_of_its_folder() {
+    let mut value = empty_index();
+    value["screens"] = json!([
+        screen("home", None),
+        screen("home/one", Some("home")),
+        screen("home/guide", None)
+    ]);
+    value["screens"][1]
+        .as_object_mut()
+        .unwrap()
+        .remove("detailId");
+    value["tree"] = json!([{"kind":"folder","path":"home","title":"Home","index":"home",
+        "children":[{"kind":"entry","path":"home","children":[{"kind":"entry","path":"home/one"}]},
+            {"kind":"entry","path":"home/guide"}]}]);
+    assert!(index(&value.to_string()).is_ok());
+}
+
+#[test]
 fn readers_reject_private_fields_bad_props_and_invalid_tree_relationships() {
     let mut good = empty_index();
     good["screens"] = json!([screen("home", None)]);
@@ -98,6 +116,14 @@ fn readers_reject_private_fields_bad_props_and_invalid_tree_relationships() {
     cases.push(value);
     let mut value = good.clone();
     value["tree"][0]["hidden"] = json!(false);
+    cases.push(value);
+    let mut value = good.clone();
+    value["tree"][0]["hidden"] = json!(true);
+    cases.push(value);
+    let mut value = good.clone();
+    value["screens"] = json!([screen("home", None), screen("home/guide", None)]);
+    value["tree"] =
+        json!([{"kind":"entry","path":"home","children":[{"kind":"entry","path":"home/guide"}]}]);
     cases.push(value);
     for value in cases {
         assert!(index(&value.to_string()).is_err(), "accepted {value}");

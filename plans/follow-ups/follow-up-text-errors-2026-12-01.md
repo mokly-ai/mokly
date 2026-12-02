@@ -4,7 +4,6 @@
 - **Kind:** Outside the scope.
 - **Added:** 2026-12-01, from rounds 1 and 2 of the review of `calummoore/perf-follow-ups-uoil`, their finding checks, and their fixes: problems outside the scope.
 - **Location:**
-  - `plans/follow-ups/canvas-touch-pinch-over-frames.md:24`
   - `plans/follow-ups/marked-scope-read-reuse.md:29` to line 31, line 94, and line 114
   - `plans/follow-ups/package-tsconfig-extends-reuse.md:37` to line 38, line 57 to line 59, and line 72 to line 74
   - `plans/follow-ups/in-process-resolution-coherence.md:63` to line 64
@@ -27,11 +26,11 @@
   - **Main-preview:** the Mokly Cloud environment beside production, which a Deploy run releases before production.
 - **Background:**
   - The free probe bytes:
-    - `docs/protocol/mokly-frame-probe.md` caps the frame probe at 12,288 bytes.
+    - `docs/protocol/mokly-frame-probe.md` capped the frame probe at 12,288 bytes when this problem was found.
     - #634 at 10:45:39Z on 2026-12-01 left the probe at 12,285 bytes. That left 3 bytes free.
-    - #633 at 11:26:58Z on the same day cut the probe to 12,251 bytes, as `crates/mkc-mokly-contract/fixtures/inventory.json` records. That leaves 37 bytes free.
-    - Option **A** of `canvas-touch-pinch-over-frames.md:24` says "The probe needs about 300 more bytes, and it has 3 bytes free under its cap, so the cap rises again."
-    - The cap still rises, because 300 bytes do not fit in 37.
+    - #633 at 11:26:58Z on the same day cut the probe to 12,251 bytes, as `crates/mkc-mokly-contract/fixtures/inventory.json` at `b267fde0e` records. That left 37 bytes free at the time.
+    - Option **A** of `canvas-touch-pinch-over-frames.md:24` had said "The probe needs about 300 more bytes, and it has 3 bytes free under its cap, so the cap rises again."
+    - The active frame change in #642 raised the cap to 13,312 bytes. The pinch item now records the 732 bytes free after that change, measured on 2026-12-01.
   - The reuse of a marked Serve edit compile:
     - Before #413, "Capture Modes" in `docs/protocol/mokly-sidecar-recipes.md` said that a `serveEdit` request "records no reuse evidence and no capture witnesses".
     - #413 on 2026-11-20 and #501 on 2026-11-24 changed that rule. The section now says that a `serveEdit` request "records no capture witnesses".
@@ -80,7 +79,7 @@
   - Two parts of this item are done:
     - #645 on 2026-12-01 made the two wording fixes of `conductive-cloud-build-time-check.md`. It names the render cache beside the head capture, and it says that the `output.stage` span bounds the cost of the second renders.
     - On 2026-12-02, `head-capture-overflow-renders-twice.md` got its fixes. It dates the parallel second renders by #639 of 2026-12-01, says that the number of sidecars that the pool can run limits how many render at once, and says that the smaller of the worker count and the sidecar capacity limits the window of the head capture.
-    - So this item no longer lists those two items.
+    - Main still listed both items on 2026-12-02. Its capture protocol moved to `mokly-comparison-capture.md`, which retains the sidecar-capacity limit. The fixes above close the wording findings.
   - The profile of the configuration reads:
     - Step 1 of the **Task** of `marked-scope-read-reuse.md` asks for the time of the configuration reads of each Serve edit. Its evidence, at line 94, gives only the deltas of `catalogue.bundle`.
     - `marked-request-walk-allocation.md:151` and line 152 record an owner profile of 2026-11-20 of one marked edit. In a profiled mapped span of 65.24 ms, "the `paths` recorder" had 3 samples and 0.47 ms. "configuration" had 2 samples and 0.32 ms.
@@ -92,7 +91,6 @@
 - **Root question:** How do these items and docs give the facts that the code and the runs hold today?
 - **Options:**
   - **A.** Correct each line in one branch, as the list below says. Cost: the next change of a protocol section can leave new stale copies, because no tool lists them. Effort: Small.
-    - Give 37 free probe bytes since #633.
     - Say what a marked compilation records and keeps since #413 and #501.
     - Limit the `extends` sentence to `ConfigInputs`.
     - Name the fallback of `configuredLayout`.
@@ -107,7 +105,7 @@
     - In the evidence of `marked-scope-read-reuse.md`, add the owner profile of 2026-11-20, with its date, its limits, and the item that records it.
   - **B.** Do A. Also apply option B of [follow-up-copies-of-changed-protocol-sections.md](./follow-up-copies-of-changed-protocol-sections.md) in the same branch. Cost: B waits for the user's answer to that item, because that option changes the shared skills. Effort: Medium.
 - **Left out:** Change nothing. It fails the goal, because the false facts stay. Fewer than three approaches are real, because each line is right or wrong.
-- **Wider fix:** B, for the copies of protocol sections. B does not cover the copies of the fixture, of the code, or of the preload record. For the docs, the `documentation` skill already holds the wider fix.
+- **Wider fix:** B, for the copies of protocol sections. The copies of the code and of the preload record still need review. For the docs, the `documentation` skill already holds the wider fix.
 - **Previous examples:**
   - [follow-up-text-errors-2026-11-22.md](./follow-up-text-errors-2026-11-22.md) and [follow-up-text-errors-2026-11-26.md](./follow-up-text-errors-2026-11-26.md) hold earlier sets of text errors in follow-up items.
   - On 2026-12-01 the review of the same branch found "passed" for "above its budget" in `shard-spread-budget-values.md`. The branch fixed it.

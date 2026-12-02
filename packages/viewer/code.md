@@ -111,8 +111,6 @@ The [package README](./README.md) describes the public entry points and usage.
 - [`src/registry/catalogue_hierarchy.ts`](./src/registry/catalogue_hierarchy.ts)
   and [`src/registry/hierarchy.ts`](./src/registry/hierarchy.ts) — the index
   tree's navigation records and the Specs and Components sections
-- [`src/registry/nav_paths.ts`](./src/registry/nav_paths.ts) — the shared
-  comparator for each section's sibling order
 - [`src/shell/component_geometry.ts`](./src/shell/component_geometry.ts) —
   `visibleFrameBox`, which clips a frame to the host viewport and its
   ancestors

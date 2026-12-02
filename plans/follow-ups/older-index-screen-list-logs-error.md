@@ -44,6 +44,10 @@
   - `plans/follow-ups/screens-api-reparses-index.md`: the same code. That item changes the Screens arm at `service.rs:92-110` and quotes the same decision of 2026-11-30. Option D here changes line 102 of that arm.
   - `plans/follow-ups/configuration-answer-for-github-and-billing.md`: a weaker link, the same reason. Option B here also moves the refusals of the operation gate at `configuration.rs:60`, which the screens of that item learn from, to warn.
   - `plans/follow-ups/one-reason-branch-tests-lack-a-contrast.md`: a weaker link, the same reason. Option D here changes the reason that the Share branch treats apart, so the Share tests of that item must follow it.
-  - `plans/follow-ups/equal-before-snapshot-version-guard.md`: a weaker link, the same cause. When that work ships after the release that writes index 11, its options A and B both raise the catalogue index number. The stored index read marks every index below the current version as older, at `crates/mkc-publications/src/stored_index.rs:118-119`. So after that raise deploys, publications with index 11 also get the 503, and each open of their Share panel with a comparison logs one more error line.
+  - Before index 11, an old index became an internal error in the Screens
+    read. The index 11 branch now gives such a read its typed 503. #667
+    kept the format numbers for the comparison layout alone. Each later
+    change of the accepted index still increases the set of publications
+    that return the 503.
 - **Recommendation:** B. It keeps the answer that the user chose and moves only its log level, for every call site of the reason, with a small change.
 - **Action:** ask the user, because B changes the requirement of `docs/protocol/cloud/rest-transport.md:36-37` that every 5xx answer logs at error, and no recorded user decision covers that change.

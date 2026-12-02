@@ -39,6 +39,9 @@ that starts with a hyphen. `--base` conflicts with `--no-changes`. Publish
 accepts `--base-install-scripts` or `--no-base-install-scripts` with
 `--no-changes`, but the flag has no effect, because no base install runs.
 Publish chooses its own private output directory outside the repository.
+On Linux, publish tries `/var/tmp` first when `TMPDIR` is unset or empty
+because many systems keep `/tmp` in memory. If that fails, publish uses `/tmp`.
+On Unix, set `TMPDIR` to choose another directory.
 
 ## Keep the token safe
 
@@ -67,6 +70,14 @@ in remote URLs never enter the published identity.
 receiver can identify the publication. With Changes, fetch enough history
 before the command runs. Publish never fetches it.
 
+## Progress
+
+In a terminal, one spinner line shows the current phase and counts documents
+as Mokly renders them. It also counts files during upload. In CI or a pipe,
+Mokly prints plain progress lines to stdout. These lines show phase starts,
+phase ends with their durations, and comparison steps. Updated counts print
+at most once every 10 seconds. The result lines follow the progress lines.
+
 ## Upload and retry
 
 Publish prints `Mokly publish build: {directory}` before it builds.
@@ -92,8 +103,13 @@ private directory that remains, while the publication stays successful.
 ## Failures
 
 A build error stops publication before upload. Warnings stop publication only
-with `--strict`. A failed upload
-keeps the complete local build at the printed directory. Cancellation exits
+with `--strict`. When publish fails after it prints the `Mokly publish build`
+line, it keeps its private directory. The private directory is the
+`mokly-publish-…` parent of the printed `site` path.
+After a failed upload, `site` holds the complete local build.
+A private directory in `/var/tmp` usually stays after a restart.
+A private directory in `/tmp` usually disappears after a restart.
+Delete the private directory when you no longer need it. Cancellation exits
 `1` and reports that publication was cancelled. A recovery failure keeps its
 own error category and names the directory that needs recovery.
 

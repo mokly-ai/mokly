@@ -104,6 +104,7 @@ function decodeView(view: DetailFileView, records: DetailRecords): DetailView {
     state,
     ignoredIds,
     resourceEvidence,
+    sameDocument,
   } = view;
   return {
     viewport,
@@ -121,6 +122,7 @@ function decodeView(view: DetailFileView, records: DetailRecords): DetailView {
     ...(state === undefined ? {} : { state }),
     ...(ignoredIds === undefined ? {} : { ignoredIds }),
     ...(resourceEvidence === undefined ? {} : { resourceEvidence }),
+    ...(sameDocument === undefined ? {} : { sameDocument }),
   };
 }
 

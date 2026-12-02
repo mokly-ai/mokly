@@ -1,6 +1,6 @@
 # Static Delivery
 
-Status: The snapshots that only a reader opens, with the after pane of `mokly publish` output, wait for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
+Status: Limiting the before snapshots and resources of a static comparison to those a reader can open waits for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them). The deployment fence does not catch a replacement that lands after its check yet. Comparison panes can then show files of the newer deployment, as the [pane deployment item](../../plans/follow-ups/static-pane-deployment-mix.md) records. The frames of the Current stage can too, as the [stage frame deployment item](../../plans/follow-ups/static-stage-frame-deployment-mix.md) records.
 
 ## Hosting Contract
 
@@ -171,27 +171,31 @@ fallback.
 
 ## Static Comparisons
 
-Each build with Changes packages one comparison under one generation root:
-the snapshot documents that a reader can open with their resources, the
-historical files of the removed entries, and the removed previews, under the
-[generation rule](./mokly-changes-serving.md#comparison-engine):
+Each build with Changes packages one complete comparison. Its generation
+holds the documents and resources that the
+[before side rule](./mokly-comparison-serving.md#before-side-of-a-build)
+keeps, the removed entries' historical files, and the removed previews under
+one generation root:
 
 ```text
 mokly-viewer/diffs/generations/<generation>/
 ```
 
-The generation keeps the snapshot document bytes and the relative snapshot
-paths of the comparison unchanged. It holds no review file.
+Under the [generation rule](./mokly-comparison-serving.md#generation-and-serving),
+the after side reads the current documents under `static/mokly-generated/`.
+The generation keeps the before snapshot bytes and their relative paths
+unchanged. It holds no review file.
 
 The index's `comparisonUrl` names this immutable root directly. A selected
-diff loads only the documents that it shows, at the
-[root of each pane side](./mokly-comparison-panes.md#pane-roots). The output
-of `mokly build` holds both sides. The output of `mokly publish` holds no
-after side, so its after panes read the current documents. The comparison's
-view states and evidence come from the selected entry's detail. An opened
-removed entry loads its historical file and its historical documents from the
-same root. A static build needs no selection endpoint and
-requests no generation root; Serve keeps its selection endpoint.
+diff loads only the documents that it shows, under the
+[pane rules](./mokly-comparison-panes.md#pane-roots). A before snapshot
+resolves against the generation root. The after pane and a before pane
+marked with `sameDocument: true` read the current document from the source
+origin root. The comparison's view states and evidence come from the selected
+entry's detail. An opened removed entry loads its historical file and its
+historical documents from the generation root. A static build needs no
+selection endpoint and requests no generation root. Serve keeps its selection
+endpoint.
 
 Current is the default after navigation and reload. Browsing, Changes
 filtering, and scheme or viewport switches request no snapshot file. A build

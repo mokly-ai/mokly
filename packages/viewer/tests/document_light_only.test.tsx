@@ -162,7 +162,10 @@ function removedStage(
           url: `https://catalogue.test/previews/${REMOVED}/index.json`,
         },
         presentations: new Map(
-          views.map(({ url }) => [url, { snapshotAddress: url, srcdoc: "" }]),
+          views.map(({ url }) => [
+            url,
+            { snapshotAddress: url, sourceAddress: url, srcdoc: "" },
+          ]),
         ),
       }}
       viewport="both"

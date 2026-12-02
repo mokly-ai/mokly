@@ -13,7 +13,11 @@ import { readEntryDetail } from "../../packages/viewer/src/catalogue/detail_read
 import { test } from "./browser_test.js";
 import { mainHeading } from "./main_heading.js";
 import { useCaseStepFrame, useCaseSteps } from "./use_case_steps.js";
-import { DOCUMENT_FRAME, openInspectFold } from "./workspace_actions.js";
+import {
+  openVariant,
+  DOCUMENT_FRAME,
+  openInspectFold,
+} from "./workspace_actions.js";
 
 /** Hold the first read of one entry detail; later reads continue. */
 async function holdDetail(page: Page, entryPath: string) {
@@ -98,13 +102,9 @@ test("a variant Usage waits for its parent detail and reuses it for a sibling", 
     ).toBeVisible();
   expect(detail.reads()).toBe(1);
 
-  // The family file already holds the sibling's detail.
+  // The family file already holds both details when Inspect opens the sibling.
   const sibling = await holdDetail(page, "example/components/action/disabled");
-  await page
-    .locator(
-      'nav.mbk-nav a[data-nav-row][data-route="example/components/action/disabled/index.html"]',
-    )
-    .click();
+  await openVariant(page, "Disabled");
   await expect(page).toHaveURL(
     /\/view\/example\/components\/action\/disabled\/$/u,
   );

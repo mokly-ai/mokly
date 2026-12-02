@@ -192,6 +192,7 @@ function projectView(
     ...(held?.resourceEvidence
       ? { resourceEvidence: held.resourceEvidence }
       : {}),
+    ...(held?.sameDocument === true ? { sameDocument: held.sameDocument } : {}),
   };
 }
 

@@ -6,11 +6,11 @@ needed. The process smoke creates a unique Postgres schema, uses temporary
 storage and API-created projects/tokens, then drops the schema after its child
 processes exit.
 
-Until the first release that writes catalogue index 11, the CLI path publishes
-with the workspace CLI that `npm run build` builds, because every earlier
-release writes an index that the receiver refuses with HTTP 426. From that
-release on, the published-CLI path installs `@mokly/mokly@latest` from npm in
-an isolated prefix. Its other dependencies resolve to versions published at
+While the cloud runner's CLI floor stays at 0.25.0, the smoke publishes with
+the CLI from `npm run build`. Release 0.25.0 writes catalogue index 10 and
+the receiver refuses it with HTTP 426. After the floor rises to the first
+index 11 release, the smoke installs `@mokly/mokly@latest` in an isolated
+prefix when it meets the floor. Otherwise it uses the workspace CLI. Its other dependencies resolve to versions published at
 least an hour before the run, or before that release when it is newer. So a
 third-party release that npm is still publishing cannot make the install fail.
 The path records the version of its CLI and runs that CLI against the frozen
@@ -120,10 +120,8 @@ It publishes through the
    renders the base side from the first commit's sources. The
    smoke requires a stored upload envelope 3 with the installed version and a
    catalogue index 11 whose Changes count includes the changed screen.
-   It compares the served files byte for byte with the real output of a
-   `publish` of the same commit and base, which a `publish` that a loopback
-   receiver refuses keeps in its private directory. A strict build is not the
-   reference, because `publish` writes no after side. The second run
+   It compares the served files byte for byte with a strict
+   build of the same commit and base. The second run
    reports `Mokly catalogue already published for this commit.` and leaves
    one ready
    publication. The explicit canonical repository identity keeps the smoke

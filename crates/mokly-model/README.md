@@ -7,8 +7,9 @@ depends on it. It has no internal crate dependency and performs no file IO.
 
 ## Responsibilities
 
-- Own the independent format numbers in `versions`. The
+- Own the Rust format numbers in `versions`. The
   [format inventory](../../docs/protocol/mokly-format-versions.md) lists them.
+  `@mokly/frame` owns the frame probe wire version.
 - Own shared output shapes, output file admission, and one pure marker writer
   for build and publish.
 - Encode canonical JSON with recursive UTF-16 key order, no whitespace between
@@ -87,6 +88,8 @@ uses the review result's reason shape and
 order. A view's `state` and `ignoredIds` travel with its `resourceEvidence`,
 and `before` names the base side of a ready current screen or component.
 Ready included entries carry it even when their usage workspace is unavailable.
+The generated detail view also carries the optional `sameDocument` marker
+defined by the [entry detail contract](../../docs/protocol/mokly-entry-details.md).
 `ReadError::Contract` carries a typed `ContractViolation`. Version failures
 print the supplied integer or explain its absence.
 

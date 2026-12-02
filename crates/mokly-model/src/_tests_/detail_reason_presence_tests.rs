@@ -52,6 +52,7 @@ fn fixture(kind: EntryKind, changes: CatalogueChanges) -> (CatalogueReadModel, E
         detail_view.state = None;
         detail_view.ignored_ids = None;
         detail_view.resource_evidence = None;
+        detail_view.same_document = None;
     }
     (index, detail)
 }

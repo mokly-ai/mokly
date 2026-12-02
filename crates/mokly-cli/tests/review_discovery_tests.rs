@@ -5,6 +5,11 @@ use std::process::Command;
 
 use tempfile::TempDir;
 
+#[path = "process_support/progress.rs"]
+mod progress;
+
+use progress::{RENDERING, masked_stdout};
+
 fn failure(source: &str, extension: &str) -> String {
     let root = TempDir::new().unwrap();
     fs::create_dir(root.path().join("specs")).unwrap();
@@ -18,12 +23,13 @@ fn failure(source: &str, extension: &str) -> String {
     let output = Command::new(env!("CARGO_BIN_EXE_mokly"))
         .args(["build", "--no-changes"])
         .env("MOKLY_OUTPUT", "plain")
+        .env_remove("MOKLY_PROGRESS")
         .env_remove("MOKLY_SIDECARS")
         .current_dir(root.path())
         .output()
         .unwrap();
     assert_eq!(output.status.code(), Some(1));
-    assert!(output.stdout.is_empty());
+    assert_eq!(masked_stdout(&output.stdout), RENDERING);
     String::from_utf8(output.stderr).unwrap()
 }
 

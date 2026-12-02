@@ -4,12 +4,12 @@ import { test } from "node:test";
 import { EntryInspectHead } from "../src/shell/inspect_head.js";
 
 import {
-  publishedCatalogue,
   publishedComponent,
   publishedPage,
   publishedScreen,
   publishedUseCase,
 } from "./published_entries_fixture.js";
+import { publishedCatalogue } from "./published_model_fixture.js";
 import { storeMarkup } from "./shell_markup.js";
 
 /** One routed entry of each kind, each with a related document. */

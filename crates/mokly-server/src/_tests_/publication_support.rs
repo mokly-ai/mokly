@@ -53,6 +53,7 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
             view.state = None;
             view.ignored_ids = None;
             view.resource_evidence = None;
+            view.same_document = None;
         }
         detail.views[0].usage = CatalogueUsage::Pending;
         detail.views[1].usage = ready();
@@ -72,8 +73,6 @@ pub(crate) fn snapshot(count: usize, documents: Arc<dyn Documents>) -> Arc<Snaps
             .into_iter()
             .map(|path| CatalogueNode::Entry {
                 path,
-                hidden: None,
-                order: None,
                 children: None,
             }),
     );

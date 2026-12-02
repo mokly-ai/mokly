@@ -1,7 +1,5 @@
 # Selected live comparisons
 
-Status: The pane roots of a static build wait for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
-
 A selected comparison compares, in Serve on demand, each compared row that the
 canvas shows, head against base, in the row's shown views. It reads only those
 rows' views and their resources. It never renders the whole catalogue,
@@ -42,9 +40,9 @@ previous version is delivered with its detail under the generation that the
 index's `comparisonUrl` names, under
 [removed previews](./mokly-removed-previews.md). Current browsing never
 requests comparison documents. A static build requests no selection: it
-resolves every compared row's documents at the
-[pane roots](./mokly-comparison-panes.md#pane-roots) of its packaged
-`comparisonUrl`.
+resolves every compared row's snapshot addresses against its packaged
+`comparisonUrl`. Its after panes and marked before panes read
+[current documents](./mokly-comparison-panes.md#pane-roots).
 Its shell checks the
 [deployment file](./mokly-export-delivery.md#static-navigation) once for each
 change, when it opens the comparison or changes the shown views or the mode,

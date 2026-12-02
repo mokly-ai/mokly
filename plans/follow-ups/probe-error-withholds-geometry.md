@@ -15,7 +15,7 @@
 - **Impact if no action:** The box model readout and other host overlays that follow `geometry` can stay in their old place after a scroll over a failing page.
 - **Root question:** How does a failed measurement leave the other events of its frame intact?
 - **Options:**
-  - **A.** In the `catch`, send the error and go on, so `geometry` still goes out. The viewer may then list once more per change on a failing page, and that list fails the same way. Removing the early `return` changes the probe size by only a few bytes. Since #633 on 2026-12-01, the probe has 37 free bytes under its 12,288-byte cap. Check the size with `packages/frame/tests/probe_budget.test.ts`. Effort: Small.
+  - **A.** In the `catch`, send the error and go on, so `geometry` still goes out. The viewer may then list once more per change on a failing page, and that list fails the same way. Removing the early `return` changes the probe size by only a few bytes. Check that the result fits the 13,312-byte cap with `packages/frame/tests/probe_budget.test.ts`. Effort: Small.
   - **B.** Send `geometry` before the hit test. The order of `geometry` and hover in one frame stays as the wire protocol says, but `geometry` then goes out before the error of the same frame. Effort: Small.
 - **Left out:** Only two approaches are real, because `geometry` must go out either before or after the failing call.
 - **Wider fix:** A. No failure of one event can drop another.

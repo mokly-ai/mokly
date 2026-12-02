@@ -1,7 +1,5 @@
 # Catalogue Hosting
 
-Status: The after side read from the current documents waits for [Milestone 9](../../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
-
 The catalogue server serves user-authored catalogues from a wildcard
 catalogue domain, never from the API or app origin. It serves the exact
 indexed bytes of an authorized ready publication and neither evaluates nor
@@ -134,11 +132,11 @@ Removed screen previews and the before side of comparison panes read
 `snapshots/before/mokly-generated/<path>/index.<viewport>[.dark].html`
 inside that generation. The after side of a comparison pane reads the current
 document `static/mokly-generated/<path>/index.<viewport>[.dark].html`,
-because the output of `mokly publish` has no after side, under the
-[pane roots](../mokly-comparison-panes.md#pane-roots). The catalogue origin
-keeps those bytes, because the files of a publication never change. The
-before side of a move uses the detail's `before` path, which names the
-previous path. Removed pages and documents
+under the [pane roots](../mokly-comparison-panes.md#pane-roots). The catalogue
+origin keeps those bytes because the files of a publication never change. A
+before pane with `sameDocument: true` reads the current document too, with
+resources resolved from the before side. The before side of a move uses the
+detail's `before` path, which names the previous path. Removed pages and documents
 fetch `previews/<path>/index.json` there, with `schemaVersion: 3`, `baseRef`,
 `baseCommit` and `path`, then their historical
 `snapshots/before/mokly-generated/<path>/index[.dark].html` and referenced

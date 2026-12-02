@@ -77,9 +77,8 @@ export function treeRecord(
 export function entryNode(
   path: string,
   children?: CatalogueNode[],
-  extra: { hidden?: true; order?: string[] } = {},
 ): CatalogueNode {
-  return { kind: "entry", path, ...extra, ...(children ? { children } : {}) };
+  return { kind: "entry", path, ...(children ? { children } : {}) };
 }
 
 export function folderNode(

@@ -29,7 +29,11 @@ export const CANVAS_EVENTS = [
   "canvas-key",
   "canvas-focus",
   "canvas-blur",
+  "canvas-scroll",
+  "canvas-press",
 ] as const;
+/** The event names that wire version 5 adds to version 4. */
+export const VERSION_5_EVENTS = ["canvas-scroll", "canvas-press"] as const;
 export const EVENTS = [...DEFAULT_EVENTS, ...CANVAS_EVENTS] as const;
 export type ProbeEventType = (typeof EVENTS)[number];
 export type JsonObject = Record<string, unknown>;

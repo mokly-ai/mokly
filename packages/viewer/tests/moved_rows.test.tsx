@@ -10,12 +10,12 @@ import type { NavLeafNode, NavNode } from "../src/shell/nav_tree.js";
 
 import {
   movedEntry,
-  publishedCatalogue,
   publishedDocument,
   publishedScreen,
   publishedScreenVariant,
   removedScreenVariant,
 } from "./published_entries_fixture.js";
+import { publishedCatalogue } from "./published_model_fixture.js";
 import { storeMarkup } from "./shell_markup.js";
 
 /**
@@ -89,7 +89,7 @@ function leaves(nodes: readonly NavNode[]): NavLeafNode[] {
   return nodes.flatMap((node) =>
     node.kind === "group"
       ? leaves(node.children)
-      : [node, ...(node.variants ?? []), ...leaves(node.members ?? [])],
+      : [node, ...(node.variants ?? [])],
   );
 }
 const rows = leaves(

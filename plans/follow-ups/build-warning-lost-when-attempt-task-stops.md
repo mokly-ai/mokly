@@ -29,5 +29,6 @@
 - **Previous examples:** `crates/mkc-publications/src/_tests_/build_worker/renewal_tests.rs` shows that a failed renewal drops pending work.
 - **Related:**
   - [serve-scoped-tracing-context.md](./serve-scoped-tracing-context.md): a shared helper. Its option D exports the tracing part of `WorkerContext` from `crates/mokly-graph/src/worker_context.rs`, which carries the span and the dispatcher across a thread hop. Option A here can use that export, because the cloud may depend on the Mokly crates. Neither waits for the other.
+  - [transaction-callbacks-keep-outer-state.md](./transaction-callbacks-keep-outer-state.md): the same review found both. Both fixes change how the finalization warning, the `settled` value, reaches the log.
 - **Recommendation:** C. A alone covers both triggers. B also stops a renewal from running against a lease that finalization clears.
 - **Action:** fix after merge, apply C, because the loss is rare and the fix rule defers a rare product bug that is not High.

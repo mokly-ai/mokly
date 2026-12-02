@@ -23,6 +23,7 @@ import { readCatalogueIndex } from "../src/catalogue/index_reader.js";
 import type { ShellCatalogueReadModel } from "../src/catalogue/scoped_types.js";
 import { shellCatalogueModel } from "../src/catalogue/shell_model.js";
 import { createCatalogue, type Catalogue } from "../src/shell/catalogue.js";
+import { routeFromUrl, type ShellRoute } from "../src/shell/routes.js";
 
 import type {
   DecodedDetailFixtures,
@@ -166,4 +167,12 @@ export function catalogueFixture(
   details: HeldDetails = heldDetails(),
 ): Catalogue {
   return createCatalogue(shellModelFixture(index, details));
+}
+
+/** A route resolved against the fixture's index before any detail is held. */
+export function fixtureRoute(path: string): ShellRoute {
+  return routeFromUrl(
+    catalogueFixture(indexFixture(), new Map()),
+    new URL(path, "https://catalogue.test"),
+  );
 }

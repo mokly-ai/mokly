@@ -87,10 +87,11 @@ export function CanvasLiveFrame({
   size: CanvasFrameSize;
 }) {
   const stage = useContext(FrameStageContext);
-  const input = useCanvasFrameInput();
+  const input = useCanvasFrameInput(plan.key, plan.selected);
   const { entry, scheme, viewport } = plan;
   const frame = useViewFrame({
     entry,
+    forwardScroll: input.forwardScroll,
     fragment,
     onCanvasInput: input.listener,
     // A screen's frames keep the size of their viewport.

@@ -107,10 +107,10 @@ export function DefaultInspect({
       />
       <InspectVariants
         variants={[
-          { label: COMPONENT_IDENTITIES.action.title },
-          { label: "Default", current: true, to: design },
-          { label: "Disabled" },
-          { label: "Secondary" },
+          { label: COMPONENT_IDENTITIES.action.title, changed: true },
+          { label: "Default", changed: true, current: true, to: design },
+          { label: "Disabled", changed: true },
+          { label: "Secondary", changed: true },
         ]}
       />
       <InspectFrames

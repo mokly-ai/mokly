@@ -198,11 +198,16 @@ function workspaceRow(
     ({ entry: candidate }) => candidate === source,
   );
   const shown = variantStatus(source);
+  const removed = parentRemoved || record !== undefined;
+  const basePath = removed
+    ? undefined
+    : heldEntryDetail(model.details, source)?.before?.path;
   return {
     value: source,
-    removed: parentRemoved || record !== undefined,
+    removed,
     comparisonEligible:
       source.comparison.status === "ready" && source.comparison.eligible,
+    ...(basePath === undefined ? {} : { basePath }),
     ...(record?.snapshotId ? { snapshotId: record.snapshotId } : {}),
     ...(shown ? { status: shown } : {}),
   };

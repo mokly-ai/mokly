@@ -35,7 +35,7 @@ test("frame probe ignores wrong-origin/source/nonce, unknown fields and oversize
   )!.key;
   const request = {
     channel: "mokly-frame-probe",
-    version: 4,
+    version: 5,
     nonce,
     type: "highlight",
     requestId: 100,
@@ -164,7 +164,7 @@ test("host rejects forged frame events and accepts only its active subscribed se
       )!.nonce;
       const event = {
         channel: "mokly-frame-probe",
-        version: 4,
+        version: 5,
         nonce,
         type: "geometry",
       };

@@ -112,8 +112,8 @@ generation. It forwards `comparison_parallelism`, `capture_parallelism`,
 call its checked reads. Its capture collector wraps the
 `ComparisonEncoder` of the inner collector. So each capture worker checks the
 original document bytes and the digests of the closure's resources before it
-encodes a view. The collector forwards `remaining`, so the waiting views keep
-the same byte bound. It keeps the default `None` of
+encodes a view. The collector forwards `remaining` and `may_keep`, so the
+waiting views keep the same byte bound. It keeps the default `None` of
 `retained_comparison_input`, because a forward could bypass these checks or
 need source IO. The contract owns the admission, retention, and capacity
 limits.

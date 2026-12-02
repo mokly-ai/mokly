@@ -1,7 +1,5 @@
 # Path-Derived Artifact Paths
 
-Status: Generations that hold only the snapshots that a reader opens, and after panes that read the current documents, wait for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
-
 ## Layout
 
 Every entry owns one directory named by its path under the
@@ -121,10 +119,10 @@ validates its typed axes and its path before composing a relative POSIX
 path.
 
 These functions define the snapshot and preview layout. Every producer and
-reader of a comparison generation derives its paths from this layout. A
-generation holds only the snapshots that a reader can open, under the
-[generation rule](./mokly-changes-serving.md#comparison-engine), and the
-output of `mokly publish` holds no `snapshots/after/` tree. The
+reader of a comparison generation derives its paths from this layout. An after
+snapshot path names a file of a selected generation of Serve only. A
+generation of `build` holds no after side, and a pinned after pane uses the
+current document path `static/mokly-generated/<viewRoute(...)>` instead. The
 catalogue index and the entry details carry paths and axes, never these file
 names. A generation also holds the viewer's faces at
 `snapshots/mokly-viewer/fonts/Geist-Variable.woff2` and
@@ -177,17 +175,19 @@ once, resolves the logical route through the path functions, and keeps a
 valid fragment separately; authored closure URLs are resources, not entry
 routes. In Serve, the comparison snapshots of a current
 [compared row](./mokly-selected-comparisons.md) resolve from the generation of
-the row's own selection. Every other comparison snapshot, a removed entry's
-included, and every removed preview resolve from the generation that the
-index's `comparisonUrl` names. Their `snapshots/before/` and `snapshots/after/`
-paths are generation-local, never current `/static/` paths, and use their own
-adapters, as do transient renders under `mokly-viewer/components/renders/` of
-the [component controls contract](./mokly-component-controls.md). An after
-pane that reads the current document takes the current `static/` path of its
-view under the [pane roots](./mokly-comparison-panes.md#pane-roots), with the
-same pane adapter. A
-provider-normalized extensionless URL identifies the same document through
-`providerNormalizedHtmlPath`.
+the row's own selection. Other snapshot and removed preview paths resolve
+from the generation that the index's `comparisonUrl` names. A pinned after
+pane and a pinned before pane with `sameDocument: true` fetch the current
+document from the source origin root. No frame adapter
+mounts a comparison pane or a removed preview, also when a pinned pane fetches
+a current document under `/static/mokly-generated/`. The
+[pane contract](./mokly-comparison-panes.md#presentation) and the
+[removed preview contract](./mokly-removed-previews.md#frames-and-lifecycle)
+give their fetch and presentation. Transient renders under
+`mokly-viewer/components/renders/` of the
+[component controls contract](./mokly-component-controls.md) use their own
+adapter. A provider-normalized extensionless URL identifies the same document
+through `providerNormalizedHtmlPath`.
 
 ## Reserved Prefixes And Validation
 

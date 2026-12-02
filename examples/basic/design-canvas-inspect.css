@@ -157,6 +157,26 @@ a.cv-variant:hover {
   border: 4.5px solid var(--cv-signal-deep);
 }
 
+/* A changed variant's mark: the catalogue's trailing accent dot, and its
+   wording for a screen reader. */
+.cv-variant-changed {
+  background: var(--mokly-accent, var(--_mokly-private-accent-default));
+  border-radius: 50%;
+  flex: none;
+  height: 6px;
+  margin-left: auto;
+  width: 6px;
+}
+
+.cv-variant-changed-text {
+  clip-path: inset(50%);
+  height: 1px;
+  overflow: hidden;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
 /* A folded section: its head is the native disclosure's summary. */
 .cv-fold > summary {
   cursor: pointer;

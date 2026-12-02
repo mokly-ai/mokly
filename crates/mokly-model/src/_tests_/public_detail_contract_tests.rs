@@ -44,6 +44,7 @@ fn detail_views_usage_evidence_and_workspace_round_trip() {
                 rules: vec![],
                 resources: vec![],
             }),
+            same_document: None,
         }]
     );
     assert_eq!(

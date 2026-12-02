@@ -273,6 +273,7 @@ fn file_view<'a>(view: &'a DetailView, table: &mut RecordTable<'a>) -> DetailFil
         state: view.state,
         ignored_ids: view.ignored_ids.clone(),
         resource_evidence: view.resource_evidence.clone(),
+        same_document: view.same_document.clone(),
     }
 }
 

@@ -113,6 +113,9 @@
     a weak link, the allocator. Its recommended option I comes back only
     after an allocator change removes the retained core RSS, and this
     upgrade is one possible allocator change.
+  - [build-publish-transparent-huge-pages.md](./build-publish-transparent-huge-pages.md)
+    measures the transparent huge pages of the same allocator in `build` and
+    `publish`, and an upgrade changes the allocator under those measurements.
 - **Recommendation:** B. It removes both problems with upstream's own fixes and
   adds no source that Mokly must keep.
 - **Action:** fix after merge, apply B, because no crates.io release vendors

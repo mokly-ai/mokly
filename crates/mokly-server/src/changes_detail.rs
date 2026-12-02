@@ -175,6 +175,7 @@ fn same_source(record: &EntryDetail, source: &EntryDetail) -> bool {
                 state: _,
                 ignored_ids: _,
                 resource_evidence: _,
+                same_document: _,
             } = view;
             *viewport == source.viewport
                 && *color_scheme == source.color_scheme
@@ -200,6 +201,7 @@ fn rebuilt(
         view.state = None;
         view.ignored_ids = None;
         view.resource_evidence = None;
+        view.same_document = None;
     }
     evidence.apply(&mut detail);
     detail

@@ -44,9 +44,9 @@
     requirement. Only the rejection table lacks its row.
   - Mokly Cloud already answers 426 with `upload-unsupported-version` for
     an unsupported index version. Checked on 2026-11-18 at the Cloud `main`
-    commit `767be7b2`, with the same lines in this repository:
+    commit `767be7b2`, when index version 9 was current. In this repository,
     `crates/mkc-mokly-contract/src/index.rs:30-36` turns an index
-    `schemaVersion` other than 9 into an unsupported-version error.
+    `schemaVersion` other than 10 into an unsupported-version error.
     `crates/mkc-mokly-contract/src/error.rs:143` maps that error to 426,
     and line 154 maps it to `upload-unsupported-version`.
   - On 2026-11-30 the user chose that, with the change that raises the
@@ -98,19 +98,21 @@
     asks what the 426 message tells the user. Both items change the 426
     rules of `docs/protocol/mokly-upload-validation.md`, so one change can
     carry both answers.
-  - [equal-before-snapshot-version-guard.md](./equal-before-snapshot-version-guard.md)
-    asks which format number guards a new detail field. Under its option A,
-    an upload of the new index number gets the answer of this item from an
-    older receiver.
+  - The earlier [equal-before version-guard proposal](https://github.com/mokly-ai/mokly/blob/c55ee81fdb8e61a2a5a8cde724c4dc07eb6bb4d6/plans/follow-ups/equal-before-snapshot-version-guard.md)
+    illustrated a Plan refusal after a version change. #667 kept the gates for its layout change.
   - [receiver-read-model-validation.md](./receiver-read-model-validation.md):
     the same gate and the same page. Step 6 of its receiver task keeps the
     426 version gate before the content check. Its step 9 edits the status
     line of `docs/protocol/mokly-upload-validation.md`. D here changes the
     426 row of the same page, so one change can carry both edits.
+  - [cloud-version-gate-copies.md](./cloud-version-gate-copies.md): the same
+    cause, a list of the version gates that leaves out one gate. There, two
+    cloud pages leave out the marker 3 gate. Neither item waits for the
+    other.
 - **Recommendation:** D. It states the existing 426 requirement once for
   every versioned Plan file and keeps the CLI's update message.
 - **Action:** fix after merge, apply D, because the row restates the 426
-  rule of `docs/protocol/mokly-format-versions.md:81`. The review found the
+  rule of `docs/protocol/mokly-format-versions.md:80`. The review found the
   gap outside its change, so the fix stays in a separate branch.
 
 The full historical record is in the [plan at the commit before deletion](https://github.com/mokly-ai/mokly/blob/f93afceaa1d94de3526c4825cc11708c951678ba/plans/remove-review-json.md?plain=1#L187).

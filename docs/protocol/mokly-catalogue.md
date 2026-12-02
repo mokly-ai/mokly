@@ -1,7 +1,5 @@
 # Public Catalogue Read Model
 
-Status: The source of the after pane waits for [Milestone 9](../../plans/smaller-catalogue-json.md#milestone-9-snapshots-only-where-a-reader-opens-them).
-
 ## Supported Formats
 
 The [format inventory](./mokly-format-versions.md) gives the version of each
@@ -72,16 +70,13 @@ rationale, the related docs and every document key travel in the
 [index decision](./mokly-shell-delivery.md#routes). The record of a current
 parent, of an entry without variants and of a removed entry carries the
 `detailId` of its detail file. A current variant record carries none, because
-its parent's family file serves it. While `comparisonUrl` names a generation,
-the index also states whether the after pane of a comparison reads its
-snapshot or the current document, under the
-[pane roots](./mokly-comparison-panes.md#pane-roots).
+its parent's family file serves it.
 
 ## Tree
 
-The [catalogue tree contract](./mokly-catalogue-tree.md) defines `tree`, its
-folder and entry nodes, hidden folders, and how `order` and `treeOrder` order
-the children each section shows.
+The [catalogue tree contract](./mokly-catalogue-tree.md) defines `tree`,
+including titled folders, folder pages, and entry nodes whose only children
+are variants. It also defines `order` and `treeOrder`.
 
 ## Projection And Privacy
 
