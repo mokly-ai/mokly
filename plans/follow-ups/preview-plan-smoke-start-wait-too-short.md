@@ -24,6 +24,8 @@
 - **Left out:** A retry of the test, because a retry hides the cause.
 - **Wider fix:** None found.
 - **Previous examples:** None found.
-- **Related:** `plans/follow-ups/detached-node-child-pid-wait-flaky-macos.md`: the same cause, if its option E shows a slow start under parallel test load. Its options B and F end the wait when the started Node script exits, as option A here does for the API process.
+- **Related:**
+  - `plans/follow-ups/detached-node-child-pid-wait-flaky-macos.md`: the same cause, if its option E shows a slow start under parallel test load. Its options B and F end the wait when the started Node script exits, as option A here does for the API process.
+  - `plans/follow-ups/publication-smoke-timeout-loses-output.md`: the same code and the same cause. The publication smoke starts three servers through the same `Api` helper of `scripts/cloud/smoke_support.py`. The test of this item also waits with `.output()` and no limit of its own, at `crates/mkc-api/tests/preview_plan_tests.rs:21-27`. So when either test hangs, the Rust test runner stops it at 300 s, at `.config/nextest.toml:17-21`, and its output is lost. The longer bound of option A here, plus the time of the run before a start, must stay below 300 s.
 - **Recommendation:** A. The process exit is an explicit signal, and the message then names the cause.
 - **Action:** fix after merge, apply A, because the problem is outside the scope of the branch. Reproduce the slow start under load first, as the `deterministic-tests` rules ask.
