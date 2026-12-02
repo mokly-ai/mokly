@@ -144,7 +144,7 @@ def cli_smoke(api, catalogue, owner):
             assert api.sql("SELECT count(*) FROM publications WHERE project_id='" + project["id"] + "' AND state='ready'") == "1", cli_result(repeated)
             _checkout_refusals(api, project, checkout, command, env, root)
             print("PASS " + " ".join(command))
-            print("PASS every served build file matches a strict build of the same checkout and base")
+            print("PASS every served build file matches a strict build of the same checkout and base, except the frame probe path, which serves the catalogue's own probe")
             print("PASS changed screen listing and repeated publication identity")
     finally:
         api.call("DELETE", "/v1/workspaces/" + workspace["id"], {"confirmationName": workspace["name"], "version": 1}, owner, 204)

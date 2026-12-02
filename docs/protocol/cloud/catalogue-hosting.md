@@ -216,14 +216,12 @@ receives an unsatisfiable selection, and an adapter rejects an object whose
 actual length differs from the indexed length. Viewer artifact reads use the
 bounded whole-object read and verify every byte before use.
 
-A full response hashes the body as it flows and never releases a complete
-representation whose digest differs from the index: a client may receive a
-prefix, never a complete corrupt body. Decision: a ranged read is not
-re-hashed, because a range cannot recompute the whole digest; it relies on
-the authenticated provider transport and the hash-named immutable object.
+A full response follows the body integrity rule of
+[catalogue delivery](./catalogue-delivery.md#headers-and-cache).
 The origin streams every stored body from storage and never buffers a whole
-representation. The [frame probe](#frame-probe) body comes from memory. A storage read error is logged once and ends the response
-body without a second HTTP status.
+representation. The [frame probe](#frame-probe) body comes from memory. A
+storage read error is logged once and ends the response body without a second
+HTTP status.
 
 Streamed GCS media uses a ten-second connect timeout, a 60-second limit on
 header receipt and a 60-second provider idle limit that counts only time

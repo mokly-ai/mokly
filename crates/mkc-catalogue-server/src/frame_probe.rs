@@ -5,16 +5,15 @@
 //! republish, because the rest of each page is data.
 
 use std::fs;
-use std::future;
 use std::path::Path;
 
 use bytes::Bytes;
-use futures_util::stream;
 use mkc_domain::blob::{BlobHash, BlobKey};
-use mkc_file_store_interface::stream::{BlobBody, BlobStream, ByteRange};
+use mkc_file_store_interface::stream::{BlobStream, ByteRange};
 use uuid::Uuid;
 
-use crate::error::{ErrorResultExt, Result};
+use crate::delivery;
+use crate::error::Result;
 
 /// The archive path of the frame probe in every publication.
 pub(crate) const PATH: &str = "mokly-viewer/client/frame-probe.js";
@@ -71,20 +70,13 @@ impl FrameProbe {
 
     /// The whole probe, or one range that the caller selected against its size.
     pub(crate) fn stream(&self, range: Option<ByteRange>) -> Result<BlobStream> {
-        let length = self.bytes.len() as u64;
-        let Some(range) = range else {
-            return BlobStream::full(&self.key, length, once(self.bytes.clone()))
-                .context("open the cloud frame probe");
-        };
-        let start = usize::try_from(range.start()).context("start frame probe range")?;
-        let end = usize::try_from(range.end() + 1).context("end frame probe range")?;
-        BlobStream::ranged(length, range, once(self.bytes.slice(start..end)))
-            .context("open a cloud frame probe range")
+        delivery::memory_stream(
+            &self.key,
+            self.bytes.len() as u64,
+            range,
+            self.bytes.clone(),
+        )
     }
-}
-
-fn once(bytes: Bytes) -> BlobBody {
-    Box::pin(stream::once(future::ready(Ok(bytes))))
 }
 
 #[cfg(test)]

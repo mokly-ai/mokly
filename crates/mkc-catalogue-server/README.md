@@ -65,8 +65,8 @@ identity HEAD carries the served length, and 304 never carries a length. When a
 request refuses every supported coding, the origin falls back to identity so
 negotiation cannot replace the application status.
 
-GET bodies stream from the file store. A full read verifies length and
-SHA-256 as the bytes flow, and a storage, length or digest failure is logged
+GET bodies stream from the file store, the hot cache or the frame probe in
+memory. A full read verifies length and SHA-256 as the bytes flow, and a storage, length or digest failure is logged
 once and ends the body without replacing the response status. HEAD performs
 the same authorization, conditional and range selection, returns identical
 metadata and never opens an object body. Each process may keep a bounded
@@ -186,7 +186,9 @@ a unique Postgres schema and a temporary local store.
 - [router.rs](./src/router.rs) — `RouterFactory`, which answers CORS preflight before host routing and sets the isolation headers on every response.
 - [routes.rs](./src/routes.rs) — host parsing into a publication or branch alias and single-decoding path validation, including the refused `__mokly` root.
 - [catalogue.rs](./src/catalogue.rs) — `Catalogue` and `PublishedCatalogue`, the authorized exact path resolution that selects the status, cache class, ETag, framing and body source.
-- [delivery.rs](./src/delivery.rs) — the body selection between the hot cache and a storage stream, including the single-flight fill.
+- [delivery.rs](./src/delivery.rs) — the body selection between the hot cache and a storage stream, including the single-flight fill, and the shared builder of in-memory bodies.
+- [lookup.rs](./src/lookup.rs) — `FileLookup`, the exact path lookup in the catalogue index.
+- [frame_probe.rs](./src/frame_probe.rs) — `FrameProbe`, the probe that `MKC_FRAME_PROBE_FILE` names, loaded once at startup and served in place of each uploaded probe.
 - [cache.rs](./src/cache.rs) and [cache_fill.rs](./src/cache_fill.rs) — `BlobCache` and `LruBlobCache`, the lifetime-accounted LRU keyed by `BlobKey`, with `ENTRY_OVERHEAD_BYTES`, `MAX_CACHED_BLOB_BYTES`, the fill reservations and the waiters.
 - [range.rs](./src/range.rs) — pure single-range selection against the indexed length.
 - [conditional.rs](./src/conditional.rs) — weak `If-None-Match` comparison.

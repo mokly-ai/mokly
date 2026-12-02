@@ -6,8 +6,9 @@ use std::path::PathBuf;
 use std::{env, fs, process};
 
 use bytes::Bytes;
-use mkc_domain::blob::BlobHash;
+use mkc_domain::blob::{BlobHash, BlobKey};
 use mkc_file_store_interface::stream::ByteRange;
+use uuid::Uuid;
 
 use crate::catalogue::{Catalogue, FileBody, FileFraming, PublishedCatalogue, Served};
 use crate::frame_probe::{FrameProbe, PATH};
@@ -17,6 +18,20 @@ const CLOUD: &[u8] = b"/* the cloud frame probe */";
 
 fn uploaded_etag() -> String {
     format!("W/\"{}\"", BlobHash::digest(PATH.as_bytes()))
+}
+
+/// The body must read the uploaded object: its stored key, whole, with no range.
+fn assert_uploaded_body(body: Option<FileBody>) {
+    let Some(FileBody::Storage(request)) = body else {
+        panic!("expected the uploaded probe from storage")
+    };
+    let expected = BlobKey {
+        hash: BlobHash::digest(PATH.as_bytes()),
+        incarnation: Uuid::from_u128(9),
+    };
+    assert_eq!(request.key, expected);
+    assert_eq!(request.length, PATH.len() as u64);
+    assert_eq!(request.range, None);
 }
 
 fn cloud_etag() -> String {
@@ -157,15 +172,19 @@ async fn the_immutable_blob_url_and_an_unset_probe_keep_the_uploaded_bytes() {
     let blob = format!("/__blobs/{}/{PATH}", BlobHash::digest(PATH.as_bytes()));
     let mut with_probe = catalogue_indexing(false, true, false, &[PATH]);
     with_probe.frame_probe = Some(FrameProbe::new(Bytes::from_static(CLOUD)));
-    let (_, body, _, _, cache, etag) = file(&with_probe, &blob);
+    let (status, body, framing, _, cache, etag) = file(&with_probe, &blob);
+    assert_eq!(status, 200);
+    assert_eq!(framing, FileFraming::Full(PATH.len() as u64));
     assert_eq!(cache, "public, max-age=31536000, immutable");
     assert_eq!(etag, uploaded_etag());
-    assert!(matches!(body, Some(FileBody::Storage(_))));
+    assert_uploaded_body(body);
 
     let without = catalogue_indexing(false, true, false, &[PATH]);
-    let (_, body, _, _, _, etag) = file(&without, &format!("/{PATH}"));
+    let (status, body, framing, _, _, etag) = file(&without, &format!("/{PATH}"));
+    assert_eq!(status, 200);
+    assert_eq!(framing, FileFraming::Full(PATH.len() as u64));
     assert_eq!(etag, uploaded_etag());
-    assert!(matches!(body, Some(FileBody::Storage(_))));
+    assert_uploaded_body(body);
 }
 
 #[test]

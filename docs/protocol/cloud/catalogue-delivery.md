@@ -58,6 +58,13 @@ security, CORS and isolation headers still apply. Malformed conditionals are ign
 comparison resources, errors, the 404 fallback, grant exchange, aliases and
 any response that clears a cookie.
 
+A full body hashes its uncompressed bytes as they flow and never completes
+when their SHA-256 differs from its ETag: a client may receive a prefix, never
+a complete corrupt body. This holds for every source of the body. Decision: a
+ranged read is not re-hashed, because a range cannot recompute the whole
+digest; it relies on the authenticated provider transport and the hash-named
+immutable object.
+
 ### Byte Ranges
 
 After authorization and exact path lookup, an otherwise 200 file response
@@ -112,8 +119,8 @@ Ignoring MIME parameters and ASCII case, the exact compressible predicate is:
 
 Everything else, including archive, image other than SVG, audio, video and font
 types, stays identity encoded. A coded body streams through the origin
-encoder with backpressure to its source; the origin never buffers the whole
-representation. Decision: the encoders use Brotli quality 4 and gzip level 4
+encoder with backpressure to its source; the encoder never holds a whole
+coded body. Decision: the encoders use Brotli quality 4 and gzip level 4
 rather than the dependency defaults, so that a dependency update cannot
 change origin cost.
 
