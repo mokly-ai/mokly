@@ -37,7 +37,10 @@ from retained output elision, which also occurs in successful builds.
 The output tail is the last 50 lines of the retained log in a fenced block,
 already redacted and normalized with the [build log](./cloud-build-api.md#listbuildlog)
 text rules, trimmed to the summary's 60,000-byte budget before the
-totals and links. Omit the tail when no nonempty fenced output fits the budget.
+totals and links. Before it counts the lines, the check ends a line at each
+change of stream, `system` included, and applies carriage returns, as the
+[build card](./viewer-builds.md#output-and-read-ordering) does.
+Omit the tail when no nonempty fenced output fits the budget.
 A published build uses the publication rules of the
 [result](./changes-check.md#result), including the Changes
 count, the moved line and the entry links, but keeps its own external ID and

@@ -61,9 +61,9 @@ builds remove partial data. A lock ends when its holder exits. Lock files
 remain. Deleting the cache is safe.
 
 Mokly reports the cache directory at most once per process for all cache
-kinds. Plain stdout is exactly `Mokly cache: <directory>` followed by LF. The
-[cache output rule](./mokly-terminal-cache.md#cache-directory) says when the
-line prints and how rich output shows it.
+kinds. Its plain stdout line is exactly `Mokly cache: <directory>` followed by
+LF. The [cache output rule](./mokly-terminal-cache.md#cache-directory) says
+when the line prints and how rich output shows it.
 
 ## Bundle Entries
 

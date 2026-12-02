@@ -70,6 +70,14 @@ in remote URLs never enter the published identity.
 receiver can identify the publication. With Changes, fetch enough history
 before the command runs. Publish never fetches it.
 
+## Progress
+
+In a terminal, one spinner line shows the current phase and counts documents
+as Mokly renders them. It also counts files during upload. In CI or a pipe,
+Mokly prints plain progress lines to stdout. These lines show phase starts,
+phase ends with their durations, and comparison steps. Updated counts print
+at most once every 10 seconds. The result lines follow the progress lines.
+
 ## Upload and retry
 
 Publish prints `Mokly publish build: {directory}` before it builds.

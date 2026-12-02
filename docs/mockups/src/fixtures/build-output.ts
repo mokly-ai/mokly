@@ -1,13 +1,14 @@
 import { sample } from "./product";
-import { publicationAddress } from "./publication-screens";
 
 /**
- * What the fixture builds wrote, as the build log read returns it: the
- * runner's own `system` lines around every process, and each process's own
- * `stdout` and `stderr`. Commands follow the runner contract's argv exactly,
- * and the output is what git, npm and `mokly publish` print in CI mode. No
- * line holds a credential: the runner removes both token values before a
- * chunk is stored, and nothing below prints one.
+ * What the fixture builds wrote, as the build card shows the build log once
+ * redrawn lines fold: the runner's own `system` lines around every process,
+ * and each process's own `stdout` and `stderr`. Commands follow the runner
+ * contract's argv exactly, and the output is what git and npm print in CI
+ * mode. `build-publish-output.ts` writes the publish step. A line that a
+ * process redraws in place, such as a step of git's fetch progress, shows
+ * once, with its newest text. No line holds a credential: the runner removes
+ * both token values before a chunk is stored, and nothing below prints one.
  */
 
 /** One line of output and the stream that wrote it. */
@@ -34,10 +35,10 @@ export interface CheckoutHead {
   compared: boolean;
 }
 
-const root = "/workspace/repo";
+/** The repository root, where every build checks out and runs its commands. */
+export const root = "/workspace/repo";
 const credentials = "/home/user/.mokly-git-credentials";
 const remote = "https://github.com/" + sample.repository;
-const cli = root + "/node_modules/.bin/mokly";
 const lockfiles =
   "pnpm-lock.yaml yarn.lock package-lock.json npm-shrinkwrap.json bun.lock bun.lockb";
 /** The default branch's tip, where every compared fixture branch starts. */
@@ -45,14 +46,18 @@ const mergeBase = "3e81b6c5a0f24d97e3b16c8a2d5f09e47b1c3a68";
 const baseRef = "+refs/heads/main:refs/remotes/origin/main";
 
 const system = (text: string): OutputLine => ({ stream: "system", text });
-const stdout = (text: string): OutputLine => ({ stream: "stdout", text });
+/** One line that a process wrote to its standard output. */
+export const stdout = (text: string): OutputLine => ({
+  stream: "stdout",
+  text,
+});
 const stderr = (text: string): OutputLine => ({ stream: "stderr", text });
 
 /**
  * One process: the command line the runner prints, what the process wrote,
  * and the result line, which a process still running or stopped has none of.
  */
-function run(
+export function run(
   command: string,
   printed: readonly OutputLine[] = [],
   result: string | null = "exit 0",
@@ -227,44 +232,6 @@ export function lockfileMismatchOutput(logged: string): OutputLine[] {
       "exit 1",
     ),
   ];
-}
-
-/** Finding the repository's own CLI and reading its version. */
-export function cliOutput(version: string): OutputLine[] {
-  return [
-    ...run("test -x " + cli),
-    ...run(cli + " --version", [stdout(version)]),
-  ];
-}
-
-/** The publish command a build runs, compared or current-only. */
-function publishCommand(compared: boolean): string {
-  return (
-    cli +
-    " publish --config " +
-    sample.config +
-    " --repository github.com/" +
-    sample.repository +
-    (compared ? " --base origin/main" : " --no-changes")
-  );
-}
-
-/** A publish that is running; the CLI prints nothing until its result. */
-export function publishingOutput(compared: boolean): OutputLine[] {
-  return run(publishCommand(compared), [], null);
-}
-
-/** A publish the attempt deadline stopped. */
-export function publishStoppedOutput(compared: boolean): OutputLine[] {
-  return run(publishCommand(compared), [], "stopped at the time limit");
-}
-
-/** A publish Mokly accepted, with the result line and the viewer address. */
-export function publishedOutput(compared: boolean): OutputLine[] {
-  return run(publishCommand(compared), [
-    stdout("Published Mokly catalogue. 3 files uploaded, 41 unchanged."),
-    stdout(publicationAddress),
-  ]);
 }
 
 /**
