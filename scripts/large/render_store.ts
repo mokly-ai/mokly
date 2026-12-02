@@ -34,6 +34,7 @@ export async function resetRenderStore(namespace: string) {
 /** Use only complete announcements from children owned by one benchmark call. */
 export function renderStorePreparation(
   root: string,
+  cacheHome: string,
   startServe: () => Running,
 ) {
   let latest: Announcement | undefined;
@@ -109,7 +110,28 @@ export function renderStorePreparation(
         throw new Error("Serve did not announce its cache namespace");
       preparation.cacheDirectory = announcement.directory;
       preparation.announcedBy = announcement.source;
-      const reset = await resetRenderStore(announcement.directory);
+      const namespace = await fs
+        .realpath(announcement.directory)
+        .catch((error: unknown) => {
+          if (
+            error instanceof Error &&
+            "code" in error &&
+            error.code === "ENOENT"
+          )
+            return announcement.directory;
+          throw error;
+        });
+      const offset = path.relative(cacheHome, namespace);
+      if (
+        !offset ||
+        offset === ".." ||
+        offset.startsWith(`..${path.sep}`) ||
+        path.isAbsolute(offset)
+      )
+        throw new Error(
+          `Mokly cache is outside the benchmark cache home: ${namespace}`,
+        );
+      const reset = await resetRenderStore(namespace);
       preparation.directory = reset.directory;
       preparation.resetMs = reset.elapsedMs;
       preparation.status = "ready";

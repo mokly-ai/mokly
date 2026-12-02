@@ -47,10 +47,13 @@ Use `--scenario startup` for focused cold/warm startup acceptance. It keeps
 those browser checks and the real base, but does not wait for Changes or review
 availability. Its result omits those measurements. `all` keeps the four complete
 scenarios; `serve` includes delivered Changes and available review.
-Cold and warm runs each use a new Serve process and browser context.
+Each `build` scenario runs a cold build followed by a warm build. Both the
+command and programmatic calls record this pair. Serve, startup, and Changes
+each use a new Serve process and browser context for both runs.
 Before each cold run, the harness empties only the `renders` kind of the
-announced Mokly cache. Source, dependency, and bundle caches stay in place.
-The warm restart keeps the completed documents written by its cold run.
+announced Mokly cache after its earlier Mokly processes stop. Source,
+dependency, and bundle caches stay in place. Each warm run keeps the completed
+documents written by its cold run.
 After a successful cold measurement, the harness ends its time and memory
 measurements, then keeps Serve alive until Changes completes and its optional
 writer reports no queued or active work. It uses the highest writer sequence,
@@ -69,7 +72,8 @@ This discovery does not wait for full Changes or complete dependency warming.
 The report's `renderStorePreparation` records discovery and reset costs
 separately from the measured results. Discovery logs, memory, and timing records
 use `.context/{scenario}-cache-discovery` names. Each measured result records
-its own child's announced cache directory. Serve prepares the pinned fixture
+its own child's announced cache directory. Build records it in `cacheDirectory`.
+Serve prepares the pinned fixture
 base from its sources. HTML reads Git sources. React acquires source and
 dependency leases. The harness never resets a baseline output.
 Serve reports delivered Changes readiness and review availability separately.
@@ -104,7 +108,7 @@ binary. When the selected scenarios include `build`, `serve`, or `startup`,
 workspace mode first builds that binary and installs it in the host native
 package. Isolated generation builds it before packing, outside setup timing.
 An installed fixture verifies its recorded binary digest before those
-scenarios. Each startup result and the build result record the release
+scenarios. Each startup and build result records the release
 profile, target, source, and digest.
 The opt-in benchmark fails when cold or warm startup reaches the `usableMs`
 budget of its variant in the
@@ -135,21 +139,32 @@ Both commands warn if Git does not confirm that `--root` is ignored.
 Each fixture's `.context/` holds its setup record, logs, timing records, and
 `measurements.json`. See the [scale contract](../../../docs/protocol/mokly-timings.md#scale-fixture).
 
+The benchmark keeps one cache home beside the generated fixture and reuses it
+across calls. It sets the cache home only for the Mokly commands it starts.
+Commands you run directly on the fixture use your normal cache home. On macOS
+the benchmark sets `HOME` for its Mokly processes. Their package managers can
+also use that home for configuration and caches. Remove the fixture and its
+owned cache together after the benchmark stops:
+
+```sh
+node --import tsx scripts/large/cli.ts remove --root .context/large-html
+```
+
 Build reports include input-capture and recheck spans, retained private source
 payload, per-root CSS preparation, and bracketing RSS samples. These are
 observations, not acceptance budgets. Captured read totals exclude inner cache
 hits and bundle copies. An unfinished span stays marked `incomplete`.
-Programmatic build probes can pass `{ buildChanges: false }` to `benchmark`
-to isolate current-source preparation from comparison work.
-They can set `buildDeadlineMs` to change the liveness window of the `build`
-scenario. The report records the chosen window. It changes no acceptance or
-memory budget.
+Programmatic build probes still run the cold and warm pair. Pass
+`{ buildChanges: false }` to `benchmark` to isolate current-source preparation
+from comparison work in both runs.
+Set `buildDeadlineMs` to change the liveness window of each build. The report
+records the chosen window. It changes no acceptance or memory budget.
 
 ### Key Code
 
 - [`scripts/large/cli.ts`](../../../scripts/large/cli.ts) is the entry of
   `npm run fixture:large` and `npm run benchmark:large`, which reads the
-  options and runs `generate` or `benchmark`.
+  options and runs `generate`, `benchmark`, or `remove`.
 - [`generate.ts`](./generate.ts) holds `generateLargeFixture`, which writes the
   HTML or React catalogue.
 - [`dimensions.ts`](./dimensions.ts) holds `largeSize`, which checks the size

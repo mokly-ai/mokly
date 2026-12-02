@@ -126,6 +126,7 @@ export async function outputFixture(seed?: string) {
     root,
     write,
     git,
+    run,
     cli,
     output: path.join(root, outputDirectory),
     /** The output-relative copy of the font, which the bundled CSS loads. */

@@ -5,9 +5,15 @@ import test, { after, before } from "node:test";
 import type { TestContext } from "node:test";
 
 import { checkBuildDeterminism } from "../../../../apps/mockups/scripts/determinism.mjs";
+import { createMoklyCache } from "../../../../tests/helpers/mokly_cache.mjs";
 
 import { indexPath, screenView } from "./catalogue-paths";
-import { outputDirectory, outputFixture } from "./generated-output-fixture";
+import { copyDeterminismScripts } from "./determinism-command-fixture";
+import {
+  outputDirectory,
+  outputFixture,
+  repository,
+} from "./generated-output-fixture";
 import { policyFixture } from "./policy-fixture";
 
 const document = screenView("screen", "desktop");
@@ -126,32 +132,45 @@ test("a failed second compilation fails the guard and cleans its copy", async (t
   assert.deepEqual(await readdir(fixture.snapshots), []);
 });
 
-test("a real renderer with process-dependent output fails independent compilation", async (t) => {
+test("the determinism command rejects changed renderer output with a warm cache", async (t) => {
   const fixture = await outputFixture();
   t.after(fixture.cleanup);
+  const cache = createMoklyCache();
+  t.after(cache.cleanup);
+  await copyDeterminismScripts(fixture);
+  await fixture.write(
+    "package.json",
+    '{"private":true,"workspaces":["apps/mockups"]}',
+  );
+  const manifest = "apps/mockups/package.json";
+  await fixture.write(
+    manifest,
+    await readFile(path.join(repository, manifest), "utf8"),
+  );
+  const rendererInput = ".context/renderer-value.txt";
   await fixture.write(
     "entries/screen.mockup.tsx",
-    "import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'Screen',description:'Fixture',relatedDocs:[],render:()=><main>{process.pid}</main>});\n",
+    `import {readFileSync} from 'node:fs'; import {defineScreen} from '@mokly/mokly'; export default defineScreen({title:'Screen',description:'Fixture',relatedDocs:[],render:()=><main>{readFileSync(${JSON.stringify(path.join(fixture.root, rendererInput))},'utf8')}</main>});\n`,
   );
-  await fixture.cli("build", "--strict", "--no-changes");
+  const run = (script: string) =>
+    fixture.run(
+      "npm",
+      ["run", script, "--workspace", "@mokly-cloud/mockups"],
+      cache.env,
+    );
+  const rendered = path.join(fixture.output, document);
+  await fixture.write(rendererInput, "First render");
+  await run("mockups:build");
+  assert.match(await readFile(rendered, "utf8"), /<main>First render<\/main>/);
+  await fixture.write(rendererInput, "Second render");
   await assert.rejects(
-    checkBuildDeterminism({
-      output: fixture.output,
-      snapshots: path.join(fixture.root, ".context/snapshots"),
-      rebuild: async () => {
-        await fixture.cli("build", "--strict", "--no-changes");
-      },
-    }),
-    (error: Error) => {
-      assert.match(
-        error.message,
-        /^Independent mockup builds differ:\nchanged:/,
-      );
-      assert.ok(
-        error.message.includes("\n  " + document + "\n"),
-        error.message,
-      );
+    run("test:determinism"),
+    (error: Error & { stderr?: string }) => {
+      const message = error.stderr ?? "";
+      assert.match(message, /^Independent mockup builds differ:\nchanged:/);
+      assert.ok(message.includes("\n  " + document + "\n"), message);
       return true;
     },
   );
+  assert.match(await readFile(rendered, "utf8"), /<main>Second render<\/main>/);
 });

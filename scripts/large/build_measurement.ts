@@ -12,7 +12,7 @@ interface BuildRun {
   deadlineMs: number;
   livenessTimer: LivenessTimer | undefined;
   environment: NodeJS.ProcessEnv;
-  observe(running: Running, source: string): void;
+  observe(running: Running, source: string): { directory(): string | null };
 }
 
 /** Measure one build process and save its timing, memory, and terminal output. */
@@ -36,7 +36,7 @@ export async function measureBuild(run: BuildRun) {
     run.livenessTimer,
   );
   try {
-    run.observe(running, run.name);
+    const announcement = run.observe(running, run.name);
     await liveness.wait();
     if (running.child.signalCode !== null)
       throw new Error("Build exceeded the harness liveness deadline");
@@ -44,6 +44,7 @@ export async function measureBuild(run: BuildRun) {
     const memory = await running.finishMemory();
     return {
       elapsedMs,
+      cacheDirectory: announcement.directory(),
       ...memory,
       inputProfile: inputProfile(running.timings, memory.observations),
     };

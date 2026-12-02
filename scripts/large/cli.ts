@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { buildAcceptanceBinary } from "./acceptance_build.js";
 import { benchmark } from "./benchmark.js";
+import { removeFixture } from "./fixture_cache.js";
 import { warnUnignored } from "./ignored_root.js";
 import { options } from "./options.js";
 import { prepareFixture, preparedFixture } from "./setup.js";
@@ -30,20 +31,21 @@ try {
       acceptanceBuild ? { acceptanceBuild } : {},
     );
     process.stdout.write(JSON.stringify(fixture, null, 2) + "\n");
-  } else {
+  } else if (input.mode === "benchmark") {
     if (!input.root) throw new Error("benchmark needs --root from generate");
     const fixture = await preparedFixture(path.resolve(input.root));
     await warnUnignored(repository, fixture.root);
     process.stdout.write(
       JSON.stringify(
-        await benchmark(fixture, input.selected, input.sidecars, {
-          ...input,
-          buildCacheStates: ["cold", "warm"],
-        }),
+        await benchmark(fixture, input.selected, input.sidecars, input),
         null,
         2,
       ) + "\n",
     );
+  } else {
+    if (!input.root) throw new Error("remove needs --root from generate");
+    const fixture = await preparedFixture(path.resolve(input.root));
+    await removeFixture(fixture.root);
   }
 } catch (error) {
   process.stderr.write(

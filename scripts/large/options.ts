@@ -12,8 +12,8 @@ import type { ToolchainMode } from "./toolchain.js";
 export function options(args: string[]) {
   const rest = [...args];
   const mode = rest.shift();
-  if (mode !== "generate" && mode !== "benchmark")
-    throw new Error("Use generate or benchmark");
+  if (mode !== "generate" && mode !== "benchmark" && mode !== "remove")
+    throw new Error("Use generate, benchmark, or remove");
   let variant: Variant = "html",
     toolchain: ToolchainMode = "workspace",
     root: string | undefined;
@@ -41,7 +41,8 @@ export function options(args: string[]) {
     ];
     if (
       (mode === "benchmark" && generateFlags.includes(flag)) ||
-      (mode === "generate" && benchmarkFlags.includes(flag))
+      (mode === "generate" && benchmarkFlags.includes(flag)) ||
+      (mode === "remove" && flag !== "--root")
     )
       throw new Error(`${flag} is not used by ${mode}`);
     const value = rest.shift();

@@ -5,6 +5,8 @@ import v8 from "node:v8";
 import { chromium } from "@playwright/test";
 import type { Browser } from "@playwright/test";
 
+import { moklyCacheEnvironment } from "../../tests/helpers/mokly_cache.mjs";
+
 import {
   acceptanceForFixture,
   type AcceptanceBuild,
@@ -15,6 +17,7 @@ import type { LivenessTimer } from "./build_liveness.js";
 import { measureBuild } from "./build_measurement.js";
 import { changes } from "./changes.js";
 import { comparisonProfile } from "./comparison_profile.js";
+import { fixtureCacheHome } from "./fixture_cache.js";
 import { DEFAULT_MEMORY_STOP_KIB } from "./memory.js";
 import { start, waitFor } from "./process.js";
 import { renderStorePreparation } from "./render_store.js";
@@ -51,13 +54,12 @@ export async function benchmark(
     sidecarTimeoutMs?: number;
     buildChanges?: boolean;
     buildDeadlineMs?: number;
-    buildCacheStates?: readonly BuildCacheState[];
     acceptanceForFixture?: (
       fixture: PreparedFixture,
     ) => Promise<AcceptanceBuild>;
     buildLivenessTimer?: LivenessTimer;
     browser?: Browser;
-    /** A test-owned empty XDG cache directory outside the fixture repository. */
+    /** An explicit test-owned cache home outside the fixture repository. */
     emptyCacheRoot?: string;
   } = {},
 ) {
@@ -81,9 +83,10 @@ export async function benchmark(
     "--port",
     "0",
   ];
-  const emptyCacheRoot =
-    process.platform === "linux" ? options.emptyCacheRoot : undefined;
-  const environment = emptyCacheRoot ? { XDG_CACHE_HOME: emptyCacheRoot } : {};
+  const cacheHome = options.emptyCacheRoot
+    ? await fs.realpath(options.emptyCacheRoot)
+    : await fixtureCacheHome(fixture.root);
+  const environment = moklyCacheEnvironment(cacheHome);
   const startServe = () =>
     start(
       serveArguments,
@@ -94,7 +97,11 @@ export async function benchmark(
         environment,
       },
     );
-  const renderStore = renderStorePreparation(fixture.root, startServe);
+  const renderStore = renderStorePreparation(
+    fixture.root,
+    cacheHome,
+    startServe,
+  );
   const results: object[] = [];
   const warmSeeds: (WarmSeedResult & { scenario: Scenario })[] = [];
   const report = {
@@ -143,11 +150,10 @@ export async function benchmark(
             options.buildChanges !== false,
           ),
         ];
-        for (const state of options.buildCacheStates ?? [undefined]) {
+        for (const state of ["cold", "warm"] as const) {
           activeBuildState = state;
-          if (state === "cold" && (!emptyCacheRoot || results.length > 0))
-            await renderStore.cold(scenario);
-          const name = state ? `build-${state}` : scenario;
+          if (state === "cold") await renderStore.cold(scenario);
+          const name = `build-${state}`;
           const measurement = await measureBuild({
             root: fixture.root,
             name,
@@ -161,7 +167,7 @@ export async function benchmark(
           });
           results.push({
             scenario,
-            ...(state ? { state } : {}),
+            state,
             status: "measured",
             ...(acceptanceBuild ? { acceptanceBuild } : {}),
             ...measurement,
@@ -181,8 +187,7 @@ export async function benchmark(
         for (const state of scenario === "watch"
           ? ["live"]
           : ["cold", "warm"]) {
-          if (state === "cold" && (!emptyCacheRoot || results.length > 0))
-            await renderStore.cold(scenario);
+          if (state === "cold") await renderStore.cold(scenario);
           const beginning = performance.now();
           const running = startServe();
           const announcement = renderStore.observe(

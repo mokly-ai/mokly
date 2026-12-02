@@ -14,9 +14,9 @@ import { policyFixture } from "./policy-fixture";
 /** The fixture document that the stand-in build marks. */
 export const markedDocument = screenView("screen", "desktop");
 
-export async function copyDeterminismScripts(
-  fixture: Awaited<ReturnType<typeof policyFixture>>,
-) {
+export async function copyDeterminismScripts(fixture: {
+  write(file: string, content: string): Promise<void>;
+}) {
   for (const file of [
     "apps/mockups/scripts/check-determinism.mjs",
     "apps/mockups/scripts/determinism.mjs",
